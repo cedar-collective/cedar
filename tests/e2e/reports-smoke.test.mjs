@@ -612,7 +612,6 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       await setInput(page, 'pathways-population-population_type', 'dept');
       await setInput(page, 'pathways-population-dept_code', DEPT);
       await setInput(page, 'pathways-population-population_scope', 'all');
-      await setInput(page, 'pathways-population-student_level', 'Undergraduate');
       await click(page, 'pathways-population-build_btn');
       await waitForOutput(page, 'Pathways population status', [
         { type: 'text', id: 'pathways-population_status', disallowed: ['Define your student population first'] },

@@ -219,15 +219,9 @@ populationSelectorUI <- function(id, campus_choices, program_choices = character
           )
         )
       ),
-      column(1,
-        selectInput(
-          ns("student_level"), "Level",
-          choices  = c("All" = "", "Undergrad" = "Undergraduate", "Grad" = "Graduate"),
-          selected = "Undergraduate",
-          width    = "100%"
-        )
-      ),
-      column(2,
+      # No Level box: Pathways studies one level, pathways_student_level()
+      # (undergraduates), and the population's description names it.
+      column(3,
         filter_actions(
           # What it needs follows "Select population by": a preset needs nothing.
           cedar_requires(actionButton(ns("build_btn"), "Define Population",
@@ -304,7 +298,7 @@ populationSelectorServer <- function(id, programs, dims, degrees = NULL, student
       }
 
       if (length(input$campus) > 0)             opt$campus        <- input$campus
-      if (nzchar(input$student_level %||% "")) opt$student_level <- input$student_level
+      opt$student_level <- pathways_student_level()
 
       # Build plain-English description
       description <- if (type == "preset") {
@@ -331,8 +325,7 @@ populationSelectorServer <- function(id, programs, dims, degrees = NULL, student
         paste0("students who were ", paste(filters, collapse = ", "))
       }
 
-      if (nzchar(input$student_level %||% ""))
-        description <- paste0(description, " — ", tolower(input$student_level))
+      description <- paste0(description, " — ", tolower(CEDAR_STUDENT_LEVEL_LABELS[[pathways_student_level()]]))
       if (length(input$campus) > 0)
         description <- paste0(description, " — ", paste(input$campus, collapse = "+"))
 
@@ -1459,7 +1452,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
                 filter(., student_campus %in% opt$campus)
               } else . } %>%
             { if (!is.null(opt$student_level) && length(opt$student_level) > 0L) {
-                filter(., student_level %in% opt$student_level)
+                filter_student_levels(., opt$student_level)
               } else . } %>%
             filter(!is.na(student_college), nzchar(student_college)) %>%
             count(student_college, sort = TRUE)

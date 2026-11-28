@@ -40,8 +40,8 @@ population_course_roles <- function(population, population_opt, programs, dims, 
 #' @return student_term_entry_type()'s rows for the population's students.
 course_path_arrivals <- function(programs, population, level) {
   if (length(level) != 1L || is.na(level) || !nzchar(level)) {
-    stop("Course paths follow students from their arrival at one level: set the population's Level, ",
-         "define the population, then show course paths.", call. = FALSE)
+    stop("Course paths follow students from their arrival at one level, and this population names none: ",
+         "define it again on Pathways, then show course paths.", call. = FALSE)
   }
   if (!"student_level" %in% names(programs)) stop("[degree-explorer.R] course_path_arrivals: programs lacks student_level")
   code <- cedar_level_code_from_source(level)

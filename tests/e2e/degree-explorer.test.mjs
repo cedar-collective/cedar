@@ -774,7 +774,6 @@ try {
   await setInput(page, 'pathways-population-population_type', 'dept');
   await setInput(page, 'pathways-population-dept_code', process.env.CEDAR_DEPT || 'HIST');
   await setInput(page, 'pathways-population-population_scope', 'all');
-  await setInput(page, 'pathways-population-student_level', 'Undergraduate');
   await waitForIdle(page);
   await runAndWait(page, 'pathways-population-build_btn', { timeout: 180000 });
   await openSubTab(page, 'Course paths');
