@@ -181,6 +181,8 @@ Graduation is the pattern (`R/modules/graduation.R`):
   `graduation_preload_jobs()` for the opening scope. **One function makes the
   job for both**, so the result built ahead is the one the page asks for; a
   key written twice drifts, and the preload then builds something nobody reads.
+- The page opens on that scope with no click: `cedar_shown_scope()` reads the
+  controls once as the tab first opens, then only on its run button.
 - The opening scope is `graduation_default_scope()`, which the UI's `selected =`
   values also read. The scope is put in one form before it becomes a key
   (`graduation_page_scope()`: campuses sorted, the line a number), so the same
@@ -442,10 +444,18 @@ the scope. It is not where a page explains itself.
 Every Bird's Eye page asks its questions in one order: campus, then college
 and department, then student level, then the terms (From, To, then term
 type), then the page's own controls, then the actions (a run button, the
-copy-link menu). A page that rebuilds when a control changes (DFW Rates,
-Retention, Graduation) has no run button: its link restores the controls, and
-that is the run. Each shows what it counted as facts under its controls
-(`filter_scope_stripe()`).
+copy-link menu). Every one has a run button, so a reader sets every control
+and pays for one rebuild. Each shows what it counted as facts under its
+controls (`filter_scope_stripe()`).
+
+- **A page built ahead opens on its result** (DFW Rates, Retention,
+  Graduation): `cedar_shown_scope(input, run, active, fields)` holds the scope
+  the page shows. It takes the controls' values when the tab first opens (the
+  result built at start) and again on each press of the run button or a
+  copied link's run (`cedar_run_trigger()`), and the page's results read it,
+  never the controls. A control changed and not yet run changes nothing. A
+  section's own control (Retention's "Students who started as") still acts at
+  once. The copy-link menu copies the controls as they stand.
 
 - **The questions about students and terms come from
   `cedar_rate_scope_inputs(ns, prefix, fields, choices, selected, campus,
@@ -554,8 +564,8 @@ CEDAR has no sign-in, so the choice belongs to the browser, not the person.
 | `seatfinder.R` | `seatfinderUI/Server` | Courses > Open Seats |
 | `cancellations.R` | `cancellationsUI/Server` | Courses > Cancellations |
 | `low-enrollment.R` | `lowEnrollmentUI(id, sections, default_term, dept_choices)`, `lowEnrollmentServer(id, sections, current_term, min_days_after_start, error_handler)` | Courses > Low Enrollment: the seven shared scope inputs, thresholds folded under "Adjust thresholds" (`cedar_threshold_fold()`) and read at Run, then `build_low_enrollment_page()`'s payload drawn as notes, cards and one table a level. Deep-linkable (`?tab=low-enrollment`) |
-| `dfw-rates.R` | `dfwRatesUI(id, campuses)`, `dfwRatesServer(id, attempts, dims, edges, active)` | Bird's Eye > DFW Rates: lower-division DFW one term type at a time (Campus, From, To and Term type, deep-linkable, no run button; its facts bar from `describe_dfw_rates_scope()`); builds only while the tab is open, once per term type and campus a session asks for; every number from `build_dfw_dashboard()` through `features/dfw-dashboard-view.R` |
-| `retention-dashboard.R` | `retentionDashboardUI(id, campuses)`, `retentionDashboardServer(id, student_terms, attempts, degrees, programs, applicants, dims, edges, active, course_dim, course_codes)` | Bird's Eye > Retention: Home campus, Student level and Term type, deep-linkable, no run button; each section's result is built once per scope a process is asked for (`cedar_shared_result()`), only while the tab is open. It places and feeds the module below |
+| `dfw-rates.R` | `dfwRatesUI(id, campuses)`, `dfwRatesServer(id, attempts, dims, edges, active)` | Bird's Eye > DFW Rates: lower-division DFW one term type at a time (Campus, From, To and Term type, deep-linkable; Show DFW Rates runs it, and it opens on the scope built at start; its facts bar from `describe_dfw_rates_scope()`); builds only while the tab is open, once per term type and campus a session asks for; every number from `build_dfw_dashboard()` through `features/dfw-dashboard-view.R` |
+| `retention-dashboard.R` | `retentionDashboardUI(id, campuses)`, `retentionDashboardServer(id, student_terms, attempts, degrees, programs, applicants, dims, edges, active, course_dim, course_codes)` | Bird's Eye > Retention: Home campus, Student level and Term type, deep-linkable; Show Retention runs it, and it opens on the opening scope; each section's result is built once per scope a process is asked for (`cedar_shared_result()`), only while the tab is open. It places and feeds the module below |
 | `retention-entering-classes.R` | `retentionEnteringClassesUI(id)` (a list of two sections, `classes` and `summer`, for the page to place), `retentionEnteringClassesServer(id, student_terms, degrees, programs, attempts, courses, course_codes, edges, scope)` | Two sections of Retention, a module inside it: each entering class semester by semester, and the summer after its first spring. It owns one control (Entering students) and reads the page's term type, level and campus through `scope`, a reactive that waits while the page is closed. It was the First Year page until 2026-11; `?tab=first-year` opens Retention |
 | `waitlist.R` | `waitlistUI/Server` | Courses > Waitlists |
 | `gen-ed.R` | `genEdExploreUI/Server`, `deptProfileGenEdUI/Server` | Bird's Eye > Gen Ed; Dept Trends Gen Ed panel (`deptProfileGenEd*` is the legacy internal function name) |

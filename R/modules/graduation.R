@@ -35,9 +35,10 @@ graduationUI <- function(id, campuses) {
       fluidRow(
         cedar_rate_scope_inputs(ns, NULL, c("campus", "level"), campus = "home",
           choices = list(campus = campuses), selected = opens_on[c("campus", "level")]),
-        column(5, radioButtons(ns("line"), "Far along means", choices = lines,
+        column(4, radioButtons(ns("line"), "Far along means", choices = lines,
                                selected = opens_on$lines[[1]], inline = TRUE)),
-        column(1, filter_actions(cedar_link_menu(ns("copy_url"))))
+        column(2, filter_actions(actionButton(ns("button"), "Show Graduation", class = "btn-primary", icon = icon("play")),
+                                 cedar_link_menu(ns("copy_url"))))
       ),
       # What the page counted, as facts (describe_graduation_scope()).
       filter_scope_stripe(uiOutput(ns("scope")))
@@ -199,15 +200,21 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     # Shared by every session: the tables are fixed for the life of the process.
     # The opening scope is already there (the startup preload); another is
     # built here, behind the overlay, the first time anyone asks for it.
+    # The page shows the opening scope when it is first opened, then whatever
+    # the controls hold when Show Graduation is pressed (or a link restores them).
+    run <- cedar_run_trigger(input, session, "button", spec_title = "Graduation")
+    shown <- cedar_shown_scope(input, session, run, active, c("campus", "level", "line"), spec_title = "Graduation")
+
     payload <- reactive({
-      req(isTRUE(active()), input$level, input$line)
-      job <- graduation_payload_job(tables, input$level, input$campus, input$line)
-      cedar_shared_result(job$key, function() cedar_with_loading(session, session$ns("load"), report_type = "graduation_dashboard", {
+      s <- shown()
+      req(isTRUE(active()), s, s$level, s$line)
+      job <- graduation_payload_job(tables, s$level, s$campus, s$line)
+      cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "graduation_dashboard", function() {
         tryCatch(job$build(), error = function(e) {
           showNotification(paste("Graduation:", conditionMessage(e)), type = "error", duration = 10)
           NULL
         })
-      }))
+      })
     })
 
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Graduation",
@@ -385,8 +392,9 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
 
     # Spring students who finish in the summer.
     summer <- reactive({
-      req(isTRUE(active()), input$level)
-      job <- graduation_summer_job(tables, input$level, input$campus)
+      s <- shown()
+      req(isTRUE(active()), s, s$level)
+      job <- graduation_summer_job(tables, s$level, s$campus)
       cedar_shared_result(job$key, function() tryCatch(job$build(), error = function(e) {
         showNotification(paste("Summer finishers:", conditionMessage(e)), type = "error", duration = 10)
         NULL

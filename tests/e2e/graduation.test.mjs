@@ -2,15 +2,17 @@
 // along they were (R/modules/graduation.R over build_graduation_dashboard()).
 //
 // Asserts the tab opens on undergraduates, the main home campus and the 90
-// credit line, and builds without a run button: the lead sentence, one bar a
+// credit line, built with no click: the lead sentence, one bar a
 // credit band, the bar chart by last term, the standing table (one row a band,
 // its aid-standard column group), the college and major tables with names, and
-// every method slot filled; a re-read when the credit line changes; and the
-// home card's link.
+// every method slot filled; a credit line changed alone re-reads nothing, and
+// Show Graduation then re-reads the page; the home card's link; and a copied
+// link that restores and runs, its overlay closing on a scope already built.
 //
 //   node tests/e2e/graduation.test.mjs
 
-import { launch, connect, setInput, waitFor, waitForIdle, requireIds, readReactable, waitForSelector, outputsInError } from './lib.mjs';
+import { launch, connect, setInput, waitFor, waitForIdle, requireIds, readReactable, waitForSelector, outputsInError,
+         runAndWait } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -135,7 +137,11 @@ try {
 
   await page.screenshot({ path: '/tmp/cedar-graduation.png', fullPage: true });
 
+  const lead90 = await page.$eval(`#${NS}headline`, (el) => el.innerText);
   await setInput(page, `${NS}line`, '120');
+  await waitForIdle(page, { timeout: 60000 });
+  ok((await page.$eval(`#${NS}headline`, (el) => el.innerText)) === lead90, 'a credit line changed and not run re-reads nothing');
+  await runAndWait(page, `${NS}button`, { timeout: 300000 });
   const reread = await waitFor(page, () => {
     const r = document.getElementById('graduation-series_plot');
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
@@ -159,8 +165,17 @@ try {
   const card = await page.evaluate(() => [...document.querySelectorAll('a[href]')].some((a) => a.getAttribute('href') === '?tab=graduation'));
   ok(card, 'the home page links to Graduation');
 
-  // A link restores the controls, and restoring them is the run.
-  await connect(page, { tab: 'graduation', search: 'tab=graduation&campus=ABQ&level=UG&line=105', expect: 'Graduation' });
+  // A copied link to a scope already built: the overlay it opened before
+  // Shiny connected closes on the page.
+  await connect(page, { tab: 'graduation', search: `tab=graduation&autorun=true&campus=ABQ&level=UG&line=${lineAt}`, expect: 'Graduation' });
+  await waitForSelector(page, `#${NS}headline`, { timeout: 120000 });
+  await waitForIdle(page, { timeout: 120000 });
+  const overlayShut = await waitFor(page, (ns) => getComputedStyle(document.getElementById(`${ns}load-loading-overlay`)).display === 'none',
+                                    { timeout: 30000, args: [NS] });
+  ok(overlayShut, 'a link to a scope already built leaves no overlay open');
+
+  // A copied link restores the controls and runs them.
+  await connect(page, { tab: 'graduation', search: 'tab=graduation&autorun=true&campus=ABQ&level=UG&line=105', expect: 'Graduation' });
   const restored = await waitFor(page, (ns) =>
     document.querySelector(`input[name="${ns}line"]:checked`)?.value === '105' &&
     document.getElementById(`${ns}level`)?.value === 'UG', { timeout: 60000, args: [NS] });
