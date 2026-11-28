@@ -110,6 +110,23 @@ try {
     ok(new RegExp(esc(heading), 'i').test(body), `section "${heading}" is on the page`);
   }
 
+  // When They Took gives each step's pass rate with its denominator: "x% of n"
+  // for a step with enough graded students, a dash for one without.
+  const timing = await page.evaluate((title) => {
+    const section = [...document.querySelectorAll('.cedar-dashboard-subsection')]
+      .find((s) => s.querySelector('.cedar-dashboard-subsection-title')?.textContent.trim() === title);
+    if (!section) return null;
+    const heads = [...section.querySelectorAll('.rt-th')].map((h) => h.innerText.trim());
+    const col = heads.findIndex((h) => /^Passed /i.test(h));
+    const cells = [...section.querySelectorAll('.rt-tbody .rt-tr')]
+      .map((tr) => tr.querySelectorAll('.rt-td')[col]?.innerText.trim() || '');
+    return { heads, col, cells };
+  }, `When They Took ${COURSE_Y}`);
+  ok(timing && timing.col >= 0 && timing.cells.length > 0 &&
+     timing.cells.every((c) => /^\d+(\.\d)?% of [\d,]+$/.test(c) || c === '\u2014') &&
+     timing.cells.some((c) => c !== '\u2014'),
+     `When They Took gives each step's pass rate of its graded students (${timing ? timing.cells.join(' | ') : 'no section'})`);
+
   // Over Time reads one term type at a time: one box ticked, and every row of
   // the table and every sentence under the chart is of that term type.
   const ticked = await page.evaluate(() =>
