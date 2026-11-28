@@ -1389,9 +1389,7 @@ nav_panel(
   icon  = icon("users-line"),
   pathwaysUI(
     "pathways",
-    campus_choices = sort(unique(cedar_programs$student_campus[
-      !is.na(cedar_programs$student_campus) & nzchar(cedar_programs$student_campus)
-    ])),
+    campus_choices = cedar_campus_choices(cedar_programs, col = "student_campus"),
     program_choices = cedar_pathways_choices$program_choices,
     dept_choices = cedar_pathways_choices$dept_choices,
     course_campus_choices = cedar_campus_choices(cedar_registrations)

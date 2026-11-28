@@ -170,7 +170,7 @@ test_that("the page's defaults are read off the data: classification, college, l
                "names no term in the data: summer")
   # Only the home campuses the page's selection names.
   expect_equal(d$campus, "ABQ")
-  expect_equal(d$choices$campuses, c("ABQ", "GA"))
+  expect_equal(d$choices$campuses, stats::setNames(c("ABQ", "GA"), CEDAR_CAMPUS_LABELS[c("ABQ", "GA")]))
   expect_equal(d$choices$classifications$student_classification, "Freshman")
   expect_null(course_cohort_context_defaults("SPAN 101", test_student_terms_mc,
                                              keyed_attempts(test_students_mc, mc02_edges), mc02_edges)$campus)
