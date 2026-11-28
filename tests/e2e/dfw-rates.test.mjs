@@ -18,7 +18,7 @@
 //   node tests/e2e/dfw-rates.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, waitForSelector,
-         readReactable, runAndWait } from './lib.mjs';
+         readReactable, runAndWait, colIndex } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -108,9 +108,9 @@ try {
      `ranked by DFW rate, highest first, each bar still naming both (${byRate?.pts?.[0]?.text})`);
   ok(byRate && byRate.pts.map((q) => q.y).join() !== byCount.pts.map((q) => q.y).join(), 'the two rankings list different courses first');
   const rateTable = await readReactable(page, `${NS}course_table`, { limit: 15 });
-  const rateCol = rateTable.headers?.indexOf('DFW rate');
+  const rateCol = colIndex(rateTable.headers || [], 'DFW rate');
   const tableRates = (rateTable.rows || []).map((r) => parseFloat(r[rateCol]));
-  ok(rateCol >= 0 && tableRates.length === 15 && falling(tableRates) && !rateTable.headers.includes('Cumulative share'),
+  ok(rateCol >= 0 && tableRates.length === 15 && falling(tableRates) && colIndex(rateTable.headers, 'Cumulative share') < 0,
      `the table follows, highest rate first, with no running share (${tableRates.slice(0, 3)})`);
   await setInput(page, `${NS}course_rank`, 'count');
   await waitForIdle(page, { timeout: 60000 });
