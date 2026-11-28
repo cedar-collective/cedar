@@ -40,6 +40,27 @@ DFW_SPREAD_DIRECTION_CODES <- c("rising", "falling", "steady")
 }
 
 .dfw_view_label <- function(course, campus) paste0(course, " (", campus, ")")
+
+# How Where the DFW Grades Are ranks its courses: by the DFW grades a course
+# holds (where a change reaches the most students) or by its DFW rate (where
+# the largest share of its own students get one). Both numbers are on every
+# bar either way.
+DFW_COURSE_RANKS <- c("DFW grades" = "count", "DFW rate" = "rate")
+
+# The listed courses in the order the page ranks them. The board comes most
+# DFW grades first; by rate, only listed courses are ranked, so a course with
+# a few attempts cannot top the list on a handful of grades.
+.dfw_view_ranked <- function(payload, by) {
+  if (length(by) != 1L || !by %in% DFW_COURSE_RANKS) {
+    stop("[dfw-dashboard-view.R] rank the courses by one of ", paste(DFW_COURSE_RANKS, collapse = ", "),
+         ", not ", paste(by, collapse = ", "), call. = FALSE)
+  }
+  rows <- payload$courses$courses[payload$courses$courses$listed, , drop = FALSE]
+  if (by == "rate") {
+    rows <- rows[order(-rows$dfw_pct, -rows$n_dfw, rows$campus, rows$subject_course), , drop = FALSE]
+  }
+  rows
+}
 .dfw_view_direction <- function(x) {
   factor(unname(DFW_DIRECTION_LABELS[dplyr::coalesce(x, "none")]), levels = unname(DFW_DIRECTION_LABELS))
 }
@@ -200,22 +221,30 @@ dfw_spread_direction_parts <- function(payload) {
   out
 }
 
-#' The listed courses, most DFW grades first
+#' The listed courses, ranked by DFW grades or by DFW rate
 #'
 #' @param payload build_dfw_dashboard() output.
+#' @param by `"count"` (most DFW grades first) or `"rate"` (highest DFW rate
+#'   first): one of DFW_COURSE_RANKS.
 #' @return One row per listed campus-course: `rank`, `subject_course`,
 #'   `campus`, `college_name`, `n_attempts`, `n_dfw`, `dfw_pct`, `share_pct`,
 #'   `cum_pct` (0-100), `direction`, `slope`, `swings`, and `series` (a list:
-#'   the rates its trend reads, oldest first).
-dfw_course_table <- function(payload) {
+#'   the rates its trend reads, oldest first). By DFW grades, `rank` counts
+#'   every course in scope and `cum_pct` adds the courses above; by rate,
+#'   `rank` counts the listed courses and there is no `cum_pct`, since a
+#'   running share means nothing in that order.
+dfw_course_table <- function(payload, by = "count") {
   .dfw_view_check(payload)
   b <- payload$courses
-  rows <- b$courses[b$courses$listed, , drop = FALSE]
-  tibble::tibble(rank = rows$rank, subject_course = rows$subject_course, campus = rows$campus,
-                 college_name = rows$college_name, n_attempts = rows$n_attempts, n_dfw = rows$n_dfw,
-                 dfw_pct = rows$dfw_pct, share_pct = 100 * rows$dfw_share, cum_pct = 100 * rows$cum_share,
-                 direction = rows$direction, slope = rows$slope, swings = rows$swings,
-                 series = .dfw_view_series(b$terms, rows))
+  rows <- .dfw_view_ranked(payload, by)
+  out <- tibble::tibble(rank = if (by == "rate") seq_len(nrow(rows)) else rows$rank,
+                        subject_course = rows$subject_course, campus = rows$campus,
+                        college_name = rows$college_name, n_attempts = rows$n_attempts, n_dfw = rows$n_dfw,
+                        dfw_pct = rows$dfw_pct, share_pct = 100 * rows$dfw_share, cum_pct = 100 * rows$cum_share,
+                        direction = rows$direction, slope = rows$slope, swings = rows$swings,
+                        series = .dfw_view_series(b$terms, rows))
+  if (by == "rate") out$cum_pct <- NULL
+  out
 }
 
 #' The listed courses that swing more than courses usually do
@@ -299,19 +328,22 @@ prepare_dfw_overall_plot_data <- function(payload) {
   dplyr::arrange(long, term, kind)
 }
 
-#' The courses with the most DFW grades, for a bar each
+#' The courses with the most DFW grades, or the highest DFW rates, for a bar each
 #'
 #' @param payload build_dfw_dashboard() output.
 #' @param n How many listed courses.
-#' @return One row per course, most DFW grades first: `label`, `n_dfw`,
+#' @param by `"count"` or `"rate"`, as dfw_course_table().
+#' @return One row per course, in that order: `label`, `n_dfw`,
 #'   `n_attempts`, `dfw_pct`, `share_pct`, `direction` (a factor of
-#'   DFW_DIRECTION_LABELS), `swings`.
-prepare_dfw_course_bars <- function(payload, n = 15L) {
+#'   DFW_DIRECTION_LABELS), `swings`; `by` is its "rank_by" attribute.
+prepare_dfw_course_bars <- function(payload, n = 15L, by = "count") {
   .dfw_view_check(payload)
-  rows <- utils::head(payload$courses$courses[payload$courses$courses$listed, , drop = FALSE], n)
-  tibble::tibble(label = .dfw_view_label(rows$subject_course, rows$campus), n_dfw = rows$n_dfw,
-                 n_attempts = rows$n_attempts, dfw_pct = rows$dfw_pct, share_pct = 100 * rows$dfw_share,
-                 direction = .dfw_view_direction(rows$direction), swings = rows$swings)
+  rows <- utils::head(.dfw_view_ranked(payload, by), n)
+  bars <- tibble::tibble(label = .dfw_view_label(rows$subject_course, rows$campus), n_dfw = rows$n_dfw,
+                         n_attempts = rows$n_attempts, dfw_pct = rows$dfw_pct, share_pct = 100 * rows$dfw_share,
+                         direction = .dfw_view_direction(rows$direction), swings = rows$swings)
+  attr(bars, "rank_by") <- by
+  bars
 }
 
 #' The rising and falling listed courses with the most DFW grades
@@ -399,14 +431,19 @@ plot_dfw_overall <- function(plot_data) {
 #'
 #' @param bars prepare_dfw_course_bars() output.
 plot_dfw_course_bars <- function(bars) {
+  by <- attr(bars, "rank_by")
+  if (is.null(by) || !by %in% DFW_COURSE_RANKS) stop("[dfw-dashboard-view.R] bars must come from prepare_dfw_course_bars().", call. = FALSE)
   colors <- .dfw_view_direction_colors()
   order <- rev(bars$label)
   p <- plotly::plot_ly()
   for (d in intersect(levels(bars$direction), as.character(bars$direction))) {
     rows <- bars[bars$direction == d, , drop = FALSE]
     p <- plotly::add_trace(
-      p, x = rows$n_dfw, y = rows$label, type = "bar", orientation = "h", name = d,
+      p, x = if (by == "rate") rows$dfw_pct else rows$n_dfw, y = rows$label, type = "bar", orientation = "h", name = d,
       marker = list(color = colors[[d]]),
+      # Both numbers on the bar, whichever one ranks it.
+      text = paste0(fmt_count(rows$n_dfw), " of ", fmt_count(rows$n_attempts), " \u00b7 ", sprintf("%.1f%%", rows$dfw_pct)),
+      textposition = "outside", cliponaxis = FALSE,
       hovertext = paste0(rows$label, "<br>", fmt_count(rows$n_dfw), " DFW of ", fmt_count(rows$n_attempts),
                          " attempts (", sprintf("%.1f%%", rows$dfw_pct), ")<br>",
                          sprintf("%.1f%%", rows$share_pct), " of all DFW grades<br>Trend: ", d,
@@ -414,10 +451,11 @@ plot_dfw_course_bars <- function(bars) {
       hoverinfo = "text"
     )
   }
-  plotly::layout(p, barmode = "overlay",
-                 xaxis = list(title = "DFW grades", separatethousands = TRUE),
+  xaxis <- if (by == "rate") list(title = "DFW rate", ticksuffix = "%", rangemode = "tozero")
+           else list(title = "DFW grades", separatethousands = TRUE)
+  plotly::layout(p, barmode = "overlay", xaxis = xaxis,
                  yaxis = list(title = "", categoryorder = "array", categoryarray = order),
-                 legend = .dfw_plot_legend, margin = list(l = 140))
+                 legend = .dfw_plot_legend, margin = list(l = 140, r = 130))
 }
 
 #' Rising and falling courses by how fast, in points a year
