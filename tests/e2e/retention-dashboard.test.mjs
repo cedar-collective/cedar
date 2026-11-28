@@ -13,7 +13,8 @@
 // the warning-sign table (a late withdrawal and a DFW grade, each with and
 // without), the college table with a trend line and no word, the course
 // table, every method slot filled; a student level changed alone re-reads
-// nothing, and Show Retention then re-reads the page, the courses-by-GPA section with
+// nothing, and Show Retention then re-reads the page (as it does for spring
+// terms), the courses-by-GPA section with
 // the rest of the page (ISSUES M67); and the home card's link.
 //
 // The two entering-class sections (R/modules/retention-entering-classes.R, the
@@ -352,6 +353,7 @@ try {
   await waitForIdle(page, { timeout: 300000 });
   ok((await outputsInError(page, NS)).length === 0, `no output in error on fall terms (${(await outputsInError(page, NS)).join('; ')})`);
   await setInput(page, `${NS}term_type`, 'spring');
+  await runAndWait(page, `${NS}button`, { timeout: 300000 });
   const reread = await waitFor(page, () => {
     const r = document.getElementById('retention_dashboard-overall_plot');
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
@@ -423,7 +425,7 @@ try {
   ok(true, 'the old First Year link opens Retention, with the entering classes on it');
 
   // A link restores the controls, and restoring them is the run.
-  await connect(page, { tab: 'retention', search: 'tab=retention&campus=ABQ&level=UG&term_type=spring', expect: 'Retention' });
+  await connect(page, { tab: 'retention', search: 'tab=retention&autorun=true&campus=ABQ&level=UG&term_type=spring', expect: 'Retention' });
   const restored = await waitFor(page, (ns) =>
     document.querySelector(`input[name="${ns}term_type"]:checked`)?.value === 'spring' &&
     document.getElementById(`${ns}level`)?.value === 'UG', { timeout: 60000, args: [NS] });
