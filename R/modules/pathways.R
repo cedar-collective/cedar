@@ -113,9 +113,9 @@ populationSelectorUI <- function(id, campus_choices, program_choices = character
   # cedar_sections$campus. The literal "ABQ" that used to sit in `selected`
   # matched nothing, so the filter opened with no campus selected at all.
   # Falls back to no selection (= all campuses) if no label looks like main.
-  default_campus <- campus_choices[
+  default_campus <- unname(campus_choices[
     grepl("^ABQ$|^Main$|Albuquer", campus_choices, ignore.case = TRUE)
-  ]
+  ])
   filter_bar(
     "Pathways",
     tags$span(
@@ -3958,9 +3958,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
     ge_instructor_data <- reactiveVal(NULL)
 
     observe({
-      ge_campus_choices <- sort(unique(students$campus[
-        !is.na(students$campus) & nzchar(students$campus)
-      ]))
+      ge_campus_choices <- cedar_campus_choices(students)
       updateSelectizeInput(session, "ge_campus",
                            choices  = ge_campus_choices,
                            selected = intersect(c("ABQ", "EA"), ge_campus_choices),

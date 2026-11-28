@@ -528,8 +528,9 @@ message("[global.R] Initializing logging system...")
 init_logging()
 
 # ── Preload ─────────────────────────────────────────────────────────────────
-# The home campuses the student pages offer (Retention, Graduation).
-cedar_home_campuses <- sort(unique(stats::na.omit(data_objects[["cedar_student_terms"]]$student_campus)))
+# The home campuses the student pages offer (Retention, Graduation), labelled
+# as every campus box is.
+cedar_home_campuses <- cedar_campus_choices(data_objects[["cedar_student_terms"]], col = "student_campus")
 # What the DFW Rates page offers: the teaching campuses and the graded terms.
 # ui.R and the preload below both read them here.
 cedar_dfw_rates_offers <- list(campuses = cedar_campus_choices(data_objects[["cedar_attempts"]]),

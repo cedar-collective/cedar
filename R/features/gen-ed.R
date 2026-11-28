@@ -112,7 +112,20 @@ top_gen_ed_courses <- function(enrl_by_course, top_n = 12L) {
 }
 
 
+# Each term type the view reads is its own panel, on one enrollment scale: a
+# Fall term and a Spring one hold different students, so one line through both
+# zigzags between the two kinds of term. One term type is one chart, as before.
+GEN_ED_TREND_PANEL_TITLES <- c(fall = "Fall terms", spring = "Spring terms", summer = "Summer terms")
+
 plot_gen_ed_course_modality_trends <- function(enrl_by_course_modality, top_n = 12L) {
+  needed <- c("term", "term_type", "term_label", "subject_course", "modality", "enrl")
+  missing <- setdiff(needed, names(enrl_by_course_modality))
+  if (length(missing)) {
+    stop("[gen-ed.R] plot_gen_ed_course_modality_trends(): missing ", paste(missing, collapse = ", "))
+  }
+  if (anyNA(enrl_by_course_modality$term_type)) {
+    stop("[gen-ed.R] plot_gen_ed_course_modality_trends(): a term with no term type")
+  }
   courses <- top_gen_ed_courses(enrl_by_course_modality, top_n = top_n)
   ebc <- enrl_by_course_modality %>%
     dplyr::filter(subject_course %in% .env$courses) %>%
@@ -125,51 +138,63 @@ plot_gen_ed_course_modality_trends <- function(enrl_by_course_modality, top_n = 
     ) %>%
     dplyr::arrange(subject_course, modality, term)
 
-  chrono <- unique(ebc$term_label[order(ebc$term)])
+  types <- intersect(names(GEN_ED_TREND_PANEL_TITLES), unique(ebc$term_type))
   course_colors <- build_color_map(courses)
   dash_map <- c("F2F / ABQ" = "solid", "Online / EA" = "dot")
-  p <- plot_ly()
+  # A line's legend entry is drawn once, in the first panel it appears in;
+  # its legend group (the course) hides it in every panel.
+  in_legend <- character()
+  panels <- list()
 
-  for (course in courses) {
-    for (mode in levels(ebc$modality)) {
-      trace_data <- ebc %>%
-        dplyr::filter(subject_course == .env$course, modality == .env$mode)
-      if (nrow(trace_data) == 0) next
+  for (type in types) {
+    rows <- ebc[ebc$term_type == type, , drop = FALSE]
+    chrono <- unique(rows$term_label[order(rows$term)])
+    p <- plot_ly()
+    for (course in courses) {
+      for (mode in levels(ebc$modality)) {
+        trace_data <- rows[rows$subject_course == course & rows$modality == mode, , drop = FALSE]
+        if (nrow(trace_data) == 0) next
 
-      trace_color <- unname(course_colors[[course]])
-      trace_dash <- unname(dash_map[mode])
-      if (is.na(trace_dash)) trace_dash <- "dash"
+        name <- paste(course, mode, sep = " - ")
+        trace_color <- unname(course_colors[[course]])
+        trace_dash <- unname(dash_map[mode])
+        if (is.na(trace_dash)) trace_dash <- "dash"
 
-      p <- p %>%
-        add_trace(
-          data = trace_data,
-          x = ~term_label,
-          y = ~enrl,
-          type = "scatter",
-          mode = "lines+markers",
-          name = paste(course, mode, sep = " - "),
-          legendgroup = course,
-          line = list(
-            color = trace_color,
-            width = 1.6,
-            dash = trace_dash
-          ),
-          marker = list(size = 4, color = trace_color),
-          hovertemplate = paste(
-            paste(course, mode, sep = " - "),
-            "%{x}: %{y}<extra></extra>",
-            sep = "<br>"
+        p <- p %>%
+          add_trace(
+            data = trace_data,
+            x = ~term_label,
+            y = ~enrl,
+            type = "scatter",
+            mode = "lines+markers",
+            name = name,
+            legendgroup = course,
+            showlegend = !name %in% in_legend,
+            line = list(color = trace_color, width = 1.6, dash = trace_dash),
+            marker = list(size = 4, color = trace_color),
+            hovertemplate = paste(name, "%{x}: %{y}<extra></extra>", sep = "<br>")
           )
-        )
+        in_legend <- union(in_legend, name)
+      }
     }
+    p <- p %>%
+      layout(xaxis = list(title = "", tickangle = -45, categoryorder = "array", categoryarray = chrono))
+    if (length(types) > 1L) {
+      # The panel's title above its plot: subplot() keeps a paper-referenced
+      # annotation inside its own panel.
+      p <- p %>% layout(annotations = list(list(
+        text = paste0("<b>", GEN_ED_TREND_PANEL_TITLES[[type]], "</b>"), x = 0, y = 1, xref = "paper", yref = "paper",
+        xanchor = "left", yanchor = "bottom", showarrow = FALSE, font = list(size = 13))))
+    }
+    panels[[type]] <- p
   }
 
-  p %>%
+  fig <- if (length(panels) == 1L) panels[[1]] else plotly::subplot(panels, nrows = 1, shareY = TRUE, margin = 0.03)
+  fig %>%
     layout(
-      xaxis = list(title = "", tickangle = -45, categoryorder = "array", categoryarray = chrono),
       yaxis = list(title = "Enrollment"),
       legend = list(orientation = "v", x = 1.02, y = 1),
-      margin = list(t = 20, b = 70, l = 50, r = 160)
+      margin = list(t = if (length(panels) > 1L) 30 else 20, b = 70, l = 50, r = 160)
     )
 }
 
@@ -257,7 +282,8 @@ get_gen_ed_profile <- function(students, attempts, sections, programs, degrees =
                     gen_ed_area, gen_ed_area_label, modality) %>%
     dplyr::summarize(enrl = sum(enrolled, na.rm = TRUE), .groups = "drop") %>%
     dplyr::arrange(term, department, subject_course, modality) %>%
-    dplyr::mutate(term_label = term_code_to_axis_label(term))
+    dplyr::mutate(term_label = term_code_to_axis_label(term)) %>%
+    add_term_type_col("term")
 
   enrl_by_dept <- ge_sections %>%
     dplyr::group_by(department) %>%

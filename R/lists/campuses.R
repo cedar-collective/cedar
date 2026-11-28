@@ -56,26 +56,8 @@ cedar_campus_code_from_source <- function(values) {
 }
 
 
-#' Campus choices for a selectInput, labelled where a label is known
-#'
-#' @param df Optional data frame with a `campus` column. When supplied, only
-#'   campuses actually present are offered, so a filter bar cannot advertise a
-#'   campus the loaded data has no rows for. When NULL, every known code is
-#'   offered.
-#' @return Named character vector suitable for `choices =`.
-cedar_campus_choices <- function(df = NULL) {
-  codes <- if (!is.null(df) && "campus" %in% names(df)) {
-    sort(unique(df$campus[!is.na(df$campus) & nzchar(df$campus)]))
-  } else {
-    c(CEDAR_CAMPUS_MAIN, CEDAR_CAMPUS_ONLINE, CEDAR_CAMPUS_BRANCH)
-  }
-  if (length(codes) == 0) return(character(0))
-  stats::setNames(codes, unname(ifelse(
-    codes %in% names(CEDAR_CAMPUS_LABELS),
-    CEDAR_CAMPUS_LABELS[codes],
-    codes
-  )))
-}
+# cedar_campus_choices(), the labelled list a campus box offers, is in
+# campus_choices.R: no projection reads it, and this file is projection model source.
 
 
 #' The default campus selection, restricted to what the data actually contains

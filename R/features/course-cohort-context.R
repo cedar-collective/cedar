@@ -320,7 +320,7 @@ course_cohort_context_defaults <- function(course, student_terms, attempts, edge
 
   # The scope the page opens on, and the takers inside it: every default
   # below is read off the population the comparison will run over (I60).
-  campuses <- sort(unique(enrolled$student_campus[!is.na(enrolled$student_campus)]))
+  campuses <- cedar_campus_choices(enrolled, col = "student_campus")
   campus <- intersect(as.character(opt$campus %||% character(0)), campuses)
   if (length(campus) > 0L) {
     home_terms <- enrolled %>%

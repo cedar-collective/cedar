@@ -736,7 +736,10 @@ describe_headcount_scope <- function(facts, in_progress_terms = integer(0)) {
   campus <- if (identical(facts$campus_basis, "all")) {
     "all campuses (this count ignores the campus control)"
   } else if (length(facts$campus)) {
-    paste0(paste(facts$campus, collapse = ", "), " \u2014 the student's home campus")
+    # The codes every scope bar names a campus by; the declarations' own
+    # spelling ("Albuquerque/Main") only where the campus file does not name it.
+    codes <- cedar_campus_code_from_source(facts$campus)
+    paste0(paste(ifelse(is.na(codes), facts$campus, codes), collapse = ", "), " \u2014 the student's home campus")
   } else {
     "all campuses (student's home campus)"
   }

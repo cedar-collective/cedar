@@ -405,6 +405,9 @@ test_that("describe_headcount_scope lists program kinds in a fixed order and omi
                "unique students with a declared major, second major or minor in each term")
   expect_match(described[["Campus"]], "^ABQ, EA")
   expect_false(any(c("Terms", "Department", "Pre-majors") %in% names(described)))
+  # The declarations spell a home campus their own way; the bar names its code.
+  facts$campus <- c("Albuquerque/Main", "EA")
+  expect_match(describe_headcount_scope(facts)[["Campus"]], "^ABQ, EA \u2014")
 })
 
 test_that("format_headcount_export returns download-ready headcount data", {

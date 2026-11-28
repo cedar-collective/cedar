@@ -468,6 +468,25 @@ test_that("the campus constants are the institution's campuses.csv", {
   expect_false(any(grepl(paste0('"', files$campus_code, '"', collapse = "|"), code_lines)))
 })
 
+test_that("every campus box shows the campus file's label, whichever spelling its column holds", {
+  # The class list codes the campus that taught a section.
+  teaching <- cedar_campus_choices(test_students)
+  expect_equal(names(teaching), unname(CEDAR_CAMPUS_LABELS[teaching]))
+  # Declarations name a home campus as the student record spells it; the
+  # values stay that spelling, so the page's filter on it reads them unchanged.
+  banner <- test_programs
+  banner$student_campus[banner$student_campus %in% CEDAR_CAMPUS_MAIN] <- "Albuquerque/Main"
+  home <- cedar_campus_choices(banner, col = "student_campus")
+  expect_true("Albuquerque/Main" %in% home)
+  expect_equal(names(home)[home == "Albuquerque/Main"], unname(CEDAR_CAMPUS_LABELS[CEDAR_CAMPUS_MAIN]))
+  expect_equal(names(home), unname(CEDAR_CAMPUS_LABELS[cedar_campus_code_from_source(home)]))
+  # Two spellings of one campus would be one label over two sets of rows.
+  both <- banner
+  both$student_campus[1] <- CEDAR_CAMPUS_MAIN
+  expect_error(cedar_campus_choices(both, col = "student_campus"), "spells one campus more than one way")
+  expect_error(cedar_campus_choices(test_programs, col = "home_campus"), "no home_campus column")
+})
+
 test_that("the course-level rule is the institution's course_levels.csv", {
   levels <- validate_course_levels(read_institution_file("course_levels", cedar_institution_dir(cedar_base_dir, "unm")))
   expect_equal(unname(COURSE_LEVEL_BY_LEADING_DIGIT[levels$leading_digit]), levels$level)

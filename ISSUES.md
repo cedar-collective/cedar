@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I105](#i105--next-courses-browser-suite-reads-the-term-table-before-it-redraws) | Defect | `later-course.test.mjs` reads the per-term table before it redraws after a term-type change, so it fails about one run in two on main |
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
 | [I102](#i102--every-refresh-of-draft-interpretations-restages-every-reading-and-the-admin-browser-suite-times-out-waiting) | Defect | Every Refresh of Draft interpretations restages all 17 readings (about 15 s); the admin browser suite times out waiting, on `main` too |
 | [I96](#i96--the-demo-browser-suites-dept-trends-step-can-read-the-course-list-before-the-server-has-filtered-it) | Defect | The demo browser suite's Dept Trends step failed twice in three runs: it read the course list after "Other departments" was set and still found the department's own course; the page filters correctly by hand |
@@ -215,6 +216,30 @@ an option (a `credits` node with no courses), and staging accepts it.
 **Fix:** draw the choice as elective space of its smallest option's credits,
 naming the options in its detail. Failing that, list it for the reviewer. In
 neither case may one reading stop the others.
+
+## I105 — Next Courses' browser suite reads the term table before it redraws
+
+**Status:** open.
+**Found:** 2026-11-28, running the browser suites for the campus-label change.
+**Severity:** low. The page is right; the check is early, and a flaky suite
+hides a real failure behind a retry.
+
+`tests/e2e/later-course.test.mjs` ticks every term type (`setInput()`), waits
+for `waitForIdle()`, then reads `cr_later-term_table`. `waitForIdle()` can
+return before the reactable redraws, so the read sees the old rows or none:
+
+- on main (606efab), two runs in a row after a warm-up: the first passed, the
+  second failed "with every term type ticked the table holds fall terms";
+- on the campus-label branch, one run failed the same check with no rows read
+  ("holds  terms"), and an earlier run stopped in `openSubTab()` with
+  "Execution context was destroyed, most likely because of a navigation".
+
+**Reproduction:** with the app up, `node tests/e2e/warmup.mjs`, then
+`node tests/e2e/later-course.test.mjs` several times.
+
+**Done when:** the check waits until the table shows a term of a type other
+than the one first ticked (or a stated timeout) before it reads, and the suite
+passes five runs in a row.
 
 ## I104 — A catalog scan on the Mac stops at its first request: R cannot verify catalog.unm.edu's certificate
 

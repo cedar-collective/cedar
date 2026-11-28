@@ -119,7 +119,7 @@ What each file in `R/branches/`, `R/cones/`, `R/features/` and `R/trunk/` is for
 | `summarize_class_list_majors(students)` | The roster's major codes and names with rows and term span, from `cedar_class_list_descriptions` (weighted by its `rows`) or a full class list (`data_objects$cedar_class_list_majors`) so Admin > Mappings can name an unmapped code by the roster's name |
 | `summarize_mapping_audit(audit)` | One log line; the transform prints it at the end of every run |
 
-Student level and home campus vocabulary (`R/lists/student_levels.R`, `R/lists/campuses.R`): `cedar_level_code_from_source(values)` and `cedar_campus_code_from_source(values)` translate a code, a name or a spelling listed in the file's `source_names` to the code, NA where the file does not list the value. `CEDAR_STUDENT_LEVELS` and `CEDAR_STUDENT_LEVEL_LABELS` expose `student_levels.csv`.
+Student level and home campus vocabulary (`R/lists/student_levels.R`, `R/lists/campuses.R`): `cedar_level_code_from_source(values)` and `cedar_campus_code_from_source(values)` translate a code, a name or a spelling listed in the file's `source_names` to the code, NA where the file does not list the value. `CEDAR_STUDENT_LEVELS` and `CEDAR_STUDENT_LEVEL_LABELS` expose `student_levels.csv`. `cedar_campus_choices(df, col)` (`R/lists/campus_choices.R`, kept out of `campuses.R` because that file is projection model source) is the list every campus box offers: the campus file's labels ("ABQ — Main") over the column's own values, a code or the record's spelling of a home campus, and it stops when a column spells one campus two ways.
 
 College resolution lives with the files (`R/lists/institution_files.R`):
 `resolve_program_colleges(program_code, college_code, files)` (program → unit →

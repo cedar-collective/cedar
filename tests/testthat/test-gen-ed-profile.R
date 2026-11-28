@@ -134,6 +134,36 @@ test_that("get_gen_ed_profile runs all-Gen-Ed default without department selecti
   expect_true(all(c("n_later_declared", "declaration_pct") %in% names(result$associations)))
 })
 
+test_that("the per-course enrollment chart draws each term type in its own panel", {
+  result <- get_gen_ed_profile(
+    gen_ed_assoc_students, gen_ed_assoc_attempts, gen_ed_assoc_sections, gen_ed_assoc_programs,
+    student_terms = test_student_terms_gen_ed_assoc, dims = test_dims,
+    opt = list(data_edges = data_objects$cedar_edges, min_n = 1L)
+  )
+  series <- result$enrl_by_course_modality
+  expect_setequal(series$term_type, c("fall", "spring"))
+
+  traces <- plotly::plotly_build(plot_gen_ed_course_modality_trends(series))$x$data
+  axis <- vapply(traces, function(t) t$xaxis, "")
+  # A line never joins a Fall term to a Spring one: each panel holds one term
+  # type's terms, on one enrollment scale.
+  expect_setequal(axis, c("x", "x2"))
+  for (panel in list(list(axis = "x", type = "fall"), list(axis = "x2", type = "spring"))) {
+    shown <- unlist(lapply(traces[axis == panel$axis], function(t) as.character(t$x)))
+    expect_true(all(shown %in% series$term_label[series$term_type == panel$type]))
+  }
+  expect_equal(unique(vapply(traces, function(t) t$yaxis, "")), "y")
+  # Each line is in the legend once, whichever panels it is drawn in.
+  names_shown <- vapply(traces[vapply(traces, function(t) isTRUE(t$showlegend), TRUE)], function(t) t$name, "")
+  expect_equal(sort(names_shown), sort(unique(vapply(traces, function(t) t$name, ""))))
+
+  # One term type is one chart.
+  fall <- series[series$term_type == "fall", ]
+  one <- plotly::plotly_build(plot_gen_ed_course_modality_trends(fall))$x$data
+  expect_equal(unique(vapply(one, function(t) t$xaxis, "")), "x")
+  expect_error(plot_gen_ed_course_modality_trends(series[, setdiff(names(series), "term_type")]), "missing term_type")
+})
+
 
 test_that("get_gen_ed_profile applies core filters consistently", {
   result <- get_gen_ed_profile(
