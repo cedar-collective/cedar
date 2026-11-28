@@ -465,6 +465,25 @@ entering_gpa_band <- function(gpa) {
          levels = CEDAR_ENTERING_GPA_BANDS)
 }
 
+# ── Entering-credit bands ─────────────────────────────────────────────────────
+# Total credits entering a term (build_credit_timeline()'s
+# total_credits_entering: attempted credits here plus transfer credit, I91),
+# in 30-credit bands, about a year of full-time study each, for comparisons
+# within students equally far along. A student whose running total cannot be
+# rebuilt (timeline_valid FALSE, or no cedar_student_terms) is "not on record":
+# a band of its own, read apart, never a guess.
+CEDAR_ENTERING_CREDIT_BREAKS <- c(30, 60, 90)
+CEDAR_ENTERING_CREDIT_BANDS  <- c(exit_credit_band_labels(CEDAR_ENTERING_CREDIT_BREAKS), "not on record")
+
+#' The entering-credit band of each value
+#'
+#' @param credits Numeric total credits entering; NA is "not on record".
+#' @return A factor over `CEDAR_ENTERING_CREDIT_BANDS`.
+entering_credit_band <- function(credits) {
+  band <- CEDAR_ENTERING_CREDIT_BANDS[findInterval(credits, CEDAR_ENTERING_CREDIT_BREAKS) + 1L]
+  factor(if_else(is.na(credits), "not on record", band), levels = CEDAR_ENTERING_CREDIT_BANDS)
+}
+
 #' One high-school GPA per student, off the applicants table
 #'
 #' The first row per student, as build_comparison() reads it, with the same

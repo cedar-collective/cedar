@@ -88,39 +88,67 @@
 
 
 
-# The two groups' Y outcomes inside each high-school GPA band, and the DFW
-# rate the treatment group would have had at the control group's band rates
-# (direct standardization to the treatment group's mix). A band whose control
-# group is under `min_band_n` supplies no rate: its treatment students are
-# left out of both sides of the standardized comparison and counted.
-.sequence_band_comparison <- function(groups, y_outcomes, min_band_n) {
-  rows <- groups %>%
-    transmute(student_id, group, band = hs_gpa_band(high_school_cum_gpa)) %>%
-    inner_join(y_outcomes, by = "student_id")
-  by_band <- rows %>%
-    group_by(band, group) %>%
+# The two groups' Y outcomes inside each cell, and the DFW rate the treatment
+# group would have had at the control group's cell rates (direct
+# standardization to the treatment group's mix). A cell whose control group is
+# under `min_band_n` supplies no rate: its treatment students are left out of
+# both sides of the standardized comparison and counted.
+.sequence_cell_rates <- function(rows, keys) {
+  rows %>%
+    group_by(across(all_of(c(keys, "group")))) %>%
     summarize(n = n(), n_dfw = sum(y_outcome == "dfw"), .groups = "drop") %>%
     mutate(dfw_pct = 100 * n_dfw / n) %>%
-    arrange(band, desc(group))
-  wide <- by_band %>%
-    select(band, group, n, n_dfw) %>%
+    arrange(across(all_of(keys)), desc(group))
+}
+
+.sequence_standardize <- function(cells, keys, min_band_n) {
+  wide <- cells %>%
+    select(all_of(keys), group, n, n_dfw) %>%
     tidyr::pivot_wider(names_from = group, values_from = c(n, n_dfw), values_fill = 0L)
   for (col in c("n_treatment", "n_control", "n_dfw_treatment", "n_dfw_control")) {
     if (!col %in% names(wide)) wide[[col]] <- 0L
   }
   usable <- wide %>% filter(n_treatment > 0L, n_control >= min_band_n)
   n_covered <- sum(usable$n_treatment)
-  standardized <- list(
+  list(
+    matched_on           = keys,
     n_treatment_covered  = n_covered,
     n_treatment_left_out = sum(wide$n_treatment) - n_covered,
-    bands_used           = as.character(usable$band),
+    bands_used           = do.call(paste, c(lapply(keys, function(k) as.character(usable[[k]])), sep = " \u00b7 ")),
     min_band_n           = min_band_n,
     actual_dfw_pct       = if (n_covered > 0L) 100 * sum(usable$n_dfw_treatment) / n_covered else NA_real_,
     expected_dfw_pct     = if (n_covered > 0L) {
       100 * sum(usable$n_treatment * usable$n_dfw_control / usable$n_control) / n_covered
     } else NA_real_
   )
-  list(by_band = by_band, standardized = standardized)
+}
+
+# Cells are the high-school GPA band and the band of total credits entering
+# (entering_credit_band(), at each student's covariate term): students who
+# passed X first had taken fewer credits, so matching on GPA alone compares
+# students early in their career with students further along. `standardized`
+# matches on both; `standardized_hs_gpa` on the GPA band alone, so a reader
+# sees how far the narrower match moves the gap. `n_treatment_credits_unknown`
+# counts the covered treatment students whose credits are not on record (they
+# are matched with control students whose credits are not on record either).
+.sequence_band_comparison <- function(groups, y_outcomes, min_band_n) {
+  if (!"total_credits_entering" %in% names(groups)) {
+    stop("[course-sequence-effect.R] groups lack total_credits_entering; build them with build_comparison().",
+         call. = FALSE)
+  }
+  rows <- groups %>%
+    transmute(student_id, group, band = hs_gpa_band(high_school_cum_gpa),
+              credit_band = entering_credit_band(total_credits_entering)) %>%
+    inner_join(y_outcomes, by = "student_id")
+  cells <- .sequence_cell_rates(rows, c("band", "credit_band"))
+  standardized <- .sequence_standardize(cells, c("band", "credit_band"), min_band_n)
+  usable <- cells %>%
+    filter(group == "treatment",
+           paste(band, credit_band, sep = " \u00b7 ") %in% standardized$bands_used)
+  standardized$n_treatment_credits_unknown <- sum(usable$n[usable$credit_band == "not on record"])
+  by_band <- .sequence_cell_rates(rows, "band")
+  list(by_band = by_band, by_cell = cells, standardized = standardized,
+       standardized_hs_gpa = .sequence_standardize(by_band, "band", min_band_n))
 }
 
 # ── Course Sequence Effect ────────────────────────────────────────────────────
@@ -172,11 +200,17 @@
 #'       and `n_min_term` the guard.}
 #'     \item{by_hs_gpa_band}{Per high-school GPA band and group: `n`, `n_dfw`,
 #'       `dfw_pct`; NULL without an applicants table.}
+#'     \item{by_hs_gpa_credit_band}{The same per high-school GPA band, band
+#'       of total credits entering (`credit_band`, entering_credit_band()) and
+#'       group; NULL without an applicants table.}
 #'     \item{standardized}{The treatment group's actual DFW rate against the
-#'       rate expected at the control group's rate in each band
-#'       (`actual_dfw_pct`, `expected_dfw_pct`, `n_treatment_covered`,
-#'       `n_treatment_left_out`, `bands_used`, `min_band_n`); NULL without an
-#'       applicants table.}
+#'       rate expected at the control group's rate in each cell of GPA band
+#'       and credit band (`matched_on`, `actual_dfw_pct`, `expected_dfw_pct`,
+#'       `n_treatment_covered`, `n_treatment_left_out`, `bands_used` as
+#'       "GPA band · credit band", `min_band_n`, and
+#'       `n_treatment_credits_unknown`, the covered students with no credits
+#'       on record); NULL without an applicants table.}
+#'     \item{standardized_hs_gpa}{The same matched on the GPA band alone.}
 #'     \item{n_missing_hs_gpa_excluded, n_missing_act_excluded}{Students left
 #'       out by an active window for having no value.}
 #'   }
@@ -376,7 +410,7 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
 
   bands <- if ("high_school_cum_gpa" %in% names(groups)) {
     .sequence_band_comparison(groups, final %>% select(student_id, y_outcome), min_band_n)
-  } else list(by_band = NULL, standardized = NULL)
+  } else list(by_band = NULL, by_cell = NULL, standardized = NULL, standardized_hs_gpa = NULL)
 
   # The same two rates by the term of the Y attempt, for change over time.
   # One row per term, never per calendar year: a Fall holds new students
@@ -414,7 +448,9 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
     main_term_type          = main_term_type,
     n_min_term              = min_n,
     by_hs_gpa_band          = bands$by_band,
+    by_hs_gpa_credit_band   = bands$by_cell,
     standardized            = bands$standardized,
+    standardized_hs_gpa     = bands$standardized_hs_gpa,
     y_attempt_rule          = "earliest classifiable in-scope Y attempt per student",
     term_range_x            = term_range_x,
     term_range_y            = term_range_y,

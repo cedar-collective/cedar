@@ -3448,17 +3448,22 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             no_prior_attempt = paste0("Never sat ", x, " before"))), "Comparison students"),
           default_page_size = 5L, searchable = FALSE)
       ),
-      if (!is.null(result$by_hs_gpa_band)) dashboard_subsection(
-        "Within High-School GPA Bands",
-        "The same outcome among students who arrived with similar high-school GPAs.",
-        method = tags$p(paste0("A student with no GPA on file is their own band. The lead's like-with-like rate weights the comparison group's band rates by the first group's mix, using bands with at least ",
-               result$standardized$min_band_n, " comparison students.")),
+      if (!is.null(result$by_hs_gpa_credit_band)) dashboard_subsection(
+        "Within High-School GPA and Credit Bands",
+        "The same outcome among students who arrived with similar high-school GPAs and had taken a similar number of credits.",
+        method = tagList(
+          tags$p(paste0("Credits are the total credits a student had taken here and brought in as transfer credit on entering the term that put them in their group: the term they took ",
+                 x, " for the first group, ", y_label, " for the comparison group. They come in bands of 30, about a year of full-time study. A student with no high-school GPA on file, or whose credits cannot be rebuilt from the class lists, is in a band of their own.")),
+          tags$p(paste0("The lead's like-with-like rate weights the comparison group's rate in each cell by the first group's mix, using cells with at least ",
+                 result$standardized$min_band_n, " comparison students; the first group's students in a smaller cell are left out and counted there. It also gives the same rate matched on high-school GPA alone, so the effect of matching on credits is in view."))
+        ),
         cr_basic_reactable(
-          result$by_hs_gpa_band %>% dplyr::transmute(
+          result$by_hs_gpa_credit_band %>% dplyr::transmute(
             `HS GPA band` = as.character(band),
+            `Credits entering` = as.character(credit_band),
             Group = dplyr::if_else(group == "treatment", groups[[1]], groups[[2]]),
             Students = n, `Did not pass` = n_dfw, `DFW %` = round(dfw_pct, 1)),
-          default_page_size = 10L, searchable = FALSE)
+          default_page_size = 12L, searchable = FALSE)
       ),
       downstream_trust_section(
         paste0("Who was in each group, and whether the two groups already differed as they entered the course that put them there."),

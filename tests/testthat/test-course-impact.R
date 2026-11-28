@@ -396,29 +396,88 @@ test_that("outcomes are compared inside HS GPA bands and standardized to the tre
   expect_equal(bands$group, c("treatment", "control", "treatment", "control"))
   expect_equal(bands$n, c(1L, 3L, 1L, 1L))
   expect_equal(bands$n_dfw, c(1L, 1L, 1L, 0L))
+  # No cedar_student_terms here, so no one's credits are on record: matched on
+  # GPA and credits, every cell is "not on record" and the reading is the GPA
+  # band's, with every covered student counted as having no credits.
   std <- result$standardized
+  expect_equal(std$matched_on, c("band", "credit_band"))
   expect_equal(std$n_treatment_covered, 2L)
   expect_equal(std$n_treatment_left_out, 0L)
+  expect_equal(std$n_treatment_credits_unknown, 2L)
   expect_equal(std$actual_dfw_pct, 100)
   # (1 x 1/3 + 1 x 0/1) / 2
   expect_equal(std$expected_dfw_pct, 100 / 6)
+  expect_equal(result$standardized_hs_gpa[c("actual_dfw_pct", "expected_dfw_pct")],
+               std[c("actual_dfw_pct", "expected_dfw_pct")])
+  expect_equal(as.character(unique(result$by_hs_gpa_credit_band$credit_band)), "not on record")
 
   # A band whose control group is under the guard supplies no rate, and its
   # treatment students leave both sides.
-  guarded <- .run_sequence_bands(fixture, course_y = "SEQ 201", min_band_n = 2L)$standardized
-  expect_equal(guarded$bands_used, "2.76 to 3.25")
-  expect_equal(guarded$n_treatment_covered, 1L)
-  expect_equal(guarded$n_treatment_left_out, 1L)
-  expect_equal(guarded$expected_dfw_pct, 100 / 3)
+  guarded <- .run_sequence_bands(fixture, course_y = "SEQ 201", min_band_n = 2L)
+  expect_equal(guarded$standardized$bands_used, "2.76 to 3.25 \u00b7 not on record")
+  expect_equal(guarded$standardized_hs_gpa$bands_used, "2.76 to 3.25")
+  expect_equal(guarded$standardized$n_treatment_covered, 1L)
+  expect_equal(guarded$standardized$n_treatment_left_out, 1L)
+  expect_equal(guarded$standardized$expected_dfw_pct, 100 / 3)
 
   # No applicants table: no bands, and no sentence about them.
   no_app <- fixture; no_app["applicants"] <- list(NULL)
   bare <- .run_sequence_bands(no_app, course_y = "SEQ 201")
   expect_null(bare$by_hs_gpa_band)
+  expect_null(bare$by_hs_gpa_credit_band)
   expect_null(bare$standardized)
+  expect_null(bare$standardized_hs_gpa)
 
   testthat::local_edition(3)
   expect_snapshot(cat(course_sequence_headline(result), sep = "\n"))
+})
+
+test_that("passing X first is compared within the same GPA band and the same credits taken", {
+  # The fixed frame's treatment students had taken fewer credits than the
+  # control students of their GPA band (scenario_tables.R): matched on the GPA
+  # band alone they fail 40% against 13.3%; matched on credits too, 25%
+  # against 25%.
+  cells <- .sequence_band_comparison(.sequence_cell_groups, .sequence_cell_outcomes, 1L)
+  gpa <- cells$standardized_hs_gpa
+  expect_equal(gpa$matched_on, "band")
+  expect_equal(gpa$n_treatment_covered, 5L)
+  expect_equal(gpa$actual_dfw_pct, 40)
+  expect_equal(gpa$expected_dfw_pct, 100 * (4 * 1 / 6 + 1 * 0) / 5)
+  both <- cells$standardized
+  expect_equal(both$bands_used, c("2.76 to 3.25 \u00b7 Under 30", "2.76 to 3.25 \u00b7 30 to 59",
+                                  "2.76 to 3.25 \u00b7 not on record"))
+  expect_equal(both$n_treatment_covered, 4L)
+  # SC_T4 (60 to 89 credits) has no one on the other path with its GPA band
+  # and credits: left out of both sides, and counted.
+  expect_equal(both$n_treatment_left_out, 1L)
+  expect_equal(both$actual_dfw_pct, 25)
+  # (2 x 1/2 + 1 x 0/3 + 1 x 0/1) / 4
+  expect_equal(both$expected_dfw_pct, 25)
+  # SC_T5 is matched with SC_C6, neither with credits on record.
+  expect_equal(both$n_treatment_credits_unknown, 1L)
+  ug <- dplyr::filter(cells$by_cell, band == "2.76 to 3.25", credit_band == "Under 30")
+  expect_equal(ug$group, c("treatment", "control"))
+  expect_equal(ug$n, c(2L, 2L))
+  expect_equal(ug$dfw_pct, c(50, 50))
+
+  # The guard is the comparison students in each cell: at 2, SC_T5's cell
+  # (one control student) leaves too.
+  guarded <- .sequence_band_comparison(.sequence_cell_groups, .sequence_cell_outcomes, 2L)$standardized
+  expect_equal(guarded$n_treatment_covered, 3L)
+  expect_equal(guarded$n_treatment_left_out, 2L)
+  expect_equal(guarded$n_treatment_credits_unknown, 0L)
+  expect_equal(guarded$expected_dfw_pct, 100 * (2 * 1 / 2) / 3)
+
+  expect_error(.sequence_band_comparison(dplyr::select(.sequence_cell_groups, -total_credits_entering),
+                                         .sequence_cell_outcomes, 1L), "total_credits_entering")
+
+  # The headline says both gaps and who was left out: the band fixture's
+  # result, with this frame's two readings in place of its own.
+  result <- modifyList(.run_sequence_bands(.sequence_band_fixture, course_y = "SEQ 201", min_band_n = 1L),
+                       list(standardized = both, standardized_hs_gpa = gpa))
+  testthat::local_edition(3)
+  expect_snapshot(cat(course_sequence_headline(result)[-(1:2)], sep = "\n"))
+  expect_error(course_sequence_headline(modifyList(result, list(standardized = gpa))), "credit bands")
 })
 
 test_that("an ACT window keeps both groups inside it and reports the students with no score", {

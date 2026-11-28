@@ -69,6 +69,8 @@ changelog:
       - kind: deeper
         text: "Retention's headline is a line for each semester here, the return rate after the first, second, third semester and on, with first-time and transfer students apart. First Year's sections moved onto Retention, so one page answers whether students are coming back."
       - kind: deeper
+        text: "Downstream's Did Passing It First Help? compares students who passed the earlier course first with students on the other path who had the same high-school GPA band and had taken about as many credits, and gives the gap matched on GPA alone beside it: students who pass the earlier course first are usually earlier in their career."
+      - kind: deeper
         text: "DFW Rates' Sections That Disagree measures how far a course's sections differ beyond chance, and whether that gap is closing or widening, in place of a list of single terms."
       - kind: deeper
         text: "A compiled degree map follows the catalog's choices between strands and plans to the degree's own total. A course tile always means the program names that course; open credit is shown as Gen Ed and elective cards."
