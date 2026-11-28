@@ -49,13 +49,15 @@ try {
            !el.innerText.includes('Define your student population first');
   }, { timeout: 180000 });
   ok(built, 'population panel renders');
-  // Pathways studies undergraduates: no Level box, and the population says so.
-  const level = await page.evaluate(() => ({
-    box: !!document.getElementById('pathways-population-student_level'),
-    description: document.querySelector('.pathways-population-description')?.innerText.trim() || '',
-  }));
-  ok(!level.box && / — undergraduate( |$)/.test(level.description),
-     `no Level box, and the population is undergraduate (${level.description})`);
+  // Pathways studies undergraduates: no Level box, and the population says so
+  // (the callout arrives after the audit panel, so wait for its text).
+  ok(!(await page.evaluate(() => !!document.getElementById('pathways-population-student_level'))),
+     'there is no Level box');
+  await waitFor(page, () => (document.querySelector('.pathways-population-description')?.textContent || '').trim().length > 0,
+                { timeout: 60000 });
+  const described = await page.evaluate(() =>
+    (document.querySelector('.pathways-population-description')?.textContent || '').trim());
+  ok(/ — undergraduate( |$)/.test(described), `the population is undergraduate (${described})`);
 
   // The panel renders for an empty population too, so assert it filled with real
   // counts. This is the check that would have caught the campus-field mixup
