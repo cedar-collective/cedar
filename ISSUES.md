@@ -38,7 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | `downstream-glance.test.mjs` fails on main: a session that loads a course another session of the process already loaded found no Course Dynamics sub-tabs ("Visible sub-tabs: (none)") in every run, and its Coming Back step check failed in two of three; cause not yet known |
+| [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | Resolved in the test driver: `runAndWait()` returned before the server had read a click made while R was building results ahead, so `downstream-glance.test.mjs` read Course Dynamics before Analyze Course ran; it now waits for the server to start on the click. The page was right |
 | [I105](#i105--next-courses-browser-suite-reads-the-term-table-before-it-redraws) | Defect | `later-course.test.mjs` reads the per-term table before it redraws after a term-type change, so it fails about one run in two on main |
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
 | [I102](#i102--every-refresh-of-draft-interpretations-restages-every-reading-and-the-admin-browser-suite-times-out-waiting) | Defect | Every Refresh of Draft interpretations restages all 17 readings (about 15 s); the admin browser suite times out waiting, on `main` too |
@@ -220,39 +220,51 @@ neither case may one reading stop the others.
 
 ## I106 — Downstream's browser suite finds no Course Dynamics sub-tabs after another session loaded the same course
 
-**Status:** open; not yet diagnosed.
+**Status:** resolved 2026-11-29 in the test driver (`runAndWait()`,
+`tests/e2e/lib.mjs`). The page was right.
 **Found:** 2026-11-28, running the browser suites for the passed-first credit
-bands (that branch does not touch At a Glance or the Course Dynamics tabs).
-**Severity:** medium until diagnosed. It is not yet known whether a reader
-sees the same thing or only the driver does, and while the suite cannot pass
-it guards nothing on Downstream.
+bands.
+**Severity:** low for readers (see the last paragraph); while it failed, the
+suite guarded nothing on Downstream.
 
-`tests/e2e/downstream-glance.test.mjs` sets ABQ and EA and HIST 1110, presses
-`cr_generate_button` through `runAndWait()`, then `openSubTab(page,
-'Downstream')`. Four runs against the app mounted from a worktree, each after
-`node tests/e2e/warmup.mjs`, two of them on origin/main (9ecc978):
+**What failed.** `tests/e2e/downstream-glance.test.mjs` sets ABQ and EA and
+HIST 1110, presses `cr_generate_button` through `runAndWait()`, then opens
+Downstream. In every run on a fresh process it stopped with `no VISIBLE
+sub-tab "Downstream". Visible sub-tabs: (none)`, in a session that loaded HIST
+1110 after another session had; in most runs "the Coming Back step opens its
+subtab" also failed.
 
-- every run stopped with `no VISIBLE sub-tab "Downstream". Visible sub-tabs:
-  (none)` in a session that loaded HIST 1110 after another session of the same
-  process had: the suite's own second session (line 162) in three runs, and
-  its first session (line 60) in the one run that followed
-  `course-impact-covariates.test.mjs`, which loads HIST 1110 too;
-- in two of the three runs that reached it, "the Coming Back step opens its
-  subtab (Next Courses)" and "Coming Back runs once when it opens (0 runs)"
-  failed: the suite presses `cr_glance_go_coming_back`, on At a Glance, while
-  Next Courses is the open subtab;
-- `later-course` and `course-impact-covariates` passed on the same mounts.
+**Cause.** R answers one request at a time, and after a start the app builds
+shared results ahead (`cedar_preload_shared_results()`): 46 jobs on the
+development Mac, the Downstream results of the courses analysed most among
+them, some of 15 to 23 seconds each. A click made during a job is not read
+until the job ends, and the page stays quiet all that time. `runAndWait()`
+clicked, waited 0.4 seconds, then waited for 0.6 seconds of quiet, so it
+returned before the server had read the click: Analyze Course had not run, so
+the report's tabs were still hidden, and the Coming Back step's link had not
+yet switched the subtab. "Another session loaded the same course" was when it
+happened, not why: the suite's second session clicks while the build-ahead is
+still running.
 
-The pattern points at a Course Dynamics result already held for the course
-(the Downstream results are kept per course per process since #402), but that
-is not verified: the page has not been looked at by hand in a second session.
+**Evidence** (2026-11-29, origin/main e378dcd, a fresh process after
+`warmup.mjs`, Shiny's own events logged in the page): the second session's
+click reached the server at 02:29:54.6 and was first answered at 02:29:57.6,
+when the build-ahead's job 16 (a sequence comparison, 5.9 s) ended; the report
+then took 1.9 s and its tabs appeared. In an earlier run the wait was 17.6 s,
+a course-cohort job's length. The Coming Back link was clicked at 02:29:18.2,
+during job 13 (4.3 s).
 
-**Reproduction:** with the app up from origin/main, `node
-tests/e2e/warmup.mjs`, then `node tests/e2e/downstream-glance.test.mjs`.
+**Fix.** `connect()` counts every busy state the page begins; `click()` reads
+the count in the same step as the click; `runAndWait()` waits for a busy state
+begun after the click, then for idle, and a click the server never starts on
+is an error. After it, `downstream-glance` passed on fresh processes with the
+build-ahead still running when it finished.
 
-**Done when:** a second session's Course Dynamics is looked at by hand and the
-fault is placed in the page or the driver; the Coming Back check presses its
-step with At a Glance open; the suite passes five runs in a row on main.
+**What a reader meets (not changed here).** For as long as the build-ahead runs
+after a start (366 seconds on production when #403 measured it), a click waits
+for the job in progress. Analyze Course shows its overlay at once, so that wait
+is announced; a link that only switches a subtab, such as a step's on At a
+Glance, does nothing visible until the job ends.
 
 ## I105 — Next Courses' browser suite reads the term table before it redraws
 

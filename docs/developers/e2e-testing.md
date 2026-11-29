@@ -256,6 +256,15 @@ students analyzed" for a run that produced 401.
 `recalculating` forever, so counting every `.recalculating` in the DOM never
 reaches zero. Only **visible** ones count.
 
+*A quiet page is not an answered click.* R answers one request at a time, so a
+click made while it works for another session, or on a result the app builds
+ahead after a start, is not read until that work ends: up to 23 seconds
+measured, with the page quiet throughout. `runAndWait()` used to wait a beat
+and then for idle, and returned before the server had read the click (ISSUES
+I106). It now waits for a busy state begun after the click, then for idle.
+After a `setInput()` that starts work, wait for what that work shows, never for
+idle alone.
+
 `test-architecture.R` counts the `sleep()` calls in every script here but
 `lib.mjs`, whose job waiting is. The count may only go down: two are left, a
 poll with a timeout in `nav.test.mjs` and a beat before a screenshot in

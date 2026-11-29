@@ -158,6 +158,9 @@ export async function connect(page, opts = {}) {
     startWatched.add(page);
     await page.evaluateOnNewDocument(() => {
       window.__cedarStartCycles = 0;
+      // Every busy state begun, so runAndWait() can tell the server has
+      // started on a click (ISSUES I106).
+      window.__cedarBusyStarts = 0;
       // Milliseconds from the navigation: the websocket open, the server's
       // first sign of work, and the end of the first cycle.
       window.__cedarStart = { connected: null, busy: null, started: null };
@@ -174,6 +177,7 @@ export async function connect(page, opts = {}) {
         new MutationObserver(() => {
           const now = root.classList.contains('shiny-busy');
           const at = window.__cedarStart;
+          if (!busy && now) window.__cedarBusyStarts += 1;
           if (!busy && now && at.busy === null) at.busy = performance.now();
           if (busy && !now) {
             window.__cedarStartCycles += 1;
@@ -373,6 +377,9 @@ export function setInput(page, id, value, { priority = 'event' } = {}) {
 // A run button waits for its inputs (cedar_requires()) and is enabled a moment
 // after they are set, so a click waits for the element to be enabled, as a
 // reader has to. One that never enables is an error, never a silent no-op.
+// Returns how many busy states the page had begun at the moment of the click
+// (read in the same step as the click, so none can fall between), or
+// undefined on a page connect() did not open.
 export async function click(page, id) {
   const deadline = Date.now() + 15000;
   for (;;) {
@@ -380,10 +387,11 @@ export async function click(page, id) {
       const el = document.getElementById(i);
       if (!el) return 'missing';
       if (el.disabled) return 'disabled';
+      const starts = window.__cedarBusyStarts;
       el.click();
-      return 'clicked';
+      return { starts };
     }, id);
-    if (state === 'clicked') return;
+    if (state && typeof state === 'object') return state.starts;
     if (state === 'missing') throw new Error(`no element #${id}`);
     if (Date.now() > deadline) throw new Error(`#${id} stayed disabled: its inputs were never filled`);
     await new Promise((r) => setTimeout(r, 100));
@@ -468,13 +476,31 @@ export async function waitForIdle(page, { timeout = 180000, quiet = 600 } = {}) 
     `(shiny-busy=${last && last.busy}, pending: ${(last && last.pending.join(', ')) || 'none'})`);
 }
 
-// Click a button (or set an input) and wait for the resulting work to finish.
-// This is the standard way to run an analysis in a test.
+// Click a button and wait for the work it starts to finish. This is the
+// standard way to run an analysis in a test.
+//
+// A quiet page is not an answered click. R answers one request at a time, so
+// a click made while it works for another session, or on a result the app
+// builds ahead after a start (cedar_preload_shared_results()), is not begun
+// until that work ends: up to 23 seconds measured on this app, with the page
+// quiet all along. Waiting a beat and then for idle returned before the server
+// had read the click, and the test read the page as it was before: no report
+// tabs, a subtab not yet switched (ISSUES I106). So this waits for a busy
+// state begun after the click, then for idle. Every button here runs an
+// observer on the server, and one that never makes the page busy is an error.
 export async function runAndWait(page, buttonId, opts = {}) {
-  await click(page, buttonId);
-  // Give Shiny a beat to mark itself busy before we start checking for idle,
-  // otherwise we can observe the pre-click idle state and return immediately.
-  await sleep(400);
+  const before = await click(page, buttonId);
+  if (typeof before !== 'number') {
+    throw new Error(`runAndWait('${buttonId}') needs a page opened with connect(), ` +
+      'which counts the busy states it waits for.');
+  }
+  const timeout = opts.timeout ?? 180000;
+  const answered = await waitFor(page, (n) => window.__cedarBusyStarts > n,
+    { timeout, interval: 100, args: [before] });
+  if (!answered) {
+    throw new Error(`#${buttonId} was clicked but the server never started on it ` +
+      `within ${timeout}ms (no busy state after the click).`);
+  }
   await waitForIdle(page, opts);
 }
 
