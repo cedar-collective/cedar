@@ -1,8 +1,8 @@
 // Bird's Eye > Retention: are students coming back, and who is not
 // (R/modules/retention-dashboard.R over build_retention_dashboard()).
 //
-// Asserts the tab opens on fall terms and undergraduates and builds without a
-// run button: the data scope bar saying who is counted (the level's students
+// Asserts the tab opens on fall terms and undergraduates, built with no
+// click: the data scope bar saying who is counted (the level's students
 // in the latest term, first-time, transfer and start-not-on-record students
 // adding to them, and the levels left out); the return rate a line a semester
 // since arrival for first-time students, every student together dotted
@@ -12,8 +12,9 @@
 // level with no start on record drawn as one line that says so;
 // the warning-sign table (a late withdrawal and a DFW grade, each with and
 // without), the college table with a trend line and no word, the course
-// table, every method slot filled; a re-read when the
-// term type or the student level changes, the courses-by-GPA section with
+// table, every method slot filled; a student level changed alone re-reads
+// nothing, and Show Retention then re-reads the page (as it does for spring
+// terms), the courses-by-GPA section with
 // the rest of the page (ISSUES M67); and the home card's link.
 //
 // The two entering-class sections (R/modules/retention-entering-classes.R, the
@@ -27,7 +28,7 @@
 //   node tests/e2e/retention-dashboard.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, waitForSelector,
-         readReactable, outputsInError } from './lib.mjs';
+         readReactable, outputsInError, runAndWait } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -352,6 +353,7 @@ try {
   await waitForIdle(page, { timeout: 300000 });
   ok((await outputsInError(page, NS)).length === 0, `no output in error on fall terms (${(await outputsInError(page, NS)).join('; ')})`);
   await setInput(page, `${NS}term_type`, 'spring');
+  await runAndWait(page, `${NS}button`, { timeout: 300000 });
   const reread = await waitFor(page, () => {
     const r = document.getElementById('retention_dashboard-overall_plot');
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
@@ -382,6 +384,9 @@ try {
   const second = await page.$eval(`#${NS}level`, (el) => Object.values(el.selectize?.options || {})
     .sort((a, b) => a.$order - b.$order).map((o) => o.value)[1]);
   await setInput(page, `${NS}level`, second);
+  await waitForIdle(page, { timeout: 60000 });
+  ok((await page.evaluate(plotX)) === undergrad, `a level changed and not run re-reads nothing (${second})`);
+  await runAndWait(page, `${NS}button`, { timeout: 300000 });
   const narrowed = await waitFor(page, (f) => {
     const r = document.getElementById('retention_dashboard-overall_plot');
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
@@ -420,7 +425,7 @@ try {
   ok(true, 'the old First Year link opens Retention, with the entering classes on it');
 
   // A link restores the controls, and restoring them is the run.
-  await connect(page, { tab: 'retention', search: 'tab=retention&campus=ABQ&level=UG&term_type=spring', expect: 'Retention' });
+  await connect(page, { tab: 'retention', search: 'tab=retention&autorun=true&campus=ABQ&level=UG&term_type=spring', expect: 'Retention' });
   const restored = await waitFor(page, (ns) =>
     document.querySelector(`input[name="${ns}term_type"]:checked`)?.value === 'spring' &&
     document.getElementById(`${ns}level`)?.value === 'UG', { timeout: 60000, args: [NS] });

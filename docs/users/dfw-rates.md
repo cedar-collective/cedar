@@ -20,7 +20,7 @@ One course at a time, with its instructors, is **Course Dynamics > DFW**; a depa
 
 ## Controls
 
-The page builds as soon as it opens; there is no run button.
+The page opens ready to read, on fall terms at ABQ and EA. Change the controls, then press **Show DFW Rates**: nothing changes until you do, so setting several is one wait.
 
 | Control | What it changes |
 |---|---|

@@ -13,9 +13,10 @@ nav_order: 17
 ---
 
 Graduation is the institution-wide view of the students who stopped enrolling
-and hold no degree. It lives under **Bird's Eye > Graduation** and builds when
-you open it. Choose a student level, the students' home campuses, and how many
-credits count as far along: 90, 105 or 120.
+and hold no degree. It lives under **Bird's Eye > Graduation** and opens ready
+to read. Choose a student level, the students' home campuses, and how many
+credits count as far along (90, 105 or 120), then press **Show Graduation**:
+nothing changes until you do.
 
 ## Who is counted
 

@@ -24,6 +24,36 @@ test_that("a shared result is built once, and a failed build is not kept", {
   expect_error(cedar_shared_result(list("page"), build(1), cache = NULL), "needs the app's cache")
 })
 
+test_that("a page's shared result read behind its overlay closes the overlay either way", {
+  cache <- cachem::cache_mem()
+  sent <- list()
+  session <- list(sendCustomMessage = function(type, message) sent[[length(sent) + 1L]] <<- list(type = type, msg = message))
+  builds <- 0L
+  build <- function(value) function() { builds <<- builds + 1L; value }
+  types <- function() vapply(sent, `[[`, "", "type")
+
+  # Built: behind the overlay, opened and closed by cedar_with_loading().
+  expect_equal(cedar_shared_result_loading(session, "p-load", list("page", "UG"), build(1), cache = cache), 1)
+  expect_equal(types(), c("p-load_load_start", "p-load_load_complete"))
+  expect_false(isTRUE(sent[[2]]$msg$cached))
+
+  # Already built: nothing opens, and the overlay a copied link opened before
+  # Shiny connected is told it is done.
+  sent <- list()
+  expect_equal(cedar_shared_result_loading(session, "p-load", list("page", "UG"), build(2), cache = cache), 1)
+  expect_equal(builds, 1L)
+  expect_equal(types(), "p-load_load_complete")
+  expect_true(sent[[1]]$msg$cached)
+  expect_false(sent[[1]]$msg$error)
+
+  # A caught error closes it as an error, and the next read builds again.
+  sent <- list()
+  expect_null(cedar_shared_result_loading(session, "p-load", list("page", "GR"), build(NULL), cache = cache))
+  expect_equal(types(), c("p-load_load_start", "p-load_load_complete"))
+  expect_true(sent[[2]]$msg$error)
+  expect_equal(cedar_shared_result_loading(session, "p-load", list("page", "GR"), build(3), cache = cache), 3)
+})
+
 test_that("a built result its caller declines to keep is handed back and built again", {
   cache <- cachem::cache_mem()
   builds <- 0L
