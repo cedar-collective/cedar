@@ -4,7 +4,8 @@
 // Asserts the tab opens on fall terms, built with no click: the
 // latest-term and trend cards, the term bars split into the four kinds of DFW
 // grade with each bar's total labelled, the concentration figure whose parts
-// add to its headline, the course bars and table, the rising/falling/swinging
+// add to its headline, the course bars and table ranked by DFW grades or by
+// DFW rate with both numbers on every bar, the rising/falling/swinging
 // cards with the slope chart; how far apart sections are and where the listed
 // courses' sections are heading, the term-by-term line, the bars and a table
 // ranked furthest apart first with each course's direction in words; the
@@ -17,7 +18,7 @@
 //   node tests/e2e/dfw-rates.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, waitForSelector,
-         readReactable, runAndWait } from './lib.mjs';
+         readReactable, runAndWait, colIndex } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -79,6 +80,40 @@ try {
   const trendWords = await page.evaluate(() => [...document.querySelectorAll('#dfw_rates-course_table .rt-tbody .rt-tr')]
     .map((r) => r.lastElementChild?.innerText.trim()).filter(Boolean));
   ok(trendWords.length === 0, `a trend cell is its line, with no word (${trendWords.slice(0, 3)})`);
+
+  // Rank courses by DFW grades (as it opens) or by DFW rate: the bar is the
+  // measure ranked, and every bar names both its grades and its rate.
+  const barsInOrder = () => page.evaluate((id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    if (!p?.data) return null;
+    const pts = p.data.flatMap((t) => [].concat(t.y).map((y, i) => ({ y, x: [].concat(t.x)[i], text: [].concat(t.text)[i] })));
+    const order = [...(p.layout.yaxis.categoryarray || [])].reverse();
+    return { axis: p.layout.xaxis.title?.text || '', pts: order.map((y) => pts.find((q) => q.y === y)) };
+  }, `${NS}course_bars`);
+  const falling = (xs) => xs.every((x, i) => i === 0 || xs[i - 1] >= x);
+  const bothNumbers = /^[\d,]+ of [\d,]+ \u00b7 \d+\.\d%$/;
+  const byCount = await barsInOrder();
+  ok(byCount && /DFW grades/.test(byCount.axis) && falling(byCount.pts.map((q) => q.x)) && byCount.pts.every((q) => bothNumbers.test(q?.text || '')),
+     `ranked by DFW grades, most first, each bar naming its grades and its rate (${byCount?.pts?.[0]?.text})`);
+  await setInput(page, `${NS}course_rank`, 'rate');
+  await waitFor(page, (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return /rate/i.test(p?.layout?.xaxis?.title?.text || '');
+  }, { timeout: 60000, args: [`${NS}course_bars`] });
+  await waitForIdle(page, { timeout: 60000 });
+  const byRate = await barsInOrder();
+  ok(byRate && falling(byRate.pts.map((q) => q.x)) && byRate.pts.every((q) => bothNumbers.test(q?.text || '')),
+     `ranked by DFW rate, highest first, each bar still naming both (${byRate?.pts?.[0]?.text})`);
+  ok(byRate && byRate.pts.map((q) => q.y).join() !== byCount.pts.map((q) => q.y).join(), 'the two rankings list different courses first');
+  const rateTable = await readReactable(page, `${NS}course_table`, { limit: 15 });
+  const rateCol = colIndex(rateTable.headers || [], 'DFW rate');
+  const tableRates = (rateTable.rows || []).map((r) => parseFloat(r[rateCol]));
+  ok(rateCol >= 0 && tableRates.length === 15 && falling(tableRates) && colIndex(rateTable.headers, 'Cumulative share') < 0,
+     `the table follows, highest rate first, with no running share (${tableRates.slice(0, 3)})`);
+  await setInput(page, `${NS}course_rank`, 'count');
+  await waitForIdle(page, { timeout: 60000 });
 
   const change = await cards('change_cards');
   ok(change.map((c) => c.title).join('|') === 'Rising|Falling|Swinging', `rising, falling and swinging cards (${change.map((c) => c.title)})`);

@@ -398,6 +398,45 @@ test_that("the page's tables and charts keep each course's own series", {
   expect_equal(lengths(campus$series), c(4L, 4L))
 })
 
+test_that("the courses rank by their DFW grades or by their DFW rate, and every bar names both", {
+  p <- build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)
+  key <- function(t) paste(t$subject_course, t$campus)
+  # Most DFW grades: ABQ's MATH 1220 (37 of 90), PSYC 1110 (36 of 120), EA's
+  # MATH 1220 (30 of 90), ENGL 1110 (18 of 120).
+  by_count <- dfw_course_table(p)
+  expect_equal(key(by_count), c("MATH 1220 ABQ", "PSYC 1110 ABQ", "MATH 1220 EA", "ENGL 1110 ABQ"))
+  expect_equal(by_count$cum_pct[4], 100)
+  # Highest rate: EA's MATH 1220 (33.3%) moves above PSYC 1110 (30%), ranked
+  # among the listed courses, with no running share in that order.
+  by_rate <- dfw_course_table(p, by = "rate")
+  expect_equal(key(by_rate), c("MATH 1220 ABQ", "MATH 1220 EA", "PSYC 1110 ABQ", "ENGL 1110 ABQ"))
+  expect_equal(by_rate$rank, 1:4)
+  expect_false("cum_pct" %in% names(by_rate))
+  expect_equal(prepare_dfw_course_bars(p, by = "rate")$label,
+               c("MATH 1220 (ABQ)", "MATH 1220 (EA)", "PSYC 1110 (ABQ)", "ENGL 1110 (ABQ)"))
+
+  # A course below the listing floor is not ranked by its rate: with 100
+  # attempts to list, both MATH 1220s (90 each, the two highest rates) drop out.
+  floor100 <- build_dfw_dashboard(df_attempts, test_dims, modifyList(df01_fall_opt, list(min_window_n = 100L)))
+  expect_equal(key(dfw_course_table(floor100, by = "rate")), c("PSYC 1110 ABQ", "ENGL 1110 ABQ"))
+
+  # The bar is the measure ranked; its label is both numbers either way.
+  bar_points <- function(by) {
+    built <- plotly::plotly_build(plot_dfw_course_bars(prepare_dfw_course_bars(p, by = by)))$x
+    pts <- do.call(rbind, lapply(built$data, function(t) data.frame(label = as.character(t$y), x = as.numeric(t$x), text = as.character(t$text))))
+    list(pts = pts[match(rev(built$layout$yaxis$categoryarray), pts$label), ], axis = built$layout$xaxis$title)
+  }
+  rate <- bar_points("rate")
+  count <- bar_points("count")
+  expect_equal(rate$pts$x, by_rate$dfw_pct)
+  expect_equal(count$pts$x, by_count$n_dfw)
+  expect_equal(rate$pts$text[rate$pts$label == "MATH 1220 (EA)"], "30 of 90 \u00b7 33.3%")
+  expect_equal(count$pts$text[count$pts$label == "MATH 1220 (EA)"], "30 of 90 \u00b7 33.3%")
+  expect_false(identical(rate$axis, count$axis))
+  expect_error(dfw_course_table(p, by = "share"), "rank the courses by one of count, rate")
+  expect_error(plot_dfw_course_bars(data.frame(label = "x")), "must come from prepare_dfw_course_bars")
+})
+
 test_that("the page's charts draw a trace per part they show", {
   p <- build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)
   names_of <- function(plot) vapply(plotly::plotly_build(plot)$x$data, function(t) t$name, character(1))
