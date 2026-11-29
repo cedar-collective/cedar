@@ -779,7 +779,8 @@ test_that("a student scope written by hand does not grow (M76)", {
     # Scopes declarations (cedar_programs).
     "R/branches/major-change-detection.R" = 1L,
     # Scopes declarations (cedar_programs): what build_population() is for.
-    "R/branches/population.R" = 4L,
+    # Its level scopes go through filter_student_levels() since 2026-11-28.
+    "R/branches/population.R" = 2L,
     "R/branches/retention-context.R" = 2L,
     "R/cones/course-cohort-effect.R" = 1L,
     "R/cones/course-similar-students.R" = 1L,

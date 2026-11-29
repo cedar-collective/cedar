@@ -596,6 +596,29 @@ classify_entry_status <- function(programs, focal_codes) {
 }
 
 
+#' Program rows at the given student levels
+#'
+#' Academic studies names a level ("Undergraduate", "Graduate/GASM") where the
+#' class list codes it (UG, GR). Matched through student_levels.csv's code, so
+#' a code, a name or any spelling the file lists selects the same rows.
+#'
+#' @param df Rows with `student_level` (cedar_programs).
+#' @param levels Character: level codes, names or listed spellings.
+#' @return The rows of `df` whose level is one of `levels`.
+filter_student_levels <- function(df, levels) {
+  if (!"student_level" %in% names(df)) {
+    stop("[population.R] cedar_programs missing student_level column. ",
+         "Re-run transform-to-cedar.R to regenerate cedar_programs.qs.")
+  }
+  want <- cedar_level_code_from_source(levels)
+  if (anyNA(want)) {
+    stop("[population.R] filter_student_levels: not a level in student_levels.csv: ",
+         paste(levels[is.na(want)], collapse = ", "), call. = FALSE)
+  }
+  df[cedar_level_code_from_source(df$student_level) %in% want, , drop = FALSE]
+}
+
+
 # ---------------------------------------------------------------------------
 # build_population  (orchestrator)
 # ---------------------------------------------------------------------------
@@ -637,10 +660,10 @@ classify_entry_status <- function(programs, focal_codes) {
 #'     population_label is set to origin per student.
 #'   campus        — character vector. Filter by student_campus. Optional.
 #'   student_level — character vector. Filter by student_level before outcome
-#'     detection. Common values: "Undergraduate", "Graduate". When omitted,
-#'     all levels are included and undergrad/grad students are mixed in a
-#'     single population. Pass "Undergraduate" to build a clean undergrad
-#'     cohort for a department that also has grad programs.
+#'     detection: student_levels.csv's codes or names ("UG", "Undergraduate"),
+#'     matched by code (filter_student_levels()). When omitted, all levels are
+#'     included and undergrad/grad students are mixed in a single population.
+#'     Pathways passes its one level, pathways_student_level().
 #' @return Data frame with one row per student, carrying
 #'   attr(, "focal_programs"): resolve_focal_programs()'s list of the codes
 #'   counted and why.
@@ -665,12 +688,9 @@ build_population <- function(programs, degrees = NULL, student_terms = NULL, opt
   if (!is.null(opt$campus) && length(opt$campus) > 0)
     scope_programs <- filter(scope_programs, student_campus %in% opt$campus)
 
-  # Student level filter (e.g., "Undergraduate" to exclude grad students)
+  # Student level filter (e.g., "UG" to exclude grad students)
   if (!is.null(opt$student_level) && length(opt$student_level) > 0) {
-    if (!"student_level" %in% names(scope_programs))
-      stop("[population.R] cedar_programs missing student_level column. ",
-           "Re-run transform-to-cedar.R to regenerate cedar_programs.qs.")
-    scope_programs <- filter(scope_programs, student_level %in% opt$student_level)
+    scope_programs <- filter_student_levels(scope_programs, opt$student_level)
     message("[population.R] student_level filter applied: ",
             paste(opt$student_level, collapse = ", "))
   }
@@ -1048,11 +1068,7 @@ build_demographic_population <- function(programs, opt = list(), student_terms =
   df <- programs
   if (!is.null(opt$campus)) df <- filter(df, student_campus %in% opt$campus)
   if (!is.null(opt$student_level) && length(opt$student_level) > 0) {
-    if (!"student_level" %in% names(df)) {
-      stop("[population.R] cedar_programs missing student_level column. ",
-           "Re-run transform-to-cedar.R to regenerate cedar_programs.qs.")
-    }
-    df <- filter(df, student_level %in% opt$student_level)
+    df <- filter_student_levels(df, opt$student_level)
   }
   if (!is.null(opt$term))   df <- filter(df, term %in% opt$term)
 

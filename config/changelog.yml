@@ -84,6 +84,8 @@ changelog:
         text: "The Changelog shows the latest release once, then the earlier ones, with each change labelled by what it does for a reader and each release's version shown beside its title. Its record now runs through this week."
       - kind: clearer
         text: "Every campus box names a campus the same way, the code and its name (ABQ — Main), where Retention, Graduation, Headcount, Pathways and Course Dynamics each had their own spelling. Gen Ed's chart of each course's enrollment draws Fall and Spring as panels side by side, on one scale, so a line no longer zigzags between the two kinds of term."
+      - kind: clearer
+        text: "Pathways studies undergraduates, and says so: its Majors and Department lists offer only the programs undergraduates declared, every population is undergraduate, and the Level box, which could mix in graduate students, is gone."
       - kind: easier
         text: "A session starts in about 2 seconds instead of 8, and a wait is shown where you are reading. Downstream's comparison with similar students takes about 12 seconds where it took 50, is built once per course for every later reader, and is ready at start for the ten courses analysed most. DFW Rates and Headcount's choices are built once for everyone."
       - kind: easier
