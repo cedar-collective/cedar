@@ -484,6 +484,53 @@ entering_credit_band <- function(credits) {
   factor(if_else(is.na(credits), "not on record", band), levels = CEDAR_ENTERING_CREDIT_BANDS)
 }
 
+# ── Rates within like students ────────────────────────────────────────────────
+
+#' One group's rate against another's, cell by cell (direct standardization)
+#'
+#' The rate the focal group would have had at the reference group's rate in
+#' each cell, weighted by the focal group's own mix of cells, beside the rate
+#' it had. A cell whose reference group has fewer than `min_band_n` students
+#' supplies no rate: its focal students are left out of both sides and
+#' counted, never given another cell's rate. Course Sequence's GPA × credit
+#' comparison and the holds-and-coming-back comparison both read this.
+#'
+#' @param cells Tibble with the `keys` columns, `group`, `n` (students) and
+#'   `n_events` (those the rate counts), one row per cell and group.
+#' @param keys The cell columns.
+#' @param focal,reference The two values of `group` compared.
+#' @param min_band_n The fewest reference students a cell needs.
+#' @return A list: `matched_on` (the keys), `n_focal_covered`,
+#'   `n_focal_left_out`, `bands_used` (the cells used, their keys joined by
+#'   " · "), `min_band_n`, `actual_pct` and `expected_pct` (NA when no focal
+#'   student is covered).
+standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
+  missing <- setdiff(c(keys, "group", "n", "n_events"), names(cells))
+  if (length(missing)) {
+    stop("[comparison.R] standardize_rate() needs column(s): ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  pick <- function(g) {
+    cells %>%
+      filter(group == g) %>%
+      select(all_of(keys), n, n_events)
+  }
+  wide <- full_join(pick(focal), pick(reference), by = keys, suffix = c("_focal", "_reference")) %>%
+    mutate(across(c(n_focal, n_events_focal, n_reference, n_events_reference), ~ coalesce(.x, 0L)))
+  usable <- wide %>% filter(n_focal > 0L, n_reference >= min_band_n)
+  n_covered <- sum(usable$n_focal)
+  list(
+    matched_on       = keys,
+    n_focal_covered  = n_covered,
+    n_focal_left_out = sum(wide$n_focal) - n_covered,
+    bands_used       = do.call(paste, c(lapply(keys, function(k) as.character(usable[[k]])), sep = " · ")),
+    min_band_n       = min_band_n,
+    actual_pct       = if (n_covered > 0L) 100 * sum(usable$n_events_focal) / n_covered else NA_real_,
+    expected_pct     = if (n_covered > 0L) {
+      100 * sum(usable$n_focal * usable$n_events_reference / usable$n_reference) / n_covered
+    } else NA_real_
+  )
+}
+
 #' One high-school GPA per student, off the applicants table
 #'
 #' The first row per student, as build_comparison() reads it, with the same

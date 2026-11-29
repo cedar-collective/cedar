@@ -98,6 +98,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("branches/credit-hours.R")
   source_file("branches/data-edges.R")            # where the loaded data starts/stops; see the right-edge policy in AGENTS.md
   source_file("branches/cedar-terms.R")           # the term dimension: one row per term, the edges as flags (ADR-001 step 1)
+  source_file("branches/registration-dates.R")    # when a term's registration opened, and when each student registered
   source_file("branches/student-terms.R")         # one row per student-term; one definition of enrolled and returned (ADR-001 step 2)
   source_file("branches/credit-timeline.R")  # per-term credit position; see the field reliability contract in AGENTS.md
   source_file("branches/gpa-timeline.R")     # per-term cumulative GPA; shares credit_timeline_validity(), so must load after it
@@ -181,6 +182,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/course-retake-timing.R")      # after a DFW, when the student sits in the course again
   source_file("cones/course-offering-pattern.R")   # seasons, parts of term, seats and day-1 fill
   source_file("cones/major-course-units.R")        # which units teach the courses a major's students take
+  source_file("cones/holds-return.R")              # do students with a hold that stops registering come back less often?
+  source_file("cones/holds-clearing.R")            # once such a hold ends, how soon do returning students register?
   source_file("cones/concurrent-courses-by-major.R")  # what else a course's students take that term, by major
   source_file("cones/course-pair-dfw.R")  # is a course harder for students taking another course that term
   source_file("cones/course-band-dfw.R")  # is a course harder on its lowest-GPA students than their other courses are
@@ -216,6 +219,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/summer-sections.R")     # Retention's two summer questions
   source_file("features/graduation-dashboard.R")  # Bird's Eye > Graduation payload
   source_file("features/holds-page.R")            # Bird's Eye > Holds: the hold codes and what the pulls cover
+  source_file("features/holds-leaving.R")        # holds and coming back: the payload and its text preview
   source_file("features/dfw-dashboard-view.R")         # what the DFW Rates page draws
   source_file("features/later-course.R")                # text-first preview: a course's students in a later course, by term, grade and instructor
   source_file("features/downstream-glance.R")           # Course Dynamics > Downstream > At a Glance: the five steps, read off the other views' payloads

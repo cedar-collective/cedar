@@ -191,17 +191,18 @@ worth a page is who does not pass a course, which is the return watch.
   (Bird's Eye > Holds). Built: `hold_codes.csv`, whether each code stops
   registering, and the Hold Codes tab that lists every code against it
   ([data-model.md](docs/developers/data-model.md#6-cedar_holds-student-holds)).
-  UNM's file leaves 20 of 33 codes blank until an office says. Next, the
-  analysis with its text preview: for each fall and spring's undergraduates
-  who could come back (no degree that term, next term observable, dual credit
-  out), a registration-blocking hold in force on the day the next term's
-  registration opened, read against `returned_next_regular_term`, raw and
-  within GPA × credit bands, step holds (advisement, orientation) apart; and
-  among those who came back, the days from the hold ending to registering.
-  To settle on the data first: the day registration opens (the class list's
-  `registration_date` is a row's latest status date), whether end dates are
-  batch endings, and holds placed because a student is leaving. Then the At
-  Registration and Holds and Leaving tabs, by originating office. A hold on a
+  UNM's file leaves 20 of 33 codes blank until an office says. Built too:
+  the analysis and its text preview (`build_holds_leaving()`): each term's
+  opening day on `cedar_terms`, who could come back and what stood in their
+  way that day (`holds_next_term_population()`), return rates raw and within
+  GPA × credit cells against students with no hold, and the days from a
+  hold's end to registering. Settled on the data: end dates are real
+  clearings for the codes that stop registering (batch endings are the
+  repayment agreements'); a student who withdrew from every course is read
+  apart, since a hold can follow from leaving; dual-credit students are at
+  another level. Next, the At Registration and Holds and Leaving tabs, by
+  originating office, built ahead at start (the payload takes about 20 s),
+  and the codes the clearing check flags taken to their offices. A hold on a
   student who has left is known only up to its last pull, so the previous
   term stays in the daily pull's range.
 
