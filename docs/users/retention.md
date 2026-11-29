@@ -20,7 +20,7 @@ One course's retention is **Course Dynamics > Downstream > Coming Back** ([guide
 
 ## Controls
 
-The page builds as soon as it opens; there is no run button.
+The page opens ready to read, on fall terms, undergraduates and the main campus. Change the controls, then press **Show Retention**: nothing changes until you do, so setting several is one wait. A section's own choice (who started as, the GPA bands) changes it at once.
 
 | Control | What it changes |
 |---|---|

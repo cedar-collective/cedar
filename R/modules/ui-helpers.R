@@ -1838,6 +1838,22 @@ cedar_shared_result <- function(key, build, cache = shiny::getShinyOption("cache
   value
 }
 
+# A page's shared result read behind its loading overlay (`id`): built behind
+# it (cedar_with_loading()), or, when another session or the startup preload
+# already built it, the overlay is told it is done, so one a copied link opened
+# before Shiny connected closes (an overlay that is not open ignores it).
+# `build` is the work alone; a caught error inside it returns NULL.
+cedar_shared_result_loading <- function(session, id, key, build, report_type = NULL,
+                                        cache = shiny::getShinyOption("cache")) {
+  built <- FALSE
+  value <- cedar_shared_result(key, function() {
+    built <<- TRUE
+    cedar_with_loading(session, id, report_type = report_type, build())
+  }, cache = cache)
+  if (!built) signal_load_complete(session, id, cached = TRUE)
+  value
+}
+
 # Build shared results ahead of their first reader, in the background once the
 # app is running. `jobs` is a list of list(key, build), each as
 # cedar_shared_result() takes them (with `keep`, where the page passes one); a

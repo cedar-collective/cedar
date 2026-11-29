@@ -3,7 +3,8 @@
 //
 // The R suite proves the arithmetic; this proves the wiring. Every one of these
 // paths now REQUIRES cedar_student_terms to be threaded through, and a
-// missing thread is a runtime error the unit tests cannot see.
+// missing thread is a runtime error the unit tests cannot see. Also: Pathways
+// has no Level box, and a population it builds is undergraduate.
 //
 //   node tests/e2e/credit-timeline.test.mjs
 
@@ -40,7 +41,6 @@ try {
   await setInput(page, 'pathways-population-population_type', 'dept');
   await setInput(page, 'pathways-population-dept_code', DEPT);
   await setInput(page, 'pathways-population-population_scope', 'all');
-  await setInput(page, 'pathways-population-student_level', 'Undergraduate');
   await waitForIdle(page);
   await runAndWait(page, 'pathways-population-build_btn', { timeout: 180000 });
   const built = await waitFor(page, () => {
@@ -49,6 +49,15 @@ try {
            !el.innerText.includes('Define your student population first');
   }, { timeout: 180000 });
   ok(built, 'population panel renders');
+  // Pathways studies undergraduates: no Level box, and the population says so
+  // (the callout arrives after the audit panel, so wait for its text).
+  ok(!(await page.evaluate(() => !!document.getElementById('pathways-population-student_level'))),
+     'there is no Level box');
+  await waitFor(page, () => (document.querySelector('.pathways-population-description')?.textContent || '').trim().length > 0,
+                { timeout: 60000 });
+  const described = await page.evaluate(() =>
+    (document.querySelector('.pathways-population-description')?.textContent || '').trim());
+  ok(/ — undergraduate( |$)/.test(described), `the population is undergraduate (${described})`);
 
   // The panel renders for an empty population too, so assert it filled with real
   // counts. This is the check that would have caught the campus-field mixup

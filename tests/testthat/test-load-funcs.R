@@ -199,6 +199,100 @@ test_that("run triggers fail when observer wiring drifts from the registry", {
   )
 })
 
+test_that("a run button's id is its full id less the module's namespace", {
+  domain <- shiny::MockShinySession$new()
+  domain$userData$cedar_link_run <- shiny::reactiveVal(NULL)
+  inputs <- shiny::reactiveValues()
+  # Controls with a prefix of their own inside the module, and controls without.
+  shiny::withReactiveDomain(domain, {
+    expect_silent(cedar_run_trigger(inputs, domain, "dr_button", "DFW Rates"))
+    expect_silent(cedar_run_trigger(inputs, domain, "button", "Graduation"))
+    expect_silent(cedar_run_trigger(inputs, domain, "ge_button", "Gen Ed"))
+  })
+  expect_error(shiny::withReactiveDomain(domain, cedar_run_trigger(inputs, domain, "retention_dashboard-button", "Retention")),
+               "expected button")
+})
+
+test_that("a page built ahead shows its opening scope, then changes only when it is run", {
+  domain <- shiny::MockShinySession$new()
+  domain$userData$cedar_link_run <- shiny::reactiveVal(NULL)
+  domain$userData$cedar_link_state <- shiny::reactiveVal(NULL)
+  inputs <- shiny::reactiveValues(campus = "ABQ", level = "UG", term_type = "fall", button = 0)
+  active <- shiny::reactiveVal(FALSE)
+  shown <- shiny::withReactiveDomain(domain, {
+    run <- cedar_run_trigger(inputs, domain, "button", "Retention")
+    cedar_shown_scope(inputs, domain, run, active, c("campus", "level", "term_type"), "Retention")
+  })
+  domain$flushReact()
+  # Nothing until the tab is open and the browser has said which link it opened.
+  expect_null(shiny::isolate(shown()))
+  active(TRUE)
+  domain$flushReact()
+  expect_null(shiny::isolate(shown()))
+  domain$userData$cedar_link_state(cedar_parse_link_state(""))
+  domain$flushReact()
+  expect_equal(shiny::isolate(shown()), list(campus = "ABQ", level = "UG", term_type = "fall"))
+
+  # A control changed and not yet run changes nothing; leaving and coming back
+  # does not read it either.
+  inputs$level <- "GR"
+  inputs$campus <- NULL
+  active(FALSE); domain$flushReact(); active(TRUE); domain$flushReact()
+  expect_equal(shiny::isolate(shown())$level, "UG")
+
+  # The run button reads every control at once; no campus is every campus.
+  inputs$button <- 1
+  domain$flushReact()
+  s <- shiny::isolate(shown())
+  expect_equal(names(s), c("campus", "level", "term_type"))
+  expect_null(s$campus)
+  expect_equal(s$level, "GR")
+
+  # A copied link's run reads the controls it restored; another page's does not.
+  inputs$term_type <- "spring"
+  domain$userData$cedar_link_run(list(tab_name = "Graduation", nonce = 1))
+  domain$flushReact()
+  expect_equal(shiny::isolate(shown())$term_type, "fall")
+  domain$userData$cedar_link_run(list(tab_name = "Retention", nonce = 2))
+  domain$flushReact()
+  expect_equal(shiny::isolate(shown())$term_type, "spring")
+  expect_error(shiny::withReactiveDomain(domain, cedar_shown_scope(inputs, domain, run, active, c("level", "level"), "Retention")),
+               "name each field once")
+  expect_error(shiny::withReactiveDomain(domain, cedar_shown_scope(inputs, domain, run, active, "level", "Dept Trends")),
+               "No runnable")
+})
+
+test_that("a page a link opened waits for the link's scope instead of showing its opening one", {
+  domain <- shiny::MockShinySession$new()
+  domain$userData$cedar_link_run <- shiny::reactiveVal(NULL)
+  domain$userData$cedar_link_state <- shiny::reactiveVal(NULL)
+  inputs <- shiny::reactiveValues(campus = "ABQ", level = "UG", line = "90", button = 0)
+  active <- shiny::reactiveVal(TRUE)
+  shown <- shiny::withReactiveDomain(domain, {
+    run <- cedar_run_trigger(inputs, domain, "button", "Graduation")
+    cedar_shown_scope(inputs, domain, run, active, c("campus", "level", "line"), "Graduation")
+  })
+  domain$userData$cedar_link_state(cedar_parse_link_state("?tab=graduation&autorun=true&level=GR"))
+  domain$flushReact()
+  # The opening scope would close the overlay the link opened on the wrong view.
+  expect_null(shiny::isolate(shown()))
+  inputs$level <- "GR"
+  domain$userData$cedar_link_run(list(tab_name = "Graduation", nonce = 1))
+  domain$flushReact()
+  expect_equal(shiny::isolate(shown())$level, "GR")
+
+  # A link that does not run, or names another page, leaves the opening read.
+  for (search in c("?tab=graduation&level=GR", "?tab=retention&autorun=true")) {
+    domain$userData$cedar_link_state <- shiny::reactiveVal(NULL)
+    opened <- shiny::withReactiveDomain(domain, {
+      cedar_shown_scope(inputs, domain, function() NULL, active, c("campus", "level", "line"), "Graduation")
+    })
+    domain$userData$cedar_link_state(cedar_parse_link_state(search))
+    domain$flushReact()
+    expect_equal(shiny::isolate(opened())$level, "GR", info = search)
+  }
+})
+
 test_that("Degree Explorer restores a single degree and starting points without a run button", {
   spec <- CEDAR_SHARE_SPECS[["Degree Explorer"]]
   expect_null(spec$run)

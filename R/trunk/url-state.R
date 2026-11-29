@@ -48,20 +48,23 @@ CEDAR_SHARE_SPECS <- list(
     overlay = "seatfinder-loading-overlay"
   ),
   "DFW Rates" = list(
-    slug = "dfw-rates", prefix = "dfw_rates-dr", sep = "_", run = NULL,
-    fields = c("term_type", "campus", "from_term", "to_term")
+    slug = "dfw-rates", prefix = "dfw_rates-dr", sep = "_", run = "button",
+    fields = c("term_type", "campus", "from_term", "to_term"),
+    overlay = "dfw_rates-load-loading-overlay"
   ),
-  # Retention and Graduation rebuild when a control changes: restoring the
-  # fields is the run.
+  # Retention and Graduation's controls carry no prefix of their own: the
+  # module's namespace is the prefix, and their run button is "button".
   "Retention" = list(
-    slug = "retention", prefix = "retention_dashboard", sep = "-", run = NULL,
+    slug = "retention", prefix = "retention_dashboard", sep = "-", run = "button",
     fields = c("campus", "level", "term_type"),
-    types = list(term_type = "radio")
+    types = list(term_type = "radio"),
+    overlay = "retention_dashboard-load-loading-overlay"
   ),
   "Graduation" = list(
-    slug = "graduation", prefix = "graduation", sep = "-", run = NULL,
+    slug = "graduation", prefix = "graduation", sep = "-", run = "button",
     fields = c("campus", "level", "line"),
-    types = list(line = "radio")
+    types = list(line = "radio"),
+    overlay = "graduation-load-loading-overlay"
   ),
   "Cancellations" = list(
     slug = "cancellations", prefix = "cancellations-cn", sep = "_", run = "button",
@@ -323,8 +326,10 @@ cedar_run_trigger <- function(input, session, input_id, spec_title) {
   if (is.null(spec) || is.null(spec$run)) {
     stop("No runnable CEDAR link spec for: ", spec_title)
   }
-  local_prefix <- sub(".*-", "", spec$prefix)
-  expected_id <- paste0(local_prefix, spec$sep %||% "_", spec$run)
+  # The button's id inside its module: the full id less the module's
+  # namespace ("dfw_rates-dr_button" is dr_button; "retention_dashboard-button",
+  # a page whose controls carry no prefix of their own, is button).
+  expected_id <- sub(".*-", "", paste0(spec$prefix, spec$sep %||% "_", spec$run))
   if (!identical(input_id, expected_id)) {
     stop(
       "Run input does not match CEDAR_SHARE_SPECS for ", spec_title,
@@ -355,6 +360,47 @@ cedar_run_trigger <- function(input, session, input_id, spec_title) {
   }, priority = 100)
 
   signal
+}
+
+# TRUE when a link's query asks a page with a run button to run once its
+# fields are restored.
+cedar_link_autoruns <- function(query, spec) {
+  identical(tolower(query$autorun %||% ""), "true") && !is.null(spec$run)
+}
+
+# The scope a page with a run button and a result built ahead shows (DFW Rates,
+# Retention, Graduation). It is the controls as they stand when the tab first
+# opens, which is the scope built at start, then the controls as they stand at
+# each run: a press of the run button or a copied link's run, both from
+# cedar_run_trigger(). A control changed and not run changes nothing, so
+# setting campus, then level, is one rebuild. When a link opened this page and
+# will run it, the opening read is skipped: the page waits for the link's
+# scope, behind the overlay the link opened.
+#   run         cedar_run_trigger() output.
+#   active      reactive: TRUE while the tab is open.
+#   fields      the local input ids the scope reads.
+#   spec_title  the page's CEDAR_SHARE_SPECS title.
+# Returns a reactive list named by `fields` (a control holding nothing is
+# NULL), or NULL until the page has a scope.
+cedar_shown_scope <- function(input, session, run, active, fields, spec_title) {
+  if (!length(fields) || anyDuplicated(fields)) stop("cedar_shown_scope(): name each field once")
+  spec <- CEDAR_SHARE_SPECS[[spec_title]]
+  if (is.null(spec) || is.null(spec$run)) stop("No runnable CEDAR link spec for: ", spec_title)
+  root_session <- if (is.function(session$rootScope)) session$rootScope() else session
+  link_state <- root_session$userData$cedar_link_state
+  if (!is.function(link_state)) stop("cedar_link_server() must be installed before cedar_shown_scope()")
+
+  shown <- shiny::reactiveVal(NULL)
+  read <- function() shiny::isolate(stats::setNames(lapply(fields, function(f) input[[f]]), fields))
+  shiny::observe({
+    # Until the browser has said which link it opened, the page cannot tell.
+    if (!isTRUE(active()) || is.null(link_state())) return()
+    state <- link_state()
+    linked <- identical(state$tab_name, spec_title) && cedar_link_autoruns(state$query, spec)
+    if (is.null(shiny::isolate(shown())) && !linked) shown(read())
+  })
+  shiny::observeEvent(run(), shown(read()))
+  shown
 }
 
 cedar_link_value <- function(state, spec_title, key) {
@@ -486,7 +532,7 @@ cedar_restore_from_query <- function(session, input, query, tab_name,
   items <- Filter(Negate(is.null), lapply(spec$fields %||% character(0), function(key) {
     cedar_restore_item(spec, query, key)
   }))
-  autorun <- identical(tolower(query$autorun %||% ""), "true") && !is.null(spec$run)
+  autorun <- cedar_link_autoruns(query, spec)
   cedar_schedule_link_restore(
     session, input, items, autorun,
     tab_name = tab_name, run_event = run_event
