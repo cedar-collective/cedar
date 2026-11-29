@@ -216,16 +216,17 @@ dfwRatesUI <- function(id, campuses, terms) {
           "Lowest section ", .dfw_rates_pct(f$lo_pct), ", highest ", .dfw_rates_pct(f$hi_pct),
           " on average, over ", fmt_count(f$n_course_terms), " course-terms in ", fmt_count(f$n_courses), " courses.")),
         # Every course read each term, pooled: its line, then its direction.
-        tags$p(class = "stat-compare", "Term by term ",
+        tags$p(class = "stat-compare", "Term by term:",
                tags$span(title = paste0("Points apart each term: ",
                                         paste(vapply(f$series_terms, fmt_term, character(1)),
                                               sprintf("%.1f", f$series), collapse = " · ")),
                          make_sparkline(f$series)),
-               paste0(": ", f$direction_phrase, "."))),
+               paste0(" ", f$direction_phrase, "."))),
       cedar_finding_card(
         "Direction", scope = paste0("of ", fmt_count(sum(parts$n)), " courses read in ",
                                     attr(parts, "min_trend_terms"), " or more terms"),
-        headline = fmt_count(n_spreading), caption = "courses whose sections are spreading",
+        headline = fmt_count(n_spreading),
+        caption = paste(if (n_spreading == 1L) "course whose sections are" else "courses whose sections are", "spreading"),
         warn = n_spreading > 0L,
         if (sum(parts$n) > 0L) cedar_segment_figure(
           data.frame(n = parts$n, tone = unname(DFW_RATES_TONES[parts$part]), label = parts$label,
