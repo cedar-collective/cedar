@@ -64,19 +64,30 @@
 }
 
 # When continuers took Y: per campus and regular term after X, the count, its
-# share of continuers and the running share of everyone who could have.
+# share of continuers, the running share of everyone who could have, and how
+# many of that step's students passed Y (n_pass of n_graded, as in
+# .downstream_rates()). Students chose the step, so its pass rate describes who
+# took Y then, not what waiting does.
 .downstream_timing <- function(cohort, summary, window_terms, min_n) {
   cohort %>%
     dplyr::filter(eligible, took_y) %>%
-    dplyr::count(campus, gap_terms, name = "n") %>%
-    tidyr::complete(campus, gap_terms = seq_len(window_terms), fill = list(n = 0L)) %>%
+    dplyr::group_by(campus, gap_terms) %>%
+    dplyr::summarize(
+      n        = dplyr::n(),
+      n_pass   = sum(y_outcome %in% "pass"),
+      n_graded = sum(y_outcome %in% c("pass", "dfw")),
+      .groups  = "drop"
+    ) %>%
+    tidyr::complete(campus, gap_terms = seq_len(window_terms),
+                    fill = list(n = 0L, n_pass = 0L, n_graded = 0L)) %>%
     dplyr::inner_join(dplyr::select(summary, campus, n_eligible, n_took_y), by = "campus") %>%
     dplyr::group_by(campus) %>%
     dplyr::arrange(gap_terms, .by_group = TRUE) %>%
     dplyr::mutate(
       pct_of_continuers = dplyr::if_else(n_took_y >= min_n, 100 * n / n_took_y, NA_real_),
       cum_pct_of_eligible = dplyr::if_else(n_eligible >= min_n,
-                                           100 * cumsum(n) / n_eligible, NA_real_)
+                                           100 * cumsum(n) / n_eligible, NA_real_),
+      pct_pass = dplyr::if_else(n_graded >= min_n, 100 * n_pass / n_graded, NA_real_)
     ) %>%
     dplyr::ungroup()
 }
@@ -102,7 +113,8 @@
 #'   (campus x grade band in X), `by_term` (campus x term of X, with
 #'   `term_type`, oldest first), `instructors` and `instructors_by_grade`
 #'   (campus x instructor, and x grade band; NULL unless `by_instructor`).
-#'   Also `timing` (campus x regular terms after X), `order_by_year` (campus
+#'   Also `timing` (campus x regular terms after X, with each step's
+#'   `n_pass` of `n_graded` and `pct_pass`), `order_by_year` (campus
 #'   x academic year: Y passed before or alongside X), `main_term_type` (the
 #'   term type of X holding the most eligible students), and the scope:
 #'   `course_x`, `course_y`, `course_y_label`, `rollup`, `by_instructor`,

@@ -402,18 +402,20 @@ later_course_band_table <- function(payload) {
 #' When continuers took Y, by regular terms after X
 #'
 #' @param payload [build_later_course()] output.
-#' @return One row per campus and step, labelled in words.
+#' @return One row per campus and step, labelled in words, with how many of
+#'   that step's students passed Y (`pct_pass` of `n_graded`; NA below min_n).
 later_course_timing_table <- function(payload) {
   .later_course_check(payload)
   .later_course_check_cols(payload$timing, c(
-    "campus", "gap_terms", "n", "pct_of_continuers", "cum_pct_of_eligible"
+    "campus", "gap_terms", "n", "pct_of_continuers", "cum_pct_of_eligible",
+    "n_graded", "n_pass", "pct_pass"
   ), "The later-course timing table")
   payload$timing %>%
     dplyr::arrange(campus, gap_terms) %>%
     dplyr::mutate(when = dplyr::if_else(
       gap_terms == 1L, "The next regular term", paste0(gap_terms, " regular terms later")
     )) %>%
-    dplyr::select(campus, when, n, pct_of_continuers, cum_pct_of_eligible)
+    dplyr::select(campus, when, n, pct_of_continuers, cum_pct_of_eligible, n_graded, n_pass, pct_pass)
 }
 
 #' The breakdown by instructor in X
@@ -518,9 +520,9 @@ format_later_course <- function(payload, instructors = FALSE) {
   timing <- later_course_timing_table(payload)
   lines <- c(
     lines, "", paste0("When they took ", y, ":"),
-    sprintf("  %-4s %-24s %5s  %s of continuers, %s of all who could by then",
+    sprintf("  %-4s %-24s %5s  %s of continuers, %s of all who could by then  passed %s",
             timing$campus, timing$when, n(timing$n), pct(timing$pct_of_continuers),
-            pct(timing$cum_pct_of_eligible))
+            pct(timing$cum_pct_of_eligible), rate(timing$n_pass, timing$n_graded, timing$pct_pass))
   )
   order <- later_course_order_table(payload)
   lines <- c(

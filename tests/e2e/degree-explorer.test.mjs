@@ -182,9 +182,12 @@ const checkDegreeExplorer = async () => {
   await choose('degree_explorer-dx_catalog_id', 'cs-bs-2026');
   // Back to every college: the degree in view stays.
   await page.evaluate(() => document.getElementById('degree_explorer-dx_college').selectize.setValue('all'));
-  check(await waitFor(page, () => Object.keys(document.getElementById('degree_explorer-dx_catalog_id').selectize.options).length > 10) &&
-    await page.$eval('#degree_explorer-dx_catalog_id', el => el.value) === 'cs-bs-2026',
-    'All colleges restores every degree and keeps Computer Science in view');
+  // Wait for both: the options arrive before the kept value is set again, and
+  // reading the value the moment the options land failed once (2026-11-28).
+  check(await waitFor(page, () => {
+    const el = document.getElementById('degree_explorer-dx_catalog_id');
+    return Object.keys(el.selectize.options).length > 10 && el.value === 'cs-bs-2026';
+  }), 'All colleges restores every degree and keeps Computer Science in view');
   await waitForIdle(page);
   // Condensed cards first: code, title and credits only, empty rows collapsed.
   const tileHeights = () => page.$$eval('.cedar-roadmap-course', els => els.map(el => el.getBoundingClientRect().height));
@@ -774,7 +777,6 @@ try {
   await setInput(page, 'pathways-population-population_type', 'dept');
   await setInput(page, 'pathways-population-dept_code', process.env.CEDAR_DEPT || 'HIST');
   await setInput(page, 'pathways-population-population_scope', 'all');
-  await setInput(page, 'pathways-population-student_level', 'Undergraduate');
   await waitForIdle(page);
   await runAndWait(page, 'pathways-population-build_btn', { timeout: 180000 });
   await openSubTab(page, 'Course paths');

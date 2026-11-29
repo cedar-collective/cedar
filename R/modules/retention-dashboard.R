@@ -42,7 +42,8 @@ retentionDashboardUI <- function(id, campuses) {
         cedar_rate_scope_inputs(ns, NULL, c("campus", "level", "term_type"), campus = "home",
           choices = list(campus = campuses, term_type = RETENTION_TERM_TYPES),
           selected = list(campus = intersect(CEDAR_CAMPUS_MAIN, campuses), term_type = "fall")),
-        column(3, filter_actions(cedar_link_menu(ns("copy_url"))))
+        column(3, filter_actions(actionButton(ns("button"), "Show Retention", class = "btn-primary", icon = icon("play")),
+                                 cedar_link_menu(ns("copy_url"))))
       ),
       # Who the page counts, as facts (describe_retention_scope()).
       filter_scope_stripe(uiOutput(ns("scope")))
@@ -190,29 +191,39 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Retention",
                             values_fn = function() list(campus = input$campus, level = input$level,
                                                         term_type = input$term_type))
+    # The page shows the opening scope when it is first opened, then whatever
+    # the controls hold when Show Retention is pressed (or a link restores
+    # them). The sections' own controls (who started as, GPA bands, steps) act
+    # at once.
+    run <- cedar_run_trigger(input, session, "button", spec_title = "Retention")
+    shown <- cedar_shown_scope(input, session, run, active, c("campus", "level", "term_type"), spec_title = "Retention")
+    # Each waits while the tab is closed, so nothing here builds then.
+    term_type <- reactive({ s <- shown(); req(isTRUE(active()), s, s$term_type); s$term_type })
+    level <- reactive({ s <- shown(); req(isTRUE(active()), s, s$level); s$level })
     # One scope, one shared result, whatever order its campuses were picked in.
-    campus_key <- reactive(if (length(input$campus) > 0) sort(input$campus) else NULL)
+    campus_key <- reactive({ s <- shown(); req(isTRUE(active()), s); if (length(s$campus) > 0) sort(s$campus) else NULL })
     # The entering-class sections read this page's controls.
     retentionEnteringClassesServer(
       "classes", student_terms, degrees, programs, attempts, course_dim, course_codes, edges,
       scope = reactive({
-        req(isTRUE(active()), input$term_type, input$level)
-        list(term_type = input$term_type, level = input$level,
+        req(term_type(), level())
+        list(term_type = term_type(), level = level(),
              campus = campus_key())
       }))
     payload <- reactive({
-      req(isTRUE(active()), input$term_type, input$level)
-      cedar_shared_result(list("retention_dashboard", input$term_type, input$level, campus_key()), function() cedar_with_loading(session, session$ns("load"), report_type = "retention_dashboard", {
+      req(term_type(), level())
+      cedar_shared_result_loading(session, session$ns("load"), list("retention_dashboard", term_type(), level(), campus_key()),
+                                  report_type = "retention_dashboard", function() {
         tryCatch(
           build_retention_dashboard(student_terms, attempts, degrees, list(
-            term_type = input$term_type, student_level = input$level,
+            term_type = term_type(), student_level = level(),
             campus = campus_key(), data_edges = edges,
             milestones = FALSE, courses = FALSE), programs = programs),
           error = function(e) {
             showNotification(paste("Retention:", conditionMessage(e)), type = "error", duration = 10)
             NULL
           })
-      }))
+      })
     # Shared by every session (cedar_shared_result()): the tables are fixed for
     # the life of the process, so the first reader after a start waits and the
     # rest do not.
@@ -228,9 +239,9 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     # The course list is the slowest part: read after the charts above it.
     courses <- reactive({
       p <- payload(); req(p, nrow(p$series) > 0L)
-      cedar_shared_result(list("retention_courses", input$term_type, input$level, campus_key()), function() tryCatch(
+      cedar_shared_result(list("retention_courses", term_type(), level(), campus_key()), function() tryCatch(
         retention_dashboard_course_list(student_terms, attempts, degrees, p$series, list(
-          student_level = input$level, campus = campus_key(),
+          student_level = level(), campus = campus_key(),
           data_edges = edges)),
         error = function(e) {
           showNotification(paste("Courses:", conditionMessage(e)), type = "error", duration = 10)
@@ -239,11 +250,11 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
 
     bands <- reactive({
-      req(isTRUE(active()), input$term_type, input$level, input$band_by)
+      req(input$band_by)
       if (identical(input$band_by, "hs") && is.null(applicants)) return(NULL)
-      cedar_shared_result(list("retention_bands", input$term_type, input$level, campus_key(), input$band_by), function() tryCatch(
+      cedar_shared_result(list("retention_bands", term_type(), level(), campus_key(), input$band_by), function() tryCatch(
         retention_dashboard_band_courses(attempts, student_terms, applicants, list(
-          term_type = input$term_type, student_level = input$level,
+          term_type = term_type(), student_level = level(),
           campus = campus_key(),
           data_edges = edges, band_by = input$band_by)),
         error = function(e) {
@@ -353,10 +364,10 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     # Each fall's entering classes, year by year: read on their own, the
     # slowest part of the page.
     class_pace <- reactive({
-      req(isTRUE(active()), input$level)
-      cedar_shared_result(list("class_pace", input$level, campus_key()), function() tryCatch(
+      req(level())
+      cedar_shared_result(list("class_pace", level(), campus_key()), function() tryCatch(
         build_class_pace(student_terms, degrees, programs, list(
-          student_level = input$level, campus = campus_key(),
+          student_level = level(), campus = campus_key(),
           data_edges = edges)),
         error = function(e) {
           showNotification(paste("Pace:", conditionMessage(e)), type = "error", duration = 10)
@@ -426,10 +437,10 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
 
     # Students behind on credits each spring, and what the summer did.
     pace_summer <- reactive({
-      req(isTRUE(active()), input$level)
-      cedar_shared_result(list("pace_summer", input$level, campus_key()), function() tryCatch(
+      req(level())
+      cedar_shared_result(list("pace_summer", level(), campus_key()), function() tryCatch(
         build_pace_summer(student_terms, attempts, degrees, programs, list(
-          student_level = input$level, campus = campus_key(),
+          student_level = level(), campus = campus_key(),
           data_edges = edges)),
         error = function(e) {
           showNotification(paste("Summer and pace:", conditionMessage(e)), type = "error", duration = 10)

@@ -458,7 +458,9 @@ test_that("the Majors choices are one per program code, a rename joined, a share
   # FSEC is the fixture's dept_code on Secondary Education; units.csv has no
   # FSEC, which real data cannot carry (units come from the mapping files).
   programs <- dplyr::filter(test_programs, dept_code != "FSEC")
-  choices <- pathways_population_choice_lists(programs, test_dims, program_rename_successions)
+  # Every level's declarations, to show two programs that share a name.
+  choices <- pathways_population_choice_lists(programs, test_dims, program_rename_successions,
+                                              levels = c("Undergraduate", "Graduate"))
   majors <- choices$program_choices
 
   # Renamed: one choice, valued by the newest code, listing both codes.
@@ -479,7 +481,8 @@ test_that("the Majors choices are one per program code, a rename joined, a share
   expect_equal(unname(majors), unname(majors[order(names(majors))]))
 
   # Without the rename the two codes are two programs.
-  bare <- pathways_population_choice_lists(programs, test_dims, program_rename_successions[0, ])
+  bare <- pathways_population_choice_lists(programs, test_dims, program_rename_successions[0, ],
+                                           levels = c("Undergraduate", "Graduate"))
   expect_true(all(c("BUAN-BBA", "BUMG-BBA") %in% bare$program_choices))
 
   # Departments are named from units.csv, never by their code.
@@ -520,8 +523,29 @@ test_that("a program's label lists its degrees and home campuses, most common fi
   programs$program_type[second] <- "Second Major"
   programs$major_code[second] <- "HIST-MA"
   programs$degree[second] <- "BS"
-  majors <- pathways_population_choice_lists(programs, test_dims, program_rename_successions)$program_choices
+  majors <- pathways_population_choice_lists(programs, test_dims, program_rename_successions,
+                                             levels = c("Undergraduate", "Graduate"))$program_choices
   expect_match(names(majors)[majors == "HIST-MA"], "\u00b7 MA \u00b7 ABQ \u00b7 2020$")
+})
+
+test_that("Pathways offers only the programs declared at the level it studies", {
+  # Pathways studies student_levels.csv's first level, undergraduates. The
+  # fixture's HIST-MA is declared only by graduate students: it is not offered,
+  # and History stays a department through its BA.
+  programs <- dplyr::filter(test_programs, dept_code != "FSEC")
+  expect_equal(unname(CEDAR_STUDENT_LEVEL_LABELS[[pathways_student_level()]]), "Undergraduate")
+  offered <- pathways_population_choice_lists(programs, test_dims, program_rename_successions)
+  expect_false("HIST-MA" %in% offered$program_choices)
+  expect_true(all(c("HIST-BA", "BUMG-BBA", "MATH-BS") %in% offered$program_choices))
+  expect_true("HIST" %in% offered$dept_choices)
+  # Asked for graduate declarations, only HIST-MA; a code and a name agree.
+  grad <- pathways_population_choice_lists(programs, test_dims, program_rename_successions, levels = "GR")
+  expect_equal(unname(grad$program_choices), "HIST-MA")
+  expect_equal(pathways_population_choice_lists(programs, test_dims, program_rename_successions, levels = "Graduate"), grad)
+  # A department with no program at the level is not offered.
+  ug_only <- dplyr::filter(programs, major_code != "HIST-BA")
+  expect_false("HIST" %in% pathways_population_choice_lists(ug_only, test_dims, program_rename_successions)$dept_choices)
+  expect_error(pathways_population_choice_lists(dplyr::select(programs, -student_level), test_dims), "student_level")
 })
 
 test_that("the focal program facts name every code a population counted and why", {

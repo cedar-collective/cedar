@@ -43,7 +43,10 @@ dfwRatesUI <- function(id, campuses, terms) {
           choices = list(campus = campuses, from_term = terms, to_term = terms,
                          term_type = DFW_RATES_TERM_TYPES),
           selected = opens_on[c("campus", "from_term", "to_term", "term_type")]),
-        column(2, filter_actions(cedar_link_menu(ns("dr_copy_url"))))
+        column(2, filter_actions(
+          cedar_requires(actionButton(ns("dr_button"), "Show DFW Rates", class = "btn-primary", icon = icon("play")),
+                         c(ns("dr_from_term"), ns("dr_to_term")), "Pick the From and To terms first."),
+          cedar_link_menu(ns("dr_copy_url"))))
       ),
       # What the page read, as facts (describe_dfw_rates_scope()).
       filter_scope_stripe(uiOutput(ns("scope")))
@@ -61,9 +64,12 @@ dfwRatesUI <- function(id, campuses, terms) {
     ),
     dashboard_section(
       "Where the DFW Grades Are",
-      "Which courses hold the most DFW grades: where a change reaches the most students.",
+      "Which courses hold the most DFW grades, where a change reaches the most students, and which give one to the largest share of their own students.",
       method = uiOutput(ns("method_courses")),
       uiOutput(ns("concentration")),
+      # The section's own control: it acts at once, without Show DFW Rates.
+      radioButtons(ns("course_rank"), "Rank courses by", choices = DFW_COURSE_RANKS,
+                   selected = DFW_COURSE_RANKS[[1]], inline = TRUE),
       plotly::plotlyOutput(ns("course_bars"), height = "460px"),
       reactable::reactableOutput(ns("course_table"))
     ),
@@ -315,7 +321,8 @@ dfwRatesUI <- function(id, campuses, terms) {
     tags$li(paste0("The last ", length(m$window_terms), " ", .dfw_rates_type(p), " terms: ", .dfw_rates_terms(m$window_terms), ".")),
     tags$li("A course taught on two campuses is two rows: each campus's attempts are its own."),
     tags$li(paste0("A course is listed with ", m$min_window_n, " or more attempts over those terms; every course counts in the totals and shares.")),
-    tags$li("Courses are ranked by DFW grades, not rate: the count is where the students are. Share is of every DFW grade in scope; cumulative share adds the courses above."),
+    tags$li("Ranked by DFW grades, the list shows where the most students get one; ranked by DFW rate, where the largest share of a course's own students do. A small course can have a high rate and few grades, which is why the rate ranks only the listed courses. Each bar names both: its DFW grades of its attempts, and the rate."),
+    tags$li("Share is of every DFW grade in scope. Cumulative share adds the courses above, and is shown when the courses are ranked by DFW grades."),
     tags$li("The small line is the course's rate in every term of the type, as in How UNM Is Doing; hover over it for the trend's verdict.")
   )
 }
@@ -402,25 +409,31 @@ dfwRatesServer <- function(id, attempts, dims, edges, active) {
                             values_fn = function() list(term_type = input$dr_term_type, campus = input$dr_campus,
                                                         from_term = input$dr_from_term, to_term = input$dr_to_term))
 
+    # The page shows the opening scope when it is first opened, then whatever
+    # the controls hold when Show DFW Rates is pressed (or a link restores them).
+    run <- cedar_run_trigger(input, session, "dr_button", spec_title = "DFW Rates")
+    shown <- cedar_shown_scope(input, session, run, active, c("dr_term_type", "dr_campus", "dr_from_term", "dr_to_term"),
+                               spec_title = "DFW Rates")
+
     # Shared by every session: the tables are fixed for the life of the process.
     # The opening scope is already there (the startup preload); another is
     # built here, behind the overlay, the first time anyone asks for it. No
     # campus picked reads every campus.
     payload <- reactive({
-      req(isTRUE(active()), input$dr_term_type, input$dr_from_term, input$dr_to_term)
-      if (as.integer(input$dr_from_term) > as.integer(input$dr_to_term)) {
+      s <- shown()
+      req(isTRUE(active()), s, s$dr_term_type, s$dr_from_term, s$dr_to_term)
+      if (as.integer(s$dr_from_term) > as.integer(s$dr_to_term)) {
         showNotification("DFW Rates: the From term is after the To term.", type = "warning",
                          duration = 6, id = "dfw_rates_term_order")
         req(FALSE)
       }
-      job <- dfw_rates_payload_job(tables, input$dr_term_type, input$dr_campus,
-                                   input$dr_from_term, input$dr_to_term)
-      cedar_shared_result(job$key, function() cedar_with_loading(session, session$ns("load"), report_type = "dfw_dashboard", {
+      job <- dfw_rates_payload_job(tables, s$dr_term_type, s$dr_campus, s$dr_from_term, s$dr_to_term)
+      cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "dfw_dashboard", function() {
         tryCatch(job$build(), error = function(e) {
           showNotification(paste("DFW Rates:", conditionMessage(e)), type = "error", duration = 10)
           NULL
         })
-      }))
+      })
     })
 
     output$scope <- renderUI({
@@ -454,15 +467,15 @@ dfwRatesServer <- function(id, attempts, dims, edges, active) {
     output$concentration <- renderUI({ p <- payload(); req(p); .dfw_rates_concentration(p) })
     output$course_bars <- plotly::renderPlotly({
       p <- payload()
-      req(p)
-      bars <- prepare_dfw_course_bars(p)
+      req(p, input$course_rank)
+      bars <- prepare_dfw_course_bars(p, by = input$course_rank)
       req(nrow(bars) > 0L)
       plot_dfw_course_bars(bars)
     })
     output$course_table <- reactable::renderReactable({
       p <- payload()
-      req(p)
-      .dfw_rates_course_reactable(dfw_course_table(p))
+      req(p, input$course_rank)
+      .dfw_rates_course_reactable(dfw_course_table(p, by = input$course_rank))
     })
     output$method_courses <- renderUI({ p <- payload(); req(p); .dfw_rates_method_courses(p) })
 

@@ -472,6 +472,30 @@ test_that("campus and level scope candidate membership without truncating histor
   expect_equal(pop$last_unit_term, 202410L)
 })
 
+test_that("a population's level is matched by its code, whatever spelling names it", {
+  # Academic studies names a level ("Undergraduate"); the class list and the
+  # pages code it ("UG"). Both select the same rows.
+  expect_equal(nrow(filter_student_levels(test_programs, "UG")), sum(test_programs$student_level == "Undergraduate"))
+  expect_equal(filter_student_levels(test_programs, "GR"), filter_student_levels(test_programs, "Graduate"))
+  expect_equal(unique(filter_student_levels(test_programs, "GR")$major_code), "HIST-MA")
+  expect_error(filter_student_levels(test_programs, c("UG", "Postdoctoral")), "not a level in student_levels.csv: Postdoctoral")
+  expect_error(filter_student_levels(dplyr::select(test_programs, -student_level), "UG"), "missing student_level")
+
+  # A History population at the code is the one at the name, and leaves out
+  # the department's graduate program.
+  hist <- function(level) suppressMessages(build_population(test_programs, test_degrees,
+    opt = list(type = "dept", dept_code = "HIST", student_level = level)))
+  by_code <- hist("UG")
+  expect_equal(by_code, hist("Undergraduate"))
+  expect_gt(nrow(by_code), 0L)
+  # Students with no undergraduate declaration (HIST-MA's) are not in it.
+  grad_only <- setdiff(test_programs$student_id[test_programs$major_code %in% "HIST-MA"],
+                       test_programs$student_id[test_programs$student_level == "Undergraduate"])
+  expect_gt(length(grad_only), 0L)
+  expect_false(any(grad_only %in% by_code$student_id))
+  expect_setequal(hist("GR")$student_id, unique(test_programs$student_id[test_programs$major_code %in% "HIST-MA"]))
+})
+
 test_that("demographic populations honor level and carry enrollment bookends", {
   programs <- tibble::tibble(
     student_id = c("D1", "D1", "D2"),

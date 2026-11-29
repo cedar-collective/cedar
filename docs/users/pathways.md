@@ -20,16 +20,15 @@ Most Pathways views are descriptive. They can show where a pattern is worth aski
 
 ## Build a population
 
-Use the filter stripe at the top of the tab, then click **Define Population**.
+Use the filter stripe at the top of the tab, then click **Define Population**. Pathways studies undergraduates: the Majors and Department lists hold only the programs undergraduates declared, every population is built from undergraduate records, and the population's description ends "undergraduate".
 
 {% include definition-summary.html id="pathways-population" %}
 
 | Control | What it does |
 |---|---|
 | **Select population by** | Choose majors, a department, a preset major group, or demographic criteria. |
-| **Majors / Department / Major Group / Demographics** | Defines the starting population. Each major is one major code (History is `HIST` at every degree), shown with its catalog name and code; a program that was renamed is one choice listing both codes (Liberal Arts & Integrative Studies: LAIS, LIBA). Two programs that share a name, such as a B.A. and a B.S. or an online version, are separate choices. To tell them apart, each choice also lists the degrees its students declared, their home campuses and the years it was declared: "Nursing (NUR) · Doctor of Philosophy · ABQ · 2018–2026" is not the Nursing B.S. A department means the programs it owns. |
+| **Majors / Department / Major Group / Demographics** | Defines the starting population. Each major is one major code (History is `HIST` at every degree), shown with its catalog name and code; a program that was renamed is one choice listing both codes (Liberal Arts & Integrative Studies: LAIS, LIBA). Two programs that share a name, such as a B.A. and a B.S. or an online version, are separate choices. To tell them apart, each choice also lists the degrees its students declared, their home campuses and the years it was declared. A department means the programs it owns. |
 | **Population scope** | For major, department, and preset populations, choose declared majors only, declared + pre-major, or pre-major only. |
-| **Level** | Limits the population to undergraduate, graduate, or all levels. |
 | **Campus** | Limits the population by student campus. |
 
 The scope stripe below the filters shows how many students matched, the span of program records used, every program code counted with its name and how many students hold it, any rename that joined two codes (from the institution's code history), the pre-majors counted with the program each leads to, and the analysis-through term. Students are matched by program code, never by name. For Major Changes, it also shows how many selected-unit students are excluded from timing cards because their first observed UNM course history begins too late to estimate credits reliably.

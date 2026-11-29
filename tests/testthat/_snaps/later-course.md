@@ -49,9 +49,9 @@
         ABQ  Withdrew          could     1  took — (0 of 1)            passed — (0 of 0)
       
       When they took STAT 245:
-        ABQ  The next regular term        5  55.6% of continuers, 41.7% of all who could by then
-        ABQ  2 regular terms later        3  33.3% of continuers, 66.7% of all who could by then
-        ABQ  3 regular terms later        1  11.1% of continuers, 75.0% of all who could by then
+        ABQ  The next regular term        5  55.6% of continuers, 41.7% of all who could by then  passed 40.0% (2 of 5)
+        ABQ  2 regular terms later        3  33.3% of continuers, 66.7% of all who could by then  passed — (2 of 3)
+        ABQ  3 regular terms later        1  11.1% of continuers, 75.0% of all who could by then  passed — (0 of 0)
       
       Passed STAT 245 before or with STAT 145, by academic year:
         ABQ  2020-2021 took X    13  before    1  same term    1  either    2
@@ -106,10 +106,10 @@
         GA   C                 could     1  took 0.0% (0 of 1)           passed — (0 of 0)
       
       When they took any of 2 later courses:
-        ABQ  The next regular term        3  100.0% of continuers, 75.0% of all who could by then
-        ABQ  2 regular terms later        0  0.0% of continuers, 75.0% of all who could by then
-        GA   The next regular term        1  100.0% of continuers, 50.0% of all who could by then
-        GA   2 regular terms later        0  0.0% of continuers, 50.0% of all who could by then
+        ABQ  The next regular term        3  100.0% of continuers, 75.0% of all who could by then  passed 66.7% (2 of 3)
+        ABQ  2 regular terms later        0  0.0% of continuers, 75.0% of all who could by then  passed — (0 of 0)
+        GA   The next regular term        1  100.0% of continuers, 50.0% of all who could by then  passed 100.0% (1 of 1)
+        GA   2 regular terms later        0  0.0% of continuers, 50.0% of all who could by then  passed — (0 of 0)
       
       Passed any of 2 later courses before or with SPAN 101, by academic year:
         ABQ  2019-2020 took X     4  before    0  same term    2  either    2

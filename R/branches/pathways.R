@@ -309,6 +309,16 @@ latest_graded_term <- function(students, min_graded_share = 0.5, max_term = NULL
 }
 
 
+#' The student level Pathways studies
+#'
+#' student_levels.csv's first level, as the other Bird's Eye pages open on it
+#' (undergraduates at UNM). Pathways follows one level: its Majors and
+#' Department lists hold only programs declared at it, and every population
+#' it builds is built at it.
+#'
+#' @return A level code.
+pathways_student_level <- function() names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
+
 #' The Pathways population selector's Majors and Department choices
 #'
 #' Majors: one choice per program, valued by its program id (program_id_of():
@@ -321,23 +331,28 @@ latest_graded_term <- function(students, min_graded_share = 0.5, max_term = NULL
 #' A code programs.csv has no row for is offered as "[no programs.csv row]
 #' (CODE)", never named after itself.
 #' Departments: the units owning a declared major, named from units.csv.
+#' Both read only the declarations made at `levels`, so a graduate program is
+#' not offered on a page that studies undergraduates.
 #'
 #' @param programs cedar_programs.
 #' @param dims The dimension tables (build_cedar_dims()).
 #' @param successions The confirmed program renames (default
 #'   `program_successions`, from code_history.csv).
+#' @param levels The student levels whose declarations are offered (default
+#'   pathways_student_level()); filter_student_levels() matches them.
 #' @return list(program_choices, dept_choices): named character vectors, label
 #'   to value, in label order.
 pathways_population_choice_lists <- function(programs, dims,
-                                             successions = program_successions) {
+                                             successions = program_successions,
+                                             levels = pathways_student_level()) {
   validate_cedar_dims(dims)
-  required <- c("program_type", "major_code", "is_pre_major", "dept_code")
+  required <- c("program_type", "major_code", "is_pre_major", "dept_code", "student_level")
   missing <- setdiff(required, names(programs))
   if (length(missing))
     stop("[pathways.R] pathways_population_choice_lists: programs lacks ",
          paste(missing, collapse = ", "))
 
-  rows <- programs[programs$program_type %in% c("Major", "Second Major"), , drop = FALSE]
+  rows <- filter_student_levels(programs[programs$program_type %in% c("Major", "Second Major"), , drop = FALSE], levels)
   declared <- rows$major_code[!rows$is_pre_major]
   # Labelled with each program's degrees, campuses and years, so programs that
   # share a name can be told apart. First majors only: a second major's row

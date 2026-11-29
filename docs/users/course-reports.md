@@ -366,7 +366,11 @@ The view gives, for each campus that taught the course:
 - **By grade in the course.** The grade a student earned separates their later
   results more than anything else on the page. Read every other comparison
   with that in mind.
-- **When they took it**, in regular terms after the course.
+- **When they took it**, in regular terms after the course, and how many of
+  each group passed it. Students chose when to take it, so a group that waited
+  may have differed beforehand (a lower grade, a heavier load, a change of
+  major); a gap between the rows describes who took it when, not what waiting
+  does.
 - **By instructor in the course**, behind the instructor-data password. Each
   instructor's row gives their students' grades in this course first, then the
   later results, then the later pass rate among students with the same letter

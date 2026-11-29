@@ -233,7 +233,10 @@ laterCourseUI <- function(id) {
     when = reactable::colDef(name = paste("Took", y), minWidth = 150, sortable = FALSE),
     n = cedar_count_coldef("Students"),
     pct_of_continuers = .later_course_rate_coldef(paste("Share of those who took", y)),
-    cum_pct_of_eligible = .later_course_rate_coldef("Had taken it by then, of all who could")
+    cum_pct_of_eligible = .later_course_rate_coldef("Had taken it by then, of all who could"),
+    n_graded = reactable::colDef(show = FALSE),
+    n_pass = reactable::colDef(show = FALSE),
+    pct_pass = cedar_pct_count_coldef(.later_course_passed_label(r), d$n_graded, of = TRUE)
   ))
 }
 
@@ -351,8 +354,14 @@ later_course_view <- function(r, ns, access) {
     ),
     dashboard_subsection(
       paste0("When They Took ", y),
-      paste0("Regular terms after ", x, " among the students who took ", y,
-             " within the window; a summer course counts toward the next regular term."),
+      paste0("How soon after ", x, " its students took ", y, ", and how many of each group passed it."),
+      method = tagList(
+        tags$p(paste0("Regular terms after ", x, " among the students who took ", y,
+                      " within ", window, "; a summer course counts toward the next regular term. The pass rate is among each row's students who have a grade in ",
+                      y, ", and is not shown for fewer than ", r$min_n, ".")),
+        tags$p(paste0("Students chose when to take ", y, ". Those who waited may have differed beforehand from those who did not (a lower grade in ",
+                      x, ", a heavier load, a change of major), so a difference between the rows describes who took it when, not what waiting does."))
+      ),
       .later_course_timing_reactable(later_course_timing_table(r), r)
     ),
     dashboard_subsection(
