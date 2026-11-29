@@ -9,10 +9,20 @@
 # puts the two side by side, so a code the file has not decided, or does not
 # list, is counted where it can be seen.
 #
+#
+# holds_next_term_population() is the core both holds-and-leaving cones read
+# (cones/holds-return.R, cones/holds-clearing.R): the students who could come
+# back the next regular term, and what stood between each and registering on
+# the day that term's registration opened. It lives here so the two cones
+# cannot disagree on who is counted or what was in force.
+#
 # Exported functions:
 #   thin_cedar_holds(holds)            the columns the app keeps
 #   hold_code_summary(holds, codes)    one row per code in the data or the file
 #   holds_coverage(holds)              what the pulls cover
+#   holds_next_term_population(student_terms, holds, codes, terms, opt)
+#                                      who could come back, and the holds in
+#                                      force when registration opened
 
 # What the app keeps of cedar_holds.
 CEDAR_HOLD_APP_COLUMNS <- c("student_id", "hold_code", "hold", "origin_office_code", "origin_office",
@@ -131,4 +141,141 @@ holds_coverage <- function(holds) {
        n_not_latest = sum(!latest),
        n_after_pull = sum(latest & holds$hold_from_date > holds$as_of_date),
        earliest_start = min(holds$hold_from_date[latest]))
+}
+
+# The reasons a student-term at the level is not counted, in the order they
+# are applied; each row is counted under the first that applies.
+CEDAR_HOLDS_LEFT_OUT <- c(
+  degree = "Awarded a degree that term",
+  not_observable = "Next term not yet settled, or has no class list",
+  no_opening = "No registration opening day for the next term: its class list has no status dates",
+  not_pulled = "No holds pull for the term dated on or after that opening day")
+
+#' Who could come back next term, and what stood in their way when its
+#' registration opened
+#'
+#' A student-term counts when the student was enrolled (cedar_student_terms'
+#' one definition) at `opt$level` in a Fall or Spring, was awarded no degree
+#' that term, and their return to the next regular term can be judged
+#' (`return_observable`: the next term is settled and has a class list). The
+#' next term's registration must have an opening day (`cedar_terms`'
+#' `registration_opens`), and the term's own holds pull must be dated on or
+#' after that day: a student with no hold is in no pull, so their having none
+#' is known only from a pull made after the day. Every other student-term at
+#' the level is counted under the first reason in CEDAR_HOLDS_LEFT_OUT.
+#'
+#' A hold was in force on the opening day when it had begun by that day (and
+#' by the day it was pulled) and had not ended before it: an end on the
+#' opening day itself counts as in force that morning. Holds are read as each
+#' student's latest pull lists them. A pull lists holds begun in the ten
+#' years before it, so an older hold still open is not seen.
+#'
+#' Each student-term gets one group, the first of CEDAR_HOLD_GROUPS that
+#' applies: a hold the file says stops registering and is not a step; a hold
+#' whose code the file has not decided or does not list; a step that stops
+#' registering (advisement, orientation); holds the file says do not stop
+#' registering; none. `withdrew_all` marks a term whose every course was a
+#' late withdrawal: such a student was already leaving, and a hold placed
+#' then (a refund owed back) can follow from it, so readers keep them apart.
+#'
+#' @param student_terms `cedar_student_terms`.
+#' @param holds cedar_holds (thin_cedar_holds() is enough), with its pulls.
+#' @param codes The hold-code file as validate_hold_codes() returns it.
+#' @param terms `cedar_terms`, with `registration_opens`.
+#' @param opt `level` (required: a student level code, as student_levels.csv
+#'   names them); `terms`, the term codes to read (default every term that
+#'   qualifies).
+#' @return A list: `rows`, one row per student-term counted (`student_id`,
+#'   `term`, `next_term`, `opens`, `returned`, `withdrew_all`, `group`);
+#'   `in_force`, one row per hold in force for a counted student-term
+#'   (`student_id`, `term`, `hold_code`, `hold_from_date`, `hold_to_date`,
+#'   `open_ended`, `blocks_registration`, `kind`, `status`); `left_out`, one
+#'   row per reason (`reason`, `label`, `n`); `opens`, the opening day used
+#'   for each term read (`term`, `next_term`, `opens`, `pulled_on`); `level`.
+holds_next_term_population <- function(student_terms, holds, codes, terms, opt = list()) {
+  level <- opt$level
+  if (is.null(level) || length(level) != 1L) {
+    stop("[holds.R] holds_next_term_population() needs opt$level, one student level code.", call. = FALSE)
+  }
+  need_st <- c("student_id", "term", "enrolled", "student_level", "degree_awarded", "return_observable",
+               "returned_next_regular_term", "next_regular_term", "registered_courses")
+  missing <- setdiff(need_st, names(student_terms))
+  if (length(missing)) {
+    stop("[holds.R] holds_next_term_population() needs cedar_student_terms column(s): ",
+         paste(missing, collapse = ", "), call. = FALSE)
+  }
+  missing <- setdiff(c("term", "is_regular", "registration_opens"), names(terms))
+  if (length(missing)) {
+    stop("[holds.R] holds_next_term_population() needs cedar_terms column(s): ",
+         paste(missing, collapse = ", "), call. = FALSE)
+  }
+  if (!all(c("hold_code", "blocks_registration", "kind") %in% names(codes))) {
+    stop("[holds.R] holds_next_term_population() needs the validated hold-code file (validate_hold_codes()).",
+         call. = FALSE)
+  }
+  pulls <- .holds_need(holds, c("student_id", "hold_code", "hold_from_date", "hold_to_date", "open_ended",
+                                "as_of_date", "in_latest_pull"), "holds_next_term_population")
+
+  regular <- as.integer(terms$term[terms$is_regular %in% TRUE])
+  at_level <- student_terms %>%
+    dplyr::filter(enrolled %in% TRUE, student_level == level, as.integer(term) %in% regular) %>%
+    dplyr::transmute(student_id, term = as.integer(term), next_term = as.integer(next_regular_term),
+                     degree_awarded, return_observable, returned = returned_next_regular_term,
+                     withdrew_all = registered_courses %in% 0L)
+  if (!is.null(opt$terms)) at_level <- dplyr::filter(at_level, term %in% as.integer(opt$terms))
+
+  opens <- dplyr::transmute(terms, next_term = as.integer(term), opens = registration_opens)
+  pulled <- dplyr::transmute(tibble::as_tibble(pulls), term = as.integer(pull_term), pulled_on = as.Date(as_of_date))
+  at_level <- at_level %>%
+    dplyr::left_join(opens, by = "next_term") %>%
+    dplyr::left_join(pulled, by = "term") %>%
+    dplyr::mutate(reason = dplyr::case_when(
+      degree_awarded %in% TRUE ~ "degree",
+      !return_observable %in% TRUE ~ "not_observable",
+      is.na(opens) ~ "no_opening",
+      is.na(pulled_on) | pulled_on < opens ~ "not_pulled",
+      TRUE ~ NA_character_))
+  left_out <- tibble::tibble(reason = names(CEDAR_HOLDS_LEFT_OUT), label = unname(CEDAR_HOLDS_LEFT_OUT)) %>%
+    dplyr::left_join(dplyr::count(dplyr::filter(at_level, !is.na(reason)), reason), by = "reason") %>%
+    dplyr::mutate(n = dplyr::coalesce(n, 0L))
+  rows <- dplyr::filter(at_level, is.na(reason))
+  if (anyNA(rows$returned)) {
+    stop("[holds.R] holds_next_term_population(): a return marked observable has no answer; ",
+         "rebuild cedar_student_terms.", call. = FALSE)
+  }
+
+  file <- dplyr::transmute(codes, hold_code, blocks_registration, kind)
+  in_force <- holds %>%
+    dplyr::filter(in_latest_pull) %>%
+    dplyr::select(student_id, hold_code, hold_from_date, hold_to_date, open_ended, as_of_date) %>%
+    dplyr::inner_join(dplyr::select(rows, student_id, term, opens), by = "student_id",
+                      relationship = "many-to-many") %>%
+    dplyr::filter(hold_from_date <= opens, hold_from_date <= as_of_date,
+                  open_ended | hold_to_date >= opens) %>%
+    dplyr::left_join(file, by = "hold_code") %>%
+    dplyr::mutate(status = dplyr::case_when(!hold_code %in% file$hold_code ~ "not_in_file",
+                                            is.na(blocks_registration) ~ "undecided",
+                                            TRUE ~ "decided")) %>%
+    dplyr::select(student_id, term, hold_code, hold_from_date, hold_to_date, open_ended,
+                  blocks_registration, kind, status)
+
+  groups <- in_force %>%
+    dplyr::summarize(
+      group = dplyr::case_when(
+        any(blocks_registration %in% TRUE & !kind %in% "step") ~ "blocking",
+        any(status != "decided") ~ "undecided",
+        any(blocks_registration %in% TRUE) ~ "step",
+        TRUE ~ "not_blocking"),
+      .by = c(student_id, term))
+  rows <- rows %>%
+    dplyr::left_join(groups, by = c("student_id", "term")) %>%
+    dplyr::mutate(group = factor(dplyr::coalesce(group, "none"), levels = CEDAR_HOLD_GROUPS)) %>%
+    dplyr::select(student_id, term, next_term, opens, returned, withdrew_all, group) %>%
+    dplyr::arrange(term, student_id)
+
+  list(rows = rows, in_force = in_force, left_out = left_out,
+       opens = dplyr::distinct(rows, term, next_term, opens) %>%
+         dplyr::left_join(pulled, by = "term") %>%
+         dplyr::arrange(term),
+       level = level)
 }

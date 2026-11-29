@@ -6,6 +6,7 @@
 #   season, academic year, whether the term is a regular (Fall/Spring) one
 #   the next and previous term, by the calendar and skipping Summer
 #   the term's first day and census date, read from its sections
+#   the day its registration opened, read from its class list's status dates
 #   how many class-list rows, sections and awarded degrees it has
 #   the four right edges of data-edges.R as per-term flags
 #
@@ -28,7 +29,7 @@
 CEDAR_TERMS_COLUMNS <- c(
   "term", "label", "season", "acad_year", "is_regular",
   "prev_term", "next_term", "prev_regular_term", "next_regular_term",
-  "start_date", "census_date",
+  "start_date", "census_date", "registration_opens",
   "enrollment_rows", "graded_share", "newest_pull",
   "section_rows", "degrees_awarded",
   "is_enrolled", "is_settled", "is_graded", "in_progress", "has_degrees",
@@ -39,7 +40,9 @@ CEDAR_TERMS_COLUMNS <- c(
 #' Build the term dimension
 #'
 #' @param students `cedar_registrations`. Required; supplies the terms with
-#'   enrollment and, through `edges`, the right edges.
+#'   enrollment, through `edges` the right edges, and through its status
+#'   dates (`registration_status_code`, `registration_date`, `student_id`)
+#'   each term's `registration_opens` ([registration_open_days()]).
 #' @param sections `cedar_sections` or NULL. Supplies `section_rows`,
 #'   `start_date` and `census_date` (each the most common value among the
 #'   term's sections, so part-term and late-start sections do not move it)
@@ -57,14 +60,19 @@ CEDAR_TERMS_COLUMNS <- c(
 #'   or before `last_graded`; `in_progress` is enrolled after `last_graded`;
 #'   `has_degrees` is at or before `last_degree`; `is_upcoming` has sections
 #'   and no class list after `last_enrolled`. A flag whose edge is NULL is NA.
+#'   `registration_opens` is NA for a term with no start date, no dated
+#'   registered row before it, or a newest pull dated before its first day
+#'   (registration still arriving, so its rush may be yet to come).
 build_cedar_terms <- function(students, sections = NULL, degrees = NULL,
                               edges = cedar_data_edges(students, degrees = degrees),
                               opt = list()) {
   if (is.null(students) || nrow(students) == 0L) {
     stop("[cedar-terms.R] build_cedar_terms() needs a non-empty students table.")
   }
-  if (!"term" %in% names(students)) {
-    stop("[cedar-terms.R] students is missing required column: term")
+  missing <- setdiff(c("term", "student_id", "registration_status_code", "registration_date"),
+                     names(students))
+  if (length(missing) > 0L) {
+    stop("[cedar-terms.R] students is missing required column(s): ", paste(missing, collapse = ", "))
   }
   if (!is.null(sections)) {
     missing <- setdiff(c("term", "start_date", "census1"), names(sections))
@@ -161,6 +169,14 @@ build_cedar_terms <- function(students, sections = NULL, degrees = NULL,
                          start_date = as.Date(NA), census_date = as.Date(NA))
   }
   dim <- dplyr::mutate(dim, section_rows = dplyr::coalesce(section_rows, 0L))
+
+  # The opening day, once the pull has seen registration through to the first
+  # day of classes; before then the rush may not have come.
+  opens <- registration_open_days(students, dplyr::select(dim, term, start_date))
+  dim <- dplyr::left_join(dim, dplyr::select(opens, term, registration_opens), by = "term") %>%
+    dplyr::mutate(registration_opens = dplyr::if_else(
+      !is.na(newest_pull) & !is.na(start_date) & newest_pull >= start_date,
+      registration_opens, as.Date(NA)))
 
   if (!is.null(awarded)) {
     dim <- dplyr::left_join(dim, awarded, by = "term")

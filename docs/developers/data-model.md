@@ -71,6 +71,7 @@ the reported columns; only the mapping audit reads the source ones.
 | `prev_term`, `next_term` | integer | Calendar neighbours, Summer included | 202560, 202610 |
 | `prev_regular_term`, `next_regular_term` | integer | Neighbours skipping Summer; Summer's next is the Fall | 202510, 202610 |
 | `start_date`, `census_date` | date | Most common `start_date` / `census1` among the term's sections; NA without sections | 2025-08-18, 2025-09-05 |
+| `registration_opens` | date | The day the term's registration opened, read off the class list's status dates (`registration_open_days()`, `R/branches/registration-dates.R`); NA for a term with no dated rows, no start date, or a newest pull before its first day | 2025-04-07 |
 | `enrollment_rows` | integer | Class-list rows; 0 for a term with sections only | 129043 |
 | `graded_share` | numeric | Share of class-list rows with a posted grade; NA when none | 0.91 |
 | `newest_pull` | date | Newest class-list `as_of_date` | 2026-03-07 |
@@ -84,6 +85,8 @@ the reported columns; only the mapping audit reads the source ones.
 | `is_upcoming` | boolean | Sections but no class list, after `last_enrolled` | FALSE |
 
 The flags are the startup edges from `cedar_data_edges()` passed in, never recomputed here; an edge the data cannot determine is NA on every row, never FALSE. Every Fall and Spring between the first and last term with a class list is a row, with a class list or without one: a gap term has zero enrollment (`is_enrolled` FALSE, so never settled or graded), is named in a message at build time, and `next_regular_term` always names a row. A gap means a pull is missing; the synthetic institution has several by design, and production has had none. A schedule-only term outside that run is an old DESR or an upcoming term, not a gap. `validate_cedar_terms()` rejects a repeated term, a code that is not YYYYSS, and a dimension with no row for a Fall or Spring inside the enrolled run.
+
+**The opening day.** The class list keeps one date per row, its latest status's, so a student's earliest row still registered is the day they first registered for the term. Counted day by day before the first day of classes, a term shows a few students on its priority days, then the opening rush: the opening day is the first day with at least half as many first registrations as the busiest (`CEDAR_REGISTRATION_OPENING_SHARE`). A fixed share of the term's students does not work: on UNM's data a 1% floor picked Fall 2026's priority Monday. Half the busiest day picks the Monday of the rush in every term with dates, a week after priority registration, 19 weeks before a Fall and 10 or 11 before a Spring. A pull exported without status dates (Fall 2019 to Spring 2021, Fall 2024 and Spring 2025 at UNM) gives its term no opening day, never one filled in from the pattern. It is read only once the pull has seen the first day: before then the rush may not have come.
 
 ---
 
@@ -382,6 +385,10 @@ times in the Fall 2026 pull, mostly advisement holds), and both rows are kept.
 
 Its `pulls` attribute (`attr(cedar_holds, "pulls")`) lists the terms pulled:
 `pull_term`, `as_of_date`, and the students and rows each pull held.
+
+### Holds and coming back
+
+`holds_next_term_population()` (`R/branches/holds.R`) reads the table for the question of whether a hold that stops registering goes with not coming back: the student-terms at a level that could come back the next regular term, the holds in force for each on the day that term's registration opened (`cedar_terms$registration_opens`), and one group each. Its two readers are `get_holds_return()` and `get_hold_clearing()` (`R/cones/holds-return.R`, `R/cones/holds-clearing.R`), assembled with a text preview by `build_holds_leaving()` (`R/features/holds-leaving.R`). The file headers carry the rules: who is left out and why, what counts as in force, why a student who withdrew from every course is read apart, and why the comparison within GPA × credit cells is not a cause.
 
 ### Reading it
 

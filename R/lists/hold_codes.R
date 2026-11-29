@@ -16,6 +16,18 @@ CEDAR_HOLD_KINDS <- c("step", "money", "conduct", "admissions", "records", "heal
 CEDAR_HOLD_KIND_LABELS <- c(step = "A step everyone takes", money = "Money owed", conduct = "Conduct",
                             admissions = "Admissions", records = "Records", health = "Health")
 
+#' What stood between a student and registering on the day it opened: one
+#' group each, the first that applies (holds_next_term_population()). A hold
+#' not yet decided ranks above a step because it may stop registering too.
+CEDAR_HOLD_GROUPS <- c("blocking", "undecided", "step", "not_blocking", "none")
+#' Each group as a page names it.
+CEDAR_HOLD_GROUP_LABELS <- c(
+  blocking = "A hold that stops registering",
+  undecided = "A hold not yet decided",
+  step = "Only a step everyone takes",
+  not_blocking = "Only holds that do not stop registering",
+  none = "No hold")
+
 #' Check hold_codes.csv
 #'
 #' @param df The table as read_institution_file() returns it.

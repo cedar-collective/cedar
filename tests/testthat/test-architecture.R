@@ -746,7 +746,7 @@ test_that("a DFW count divided by hand does not grow (M54)", {
     "R/branches/enrollment-projection-inputs.R" = 1L,
     # A standard error and a z score built on a rate.
     "R/cones/course-pair-dfw.R" = 2L,
-    "R/cones/course-sequence-effect.R" = 5L,
+    "R/cones/course-sequence-effect.R" = 3L,
     "R/cones/course-similar-students.R" = 1L,
     # One is a course's share of the DFWs.
     "R/cones/dfw-course-board.R" = 2L,

@@ -910,8 +910,12 @@ edge_degrees <- tibble::tibble(
 )
 
 edge_settled_students <- local({
+  # Undated status rows: these terms have no registration opening day.
   mk <- function(term, n, graded, pull) tibble::tibble(
     term = rep(as.integer(term), n),
+    student_id = sprintf("ES-%d-%03d", as.integer(term), seq_len(n)),
+    registration_status_code = "RE",
+    registration_date = as.Date(NA),
     final_grade = c(rep("A", graded), rep(NA_character_, n - graded)),
     as_of_date = as.Date(pull)
   )
@@ -2313,6 +2317,164 @@ cedar_holds_hc01 <- tibble::tribble(
 attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
   pull_term = c(202580L, 202610L), as_of_date = as.Date(c("2026-11-20", "2026-11-22")),
   students = c(2L, 2L), rows = c(3L, 5L))
+
+# HR01: holds and coming back (test-holds-leaving.R). Fall 2025 (202580) is
+# the term read; Spring 2026's registration opened Monday 2025-11-03.
+#
+#   hold_codes_hr01: AV TRUE step, BP TRUE money, BA FALSE money, CV blank
+#   (undecided). ZZ is in no row.
+#   terms_hr01: 202510 has no opening day; 202660 is Summer.
+#   pulls: 202480 and 202580 on 2026-11-20; 202610 on 2026-03-01, before
+#   Fall 2026's opening (2026-04-06).
+#
+#   Cells: A = GPA entering 3.0, 15 credits (3.0 to 3.49 · Under 30);
+#          B = GPA entering 2.0, 45 credits (below 2.5 · 30 to 59);
+#          C = no GPA entering, 0 credits (no GPA · Under 30)
+#
+#   id     cell  holds in force on 2025-11-03        group         back  registered for 202610
+#   HR-01  A     BP to 2025-11-20                     blocking      yes   2025-11-21 (and 12-01)
+#   HR-02  B     BP open                              blocking      no
+#   HR-03  A     AV to 2025-11-10                     step          yes   2025-11-14
+#   HR-04  A     none (AV ended 2025-11-01)           none          yes   2025-11-03 (a DR row 11-01)
+#   HR-05  B     BA open                              not_blocking  no
+#   HR-06  A     CV open                              undecided     yes   2025-11-06
+#   HR-07  A     none (BP placed 2025-11-20)          none          yes   2025-11-05
+#   HR-08  B     none                                 none          no
+#   HR-09        degree that term                     left out: degree
+#   HR-10        graduate student                     not at the level, not counted
+#   HR-11        return not observable                left out: not_observable
+#   HR-12  A     BP open, withdrew from every course  blocking      no    (read apart)
+#   HR-13  B     BP to 2025-11-05 and CV open         blocking      yes   2025-11-04, while BP was on
+#   HR-14  A     ZZ open (not in the file)            undecided     yes   2025-11-10
+#   HR-15  A     BP ending on 2025-11-03 itself       blocking      yes   2025-12-20
+#   HR-16  A     BP to 2025-11-12                     blocking      yes   2025-11-25
+#   HR-17  A*    none (AV, no longer in latest pull)  none          yes   2025-11-04  *timeline not valid
+#   HR-19  C     BP to 2025-11-07                     blocking      yes   only a DW row: no date
+#   HR-20        Fall 2024: Spring 2025 has no opening day       left out: no_opening
+#   HR-21        Spring 2026: its pull predates Fall 2026's      left out: not_pulled
+#   HR-22        Summer 2026                          not a regular term, not counted
+#   HR-23  B     none                                 none          yes   2025-11-03
+#   HR-24  B     none                                 none          yes   2025-11-07
+#   HR-25        not enrolled                         not counted
+#
+# Counted 16 (not withdrawn): blocking 6 (5 back), undecided 2 (2), step 1
+# (1), not_blocking 1 (0), none 6 (5). Withdrew from every course: 1, HR-12.
+# Left out: one each. Bands at min_band_n 2: blocking covers 5 (cells A and
+# B; HR-19's cell C has no one without a hold), 80% back against 86.7%
+# expected (A: 3 of 3 against 2 of 2; B: 1 of 2 against 2 of 3); not_blocking
+# covers 1, 0% against 66.7%; HR-17 is not placed.
+# Clearing, blocking: while in force 1 (HR-13), same or next day 1 (HR-01),
+# within a month 1 (HR-16, 13 days), later 1 (HR-15, 47), no date 1 (HR-19);
+# step: within a week 1 (HR-03). By code: BP 4 dated returners, 1 while on;
+# AV 1, 0. Median days from the opening: blocking 20 (1, 18, 22, 47),
+# undecided 5, step 11, not_blocking none back, none 1.
+#
+# registrations_hr01 also carries Fall 2026 (first day 2026-08-17): one
+# student on priority day 2026-03-30, four on 2026-04-06, three on 04-07, a
+# second row for one of them on 04-08, an early drop dated 03-23 and six on
+# the first day itself; it opens 2026-04-06 (4 that day, of 8 dated before
+# the first day). Spring 2025 is undated and has no opening day.
+hold_codes_hr01 <- data.frame(
+  hold_code = c("AV", "BP", "BA", "CV"),
+  hold = c("Advisement", "Bursar, Past Due Amt", "Bursar, Transcript Hold", "COVID Vaccine"),
+  blocks_registration = c("TRUE", "TRUE", "FALSE", ""),
+  kind = c("step", "money", "money", "health"),
+  source = c("https://registrar.example.edu/holds", "https://registrar.example.edu/holds",
+             "https://registrar.example.edu/holds", ""),
+  note = "", stringsAsFactors = FALSE)
+
+terms_hr01 <- tibble::tibble(
+  term = c(202480L, 202510L, 202580L, 202610L, 202660L, 202680L),
+  is_regular = c(TRUE, TRUE, TRUE, TRUE, FALSE, TRUE),
+  start_date = as.Date(c("2024-08-19", "2025-01-20", "2025-08-18", "2026-01-19", "2026-06-08", "2026-08-17")),
+  registration_opens = as.Date(c("2024-04-08", NA, "2025-04-07", "2025-11-03", NA, "2026-04-06")))
+
+student_terms_hr01 <- local({
+  cell <- function(x) switch(x,
+    A = c(quality_points = 36, graded_hours = 12, cumulative_quality_points = 72, cumulative_graded_hours = 24,
+          unm_credits_entering = 15),
+    B = c(quality_points = 36, graded_hours = 12, cumulative_quality_points = 60, cumulative_graded_hours = 24,
+          unm_credits_entering = 45),
+    C = c(quality_points = 36, graded_hours = 12, cumulative_quality_points = 36, cumulative_graded_hours = 12,
+          unm_credits_entering = 0))
+  rows <- tibble::tribble(
+    ~student_id, ~term,   ~next_regular_term, ~student_level, ~enrolled, ~degree_awarded, ~return_observable, ~returned_next_regular_term, ~registered_courses, ~cell, ~timeline_valid,
+    "HR-01",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-02",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       4L,                  "B",   TRUE,
+    "HR-03",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-04",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-05",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       4L,                  "B",   TRUE,
+    "HR-06",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-07",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-08",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       4L,                  "B",   TRUE,
+    "HR-09",     202580L, 202610L,            "UG",           TRUE,      TRUE,            TRUE,               FALSE,                       4L,                  "A",   TRUE,
+    "HR-10",     202580L, 202610L,            "GR",           TRUE,      FALSE,           TRUE,               TRUE,                        3L,                  "A",   TRUE,
+    "HR-11",     202580L, 202610L,            "UG",           TRUE,      FALSE,           FALSE,              NA,                          4L,                  "A",   TRUE,
+    "HR-12",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       0L,                  "A",   TRUE,
+    "HR-13",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "B",   TRUE,
+    "HR-14",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-15",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-16",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-17",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   FALSE,
+    "HR-19",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "C",   TRUE,
+    "HR-20",     202480L, 202510L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-21",     202610L, 202680L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "A",   TRUE,
+    "HR-22",     202660L, 202680L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        2L,                  "A",   TRUE,
+    "HR-23",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "B",   TRUE,
+    "HR-24",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "B",   TRUE,
+    "HR-25",     202580L, 202610L,            "UG",           FALSE,     FALSE,           TRUE,               FALSE,                       0L,                  "A",   TRUE)
+  values <- do.call(rbind, lapply(rows$cell, cell))
+  dplyr::bind_cols(dplyr::select(rows, -cell), tibble::as_tibble(values)) %>%
+    dplyr::mutate(cumulative_attempted_unm_credits = unm_credits_entering + 15)
+})
+
+cedar_holds_hr01 <- tibble::tribble(
+  ~student_id, ~hold_code, ~hold_from_date, ~hold_to_date, ~pull_term, ~as_of_date,  ~in_latest_pull,
+  "HR-01",     "BP",       "2025-10-11",    "2025-11-20",  202580L,    "2026-11-20", TRUE,
+  "HR-02",     "BP",       "2025-10-11",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-03",     "AV",       "2025-09-01",    "2025-11-10",  202580L,    "2026-11-20", TRUE,
+  "HR-04",     "AV",       "2025-09-01",    "2025-11-01",  202580L,    "2026-11-20", TRUE,
+  "HR-05",     "BA",       "2025-10-01",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-06",     "CV",       "2025-11-01",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-07",     "BP",       "2025-11-20",    "2025-12-15",  202580L,    "2026-11-20", TRUE,
+  "HR-10",     "BP",       "2025-10-11",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-12",     "BP",       "2025-10-11",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-13",     "BP",       "2025-10-11",    "2025-11-05",  202580L,    "2026-11-20", TRUE,
+  "HR-13",     "CV",       "2025-11-01",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-14",     "ZZ",       "2025-10-20",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-15",     "BP",       "2025-10-11",    "2025-11-03",  202580L,    "2026-11-20", TRUE,
+  "HR-16",     "BP",       "2025-10-11",    "2025-11-12",  202580L,    "2026-11-20", TRUE,
+  "HR-17",     "AV",       "2025-09-01",    "2099-12-31",  202480L,    "2026-11-20", FALSE,
+  "HR-19",     "BP",       "2025-10-11",    "2025-11-07",  202580L,    "2026-11-20", TRUE
+) %>%
+  dplyr::mutate(dplyr::across(c(hold_from_date, hold_to_date, as_of_date), as.Date),
+                open_ended = hold_to_date == as.Date("2099-12-31"), .after = hold_to_date)
+attr(cedar_holds_hr01, "pulls") <- tibble::tibble(
+  pull_term = c(202480L, 202580L, 202610L), as_of_date = as.Date(c("2026-11-20", "2026-11-20", "2026-03-01")),
+  students = c(1L, 14L, 0L), rows = c(1L, 15L, 0L))
+
+registrations_hr01 <- local({
+  spring <- tibble::tribble(
+    ~student_id, ~registration_status_code, ~registration_date,
+    "HR-01", "RE", "2025-11-21",  "HR-01", "RE", "2025-12-01",  "HR-03", "RE", "2025-11-14",
+    "HR-04", "DR", "2025-11-01",  "HR-04", "RE", "2025-11-03",  "HR-06", "RE", "2025-11-06",
+    "HR-07", "RE", "2025-11-05",  "HR-13", "RE", "2025-11-04",  "HR-14", "RE", "2025-11-10",
+    "HR-15", "RE", "2025-12-20",  "HR-16", "RE", "2025-11-25",  "HR-17", "RE", "2025-11-04",
+    "HR-19", "DW", "2026-02-10",  "HR-23", "RE", "2025-11-03",  "HR-24", "RE", "2025-11-07") %>%
+    dplyr::mutate(term = 202610L)
+  fall <- tibble::tibble(
+    student_id = c("F-01", "F-02", "F-03", "F-04", "F-05", "F-06", "F-07", "F-08", "F-06", "F-09",
+                   paste0("F-1", 0:5)),
+    registration_status_code = c(rep("RE", 9), "DR", rep("RE", 6)),
+    registration_date = c("2026-03-30", rep("2026-04-06", 4), rep("2026-04-07", 3), "2026-04-08", "2026-03-23",
+                          rep("2026-08-17", 6))) %>%
+    dplyr::mutate(term = 202680L)
+  undated <- tibble::tibble(student_id = c("S-01", "S-02"), registration_status_code = "RE",
+                            registration_date = NA_character_, term = 202510L)
+  dplyr::bind_rows(spring, fall, undated) %>%
+    dplyr::mutate(registration_date = as.Date(registration_date)) %>%
+    dplyr::select(student_id, term, registration_status_code, registration_date)
+})
 
 # ── test-report-specs.R ─────────────────────────────────────────────────────────
 

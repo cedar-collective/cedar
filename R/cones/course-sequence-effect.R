@@ -101,25 +101,19 @@
     arrange(across(all_of(keys)), desc(group))
 }
 
+# The arithmetic is standardize_rate() (branches/comparison.R); this names its
+# result as the Course Sequence payload always has.
 .sequence_standardize <- function(cells, keys, min_band_n) {
-  wide <- cells %>%
-    select(all_of(keys), group, n, n_dfw) %>%
-    tidyr::pivot_wider(names_from = group, values_from = c(n, n_dfw), values_fill = 0L)
-  for (col in c("n_treatment", "n_control", "n_dfw_treatment", "n_dfw_control")) {
-    if (!col %in% names(wide)) wide[[col]] <- 0L
-  }
-  usable <- wide %>% filter(n_treatment > 0L, n_control >= min_band_n)
-  n_covered <- sum(usable$n_treatment)
+  s <- standardize_rate(dplyr::rename(cells, n_events = n_dfw), keys,
+                        focal = "treatment", reference = "control", min_band_n = min_band_n)
   list(
-    matched_on           = keys,
-    n_treatment_covered  = n_covered,
-    n_treatment_left_out = sum(wide$n_treatment) - n_covered,
-    bands_used           = do.call(paste, c(lapply(keys, function(k) as.character(usable[[k]])), sep = " \u00b7 ")),
-    min_band_n           = min_band_n,
-    actual_dfw_pct       = if (n_covered > 0L) 100 * sum(usable$n_dfw_treatment) / n_covered else NA_real_,
-    expected_dfw_pct     = if (n_covered > 0L) {
-      100 * sum(usable$n_treatment * usable$n_dfw_control / usable$n_control) / n_covered
-    } else NA_real_
+    matched_on           = s$matched_on,
+    n_treatment_covered  = s$n_focal_covered,
+    n_treatment_left_out = s$n_focal_left_out,
+    bands_used           = s$bands_used,
+    min_band_n           = s$min_band_n,
+    actual_dfw_pct       = s$actual_pct,
+    expected_dfw_pct     = s$expected_pct
   )
 }
 
