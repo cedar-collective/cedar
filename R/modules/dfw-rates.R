@@ -97,11 +97,6 @@ dfwRatesUI <- function(id, campuses, terms) {
       method = uiOutput(ns("method_sections")),
       uiOutput(ns("section_finding")),
       dashboard_subsection(
-        "Every Course, Term by Term",
-        "How far apart sections were each term, over every course with enough sections to compare.",
-        plotly::plotlyOutput(ns("spread_terms_plot"), height = "300px")
-      ),
-      dashboard_subsection(
         "Courses, Furthest Apart First",
         "Each course's average over its terms. The chart draws the fifteen courses whose sections are furthest apart.",
         plotly::plotlyOutput(ns("spread_course_bars"), height = "460px"),
@@ -220,11 +215,18 @@ dfwRatesUI <- function(id, campuses, terms) {
         tags$p(class = "stat-compare", paste0(
           "Lowest section ", .dfw_rates_pct(f$lo_pct), ", highest ", .dfw_rates_pct(f$hi_pct),
           " on average, over ", fmt_count(f$n_course_terms), " course-terms in ", fmt_count(f$n_courses), " courses.")),
-        tags$p(class = "stat-compare", paste0("Term by term: ", f$direction_phrase, "."))),
+        # Every course read each term, pooled: its line, then its direction.
+        tags$p(class = "stat-compare", "Term by term:",
+               tags$span(title = paste0("Points apart each term: ",
+                                        paste(vapply(f$series_terms, fmt_term, character(1)),
+                                              sprintf("%.1f", f$series), collapse = " · ")),
+                         make_sparkline(f$series)),
+               paste0(" ", f$direction_phrase, "."))),
       cedar_finding_card(
         "Direction", scope = paste0("of ", fmt_count(sum(parts$n)), " courses read in ",
                                     attr(parts, "min_trend_terms"), " or more terms"),
-        headline = fmt_count(n_spreading), caption = "courses whose sections are spreading",
+        headline = fmt_count(n_spreading),
+        caption = paste(if (n_spreading == 1L) "course whose sections are" else "courses whose sections are", "spreading"),
         warn = n_spreading > 0L,
         if (sum(parts$n) > 0L) cedar_segment_figure(
           data.frame(n = parts$n, tone = unname(DFW_RATES_TONES[parts$part]), label = parts$label,
@@ -349,7 +351,7 @@ dfwRatesUI <- function(id, campuses, terms) {
     tags$li(paste0("A course's figure pools its terms, a larger term counting for more. A course is listed, and given a direction, when it is read in ",
                    m$min_trend_terms, " or more terms; the first card's figure pools every course-term read.")),
     tags$li("Direction is judged as the page's other trends are: the line through a course's terms has to clear both chance and the terms' own scatter to be called spreading or consolidating. The bar is strict, so most courses read no clear change."),
-    tags$li("The term-by-term line pools every course read that term, so it also moves with which courses had enough sections. In the table, the small line is the course's own spread each term."),
+    tags$li("The small line in How far apart is every course read each term, pooled, so it also moves with which courses had enough sections; hover over it for each term's points. In the table, the small line is the course's own spread each term."),
     if (m$n_without_spread > 0L) {
       tags$li(paste0("Left out: ", fmt_count(m$n_without_spread), if (m$n_without_spread == 1L) " course-term" else " course-terms",
                      " in which no student, or every student, got a DFW grade."))
@@ -495,13 +497,6 @@ dfwRatesServer <- function(id, attempts, dims, edges, active) {
     output$method_changing <- renderUI({ p <- payload(); req(p); .dfw_rates_method_changing(p) })
 
     output$section_finding <- renderUI({ p <- payload(); req(p); .dfw_rates_section_finding(p) })
-    output$spread_terms_plot <- plotly::renderPlotly({
-      p <- payload()
-      req(p)
-      terms <- prepare_dfw_spread_term_plot_data(p)
-      req(nrow(terms) > 0L)
-      plot_dfw_spread_terms(terms)
-    })
     output$spread_course_bars <- plotly::renderPlotly({
       p <- payload()
       req(p)

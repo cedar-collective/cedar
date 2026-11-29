@@ -24,17 +24,27 @@
 # a term beyond chance, and 17 of 448 fall courses swing (7 of 413 spring);
 # chance alone called 121.
 #
+# A course is listed (in the page's table and its rate ranking, and in the
+# rising, falling and swinging counts) with DFW_BOARD_MIN_WINDOW_N attempts in
+# the window: about seven students a term over three terms. A small course
+# where most students get a DFW grade is a roadblock however few they are, so
+# the floor is as low as a rate still means something: at 20 attempts one
+# student is 5 points of the rate, at 10 it is 10. Every course counts in the
+# totals and shares whatever its size.
+#
 # Exported functions:
 #   get_dfw_course_board(attempts, opt)
 
 DFW_SWING_FAMILY_P <- 0.05
+DFW_BOARD_MIN_WINDOW_N <- 20L
 
 #' The courses ranked by DFW grades, with their trends
 #'
 #' @param attempts The attempt measure table (`cedar_attempts`).
 #' @param opt prepare_dfw_attempts()' options (`term_type` required, `level`,
 #'   `campus`, `data_edges`), plus `n_window` (default 3 terms), `min_window_n`
-#'   (default 50: a course is `listed` with this many attempts in the window),
+#'   (default DFW_BOARD_MIN_WINDOW_N, 20: a course is `listed` with this many
+#'   attempts in the window),
 #'   `min_term_n` (default 30) and `min_trend_terms` (default 4).
 #' @return A list: `courses` (one row per campus-course with an attempt in
 #'   the window, most DFW grades first: `rank`, `campus`, `college` (the code
@@ -52,7 +62,7 @@ DFW_SWING_FAMILY_P <- 0.05
 #'   `swing_p_cut` and the options).
 get_dfw_course_board <- function(attempts, opt = list()) {
   n_window <- opt$n_window %||% 3L
-  min_window_n <- as.integer(opt$min_window_n %||% 50L)
+  min_window_n <- as.integer(opt$min_window_n %||% DFW_BOARD_MIN_WINDOW_N)
   min_term_n <- as.integer(opt$min_term_n %||% 30L)
   min_trend_terms <- as.integer(opt$min_trend_terms %||% 4L)
   rows <- prepare_dfw_attempts(attempts, opt)

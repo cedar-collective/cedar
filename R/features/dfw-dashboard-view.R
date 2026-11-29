@@ -11,10 +11,9 @@
 #                 dfw_swing_table(), dfw_spread_course_table(),
 #                 dfw_group_table()
 #   plot prep     prepare_dfw_overall_plot_data(), prepare_dfw_course_bars(),
-#                 prepare_dfw_slope_plot_data(), prepare_dfw_spread_term_plot_data(),
-#                 prepare_dfw_spread_course_bars()
+#                 prepare_dfw_slope_plot_data(), prepare_dfw_spread_course_bars()
 #   plotting      plot_dfw_overall(), plot_dfw_course_bars(), plot_dfw_slopes(),
-#                 plot_dfw_spread_terms(), plot_dfw_spread_course_bars()
+#                 plot_dfw_spread_course_bars()
 #
 # Depends on: dfw_trend_sentence(), dfw_spread_direction_phrase(),
 #             DFW_SPREAD_DIRECTIONS, DFW_NR_NOTE_SHARE (features/dfw-dashboard.R),
@@ -183,23 +182,28 @@ dfw_change_counts <- function(payload) {
 #' @return A list: `n_courses` and `n_course_terms` read (0 when no course in
 #'   scope has enough sections to compare, and the rest NA), `first_term`,
 #'   `last_term`, `spread_pts` (points, beyond chance), `lo_pct`, `hi_pct`
-#'   (the lowest and highest section, averaged over the course-terms), and
+#'   (the lowest and highest section, averaged over the course-terms),
 #'   `direction_phrase` (dfw_spread_direction_phrase() of the term-by-term
-#'   series).
+#'   series), and that series, oldest first: `series` (points apart, every
+#'   course read that term pooled) and `series_terms` (empty when there is
+#'   nothing to read).
 dfw_spread_finding <- function(payload) {
   .dfw_view_check(payload)
   s <- payload$sections
   avg <- s$overall$average
   if (nrow(avg) == 0L) {
     return(list(n_courses = 0L, n_course_terms = 0L, first_term = NA_integer_, last_term = NA_integer_,
-                spread_pts = NA_real_, lo_pct = NA_real_, hi_pct = NA_real_, direction_phrase = NA_character_))
+                spread_pts = NA_real_, lo_pct = NA_real_, hi_pct = NA_real_, direction_phrase = NA_character_,
+                series = numeric(), series_terms = integer()))
   }
+  terms <- s$overall$terms[order(s$overall$terms$term), , drop = FALSE]
   # MAX-TERM-OK: the first and last terms of the series the payload already
   # holds, stated as its range; the build bounded it at its edge.
   list(n_courses = avg$n_courses, n_course_terms = avg$n_course_terms,
-       first_term = min(s$overall$terms$term), last_term = max(s$overall$terms$term),
+       first_term = min(terms$term), last_term = max(terms$term),
        spread_pts = avg$spread_pts, lo_pct = avg$lo_pct, hi_pct = avg$hi_pct,
-       direction_phrase = dfw_spread_direction_phrase(s$overall$trend))
+       direction_phrase = dfw_spread_direction_phrase(s$overall$trend),
+       series = terms$spread_pts, series_terms = terms$term)
 }
 
 #' The listed courses split by where their sections are heading
@@ -365,18 +369,6 @@ prepare_dfw_slope_plot_data <- function(payload, n = 10L) {
     dplyr::arrange(dplyr::desc(slope))
 }
 
-#' How far apart sections were each term, every course pooled
-#'
-#' @param payload build_dfw_dashboard() output.
-#' @return One row per term with a spread to read: `term`, `term_label`,
-#'   `spread_pts` (points, beyond chance), `n_courses`.
-prepare_dfw_spread_term_plot_data <- function(payload) {
-  .dfw_view_check(payload)
-  terms <- payload$sections$overall$terms
-  tibble::tibble(term = terms$term, term_label = term_axis_factor(terms$term),
-                 spread_pts = terms$spread_pts, n_courses = terms$n_courses)
-}
-
 #' The listed courses whose sections are furthest apart, for a bar each
 #'
 #' @param payload build_dfw_dashboard() output.
@@ -480,26 +472,6 @@ plot_dfw_slopes <- function(slopes) {
                  xaxis = list(title = "Change in DFW rate per year (percentage points)", zeroline = TRUE),
                  yaxis = list(title = "", categoryorder = "array", categoryarray = rev(slopes$label)),
                  legend = .dfw_plot_legend, margin = list(l = 140))
-}
-
-#' How far apart sections were, term by term
-#'
-#' @param plot_data prepare_dfw_spread_term_plot_data() output.
-plot_dfw_spread_terms <- function(plot_data) {
-  labels <- as.character(plot_data$term_label)
-  p <- plotly::plot_ly()
-  p <- plotly::add_trace(
-    p, x = labels, y = plot_data$spread_pts, type = "scatter", mode = "lines+markers", name = "Every course",
-    line = list(color = unname(CEDAR_SEMANTIC_COLORS["neutral"]), width = 2),
-    marker = list(color = unname(CEDAR_SEMANTIC_COLORS["neutral"]), size = 8),
-    hovertext = paste0(labels, "<br>", sprintf("%.1f", plot_data$spread_pts),
-                       " points between a section's DFW rate and its course's, beyond chance<br>",
-                       fmt_count(plot_data$n_courses), " courses read"),
-    hoverinfo = "text"
-  )
-  plotly::layout(p, showlegend = FALSE,
-                 xaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = labels),
-                 yaxis = list(title = "Points apart, beyond chance", rangemode = "tozero"))
 }
 
 #' The courses whose sections are furthest apart, a bar each, coloured by direction
