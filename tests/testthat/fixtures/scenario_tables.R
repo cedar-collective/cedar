@@ -2323,6 +2323,8 @@ attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
 #
 #   hold_codes_hr01: AV TRUE step, BP TRUE money, BA FALSE money, CV blank
 #   (undecided). ZZ is in no row.
+#   Offices: BP and BA Bursar (BU), AV Advisement (AC), CV Student Health
+#   (SH); ZZ none recorded.
 #   terms_hr01: 202510 has no opening day; 202660 is Summer.
 #   pulls: 202480 and 202580 on 2026-11-20; 202610 on 2026-03-01, before
 #   Fall 2026's opening (2026-04-06).
@@ -2448,7 +2450,11 @@ cedar_holds_hr01 <- tibble::tribble(
   "HR-19",     "BP",       "2025-10-11",    "2025-11-07",  202580L,    "2026-11-20", TRUE
 ) %>%
   dplyr::mutate(dplyr::across(c(hold_from_date, hold_to_date, as_of_date), as.Date),
-                open_ended = hold_to_date == as.Date("2099-12-31"), .after = hold_to_date)
+                open_ended = hold_to_date == as.Date("2099-12-31"), .after = hold_to_date) %>%
+  # Each code's office: ZZ was placed with none recorded.
+  dplyr::mutate(origin_office_code = unname(c(BP = "BU", BA = "BU", AV = "AC", CV = "SH")[hold_code]),
+                origin_office = unname(c(BU = "Bursar", AC = "Advisement", SH = "Student Health")[origin_office_code]),
+                .after = hold_code)
 attr(cedar_holds_hr01, "pulls") <- tibble::tibble(
   pull_term = c(202480L, 202580L, 202610L), as_of_date = as.Date(c("2026-11-20", "2026-11-20", "2026-03-01")),
   students = c(1L, 14L, 0L), rows = c(1L, 15L, 0L))
@@ -2475,6 +2481,11 @@ registrations_hr01 <- local({
     dplyr::mutate(registration_date = as.Date(registration_date)) %>%
     dplyr::select(student_id, term, registration_status_code, registration_date)
 })
+
+# The HR01 payload the two tabs' view builders read (holds-leaving-view.R),
+# at min_band_n 2 as above.
+holds_leaving_hr01 <- build_holds_leaving(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01),
+                                          terms_hr01, registrations_hr01, opt = list(level = "UG", min_band_n = 2L))
 
 # ── test-report-specs.R ─────────────────────────────────────────────────────────
 

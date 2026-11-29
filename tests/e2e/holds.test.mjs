@@ -6,17 +6,34 @@
 // not decided first, every decided code with its source, every row's link to
 // its line of the file (or to the file, for a code it lacks), the lead's
 // counts agreeing with the table, the terms pulled agreeing with the bar, and
-// the method slot filled. Reads institutional data: the synthetic institution
-// has no holds report.
+// the method slot filled.
+//
+// Then At Registration and Holds and Leaving (R/modules/holds-leaving.R, one
+// build_holds_leaving() payload built ahead at start): the bar's facts for
+// them, each term's groups adding to its students, the term-type switch, every
+// term read in one of the two term types, each group's return counts out of
+// the At Registration counts, the groups adding to the bar's students and to
+// those read apart, and every method slot filled. Reads institutional data:
+// the synthetic institution has no holds report.
 //
 //   node tests/e2e/holds.test.mjs
 
-import { launch, connect, waitFor, waitForIdle, requireIds, readReactable, colIndex, outputsInError } from './lib.mjs';
+import { launch, connect, waitFor, waitForIdle, requireIds, readReactable, colIndex, outputsInError, openSubTab } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
 const NS = 'holds-';
 const num = (s) => Number(String(s).replace(/[^0-9.]/g, ''));
+// The scope bar's facts, keyed as written (textContent: the stylesheet shows
+// the keys in capitals).
+const readChips = (page) => page.$$eval(`#${NS}scope .scope-chip`, (els) => Object.fromEntries(els.map((el) => [
+  el.querySelector('.scope-chip-key')?.textContent.trim(), el.querySelector('.scope-chip-val')?.innerText.trim()])));
+// A cell "2,000 · 11.7%" or "1,492 of 2,000 · 74.6%" as its counts; "—" as none.
+const countsOf = (cell) => {
+  const m = String(cell).match(/^([0-9,]+)(?: of ([0-9,]+))?/);
+  return m ? { k: num(m[1]), n: m[2] ? num(m[2]) : null } : null;
+};
+const GROUPS = ['Stops registering', 'Not decided', 'A step only', 'Does not stop registering', 'No hold'];
 
 const { browser, page, jsErrors } = await launch({ width: 1500, height: 1100 });
 
@@ -27,10 +44,8 @@ try {
   await requireIds(page, [`${NS}scope`, `${NS}codes_lead`, `${NS}codes_to_add`, `${NS}codes_table`,
                           `${NS}pulls_table`, `${NS}method_codes`]);
 
-  // The bar: what the pulls cover, as facts. The keys are read as written
-  // (textContent): the stylesheet shows them in capitals.
-  const chips = await page.$$eval(`#${NS}scope .scope-chip`, (els) => Object.fromEntries(els.map((el) => [
-    el.querySelector('.scope-chip-key')?.textContent.trim(), el.querySelector('.scope-chip-val')?.innerText.trim()])));
+  // The bar: what the pulls cover, as facts.
+  const chips = await readChips(page);
   ok(['Terms pulled', 'Pulled on', 'Holds', 'Students', 'Codes'].every((k) => chips[k]),
      `the bar gives the terms pulled, the day, the holds, the students and the codes (${Object.keys(chips)})`);
 
@@ -83,6 +98,96 @@ try {
 
   const method = await page.$eval(`#${NS}method_codes`, (el) => el.textContent.trim());
   ok(method.length > 100 && /hold-code file/.test(method), 'the method slot says where the answers come from');
+
+  // ── At Registration ──
+  const L = `${NS}leaving-`;
+  await openSubTab(page, 'At Registration', { timeout: 120000 });
+  await waitFor(page, (id) => !!document.querySelector(`#${id} .rt-tbody .rt-tr`),
+                { timeout: 120000, args: [`${L}opening_table`] });
+  await waitForIdle(page);
+  await requireIds(page, [`${L}opening_type`, `${L}opening_plot`, `${L}opening_table`, `${L}clearing_cards`,
+                          `${L}delay_table`, `${L}office_counts`, `${L}method_registration`, `${L}method_opening`,
+                          `${L}method_clearing`, `${L}method_office_counts`]);
+  const bar = await readChips(page);
+  ok(['Students', 'Terms read', 'Terms not read', 'Could come back', 'Read apart', 'Left out', 'Returns through']
+       .every((k) => bar[k]), `the bar gives the tabs' scope (${Object.keys(bar)})`);
+  const nRead = num((bar['Terms read'] || '').split(',')[0]);
+
+  // One term type's terms; each row's groups add to its students.
+  const readTerms = async (id) => {
+    const t = await readReactable(page, id, { limit: 100 });
+    return { t, at: (h) => colIndex(t.headers, h) };
+  };
+  const opening = {};
+  for (const type of ['fall', 'spring']) {
+    await page.click(`#${L}opening_type input[value="${type}"]`);
+    await waitForIdle(page);
+    const { t, at } = await readTerms(`${L}opening_table`);
+    const season = type === 'fall' ? 'Fall' : 'Spring';
+    ok(t.rows?.length > 0 && t.rows.every((r) => r[at('Term')].startsWith(season)),
+       `the ${season.toLowerCase()} switch shows ${season.toLowerCase()} terms only (${t.rows?.map((r) => r[at('Term')])})`);
+    ok(GROUPS.every((g) => at(g) >= 0), `the opening table has a column a group (${t.headers})`);
+    const unequal = t.rows.filter((r) => GROUPS.reduce((a, g) => a + (countsOf(r[at(g)])?.k ?? 0), 0) !== num(r[at('Could come back')]));
+    ok(unequal.length === 0, `each ${season.toLowerCase()} term's groups add to its students (${unequal.map((r) => r[0])})`);
+    for (const r of t.rows) opening[r[at('Term')]] = Object.fromEntries(GROUPS.map((g) => [g, countsOf(r[at(g)])?.k ?? 0]));
+  }
+  ok(Object.keys(opening).length === nRead, `every term read is in one term type (${Object.keys(opening).length} and ${nRead})`);
+
+  const clearing = await page.$eval(`#${L}clearing_cards`, (el) => el.innerText);
+  ok((clearing.match(/registered within a week of it ending/g) || []).length === 2,
+     'Once the Hold Ended has a card for a hold that stops registering and one for a step');
+  const delay = await readReactable(page, `${L}delay_table`);
+  ok(delay.rows?.length > 0, `Days After Registration Opened has a row a group (${delay.rows?.length})`);
+  const offices = await readReactable(page, `${L}office_counts`);
+  ok(offices.rows?.length > 0 && colIndex(offices.headers, 'Office') === 0, `By Office lists the offices (${offices.rows?.length})`);
+
+  // ── Holds and Leaving ──
+  await openSubTab(page, 'Holds and Leaving', { timeout: 120000 });
+  await requireIds(page, [`${L}alike_cards`, `${L}overall_meters`, `${L}return_type`, `${L}return_plot`, `${L}trend_table`,
+                          `${L}return_table`, `${L}codes_back`, `${L}office_back`, `${L}withdrew_table`,
+                          `${L}method_leaving`, `${L}method_alike`, `${L}method_terms`, `${L}method_codes_back`,
+                          `${L}method_office_back`, `${L}method_withdrew`]);
+  const alike = await page.$eval(`#${L}alike_cards`, (el) => el.innerText);
+  ok(/against [0-9.]+% of students with no hold alike in GPA and credits/.test(alike),
+     'the comparison gives the held students\' rate against the expected one');
+
+  // Each group's students add to the bar's; those read apart to its Read apart.
+  const meters = await page.$eval(`#${L}overall_meters`, (el) => el.innerText);
+  const backOf = [...meters.matchAll(/([0-9,]+) of ([0-9,]+) came back/g)];
+  ok(backOf.length === GROUPS.length, `a meter a group (${backOf.length})`);
+  const meterTotal = backOf.reduce((a, m) => a + num(m[2]), 0);
+  ok(meterTotal === num(bar['Could come back']), `the groups add to the bar's students (${meterTotal} and ${bar['Could come back']})`);
+  const withdrew = await readReactable(page, `${L}withdrew_table`);
+  const wCol = colIndex(withdrew.headers, 'Withdrew from every course');
+  const apart = (withdrew.rows || []).reduce((a, r) => a + num(r[wCol]), 0);
+  ok(apart === num(bar['Read apart']), `those who withdrew from every course add to Read apart (${apart} and ${bar['Read apart']})`);
+
+  // Each term's return counts are out of the At Registration counts.
+  for (const type of ['fall', 'spring']) {
+    await page.click(`#${L}return_type input[value="${type}"]`);
+    await waitForIdle(page);
+    const { t, at } = await readTerms(`${L}return_table`);
+    const off = [];
+    for (const r of t.rows || []) {
+      for (const g of GROUPS) {
+        const c = countsOf(r[at(g)]);
+        if ((c?.n ?? 0) !== (opening[r[at('Term')]]?.[g] ?? -1) || (c && c.k > c.n)) off.push(`${r[at('Term')]} ${g}`);
+      }
+    }
+    ok(t.rows?.length > 0 && off.length === 0, `each ${type} group's return counts are out of its At Registration count (${off.slice(0, 4)})`);
+    const trend = await readReactable(page, `${L}trend_table`);
+    ok(trend.rows?.length === GROUPS.length && trend.rows.every((r) => r[colIndex(trend.headers, 'Trend')]),
+       `a ${type} trend a group (${trend.rows?.length})`);
+  }
+  const codesBack = await readReactable(page, `${L}codes_back`, { limit: 200 });
+  ok(codesBack.rows?.length > 0 && colIndex(codesBack.headers, 'Registered while it was on') >= 0,
+     `By Code lists the codes with registered while on (${codesBack.rows?.length})`);
+  const officeBack = await readReactable(page, `${L}office_back`);
+  ok(officeBack.rows?.length > 0, `By Office lists the offices (${officeBack.rows?.length})`);
+
+  const methods = await page.$$eval(`[id^="${L}method_"]`, (els) => els.map((el) => [el.id, el.textContent.trim().length]));
+  const empty = methods.filter(([, len]) => len < 40).map(([id]) => id);
+  ok(methods.length >= 10 && empty.length === 0, `every method slot is filled (${empty})`);
 
   const errored = await outputsInError(page, NS);
   ok(errored.length === 0, `no output shows an error (${errored.join('; ')})`);

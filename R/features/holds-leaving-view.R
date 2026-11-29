@@ -1,0 +1,312 @@
+# holds-leaving-view.R — Bird's Eye > Holds: what the At Registration and
+# Holds and Leaving tabs show, shaped from build_holds_leaving()'s payload
+#
+# Every number arrives computed in the payload (get_holds_return(),
+# get_hold_clearing()); these pick the rows a view shows, set two numbers in
+# one cell, and draw. The module renders what they return.
+#
+# A term here is the term the students were enrolled in; its opening day is
+# the next term's, when they could register to come back. Each tab reads one
+# term type at a time (a fall's students come back in the spring, a spring's
+# after the summer), chosen in the section that draws it.
+#
+# Exported:
+#   HOLDS_GROUP_COLORS, HOLDS_GROUP_TONES, HOLDS_LEAVING_TERM_TYPES
+#   describe_holds_leaving_scope(payload)
+#   holds_leaving_term_types(payload)
+#   holds_term_rows(payload, term_type)      one row per term and group
+#   holds_term_table(rows, measure)          one row per term, a cell per group
+#   holds_trend_rows(payload, term_type)
+#   holds_office_table(payload, measure)
+#   holds_code_rows(payload)
+#   holds_band_finding(band)
+#   holds_clearing_parts(payload, group)
+#   holds_opening_delay_rows(payload)
+#   plot_holds_opening(rows), plot_holds_return(rows)
+#
+# Depends on: CEDAR_HOLD_GROUPS, CEDAR_HOLD_GROUP_SHORT (lists/hold_codes.R)
+#             hold_decision_label() (features/holds-page.R)
+#             CEDAR_HOLD_CLEARING_BANDS (cones/holds-clearing.R)
+#             CEDAR_SEMANTIC_COLORS, fmt_term(), fmt_count() (trunk/utils.R)
+#             DFW_DIRECTION_LABELS (features/dfw-dashboard-view.R)
+
+# One colour per group, the same on every chart and figure of the page.
+HOLDS_GROUP_COLORS <- c(
+  blocking = unname(CEDAR_SEMANTIC_COLORS[["negative"]]),
+  undecided = unname(CEDAR_SEMANTIC_COLORS[["warning"]]),
+  step = unname(CEDAR_SEMANTIC_COLORS[["neutral"]]),
+  not_blocking = unname(CEDAR_SEMANTIC_COLORS[["other"]]),
+  none = unname(CEDAR_SEMANTIC_COLORS[["positive"]]))
+HOLDS_GROUP_TONES <- c(blocking = "critical", undecided = "warning", step = "info",
+                       not_blocking = "neutral", none = "success")
+
+# The term types a series is read in, as the switch names them.
+HOLDS_LEAVING_TERM_TYPES <- c(fall = "Fall to spring", spring = "Spring to fall")
+
+# The groups a held student falls in, without "none".
+.holds_held_groups <- setdiff(CEDAR_HOLD_GROUPS, "none")
+
+.holds_pct <- function(x) ifelse(is.na(x), "—", sprintf("%.1f%%", x))
+
+#' The Holds and Leaving payload's data scope, as facts
+#'
+#' @param payload build_holds_leaving() output.
+#' @return Named character vector, one fact each.
+describe_holds_leaving_scope <- function(payload) {
+  r <- payload$return
+  pop <- r$population
+  terms <- pop$opens$term
+  c(Students = unname(CEDAR_STUDENT_LEVEL_LABELS[payload$level]),
+    `Terms read` = if (length(terms) > 1L) {
+      paste0(fmt_count(length(terms)), ", ", fmt_term(min(terms)), " to ", fmt_term(max(terms)))
+    } else if (length(terms) == 1L) fmt_term(terms) else "none",
+    `Terms not read` = if (nrow(pop$terms_not_read) > 0L) paste(fmt_term(pop$terms_not_read$term), collapse = ", ") else "none",
+    `Could come back` = fmt_count(pop$n_counted),
+    `Read apart` = paste(fmt_count(pop$n_withdrew_all), "who withdrew from every course"),
+    `Left out` = fmt_count(sum(pop$left_out$n)),
+    `Returns through` = if (is.null(r$edge)) "—" else fmt_term(r$edge))
+}
+
+#' The term types the payload has terms of, in the switch's order
+#'
+#' @param payload build_holds_leaving() output.
+#' @return A named character vector, a subset of HOLDS_LEAVING_TERM_TYPES
+#'   with the labels as names (for a radio button).
+holds_leaving_term_types <- function(payload) {
+  present <- intersect(names(HOLDS_LEAVING_TERM_TYPES), unique(payload$return$by_term$term_type))
+  stats::setNames(present, HOLDS_LEAVING_TERM_TYPES[present])
+}
+
+#' One term type's terms, a row per term and group
+#'
+#' @param payload build_holds_leaving() output.
+#' @param term_type "fall" or "spring".
+#' @return Tibble: `term`, `opens` (the next term's opening day), `group`,
+#'   `students`, `returned`, `return_pct`, `total` (the term's students who
+#'   could come back) and `share_pct` (the group's share of them); terms
+#'   with no student left out.
+holds_term_rows <- function(payload, term_type) {
+  r <- payload$return
+  r$by_term %>%
+    dplyr::filter(.data$term_type == !!term_type) %>%
+    dplyr::mutate(total = sum(students), .by = term) %>%
+    dplyr::filter(total > 0L) %>%
+    dplyr::mutate(share_pct = 100 * students / total) %>%
+    dplyr::left_join(dplyr::select(r$population$opens, term, opens), by = "term") %>%
+    dplyr::select(term, opens, group, students, returned, return_pct, total, share_pct) %>%
+    dplyr::arrange(term, group)
+}
+
+#' One row per term, a cell per group
+#'
+#' @param rows holds_term_rows() output.
+#' @param measure "share" (the group's students and their share of the
+#'   term's) or "return" (how many of the group came back, of how many).
+#' @return Data frame: `term` (its label), `opens` (the date as text),
+#'   `total`, and one character column per group, newest term first.
+holds_term_table <- function(rows, measure = c("share", "return")) {
+  measure <- match.arg(measure)
+  cells <- rows %>%
+    dplyr::mutate(cell = if (measure == "share") {
+      paste0(fmt_count(students), " · ", .holds_pct(share_pct))
+    } else {
+      ifelse(students > 0L, paste0(fmt_count(returned), " of ", fmt_count(students), " · ",
+                                   .holds_pct(return_pct)), "—")
+    }) %>%
+    dplyr::select(term, opens, total, group, cell) %>%
+    tidyr::pivot_wider(names_from = group, values_from = cell) %>%
+    dplyr::arrange(dplyr::desc(term))
+  data.frame(term = fmt_term(cells$term), opens = format(cells$opens, "%Y-%m-%d"), total = cells$total,
+             cells[CEDAR_HOLD_GROUPS], stringsAsFactors = FALSE, check.names = FALSE)
+}
+
+#' Each group's trend within one term type
+#'
+#' @param payload build_holds_leaving() output.
+#' @param term_type "fall" or "spring".
+#' @return Tibble, one row per group with terms: `group`, `n_terms`,
+#'   `first_term`, `first_pct`, `last_term`, `last_pct`, `pooled_pct`,
+#'   `slope` (points a year), `direction` and `trend` (its words).
+holds_trend_rows <- function(payload, term_type) {
+  payload$return$trend %>%
+    dplyr::filter(.data$term_type == !!term_type) %>%
+    dplyr::mutate(trend = unname(DFW_DIRECTION_LABELS[direction])) %>%
+    dplyr::select(group, n_terms, first_term, first_pct, last_term, last_pct, pooled_pct, slope, direction, trend) %>%
+    dplyr::arrange(group)
+}
+
+#' One row per office that placed a hold in force on an opening day
+#'
+#' A student-term is under the first group its holds from the office meet,
+#' and under every office whose hold it had.
+#'
+#' @param payload build_holds_leaving() output.
+#' @param measure "students" (how many, every term read together) or
+#'   "return" (how many of them came back, of how many).
+#' @return Data frame: `office` (its name, or "No office recorded"), `codes`
+#'   (its codes in force), `held` (its students with a hold that stops
+#'   registering, the order of the rows), and one character column per held
+#'   group.
+holds_office_table <- function(payload, measure = c("students", "return")) {
+  measure <- match.arg(measure)
+  bo <- payload$return$by_office %>%
+    dplyr::mutate(office = dplyr::coalesce(origin_office, "No office recorded"), group = as.character(group))
+  if (nrow(bo) == 0L) {
+    return(data.frame(office = character(), codes = character(), held = integer(),
+                      stats::setNames(rep(list(character()), length(.holds_held_groups)), .holds_held_groups),
+                      stringsAsFactors = FALSE))
+  }
+  offices <- bo %>%
+    dplyr::summarize(held = sum(students[group == "blocking"]), total = sum(students),
+                     codes = paste(sort(unique(unlist(strsplit(codes, ", ", fixed = TRUE)))), collapse = ", "),
+                     .by = c(origin_office_code, office)) %>%
+    dplyr::arrange(dplyr::desc(held), dplyr::desc(total), office)
+  cell <- if (measure == "students") fmt_count(bo$students) else {
+    paste0(fmt_count(bo$returned), " of ", fmt_count(bo$students), " · ", .holds_pct(bo$return_pct))
+  }
+  wide <- dplyr::mutate(bo, cell = cell) %>%
+    dplyr::select(origin_office_code, office, group, cell) %>%
+    tidyr::pivot_wider(names_from = group, values_from = cell)
+  for (g in setdiff(.holds_held_groups, names(wide))) wide[[g]] <- NA_character_
+  out <- dplyr::left_join(offices, wide, by = c("origin_office_code", "office"))
+  out[.holds_held_groups] <- lapply(out[.holds_held_groups], function(x) dplyr::coalesce(x, "—"))
+  data.frame(out[c("office", "codes", "held", .holds_held_groups)], stringsAsFactors = FALSE)
+}
+
+#' One row per code in force on an opening day, with what it did
+#'
+#' @param payload build_holds_leaving() output.
+#' @return Tibble: `hold_code`, `hold` (the file's name; NA for a code it
+#'   does not list), `stops` (Yes, No, Not decided, Not in the file),
+#'   `kind`, `students`, `returned`, `return_pct`, and for a code that stops
+#'   registering, `registered` (its students who came back with a
+#'   registration date) and `while_in_force_pct` (the share of them who
+#'   registered before it ended); most students first.
+holds_code_rows <- function(payload) {
+  payload$return$by_code %>%
+    dplyr::mutate(stops = hold_decision_label(status, blocks_registration)) %>%
+    dplyr::left_join(payload$names, by = "hold_code") %>%
+    dplyr::left_join(dplyr::select(payload$clearing$by_code, hold_code, registered = students, while_in_force_pct),
+                     by = "hold_code") %>%
+    dplyr::select(hold_code, hold, stops, kind, students, returned, return_pct, registered, while_in_force_pct) %>%
+    dplyr::arrange(dplyr::desc(students), hold_code)
+}
+
+#' A within-cell comparison as a finding: its two rates and their arithmetic
+#'
+#' @param band One of the payload's `return$bands$blocking` or
+#'   `$not_blocking` (standardize_rate() output).
+#' @return A list: `compared` (FALSE when no cell had enough students with
+#'   no hold), `actual`, `expected` (each as "67.8%"), `gap` (points, signed,
+#'   as "-21.0 points") and `arithmetic` (the sentence that says how it was
+#'   built).
+holds_band_finding <- function(band) {
+  if (band$n_focal_covered == 0L) {
+    return(list(compared = FALSE, actual = NA_character_, expected = NA_character_, gap = NA_character_,
+                arithmetic = paste0("No cell had ", band$min_band_n, " students with no hold to compare against.")))
+  }
+  cells <- length(band$bands_used)
+  list(
+    compared = TRUE, actual = .holds_pct(band$actual_pct), expected = .holds_pct(band$expected_pct),
+    gap = sprintf("%+.1f points", band$actual_pct - band$expected_pct),
+    arithmetic = paste0(
+      fmt_count(band$n_focal_covered), if (band$n_focal_covered == 1L) " student" else " students",
+      " in ", fmt_count(cells), if (cells == 1L) " cell" else " cells",
+      " of GPA and credits entering the term. The rate expected of them is each cell's rate among students with ",
+      "no hold, weighted by how many of them are in it.",
+      if (band$n_focal_left_out > 0L) paste0(
+        " ", fmt_count(band$n_focal_left_out), if (band$n_focal_left_out == 1L) " more was" else " more were",
+        " in cells with fewer than ", band$min_band_n, " students with no hold, and ",
+        if (band$n_focal_left_out == 1L) "is" else "are", " not compared.") else ""))
+}
+
+#' How soon one group's students registered once their hold ended, as parts
+#'
+#' @param payload build_holds_leaving() output.
+#' @param group "blocking" or "step".
+#' @return A list: `parts` (cedar_segment_figure()'s `n`, `tone`, `label`,
+#'   `detail`, without the students with no registration date), `n_dated`,
+#'   `n_no_date`, `n_soon` (registered within a week of the end, or the
+#'   same or next day), `soon_pct` (of `n_dated`; NA with none) and
+#'   `n_while_on` (registered while it was still in force).
+holds_clearing_parts <- function(payload, group) {
+  t <- payload$clearing$timing
+  t <- t[as.character(t$group) == group, , drop = FALSE]
+  n_of <- function(b) sum(t$students[as.character(t$band) == b])
+  bands <- setdiff(names(CEDAR_HOLD_CLEARING_BANDS), "no_date")
+  tones <- c(while_in_force = "warning", same_or_next = "success", within_week = "info",
+             within_month = "neutral", later = "muted")
+  parts <- tibble::tibble(n = vapply(bands, n_of, integer(1), USE.NAMES = FALSE), tone = unname(tones[bands]),
+                          label = unname(CEDAR_HOLD_CLEARING_BANDS[bands]), detail = NA_character_)
+  n_soon <- n_of("same_or_next") + n_of("within_week")
+  n_dated <- sum(parts$n)
+  list(parts = parts, n_dated = n_dated, n_no_date = n_of("no_date"), n_soon = n_soon,
+       soon_pct = if (n_dated > 0L) 100 * n_soon / n_dated else NA_real_, n_while_on = n_of("while_in_force"))
+}
+
+#' Days from the opening day to registering, for each group's students who
+#' came back
+#'
+#' @param payload build_holds_leaving() output.
+#' @return Tibble: `group`, `students` (came back), `dated` (with a
+#'   registration date) and `median_days`.
+holds_opening_delay_rows <- function(payload) {
+  dplyr::select(payload$clearing$from_opening, group, students, dated, median_days)
+}
+
+# ── Plots ────────────────────────────────────────────────────────────────────
+
+.holds_term_axis <- function(rows) {
+  labels <- fmt_term(sort(unique(rows$term)))
+  list(title = "", type = "category", categoryorder = "array", categoryarray = labels)
+}
+
+#' Each term's students by what stood in their way on the opening day
+#'
+#' A stacked bar per term, one colour per group, the share of the term's
+#' students who could come back; each segment's count and share on hover.
+#'
+#' @param rows holds_term_rows() output.
+plot_holds_opening <- function(rows) {
+  p <- plotly::plot_ly()
+  for (g in CEDAR_HOLD_GROUPS) {
+    s <- rows[as.character(rows$group) == g, , drop = FALSE]
+    if (nrow(s) == 0L) next
+    p <- plotly::add_trace(
+      p, x = fmt_term(s$term), y = s$share_pct, type = "bar", name = unname(CEDAR_HOLD_GROUP_SHORT[[g]]),
+      marker = list(color = HOLDS_GROUP_COLORS[[g]]),
+      hovertext = paste0(fmt_term(s$term), "<br>", unname(CEDAR_HOLD_GROUP_SHORT[[g]]), ": ",
+                         fmt_count(s$students), " of ", fmt_count(s$total), " · ", .holds_pct(s$share_pct)),
+      hoverinfo = "text", textposition = "none")
+  }
+  plotly::layout(p, barmode = "stack", bargap = 0.35, xaxis = .holds_term_axis(rows),
+                 yaxis = list(title = "Share of the term's students", ticksuffix = "%", range = c(0, 100)),
+                 legend = list(orientation = "h", y = -0.15))
+}
+
+#' Each group's return rate, term by term
+#'
+#' One line per group in its colour; a group's term with no student is not
+#' drawn. Each point's counts on hover.
+#'
+#' @param rows holds_term_rows() output.
+plot_holds_return <- function(rows) {
+  rows <- rows[rows$students > 0L, , drop = FALSE]
+  p <- plotly::plot_ly()
+  for (g in CEDAR_HOLD_GROUPS) {
+    s <- rows[as.character(rows$group) == g, , drop = FALSE]
+    if (nrow(s) == 0L) next
+    p <- plotly::add_trace(
+      p, x = fmt_term(s$term), y = s$return_pct, type = "scatter", mode = "lines+markers",
+      name = unname(CEDAR_HOLD_GROUP_SHORT[[g]]),
+      line = list(color = HOLDS_GROUP_COLORS[[g]], width = 2), marker = list(color = HOLDS_GROUP_COLORS[[g]], size = 8),
+      hovertext = paste0(fmt_term(s$term), "<br>", unname(CEDAR_HOLD_GROUP_SHORT[[g]]), ": ",
+                         fmt_count(s$returned), " of ", fmt_count(s$students), " came back · ",
+                         .holds_pct(s$return_pct)),
+      hoverinfo = "text")
+  }
+  plotly::layout(p, xaxis = .holds_term_axis(rows),
+                 yaxis = list(title = "Came back the next regular term", ticksuffix = "%",
+                              range = c(max(0, min(rows$return_pct, na.rm = TRUE) - 8), 100)),
+                 legend = list(orientation = "h", y = -0.15))
+}

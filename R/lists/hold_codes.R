@@ -27,6 +27,10 @@ CEDAR_HOLD_GROUP_LABELS <- c(
   step = "Only a step everyone takes",
   not_blocking = "Only holds that do not stop registering",
   none = "No hold")
+#' Each group in a legend or a column heading.
+CEDAR_HOLD_GROUP_SHORT <- c(
+  blocking = "Stops registering", undecided = "Not decided", step = "A step only",
+  not_blocking = "Does not stop registering", none = "No hold")
 
 #' Check hold_codes.csv
 #'

@@ -196,13 +196,15 @@ worth a page is who does not pass a course, which is the return watch.
   opening day on `cedar_terms`, who could come back and what stood in their
   way that day (`holds_next_term_population()`), return rates raw and within
   GPA × credit cells against students with no hold, and the days from a
-  hold's end to registering. Settled on the data: end dates are real
+  hold's end to registering; and the At Registration and Holds and Leaving
+  tabs over it, by originating office, built ahead at start. Settled on the data: end dates are real
   clearings for the codes that stop registering (batch endings are the
   repayment agreements'); a student who withdrew from every course is read
   apart, since a hold can follow from leaving; dual-credit students are at
-  another level. Next, the At Registration and Holds and Leaving tabs, by
-  originating office, built ahead at start (the payload takes about 20 s),
-  and the codes the clearing check flags taken to their offices. A hold on a
+  another level. Next: take the codes the clearing check flags (students who
+  registered with the hold in force) to their offices, and re-pull the Fall
+  2024 and Spring 2025 class lists with their status dates, so Spring 2024 and
+  Fall 2024 have an opening day and are read. A hold on a
   student who has left is known only up to its last pull, so the previous
   term stays in the daily pull's range.
 

@@ -11,9 +11,13 @@
 # a hold placed then can follow from it (a refund owed back), so they are
 # counted apart (`withdrew_all`), never in the comparison.
 #
-# Three readings of the one question:
-#   overall / by_term  the return rate of each group, pooled and term by term
+# Four readings of the one question:
+#   overall / by_term  the return rate of each group, pooled and term by term,
+#                      with a trend for each term type (compute_rate_trend())
 #   by_code            the return rate of the students each code was in force on
+#   by_office          the same for each office that placed a hold, by the first
+#                      group the office's holds meet for the student
+#                      (hold_group_each(), branches/holds.R)
 #   bands              the held students' return rate against the rate students
 #                      with no hold had in the same GPA × credit cells, weighted
 #                      to the held students' mix (standardize_rate(),
@@ -33,7 +37,8 @@
 # left out of the bands and counted. One with no GPA entering the term (no
 # graded term before it here) is its own band.
 #
-# Depends on: holds_next_term_population() (branches/holds.R)
+# Depends on: holds_next_term_population(), hold_group_each() (branches/holds.R)
+#             compute_rate_trend(), add_term_type_col() (trunk/utils.R)
 #             standardize_rate(), entering_gpa_band(), entering_credit_band()
 #               (branches/comparison.R)
 #             build_gpa_timeline() (branches/gpa-timeline.R)
@@ -72,10 +77,16 @@ HOLDS_NO_GPA_BAND <- "no GPA entering the term"
 #'   students with no hold a GPA × credit cell needs to supply a rate, default
 #'   20); `data_edges` (cedar_data_edges(), recorded on the result).
 #' @return A list: `overall` and `by_term` (`group`, `students`, `returned`,
-#'   `return_pct`, by term for `by_term`); `withdrew_all` (the same for the
-#'   students who withdrew from every course); `by_code` (`hold_code`,
-#'   `blocks_registration`, `kind`, `status`, `students`, `returned`,
-#'   `return_pct`); `bands` (`cells`, every GPA × credit cell's groups;
+#'   `return_pct`, by term and with its `term_type` for `by_term`); `trend`
+#'   (compute_rate_trend() of each group's return rate within each term
+#'   type, over the terms it has students); `withdrew_all` (the same as
+#'   `overall` for the students who withdrew from every course); `by_code`
+#'   (`hold_code`, `blocks_registration`, `kind`, `status`, `students`,
+#'   `returned`, `return_pct`); `by_office` (`origin_office_code`,
+#'   `origin_office`, NA for a hold placed with no office recorded; `group`,
+#'   the first group the office's holds in force meet for the student;
+#'   `codes`, those holds' codes; `students`, `returned`, `return_pct`; a
+#'   student with holds from two offices is under each); `bands` (`cells`, every GPA × credit cell's groups;
 #'   `blocking` and `not_blocking`, each standardize_rate() against no hold;
 #'   `n_left_out`, the student-terms whose running totals cannot be rebuilt);
 #'   `population` (holds_next_term_population()'s `left_out`, `opens` and
@@ -96,6 +107,34 @@ get_holds_return <- function(student_terms, holds, codes, terms, programs = NULL
                      .by = c(hold_code, blocks_registration, kind, status)) %>%
     dplyr::mutate(return_pct = 100 * returned / students) %>%
     dplyr::arrange(dplyr::desc(students), hold_code)
+
+  # Each office's holds for each student-term, ranked as a student's are: the
+  # office's group is the first its holds meet, and its codes are those holds'.
+  office_keys <- c("student_id", "term", "origin_office_code", "origin_office")
+  office_top <- pop$in_force %>%
+    dplyr::semi_join(main, by = c("student_id", "term")) %>%
+    dplyr::mutate(rank = match(hold_group, CEDAR_HOLD_GROUPS)) %>%
+    dplyr::filter(rank == min(rank), .by = dplyr::all_of(office_keys))
+  office_codes <- office_top %>%
+    dplyr::summarize(codes = paste(sort(unique(hold_code)), collapse = ", "),
+                     .by = c(origin_office_code, origin_office, hold_group))
+  by_office <- office_top %>%
+    dplyr::distinct(dplyr::across(dplyr::all_of(c(office_keys, "hold_group")))) %>%
+    dplyr::inner_join(dplyr::select(main, student_id, term, returned), by = c("student_id", "term")) %>%
+    dplyr::summarize(students = dplyr::n(), returned = sum(returned),
+                     .by = c(origin_office_code, origin_office, hold_group)) %>%
+    dplyr::left_join(office_codes, by = c("origin_office_code", "origin_office", "hold_group")) %>%
+    dplyr::transmute(origin_office_code, origin_office,
+                     group = factor(hold_group, levels = CEDAR_HOLD_GROUPS), codes,
+                     students, returned, return_pct = 100 * returned / students) %>%
+    dplyr::arrange(dplyr::desc(students), origin_office, group)
+
+  # Each term's rates, and each group's trend within a term type.
+  by_term <- add_term_type_col(.holds_return_rates(main, "term"), "term")
+  trend <- by_term %>%
+    dplyr::filter(students > 0L) %>%
+    dplyr::transmute(term_type, group, term, k = returned, n = students) %>%
+    compute_rate_trend(c("term_type", "group"))
 
   # GPA and credits entering the term, for the bands.
   ids <- unique(main$student_id)
@@ -124,14 +163,17 @@ get_holds_return <- function(student_terms, holds, codes, terms, programs = NULL
                       nrow(main), nrow(apart), sum(!valid)))
   list(
     overall = .holds_return_rates(main),
-    by_term = .holds_return_rates(main, "term"),
+    by_term = by_term,
+    trend = trend,
     withdrew_all = .holds_return_rates(apart),
     by_code = by_code,
+    by_office = by_office,
     bands = list(cells = cells,
                  blocking = standardize_rate(cells, keys, "blocking", "none", min_band_n),
                  not_blocking = standardize_rate(cells, keys, "not_blocking", "none", min_band_n),
                  n_left_out = sum(!valid)),
-    population = list(left_out = pop$left_out, opens = pop$opens, level = pop$level,
+    population = list(left_out = pop$left_out, terms_not_read = pop$terms_not_read, opens = pop$opens,
+                      level = pop$level,
                       n_counted = nrow(main), n_withdrew_all = nrow(apart)),
     transfer_credit = !is.null(programs),
     edge = if (!is.null(opt$data_edges)) opt$data_edges[["last_enrolled_complete"]] else NULL

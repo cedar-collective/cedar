@@ -1,6 +1,8 @@
 # Bird's Eye > Holds
 #
-# Which holds stop students registering? Hold Codes lists every hold code in
+# Which holds stop students registering, and do the students they stop come
+# back? At Registration and Holds and Leaving read holds against coming back
+# (modules/holds-leaving.R, a nested module). Hold Codes lists every hold code in
 # the data or in the institution's hold_codes.csv (R/lists/hold_codes.R): what
 # the file says the code stops, where that answer came from, how many students
 # have had it, and a link to its line. A code the file leaves blank, or does
@@ -14,17 +16,23 @@
 #
 # Exported functions:
 #   holdsUI(id)
-#   holdsServer(id, holds, codes, dims, active)
+#   holdsServer(id, holds, codes, dims, active, leaving_tables)
 
 holdsUI <- function(id) {
   ns <- NS(id)
   tagList(
     filter_bar(
       "Holds",
-      "Which holds stop students registering?",
-      # What the pulls cover, as facts (describe_holds_scope()).
+      "Which holds stop students registering, and do the students they stop come back?",
+      # What the pulls cover, or on the two tabs that read holds against
+      # coming back, what they count, as facts (describe_holds_scope(),
+      # describe_holds_leaving_scope()).
       filter_scope_stripe(uiOutput(ns("scope")))
     ),
+    # Open while the two tabs' payload is first built in this process: the
+    # preload has usually built it already.
+    cedar_loading_overlay(NS(ns("leaving"))("load"), run_button = NULL, emoji = "\U0001f332",
+                          loading_label = "Reading holds against coming back\u2026",
     navset_tab(
       id = ns("view"),
       nav_panel(
@@ -43,19 +51,16 @@ holdsUI <- function(id) {
           "Terms Pulled",
           "Each term the report was pulled for: the day, and the students and holds it listed.",
           reactable::reactableOutput(ns("pulls_table")))
-      )
-    )
+      ),
+      holdsRegistrationTab(ns("leaving")),
+      holdsLeavingTab(ns("leaving"))
+    ))
   )
 }
 
 # ── Layout helpers (no analysis) ─────────────────────────────────────────────
 
 .holds_link <- function(href, label) tags$a(href = href, target = "_blank", rel = "noopener", label)
-
-.holds_decision_label <- function(status, blocks) {
-  ifelse(status == "not_in_file", "Not in the file",
-         ifelse(is.na(blocks), "Not decided", ifelse(blocks, "Yes", "No")))
-}
 
 # ── Server ───────────────────────────────────────────────────────────────────
 
@@ -65,8 +70,12 @@ holdsUI <- function(id) {
 # dims     cedar_dims, whose settings give the repository the links point to
 #          (mapping_file_url()).
 # active   reactive: TRUE while the tab is open.
-holdsServer <- function(id, holds, codes, dims, active) {
+# leaving_tables   the tables holdsLeavingServer() reads (holds_leaving_job()).
+holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
   moduleServer(id, function(input, output, session) {
+    leaving_open <- reactive(isTRUE(active()) && isTRUE(input$view %in% c("registration", "leaving")))
+    leaving <- holdsLeavingServer("leaving", leaving_tables, leaving_open)
+
     # Shared by every session: the tables and the file are fixed for the life
     # of the process.
     page <- reactive({
@@ -82,6 +91,10 @@ holdsServer <- function(id, holds, codes, dims, active) {
     n <- fmt_count
 
     output$scope <- renderUI({
+      if (leaving_open()) {
+        lp <- leaving(); req(lp)
+        return(headcount_scope_bar(describe_holds_leaving_scope(lp)))
+      }
       p <- page(); req(p)
       headcount_scope_bar(describe_holds_scope(p))
     })
@@ -112,7 +125,7 @@ holdsServer <- function(id, holds, codes, dims, active) {
       cd <- p$codes
       shown <- data.frame(
         code = cd$hold_code, hold = cd$hold,
-        blocks = .holds_decision_label(cd$status, cd$blocks_registration),
+        blocks = hold_decision_label(cd$status, cd$blocks_registration),
         kind = unname(CEDAR_HOLD_KIND_LABELS[cd$kind]),
         n_students = cd$n_students, n_holds = cd$n_holds,
         years = ifelse(is.na(cd$first_year), NA_character_,

@@ -7,7 +7,7 @@ nav_order: 17
 # Holds
 {: .fs-9 }
 
-**Which holds stop students registering?**
+**Which holds stop students registering, and do the students they stop come back?**
 {: .fs-6 .fw-300 }
 
 ---
@@ -18,9 +18,11 @@ for a missing document. Some holds stop a student registering until the office
 lifts them; others stop only a transcript, or nothing at all. Holds lives
 under **Bird's Eye > Holds**.
 
-The page is built in steps. **Hold Codes**, the first, lists every kind of hold
-and what it stops. The next steps read those holds against whether students
-come back the next term, and when they register.
+The page has three tabs. **Hold Codes** lists every kind of hold and what it
+stops. **At Registration** shows what stood between students and registering
+on the day the next term's registration opened, and how soon they registered.
+**Holds and Leaving** asks whether the students a hold stood in front of came
+back the next term less often.
 
 ## Hold Codes
 
@@ -49,6 +51,63 @@ day of the pull, and how many students and holds it listed. A pull lists every
 hold its students have had in the ten years before the pull, ended or not.
 The bar at the top gives the same coverage in one line.
 
+## At Registration
+
+Each fall and spring, the undergraduates who could come back the next term:
+enrolled that term, not awarded a degree in it, with a next term already
+settled. Each is placed in one group by what was in force on the day the next
+term's registration opened, the first that applies:
+
+1. **A hold that stops registering**, as the hold-code file says.
+2. **A hold not yet decided**: its code is blank in the file or missing from
+   it. It may stop registering too, so it ranks above a step.
+3. **Only a step everyone takes**, such as meeting an advisor.
+4. **Only holds that do not stop registering.**
+5. **No hold.**
+
+The opening day is read from the class list: the first day before classes on
+which at least half as many students first registered as on the busiest day.
+A term whose next class list was exported without status dates has no opening
+day and is not read; the bar at the top names every term not read, and the
+view's "What this view counts" says why.
+
+- **On the Opening Day** shows each term's students by group, one term type at
+  a time (fall to spring, or spring to fall), as a chart and a table of counts
+  and shares.
+- **Once the Hold Ended** takes the students who came back after a hold that
+  stops registering, and those who came back after a step, and shows how soon
+  they registered once it ended: while it was still in force, the day it ended
+  or the next, within a week, within a month, or later. **Days After
+  Registration Opened** gives each group's median wait from the opening day.
+- **By Office** lists the offices whose holds were in force on the opening day,
+  their codes, and how many students in each group their holds stood in front
+  of.
+
+## Holds and Leaving
+
+Did students with a hold that stops registering come back the next term less
+often? Came back means enrolled the next regular term, on any campus; summer
+is not a step.
+
+- **Among Students Alike in GPA and Credits** compares the students with a
+  hold that stops registering, and those whose only holds stop nothing, with
+  students who had no hold and entered the term with the same GPA and credits.
+  The expected rate is what students with no hold in the same cells did,
+  weighted to the held students' mix; the card gives both rates, the gap and
+  how many students were compared. **Every Student Who Could Come Back** gives
+  each group's rate before any comparison.
+- **Term by Term** draws each group's rate across terms, one term type at a
+  time, with each group's trend: points a year and whether it is rising,
+  falling or steady.
+- **By Code** and **By Office** give how often the students each code, or each
+  office's holds, stood in front of came back. For a code that stops
+  registering, **Registered while it was on** counts the students who
+  registered with the hold still in force: a high share suggests the file's
+  answer, or the hold's dates, need a second look.
+- **Who Withdrew From Every Course** is read apart. A student who withdrew from
+  every course may owe a refund back, so the hold can follow from leaving
+  rather than stand in the way of returning.
+
 ## Deciding a code
 
 The answers live in one file in the CEDAR repository,
@@ -76,9 +135,10 @@ is known in its note; a guess is never entered as an answer.
 
 ## What this page cannot tell you
 
-- **Which students a hold stopped.** A hold that stops registering stands in
-  a student's way; whether it kept anyone from coming back is the question of
-  the next step, which reads holds against returning.
+- **What a hold causes.** Students with a hold differ from others in ways GPA
+  and credits do not show: money, work, family. Holds and Leaving says how far
+  apart the groups are among students alike in GPA and credits, never that a
+  hold made anyone leave.
 - **Holds since the last pull.** A hold's dates are known up to the day it was
   pulled. One still open then may have been lifted since.
 - **Why a hold was placed.** The report carries the reason staff typed on

@@ -5,6 +5,7 @@
     Output
       # Holds and coming back: Undergraduate students
       Terms read: Fall 2025.
+      Terms not read: Fall 2024 (no registration opening day for the next term: its class list has no status dates); Spring 2026 (no holds pull for the term dated on or after that opening day).
       The next term's registration opened: Spring 2026 on 2025-11-03.
       Counted: 16 student-terms that could come back the next term.
       Read apart: 1 who withdrew from every course that term.
@@ -34,6 +35,21 @@
         Only a step everyone takes                         0        —
         Only holds that do not stop registering            0        —
         No hold                                            0        —
+      
+      ## Each group's trend, by term type
+                                                                    Terms  Points a year          Trend
+        Fall to spring: A hold that stops registering                   1              —  Too few terms
+        Fall to spring: A hold not yet decided                          1              —  Too few terms
+        Fall to spring: Only a step everyone takes                      1              —  Too few terms
+        Fall to spring: Only holds that do not stop registering         1              —  Too few terms
+        Fall to spring: No hold                                         1              —  Too few terms
+      
+      ## Came back, by the office that placed a hold in force on the opening day
+        Bursar               A hold that stops registering              BP                 6    83.3%
+        Student Health       A hold not yet decided                     CV                 2   100.0%
+        Advisement           Only a step everyone takes                 AV                 1   100.0%
+        Bursar               Only holds that do not stop registering    BA                 1     0.0%
+        No office recorded   A hold not yet decided                     ZZ                 1   100.0%
       
       ## Came back, by each code in force on the opening day
         Code   Stops       Kind          Students     Back
@@ -65,4 +81,28 @@
         No hold                                            1
       
       Not a cause: students with a hold differ from students without one in ways GPA and credits do not capture, so these differences do not say that lifting a hold would bring a student back.
+
+# the two tabs' words: the scope and the comparison's arithmetic
+
+    Code
+      print(describe_holds_leaving_scope(holds_leaving_hr01))
+    Output
+                                Students                         Terms read 
+                         "Undergraduate"                        "Fall 2025" 
+                          Terms not read                    Could come back 
+                "Fall 2024, Spring 2026"                               "16" 
+                              Read apart                           Left out 
+      "1 who withdrew from every course"                                "4" 
+                         Returns through 
+                                     "—" 
+    Code
+      cat(holds_band_finding(holds_leaving_hr01$return$bands$blocking)$arithmetic,
+      "\n")
+    Output
+      5 students in 2 cells of GPA and credits entering the term. The rate expected of them is each cell's rate among students with no hold, weighted by how many of them are in it. 1 more was in cells with fewer than 2 students with no hold, and is not compared. 
+    Code
+      cat(holds_band_finding(holds_leaving_hr01$return$bands$not_blocking)$arithmetic,
+      "\n")
+    Output
+      1 student in 1 cell of GPA and credits entering the term. The rate expected of them is each cell's rate among students with no hold, weighted by how many of them are in it. 
 
