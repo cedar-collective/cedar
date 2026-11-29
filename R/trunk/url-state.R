@@ -179,6 +179,7 @@ CEDAR_TAB_SLUGS <- c(
   "dfw-rates"          = "DFW Rates",
   "retention"          = "Retention",
   "graduation"         = "Graduation",
+  "holds"              = "Holds",
   "data-usage"         = "Data & Usage",
   "changelog"          = "Changelog",
 

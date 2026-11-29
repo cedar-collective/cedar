@@ -1702,7 +1702,13 @@ nav_panel(
       title = "Graduation",
       icon = icon("graduation-cap"),
       graduationUI("graduation", cedar_home_campuses)
-    ) # end Graduation nav_panel
+    ), # end Graduation nav_panel
+
+    nav_panel(
+      title = "Holds",
+      icon = icon("hand"),
+      holdsUI("holds")
+    ) # end Holds nav_panel
 
   ), # end Bird's Eye nav_menu
 

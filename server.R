@@ -3614,6 +3614,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                    course_codes = data_objects[["cedar_course_codes"]])
 
   # ===========================================================================
+  # Bird's Eye > Holds (Shiny module); counts only while the tab is open
+  # ===========================================================================
+  holdsServer("holds", holds = data_objects[["cedar_holds"]], codes = CEDAR_HOLD_CODES,
+              dims = data_objects[["cedar_dims"]],
+              active = reactive(identical(input$main_navbar, "Holds")))
+
+  # ===========================================================================
   # Waitlists tab (Shiny module)
   # ===========================================================================
   waitlistServer("waitlist", cedar_registrations, session,

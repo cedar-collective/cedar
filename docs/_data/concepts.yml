@@ -142,3 +142,10 @@ concepts:
     a course is taken: one taken mostly in the first terms is part of how
     students start, one taken late is part of how they finish. It shows
     taking, not passing.
+  holds.codes: >-
+    Every kind of hold students have had, and whether it stops a student
+    registering. The answer for each kind comes from the institution's own
+    list, which anyone can read, and each answer says where it came from. A
+    kind nobody has decided yet is listed first, as undecided, so the list can
+    be finished; it is never treated as harmless. This view says which holds
+    stand in a student's way, not which students they stopped.

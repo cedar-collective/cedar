@@ -21,7 +21,9 @@ scenario. `projection_groups.csv` and `projection_courses.csv` declare one
 monitoring scope over the fixture Gen Ed courses, with the window start in
 `settings.csv`, and `projection_sequences.csv` one course sequence; the demo
 does not build projections, but the files must load. `topic_titles.csv` is
-header-only: no demo course merges a topic's title.
+header-only: no demo course merges a topic's title. `hold_codes.csv` is
+header-only too: the demo has no Student Holds report, and Bird's Eye > Holds
+says so.
 The `degree_*.csv` files are a designed Degree Explorer catalog: two synthetic
 programs, Biology B.S. (calculus route, lecture/lab bundles, a converging chain,
 a concurrent link, a lecture/lab choice set) and History B.A. (statistics route,

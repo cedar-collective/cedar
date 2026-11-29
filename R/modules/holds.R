@@ -1,0 +1,186 @@
+# Bird's Eye > Holds
+#
+# Which holds stop students registering? Hold Codes lists every hold code in
+# the data or in the institution's hold_codes.csv (R/lists/hold_codes.R): what
+# the file says the code stops, where that answer came from, how many students
+# have had it, and a link to its line. A code the file leaves blank, or does
+# not list, comes first, so whoever keeps the file sees what is left: the
+# answer is an edit to the file, by pull request, read at the next start.
+#
+# The module holds no analysis. build_hold_codes_page()
+# (features/holds-page.R) makes the payload once a process
+# (cedar_shared_result()), when the tab is first opened: it counts the whole
+# holds table, in about a second.
+#
+# Exported functions:
+#   holdsUI(id)
+#   holdsServer(id, holds, codes, dims, active)
+
+holdsUI <- function(id) {
+  ns <- NS(id)
+  tagList(
+    filter_bar(
+      "Holds",
+      "Which holds stop students registering?",
+      # What the pulls cover, as facts (describe_holds_scope()).
+      filter_scope_stripe(uiOutput(ns("scope")))
+    ),
+    navset_tab(
+      id = ns("view"),
+      nav_panel(
+        "Hold Codes", value = "codes",
+        subtab_header(
+          "Hold Codes",
+          "What does each hold code stop, and how many students have had it?",
+          method = uiOutput(ns("method_codes")), concept = "holds.codes"),
+        uiOutput(ns("codes_lead")),
+        uiOutput(ns("codes_to_add")),
+        dashboard_subsection(
+          "Every Code",
+          "Codes not yet decided come first, then the rest by how many students have had them.",
+          reactable::reactableOutput(ns("codes_table"))),
+        dashboard_subsection(
+          "Terms Pulled",
+          "Each term the report was pulled for: the day, and the students and holds it listed.",
+          reactable::reactableOutput(ns("pulls_table")))
+      )
+    )
+  )
+}
+
+# ── Layout helpers (no analysis) ─────────────────────────────────────────────
+
+.holds_link <- function(href, label) tags$a(href = href, target = "_blank", rel = "noopener", label)
+
+.holds_decision_label <- function(status, blocks) {
+  ifelse(status == "not_in_file", "Not in the file",
+         ifelse(is.na(blocks), "Not decided", ifelse(blocks, "Yes", "No")))
+}
+
+# ── Server ───────────────────────────────────────────────────────────────────
+
+# holds    cedar_holds as the app keeps it (thin_cedar_holds()), or NULL when
+#          the Student Holds report has not been pulled.
+# codes    CEDAR_HOLD_CODES, the validated hold-code file.
+# dims     cedar_dims, whose settings give the repository the links point to
+#          (mapping_file_url()).
+# active   reactive: TRUE while the tab is open.
+holdsServer <- function(id, holds, codes, dims, active) {
+  moduleServer(id, function(input, output, session) {
+    # Shared by every session: the tables and the file are fixed for the life
+    # of the process.
+    page <- reactive({
+      req(isTRUE(active()))
+      cedar_shared_result(list("holds_codes"), function() {
+        tryCatch(build_hold_codes_page(holds, codes), error = function(e) {
+          cedar_notify_caught("Holds", e)
+          NULL
+        })
+      })
+    })
+    edit_url <- mapping_file_url(dims, "hold_codes")
+    n <- fmt_count
+
+    output$scope <- renderUI({
+      p <- page(); req(p)
+      headcount_scope_bar(describe_holds_scope(p))
+    })
+
+    output$codes_lead <- renderUI({
+      p <- page()
+      if (is.null(p)) return(empty_state("The hold codes could not be counted; the notification says why."))
+      tagList(lead_text(hold_codes_lead(p)),
+              tags$p(tags$a(href = edit_url, target = "_blank", rel = "noopener",
+                            class = "btn btn-outline-secondary btn-sm", icon("pen"),
+                            " Edit hold_codes.csv")))
+    })
+
+    # A code the data has and the file lacks: its row, ready to paste in.
+    output$codes_to_add <- renderUI({
+      p <- page(); req(p)
+      rows <- hold_code_rows_to_add(p)
+      if (!length(rows)) return(NULL)
+      dashboard_subsection(
+        "Codes to Add",
+        paste0("The data has ", n(length(rows)), if (length(rows) == 1L) " code" else " codes",
+               " the file does not list. Each row below is ready to paste in; fill in what it stops and the source."),
+        tags$pre(paste(rows, collapse = "\n")))
+    })
+
+    output$codes_table <- reactable::renderReactable({
+      p <- page(); req(p)
+      cd <- p$codes
+      shown <- data.frame(
+        code = cd$hold_code, hold = cd$hold,
+        blocks = .holds_decision_label(cd$status, cd$blocks_registration),
+        kind = unname(CEDAR_HOLD_KIND_LABELS[cd$kind]),
+        n_students = cd$n_students, n_holds = cd$n_holds,
+        years = ifelse(is.na(cd$first_year), NA_character_,
+                       ifelse(cd$first_year == cd$last_year, as.character(cd$first_year),
+                              paste0(cd$first_year, "–", cd$last_year))),
+        source = cd$source, note = cd$note,
+        line = cd$line, stringsAsFactors = FALSE)
+      line_urls <- ifelse(is.na(shown$line), edit_url, mapping_file_url(dims, "hold_codes", shown$line))
+      reactable::reactable(
+        shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, defaultPageSize = 50,
+        columns = list(
+          code = reactable::colDef(name = "Code", minWidth = 70),
+          hold = reactable::colDef(name = "Name", minWidth = 190, na = "—"),
+          blocks = reactable::colDef(name = "Stops registering", minWidth = 120),
+          kind = reactable::colDef(name = "Kind", minWidth = 130, na = "—"),
+          n_students = cedar_count_coldef("Students", minWidth = 90),
+          n_holds = cedar_count_coldef("Holds", minWidth = 90),
+          years = reactable::colDef(name = "Started", minWidth = 90, na = "—"),
+          source = reactable::colDef(name = "Source", minWidth = 120, cell = function(value) {
+            if (is.na(value) || !nzchar(value)) return("—")
+            if (grepl("^https?://", value)) .holds_link(value, sub("^https?://([^/]+).*$", "\\1", value)) else value
+          }),
+          note = reactable::colDef(name = "Note", minWidth = 260, na = "—"),
+          line = reactable::colDef(name = "File", minWidth = 80, cell = function(value, index) {
+            .holds_link(line_urls[index], if (is.na(value)) "Add a row" else paste("Line", value))
+          })))
+    })
+
+    output$pulls_table <- reactable::renderReactable({
+      p <- page(); req(p)
+      if (!p$has_holds) {
+        return(reactable::reactable(data.frame(Message = "No Student Holds report has been loaded."),
+                                    theme = cedar_tbl_theme, compact = TRUE))
+      }
+      pulls <- p$coverage$pulls
+      shown <- data.frame(term = fmt_term(pulls$pull_term), pulled = format(pulls$as_of_date, "%Y-%m-%d"),
+                          students = pulls$students, rows = pulls$rows, stringsAsFactors = FALSE)
+      reactable::reactable(
+        shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, defaultPageSize = 30,
+        columns = list(term = reactable::colDef(name = "Term", minWidth = 110),
+                       pulled = reactable::colDef(name = "Pulled on", minWidth = 110),
+                       students = cedar_count_coldef("Students with a hold"),
+                       rows = cedar_count_coldef("Holds listed")))
+    })
+
+    output$method_codes <- renderUI({
+      p <- page(); req(p)
+      t <- p$totals
+      cv <- p$coverage
+      tags$ul(
+        tags$li(paste0("What a code stops is what this institution's hold-code file says. The report gives each ",
+                       "hold's code and name, never what it stops. A code the file leaves blank, or does not list, ",
+                       "is not decided: it is counted as such, never taken to stop nothing.")),
+        tags$li(paste0("Every answer in the file names its source: a web page, or who said so and when. ",
+                       "A change to the file is a pull request, read when the app next starts. "),
+                cedar_docs_link("users/holds#deciding-a-code", label = "Deciding a code →")),
+        if (p$has_holds) tags$li(paste0(
+          "A student and a hold are counted as the student's latest pull lists them. A hold the report lists ",
+          "twice, with two end dates, counts twice. ", n(cv$n_not_latest), " holds an earlier pull listed are ",
+          "no longer listed and are not counted.")),
+        if (p$has_holds) tags$li(paste0(
+          "A pull lists every hold its students have had, ended or not, that began in the ten years before the ",
+          "pull; the earliest began on ", format(cv$earliest_start, "%Y-%m-%d"), ". Started is the year of the ",
+          "first and the last; ", n(cv$n_after_pull), " holds are dated to begin after the day they were pulled ",
+          "and are left out of it.")),
+        if (p$has_holds && t$n_file_only > 0L) tags$li(paste0(
+          n(t$n_file_only), if (t$n_file_only == 1L) " code in the file has" else " codes in the file have",
+          " no hold in the data as last seen, and show no students.")))
+    })
+  })
+}

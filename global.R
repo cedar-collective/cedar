@@ -371,6 +371,21 @@ if (!is.null(data_objects[["cedar_registrations"]]) && nrow(data_objects[["cedar
                                                      cedar_edges, cedar_dims_hash, cedar_min_term))
 }
 
+# ── Student holds (cedar_holds), for Bird's Eye > Holds ──────────────────────
+# Built by the transform's holds stage when the Student Holds report has been
+# pulled; without the file there is no holds table, and the page says so. Kept
+# without the reason staff typed on each hold and who placed it
+# (thin_cedar_holds()), which no page shows.
+local({
+  path <- file.path(data_dir, paste0("cedar_holds", get_data_extension()))
+  if (file.exists(path)) {
+    data_objects[["cedar_holds"]] <<- thin_cedar_holds(timed_read_data(path, basename(path)))
+    message("[global.R] cedar_holds: ", format(nrow(data_objects[["cedar_holds"]]), big.mark = ","), " rows")
+  } else {
+    message("[global.R] No cedar_holds at ", path, ": the Student Holds report has not been pulled.")
+  }
+})
+
 # ── Pre-compute data summary for Data & Usage page ─────────────────────────
 # This avoids expensive reactive computations and makes the tab load instantly
 message("[global.R] Pre-computing data summary...")

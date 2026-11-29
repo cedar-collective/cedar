@@ -2259,6 +2259,61 @@ student_holds_hd01 <- tibble::tribble(
   dplyr::mutate(`Hold User Creator` = "staff-1", `Major Code` = "HIST",
                 as_of_date = as.Date(as_of_date))
 
+# ── test-holds.R ────────────────────────────────────────────────────────────────
+
+# HC01: a hold-code file as read_institution_file() returns it, and cedar_holds
+# as the app keeps it (thin_cedar_holds()), two pulls.
+#
+#   file line  code  stops registering  kind     source
+#   2          AV    TRUE               step     a URL
+#   3          BP    blank              blank    blank   (undecided)
+#   4          BA    FALSE              money    who said so
+#   5          CR    TRUE               conduct  a URL   (in no pull)
+#
+#   pull  term    pulled
+#   P1    202580  2026-11-20
+#   P2    202610  2026-11-22
+#
+#   HC-1  AV  from 2025-01-10                counted
+#   HC-1  BP  from 2025-02-01                counted
+#   HC-1  AV  from 2027-01-05, pulled 2026-11-22: dated after its pull,
+#             counted, left out of the years
+#   HC-2  BP  from 2025-04-15                counted
+#   HC-2  RG  from 2025-08-20                counted; RG is not in the file
+#   HC-3  AV  from 2025-09-01, listed twice with two end dates: counts twice
+#   HC-3  BA  from 2024-03-01, no longer in the student's latest pull: not counted
+#
+# AV 4 holds, 2 students, started 2025; BP 2 holds, 2 students; RG 1, 1;
+# BA and CR none. 7 holds for 3 students as last seen; the codes not decided
+# (BP, RG) hold 3 of them, on HC-1 and HC-2.
+hold_codes_hc01 <- data.frame(
+  hold_code = c("AV", "BP", "BA", "CR"),
+  hold = c("Advisement", "Bursar, Past Due Amt", "Bursar, Transcript Hold", "Civil Rights Holds"),
+  blocks_registration = c("TRUE", "", "FALSE", "TRUE"),
+  kind = c("step", "", "money", "conduct"),
+  source = c("https://registrar.example.edu/holds", "", "Registrar's office, 2026-11-01",
+             "https://registrar.example.edu/holds"),
+  note = c("", "Not on the registrar's page", "", ""),
+  stringsAsFactors = FALSE)
+
+cedar_holds_hc01 <- tibble::tribble(
+  ~student_id, ~hold_code, ~hold,                     ~origin_office_code, ~origin_office, ~hold_from_date, ~hold_to_date, ~pull_term, ~as_of_date,  ~in_latest_pull,
+  "HC-1",      "AV",       "Advisement",              "UC",                "Advisement",   "2025-01-10",    "2025-03-01",  202610L,    "2026-11-22", TRUE,
+  "HC-1",      "BP",       "Bursar, Past Due Amt",    "BU",                "Bursar",       "2025-02-01",    "2099-12-31",  202610L,    "2026-11-22", TRUE,
+  "HC-1",      "AV",       "Advisement",              "UC",                "Advisement",   "2027-01-05",    "2099-12-31",  202610L,    "2026-11-22", TRUE,
+  "HC-2",      "BP",       "Bursar, Past Due Amt",    "BU",                "Bursar",       "2025-04-15",    "2025-05-01",  202580L,    "2026-11-20", TRUE,
+  "HC-2",      "RG",       "Registrar",               "RO",                "Registrar",    "2025-08-20",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HC-3",      "AV",       "Advisement",              "UC",                "Advisement",   "2025-09-01",    "2025-09-20",  202610L,    "2026-11-22", TRUE,
+  "HC-3",      "AV",       "Advisement",              "UC",                "Advisement",   "2025-09-01",    "2099-12-31",  202610L,    "2026-11-22", TRUE,
+  "HC-3",      "BA",       "Bursar, Transcript Hold", "BU",                "Bursar",       "2024-03-01",    "2099-12-31",  202580L,    "2026-11-20", FALSE
+) %>%
+  dplyr::mutate(dplyr::across(c(hold_from_date, hold_to_date, as_of_date), as.Date),
+                open_ended = hold_to_date == as.Date("2099-12-31"),
+                .after = hold_to_date)
+attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
+  pull_term = c(202580L, 202610L), as_of_date = as.Date(c("2026-11-20", "2026-11-22")),
+  students = c(2L, 2L), rows = c(3L, 5L))
+
 # ── test-report-specs.R ─────────────────────────────────────────────────────────
 
 # A Student Holds export as xlsx2csv writes it: the report's title, a blank

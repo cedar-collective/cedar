@@ -1,0 +1,35 @@
+hold_code,hold,blocks_registration,kind,source,note
+AC,"Admissions, Concurrent",,step,,"Not on the Registrar's holds page. Probably blocks registration: UNM's dual-credit admissions page says every dual-credit account carries a hold that stops registration, without naming the code"
+AD,Admissions,,admissions,,Not on the Registrar's holds page
+AI,"Admissions, Incomplete",TRUE,admissions,https://registrar.unm.edu/Registration/holds.html,A missing official document or admission requirement; the page says it stops transcripts too
+AV,Advisement,TRUE,step,https://registrar.unm.edu/Registration/holds.html,Placed each semester on degree-seeking students until they meet an advisor
+BA,"Bursar, Transcript Hold",FALSE,money,https://registrar.unm.edu/Registration/holds.html,Stops transcripts only
+BB,"Bursar, Bankruptcy",,money,,"Not on the Registrar's holds page. May mark an account the Bursar cannot collect on, rather than block anything"
+BC,"Bursar, Collections",TRUE,money,https://registrar.unm.edu/Registration/holds.html,
+BD,"Bursar, Bad Debt",,money,,Not on the Registrar's holds page
+BE,Repayment Agreement-6 months,,money,,"Not on the Registrar's holds page; first placed 2026-05-27. May mark a payment plan that lets a student register despite a balance, rather than block registration"
+BF,Repayment Agreement-12 months,,money,,As BE
+BG,Repayment Agreement-18 months,,money,,As BE
+BH,Repayment Agreement- 24 months,,money,,As BE
+BI,Repayment Agreement-36 months,,money,,As BE
+BL,Repayment Agreement-48 months,,money,,As BE
+BN,Disenrollment,TRUE,money,https://registrar.unm.edu/Registration/holds.html,"The Registrar's page names it Bursar, Disenrollment"
+BP,"Bursar, Past Due Amt",TRUE,money,https://registrar.unm.edu/Registration/holds.html,
+BR,"Bursar, Returned Item",,money,,Not on the Registrar's holds page. A returned payment
+BT,Bursar Title IV Refund,TRUE,money,https://registrar.unm.edu/Registration/holds.html,
+BU,Bursar,TRUE,money,https://registrar.unm.edu/Registration/holds.html,
+CR,Civil Rights Holds,TRUE,conduct,https://registrar.unm.edu/Registration/holds.html,Listed by the Registrar; in no pull to 2026-11-23
+CT,COVID Testing,,health,,Not on the Registrar's holds page; placed February to June 2022
+CV,COVID Vaccine,,health,,Not on the Registrar's holds page; placed October 2021 to April 2023
+DS,Dean of Students,TRUE,conduct,https://registrar.unm.edu/Registration/holds.html,
+DT,Dean of Students hold Tscript,,conduct,,Not on the Registrar's holds page. Its name says transcripts
+EC,Educational Conference,TRUE,conduct,https://registrar.unm.edu/Registration/holds.html,
+HA,ACC Housing,,money,,"Not on the Registrar's holds page, which names residence hall bills among the reasons for a hold"
+IX,Title IX,TRUE,conduct,https://registrar.unm.edu/Registration/holds.html,
+LI,Library,TRUE,money,https://registrar.unm.edu/Registration/holds.html,
+OR,Orientation,TRUE,step,https://registrar.unm.edu/Registration/holds.html,"New students, until they attend orientation"
+RC,Records,,records,,Not on the Registrar's holds page
+RE,Registration,,records,,Not on the Registrar's holds page
+RG,Registrar,,records,,"Not on the Registrar's holds page. Mostly placed for Law School enrollment, which may mean the Law School registers the student rather than that the student is kept out"
+TR,Do not recalculate GPA,,records,,Not on the Registrar's holds page. Looks like a flag on the record rather than a barrier
+VF,Verification,,records,,Not on the Registrar's holds page
