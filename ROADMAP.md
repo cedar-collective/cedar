@@ -306,17 +306,14 @@ Page-level legibility is [M43](ISSUES.md)–M48; these are the new pieces.
   in the background when the app starts (2026-11-22); Retention's first build
   averages 11 seconds on production and is the next page to give the same
   treatment ([built ahead](docs/developers/shiny-modules.md#results-shared-by-every-session-and-built-ahead)).
-- [ ] **Production's mrgather as a checkout of its repository.** mrgather has
-  its own repository since 2026-11-22 (`cedar-collective/mrgather`, private);
-  production still runs a hand-copied, older folder (I43). Make
-  `/root/mrgather` a checkout (a read-only deploy key; its `.env` and
-  `puppeteer_data/` carried over) so a change arrives by `git pull` and an
-  image rebuild; then let it read CEDAR's report list instead of keeping its
-  own (M65), and report a failed download in its exit status (I33).
-- [ ] **The Student Holds report in the scheduled refresh.** Fetched only
-  when named until production's mrgather has its handler; then `daily` in
-  the report spec and the registry, with the pull's range reaching back one
-  regular term.
+- [ ] **mrgather reads CEDAR's report list** instead of keeping its own
+  (M65). Production's mrgather is a checkout of its `main` since 2026-11-29,
+  deployed by a merge there, so a change to it reaches production as CEDAR's
+  do.
+- [ ] **The Student Holds report in the scheduled refresh.** Production's
+  mrgather has its handler since 2026-11-29. Once a scheduled refresh has run
+  on it (I43), make it `daily` in the report spec and the registry, with the
+  pull's range reaching back one regular term.
 - [ ] **Code history by unit.** Admin → Mappings → Code history lists every
   `code_history.csv` row with when each code was offered. Still to do: each
   unit's program codes and course subjects with when each was in use, and the

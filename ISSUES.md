@@ -51,10 +51,10 @@ fix each needs, and which of them are one piece of work, are under
 | [I61](#i61--summer-2025-holds-nr-grades-where-summer-2024-held-none-and-reads-as-a-dfw-spike) | Defect | Summer 2025 holds 1,479 NR grades in 336 sections (Summer 2024: none), so it reads 22.5% DFW against about 13% for other summers; suspected an early pull before grades rolled |
 | [I55](#i55--the-instructor-gate-password-stopped-reaching-the-app) | Defect | The instructor-gate password stopped reaching the app: since 2026-09-05 `.Renviron` is kept out of the image and nothing else passed `CEDAR_DFW_PASSWORD`, so every instructor gate on production reads "not configured" (fixed in code 2026-11-12; production needs the password in its `.env`) |
 | [I45](#i45--the-class-list-and-the-schedule-name-the-same-section-with-different-course-codes) | Defect | The class list and the schedule name the same section with different course codes for renamed subjects (SOC to SOCI, PSY to PSYC): SOCI 371 had class-list history from Fall 2019 but no sections before Fall 2021 (fixed for every reader by keying the loaded tables on the course, 2026-11-07; open until the remaining successions are confirmed) |
-| [I43](#i43--every-scheduled-refresh-fails-because-the-default-asks-for-a-report-mrgather-never-fetches) | Defect | Every scheduled refresh failed from 2026-10-24 to 2026-11-03: the default asked for the applicants report, which production mrgather never fetches, and one missing report skipped every table (default fixed 2026-11-03, per-report rebuilds 2026-11-11; mrgather refuses a report it does not have since 2026-11-22; open until production's mrgather is rebuilt from that source) |
+| [I43](#i43--every-scheduled-refresh-fails-because-the-default-asks-for-a-report-mrgather-never-fetches) | Defect | Every scheduled refresh failed from 2026-10-24 to 2026-11-03: the default asked for the applicants report, which production mrgather never fetches, and one missing report skipped every table (default fixed 2026-11-03, per-report rebuilds 2026-11-11; mrgather refuses a report it does not have since 2026-11-22, and production runs that source since 2026-11-29; open until a scheduled refresh has run on it) |
 | [I38](#i38--a-pathways-program-population-misses-pre-majors-whose-name-differs-from-their-major) | Defect | A Pathways program population misses pre-majors whose name differs from their major: "Film and Digital Arts" holds 1 of the 1,016 Film pre-majors who never declared the major, because `FFDA` is named "FDMA" (fixed 2026-11-11 through `leads_to`; open for the eleven names in `programs.csv`) |
 | [I37](#i37--renumbered-courses-lose-their-history) | Defect | Renumbered courses lose their history: ACCT 3401 (was MGMT 340) and the other Fall 2026 ACCT, BUSA and POPH courses read as new (every reader follows a confirmed renumbering; 277 of the 320 title matches confirmed 2026-11-07, 6 deleted, 37 held for review with the reason on each row) |
-| [I33](#i33--a-crashed-myreports-download-is-recorded-as-a-successful-fetch) | Defect | A crashed MyReports download is recorded as a successful fetch: on Oct 23 class lists and applicants were never downloaded, and every step reported ✅ (fixed in CEDAR 2026-11-11: the fetch is judged per report by its files and parse stops on a named report with no file; open for mrgather's exit status) |
+| [I33](#i33--a-crashed-myreports-download-is-recorded-as-a-successful-fetch) | Defect | A crashed MyReports download is recorded as a successful fetch: on Oct 23 class lists and applicants were never downloaded, and every step reported ✅ (fixed in CEDAR 2026-11-11: the fetch is judged per report by its files and parse stops on a named report with no file; mrgather exits 1 on a missing report since 2026-11-22, in production since 2026-11-29; open for two limits of the file check) |
 | [I32](#i32--a-scheduled-refresh-waits-forever-when-myreports-asks-for-a-2fa-code) | Defect | A scheduled refresh waits forever when MyReports asks for a 2FA code: the Oct 11 run sat 12 days at the prompt, unreported (fixed in CEDAR 2026-11-11: the fetch is stopped at the prompt when no one can answer, and after a time limit) |
 | [I24](#i24--cis-demo-browser-run-intermittently-loses-the-app-at-open-seats) | Defect | CI's demo browser run intermittently loses the app at Open Seats (probably fixed 2026-10-23: a test race) |
 | [I23](#i23--student-ids-are-hashed-with-the-built-in-default-salt) | Defect | Student IDs are hashed with the built-in default salt: the salt protects nothing |
@@ -2796,13 +2796,14 @@ fails.
 
 ### Still to do
 
-- Production's mrgather (`/root/mrgather`, image built 2026-04-10) is still
-  the old one: copy the current `mrgather.js` there and rebuild the image.
-  The current source (2026-11-22) fetches the applicants report, keeps every
-  report in one list (`REPORT_HANDLERS`) and exits 1 naming any report not in
-  it before fetching anything. Once production has it, `aa` and `holds` can
-  be made `daily` in `R/data-parsers/report-specs.R` and
-  `scripts/report-registry.sh`.
+- Resolve once a scheduled refresh has run on production's new mrgather.
+  Since 2026-11-29 `/root/mrgather` is a checkout of mrgather's `main`
+  (194a73e), deployed by a merge there (mrgather's README, "Deploying a
+  change"), and the refresh log names the commit its image was built from.
+  That source fetches the applicants report, keeps every report in one list
+  (`REPORT_HANDLERS`) and exits 1 naming any report not in it before fetching
+  anything. Then `aa` and `holds` can be made `daily` in
+  `R/data-parsers/report-specs.R` and `scripts/report-registry.sh`.
 
 Done 2026-11-11 (branch `refresh/partial-rebuild-and-fetch-limit`):
 
@@ -3260,8 +3261,9 @@ without it, and its fixed-value assertion fails on any platform.
 ## I33 — A crashed MyReports download is recorded as a successful fetch
 
 **Status:** fixed in CEDAR (2026-10-24 and 2026-11-11, see Fix and Still
-open); open for mrgather, which still exits 0 after a fatal error, and for
-the two limits of the file check listed under Still open.
+open) and in mrgather, which exits 1 after a fatal error or a report that did
+not arrive since its 2026-11-22 source, run in production since 2026-11-29;
+open for the two limits of the file check listed under Still open.
 **Found:** 2026-10-23, reading the log of a manual production refresh
 (`restart-cedar.sh --mode production --update -s 202680 -e 202710`,
 `/var/log/cedar-update-20261023_192042.log`)
@@ -3345,12 +3347,13 @@ Still open:
   passed, rightly: the data was today's.
 - One Academic Study file satisfies the check. A run that gets the first file
   and loses the second, as on Oct 23, still passes.
-- mrgather still exits 0 after a fatal error. On Oct 27 a manual class-list
-  re-pull (`/var/log/cedar-update-20261027_110446.log`) stopped on the
-  VPN's sign-in handoff (`unmvpn.unm.edu/SAML20/SP/ACS`), never reached
-  `#SignonUserName`, and exited 0 with `Fatal error during report gathering`.
-  The fetch check caught it (`no file from today for: cl`) and nothing was
-  republished; the same command run again at 13:36 UTC logged in normally.
+- (Fixed in mrgather 2026-11-22, in production 2026-11-29.) mrgather exited
+  0 after a fatal error. On Oct 27 a manual class-list re-pull
+  (`/var/log/cedar-update-20261027_110446.log`) stopped on the VPN's sign-in
+  handoff (`unmvpn.unm.edu/SAML20/SP/ACS`), never reached `#SignonUserName`,
+  and exited 0 with `Fatal error during report gathering`. The fetch check
+  caught it (`no file from today for: cl`) and nothing was republished; the
+  same command run again at 13:36 UTC logged in normally.
 
 Fixed 2026-11-11 (branch `refresh/partial-rebuild-and-fetch-limit`):
 

@@ -103,8 +103,9 @@ and unhashed IDs: keep it out of the repository and delete it afterwards.
    arrow, the Excel option and the run button) and a line to
    `REPORT_HANDLERS`. A form laid out differently needs its own function, as
    the DESR has. mrgather refuses a report code it does not have. Its Docker
-   image bakes the source, so rebuild it wherever it runs
-   (`docker compose build mrgather`), production included.
+   image bakes the source: rebuild it to run a change on your own machine
+   (`docker compose build mrgather`). Production's is rebuilt by merging to
+   mrgather's `main` (its README, "Deploying a change").
 2. **`R/data-parsers/report-specs.R`**: the report's entry. Its header
    documents every field. `header_first_col` and `drop_na_col` are the two
    accommodations for a title above the table and footer lines below it.
@@ -167,7 +168,9 @@ CEDAR_FETCH_TIME_LIMIT=14400 scripts/update-data.sh -s 201980 -e 202680 holds
 A requested report with no file from today fails the fetch
 ([ISSUES I43](https://github.com/cedar-collective/cedar/blob/main/ISSUES.md)),
 so the report becomes `daily` (in the spec and the registry, together) only
-once production mrgather has been rebuilt with its handler.
+once production's mrgather has its handler: merged to mrgather's `main`, which
+deploys it, and fetched once by a scheduled refresh. The refresh log names the
+mrgather commit that fetched (`mrgather: checkout …, image … built from …`).
 
 ### When a page reads the table
 

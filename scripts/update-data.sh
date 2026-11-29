@@ -327,6 +327,26 @@ fi
 log_step "CEDAR dir:    $CEDAR_HOST_DIR"
 log_step "mrgather dir: $MRGATHER_DIR"
 [[ "$MODE" == "production" ]] && log_step "Container:    $CONTAINER_NAME"
+
+# Which mrgather fetches: its checkout's commit, and the commit its image was
+# built from. The image is what runs (it bakes the source); mrgather's deploy
+# labels it with its commit, a hand build leaves it unlabelled. The two
+# differing means a deploy did not finish.
+MRGATHER_CHECKOUT=$(git -C "$MRGATHER_DIR" rev-parse --short HEAD 2>/dev/null) || MRGATHER_CHECKOUT="not a git checkout"
+MRGATHER_IMAGE="$(basename "$MRGATHER_DIR")-mrgather:latest"
+if MRGATHER_BUILT=$(docker image inspect "$MRGATHER_IMAGE" \
+        --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' 2>/dev/null); then
+    case "$MRGATHER_BUILT" in
+        ""|"<no value>") MRGATHER_BUILT="no commit label (built by hand)" ;;
+        *)               MRGATHER_BUILT="${MRGATHER_BUILT:0:7}" ;;
+    esac
+else
+    MRGATHER_BUILT="no image yet (the fetch builds one)"
+fi
+log_step "mrgather:     checkout $MRGATHER_CHECKOUT, image $MRGATHER_IMAGE built from $MRGATHER_BUILT"
+if [[ "$MRGATHER_BUILT" =~ ^[0-9a-f]{7}$ && "$MRGATHER_BUILT" != "${MRGATHER_CHECKOUT:0:7}" ]]; then
+    log_warning "mrgather's image is not its checkout: a deploy did not finish, and the image's code fetches"
+fi
 echo
 
 # ── Step 1: Fetch data (mrgather) ─────────────────────────────────────────────

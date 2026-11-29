@@ -74,10 +74,14 @@ mounted into the container at `data/`. Two ways to fill it:
 - **Copy** a reviewed set of normalized tables from another instance over a
   secure channel. Access, retention and backup of this directory are the
   institution's ([Installation](installation.html#institutional-instance-restricted-data-and-production-style-docker)).
-- **Fetch and transform** with mrgather: clone mrgather
-  (`cedar-collective/mrgather`, a private repository) beside CEDAR
-  (`/root/mrgather` in production), put the MyReports credentials in its
-  `.env`, and run the first refresh by hand
+- **Fetch and transform** with mrgather (`cedar-collective/mrgather`, a
+  private repository) at `/root/mrgather`, beside CEDAR. The host never pulls
+  it: mrgather's own workflow deploys a merge to its `main` by copying the
+  code over ssh (its README, "Deploying a change"), so the first copy is made
+  the same way, from a machine that can read the repository: `git bundle
+  create mrgather.bundle main`, copy the file to the host, `git clone -b main
+  mrgather.bundle /root/mrgather` and `git remote remove origin`. Put the
+  MyReports credentials in its `.env`, and run the first refresh by hand
   ([Release Runbook: data refresh](release-runbook.html#3-data-refresh)).
   A first refresh needs a terminal for MyReports' 2FA prompt.
 
