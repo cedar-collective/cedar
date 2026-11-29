@@ -401,10 +401,10 @@ prior pass into those who tried this course and did not pass and those who
 never sat it, and **Within High-School GPA and Credit Bands** reads the
 same outcome among students with similar preparation who were equally far
 along: the same high-school GPA band and the same band of total credits
-taken (under 30, 30 to 59, 60 to 89, 90 or more). Students who passed the
-earlier course first have usually taken fewer credits, so matching on GPA
-alone compares students early in their career with students further along.
-The lead gives the gap matched both ways.
+taken (under 30, 30 to 59, 60 to 89, 90 or more). Students on the two paths
+can be at different points in their careers, and matching on GPA alone does
+not see that. The lead gives the gap matched both ways, so you can see how
+much the credits change it.
 
 How Far to Trust It holds one balance table. It uses the absolute standardized
 mean difference (SMD) for measured continuous and binary covariates, each

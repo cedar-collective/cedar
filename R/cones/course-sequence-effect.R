@@ -125,8 +125,8 @@
 
 # Cells are the high-school GPA band and the band of total credits entering
 # (entering_credit_band(), at each student's covariate term): students who
-# passed X first had taken fewer credits, so matching on GPA alone compares
-# students early in their career with students further along. `standardized`
+# passed X first can be at another point in their careers than those who did
+# not, which matching on GPA alone does not see. `standardized`
 # matches on both; `standardized_hs_gpa` on the GPA band alone, so a reader
 # sees how far the narrower match moves the gap. `n_treatment_credits_unknown`
 # counts the covered treatment students whose credits are not on record (they
