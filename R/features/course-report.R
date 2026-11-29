@@ -1262,8 +1262,10 @@ course_sequence_rates <- function(result) {
 #'   counts, then the balance verdict (how many measured covariates differ
 #'   substantially, and the one that differs most), then, when a GPA band
 #'   was active, how many students had no HS GPA and were left out. With an
-#'   applicants table, a sentence between them gives the gap inside the same
-#'   high-school GPA bands (`result$standardized`).
+#'   applicants table, a sentence between them gives the gap among students
+#'   with the same high-school GPA band and the same band of credits taken
+#'   (`result$standardized`), beside the gap on the GPA band alone
+#'   (`result$standardized_hs_gpa`), and one more says who that left out.
 course_sequence_headline <- function(result) {
   required <- c("course_x", "course_y", "outcomes", "balance", "n_treatment", "n_control")
   missing <- setdiff(required, names(result))
@@ -1314,20 +1316,40 @@ course_sequence_headline <- function(result) {
 
   sentences <- c(rates, verdict)
   # The like-with-like reading: the first group against students of the same
-  # high-school GPA band who took the other path.
+  # high-school GPA band and the same band of credits already taken who took
+  # the other path, beside the same reading on the GPA band alone.
   std <- result$standardized
   if (!is.null(std) && std$n_treatment_covered > 0L) {
-    adj <- std$actual_dfw_pct - std$expected_dfw_pct
+    if (!identical(std$matched_on, c("band", "credit_band")) || is.null(result$standardized_hs_gpa)) {
+      stop("[course-report.R] course_sequence_headline: result$standardized must match on the GPA and credit bands, ",
+           "with result$standardized_hs_gpa beside it.", call. = FALSE)
+    }
+    gap <- function(s) {
+      adj <- s$actual_dfw_pct - s$expected_dfw_pct
+      if (abs(adj) < 0.05) "no gap" else paste0("a gap of ", sprintf("%.1f", abs(adj)), " points")
+    }
+    gpa <- result$standardized_hs_gpa
     sentences <- c(sentences, paste0(
-      "Within the same high-school GPA bands, students without the prior pass did not pass ",
+      "Matched on high-school GPA and on credits already taken, students without the prior pass did not pass ",
       fmt_pct(std$expected_dfw_pct), " of the time against ", fmt_pct(std$actual_dfw_pct),
-      " for the ", fmt_n(std$n_treatment_covered), " who passed ", result$course_x, " first: ",
-      if (abs(adj) < 0.05) "no gap" else paste0("a gap of ", sprintf("%.1f", abs(adj)), " points"),
-      " once the two groups have the same GPA mix",
-      if (std$n_treatment_left_out > 0L) paste0(" (", fmt_n(std$n_treatment_left_out),
-        " in a band with fewer than ", std$min_band_n, " comparison students are left out)") else "",
+      " for the ", fmt_n(std$n_treatment_covered), " who passed ", result$course_x, " first: ", gap(std),
+      if (gpa$n_treatment_covered > 0L) paste0(", where matching on high-school GPA alone gives ", gap(gpa)) else "",
       "."
     ))
+    is_are <- function(n) if (n == 1L) "is" else "are"
+    caveats <- c(
+      if (std$n_treatment_left_out > 0L) paste0(
+        fmt_n(std$n_treatment_left_out), " who passed ", result$course_x,
+        " first had fewer than ", std$min_band_n,
+        " students with the same GPA band and credits on the other path, and ",
+        is_are(std$n_treatment_left_out), " left out"),
+      if (std$n_treatment_credits_unknown > 0L) paste0(
+        fmt_n(std$n_treatment_credits_unknown), " had no credits on record and ",
+        is_are(std$n_treatment_credits_unknown), " compared with others whose credits are not on record")
+    )
+    if (length(caveats) > 0L) {
+      sentences <- c(sentences, paste0(paste(caveats, collapse = "; "), "."))
+    }
   }
   if (isTRUE(result$n_missing_act_excluded > 0L)) {
     sentences <- c(sentences, paste0(

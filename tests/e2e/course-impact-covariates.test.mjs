@@ -94,6 +94,13 @@ try {
     .map((h) => body.indexOf(h));
   ok(order.every((i) => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]),
      `the sections run in Downstream's order (${order.join(', ')})`);
+  // The like-with-like reading matches on high-school GPA and on credits
+  // already taken, with the GPA-only gap beside it, and its cells are shown.
+  ok(/Matched on high-school GPA and on credits already taken/.test(body) &&
+     /matching on high-school GPA alone gives/.test(body),
+     'the like-with-like rate is matched on GPA and credits, with the GPA-only gap beside it');
+  ok(/Within High-School GPA and Credit Bands/.test(body) && /Credits entering/.test(body),
+     'the cells are shown by high-school GPA band and credits entering');
 
   // Over Time is one row per term, of the ticked term types: never a calendar
   // year, which mixes a Fall's students with a Spring's. The table is in a

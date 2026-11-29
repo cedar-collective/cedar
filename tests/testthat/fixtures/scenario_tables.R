@@ -442,6 +442,30 @@ multi_campus_demo <- local({
   fixture
 })
 
+# .sequence_band_comparison()'s input as build_comparison() leaves it: twelve
+# students, where those who passed X first had taken fewer credits.
+#   GPA 3.0 (band 2.76 to 3.25):
+#     Under 30 credits:  treatment SC_T1 (dfw), SC_T2 (pass); control SC_C1 (dfw), SC_C2 (pass)
+#     30 to 59:          treatment SC_T3 (pass); control SC_C3, SC_C4, SC_C5 (pass)
+#     not on record:     treatment SC_T5 (pass); control SC_C6 (pass)
+#   GPA 3.5 (band 3.26 to 3.75):
+#     60 to 89:          treatment SC_T4 (dfw); no control
+#     Under 30:          control SC_C7 (pass)
+# On the GPA band alone the control rate is 1 of 6 at 3.0 and 0 of 1 at 3.5:
+# the five treatment students' 40% stands against an expected 13.3%. Matched
+# on credits too, SC_T4 has no one to compare with, and the four left fail 25%
+# against an expected 25%: the gap was the credits.
+.sequence_cell_groups <- tibble::tibble(
+  student_id = c(paste0("SC_T", 1:5), paste0("SC_C", 1:7)),
+  group = rep(c("treatment", "control"), c(5L, 7L)),
+  high_school_cum_gpa = c(3.0, 3.0, 3.0, 3.5, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.5),
+  total_credits_entering = c(10, 10, 45, 70, NA, 10, 10, 45, 45, 45, NA, 10)
+)
+.sequence_cell_outcomes <- tibble::tibble(
+  student_id = .sequence_cell_groups$student_id,
+  y_outcome = c("dfw", "pass", "pass", "dfw", "pass", "dfw", "pass", "pass", "pass", "pass", "pass", "pass")
+)
+
 # ── test-course-overview.R ──────────────────────────────────────────────────────
 
 # A hand-built overview with only the columns the snapshot reads, so expected

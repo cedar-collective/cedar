@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | `downstream-glance.test.mjs` fails on main: a session that loads a course another session of the process already loaded found no Course Dynamics sub-tabs ("Visible sub-tabs: (none)") in every run, and its Coming Back step check failed in two of three; cause not yet known |
 | [I105](#i105--next-courses-browser-suite-reads-the-term-table-before-it-redraws) | Defect | `later-course.test.mjs` reads the per-term table before it redraws after a term-type change, so it fails about one run in two on main |
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
 | [I102](#i102--every-refresh-of-draft-interpretations-restages-every-reading-and-the-admin-browser-suite-times-out-waiting) | Defect | Every Refresh of Draft interpretations restages all 17 readings (about 15 s); the admin browser suite times out waiting, on `main` too |
@@ -216,6 +217,42 @@ an option (a `credits` node with no courses), and staging accepts it.
 **Fix:** draw the choice as elective space of its smallest option's credits,
 naming the options in its detail. Failing that, list it for the reviewer. In
 neither case may one reading stop the others.
+
+## I106 — Downstream's browser suite finds no Course Dynamics sub-tabs after another session loaded the same course
+
+**Status:** open; not yet diagnosed.
+**Found:** 2026-11-28, running the browser suites for the passed-first credit
+bands (that branch does not touch At a Glance or the Course Dynamics tabs).
+**Severity:** medium until diagnosed. It is not yet known whether a reader
+sees the same thing or only the driver does, and while the suite cannot pass
+it guards nothing on Downstream.
+
+`tests/e2e/downstream-glance.test.mjs` sets ABQ and EA and HIST 1110, presses
+`cr_generate_button` through `runAndWait()`, then `openSubTab(page,
+'Downstream')`. Four runs against the app mounted from a worktree, each after
+`node tests/e2e/warmup.mjs`, two of them on origin/main (9ecc978):
+
+- every run stopped with `no VISIBLE sub-tab "Downstream". Visible sub-tabs:
+  (none)` in a session that loaded HIST 1110 after another session of the same
+  process had: the suite's own second session (line 162) in three runs, and
+  its first session (line 60) in the one run that followed
+  `course-impact-covariates.test.mjs`, which loads HIST 1110 too;
+- in two of the three runs that reached it, "the Coming Back step opens its
+  subtab (Next Courses)" and "Coming Back runs once when it opens (0 runs)"
+  failed: the suite presses `cr_glance_go_coming_back`, on At a Glance, while
+  Next Courses is the open subtab;
+- `later-course` and `course-impact-covariates` passed on the same mounts.
+
+The pattern points at a Course Dynamics result already held for the course
+(the Downstream results are kept per course per process since #402), but that
+is not verified: the page has not been looked at by hand in a second session.
+
+**Reproduction:** with the app up from origin/main, `node
+tests/e2e/warmup.mjs`, then `node tests/e2e/downstream-glance.test.mjs`.
+
+**Done when:** a second session's Course Dynamics is looked at by hand and the
+fault is placed in the page or the driver; the Coming Back check presses its
+step with At a Glance open; the suite passes five runs in a row on main.
 
 ## I105 — Next Courses' browser suite reads the term table before it redraws
 

@@ -398,8 +398,13 @@ The result opens with both groups' DFW rates in the later course, as a
 sentence and a pair of bars, then charts them term by term under **Over
 Time**. **Who Is in the Comparison Group** splits the students without a
 prior pass into those who tried this course and did not pass and those who
-never sat it, and **Within High-School GPA Bands** reads the same outcome
-among students with similar preparation.
+never sat it, and **Within High-School GPA and Credit Bands** reads the
+same outcome among students with similar preparation who were equally far
+along: the same high-school GPA band and the same band of total credits
+taken (under 30, 30 to 59, 60 to 89, 90 or more). Students on the two paths
+can be at different points in their careers, and matching on GPA alone does
+not see that. The lead gives the gap matched both ways, so you can see how
+much the credits change it.
 
 How Far to Trust It holds one balance table. It uses the absolute standardized
 mean difference (SMD) for measured continuous and binary covariates, each

@@ -5,7 +5,16 @@
     Output
       Students who passed SEQ 101 before SEQ 201 did not pass SEQ 201 100.0% of the time (2 of 2); students who took SEQ 201 without a prior pass in SEQ 101, 25.0% (1 of 4): a higher rate, by 75.0 points.
       The groups were far apart beforehand on 1 of the 2 things measured, most on ACT score (20.00 against 19.00), so the gap describes who took each path before it describes SEQ 101.
-      Within the same high-school GPA bands, students without the prior pass did not pass 16.7% of the time against 100.0% for the 2 who passed SEQ 101 first: a gap of 83.3 points once the two groups have the same GPA mix.
+      Matched on high-school GPA and on credits already taken, students without the prior pass did not pass 16.7% of the time against 100.0% for the 2 who passed SEQ 101 first: a gap of 83.3 points, where matching on high-school GPA alone gives a gap of 83.3 points.
+      2 had no credits on record and are compared with others whose credits are not on record.
+
+# passing X first is compared within the same GPA band and the same credits taken
+
+    Code
+      cat(course_sequence_headline(result)[-(1:2)], sep = "\n")
+    Output
+      Matched on high-school GPA and on credits already taken, students without the prior pass did not pass 25.0% of the time against 25.0% for the 4 who passed SEQ 101 first: no gap, where matching on high-school GPA alone gives a gap of 26.7 points.
+      1 who passed SEQ 101 first had fewer than 1 students with the same GPA band and credits on the other path, and is left out; 1 had no credits on record and is compared with others whose credits are not on record.
 
 # several later-course codes are one course: each student once, at the earliest attempt
 
