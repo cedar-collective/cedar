@@ -121,6 +121,29 @@ test_that("timing counts regular terms after X, a summer joining the term after 
   expect_equal(dplyr::filter(ds_cohort(), student_id == "DS_C1")$gap_terms, 2L)
 })
 
+test_that("each step of When They Took says how many of its students passed the later course", {
+  # Next term: DS_A1 and DS_B2 passed, DS_B1, DS_N1 and DS_T1 did not (2 of 5).
+  # Two terms later: DS_A2 and DS_F1 passed, DS_C1 did not (2 of 3). Three
+  # terms later: DS_E1 took it in Fall 2022, past the last graded term, so the
+  # step has a student and no grade, and no rate.
+  t <- ds_outcomes(min_n = 1L)$timing
+  expect_equal(t$n_pass, c(2L, 2L, 0L))
+  expect_equal(t$n_graded, c(5L, 3L, 0L))
+  expect_equal(t$pct_pass, c(100 * 2 / 5, 100 * 2 / 3, NA))
+  # The steps add back up to the headline's pass count and its graded count.
+  s <- ds_outcomes(min_n = 1L)$summary
+  expect_equal(sum(t$n_pass), s$n_pass)
+  expect_equal(sum(t$n_graded), s$n_graded)
+  # A rate needs min_n graded students at its own step; the counts stay.
+  guarded <- ds_outcomes(min_n = 4L)$timing
+  expect_equal(guarded$pct_pass, c(100 * 2 / 5, NA, NA))
+  expect_equal(guarded$n_graded, c(5L, 3L, 0L))
+  # The table carries the rate with its denominator.
+  shown <- later_course_timing_table(ds_later_course(min_n = 4L))
+  expect_equal(shown$pct_pass, c(100 * 2 / 5, NA, NA))
+  expect_equal(shown$n_graded, c(5L, 3L, 0L))
+})
+
 test_that("what a student did after X is read on every campus", {
   cohort <- ds_cohort()
   # DS_B2 took X at ABQ and Y at GA: a continuer.
