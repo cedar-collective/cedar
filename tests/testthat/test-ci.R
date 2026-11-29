@@ -172,8 +172,10 @@ test_that("browser selection is narrow by default and failures are never retried
     writeLines(stub, path)
     Sys.chmod(path, "0755")
   }
+  # CEDAR_URL = NA here and in the runner tests below: the runner reads it, and a
+  # caller's own (a tunnel to production) would change what these runs print.
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
-                      CEDAR_RUNNER_LOG = log, CEDAR_RUNNER_FAIL = ""))
+                      CEDAR_RUNNER_LOG = log, CEDAR_RUNNER_FAIL = "", CEDAR_URL = NA))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
   run <- function(args, fail = "") {
     writeLines(character(), log)
@@ -234,7 +236,7 @@ test_that("the runner refuses a suite aimed at the wrong data surface", {
   browser_calls <- function(result) grep("^node .*test.mjs", result$calls, value = TRUE)
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
                         CEDAR_RUNNER_LOG = log, CEDAR_RUNNER_FAIL = "",
-                        CEDAR_FAKE_PAGE = page))
+                        CEDAR_FAKE_PAGE = page, CEDAR_URL = NA))
 
   # Pad past the pipe buffer. A short page cannot express the failure this
   # guards: matching by piping into `grep -q` dies of SIGPIPE under pipefail
@@ -285,7 +287,7 @@ test_that("a fresh run restarts the app, waits for its build-ahead and times its
   }
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
                         CEDAR_RUNNER_LOG = log, CEDAR_FAKE_APP_LOG = app_log,
-                        CEDAR_FAKE_CONTAINER = "cedar-test-app",
+                        CEDAR_FAKE_CONTAINER = "cedar-test-app", CEDAR_URL = NA,
                         CEDAR_BUILD_AHEAD_TIMEOUT = "1"))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
   run <- function(args) {
@@ -372,7 +374,7 @@ test_that("after a failed browser stage the runner says what the app's container
     Sys.chmod(path, "0755")
   }
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
-                        CEDAR_RUNNER_LOG = log, CEDAR_FAKE_STATE = state))
+                        CEDAR_RUNNER_LOG = log, CEDAR_FAKE_STATE = state, CEDAR_URL = NA))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
   # What the runner printed about the container: from its heading to the next
   # empty line.
