@@ -30,6 +30,7 @@ and the generated [2026–2027 rules](shared_requirements/2026-2027/RULES.md).
 | `program_names.csv` | program name as an export writes it | `program_name`, `program_code` |
 | `program_name_aliases.csv` | variant program name | `source_name`, `program_name` |
 | `topic_titles.csv` | section title merged into another topic of its course | `subject_course`, `title`, `topic`, `notes` |
+| `hold_codes.csv` | hold code of the Student Holds report | `hold_code`, `hold`, `blocks_registration`, `kind`, `source`, `note` |
 
 **Every row is one line.** No blank lines and no line breaks inside a field:
 Admin > Mappings links to rows by line number, and the loader refuses a file
@@ -371,6 +372,27 @@ how it was counted, which is where a missing merge shows. Started 2026-11-13
 with FYEX 1110's five variants on the 2026-10-08 pull; Fndmntl / Found. /
 Foundatnl Math Transition and Starts Here / Success Starts Here are left
 unmerged until someone who knows the seminars confirms them.
+
+## hold_codes.csv
+
+Whether each hold code stops a student registering, which the Student Holds
+report does not say (Banner records it per code). `blocks_registration` is
+`TRUE`, `FALSE`, or blank while nobody has said; a blank is shown and counted
+as not decided, never as stopping nothing. `kind` is what the hold is for
+(`step`, `money`, `conduct`, `admissions`, `records`, `health`): a step is
+placed on a whole group as something each must do. `source` says where an
+answer came from and is required once the answer is given. Bird's Eye > Holds
+> Hold Codes lists every code in the data against this file, with a link to
+each line and rows ready to paste for codes the file lacks
+([user guide](../../docs/users/holds.md#deciding-a-code)).
+
+Started 2026-11-29 with the 33 codes in the pulls of Fall 2019 to Fall 2026
+and one the Registrar lists that no pull has (CR). The rows citing
+https://registrar.unm.edu/Registration/holds.html were read from that page on
+2026-11-29: it names 14 codes and whether each restricts registration,
+transcripts or both. The other 20 are blank until an office says; each note
+records what is known. `kind` was read from each code's name and the office
+that places it.
 
 ## The text maps: program_names.csv, program_name_aliases.csv
 

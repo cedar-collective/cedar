@@ -476,7 +476,9 @@ section_block <- function(title, description = NULL, ..., level = "h5", class = 
 # title indistinguishable from a divider inside it.
 #
 # Usage: subtab_header("Rollcall", "Who takes this course, by classification and major.")
-subtab_header <- function(title, description = NULL, ..., method = NULL, class = NULL) {
+# concept   a key of docs/_data/concepts.yml (see cedar_method_panel()), for a
+#           subtab that is one section.
+subtab_header <- function(title, description = NULL, ..., method = NULL, class = NULL, concept = NULL) {
   description_parts <- Filter(Negate(is.null), c(list(description), list(...)))
   description_tag <- NULL
   if (length(description_parts) > 0) {
@@ -498,7 +500,7 @@ subtab_header <- function(title, description = NULL, ..., method = NULL, class =
   div(
     class = paste(c("cedar-subtab-header", class), collapse = " "),
     tags$h2(class = "cedar-subtab-title", title),
-    cedar_section_lede(description_tag, cedar_method_panel(method, title = "What this view counts"))
+    cedar_section_lede(description_tag, cedar_method_panel(method, title = "What this view counts", concept = concept))
   )
 }
 

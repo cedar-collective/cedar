@@ -128,6 +128,7 @@ narrowed by campus, college, department or level:
 | **DFW Rates** | Is the lower-division DFW rate going up or down, which courses hold the DFW grades, and where do sections disagree? [Guide →](dfw-rates) |
 | **Retention** | Are students coming back each semester and keeping pace, how much of each entering class is still here from its first semesters on, which warning signs go with not returning, and in which courses does a DFW cost the most? [Guide →](retention) |
 | **Graduation** | Who leaves without a degree and how far along were they, which required courses did they never pass, and who finishes in the summer? [Guide →](graduation) |
+| **Holds** | Which holds stop students registering, and which of the institution's hold codes are still to be decided? [Guide →](holds) |
 
 For one course's history, see **Courses → Course Dynamics**.
 

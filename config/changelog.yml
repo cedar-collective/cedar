@@ -61,6 +61,8 @@ changelog:
         tab: "dfw-rates"
       - title: "DFW Rates lists small courses too"
         tab: "dfw-rates"
+      - title: "Holds: which hold codes stop a student registering"
+        tab: "holds"
     items:
       - kind: new
         text: "Low Enrollment became its own page, and the pages looked up by course or section became one Courses menu: Course Dynamics, Regstats, Open Seats, Waitlists, Projections, Cancellations and Low Enrollment."
@@ -70,6 +72,8 @@ changelog:
         text: "Catalog Review gained a Catalog questions list: every question the readings of the catalog leave open, the passage it is about, and who can settle it. It replaces the scanner's Extraction diagnostics."
       - kind: new
         text: "Pathways' Course paths shows what a population's students take each term after they arrive, as a grid: their department's courses, the courses their degree plan names, Gen Ed and everything else, with the most-taken courses named in each cell. First-time and transfer students are shown apart, and a path starts at an arrival at the population's level."
+      - kind: new
+        text: "Bird's Eye > Holds lists every kind of hold students have had and whether it stops a student registering, from a list the institution keeps in a file anyone can read, each answer with its source. A kind nobody has decided yet comes first, never counted as harmless, with a link to the line to fill in. It is the first step toward reading holds against whether students come back."
       - kind: deeper
         text: "Retention's headline is a line for each semester here, the return rate after the first, second, third semester and on, with first-time and transfer students apart. First Year's sections moved onto Retention, so one page answers whether students are coming back."
       - kind: deeper

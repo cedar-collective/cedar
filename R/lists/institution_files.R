@@ -267,7 +267,13 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   # subject_course is the code the schedule lists the sections under; title is
   # a title as the schedule printed it; topic is the title its sections are
   # counted with. notes is free text for why. Read by R/lists/topic_titles.R.
-  topic_titles = c("subject_course", "title", "topic", "notes")
+  topic_titles = c("subject_course", "title", "topic", "notes"),
+  # One row per hold code of the Student Holds report: its name, whether it
+  # stops a student registering (TRUE, FALSE, or blank while nobody has said),
+  # what kind of hold it is (CEDAR_HOLD_KINDS, or blank), where the answer came
+  # from (a URL, or who said so and when; required once the answer is given),
+  # and a note. Read by R/lists/hold_codes.R; Bird's Eye > Holds shows it.
+  hold_codes = c("hold_code", "hold", "blocks_registration", "kind", "source", "note")
 )
 CEDAR_CAMPUS_KINDS <- c("main", "online", "branch")
 # Where a population group can be the preselected choice: the Pathways major

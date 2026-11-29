@@ -187,17 +187,23 @@ worth a page is who does not pass a course, which is the return watch.
   Downstream) that Against Non-Takers has
   (M41), so its cohorts can leave concurrent-enrollment students out.
 - [ ] **Near-completers and stalled pre-majors** as outreach counts.
-- [ ] **Holds against stopping out, not returning and registering late.**
-  `cedar_holds` is built and no page reads it
+- [ ] **Holds against stopping out, not returning and registering late**
+  (Bird's Eye > Holds). Built: `hold_codes.csv`, whether each code stops
+  registering, and the Hold Codes tab that lists every code against it
   ([data-model.md](docs/developers/data-model.md#6-cedar_holds-student-holds)).
-  First: an institution file saying what each hold code blocks (registration,
-  transcript, graduation), which the report does not carry; without it an
-  advisement hold and a transcript hold count alike. Then, for each term's
-  students, who had a registration-blocking hold in force while the next
-  term's registration was open, read against `returned_next_regular_term` and
-  the day they registered, by hold type. A hold on a student who has left is
-  known only up to its last pull, so the previous term stays in the daily
-  pull's range.
+  UNM's file leaves 20 of 33 codes blank until an office says. Next, the
+  analysis with its text preview: for each fall and spring's undergraduates
+  who could come back (no degree that term, next term observable, dual credit
+  out), a registration-blocking hold in force on the day the next term's
+  registration opened, read against `returned_next_regular_term`, raw and
+  within GPA × credit bands, step holds (advisement, orientation) apart; and
+  among those who came back, the days from the hold ending to registering.
+  To settle on the data first: the day registration opens (the class list's
+  `registration_date` is a row's latest status date), whether end dates are
+  batch endings, and holds placed because a student is leaving. Then the At
+  Registration and Holds and Leaving tabs, by originating office. A hold on a
+  student who has left is known only up to its last pull, so the previous
+  term stays in the daily pull's range.
 
 ## Degree Explorer and curriculum-informed demand
 

@@ -354,10 +354,11 @@ transform and the analyses that used it.
 **Purpose:** every hold placed on a student's record (advisement, bursar,
 admissions, registrar and the rest), with the dates it ran from and to. Built
 by the transform's `holds` stage (`transform_holds()`) from the Student Holds
-report. **No page reads it yet, and the app does not load it**; read it with
-`qs2::qs_read()` from the data directory. It is there for the question of
-whether holds go with stopping out, with not returning, and with registering
-late.
+report. The app loads it when the file exists, without `hold_explanation` and
+`created_by` (`thin_cedar_holds()`, `R/branches/holds.R`), for Bird's Eye >
+Holds; without the file the page says the report has not been pulled. It is
+there for the question of whether holds go with stopping out, with not
+returning, and with registering late.
 
 **Grain:** one row per hold, as the most recent pull that listed it saw it.
 The report has no hold id. Two rows of different pulls are the same hold when
@@ -409,7 +410,11 @@ Its `pulls` attribute (`attr(cedar_holds, "pulls")`) lists the terms pulled:
   or begun before the latest pull's window. Filter to `TRUE` for the
   student's record as last seen.
 - **Which holds stop a student registering is not in the report.** Banner
-  records it per hold code; CEDAR has no file for it yet (ROADMAP).
+  records it per hold code; the institution says it in
+  `institution/<id>/hold_codes.csv` (`R/lists/hold_codes.R`), where a blank is
+  not decided, never "stops nothing". Bird's Eye > Holds > Hold Codes lists
+  every code with what the file says and a link to its line
+  ([user guide](../users/holds.md#deciding-a-code)).
 - The student's major, college and population on the report are not carried:
   `cedar_student_terms` describes the student.
 
