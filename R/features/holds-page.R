@@ -104,9 +104,13 @@ describe_holds_scope <- function(page) {
 #' kind and the source blank for whoever adds it.
 #'
 #' @param page build_hold_codes_page() output.
-#' @return Character vector of CSV lines, in the file's column order.
+#' @return Character vector of CSV lines, in the file's column order; empty
+#'   when the file lists every code in the data.
 hold_code_rows_to_add <- function(page) {
   add <- page$codes[page$codes$status == "not_in_file", ]
+  # paste() reads a zero-length column as "" beside the blank ones, which
+  # would make one empty row out of no code at all.
+  if (nrow(add) == 0L) return(character(0))
   quote <- function(x) ifelse(grepl("[\",]", x), paste0("\"", gsub("\"", "\"\"", x, fixed = TRUE), "\""), x)
   name <- ifelse(is.na(add$report_name), "", add$report_name)
   paste(add$hold_code, quote(name), "", "", "", "", sep = ",")

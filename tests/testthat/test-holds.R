@@ -94,6 +94,15 @@ test_that("the Hold Codes page counts what waits on a decision", {
   expect_identical(hold_code_rows_to_add(page), "RG,Registrar,,,,")
 })
 
+test_that("a file that lists every code in the data has no row to add", {
+  # HC01's file with the one code it lacks, RG, added undecided.
+  codes <- rbind(hold_codes_hc01, data.frame(hold_code = "RG", hold = "Registrar", blocks_registration = "",
+                                             kind = "", source = "", note = "", stringsAsFactors = FALSE))
+  page <- build_hold_codes_page(cedar_holds_hc01, validate_hold_codes(codes))
+  expect_identical(page$totals$n_not_in_file, 0L)
+  expect_identical(hold_code_rows_to_add(page), character(0))
+})
+
 test_that("the Hold Codes page's words", {
   testthat::local_edition(3)
   codes <- validate_hold_codes(hold_codes_hc01)

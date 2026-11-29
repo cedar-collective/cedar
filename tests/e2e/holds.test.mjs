@@ -27,9 +27,10 @@ try {
   await requireIds(page, [`${NS}scope`, `${NS}codes_lead`, `${NS}codes_to_add`, `${NS}codes_table`,
                           `${NS}pulls_table`, `${NS}method_codes`]);
 
-  // The bar: what the pulls cover, as facts.
+  // The bar: what the pulls cover, as facts. The keys are read as written
+  // (textContent): the stylesheet shows them in capitals.
   const chips = await page.$$eval(`#${NS}scope .scope-chip`, (els) => Object.fromEntries(els.map((el) => [
-    el.querySelector('.scope-chip-key')?.innerText.trim(), el.querySelector('.scope-chip-val')?.innerText.trim()])));
+    el.querySelector('.scope-chip-key')?.textContent.trim(), el.querySelector('.scope-chip-val')?.innerText.trim()])));
   ok(['Terms pulled', 'Pulled on', 'Holds', 'Students', 'Codes'].every((k) => chips[k]),
      `the bar gives the terms pulled, the day, the holds, the students and the codes (${Object.keys(chips)})`);
 
