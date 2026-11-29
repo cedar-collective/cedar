@@ -98,6 +98,16 @@ describe_holds_scope <- function(page) {
     `Codes` = codes)
 }
 
+#' What the file says a code stops, as a page names it
+#'
+#' @param status "decided", "undecided" or "not_in_file".
+#' @param blocks The file's `blocks_registration` (NA: not decided).
+#' @return Character vector: "Yes", "No", "Not decided" or "Not in the file".
+hold_decision_label <- function(status, blocks) {
+  ifelse(status == "not_in_file", "Not in the file",
+         ifelse(is.na(blocks), "Not decided", ifelse(blocks, "Yes", "No")))
+}
+
 #' Rows for the hold-code file, one for each code in the data it lacks
 #'
 #' Each carries the code and the report's name, and leaves the decision, the

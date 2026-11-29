@@ -565,7 +565,9 @@ cedar_course_dynamics_campuses <- intersect(
 # Nothing is saved to disk: the results live in this process, like the tables
 # they are counted from (cedar_preload_shared_results(), R/modules/ui-helpers.R).
 # DFW Rates opens on one view too (12 seconds on production), and is built
-# after Graduation: the jobs run one at a time.
+# after Graduation: the jobs run one at a time. Holds' At Registration and
+# Holds and Leaving read one payload (about 20 seconds on this machine's
+# data), built after DFW Rates when the Student Holds report is loaded.
 # Headcount's program choices with nothing picked are asked for by every
 # session as it starts, on whatever page it opened (the module's set-up fills
 # its pickers). They are built first: about a second, and the first session of
@@ -585,6 +587,12 @@ if (is.na(cedar_preload_course_count) || cedar_preload_course_count < 0L) {
 cedar_preload_courses <- downstream_courses_ahead(read_report_timings(), cedar_preload_course_count)
 message("[global.R] Downstream built ahead for: ",
         if (length(cedar_preload_courses) > 0L) paste(cedar_preload_courses, collapse = ", ") else "no course")
+# The tables Holds' two tabs read, for the preload here and the page (server.R).
+cedar_holds_leaving_tables <- list(
+  student_terms = data_objects[["cedar_student_terms"]], holds = data_objects[["cedar_holds"]],
+  codes = CEDAR_HOLD_CODES, terms = data_objects[["cedar_terms"]],
+  registrations = data_objects[["cedar_registrations"]], programs = data_objects[["cedar_programs"]],
+  edges = data_objects[["cedar_edges"]])
 cedar_preload_shared_results(c(
   headcount_preload_jobs(data_objects[["cedar_programs"]], data_objects[["cedar_dims"]]),
   graduation_preload_jobs(
@@ -597,6 +605,7 @@ cedar_preload_shared_results(c(
     list(attempts = data_objects[["cedar_attempts"]], dims = data_objects[["cedar_dims"]],
          edges = data_objects[["cedar_edges"]]),
     campuses = cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms),
+  holds_leaving_preload_jobs(cedar_holds_leaving_tables),
   downstream_preload_jobs(
     list(registrations = data_objects[["cedar_registrations"]], sections = data_objects[["cedar_sections"]],
          attempts = data_objects[["cedar_attempts"]], programs = data_objects[["cedar_programs"]],

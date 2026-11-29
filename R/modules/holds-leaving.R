@@ -1,0 +1,384 @@
+# Bird's Eye > Holds > At Registration and Holds and Leaving
+#
+# Of the students who could come back next term, what stood between them and
+# registering on the day the next term's registration opened (At
+# Registration), and did those with a hold that stops registering come back
+# less often (Holds and Leaving)? Both tabs read one payload,
+# build_holds_leaving() (features/holds-leaving.R), shaped for the page by
+# features/holds-leaving-view.R. The module holds no analysis.
+#
+# The payload is the same for every session and takes about 20 seconds, so it
+# is built ahead when the app starts (holds_leaving_preload_jobs(), called
+# from global.R) and shared (cedar_shared_result()). It is a nested module of
+# holdsServer(), which shows its scope on the page's bar.
+#
+# Exported functions:
+#   holdsRegistrationTab(id), holdsLeavingTab(id)   the two nav panels
+#   holds_leaving_job(tables, level), holds_leaving_preload_jobs(tables)
+#   holdsLeavingServer(id, tables, active)          returns the payload reactive
+
+# The switch's choices: its labels as names, the term types as values.
+.holds_term_type_choices <- stats::setNames(names(HOLDS_LEAVING_TERM_TYPES), HOLDS_LEAVING_TERM_TYPES)
+
+holdsRegistrationTab <- function(id) {
+  ns <- NS(id)
+  nav_panel(
+    "At Registration", value = "registration",
+    # The status sits inside the header, so the first section still follows it
+    # (cedar-custom.css closes the gap only for a section right after a header).
+    tagAppendChild(subtab_header(
+      "At Registration",
+      "When the next term's registration opened, what stood between students and registering, and how soon did they register?",
+      method = uiOutput(ns("method_registration")), concept = "holds.registration"),
+      uiOutput(ns("registration_status"))),
+    dashboard_section(
+      "On the Opening Day",
+      "Each term's students who could come back, by what was in force the day registration opened.",
+      method = uiOutput(ns("method_opening")), concept = "holds.opening-day",
+      radioButtons(ns("opening_type"), NULL, choices = .holds_term_type_choices, inline = TRUE),
+      plotly::plotlyOutput(ns("opening_plot"), height = "380px"),
+      reactable::reactableOutput(ns("opening_table"))),
+    dashboard_section(
+      "Once the Hold Ended",
+      "How soon students who came back registered after their hold ended.",
+      method = uiOutput(ns("method_clearing")), concept = "holds.once-ended",
+      uiOutput(ns("clearing_cards")),
+      dashboard_subsection(
+        "Days After Registration Opened",
+        "How many days after the opening day the students who came back first registered.",
+        reactable::reactableOutput(ns("delay_table")))),
+    dashboard_section(
+      "By Office",
+      "The offices whose holds were in force on the opening day, and how many students each stood in front of.",
+      method = uiOutput(ns("method_office_counts")), concept = "holds.offices",
+      reactable::reactableOutput(ns("office_counts"))))
+}
+
+holdsLeavingTab <- function(id) {
+  ns <- NS(id)
+  nav_panel(
+    "Holds and Leaving", value = "leaving",
+    # The status sits inside the header, so the first section still follows it
+    # (cedar-custom.css closes the gap only for a section right after a header).
+    tagAppendChild(subtab_header(
+      "Holds and Leaving",
+      "Did students with a hold that stops registering come back the next term less often?",
+      method = uiOutput(ns("method_leaving")), concept = "holds.leaving"),
+      uiOutput(ns("leaving_status"))),
+    dashboard_section(
+      "Among Students Alike in GPA and Credits",
+      "How often students with a hold came back, against students with no hold who entered the term with the same GPA and credits.",
+      method = uiOutput(ns("method_alike")), concept = "holds.alike",
+      uiOutput(ns("alike_cards")),
+      dashboard_subsection(
+        "Every Student Who Could Come Back",
+        "How often each group came back, before any comparison.",
+        uiOutput(ns("overall_meters")))),
+    dashboard_section(
+      "Term by Term",
+      "Each group's return rate, one term type at a time.",
+      method = uiOutput(ns("method_terms")), concept = "holds.term-by-term",
+      radioButtons(ns("return_type"), NULL, choices = .holds_term_type_choices, inline = TRUE),
+      plotly::plotlyOutput(ns("return_plot"), height = "380px"),
+      reactable::reactableOutput(ns("trend_table")),
+      dashboard_subsection(
+        "Each Term",
+        "How many in each group came back, term by term.",
+        reactable::reactableOutput(ns("return_table")))),
+    dashboard_section(
+      "By Code",
+      "How often the students each code was in force on came back, and for a code that stops registering, how many registered before it ended.",
+      method = uiOutput(ns("method_codes_back")),
+      reactable::reactableOutput(ns("codes_back"))),
+    dashboard_section(
+      "By Office",
+      "How often the students each office's holds were in force on came back.",
+      method = uiOutput(ns("method_office_back")),
+      reactable::reactableOutput(ns("office_back"))),
+    dashboard_section(
+      "Who Withdrew From Every Course",
+      "Students who withdrew from every course that term, read apart, by what was in force on the opening day.",
+      method = uiOutput(ns("method_withdrew")),
+      reactable::reactableOutput(ns("withdrew_table"))))
+}
+
+# ── Shared result ────────────────────────────────────────────────────────────
+#
+# tables   named list: student_terms, holds (NULL without the report), codes,
+#          terms, registrations, programs, edges.
+
+HOLDS_LEAVING_TABLES <- c("student_terms", "codes", "terms", "registrations", "programs", "edges")
+
+# The payload for one student level, as the page and the preload ask for it.
+holds_leaving_job <- function(tables, level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]) {
+  missing <- setdiff(HOLDS_LEAVING_TABLES, names(tables)[!vapply(tables, is.null, logical(1))])
+  if (length(missing) > 0L) {
+    stop("[holds-leaving.R] Holds and Leaving needs: ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  list(key = list("holds_leaving", level),
+       build = function() build_holds_leaving(
+         tables$student_terms, tables$holds, tables$codes, tables$terms, tables$registrations, tables$programs,
+         opt = list(level = level, data_edges = tables$edges)))
+}
+
+# What the preload builds: the payload the page opens on, when the report is loaded.
+holds_leaving_preload_jobs <- function(tables) {
+  if (is.null(tables$holds)) return(list())
+  list(holds_leaving_job(tables))
+}
+
+# ── Server ───────────────────────────────────────────────────────────────────
+
+# active   reactive: TRUE while At Registration or Holds and Leaving is open.
+holdsLeavingServer <- function(id, tables, active) {
+  moduleServer(id, function(input, output, session) {
+    n <- fmt_count
+    pct <- function(x) ifelse(is.na(x), "—", sprintf("%.1f%%", x))
+    group_short <- function(g) unname(CEDAR_HOLD_GROUP_SHORT[as.character(g)])
+    group_label <- function(g) unname(CEDAR_HOLD_GROUP_LABELS[as.character(g)])
+    table <- function(df, columns, page = 30) {
+      reactable::reactable(df, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE,
+                           defaultPageSize = page, columns = columns)
+    }
+    group_cols <- function(groups = CEDAR_HOLD_GROUPS) {
+      stats::setNames(lapply(groups, function(g) reactable::colDef(name = group_short(g), align = "right",
+                                                                   minWidth = 120)), groups)
+    }
+
+    payload <- reactive({
+      req(isTRUE(active()), !is.null(tables$holds))
+      job <- holds_leaving_job(tables)
+      cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "holds_leaving", function() {
+        tryCatch(job$build(), error = function(e) {
+          cedar_notify_caught("Holds and Leaving", e)
+          NULL
+        })
+      })
+    })
+
+    status <- function() {
+      if (is.null(tables$holds)) return(empty_state("The Student Holds report has not been pulled, so there are no holds to read."))
+      if (is.null(payload())) return(empty_state("The holds could not be read against coming back; the notification says why."))
+      NULL
+    }
+    output$registration_status <- renderUI(status())
+    output$leaving_status <- renderUI(status())
+
+    # ── At Registration ──
+    opening_rows <- reactive({ p <- payload(); req(p, input$opening_type); holds_term_rows(p, input$opening_type) })
+    output$opening_plot <- plotly::renderPlotly({ rows <- opening_rows(); req(nrow(rows) > 0L); plot_holds_opening(rows) })
+    output$opening_table <- reactable::renderReactable({
+      rows <- opening_rows(); req(nrow(rows) > 0L)
+      table(holds_term_table(rows, "share"), c(
+        list(term = reactable::colDef(name = "Term", minWidth = 110),
+             opens = reactable::colDef(name = "Next term's registration opened", minWidth = 130),
+             total = cedar_count_coldef("Could come back")),
+        group_cols()))
+    })
+
+    output$clearing_cards <- renderUI({
+      p <- payload(); req(p)
+      card <- function(group, title) {
+        cl <- holds_clearing_parts(p, group)
+        cedar_finding_card(
+          title, scope = paste(n(cl$n_dated), "who came back with a registration date"),
+          headline = pct(cl$soon_pct), caption = "registered within a week of it ending",
+          cedar_segment_figure(cl$parts, description = paste0(
+            n(cl$n_soon), " of ", n(cl$n_dated), " registered within a week of the hold ending; ",
+            n(cl$n_while_on), " registered while it was still in force.")),
+          if (cl$n_no_date > 0L) tags$p(class = "text-note", paste(
+            n(cl$n_no_date), "more came back with no registration date on their rows.")))
+      }
+      div(class = "finding-card-row", card("blocking", "After a hold that stops registering"),
+          card("step", "After a step"))
+    })
+    output$delay_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      d <- holds_opening_delay_rows(p)
+      table(data.frame(group = group_label(d$group), students = d$students, dated = d$dated,
+                       median_days = d$median_days),
+            list(group = reactable::colDef(name = "On the opening day", minWidth = 220),
+                 students = cedar_count_coldef("Came back"),
+                 dated = cedar_count_coldef("With a registration date"),
+                 median_days = cedar_count_coldef("Median days after the opening")))
+    })
+    office_cols <- function() c(list(office = reactable::colDef(name = "Office", minWidth = 170),
+                                     codes = reactable::colDef(name = "Codes", minWidth = 90),
+                                     held = reactable::colDef(show = FALSE)),
+                                group_cols(setdiff(CEDAR_HOLD_GROUPS, "none")))
+    output$office_counts <- reactable::renderReactable({
+      p <- payload(); req(p)
+      table(holds_office_table(p, "students"), office_cols())
+    })
+
+    # ── Holds and Leaving ──
+    output$alike_cards <- renderUI({
+      p <- payload(); req(p)
+      card <- function(group) {
+        f <- holds_band_finding(p$return$bands[[group]])
+        cedar_finding_card(
+          group_label(group), warn = group == "blocking" && f$compared,
+          headline = if (f$compared) f$actual else NULL,
+          caption = if (f$compared) paste("came back, against", f$expected, "of students with no hold alike in GPA and credits") else NULL,
+          if (f$compared) tags$p(class = "stat-compare", f$gap),
+          tags$p(class = "text-note", f$arithmetic))
+      }
+      tagList(div(class = "finding-card-row", card("blocking"), card("not_blocking")),
+              lead_text(paste("This is how far apart the groups are among students alike in GPA and credits, not what a",
+                              "hold does: students with a hold differ from others in ways GPA and credits do not show.")))
+    })
+    output$overall_meters <- renderUI({
+      p <- payload(); req(p)
+      o <- p$return$overall[p$return$overall$students > 0L, , drop = FALSE]
+      cedar_meter_list(data.frame(label = group_label(o$group), share = o$returned / o$students,
+                                  text = paste0(n(o$returned), " of ", n(o$students), " came back · ",
+                                                pct(o$return_pct)), stringsAsFactors = FALSE))
+    })
+
+    return_rows <- reactive({ p <- payload(); req(p, input$return_type); holds_term_rows(p, input$return_type) })
+    output$return_plot <- plotly::renderPlotly({ rows <- return_rows(); req(nrow(rows) > 0L); plot_holds_return(rows) })
+    output$trend_table <- reactable::renderReactable({
+      p <- payload(); req(p, input$return_type)
+      t <- holds_trend_rows(p, input$return_type)
+      req(nrow(t) > 0L)
+      table(data.frame(group = group_label(t$group), terms = t$n_terms,
+                       first = paste0(fmt_term(t$first_term), ": ", pct(t$first_pct)),
+                       last = paste0(fmt_term(t$last_term), ": ", pct(t$last_pct)),
+                       pooled = pct(t$pooled_pct),
+                       slope = ifelse(is.na(t$slope), "—", sprintf("%+.1f", t$slope)), trend = t$trend),
+            list(group = reactable::colDef(name = "On the opening day", minWidth = 220),
+                 terms = cedar_count_coldef("Terms"),
+                 first = reactable::colDef(name = "First term", minWidth = 140),
+                 last = reactable::colDef(name = "Latest term", minWidth = 140),
+                 pooled = reactable::colDef(name = "Every term", align = "right"),
+                 slope = reactable::colDef(name = "Points a year", align = "right"),
+                 trend = reactable::colDef(name = "Trend", minWidth = 110)))
+    })
+    output$return_table <- reactable::renderReactable({
+      rows <- return_rows(); req(nrow(rows) > 0L)
+      table(holds_term_table(rows, "return"), c(
+        list(term = reactable::colDef(name = "Term", minWidth = 110),
+             opens = reactable::colDef(name = "Next term's registration opened", minWidth = 130),
+             total = cedar_count_coldef("Could come back")),
+        group_cols()))
+    })
+
+    output$codes_back <- reactable::renderReactable({
+      p <- payload(); req(p)
+      cr <- holds_code_rows(p)
+      table(data.frame(code = cr$hold_code, hold = cr$hold, stops = cr$stops,
+                       kind = unname(CEDAR_HOLD_KIND_LABELS[cr$kind]), students = cr$students,
+                       back = paste0(n(cr$returned), " · ", pct(cr$return_pct)),
+                       while_on = ifelse(is.na(cr$registered), "—",
+                                         paste0(pct(cr$while_in_force_pct), " of ", n(cr$registered))),
+                       stringsAsFactors = FALSE),
+            list(code = reactable::colDef(name = "Code", minWidth = 70),
+                 hold = reactable::colDef(name = "Name", minWidth = 180, na = "—"),
+                 stops = reactable::colDef(name = "Stops registering", minWidth = 120),
+                 kind = reactable::colDef(name = "Kind", minWidth = 120, na = "—"),
+                 students = cedar_count_coldef("Students"),
+                 back = reactable::colDef(name = "Came back", align = "right", minWidth = 120),
+                 while_on = reactable::colDef(name = "Registered while it was on", align = "right", minWidth = 150)))
+    })
+    output$office_back <- reactable::renderReactable({
+      p <- payload(); req(p)
+      table(holds_office_table(p, "return"), office_cols())
+    })
+    output$withdrew_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      w <- p$return$withdrew_all
+      table(data.frame(group = group_label(w$group), students = w$students, returned = w$returned,
+                       rate = pct(w$return_pct)),
+            list(group = reactable::colDef(name = "On the opening day", minWidth = 220),
+                 students = cedar_count_coldef("Withdrew from every course"),
+                 returned = cedar_count_coldef("Came back"),
+                 rate = reactable::colDef(name = "Share who came back", align = "right")))
+    })
+
+    holds_leaving_methods(output, payload)
+    payload
+  })
+}
+
+# ── How each section is counted ──────────────────────────────────────────────
+
+holds_leaving_methods <- function(output, payload) {
+  n <- fmt_count
+  li <- function(...) tags$li(paste0(...))
+  who <- function(p) {
+    pop <- p$return$population
+    left <- pop$left_out
+    tagList(
+      li("Every ", tolower(unname(CEDAR_STUDENT_LEVEL_LABELS[p$level])), " student enrolled in a fall or spring ",
+         "(registered, or withdrawn after census), counted once for each term: ", n(pop$n_counted),
+         " student-terms. A student who withdrew from every course that term is read apart (",
+         n(pop$n_withdrew_all), ")."),
+      tags$li("Left out, under the first reason that applies:",
+              tags$ul(lapply(seq_len(nrow(left)), function(i) tags$li(paste0(n(left$n[[i]]), ": ", left$label[[i]]))))),
+      li("The opening day is the first day before classes on which at least half as many students first ",
+         "registered as on the busiest day, read from the class list's status dates. Terms read: ",
+         paste(fmt_term(pop$opens$term), collapse = ", "), "."),
+      if (nrow(pop$terms_not_read) > 0L) li("Terms not read, because none of their students could be counted: ",
+                                            holds_terms_not_read_text(pop$terms_not_read), "."),
+      li("A hold was in force on the opening day when it had begun by that day and had not ended before it, ",
+         "as the student's latest holds pull lists it. What a code stops is what the hold-code file says."))
+  }
+  opened <- function(fn) renderUI({ p <- payload(); req(p); fn(p) })
+
+  output$method_registration <- opened(function(p) tags$ul(who(p)))
+  output$method_leaving <- opened(function(p) tags$ul(
+    who(p),
+    li("Came back means enrolled the next regular term, on any campus: summer is not a step. Returns are ",
+       "read through ", if (is.null(p$return$edge)) "the last settled term" else fmt_term(p$return$edge),
+       ", the last settled term.")))
+  output$method_opening <- opened(function(p) tags$ul(
+    li("A term is the term the students were enrolled in; the opening day is the next term's. Each student is ",
+       "in one group, the first that applies: a hold that stops registering (not a step), a hold whose code ",
+       "the file has not decided or does not list, a step only, holds that stop nothing, no hold."),
+    li("Fall to spring reads the fall terms; spring to fall the spring terms. Each cell is the group's ",
+       "students and their share of the term's. Hover a bar for its counts.")))
+  output$method_clearing <- opened(function(p) tags$ul(
+    li("Students who came back and had a hold that stops registering, or only a step, on the opening day. ",
+       "The hold's end is the last end among the holds of that kind the student had in force."),
+    li("A registration date is the earliest status date of the student's rows still registered for the next ",
+       "term. A row's date moves when its status changes, so the true first day can be earlier, never later."),
+    li("Registered while it was in force: the first registration came before the hold ended. For a hold the ",
+       "file says stops registering, that is a question for the office that decides what it does.")))
+  office <- function(p) tagList(
+    li("The office is the one the report names as placing the hold. A student with holds from two offices is ",
+       "under both, in the first group that office's holds meet; Codes lists the office's codes in force."),
+    li("Every term read together, students who withdrew from every course left out. A hold placed with no ",
+       "office recorded is under No office recorded."))
+  output$method_office_counts <- opened(function(p) tags$ul(office(p)))
+  output$method_office_back <- opened(function(p) tags$ul(office(p), li("Each cell: how many came back, of how many.")))
+  output$method_alike <- opened(function(p) {
+    b <- p$return$bands
+    tags$ul(
+      li("Each student-term is placed in a cell by the GPA they entered the term with (from grades before it) ",
+         "and the credits they entered it with",
+         if (isTRUE(p$return$transfer_credit)) " (attempted here, plus transfer credit)" else " (attempted here)",
+         ". A student with no GPA yet is a cell of their own."),
+      li("The rate expected of the held students is each cell's rate among students with no hold, weighted by ",
+         "how many held students are in it. A cell needs ", b$blocking$min_band_n, " students with no hold to ",
+         "give a rate; held students in a smaller cell are not compared."),
+      li(n(b$n_left_out), " student-terms are not placed in a cell: their running credits cannot be rebuilt ",
+         "from the records."),
+      li("A hold that does not stop registering marks much the same students as one that does (mostly money ",
+         "owed), so its comparison shows how much of the gap comes with owing money rather than being stopped."))
+  })
+  output$method_terms <- opened(function(p) tags$ul(
+    li("Each point is a group's students who came back the next regular term, of the group's students that ",
+       "term. A group with no student in a term has no point."),
+    li("The trend is a line fitted through a group's terms of the chosen type, in points a year. It is ",
+       "rising or falling when its slope is beyond both chance and the ordinary term-to-term swings; it needs ",
+       "three terms.")))
+  output$method_codes_back <- opened(function(p) tags$ul(
+    li("A student is under every code in force on the opening day, so a student with two holds is under both. ",
+       "Students who withdrew from every course are left out."),
+    li("Registered while it was on: of the students who came back with a registration date, the share whose ",
+       "first registration came before the code's hold ended. It is a floor, since a row's date can only move ",
+       "later. Shown for codes the file says stop registering.")))
+  output$method_withdrew <- opened(function(p) tags$ul(
+    li("Enrolled that term with every course a late withdrawal. They were already leaving, and a hold placed ",
+       "then (money owed back on a refund) can follow from leaving, so they are not in the comparisons above.")))
+}

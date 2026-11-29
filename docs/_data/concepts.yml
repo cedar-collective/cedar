@@ -149,3 +149,44 @@ concepts:
     kind nobody has decided yet is listed first, as undecided, so the list can
     be finished; it is never treated as harmless. This view says which holds
     stand in a student's way, not which students they stopped.
+  holds.registration: >-
+    Each fall and spring, the students who could come back the next term,
+    and what stood between them and registering on the day the next term's
+    registration opened. A student with several holds is counted once, under
+    the first that applies: a hold that stops registering, then one nobody
+    has decided, then a step such as advising, then holds that stop nothing.
+  holds.opening-day: >-
+    Each bar is one term's students who could come back, split by what was in
+    force on the opening day. A taller red part means more students had to
+    clear a hold before they could register at all. It counts holds in force,
+    not students turned away: a student may have cleared the hold the same
+    day.
+  holds.once-ended: >-
+    For the students who came back, how long after their hold ended they
+    first registered. Registering the day it ended suggests the hold was what
+    they were waiting on. Registering while it was still in force suggests
+    it did not stop them, which is a question for the office that decides
+    what the hold does.
+  holds.offices: >-
+    The offices whose holds were in force on the opening day, with how many
+    students each office's holds stood in front of. A student with holds
+    from two offices is under both. It says where holds come from, not which
+    office's holds matter most.
+  holds.leaving: >-
+    Whether the students who had a hold that stops registering, on the day
+    the next term's registration opened, came back less often than students
+    with none. Students who withdrew from every course that term are kept
+    apart: they were already leaving, and a hold can follow from that.
+  holds.alike: >-
+    Students with a hold are compared with students with no hold who entered
+    the term with about the same GPA and credits. The gap left is how far
+    apart they are among students alike in those two ways. It is not what a
+    hold does: a student who owes money, or has not met an advisor, differs
+    in ways GPA and credits do not show. Students whose only holds stop
+    nothing are compared the same way, so owing money can be told apart from
+    being stopped.
+  holds.term-by-term: >-
+    Each group's return rate, one term at a time, read one term type at a
+    time, because a fall's students come back in the spring and a spring's
+    come back after the summer. A line is rising or falling only when its
+    slope is beyond the ordinary ups and downs from term to term.

@@ -3618,7 +3618,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # ===========================================================================
   holdsServer("holds", holds = data_objects[["cedar_holds"]], codes = CEDAR_HOLD_CODES,
               dims = data_objects[["cedar_dims"]],
-              active = reactive(identical(input$main_navbar, "Holds")))
+              active = reactive(identical(input$main_navbar, "Holds")),
+              leaving_tables = cedar_holds_leaving_tables)
 
   # ===========================================================================
   # Waitlists tab (Shiny module)

@@ -220,6 +220,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/graduation-dashboard.R")  # Bird's Eye > Graduation payload
   source_file("features/holds-page.R")            # Bird's Eye > Holds: the hold codes and what the pulls cover
   source_file("features/holds-leaving.R")        # holds and coming back: the payload and its text preview
+  source_file("features/holds-leaving-view.R")   # holds and coming back: what its two tabs show
   source_file("features/dfw-dashboard-view.R")         # what the DFW Rates page draws
   source_file("features/later-course.R")                # text-first preview: a course's students in a later course, by term, grade and instructor
   source_file("features/downstream-glance.R")           # Course Dynamics > Downstream > At a Glance: the five steps, read off the other views' payloads
@@ -245,6 +246,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/retention-dashboard.R")  # Bird's Eye > Retention
     source_file("modules/retention-entering-classes.R")  # Retention's entering-class sections (was the First Year page)
     source_file("modules/graduation.R")  # Bird's Eye > Graduation
+    source_file("modules/holds-leaving.R")  # Bird's Eye > Holds: At Registration, Holds and Leaving
     source_file("modules/holds.R")       # Bird's Eye > Holds
     source_file("modules/waitlist.R")
     source_file("modules/regstats.R")

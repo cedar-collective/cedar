@@ -55,6 +55,10 @@ test_that("each student who could come back gets one group, the first that appli
   expect_false(any(c("HR-10", "HR-22", "HR-25") %in% p$rows$student_id))
   expect_equal(setNames(p$left_out$n, p$left_out$reason),
                c(degree = 1L, not_observable = 1L, no_opening = 1L, not_pulled = 1L))
+  # Fall 2024's next term has no opening day, and Spring 2026's pull came
+  # before its next term opened: neither term is read. Fall 2025 is read, so
+  # its students left out one by one leave no term behind.
+  expect_equal(p$terms_not_read, tibble::tibble(term = c(202480L, 202610L), reason = c("no_opening", "not_pulled")))
   expect_equal(p$opens$next_term, 202610L)
   expect_equal(p$opens$opens, as.Date("2025-11-03"))
   expect_error(holds_next_term_population(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01),
@@ -125,4 +129,94 @@ test_that("the text preview says what was counted, and that it is not a cause", 
   expect_snapshot(writeLines(format_holds_leaving(p)))
   expect_error(build_holds_leaving(student_terms_hr01, NULL, validate_hold_codes(hold_codes_hr01), terms_hr01, registrations_hr01),
                "has not been loaded")
+})
+
+test_that("each office's holds count a student once, under the first group they meet", {
+  bo <- holds_leaving_hr01$return$by_office
+  expect_identical(bo$origin_office, c("Bursar", "Student Health", "Advisement", "Bursar", NA))
+  expect_identical(as.character(bo$group), c("blocking", "undecided", "step", "not_blocking", "undecided"))
+  expect_identical(bo$codes, c("BP", "CV", "AV", "BA", "ZZ"))
+  expect_identical(c(bo$students, bo$returned), c(6L, 2L, 1L, 1L, 1L, 5L, 2L, 1L, 0L, 1L))
+  # HR-13 had BP and CV in force: under Bursar as blocking and Student Health as undecided.
+  expect_identical(hold_group_each(c(TRUE, TRUE, NA, FALSE, NA), c("money", "step", "money", "money", NA),
+                                   c("decided", "decided", "undecided", "decided", "not_in_file")),
+                   c("blocking", "step", "undecided", "not_blocking", "undecided"))
+})
+
+test_that("each term carries its term type, and each group its trend within it", {
+  r <- holds_leaving_hr01$return
+  expect_identical(unique(r$by_term$term_type), "fall")
+  expect_identical(holds_leaving_term_types(holds_leaving_hr01), c(`Fall to spring` = "fall"))
+  tr <- holds_trend_rows(holds_leaving_hr01, "fall")
+  expect_identical(as.character(tr$group), CEDAR_HOLD_GROUPS)
+  expect_identical(unique(tr$direction), "too_few_terms")
+  expect_identical(nrow(holds_trend_rows(holds_leaving_hr01, "spring")), 0L)
+})
+
+test_that("a term's groups as shares of its students, and as how many came back", {
+  rows <- holds_term_rows(holds_leaving_hr01, "fall")
+  expect_identical(unique(rows$total), 16L)
+  expect_identical(unique(rows$opens), as.Date("2025-11-03"))
+  expect_equal(rows$share_pct, c(37.5, 12.5, 6.25, 6.25, 37.5))
+  shares <- holds_term_table(rows, "share")
+  expect_identical(unname(unlist(shares[1, c("term", "opens", "blocking", "none")])),
+                   c("Fall 2025", "2025-11-03", "6 · 37.5%", "6 · 37.5%"))
+  back <- holds_term_table(rows, "return")
+  expect_identical(c(back$blocking, back$not_blocking), c("5 of 6 · 83.3%", "0 of 1 · 0.0%"))
+  expect_identical(nrow(holds_term_rows(holds_leaving_hr01, "spring")), 0L)
+})
+
+test_that("offices are listed by their students with a hold that stops registering", {
+  counts <- holds_office_table(holds_leaving_hr01, "students")
+  expect_identical(counts$office, c("Bursar", "Student Health", "Advisement", "No office recorded"))
+  expect_identical(counts$held, c(6L, 0L, 0L, 0L))
+  expect_identical(counts$codes[[1]], "BA, BP")
+  expect_identical(unname(unlist(counts[1, c("blocking", "undecided", "step", "not_blocking")])),
+                   c("6", "—", "—", "1"))
+  back <- holds_office_table(holds_leaving_hr01, "return")
+  expect_identical(c(back$blocking[[1]], back$not_blocking[[1]]), c("5 of 6 · 83.3%", "0 of 1 · 0.0%"))
+})
+
+test_that("each code in force, with its name and how many registered while it was on", {
+  codes <- holds_code_rows(holds_leaving_hr01)
+  expect_identical(codes$hold_code, c("BP", "CV", "AV", "BA", "ZZ"))
+  expect_identical(codes$stops, c("Yes", "Not decided", "Yes", "No", "Not in the file"))
+  expect_identical(codes$hold[c(1, 5)], c("Bursar, Past Due Amt", NA))
+  expect_identical(codes$registered, c(4L, NA, 1L, NA, NA))
+  expect_equal(codes$while_in_force_pct, c(25, NA, 0, NA, NA))
+})
+
+test_that("the comparison within cells, the clearing bands and the days from the opening", {
+  f <- holds_band_finding(holds_leaving_hr01$return$bands$blocking)
+  expect_identical(c(f$actual, f$expected, f$gap), c("80.0%", "86.7%", "-6.7 points"))
+  # No cell with enough students with no hold: nothing is compared.
+  none <- holds_leaving_hr01$return$bands$blocking
+  none$n_focal_covered <- 0L
+  expect_false(holds_band_finding(none)$compared)
+  blocking <- holds_clearing_parts(holds_leaving_hr01, "blocking")
+  expect_identical(blocking$parts$n, c(1L, 1L, 0L, 1L, 1L))
+  expect_identical(c(blocking$n_dated, blocking$n_no_date), c(4L, 1L))
+  expect_identical(holds_clearing_parts(holds_leaving_hr01, "step")$parts$n, c(0L, 0L, 1L, 0L, 0L))
+  delay <- holds_opening_delay_rows(holds_leaving_hr01)
+  expect_identical(c(delay$students, delay$dated), c(5L, 2L, 1L, 0L, 5L, 4L, 2L, 1L, 0L, 5L))
+  expect_equal(delay$median_days, c(20, 5, 11, NA, 1))
+})
+
+test_that("the charts draw one series per group present, in its colour", {
+  rows <- holds_term_rows(holds_leaving_hr01, "fall")
+  opening <- plotly::plotly_build(plot_holds_opening(rows))$x$data
+  expect_identical(vapply(opening, `[[`, character(1), "name"), unname(CEDAR_HOLD_GROUP_SHORT))
+  expect_identical(vapply(opening, function(d) d$marker$color, character(1)), unname(HOLDS_GROUP_COLORS))
+  # not_blocking's one student did not come back: drawn at 0, never dropped.
+  back <- plotly::plotly_build(plot_holds_return(rows))$x$data
+  expect_identical(length(back), 5L)
+})
+
+test_that("the two tabs' words: the scope and the comparison's arithmetic", {
+  testthat::local_edition(3)
+  expect_snapshot({
+    print(describe_holds_leaving_scope(holds_leaving_hr01))
+    cat(holds_band_finding(holds_leaving_hr01$return$bands$blocking)$arithmetic, "\n")
+    cat(holds_band_finding(holds_leaving_hr01$return$bands$not_blocking)$arithmetic, "\n")
+  })
 })

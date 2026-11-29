@@ -20,6 +20,8 @@
 #   thin_cedar_holds(holds)            the columns the app keeps
 #   hold_code_summary(holds, codes)    one row per code in the data or the file
 #   holds_coverage(holds)              what the pulls cover
+#   hold_group_each(blocks, kind, status)
+#                                      each hold's own group
 #   holds_next_term_population(student_terms, holds, codes, terms, opt)
 #                                      who could come back, and the holds in
 #                                      force when registration opened
@@ -151,6 +153,25 @@ CEDAR_HOLDS_LEFT_OUT <- c(
   no_opening = "No registration opening day for the next term: its class list has no status dates",
   not_pulled = "No holds pull for the term dated on or after that opening day")
 
+#' Each hold's own group: the first of CEDAR_HOLD_GROUPS (other than none)
+#' it meets
+#'
+#' A student-term's group, or an office's for it, is the first group any of
+#' its holds meets, so one rule ranks both.
+#'
+#' @param blocks The file's `blocks_registration` (NA: not decided).
+#' @param kind The file's `kind`.
+#' @param status "decided", "undecided" or "not_in_file".
+#' @return Character vector: "blocking" (stops registering and is not a
+#'   step), "undecided" (the file has not decided it or does not list it),
+#'   "step" or "not_blocking".
+hold_group_each <- function(blocks, kind, status) {
+  dplyr::case_when(blocks %in% TRUE & !kind %in% "step" ~ "blocking",
+                   status != "decided" ~ "undecided",
+                   blocks %in% TRUE ~ "step",
+                   TRUE ~ "not_blocking")
+}
+
 #' Who could come back next term, and what stood in their way when its
 #' registration opened
 #'
@@ -188,10 +209,14 @@ CEDAR_HOLDS_LEFT_OUT <- c(
 #' @return A list: `rows`, one row per student-term counted (`student_id`,
 #'   `term`, `next_term`, `opens`, `returned`, `withdrew_all`, `group`);
 #'   `in_force`, one row per hold in force for a counted student-term
-#'   (`student_id`, `term`, `hold_code`, `hold_from_date`, `hold_to_date`,
-#'   `open_ended`, `blocks_registration`, `kind`, `status`); `left_out`, one
-#'   row per reason (`reason`, `label`, `n`); `opens`, the opening day used
-#'   for each term read (`term`, `next_term`, `opens`, `pulled_on`); `level`.
+#'   (`student_id`, `term`, `hold_code`, `origin_office_code`,
+#'   `origin_office`, `hold_from_date`, `hold_to_date`, `open_ended`,
+#'   `blocks_registration`, `kind`, `status`, and `hold_group`, the hold's
+#'   own group, hold_group_each()); `left_out`, one
+#'   row per reason (`reason`, `label`, `n`); `terms_not_read`, each term at
+#'   the level none of whose students was counted (`term`, `reason`, the
+#'   reason that left out most of them); `opens`, the opening day used for
+#'   each term read (`term`, `next_term`, `opens`, `pulled_on`); `level`.
 holds_next_term_population <- function(student_terms, holds, codes, terms, opt = list()) {
   level <- opt$level
   if (is.null(level) || length(level) != 1L) {
@@ -213,8 +238,9 @@ holds_next_term_population <- function(student_terms, holds, codes, terms, opt =
     stop("[holds.R] holds_next_term_population() needs the validated hold-code file (validate_hold_codes()).",
          call. = FALSE)
   }
-  pulls <- .holds_need(holds, c("student_id", "hold_code", "hold_from_date", "hold_to_date", "open_ended",
-                                "as_of_date", "in_latest_pull"), "holds_next_term_population")
+  pulls <- .holds_need(holds, c("student_id", "hold_code", "origin_office_code", "origin_office", "hold_from_date",
+                                "hold_to_date", "open_ended", "as_of_date", "in_latest_pull"),
+                       "holds_next_term_population")
 
   regular <- as.integer(terms$term[terms$is_regular %in% TRUE])
   at_level <- student_terms %>%
@@ -239,6 +265,15 @@ holds_next_term_population <- function(student_terms, holds, codes, terms, opt =
     dplyr::left_join(dplyr::count(dplyr::filter(at_level, !is.na(reason)), reason), by = "reason") %>%
     dplyr::mutate(n = dplyr::coalesce(n, 0L))
   rows <- dplyr::filter(at_level, is.na(reason))
+  # A term none of whose students were counted, under the reason that left out
+  # most of them: the opening day and the pull belong to the term, so a term
+  # without either is not read at all.
+  terms_not_read <- at_level %>%
+    dplyr::filter(!term %in% rows$term) %>%
+    dplyr::count(term, reason) %>%
+    dplyr::arrange(term, dplyr::desc(n), match(reason, names(CEDAR_HOLDS_LEFT_OUT))) %>%
+    dplyr::distinct(term, .keep_all = TRUE) %>%
+    dplyr::select(term, reason)
   if (anyNA(rows$returned)) {
     stop("[holds.R] holds_next_term_population(): a return marked observable has no answer; ",
          "rebuild cedar_student_terms.", call. = FALSE)
@@ -247,7 +282,8 @@ holds_next_term_population <- function(student_terms, holds, codes, terms, opt =
   file <- dplyr::transmute(codes, hold_code, blocks_registration, kind)
   in_force <- holds %>%
     dplyr::filter(in_latest_pull) %>%
-    dplyr::select(student_id, hold_code, hold_from_date, hold_to_date, open_ended, as_of_date) %>%
+    dplyr::select(student_id, hold_code, origin_office_code, origin_office, hold_from_date, hold_to_date,
+                  open_ended, as_of_date) %>%
     dplyr::inner_join(dplyr::select(rows, student_id, term, opens), by = "student_id",
                       relationship = "many-to-many") %>%
     dplyr::filter(hold_from_date <= opens, hold_from_date <= as_of_date,
@@ -256,24 +292,20 @@ holds_next_term_population <- function(student_terms, holds, codes, terms, opt =
     dplyr::mutate(status = dplyr::case_when(!hold_code %in% file$hold_code ~ "not_in_file",
                                             is.na(blocks_registration) ~ "undecided",
                                             TRUE ~ "decided")) %>%
-    dplyr::select(student_id, term, hold_code, hold_from_date, hold_to_date, open_ended,
-                  blocks_registration, kind, status)
+    dplyr::select(student_id, term, hold_code, origin_office_code, origin_office, hold_from_date, hold_to_date,
+                  open_ended, blocks_registration, kind, status)
 
+  in_force <- dplyr::mutate(in_force, hold_group = hold_group_each(blocks_registration, kind, status))
   groups <- in_force %>%
-    dplyr::summarize(
-      group = dplyr::case_when(
-        any(blocks_registration %in% TRUE & !kind %in% "step") ~ "blocking",
-        any(status != "decided") ~ "undecided",
-        any(blocks_registration %in% TRUE) ~ "step",
-        TRUE ~ "not_blocking"),
-      .by = c(student_id, term))
+    dplyr::summarize(group = CEDAR_HOLD_GROUPS[min(match(hold_group, CEDAR_HOLD_GROUPS))],
+                     .by = c(student_id, term))
   rows <- rows %>%
     dplyr::left_join(groups, by = c("student_id", "term")) %>%
     dplyr::mutate(group = factor(dplyr::coalesce(group, "none"), levels = CEDAR_HOLD_GROUPS)) %>%
     dplyr::select(student_id, term, next_term, opens, returned, withdrew_all, group) %>%
     dplyr::arrange(term, student_id)
 
-  list(rows = rows, in_force = in_force, left_out = left_out,
+  list(rows = rows, in_force = in_force, left_out = left_out, terms_not_read = terms_not_read,
        opens = dplyr::distinct(rows, term, next_term, opens) %>%
          dplyr::left_join(pulled, by = "term") %>%
          dplyr::arrange(term),

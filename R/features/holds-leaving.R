@@ -16,6 +16,7 @@
 # Exported functions:
 #   build_holds_leaving(student_terms, holds, codes, terms, registrations, programs, opt)
 #   format_holds_leaving(payload)
+#   holds_terms_not_read_text(terms_not_read)
 
 #' The holds-and-coming-back payload
 #'
@@ -29,7 +30,8 @@
 #' @param opt `level` (default the first level of student_levels.csv);
 #'   `terms`, `min_band_n` and `data_edges`, as get_holds_return().
 #' @return A list: `level`, `return` (get_holds_return()), `clearing`
-#'   (get_hold_clearing()).
+#'   (get_hold_clearing()), `names` (each code the file lists and its name,
+#'   `hold_code` and `hold`).
 build_holds_leaving <- function(student_terms, holds, codes, terms, registrations, programs = NULL,
                                 opt = list()) {
   if (is.null(holds)) {
@@ -40,7 +42,18 @@ build_holds_leaving <- function(student_terms, holds, codes, terms, registration
   registered_on <- first_registration_dates(registrations, terms = terms$term[terms$is_regular %in% TRUE])
   list(level = opt$level,
        return = get_holds_return(student_terms, holds, codes, terms, programs, opt),
-       clearing = get_hold_clearing(student_terms, holds, codes, terms, registered_on, opt))
+       clearing = get_hold_clearing(student_terms, holds, codes, terms, registered_on, opt),
+       names = tibble::tibble(hold_code = codes$hold_code, hold = codes$hold))
+}
+
+#' The terms not read, each with why, as one phrase
+#'
+#' @param terms_not_read holds_next_term_population()'s `terms_not_read`.
+#' @return "Fall 2024 (no registration opening day ...); ...".
+holds_terms_not_read_text <- function(terms_not_read) {
+  why <- unname(CEDAR_HOLDS_LEFT_OUT[terms_not_read$reason])
+  why <- paste0(tolower(substr(why, 1, 1)), substring(why, 2))
+  paste0(fmt_term(terms_not_read$term), " (", why, ")", collapse = "; ")
 }
 
 #' The holds-and-coming-back payload as text
@@ -85,6 +98,7 @@ format_holds_leaving <- function(payload) {
   c(
     paste0("# Holds and coming back: ", level_label, " students"),
     paste0("Terms read: ", paste(fmt_term(opens$term), collapse = ", "), "."),
+    if (nrow(pop$terms_not_read) > 0L) paste0("Terms not read: ", holds_terms_not_read_text(pop$terms_not_read), "."),
     paste0("The next term's registration opened: ",
            paste0(fmt_term(opens$next_term), " on ", format(opens$opens, "%Y-%m-%d"), collapse = "; "), "."),
     paste0("Counted: ", fmt_count(pop$n_counted), " student-terms that could come back the next term."),
@@ -104,6 +118,19 @@ format_holds_leaving <- function(payload) {
     "",
     "## Who withdrew from every course",
     rates(r$withdrew_all),
+    "",
+    "## Each group's trend, by term type",
+    if (nrow(r$trend) == 0L) "  No group has a term to read." else c(
+      row("", "Terms", "Points a year", "Trend", widths = c(58, 6, 14, 14), left = 1L),
+      row(paste0(unname(HOLDS_LEAVING_TERM_TYPES[r$trend$term_type]), ": ", group_label(r$trend$group)),
+          fmt_count(r$trend$n_terms), ifelse(is.na(r$trend$slope), dash, sprintf("%+.1f", r$trend$slope)),
+          unname(DFW_DIRECTION_LABELS[r$trend$direction]), widths = c(58, 6, 14, 14), left = 1L)),
+    "",
+    "## Came back, by the office that placed a hold in force on the opening day",
+    if (nrow(r$by_office) == 0L) "  No hold was in force." else
+      row(ifelse(is.na(r$by_office$origin_office), "No office recorded", r$by_office$origin_office),
+          group_label(r$by_office$group), r$by_office$codes, fmt_count(r$by_office$students),
+          pct(r$by_office$return_pct), widths = c(20, 42, 10, 9, 8), left = 3L),
     "",
     "## Came back, by each code in force on the opening day",
     row("Code", "Stops", "Kind", "Students", "Back", widths = c(6, 11, 12, 9, 8), left = 3L),
