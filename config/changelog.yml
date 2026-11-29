@@ -59,6 +59,8 @@ changelog:
         tab: "headcount"
       - title: "DFW Rates, Retention and Graduation change when you press Show"
         tab: "dfw-rates"
+      - title: "DFW Rates lists small courses too"
+        tab: "dfw-rates"
     items:
       - kind: new
         text: "Low Enrollment became its own page, and the pages looked up by course or section became one Courses menu: Course Dynamics, Regstats, Open Seats, Waitlists, Projections, Cancellations and Low Enrollment."
@@ -77,7 +79,11 @@ changelog:
       - kind: deeper
         text: "Downstream's Did Passing It First Help? compares students who passed the earlier course first with students on the other path who had the same high-school GPA band and had taken about as many credits, so the two are compared at the same point in their careers, and gives the gap matched on GPA alone beside it."
       - kind: deeper
+        text: "DFW Rates lists a course from 20 attempts over the last three terms, about seven students a term, where it took 50, so a small course where most students get a D, F or W is ranked by its rate too. Every bar still says how many attempts it is out of."
+      - kind: deeper
         text: "DFW Rates' Sections That Disagree measures how far a course's sections differ beyond chance, and whether that gap is closing or widening, in place of a list of single terms."
+      - kind: clearer
+        text: "Sections That Disagree draws how far apart sections were each term as a small line in its first card, beside the verdict it supports, in place of a chart of its own."
       - kind: deeper
         text: "A compiled degree map follows the catalog's choices between strands and plans to the degree's own total. A course tile always means the program names that course; open credit is shown as Gen Ed and elective cards."
       - kind: clearer

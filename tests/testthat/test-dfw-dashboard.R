@@ -140,6 +140,25 @@ test_that("a course under the listing floor stays in the totals", {
   expect_equal(b$totals$n_dfw, 121L)
 })
 
+test_that("a small course is listed from 20 attempts in the window, and ranked by its rate", {
+  # The change: EA's MATH 1220 cut to its first k students each fall. Its
+  # first ten each fall are its DFW grades, so every student kept got one.
+  cut_to <- function(k) dplyr::filter(df_attempts, !(subject_course == "MATH 1220" & campus == "EA") |
+                                        dplyr::min_rank(student_id) <= k, .by = c(subject_course, campus, term))
+  key <- function(t) paste(t$subject_course, t$campus)
+  # Seven a fall: 21 attempts over the three falls, all of them DFW grades.
+  seven <- build_dfw_dashboard(cut_to(7L), test_dims, df01_fall_opt)
+  ea <- seven$courses$courses[key(seven$courses$courses) == "MATH 1220 EA", ]
+  expect_equal(c(ea$n_attempts, ea$n_dfw), c(21L, 21L))
+  expect_true(ea$listed)
+  expect_equal(seven$courses$meta$min_window_n, DFW_BOARD_MIN_WINDOW_N)
+  expect_equal(key(dfw_course_table(seven, by = "rate"))[1], "MATH 1220 EA")
+  # Six a fall, 18 attempts: under the floor, so not ranked, and still in the totals.
+  six <- build_dfw_dashboard(cut_to(6L), test_dims, df01_fall_opt)
+  expect_equal(key(dfw_course_table(six, by = "rate")), c("MATH 1220 ABQ", "PSYC 1110 ABQ", "ENGL 1110 ABQ"))
+  expect_equal(six$courses$totals$n_dfw, 121L - 30L + 18L)
+})
+
 test_that("the spread between sections is read in points beyond chance, over every term in scope", {
   s <- get_dfw_section_spread(df_attempts, df01_fall_opt)
   # Every fall of the two courses with three or more sections. One section a
@@ -350,6 +369,9 @@ test_that("the page's figures split the totals they stand for", {
                c(2L, 8L, 201980L, 202280L))
   expect_equal(c(spread$spread_pts, spread$lo_pct, spread$hi_pct),
                c(p$sections$overall$average$spread_pts, 16.25, 40))
+  # The card's small line: every course read each fall, pooled, oldest first.
+  expect_equal(spread$series_terms, c(201980L, 202080L, 202180L, 202280L))
+  expect_equal(round(spread$series, 1), c(0, 0, 22.1, 23.8))
 })
 
 test_that("a scope too short for a direction, or with no sections to compare, lists no course", {
@@ -360,13 +382,13 @@ test_that("a scope too short for a direction, or with no sections to compare, li
   expect_equal(c(attr(directions, "n_short"), attr(directions, "min_trend_terms")), c(2L, 4L))
   expect_equal(dfw_spread_finding(three_falls)$n_course_terms, 6L)
   expect_equal(nrow(dfw_spread_course_table(three_falls)), 0L)
-  expect_equal(nrow(prepare_dfw_spread_term_plot_data(three_falls)), 3L)
+  expect_equal(dfw_spread_finding(three_falls)$series_terms, c(202080L, 202180L, 202280L))
 
   # EA's courses have one section a fall: nothing to read, and nothing fails.
   ea <- build_dfw_dashboard(df_attempts, test_dims, modifyList(df01_fall_opt, list(campus = "EA")))
   expect_equal(dfw_spread_finding(ea)$n_courses, 0L)
   expect_equal(dfw_spread_direction_parts(ea)$n, c(0L, 0L, 0L))
-  expect_equal(c(nrow(dfw_spread_course_table(ea)), nrow(prepare_dfw_spread_term_plot_data(ea)),
+  expect_equal(c(nrow(dfw_spread_course_table(ea)), length(dfw_spread_finding(ea)$series),
                  nrow(prepare_dfw_spread_course_bars(ea))), c(0L, 0L, 0L))
 })
 
@@ -387,7 +409,6 @@ test_that("the page's tables and charts keep each course's own series", {
   bars <- prepare_dfw_spread_course_bars(p)
   expect_equal(bars$label, c("MATH 1220 (ABQ)", "ENGL 1110 (ABQ)"))
   expect_equal(bars$spread_pts, spread$spread_pts)
-  expect_equal(prepare_dfw_spread_term_plot_data(p)$n_courses, rep(2L, 4))
 
   slopes <- prepare_dfw_slope_plot_data(p)
   expect_equal(slopes$label, c("MATH 1220 (ABQ)", "ENGL 1110 (ABQ)"))
@@ -443,7 +464,6 @@ test_that("the page's charts draw a trace per part they show", {
   expect_equal(names_of(plot_dfw_overall(prepare_dfw_overall_plot_data(p))), unname(DFW_GRADE_KIND_LABELS))
   expect_setequal(names_of(plot_dfw_course_bars(prepare_dfw_course_bars(p))), c("Rising", "Falling", "Steady"))
   expect_equal(names_of(plot_dfw_slopes(prepare_dfw_slope_plot_data(p))), c("Rising", "Falling"))
-  expect_equal(names_of(plot_dfw_spread_terms(prepare_dfw_spread_term_plot_data(p))), "Every course")
   expect_equal(names_of(plot_dfw_spread_course_bars(prepare_dfw_spread_course_bars(p))),
                c("Spreading", "No clear change"))
 })

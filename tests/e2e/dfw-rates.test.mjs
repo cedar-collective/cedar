@@ -7,7 +7,8 @@
 // add to its headline, the course bars and table ranked by DFW grades or by
 // DFW rate with both numbers on every bar, the rising/falling/swinging
 // cards with the slope chart; how far apart sections are and where the listed
-// courses' sections are heading, the term-by-term line, the bars and a table
+// courses' sections are heading, the term-by-term line in the first card (no
+// chart of its own), the bars and a table
 // ranked furthest apart first with each course's direction in words; the
 // campus and college tables; every method slot filled; no instructor anywhere; a term
 // type changed alone re-reads nothing, and Show DFW Rates then re-reads the page; ABQ and EA as the opening campuses, with the
@@ -127,9 +128,16 @@ try {
   ok(section[1]?.parts.length === 3 && section[1].parts[0] === spreading,
      `the direction card splits the listed courses three ways, led by the ${spreading} spreading (${section[1]?.parts})`);
   const listedCourses = (section[1]?.parts || []).reduce((a, b) => a + b, 0);
-  const spreadTerms = await plot('spread_terms_plot');
-  ok(spreadTerms && spreadTerms.names.join('|') === 'Every course' && spreadTerms.n[0] >= 4,
-     `the term-by-term line reads every course over ${spreadTerms?.n[0]} terms (${spreadTerms?.names})`);
+  // Every course pooled, each term: a small line in the first card, no chart of its own.
+  const spreadLine = await page.evaluate((el) => {
+    const card = document.querySelector(`#${el} .finding-card`);
+    const line = card?.querySelector('svg polyline');
+    return { points: line ? line.getAttribute('points').trim().split(/\s+/).length : 0,
+             title: line?.closest('span[title]')?.getAttribute('title') || '' };
+  }, `${NS}section_finding`);
+  ok(spreadLine.points >= 4 && /^Points apart each term: /.test(spreadLine.title),
+     `the how-far-apart card draws every course term by term, ${spreadLine.points} terms, with each term's points on hover`);
+  ok(!(await page.$(`#${NS}spread_terms_plot`)), 'no separate term-by-term chart');
   const directions = ['Spreading', 'Consolidating', 'No clear change'];
   const spreadBars = await plot('spread_course_bars');
   const nBars = (spreadBars?.n || []).reduce((a, b) => a + b, 0);
