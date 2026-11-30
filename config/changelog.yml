@@ -51,6 +51,8 @@ changelog:
         tab: "graduation"
       - title: "Graduation follows everyone who reached the line, with a College box"
         tab: "graduation"
+      - title: "Dept Trends shows the department's majors who leave without a degree"
+        tab: "dept-trends"
       - title: "A refresh stops when an export was not read whole"
         tab: "data-usage"
       - title: "Each refresh checks that student IDs match across the tables"
@@ -102,6 +104,8 @@ changelog:
         text: "A course passed with a C- or a D now counts toward a student's credits earned, as it does on their record. Retention's on-pace classes, Pathways' credit positions and the credits Graduation gives students who left read higher where they read low, and a student who left after a spring term is no longer counted with that term's credits twice."
       - kind: deeper
         text: "Graduation follows every student who reached the far-along line, not only those who left: how many went on to a degree, how many are still enrolled and how many are gone, term by term after they reached it. The line can be 90, 105 or 120 earned credits, or 160 attempted credits, where financial aid generally stops, which had a section of its own. A College box narrows the page to one college's students."
+      - kind: new
+        text: "Dept Trends shows, just under Headcount, how many of the department's undergraduate majors leave without a degree: how far along they were when they stopped, how many far-along students left after each term, which of the department's majors they held, and of the majors who reached 90 earned credits, how many went on to a degree, how many are still enrolled and how many are gone."
       - kind: clearer
         text: "Retention says who it counts (transfer students in, other levels out), which students are new in the term, and which term its latest numbers wait on."
       - kind: clearer

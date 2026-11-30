@@ -248,6 +248,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/retention-dashboard.R")  # Bird's Eye > Retention
     source_file("modules/retention-entering-classes.R")  # Retention's entering-class sections (was the First Year page)
     source_file("modules/graduation.R")  # Bird's Eye > Graduation
+    source_file("modules/graduation-summary.R")  # Dept Trends > Headcount: Leaving Without a Degree
     source_file("modules/holds-leaving.R")  # Bird's Eye > Holds: At Registration, Holds and Leaving
     source_file("modules/holds.R")       # Bird's Eye > Holds
     source_file("modules/waitlist.R")

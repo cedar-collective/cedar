@@ -21,6 +21,7 @@
 #   graduationUI(id, campuses, colleges)
 #   graduationServer(id, student_terms, programs, degrees, terms, dims, edges, active, attempts, boards)
 #   graduation_payload_job(), graduation_summer_job()   a shared result's key and build
+#                                                       (the payload job also builds Dept Trends' summary)
 #   graduation_preload_jobs(tables, campuses)           the opening scope's, for the preload
 
 # colleges   graduation_college_choices(): the colleges offered, named.
@@ -118,7 +119,8 @@ graduationUI <- function(id, campuses, colleges) {
 # ── Layout helpers (no analysis) ─────────────────────────────────────────────
 
 # show_code adds the group's code beside its name (majors: names repeat).
-.graduation_group_table <- function(g, done_at, first_col, show_code = FALSE) {
+# Dept Trends' summary (graduation-summary.R) lists its majors with it too.
+graduation_group_table <- function(g, done_at, first_col, show_code = FALSE) {
   if (NROW(g) == 0L) return(reactable::reactable(
     data.frame(Message = "No student in this scope."), theme = cedar_tbl_theme, compact = TRUE))
   shown <- data.frame(group = g$label, code = g$group, n = g$n, n_done = g$n_done, n_flagged = g$n_flagged,
@@ -154,19 +156,21 @@ GRADUATION_TABLES <- c("student_terms", "programs", "degrees", "terms", "dims", 
   }
 }
 
-# The payload for one level, home campuses, colleges and credit line. Who left
-# does not depend on the line: it is a shared result of its own, built once
-# for the scope and read by each line.
-graduation_payload_job <- function(tables, level, campus, line, college = NULL) {
+# The payload for one level, home campuses, colleges, departments and credit
+# line. Who left does not depend on the line: it is a shared result of its
+# own, built once for the scope and read by each line. The page has no
+# department box; Dept Trends' summary is the same job for one department
+# (graduation_dept_scope()).
+graduation_payload_job <- function(tables, level, campus, line, college = NULL, dept_code = NULL) {
   .graduation_check_tables(tables)
-  scope <- graduation_page_scope(level, campus, line, college)
+  scope <- graduation_page_scope(level, campus, line, college, dept_code)
   opt <- graduation_page_opt(scope, tables$edges)
   parts <- function() {
-    cedar_shared_result(list("graduation_parts", scope$level, scope$campus, scope$college), function() {
+    cedar_shared_result(list("graduation_parts", scope$level, scope$campus, scope$college, scope$dept_code), function() {
       graduation_scope_parts(tables$student_terms, tables$programs, tables$degrees, tables$terms, opt)
     })
   }
-  list(key = list("graduation_dashboard", scope$level, scope$campus, scope$college, scope$line),
+  list(key = list("graduation_dashboard", scope$level, scope$campus, scope$college, scope$dept_code, scope$line),
        build = function() build_graduation_dashboard(
          tables$student_terms, tables$programs, tables$degrees, tables$terms, tables$dims, opt,
          attempts = tables$attempts, boards = tables$boards, parts = parts()))
@@ -316,10 +320,10 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     })
 
     output$college_table <- reactable::renderReactable({
-      p <- payload(); req(has_rows(p)); .graduation_group_table(p$colleges, p$meta$done_at, "College")
+      p <- payload(); req(has_rows(p)); graduation_group_table(p$colleges, p$meta$done_at, "College")
     })
     output$major_table <- reactable::renderReactable({
-      p <- payload(); req(has_rows(p)); .graduation_group_table(p$majors, p$meta$done_at, "Major", show_code = TRUE)
+      p <- payload(); req(has_rows(p)); graduation_group_table(p$majors, p$meta$done_at, "Major", show_code = TRUE)
     })
     output$method_groups <- renderUI({
       p <- payload(); req(p)

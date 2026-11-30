@@ -313,6 +313,37 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       if (!codes.includes('Program codes:') || !codes.includes('Course subject codes:')) {
         throw new Error(`Dept Trends code scope missing: ${codes}`);
       }
+      // Just under Headcount, built with it: the department's majors who left
+      // without a degree (R/modules/graduation-summary.R), drawn, or a line
+      // saying why not.
+      await waitForOutput(page, 'Dept Trends Leaving Without a Degree', [
+        { type: 'plotly', id: 'dept_trends-graduation-bands_plot' },
+        { type: 'text', id: 'dept_trends-graduation-status' },
+      ]);
+      const leaving = await page.evaluate(() => {
+        const plot = (id) => document.getElementById(id)?.querySelector('.js-plotly-plot') || document.getElementById(id);
+        const sum = (xs) => (xs || []).reduce((a, b) => a + (Number(b) || 0), 0);
+        const bands = plot('dept_trends-graduation-bands_plot');
+        const series = plot('dept_trends-graduation-series_plot');
+        const majors = document.getElementById('dept_trends-graduation-major_table');
+        const rows = [...(majors?.querySelectorAll('.rt-tbody .rt-tr') || [])];
+        return {
+          drawn: !!bands?.data?.length,
+          bandsFar: sum(bands?.data?.[0]?.y),
+          seriesFar: sum(series?.data?.flatMap((t) => t.y || [])),
+          majorsFar: sum(rows.map((r) => r.querySelectorAll('.rt-td')[2]?.innerText.replace(/,/g, ''))),
+          crossing: !!plot('dept_trends-graduation-crossing_plot')?.data?.length ||
+            (document.getElementById('dept_trends-graduation-crossing_status')?.innerText.trim().length ?? 0) > 0,
+        };
+      });
+      if (leaving.drawn) {
+        // The coloured part of the bands, the term bars and the major table
+        // count the same far-along students.
+        if (!(leaving.bandsFar > 0 && leaving.bandsFar === leaving.seriesFar && leaving.bandsFar === leaving.majorsFar)) {
+          throw new Error(`Leaving Without a Degree counts disagree: ${JSON.stringify(leaving)}`);
+        }
+        if (!leaving.crossing) throw new Error('Leaving Without a Degree: no chart or line after reaching the line');
+      }
       const hiddenChartsRendered = await page.evaluate(() => [
         'dept_trends-degree_summary_faceted_by_major_plot',
         'dept_trends-pt_plot',

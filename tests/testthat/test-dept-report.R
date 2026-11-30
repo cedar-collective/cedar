@@ -64,6 +64,7 @@ test_that("Dept Trends preloads every non-Gen-Ed analysis tab", {
 test_that("Dept Trends prepares tabs and Refresh bypasses every main-tab cache", {
   errors <- character(0)
   headcount_writes <- 0L
+  summary_depts <- character(0)
   cached_base <- create_dept_report_base(
     data_objects, list(dept_code = "HIST", current_term = 202110L)
   )
@@ -74,6 +75,13 @@ test_that("Dept Trends prepares tabs and Refresh bypasses every main-tab cache",
     envir = module_env
   )
   module_env$deptProfileGenEdServer <- function(...) NULL
+  # Leaving Without a Degree (graduation-summary.R) is the Graduation page's
+  # payload, tested with it; here, only that the department's load asks for it.
+  module_env$graduationSummaryServer <- function(...) NULL
+  module_env$graduation_summary_payload <- function(tables, dept_code) {
+    summary_depts <<- c(summary_depts, dept_code)
+    list(dept_code = dept_code)
+  }
   module_env$load_dept_headcount_cache <- function(...) cached_base
   module_env$load_dept_tab_cache <- function(...) NULL
   module_env$cache_dept_headcount <- function(...) {
@@ -114,6 +122,8 @@ test_that("Dept Trends prepares tabs and Refresh bypasses every main-tab cache",
         DEPT_TRENDS_CREDIT_HOUR_PLOTS %in% names(ch_data()$plots)
       ))
       expect_equal(headcount_writes, 0L)
+      expect_equal(summary_depts, "HIST")
+      expect_equal(grad_data()$dept_code, "HIST")
 
       module_env$load_dept_headcount_cache <- function(...) stop("Refresh read Headcount cache")
       module_env$load_dept_tab_cache <- function(...) stop("Refresh read tab cache")

@@ -45,8 +45,8 @@ deptTrendsUI <- function(id, sections, dept_choices, current_term = NULL) {
           cached_default = 5,
           loading_label = "Preparing department trends…",
           loading_detail = paste(
-            "Loading Headcount, Course Demand, Credit Hours, Degrees, and",
-            "Demographics now so those tabs are ready when you open them."
+            "Loading Headcount, who leaves without a degree, Course Demand, Credit Hours,",
+            "Degrees, and Demographics now so those tabs are ready when you open them."
           ),
           uiOutput(ns("profile"))
         )
@@ -69,6 +69,13 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     # hides itself when this is absent rather than substituting a credit source
     # that cannot answer the question. See R/features/gen-ed.R.
     student_terms <- data_objects[["cedar_student_terms"]]
+    # Headcount's Leaving Without a Degree is the Graduation page's payload for
+    # the department (graduation_payload_job(), graduation_dept_scope()), so it
+    # reads the tables that page reads.
+    graduation_tables <- list(student_terms = student_terms, programs = programs, degrees = degrees,
+                              terms = data_objects[["cedar_terms"]], dims = data_objects[["cedar_dims"]],
+                              edges = data_objects[["cedar_edges"]], attempts = data_objects[["cedar_attempts"]],
+                              boards = boards)
 
     # Charts run to the newest enrolled term. Terms after the graded edge are
     # current registration, so every chart marks them and the scope bar names
@@ -85,6 +92,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     demo_data <- reactiveVal(NULL)
     mcu_data  <- reactiveVal(NULL)   # Courses Taken; computed on open, never cached
     mcu_programs <- reactiveVal(NULL) # the unit's programs, for the tab's picker
+    grad_data <- reactiveVal(NULL)    # Leaving Without a Degree; NULL after a failed build
     last_request <- reactiveVal(NULL)
 
     # The department and campus this page actually ran with, committed by
@@ -124,6 +132,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         table_rows = as.list(table_rows)
       ), session$token)
     }
+
+    graduationSummaryServer("graduation", payload = grad_data)
 
     deptProfileGenEdServer("gen_ed",
       students = students,
@@ -252,6 +262,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
       demo_data(NULL)
       mcu_data(NULL)
       mcu_programs(NULL)
+      grad_data(NULL)
 
       signal_load_start(session, ns("dept_report"))
       timer <- start_report_timer("dept_report", list(department = dept))
@@ -266,6 +277,10 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         )
 
         finish_base_load <- function(base, cache_context, cached) {
+          # Built once per department for every session, behind this overlay,
+          # so the Headcount tab opens with it. A failure is shown and leaves
+          # the rest of the page standing.
+          grad_data(graduation_summary_payload(graduation_tables, dept))
           dept_data(base)
           log_inventory(base, cache_context)
 
@@ -746,16 +761,16 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         id = ns("tabs"),
         selected = selected_tab,
         tabPanel("Headcount",
-          # One section, so the subtab header is the only heading and carries
-          # the method panel (shiny-modules.md#explaining-a-section).
           subtab_header(
             "Headcount",
-            "How many students hold this department's majors and minors each term.",
-            method = cedar_definition_note("program-headcount")
+            "How many students hold this department's majors and minors each term, and how many leave without a degree."
           ),
           fluidRow(
             column(12,
-              div(
+              dashboard_section(
+                "Majors and Minors",
+                "How many students hold this department's majors and minors each term?",
+                method = cedar_definition_note("program-headcount"),
                 fluidRow(
                   column(6,
                     dashboard_subsection(
@@ -788,7 +803,10 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                     )
                   )
                 )
-              )
+              ),
+              # Just under Headcount: the department's majors who leave
+              # without a degree (R/modules/graduation-summary.R).
+              graduationSummaryUI(ns("graduation"))
             )
           )
         ),

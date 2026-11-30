@@ -754,12 +754,13 @@ thin_class_list <- function(students) {
   thin
 }
 
-#' The enrolled student-terms of a student level, a home campus and a college
+#' The enrolled student-terms of a student level, a home campus and a unit
 #'
 #' The scope a page about students applies: who was enrolled in a term at
 #' this level (their level that term) with this home campus, in this college
-#' (their primary major's college that term). A student-term with no level,
-#' home campus or college on record is in no named scope.
+#' or department (their primary major's that term, as the mapping files
+#' place it). A student-term with no level, home campus, college or
+#' department on record is in no named scope.
 #'
 #' @param student_terms `cedar_student_terms`, or rows of it.
 #' @param student_level Level codes to keep; NULL keeps every level.
@@ -767,10 +768,14 @@ thin_class_list <- function(students) {
 #' @param college College codes to keep, read off `primary_college_code`
 #'   (attached at load, `attach_student_term_units()`); NULL keeps every
 #'   college and does not need the column.
+#' @param dept_code Department (unit) codes to keep, read off
+#'   `primary_dept_code`, attached the same way; NULL keeps every department
+#'   and does not need the column.
 #' @return The `enrolled` rows of `student_terms` in that scope.
-scope_student_terms <- function(student_terms, student_level = NULL, student_campus = NULL, college = NULL) {
+scope_student_terms <- function(student_terms, student_level = NULL, student_campus = NULL, college = NULL,
+                                dept_code = NULL) {
   need <- c("student_id", "term", "enrolled", "student_level", "student_campus",
-            if (!is.null(college)) "primary_college_code")
+            if (!is.null(college)) "primary_college_code", if (!is.null(dept_code)) "primary_dept_code")
   missing <- setdiff(need, names(student_terms))
   if (length(missing) > 0L) {
     stop("[student-terms.R] scope_student_terms(): student_terms lacks ", paste(missing, collapse = ", "),
@@ -780,5 +785,6 @@ scope_student_terms <- function(student_terms, student_level = NULL, student_cam
   if (!is.null(student_level)) rows <- rows %>% filter(.data$student_level %in% .env$student_level)
   if (!is.null(student_campus)) rows <- rows %>% filter(.data$student_campus %in% .env$student_campus)
   if (!is.null(college)) rows <- rows %>% filter(.data$primary_college_code %in% .env$college)
+  if (!is.null(dept_code)) rows <- rows %>% filter(.data$primary_dept_code %in% .env$dept_code)
   rows
 }

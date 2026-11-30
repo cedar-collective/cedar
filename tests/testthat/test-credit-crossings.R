@@ -67,6 +67,19 @@ test_that("CC01: a college scope reads the college of the term the line was reac
                                     cc01$degrees, cc01$opt), "lacks primary_college_code")
 })
 
+test_that("CC01: a department scope reads the department of the term the line was reached", {
+  run <- function(dept, ...) get_credit_crossings(cc01$student_terms, cc01$programs, cc01$degrees,
+                                                  c(cc01$opt, list(dept_code = dept, ...)))
+  # C-B's first term is filed under ANTH, but it reached 160 in a HIST term.
+  expect_setequal(run("HIST")$students$student_id, c("C-A", "C-B", "C-C", "C-I"))
+  expect_equal(nrow(run("ANTH")$students), 0L)
+  expect_equal(run("ME")$students$student_id, "C-D")
+  # At 90 earned: C-G in Fall 2020, C-A and C-B in Spring 2021, all in HIST.
+  expect_setequal(run("HIST", line = 90, basis = "earned")$students$student_id, c("C-A", "C-B", "C-G"))
+  expect_error(get_credit_crossings(dplyr::select(cc01$student_terms, -primary_dept_code), cc01$programs,
+                                    cc01$degrees, c(cc01$opt, list(dept_code = "HIST"))), "lacks primary_dept_code")
+})
+
 test_that("CC01: the page's view of it", {
   r <- get_credit_crossings(cc01$student_terms, cc01$programs, cc01$degrees, cc01$opt)
   p <- graduation_crossing_parts(r)

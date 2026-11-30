@@ -112,6 +112,17 @@ concepts:
     they took, and which majors they were in. A major whose summer finishers
     mostly carried a full load is a program built to end in summer. Finishers
     who took one course, or none, were completing a last requirement.
+  dept-trends.leaving-without-a-degree: >-
+    These are the department's undergraduate majors who stopped enrolling and
+    have no degree. The first chart sorts them by how many credits they had
+    earned when they stopped; the coloured part had most of a degree and left
+    without it. The second shows how many of those far-along students stopped
+    after each term. The third starts from every major who reached the line
+    with no degree yet, whether or not they left, and follows them: how many
+    graduated, how many are still enrolled and how many are gone. A student
+    counts under the major they held at the time, so one who changed majors
+    can appear in another department. Nothing here can say whether a student
+    finished somewhere else.
   low-enrollment.sections: >-
     Each row is a section meeting this term with few students in it, set
     against the size your college expects of a class at its level. A

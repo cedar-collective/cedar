@@ -53,6 +53,23 @@ test_that("XC01: the aid line counts the registrar's attempted total; a college 
   expect_equal(build(line = 90, college = "EN")$meta$n_left, 0L)
 })
 
+test_that("XC01: a department's summary is the payload for its majors", {
+  opt <- graduation_page_opt(graduation_dept_scope("HIST"), xc01$opt$data_edges)
+  p <- build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+                                  c(opt, list(min_list = 1L)))
+  # History's leavers: X-B (120 earned) and X-K (125), both at 90 or more.
+  expect_equal(c(p$meta$n_left, p$meta$n_far), c(2L, 2L))
+  expect_equal(p$majors$group, "HIST")
+  # Who reached the line is counted in the same scope.
+  expect_equal(p$crossings$meta$scope$dept_code, "HIST")
+  expect_equal(p$crossings$meta$scope$student_level, opt$student_level)
+  # Who left under the whole page's scope is not this scope's.
+  whole <- graduation_scope_parts(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms,
+                                  graduation_page_opt(graduation_page_scope("UG", line = 90), xc01$opt$data_edges))
+  expect_error(build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+                                          opt, parts = whole), "another scope")
+})
+
 test_that("XC01: a last term is not final until the terms after it had time to show a return", {
   open <- function(window) graduation_open_terms(build_graduation_dashboard(
     xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
@@ -102,7 +119,8 @@ test_that("XC01: a credit line built over the scope's shared parts is the payloa
 
 test_that("the Graduation page's scope has one form, and the page opens on a scope it can ask for", {
   scope <- graduation_page_scope("UG", c("EA", "ABQ"), "105")
-  expect_identical(scope, list(level = "UG", campus = c("ABQ", "EA"), college = NULL, line = 105, basis = "earned"))
+  expect_identical(scope, list(level = "UG", campus = c("ABQ", "EA"), college = NULL, dept_code = NULL, line = 105,
+                               basis = "earned"))
   # The same campuses in another order, or named twice, are the same scope.
   expect_identical(graduation_page_scope("UG", c("ABQ", "EA", "ABQ"), 105), scope)
   # No campus picked is every campus, however the browser says it.
@@ -115,6 +133,13 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
   expect_identical(graduation_page_scope("UG", "ABQ", 160, c("FA", "AS", "FA"))[c("college", "basis")],
                    list(college = c("AS", "FA"), basis = "attempted"))
   expect_null(graduation_page_scope("UG", college = character(0))$college)
+  # A department's summary (Dept Trends): its undergraduates on every home
+  # campus, at the department line.
+  expect_identical(graduation_dept_scope("HIST"),
+                   list(level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, college = NULL,
+                        dept_code = "HIST", line = GRADUATION_DEPT_LINE, basis = "earned"))
+  expect_error(graduation_dept_scope(c("HIST", "ANTH")), "one department code")
+  expect_error(graduation_dept_scope(""), "one department code")
 
   # It opens on the first level, the main campuses it offers and the first line.
   opens_on <- graduation_default_scope(c("ZZ", CEDAR_CAMPUS_MAIN))
@@ -124,7 +149,7 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
   opt <- graduation_page_opt(graduation_page_scope(opens_on$level, opens_on$campus, opens_on$lines[[1]]),
                              xc01$opt$data_edges)
   expect_identical(opt, list(student_level = opens_on$level, campus = sort(CEDAR_CAMPUS_MAIN), college = NULL,
-                             line = GRADUATION_LINES$line[[1]], basis = "earned", data_edges = xc01$opt$data_edges,
+                             dept_code = NULL, line = GRADUATION_LINES$line[[1]], basis = "earned", data_edges = xc01$opt$data_edges,
                              class_pace = FALSE))
 })
 
