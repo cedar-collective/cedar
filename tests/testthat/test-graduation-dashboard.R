@@ -19,6 +19,8 @@ test_that("XC01: the far-along students are counted by term, college and major",
   expect_equal(p$majors$n_done[p$majors$group == "HIST"], 2L)
   expect_equal(p$majors$n_flagged[p$majors$group == "HIST"], 1L)
   expect_equal(p$meta$n_majors_pooled, 0L)
+  # Each earned band is wholly at the line or under it.
+  expect_equal(p$bands$n_far, c(0L, 0L, 0L, 1L, 1L, 2L, 0L))
 
   # A higher line narrows the group; a major under the listing floor is pooled.
   top <- build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
@@ -33,6 +35,22 @@ test_that("XC01: the far-along students are counted by term, college and major",
   expect_error(build_graduation_dashboard(dplyr::select(xc01$student_terms, -is_pre_major), xc01$programs,
                                           xc01$degrees, xc01$terms, test_dims, xc01$opt),
                "lacks is_pre_major")
+})
+
+test_that("XC01: the aid line counts the registrar's attempted total; a college scopes who left", {
+  build <- function(...) build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms,
+                                                    test_dims, c(xc01$opt, list(min_list = 1L, ...)))
+  p <- build(line = 160)
+  # Only X-B: 150 attempted on record and the last term's 12 added. X-B also
+  # left with 120 earned, in the top earned band: a part of a band, on this line.
+  expect_equal(c(p$meta$basis, p$meta$n_far, p$meta$n_done), c("attempted", "1", "1"))
+  expect_equal(p$majors$group, "HIST")
+  expect_equal(p$bands$n_far, c(0L, 0L, 0L, 0L, 0L, 1L, 0L))
+  expect_equal(p$series$n_far, c(0L, 1L))
+  expect_error(build(line = 160, basis = "earned"), "counts attempted credits")
+  # Every student here is in AS: that college is everyone, another is no one.
+  expect_equal(build(line = 90, college = "AS")$meta$n_left, build(line = 90)$meta$n_left)
+  expect_equal(build(line = 90, college = "EN")$meta$n_left, 0L)
 })
 
 test_that("XC01: a last term is not final until the terms after it had time to show a return", {
@@ -67,8 +85,8 @@ test_that("XC01: a credit line built over the scope's shared parts is the payloa
     xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims, opt(line, ...),
     attempts = xc01$attempts, boards = xc01$boards, parts = parts)
   parts <- graduation_scope_parts(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, opt(90))
-  # Who left and who passed the ceiling are counted once; every line reads them.
-  for (line in GRADUATION_LINES) expect_identical(build(line, parts), build(line))
+  # Who left is counted once; every line reads it.
+  for (line in GRADUATION_LINES$line) expect_identical(build(line, parts), build(line))
   # The payload is counted from the parts it is handed, not counted again:
   # with nobody in them, nobody was far along.
   nobody <- parts
@@ -84,7 +102,7 @@ test_that("XC01: a credit line built over the scope's shared parts is the payloa
 
 test_that("the Graduation page's scope has one form, and the page opens on a scope it can ask for", {
   scope <- graduation_page_scope("UG", c("EA", "ABQ"), "105")
-  expect_identical(scope, list(level = "UG", campus = c("ABQ", "EA"), line = 105))
+  expect_identical(scope, list(level = "UG", campus = c("ABQ", "EA"), college = NULL, line = 105, basis = "earned"))
   # The same campuses in another order, or named twice, are the same scope.
   expect_identical(graduation_page_scope("UG", c("ABQ", "EA", "ABQ"), 105), scope)
   # No campus picked is every campus, however the browser says it.
@@ -92,16 +110,22 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
   expect_null(graduation_page_scope("UG", NULL)$campus)
   expect_error(graduation_page_scope(c("UG", "GR")), "one student level")
   expect_error(graduation_page_scope("UG", line = "most"), "one credit line")
+  expect_error(graduation_page_scope("UG", line = 100), "not one of the page's credit lines")
+  # Colleges take one form as campuses do; the aid line counts attempted credits.
+  expect_identical(graduation_page_scope("UG", "ABQ", 160, c("FA", "AS", "FA"))[c("college", "basis")],
+                   list(college = c("AS", "FA"), basis = "attempted"))
+  expect_null(graduation_page_scope("UG", college = character(0))$college)
 
   # It opens on the first level, the main campuses it offers and the first line.
   opens_on <- graduation_default_scope(c("ZZ", CEDAR_CAMPUS_MAIN))
   expect_identical(opens_on, list(level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = CEDAR_CAMPUS_MAIN,
-                                  lines = GRADUATION_LINES))
+                                  college = NULL, lines = GRADUATION_LINES$line))
   expect_identical(graduation_default_scope("ZZ")$campus, character(0))
   opt <- graduation_page_opt(graduation_page_scope(opens_on$level, opens_on$campus, opens_on$lines[[1]]),
                              xc01$opt$data_edges)
-  expect_identical(opt, list(student_level = opens_on$level, campus = sort(CEDAR_CAMPUS_MAIN),
-                             line = GRADUATION_LINES[[1]], data_edges = xc01$opt$data_edges, class_pace = FALSE))
+  expect_identical(opt, list(student_level = opens_on$level, campus = sort(CEDAR_CAMPUS_MAIN), college = NULL,
+                             line = GRADUATION_LINES$line[[1]], basis = "earned", data_edges = xc01$opt$data_edges,
+                             class_pace = FALSE))
 })
 
 test_that("XC01: the page's words", {

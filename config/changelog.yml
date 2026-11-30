@@ -49,6 +49,8 @@ changelog:
         tab: "degree-explorer"
       - title: "Graduation's far-along line at 105 credits"
         tab: "graduation"
+      - title: "Graduation follows everyone who reached the line, with a College box"
+        tab: "graduation"
       - title: "A refresh stops when an export was not read whole"
         tab: "data-usage"
       - title: "Each refresh checks that student IDs match across the tables"
@@ -98,6 +100,8 @@ changelog:
         text: "A compiled degree map follows the catalog's choices between strands and plans to the degree's own total. A course tile always means the program names that course; open credit is shown as Gen Ed and elective cards."
       - kind: deeper
         text: "A course passed with a C- or a D now counts toward a student's credits earned, as it does on their record. Retention's on-pace classes, Pathways' credit positions and the credits Graduation gives students who left read higher where they read low, and a student who left after a spring term is no longer counted with that term's credits twice."
+      - kind: deeper
+        text: "Graduation follows every student who reached the far-along line, not only those who left: how many went on to a degree, how many are still enrolled and how many are gone, term by term after they reached it. The line can be 90, 105 or 120 earned credits, or 160 attempted credits, where financial aid generally stops, which had a section of its own. A College box narrows the page to one college's students."
       - kind: clearer
         text: "Retention says who it counts (transfer students in, other levels out), which students are new in the term, and which term its latest numbers wait on."
       - kind: clearer
