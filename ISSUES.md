@@ -6488,7 +6488,12 @@ by hand does not grow"): a line in a branch, a cone or a feature that tests
 files, each file's count an allowance that may only go down. Six of the 24,
 in `R/branches/population.R`, `headcount.R` and `major-change-detection.R`,
 scope declarations (`cedar_programs`, which carries the same two columns) and
-stay, said beside their allowances.
+stay, said beside their allowances. *Progress 2026-11-30* (branch
+`graduation/crossings`): the Graduation page's three cones read through it,
+`get_credit_crossings()` (`R/cones/credit-crossings.R`, the generalised
+ceiling cone), `get_exit_credits()` and `get_summer_finishers()`, with the
+college scope `scope_student_terms()` gained for that page's College box. 14
+lines in 9 files remain.
 
 **M68 — Against Non-Takers took one to two minutes for a large course, and
 runs when Downstream opens.** Resolved 2026-11-25 (branch

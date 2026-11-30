@@ -1,13 +1,15 @@
 // Bird's Eye > Graduation: where students leave without a degree, and how far
 // along they were (R/modules/graduation.R over build_graduation_dashboard()).
 //
-// Asserts the tab opens on undergraduates, the main home campus and the 90
-// credit line, built with no click: the lead sentence, one bar a
-// credit band, the bar chart by last term, the standing table (one row a band,
-// its aid-standard column group), the college and major tables with names, and
-// every method slot filled; a credit line changed alone re-reads nothing, and
-// Show Graduation then re-reads the page; the home card's link; and a copied
-// link that restores and runs, its overlay closing on a scope already built.
+// Asserts the tab opens on undergraduates, the main home campus, every college
+// and the 90 earned credit line, built with no click: one bar a credit band
+// with the students at the line coloured, the bar chart by last term, the
+// standing table (one row a band, its aid-standard column group), the college
+// and major tables with names, the students who reached the line and what
+// happened next, and every method slot filled; a credit line changed alone
+// re-reads nothing, and Show Graduation then re-reads the page; the 160
+// attempted line; a college; the home card's link; and a copied link that
+// restores and runs, its overlay closing on a scope already built.
 //
 //   node tests/e2e/graduation.test.mjs
 
@@ -29,6 +31,18 @@ const bars = (id) => page.evaluate((el) => {
            marks: (p.layout?.annotations || []).filter((a) => a.text === 'Not final').length };
 }, `${NS}${id}`);
 
+// A stacked bar chart: each bar's total, the coloured part (the first trace)
+// and the count labels above the bars.
+const stacked = (id) => page.evaluate((el) => {
+  const root = document.getElementById(el);
+  const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
+  if (!p || !p.data?.length) return null;
+  const x = p.data[0].x || [];
+  const total = x.map((_, i) => p.data.reduce((a, t) => a + (Number((t.y || [])[i]) || 0), 0));
+  return { x, total, far: (p.data[0].y || []).map(Number), names: p.data.map((t) => t.name),
+           labels: (p.layout?.annotations || []).map((a) => a.text) };
+}, `${NS}${id}`);
+
 const waitBuilt = async () => {
   await waitFor(page, () => {
     const r = document.getElementById('graduation-bands_plot');
@@ -42,26 +56,36 @@ const waitBuilt = async () => {
 try {
   await connect(page, { tab: 'graduation', expect: 'Graduation' });
   await waitBuilt();
-  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}line`, `${NS}bands_status`, `${NS}bands_plot`,
+  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}college`, `${NS}line`, `${NS}bands_status`, `${NS}bands_plot`,
                           `${NS}series_plot`, `${NS}standing_table`, `${NS}college_table`, `${NS}major_table`]);
   const level = await page.$eval(`#${NS}level`, (el) => el.value);
   ok(level === 'UG', `the page opens on undergraduates (${level})`);
-  const lineAt = await page.$eval(`input[name="${NS}line"]:checked`, (el) => el.value);
-  ok(lineAt === '90', `far along opens at 90 credits (${lineAt})`);
-  const lines = await page.$$eval(`input[name="${NS}line"]`, (els) => els.map((el) => el.value));
-  ok(lines.join() === '90,105,120', `far along can mean 90, 105 or 120 credits (${lines})`);
+  const lineAt = await page.$eval(`#${NS}line`, (el) => el.value);
+  ok(lineAt === '90', `far along opens at 90 earned credits (${lineAt})`);
+  // A selectize keeps only the chosen <option>; its choices are on .selectize.
+  const lines = await page.$eval(`#${NS}line`, (el) => Object.values(el.selectize.options)
+    .sort((a, b) => a.$order - b.$order).map((o) => `${o.value}:${o.label}`));
+  ok(lines.join() === '90:90 earned credits or more,105:105 earned credits or more,120:120 earned credits or more,160:160 attempted credits or more',
+     `far along can mean 90, 105 or 120 earned credits, or 160 attempted (${lines})`);
+  const collegeAt = await page.evaluate((ns) => window.Shiny.shinyapp.$inputValues[`${ns}college`] ?? null, NS);
+  ok(collegeAt === null || collegeAt.length === 0, `the page opens on every college (${collegeAt})`);
 
   // The chart is the section's answer: no sentence over it.
   const overBands = await page.$eval(`#${NS}bands_status`, (el) => el.innerText.trim());
   ok(overBands === '', `no sentence over the credit bands (${overBands.slice(0, 70)})`);
 
-  const bands = await bars('bands_plot');
+  const bands = await stacked('bands_plot');
   ok(bands && bands.x.length >= 6 && bands.x[0] === 'Under 30' && bands.x.includes('120 or more'),
      `one bar a credit band (${bands?.x})`);
   ok(bands?.x.includes('90 to 104') && bands?.x.includes('105 to 119'), 'the bands break at each line');
-  ok(bands?.text.length === bands?.x.length, 'each bar is labelled with its count');
+  ok(bands?.labels.length === bands?.x.length, 'each bar is labelled with its count');
+  ok(bands?.names[0] === '90 earned credits or more', `the students at the line are the coloured part (${bands?.names})`);
+  // On an earned line each band is wholly at the line or under it.
+  const atLine = ['90 to 104', '105 to 119', '120 or more'];
+  ok(bands?.x.every((x, i) => bands.far[i] === (atLine.includes(x) ? bands.total[i] : 0)),
+     'the bands from 90 up are coloured whole, the rest not at all');
   const series = await bars('series_plot');
-  ok(series && series.x.length >= 2 && /90 credits or more/.test(series.title), `a bar for each last term (${series?.x.length}; ${series?.title})`);
+  ok(series && series.x.length >= 2 && /90 earned credits or more/.test(series.title), `a bar for each last term (${series?.x.length}; ${series?.title})`);
   ok(series?.hatched === series?.marks && series.hatched < series.x.length,
      `the last terms still open to a return are hatched and marked not final (${series?.hatched} of ${series?.x.length})`);
 
@@ -71,15 +95,14 @@ try {
   const leftInScope = num(await page.evaluate((ns) => [...document.querySelectorAll(`#${ns}scope .scope-chip`)]
     .find((c) => c.querySelector('.scope-chip-key')?.textContent.trim() === 'Left without a degree')
     ?.querySelector('.scope-chip-val')?.textContent.trim() || '', NS));
-  const leftInBars = (bands?.y || []).reduce((a, b) => a + b, 0);
+  const leftInBars = (bands?.total || []).reduce((a, b) => a + b, 0);
   ok(leftInScope > 0 && leftInScope === leftInBars, `the bars add to the students the scope bar says left (${leftInBars} and ${leftInScope})`);
-  // The far-along students are the bands from 90 credits up, each counted once by its last term.
-  const farInBands = (bands?.y || []).filter((_, i) => ['90 to 104', '105 to 119', '120 or more'].includes(bands.x[i]))
-    .reduce((a, b) => a + b, 0);
+  // The far-along students are the coloured parts, each counted once by its last term.
+  const farInBands = (bands?.far || []).reduce((a, b) => a + b, 0);
   const farInSeries = (series?.y || []).reduce((a, b) => a + b, 0);
   ok(farInBands > 0 && farInBands === farInSeries, `the term-by-term bars add to the bands from 90 credits up (${farInSeries} and ${farInBands})`);
   const standing = await readReactable(page, `${NS}standing_table`, { limit: 10 });
-  ok(JSON.stringify(standing.rows?.map((r) => num(r[1]))) === JSON.stringify(bands?.y),
+  ok(JSON.stringify(standing.rows?.map((r) => num(r[1]))) === JSON.stringify(bands?.total),
      'the standing table counts each band as its bar does');
   ok(standing.rows?.length === bands?.x.length && standing.rows.every((r) => r.length === 7),
      `the standing table has a row a band and seven columns (${standing.rows?.length})`);
@@ -109,11 +132,12 @@ try {
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
     return p?.data?.length ? p.data.map((t) => t.name) : null;
   };
-  await waitFor(page, plotTraces, { timeout: 300000, args: [`${NS}ceiling_outcomes_plot`] });
-  const ceilingParts = await page.evaluate(plotTraces, `${NS}ceiling_parts_plot`);
-  ok(ceilingParts?.length === 3 && ceilingParts[0] === 'Brought from elsewhere', `credits at 160 are drawn in three parts (${ceilingParts})`);
-  const ceilingNext = await page.evaluate(plotTraces, `${NS}ceiling_outcomes_plot`);
-  ok(ceilingNext?.[0] === 'Awarded a degree' && ceilingNext.length === 3, `what happened next has three outcomes (${ceilingNext?.length})`);
+  await waitFor(page, plotTraces, { timeout: 300000, args: [`${NS}crossing_outcomes_plot`] });
+  const crossingParts = await page.evaluate(plotTraces, `${NS}crossing_parts_plot`);
+  ok(crossingParts?.join() === 'Brought from elsewhere,Completed here',
+     `earned credits on reaching 90 are drawn in two parts (${crossingParts})`);
+  const crossingNext = await page.evaluate(plotTraces, `${NS}crossing_outcomes_plot`);
+  ok(crossingNext?.[0] === 'Awarded a degree' && crossingNext.length === 3, `what happened next has three outcomes (${crossingNext?.length})`);
 
   // Spring students who finish in the summer: a bar a summer, split by credits, and their courses.
   await waitFor(page, () => {
@@ -137,7 +161,7 @@ try {
   ok(overSummer === '', `no sentence over the summer chart (${overSummer.slice(0, 50)})`);
   ok(summerCourses.rows.length > 0 && summerCourses.rows[0].length === 5, `the summer courses table has rows, with titles (${summerCourses.rows.length})`);
 
-  const methods = await page.evaluate((ns) => ['method_bands', 'method_series', 'method_standing', 'method_groups', 'method_required', 'method_ceiling', 'method_summer']
+  const methods = await page.evaluate((ns) => ['method_bands', 'method_series', 'method_standing', 'method_groups', 'method_required', 'method_crossing', 'method_summer']
     .map((id) => document.getElementById(ns + id)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
 
@@ -156,10 +180,48 @@ try {
   const reread = await waitFor(page, () => {
     const r = document.getElementById('graduation-series_plot');
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
-    return /120 credits or more/.test(p?.layout?.yaxis?.title?.text || '');
+    return /120 earned credits or more/.test(p?.layout?.yaxis?.title?.text || '');
   }, { timeout: 300000 });
   ok(reread, 'the 120 line re-reads the page');
   await waitBuilt();
+
+  // The aid line: attempted credits on the registrar's total, which falls
+  // anywhere in the earned bands; the students who reached it in three parts.
+  await setInput(page, `${NS}line`, '160');
+  await runAndWait(page, `${NS}button`, { timeout: 300000 });
+  const at160 = await waitFor(page, () => {
+    const r = document.getElementById('graduation-series_plot');
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return /160 attempted credits or more/.test(p?.layout?.yaxis?.title?.text || '');
+  }, { timeout: 300000 });
+  ok(at160, 'the 160 attempted line re-reads the page');
+  await waitBuilt();
+  const bands160 = await stacked('bands_plot');
+  ok(bands160?.names[0] === '160 attempted credits or more' && bands160.far.every((f, i) => f <= bands160.total[i]),
+     `at 160 attempted the coloured part is a part of each band (${bands160?.names})`);
+  await waitFor(page, plotTraces, { timeout: 300000, args: [`${NS}crossing_parts_plot`] });
+  const parts160 = await page.evaluate(plotTraces, `${NS}crossing_parts_plot`);
+  ok(parts160?.length === 3 && parts160[2] === 'Attempted here, not completed',
+     `attempted credits on reaching 160 are drawn in three parts (${parts160})`);
+
+  // A college: the students who left in it, and no other college in its table.
+  const allLeft = num(await page.evaluate((ns) => [...document.querySelectorAll(`#${ns}scope .scope-chip`)]
+    .find((c) => c.querySelector('.scope-chip-key')?.textContent.trim() === 'Left without a degree')
+    ?.querySelector('.scope-chip-val')?.textContent.trim() || '', NS));
+  const firstCollege = await page.evaluate((ns) => Object.keys(document.getElementById(`${ns}college`)?.selectize?.options || {})[0] || null, NS);
+  ok(!!firstCollege, `colleges are offered (${firstCollege})`);
+  if (firstCollege) {
+    await setInput(page, `${NS}college`, [firstCollege]);
+    await runAndWait(page, `${NS}button`, { timeout: 300000 });
+    await waitBuilt();
+    await waitForSelector(page, `#${NS}scope .scope-chip`, { timeout: 120000 });
+    const collegeLeft = num(await page.evaluate((ns) => [...document.querySelectorAll(`#${ns}scope .scope-chip`)]
+      .find((c) => c.querySelector('.scope-chip-key')?.textContent.trim() === 'Left without a degree')
+      ?.querySelector('.scope-chip-val')?.textContent.trim() || '', NS));
+    const collegeRows = await readReactable(page, `${NS}college_table`, { limit: 5 });
+    ok(collegeLeft < allLeft && (collegeRows.rows?.length ?? 0) <= 1,
+       `one college reads its own students (${collegeLeft} of ${allLeft} left; ${collegeRows.rows?.length} college row)`);
+  }
 
   // What the page counted, as facts under the controls.
   await waitForSelector(page, `#${NS}scope .scope-chip`, { timeout: 120000 });
@@ -177,8 +239,9 @@ try {
   // A copied link to a scope already built: the overlay it opened before
   // Shiny connected closes on the page.
   await connect(page, { tab: 'graduation', search: `tab=graduation&autorun=true&campus=ABQ&level=UG&line=${lineAt}`, expect: 'Graduation' });
-  await waitForSelector(page, `#${NS}bands_status`, { timeout: 120000 });
-  await waitForIdle(page, { timeout: 120000 });
+  // The bands chart is drawn: its status line is empty by design (no sentence
+  // over a chart), so waiting for text in it would never end.
+  await waitBuilt();
   const overlayShut = await waitFor(page, (ns) => getComputedStyle(document.getElementById(`${ns}load-loading-overlay`)).display === 'none',
                                     { timeout: 30000, args: [NS] });
   ok(overlayShut, 'a link to a scope already built leaves no overlay open');
@@ -186,13 +249,13 @@ try {
   // A copied link restores the controls and runs them.
   await connect(page, { tab: 'graduation', search: 'tab=graduation&autorun=true&campus=ABQ&level=UG&line=105', expect: 'Graduation' });
   const restored = await waitFor(page, (ns) =>
-    document.querySelector(`input[name="${ns}line"]:checked`)?.value === '105' &&
+    document.getElementById(`${ns}line`)?.value === '105' &&
     document.getElementById(`${ns}level`)?.value === 'UG', { timeout: 60000, args: [NS] });
-  ok(restored, 'a link restores far along at 105 credits');
+  ok(restored, 'a link restores far along at 105 earned credits');
   if (restored) {
     await waitBuilt();
     const title105 = await seriesTitle();
-    ok(/105 credits or more/.test(title105), `the restored page reads at 105 credits (${title105})`);
+    ok(/105 earned credits or more/.test(title105), `the restored page reads at 105 earned credits (${title105})`);
   }
 
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);

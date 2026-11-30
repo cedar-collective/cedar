@@ -45,6 +45,7 @@
 # the next term; this asks who never did, and where they stood.
 #
 # Depends on: advance_term() (branches/cedar-terms.R)
+#             scope_student_terms() (branches/student-terms.R)
 #             cedar_longitudinal_edge() (branches/data-edges.R)
 #             EXIT_* (lists/aid_progress.R)
 
@@ -57,9 +58,7 @@
   window <- as.integer(opt$return_window %||% 4L)
   key <- function(id, term) paste(id, term)
   here <- key(enrolled$student_id, enrolled$term)
-  rows <- enrolled
-  if (!is.null(opt$student_level)) rows <- rows %>% filter(student_level %in% opt$student_level)
-  if (!is.null(opt$campus)) rows <- rows %>% filter(student_campus %in% opt$campus)
+  rows <- scope_student_terms(enrolled, opt$student_level, opt$campus, opt$college)
   last_term <- enrolled %>% group_by(student_id) %>% summarize(last_term = max(term), .groups = "drop")
   first_degree <- awarded %>% arrange(degree_term) %>% distinct(student_id, .keep_all = TRUE)
   gaps <- rows %>%
@@ -83,6 +82,9 @@
 #' @param opt `data_edges` (required, with `last_enrolled_complete` and
 #'   `last_degree`), `student_level` (level codes of the last term; NULL keeps
 #'   all), `campus` (home campuses in the last term; NULL keeps all),
+#'   `college` (colleges of the last term's primary major, which then needs
+#'   `primary_college_code` on `student_terms`; NULL keeps all; the level,
+#'   campus and college go through [scope_student_terms()]),
 #'   `first_exit_term` (earliest last term kept; NULL keeps all), `breaks`
 #'   (band lower edges), `gpa_floor`, `credit_ceiling`, `min_n` (smallest band
 #'   given a rate; default 30), `return_window` (regular terms a past absence
@@ -135,8 +137,7 @@ get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list
   last <- enrolled %>%
     arrange(student_id, desc(term)) %>%
     distinct(student_id, .keep_all = TRUE)
-  if (!is.null(opt$student_level)) last <- last %>% filter(student_level %in% opt$student_level)
-  if (!is.null(opt$campus)) last <- last %>% filter(student_campus %in% opt$campus)
+  last <- scope_student_terms(last, opt$student_level, opt$campus, opt$college)
   if (!is.null(opt$first_exit_term)) last <- last %>% filter(term >= opt$first_exit_term)
 
   # Opportunity edge: two regular terms of follow-up settled, and the last

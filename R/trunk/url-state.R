@@ -62,8 +62,7 @@ CEDAR_SHARE_SPECS <- list(
   ),
   "Graduation" = list(
     slug = "graduation", prefix = "graduation", sep = "-", run = "button",
-    fields = c("campus", "level", "line"),
-    types = list(line = "radio"),
+    fields = c("campus", "college", "level", "line"),
     overlay = "graduation-load-loading-overlay"
   ),
   "Cancellations" = list(

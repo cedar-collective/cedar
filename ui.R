@@ -1704,7 +1704,8 @@ nav_panel(
     nav_panel(
       title = "Graduation",
       icon = icon("graduation-cap"),
-      graduationUI("graduation", cedar_home_campuses)
+      graduationUI("graduation", cedar_home_campuses,
+                   graduation_college_choices(data_objects[["cedar_student_terms"]], cedar_dims))
     ), # end Graduation nav_panel
 
     nav_panel(

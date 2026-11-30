@@ -158,7 +158,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/entering-class-retention.R")  # each entering class's share still here 1..n regular terms later
   source_file("cones/exit-credits.R")  # students who left without a degree, by credits at their last term
   source_file("cones/exit-requirements.R")  # of those students, who passed each course their plan requires
-  source_file("cones/credit-ceiling.R")  # students passing the attempted-credit ceiling: where from, what next
+  source_file("cones/credit-crossings.R")  # students reaching a credit line with no degree: where from, what next
   source_file("cones/major-tenure.R")  # students passing the attempted-credit ceiling: where from, what next
   source_file("cones/course-outcomes.R")
   source_file("cones/pathway.R")               # course timing + curriculum map
