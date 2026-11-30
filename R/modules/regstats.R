@@ -5,12 +5,18 @@ regstatsUI <- function(id, sections, thresholds, dept_choices, default_term = NU
     filter_bar(
       "Registration Statistics",
       cedar_definition_summary("regstats"),
-      fluidRow(
+      fluidRow(class = "explore-filter-row",
         cedar_section_scope_inputs(
           ns, "rs", sections, dept_choices, default_term,
           fields = c("campus", "college", "term", "pt", "dept", "level"),
-          widths = c(college = 2, pt = 2, level = 2),
-          labels = c(pt = "Part of Term"))
+          widths = c(dept = 3)),
+        column(2,
+          filter_actions(
+            actionButton(ns("rs_dashboard_button"), "Get Stats",
+              class = "btn-primary", icon = icon("tachometer-alt")),
+            cedar_link_menu(ns("rs_copy_url"))
+          )
+        )
       ),
       fluidRow(
         column(10,
@@ -36,14 +42,7 @@ regstatsUI <- function(id, sections, thresholds, dept_choices, default_term = NU
                 value = thresholds[["min_sat_terms"]], min = 1, step = 1)
             )
           )
-        ),
-        column(2,
-          filter_actions(
-            actionButton(ns("rs_dashboard_button"), "Get Stats",
-              class = "btn-primary", icon = icon("tachometer-alt")),
-            cedar_link_menu(ns("rs_copy_url"))
-          )
-        ),
+        )
       ),
       filter_scope_stripe(uiOutput(ns("rs_filter_summary")))
     ),
