@@ -38,6 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I107](#i107--credit-earned-with-a-c--to-d--grade-is-not-counted-as-earned) | Defect | `completed_unm_credits` counts only A+ through C and CR, so every earned-credit position (pace, credit bands, the earned timeline) leaves out credit UNM grants for C- to D- grades; 44% of readable leavers had some |
+| [I108](#i108--a-leavers-credit-total-can-count-their-last-term-twice) | Defect | `get_exit_credits()` adds the last term to a stamp taken before the next term began, though grades posted before the stamp, counting the term twice for some leavers |
 | [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | Resolved in the test driver: `runAndWait()` returned before the server had read a click made while R was building results ahead, so `downstream-glance.test.mjs` read Course Dynamics before Analyze Course ran; it now waits for the server to start on the click. The page was right |
 | [I105](#i105--next-courses-browser-suite-reads-the-term-table-before-it-redraws) | Defect | `later-course.test.mjs` reads the per-term table before it redraws after a term-type change, so it fails about one run in two on main |
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
@@ -133,6 +135,93 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I107 — Credit earned with a C- to D- grade is not counted as earned
+
+**Status:** open.
+**Found:** 2026-11-30, comparing the running timeline's earned total with the
+registrar's total for students who left (the Graduation page's move to one
+credit source).
+**Severity:** high. Every earned-credit position reads low for a student with
+any C- to D- grade, on every page that reads one.
+**Affects:** `completed_unm_credits` and `cumulative_completed_unm_credits` on
+`cedar_student_terms`, and every reader that takes them as credit earned:
+`build_credit_timeline(opt$earned = TRUE)`; Retention's pace classes
+(`get_entering_class_retention()`); the summer catch-up
+(`summer-after-spring.R`); Pathways' credit bands (`pathway.R`) and the credits
+before a major change (`modules/pathways.R`); the completed and not-completed
+parts of `get_credit_ceiling_crossings()`; the last-term top-up in
+`get_exit_credits()` (see also I108).
+
+**What is wrong.** `build_student_terms()` (`R/branches/student-terms.R`)
+counts a course's credits as completed when `final_grade %in% passing_grades`:
+A+ through C and CR, CEDAR's definition of passing for outcome rates. UNM
+grants credit for C-, D+, D and D- too. They are DFW in the outcome rates,
+which is right for a rate and wrong for credit toward a degree.
+
+**Evidence** (real data, 2026-11-30: undergraduates, ABQ home campus, students
+who left without a degree and whose timeline is readable). 44% had some C- to
+D- credit (median 3 credits). The timeline's earned total at their last term
+against the registrar's total:
+
+| | exactly equal | within 3 credits | median gap |
+|---|---|---|---|
+| as built | 45% | 66% | -3 |
+| C- to D- credit counted | 71% | 81% | 0 |
+
+**Not explained by this.** With C- to D- counted, 11% of the leavers whose
+stamp was taken after the next term began still differ by more than 6
+credits, nearly all with the timeline lower. They carry far more credit from
+elsewhere (median 35 credits, against 6 for all readable leavers), so the
+estimated transfer block is the suspect. Check it the same way after the fix.
+
+**Reproduction.** In `scripts/cedar-repl.R`, with `cedar_data_dir` set to the
+directory the app reads: `get_exit_credits()` at the Graduation page's opening
+scope; `build_credit_timeline(opt = list(student_ids =, earned = TRUE))` for
+those students; compare `total_earned_after` on each student's last term with
+`credits`, for rows with `timeline_valid` and `transfer_earned_known`. Then add
+each student's C- to D- credits from the class list (registered rows,
+de-duplicated as `build_student_terms()` does) through the last term.
+
+**Fix.** Count the grades UNM grants credit for as completed: a constant of
+its own beside the build (not in `R/lists/grades.R`, which is projection model
+source), with `passing_grades` left as the outcome definition. Bump
+`STUDENT_TERMS_BUILD_VERSION` so the table rebuilds. The repeat forms (`RA`
+to `RD-`) need the registrar's rule before they are added; they touched under
+1% of these students.
+
+## I108 — A leaver's credit total can count their last term twice
+
+**Status:** open.
+**Found:** 2026-11-30, with I107.
+**Severity:** medium. Graduation's credits for some students who left read a
+term's credits high, which can move them over a far-along line.
+**Affects:** `get_exit_credits()` (`R/cones/exit-credits.R`): `credits`,
+`credits_here` and `attempted` where `credits_basis` is
+`"recorded + last term"`.
+
+**What is wrong.** The registrar's total is stamped on the last term's row as
+of its pull (`as_of_date`). When that date is before the next regular term
+began, the cone adds the last term's credits, on the reasoning that they were
+not in the stamp yet. But grades post when the term ends, weeks before the
+next term begins, so a stamp taken in between already holds them, and they
+are counted twice.
+
+**Evidence** (same data as I107; C- to D- credit counted in the timeline). A
+fifth of the readable leavers have a stamp taken before the next term began.
+For them, the timeline matches the stamp alone better than the stamp plus the
+last term for 36%, the reverse for 24%, and equally for 40% (largely last
+terms with no credit). Exactly equal: 54% without the top-up, 38% with it.
+Neither rule is right for every student: what decides it is whether grades had
+posted when the stamp was taken.
+
+**Reproduction.** As I107, for rows with `credits_basis == "recorded + last
+term"`: compare the timeline with `credits` and with `credits` minus the last
+term's `completed_unm_credits`.
+
+**Fix.** Add the last term only when the stamp predates the end of that term's
+grading. `cedar_sections` carries `end_date`, so the term dimension can carry
+the term's end beside its first day. Check the agreement again after I107.
 
 ## I100 — A compiled board's catalog note is shown nowhere for a program with no hand-built board
 
