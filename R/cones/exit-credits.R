@@ -24,10 +24,14 @@
 #                 `overall_credits_earned` is the total as of the pull of the
 #                 last term's record, and a student who stopped enrolling
 #                 stops earning, so the stamp is the total they left with.
-#                 Where that record was pulled before the next regular term
-#                 began, the last term's own credits were not yet in it and
-#                 the class list's completed credits for that term are added
-#                 (`credits_basis = "recorded + last term"`). `inst_gpa`,
+#                 Where that record was pulled before the last term's grades
+#                 posted (its last day of classes plus a week), the term's own
+#                 credits were not yet in it and the class list's completed
+#                 credits for that term are added (`credits_basis = "recorded
+#                 + last term"`). A pull after the grades posted already holds
+#                 them, even before the next term begins (ISSUES I108: on real
+#                 data every stamp fell before the term's end or two weeks and
+#                 more after it, and the late ones held the term). `inst_gpa`,
 #                 `overall_credits_attempted` and `inst_credits_earned` (the
 #                 part earned here; the rest came from elsewhere) are read the
 #                 same way, for the same students only. None of this may be done for a student
@@ -74,15 +78,17 @@
 #' @param student_terms `cedar_student_terms`.
 #' @param programs `cedar_programs`: the last term's stamped totals and Pell.
 #' @param degrees `cedar_degrees`.
-#' @param terms `cedar_terms` (`term`, `start_date`), to tell a record pulled
-#'   before the next regular term began.
+#' @param terms `cedar_terms` (`term`, `end_date`), to tell a record pulled
+#'   before the last term's grades posted.
 #' @param opt `data_edges` (required, with `last_enrolled_complete` and
 #'   `last_degree`), `student_level` (level codes of the last term; NULL keeps
 #'   all), `campus` (home campuses in the last term; NULL keeps all),
 #'   `first_exit_term` (earliest last term kept; NULL keeps all), `breaks`
 #'   (band lower edges), `gpa_floor`, `credit_ceiling`, `min_n` (smallest band
 #'   given a rate; default 30), `return_window` (regular terms a past absence
-#'   is given to show a return, for `meta$later_return`; default 4).
+#'   is given to show a return, for `meta$later_return`; default 4),
+#'   `grades_post_days` (days after the last term's end by which its grades
+#'   are in a stamp; default 7).
 #'   `meta$later_return` is `n` (student-terms followed by two regular terms
 #'   away with no degree), `n_returned` (followed by a later enrollment),
 #'   `window` and `through` (the latest such term read).
@@ -102,7 +108,7 @@ get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list
     programs = c("student_id", "term", "overall_credits_earned", "overall_credits_attempted",
                  "inst_credits_earned", "inst_gpa", "pell_eligible", "as_of_date"),
     degrees = c("student_id", "term"),
-    terms = c("term", "start_date")
+    terms = c("term", "end_date")
   )
   have <- list(student_terms = student_terms, programs = programs, degrees = degrees, terms = terms)
   for (name in names(need)) {
@@ -170,18 +176,19 @@ get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list
     semi_join(left, by = "student_id") %>%
     group_by(student_id) %>%
     summarize(ever_pell = if (all(is.na(pell_eligible))) NA else any(pell_eligible %in% TRUE), .groups = "drop")
-  next_start <- terms %>% transmute(next_term = as.integer(term), next_start = as.Date(start_date))
+  grades_post_days <- as.integer(opt$grades_post_days %||% 7L)
+  term_end <- terms %>% transmute(term = as.integer(term), term_end = as.Date(end_date))
 
   students <- left %>%
     left_join(stamped, by = c("student_id", "term"), relationship = "one-to-one") %>%
     left_join(pell, by = "student_id", relationship = "one-to-one") %>%
-    mutate(next_term = advance_term(term, 1L)) %>%
-    left_join(next_start, by = "next_term", relationship = "many-to-one") %>%
+    left_join(term_end, by = "term", relationship = "many-to-one") %>%
     mutate(
-      # The record predates the next regular term: the last term's own
-      # credits were not in the stamp yet. An unknown start is not a reason
-      # to add them.
-      early = !is.na(as_of) & !is.na(next_start) & as.Date(as_of) < next_start,
+      # The record predates the last term's grades: its own credits were not
+      # in the stamp yet. A stamp after the grades posted already holds them,
+      # even when the next term has not begun (I108). An unknown end is not a
+      # reason to add them.
+      early = !is.na(as_of) & !is.na(term_end) & as.Date(as_of) < term_end + grades_post_days,
       credits = recorded + if_else(early, coalesce(as.numeric(completed_unm_credits), 0), 0),
       attempted = recorded_attempted + if_else(early, coalesce(as.numeric(attempted_unm_credits), 0), 0),
       credits_here = recorded_here + if_else(early, coalesce(as.numeric(completed_unm_credits), 0), 0),

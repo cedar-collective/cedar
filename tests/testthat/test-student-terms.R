@@ -110,7 +110,8 @@ test_that("ST_H: late drops are withdrawals, never DFW grades; credits follow th
   expect_equal(h$dfw_grades, 1L)      # the C-
   expect_equal(h$graded_rows, 2L)
   expect_equal(h$attempted_unm_credits, 6)
-  expect_equal(h$completed_unm_credits, 3)   # A earns credit under passing_grades; C- does not
+  # The C- is DFW in a rate and still earns its credits (I107): A + C-.
+  expect_equal(h$completed_unm_credits, 6)
 })
 
 test_that("ST_I: a return past the settled edge is NA, never FALSE", {
@@ -198,10 +199,10 @@ test_that("credit position is a running total over the student's terms", {
   expect_equal(k80$unm_credits_entering, 3)
   expect_equal(k80$cumulative_attempted_unm_credits, 6)
   # ST_K passed both courses (A, B), so the completed total runs beside it;
-  # ST_H's C- and DW earn nothing, so theirs stops at the A's credits.
+  # ST_H's C- earns its credits (I107) and the late drop (DW) earns none.
   expect_equal(k10$cumulative_completed_unm_credits, 3)
   expect_equal(k80$cumulative_completed_unm_credits, 6)
-  expect_equal(student_term_row(st, "ST_H", 202010L)$cumulative_completed_unm_credits, 3)
+  expect_equal(student_term_row(st, "ST_H", 202010L)$cumulative_completed_unm_credits, 6)
   # every ST01 student first appears in the data's first term, so none is valid
   expect_false(any(st$timeline_valid[st$student_id != "ST_I"]))
   expect_true(student_term_row(st, "ST_I", 202110L)$timeline_valid)

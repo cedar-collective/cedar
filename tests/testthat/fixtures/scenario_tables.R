@@ -2626,8 +2626,8 @@ ec01 <- local({
 #   X-A  Spring 2021; 100 earned, 110 attempted, GPA 2.5, Pell; two
 #        declarations that term, stamped alike. 90 to 104.
 #   X-B  Spring 2021; 108 earned, 150 attempted, GPA 1.8, pulled 2021-03-01,
-#        before Fall 2021 began: the term's own 12 completed and 12 attempted
-#        credits are added. 120 earned, 162 attempted: below the floor, past
+#        before the term's grades posted: the term's own 12 completed and 12
+#        attempted credits are added. 120 earned, 162 attempted: below the floor, past
 #        the ceiling. 120 or more.
 #   X-C  Fall 2020; 20 earned, GPA 3.0, Pell never recorded. Under 30.
 #   X-D  Spring 2021, a degree that term: not gone.
@@ -2639,7 +2639,9 @@ ec01 <- local({
 #   X-I  Spring 2021, home campus EA; 65 earned, GPA 2.0 (at the floor, not
 #        under it). 60 to 89.
 #   X-J  Spring 2020, away, back in Spring 2021 and gone; 118 earned, no GPA.
-#        105 to 119.
+#        105 to 119. The Spring 2021 record was pulled 2021-06-01: after the
+#        term's grades posted and before Fall 2021 began, so it already holds
+#        the term and nothing is added (I108).
 #   X-K  Spring 2021; 125 earned; a degree dated Spring 2023, past the degree
 #        edge, so not yet a degree. 120 or more.
 # Eight judged last terms: one with a degree, seven left. X-B and X-K are
@@ -2687,14 +2689,16 @@ xc01 <- local({
     stamp("X-C", 202080L, 20, 24, 3.0, NA),
     stamp("X-D", 202110L, 121, 125, 3.1, FALSE),
     stamp("X-I", 202110L, 65, 70, 2.0, FALSE),
-    stamp("X-J", 202010L, 90, 95, 2.2, TRUE), stamp("X-J", 202110L, 118, 120, NA, FALSE),
+    stamp("X-J", 202010L, 90, 95, 2.2, TRUE), stamp("X-J", 202110L, 118, 120, NA, FALSE, "2021-06-01"),
     stamp("X-K", 202110L, 125, 130, 3.2, TRUE))
   list(
     student_terms = student_terms, programs = programs,
     degrees = tibble::tibble(student_id = c("X-D", "X-K"), term = c(202110L, 202310L)),
     terms = tibble::tibble(term = c(202080L, 202110L, 202180L, 202210L, 202280L),
                            start_date = as.Date(c("2020-08-17", "2021-01-19", "2021-08-23",
-                                                  "2022-01-18", "2022-08-22"))),
+                                                  "2022-01-18", "2022-08-22")),
+                           end_date = as.Date(c("2020-12-12", "2021-05-15", "2021-12-18",
+                                                "2022-05-14", "2022-12-17"))),
     attempts = tibble::tribble(
       ~student_id, ~term,   ~campus, ~subject_course, ~listed_code, ~outcome,
       "X-B",       202080L, "ABQ",   "HIST 101",      "HIST 101",   "pass",

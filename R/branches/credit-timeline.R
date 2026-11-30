@@ -39,7 +39,8 @@
 #     -credit ceiling, the wrong one to set against a degree's credits or a
 #     classification (ISSUES I91: on it 27% of one fall's juniors read 90 or
 #     more). `opt$earned = TRUE` adds the earned position beside it: credits
-#     completed here (passing grades) plus the earned block,
+#     earned here (every grade that earns credit, C- to D- included:
+#     GRADES_EARN_CREDIT, ISSUES I107) plus the earned block,
 #     overall_credits_earned - inst_credits_earned, recovered the same way
 #     and as stable (measured 2026-11-26: one gap on every row for 90.9% of
 #     students, 91.1% for the attempted pair). The earned block is the

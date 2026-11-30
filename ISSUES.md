@@ -38,8 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I107](#i107--credit-earned-with-a-c--to-d--grade-is-not-counted-as-earned) | Defect | `completed_unm_credits` counts only A+ through C and CR, so every earned-credit position (pace, credit bands, the earned timeline) leaves out credit UNM grants for C- to D- grades; 44% of readable leavers had some |
-| [I108](#i108--a-leavers-credit-total-can-count-their-last-term-twice) | Defect | `get_exit_credits()` adds the last term to a stamp taken before the next term began, though grades posted before the stamp, counting the term twice for some leavers |
+| [I107](#i107--credit-earned-with-a-c--to-d--grade-is-not-counted-as-earned) | Defect | Resolved 2026-11-30: `completed_unm_credits` counted only A+ through C and CR, so every earned-credit position (pace, credit bands, the earned timeline) left out credit UNM grants for C- to D- grades; 44% of readable leavers had some |
+| [I108](#i108--a-leavers-credit-total-can-count-their-last-term-twice) | Defect | Resolved 2026-11-30: `get_exit_credits()` added the last term to a stamp taken before the next term began, though grades posted before the stamp, counting a spring term twice for some leavers |
 | [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | Resolved in the test driver: `runAndWait()` returned before the server had read a click made while R was building results ahead, so `downstream-glance.test.mjs` read Course Dynamics before Analyze Course ran; it now waits for the server to start on the click. The page was right |
 | [I105](#i105--next-courses-browser-suite-reads-the-term-table-before-it-redraws) | Defect | `later-course.test.mjs` reads the per-term table before it redraws after a term-type change, so it fails about one run in two on main |
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
@@ -138,7 +138,12 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 ## I107 — Credit earned with a C- to D- grade is not counted as earned
 
-**Status:** open.
+**Status:** resolved 2026-11-30 (branch `credits/earned-grades`):
+`completed_unm_credits` reads `GRADES_EARN_CREDIT` (`R/lists/earned_credit.R`),
+build version 4. Still to do: `R/lists/grades.R`'s header calls
+`passing_grades` the credit-earning grades; correct it the next time that
+file changes (it is projection model source), and add the repeat forms once
+the registrar's rule is known.
 **Found:** 2026-11-30, comparing the running timeline's earned total with the
 registrar's total for students who left (the Graduation page's move to one
 credit source).
@@ -192,7 +197,12 @@ to `RD-`) need the registrar's rule before they are added; they touched under
 
 ## I108 — A leaver's credit total can count their last term twice
 
-**Status:** open.
+**Status:** resolved 2026-11-30 (branch `credits/earned-grades`): the last
+term is added only to a stamp dated before the term's end (`cedar_terms`'
+new `end_date`) plus a week. On real data the stamps before the next term
+began fell into two groups with nothing between: before the term's end (the
+stamp lacked the term for 84%) and 14 to 20 days after it, every one a spring
+term (the stamp held it for 91%, and every one was being topped up).
 **Found:** 2026-11-30, with I107.
 **Severity:** medium. Graduation's credits for some students who left read a
 term's credits high, which can move them over a far-along line.
