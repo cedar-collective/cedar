@@ -21,6 +21,9 @@ services:
     # results stay closed and the page says so (ISSUES.md I55).
     environment:
       CEDAR_DFW_PASSWORD: ${CEDAR_DFW_PASSWORD:-}
+      # The password that unlocks Admin's clear-cache and reset-timing buttons:
+      # unset or empty, they stay locked and the page says so.
+      CEDAR_ADMIN_PASSWORD: ${CEDAR_ADMIN_PASSWORD:-}
       # How many of the most-analysed courses have Course Dynamics > Downstream
       # built ahead at start (global.R). 0 turns it off, for a small machine.
       CEDAR_PRELOAD_COURSES: ${CEDAR_PRELOAD_COURSES:-10}

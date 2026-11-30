@@ -4791,13 +4791,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       coded_in = reactable::colDef(name = "Coded in", minWidth = 200)))
   })
 
-  # ── Tab 2: Usage (lazy loaded) ─────────────────────────────────────────
-  # One date range and one read of the log for the whole tab: the dashboard,
-  # its tables and the event log are all counted from usage_logs(), so they
-  # always describe the same dates. The log is never read while the tab is
-  # hidden; Refresh rereads it (today's file grows while the app runs).
+  # ── Usage & Cache (lazy loaded) ───────────────────────────────────────
+  # One date range and one read of the log for the usage half of the tab: the
+  # dashboard, its tables and the event log are all counted from usage_logs(),
+  # so they always describe the same dates. The log is never read while the
+  # tab is hidden; Refresh rereads it (today's file grows while the app runs).
   usage_logs <- reactive({
-    req(input$main_navbar == "Data & Usage", input$data_usage_tabs == "Usage")
+    req(input$main_navbar == "Data & Usage", input$data_usage_tabs == "Usage & Cache")
     req(input$usage_start_date, input$usage_end_date)
     input$refresh_usage_overview
     cedar_debug("[server.R] Reading usage logs for ", input$usage_start_date, " to ", input$usage_end_date)
@@ -5062,14 +5062,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   changelogServer("changelog")
 
   # ===========================================================================
-  # Cache Management (Shiny module)
+  # Cache Management (Shiny module), on Admin > Data & Usage > Usage & Cache:
+  # its clear and reset buttons are locked behind CEDAR_ADMIN_PASSWORD.
   # ===========================================================================
-  cacheServer("cache")
+  cacheServer("cache", password = trimws(Sys.getenv("CEDAR_ADMIN_PASSWORD", unset = "")))
+  # Pathways > Catalog Readings (Admin > Data & Usage > Catalog Review until 2026-11).
   catalogReviewServer("catalog_review", file.path(data_dir, "catalog-scans", cedar_institution_id()),
     catalog = CEDAR_DEGREE_CATALOG, roadmaps = CEDAR_DEGREE_ROADMAPS, shared = CEDAR_SHARED_REQUIREMENTS,
     drafts = CEDAR_DEGREE_DRAFTS, boards = CEDAR_DEGREE_BOARDS,
-    active = reactive(identical(input$main_navbar, "Data & Usage") &&
-      identical(input$data_usage_tabs, "Catalog Review")))
+    active = reactive(identical(input$main_navbar, "Catalog Readings")))
 
   # =============================================================================
   # Pathways tab — population-aware curriculum analytics (Shiny module)

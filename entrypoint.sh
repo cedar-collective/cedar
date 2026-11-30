@@ -15,16 +15,23 @@ export LANG=C.UTF-8 LC_ALL=C.UTF-8
 # the container stops rather than start with the gate silently closed.
 worker_renviron="$HOME/.Renviron"
 ( umask 077; : > "$worker_renviron" )
-if [ -n "${CEDAR_DFW_PASSWORD:-}" ]; then
-  case "$CEDAR_DFW_PASSWORD" in
-    *"'"*|*$'\n'*)
-      echo "[entrypoint.sh] CEDAR_DFW_PASSWORD holds a single quote or a line break, which .Renviron cannot carry. Choose another password." >&2
-      exit 1 ;;
-  esac
-  printf "CEDAR_DFW_PASSWORD='%s'\n" "$CEDAR_DFW_PASSWORD" >> "$worker_renviron"
-else
-  echo "[entrypoint.sh] CEDAR_DFW_PASSWORD is not set: instructor-level results stay closed."
-fi
+# hand_password NAME WHAT_STAYS_CLOSED: write the password variable NAME to the
+# worker's .Renviron, or say what stays closed without it.
+hand_password() {
+  local name="$1" value="${!1:-}"
+  if [ -n "$value" ]; then
+    case "$value" in
+      *"'"*|*$'\n'*)
+        echo "[entrypoint.sh] $name holds a single quote or a line break, which .Renviron cannot carry. Choose another password." >&2
+        exit 1 ;;
+    esac
+    printf "%s='%s'\n" "$name" "$value" >> "$worker_renviron"
+  else
+    echo "[entrypoint.sh] $name is not set: $2"
+  fi
+}
+hand_password CEDAR_DFW_PASSWORD "instructor-level results stay closed."
+hand_password CEDAR_ADMIN_PASSWORD "Admin's clear-cache and reset-timing buttons stay locked."
 # How many of the most-analysed courses have Course Dynamics > Downstream built
 # ahead at start (global.R; ten when unset, 0 for none). Digits only, checked
 # here so a mistyped value stops the container and is not read as ten.

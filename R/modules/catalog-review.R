@@ -1,4 +1,4 @@
-# Admin > Data & Usage > Catalog Review. Sources and decisions remain files.
+# Pathways > Catalog Readings. Sources and decisions remain files.
 # Its Extraction diagnostics tab (the older parser's flags) was retired on
 # 2026-11-27: the readings replaced it, and the one flag still worth reading,
 # a degree total the catalog states two ways, is a catalog question now

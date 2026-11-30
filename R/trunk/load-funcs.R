@@ -233,7 +233,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/catalog-review.R")
   source_file("features/catalog-normalization.R")
   source_file("features/degree-drafts.R")
-  source_file("features/catalog-questions.R")         # Catalog Review > Catalog questions: every reading's open items, by who can settle them
+  source_file("features/catalog-questions.R")         # Catalog Readings > Catalog questions: every reading's open items, by who can settle them
 
   # 6. Shiny modules (depend on branches + cones)
   if (modules) {
@@ -255,13 +255,13 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/admin.R")
     source_file("modules/catalog-review.R")
     source_file("modules/catalog-normalization.R")
-    source_file("modules/catalog-questions.R")    # Catalog Review > Catalog questions
+    source_file("modules/catalog-questions.R")    # Catalog Readings > Catalog questions
     source_file("modules/gen-ed.R")
     source_file("modules/dept-trends.R")
     source_file("modules/observed-course-paths.R")
     source_file("modules/pathways.R")
     source_file("modules/retention.R")
-    source_file("modules/instructor-gate.R") # the one password gate in front of every table that names an instructor
+    source_file("modules/instructor-gate.R") # the password gates: instructor names (CEDAR_DFW_PASSWORD), admin actions (CEDAR_ADMIN_PASSWORD)
     source_file("modules/course-cohort.R")   # Course Dynamics > Downstream > Against Non-Takers
     source_file("modules/later-course.R")    # Course Dynamics > Downstream > Later Course
     source_file("modules/concurrent-by-major.R")  # Course Dynamics > Other Courses > Courses Taken Alongside

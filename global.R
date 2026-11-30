@@ -520,7 +520,7 @@ message("[global.R] Pathways choices ready: ",
 
 # Degree Explorer's boards: each compiled draft in place of its authored board,
 # or added for a program with none, labelled draft or reviewed from the Catalog
-# Review store (R/features/degree-drafts.R). Catalog Review itself keeps the
+# Review store (R/features/degree-drafts.R). Catalog Readings itself keeps the
 # authored boards, the compiler's baseline.
 CEDAR_DEGREE_DRAFTS <- read_degree_drafts(file.path(cedar_institution_dir(), "degree_drafts"),
                                           read_institution_file("programs", cedar_institution_dir()))

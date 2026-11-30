@@ -21,9 +21,9 @@ changelog:
         icon: "map"
         tab: "degree-explorer"
       - title: "Every open catalog question in one list"
-        text: "Catalog Review lists every question CEDAR's readings of the catalog leave open: the passage it is about, who can settle it (the catalog, CEDAR's copy of it, or CEDAR's reading), and the reading to change."
+        text: "Catalog Readings lists every question CEDAR's readings of the catalog leave open: the passage it is about, who can settle it (the catalog, CEDAR's copy of it, or CEDAR's reading), and the reading to change."
         icon: "circle-question"
-        tab: "data-usage"
+        tab: "catalog-readings"
       - title: "Low Enrollment, a page of its own"
         text: "Low Enrollment is its own page in one Courses menu, beside Course Dynamics, Regstats, Open Seats, Waitlists, Projections and Cancellations: every page you look up by course or section, in one place."
         icon: "list-ul"
@@ -45,6 +45,8 @@ changelog:
         tab: "headcount"
       - title: "Usage on one Admin tab, with one date range"
         tab: "data-usage"
+      - title: "Catalog Readings in the Pathways menu; Admin's cache buttons take a password"
+        tab: "catalog-readings"
       - title: "The Degree Map opens on College Algebra"
         tab: "degree-explorer"
       - title: "Graduation's far-along line at 105 credits"
@@ -73,7 +75,7 @@ changelog:
       - kind: new
         text: "Degree Explorer gives a map to a program with no hand-built one, compiled from CEDAR's reading of its catalog record and labelled a draft until reviewed. The online Business Administration and Psychology programs share their main programs' maps, so their students are on a map too."
       - kind: new
-        text: "Catalog Review gained a Catalog questions list: every question the readings of the catalog leave open, the passage it is about, and who can settle it. It replaces the scanner's Extraction diagnostics."
+        text: "Catalog Readings gained a Catalog questions list: every question the readings of the catalog leave open, the passage it is about, and who can settle it. It replaces the scanner's Extraction diagnostics."
       - kind: new
         text: "Pathways' Course paths shows what a population's students take each term after they arrive, as a grid: their department's courses, the courses their degree plan names, Gen Ed and everything else, with the most-taken courses named in each cell. First-time and transfer students are shown apart, and a path starts at an arrival at the population's level."
       - kind: new
@@ -116,6 +118,8 @@ changelog:
         text: "A session starts in about 2 seconds instead of 8, and a wait is shown where you are reading. Downstream's comparison with similar students takes about 12 seconds where it took 50, is built once per course for every later reader, and is ready at start for the ten courses analysed most. DFW Rates and Headcount's choices are built once for everyone."
       - kind: easier
         text: "Admin's two usage tabs are one Usage tab with one date range, and the Degree Map opens on College Algebra."
+      - kind: easier
+        text: "Catalog Review is now Catalog Readings, in the Pathways menu beside Degree Explorer, whose draft maps are checked there. Admin's Usage and Cache are one page that anyone can read; its buttons that clear a cache or reset the timing history wait for an admin password, so nobody slows everyone's pages by accident."
       - kind: easier
         text: "Every Bird's Eye page asks its questions in one order: campus, college and department, student level, the terms, then the page's own. Retention and Graduation can be shared by link, and Enrollment's link keeps the part of term. DFW Rates, Retention and Graduation still open ready to read; after that they change when you press Show, as the other pages do, so setting campus, level and terms is one wait instead of one for each."
       - kind: easier

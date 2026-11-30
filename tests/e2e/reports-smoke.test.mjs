@@ -998,7 +998,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
 
     await withStep(page, [], 'Usage renders', async () => {
       await openReport(page, 'Data & Usage', 'data-usage');
-      await clickSubTabIn(page, 'data_usage_tabs', 'Usage');
+      await clickSubTabIn(page, 'data_usage_tabs', 'Usage & Cache');
       await waitForIdle(page, { timeout: 120000 }).catch(() => {});
       await click(page, 'refresh_usage_overview');
       await waitForIdle(page, { timeout: 120000 }).catch(() => {});

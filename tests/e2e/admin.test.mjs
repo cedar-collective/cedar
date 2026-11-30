@@ -62,9 +62,9 @@ try {
   await page.screenshot({ path: '/tmp/cedar-admin-freshness.png', fullPage: true });
 
   await connect(page, { tab: 'data-usage', expect: 'Data & Usage' });
-  // One Usage tab: the dashboard, its tables and the event log under one date
-  // range, all from one read of the log.
-  await openSubTab(page, 'Usage');
+  // One Usage & Cache tab: the dashboard, its tables and the event log under
+  // one date range, all from one read of the log, then the caches.
+  await openSubTab(page, 'Usage & Cache');
   await page.waitForFunction(() => {
     const table = document.getElementById('feature_usage_table');
     return table && table.innerText.trim().length > 0 && !table.classList.contains('recalculating');
@@ -78,11 +78,30 @@ try {
     dates: document.getElementById('usage_overview_ui').closest('.tab-pane').querySelectorAll('.shiny-date-input input').length,
     tabs: [...document.querySelectorAll('#data_usage_tabs a')].map((a) => a.textContent.trim()),
     sameTab: document.getElementById('usage_overview_ui').closest('.tab-pane') === document.getElementById('feature_usage_table').closest('.tab-pane'),
+    cacheHere: document.getElementById('usage_overview_ui').closest('.tab-pane') === document.getElementById('cache-cache_stats_table')?.closest('.tab-pane'),
   }));
-  check(`the dashboard and the event log share one tab (${usage.tabs.join(', ')})`,
-        usage.sameTab && usage.tabs.includes('Usage') && !usage.tabs.includes('Feature Details') && !usage.tabs.includes('Usage Overview') &&
+  check(`the dashboard, the event log and the caches share one tab (${usage.tabs.join(', ')})`,
+        usage.sameTab && usage.cacheHere && usage.tabs.includes('Usage & Cache') &&
+        !usage.tabs.includes('Usage') && !usage.tabs.includes('Cache') &&
+        !usage.tabs.includes('Feature Details') && !usage.tabs.includes('Usage Overview') &&
         // Join Integrity was retired: the transform checks the IDs at every run.
-        !usage.tabs.includes('Join Integrity'));
+        !usage.tabs.includes('Join Integrity') &&
+        // Catalog Review moved to Pathways > Catalog Readings (2026-11).
+        !usage.tabs.includes('Catalog Review'));
+  // Clearing a cache and resetting the timing history wait for the admin
+  // password; this session has not typed it, so the gate shows and each
+  // button is disabled whether or not the app has a password configured.
+  await page.waitForFunction(() => document.getElementById('cache-admin_gate-gate')?.innerText.includes('Access'));
+  const locks = await page.evaluate(() => ({
+    gate: document.getElementById('cache-admin_gate-gate').innerText,
+    buttons: ['clear_all_cache', 'clear_dept_cache', 'clear_dept_dashboard_cache',
+              'clear_population_benchmark_cache', 'reset_report_timings']
+      .map((id) => document.getElementById(`cache-${id}`)?.disabled),
+    refresh: document.getElementById('cache-refresh_cache_stats')?.disabled,
+  }));
+  check(`the clear and reset buttons are locked behind the admin password (${locks.buttons.join(', ')})`,
+        locks.buttons.every((d) => d === true) && locks.refresh === false &&
+        /Access (Unavailable|Restricted)/.test(locks.gate));
   check(`one date range filters both (${usage.dates} date inputs)`, usage.dates === 2);
   // This session's own visit is in today's log: the dashboard counts it and
   // the event log lists it, so the two read the same range.
@@ -154,9 +173,11 @@ try {
     campusRef.includes('ABQ') && /in default scope/i.test(campusRef));
   await page.screenshot({ path: '/tmp/cedar-admin-mappings.png', fullPage: true });
 
-  await openSubTab(page, 'Catalog Review');
+  // Catalog Readings is a Pathways page (Admin > Data & Usage > Catalog Review
+  // until 2026-11); the name it had still opens it.
+  await connect(page, { tab: 'catalog-review', expect: 'Catalog Readings' });
   await readyAll(['catalog_review-rules-table']);
-  check('Catalog Review opens on the actual visualization rules rather than parser flags',
+  check('Catalog Readings opens on the actual visualization rules rather than parser flags',
     await page.$eval('#catalog_review-rules-summary', el => el.innerText.includes('does not require per-rule approval')));
   await page.$eval('#catalog_review-rules-catalog', el => el.selectize.setValue('history-ba-2026'));
   await waitForIdle(page);
@@ -292,8 +313,7 @@ try {
     check('one sign-off records the reviewer and covers the complete unit',
       reviewed.status === 'human_reviewed' && reviewed.review_decisions.approval === 'unit' &&
       reviewed.last_review.reviewer === 'CEDAR browser test' && reviewed.review_revision === 4);
-    await connect(page, { tab: 'data-usage', expect: 'Data & Usage' });
-    await openSubTab(page, 'Catalog Review');
+    await connect(page, { tab: 'catalog-readings', expect: 'Catalog Readings' });
     await openSubTab(page, 'Draft interpretations');
     await page.waitForFunction(() => document.getElementById('catalog_review-normalization-program')?.options.length > 0);
     await page.$eval(reviewProgram, (el, value) => el.selectize.setValue(value), selectedProgram);

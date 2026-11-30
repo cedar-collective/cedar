@@ -69,6 +69,6 @@ test_that("each compiled board is listed with its reading's status and what it l
   expect_equal(nrow(rows), 1L)
   biology <- test_degree_catalog$catalogs[test_degree_catalog$catalogs$catalog_id == "demo-biology-bs-2026", ]
   expect_equal(rows$degree, biology$degree_label)
-  expect_equal(rows$review, "Its catalog reading is not signed off in Catalog Review.")
+  expect_equal(rows$review, "Its catalog reading is not signed off in Catalog Readings.")
   expect_equal(rows$note, biology$notes)
 })

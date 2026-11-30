@@ -33,7 +33,7 @@ moving toward:
   supported through the same tables and functions.
 
 Supported surfaces: Dept Dashboard, Dept Trends, Course Dynamics; Student
-Pathways, Degree Explorer (Pathways); Regstats, Open Seats, Waitlists,
+Pathways, Degree Explorer, Catalog Readings (Pathways); Regstats, Open Seats, Waitlists,
 Projections (Registration); Enrollment, Headcount, Gen Ed, DFW Rates,
 Retention, Graduation, Cancellations (Bird's Eye); Data & Usage, Changelog (Admin).
 Course-anchored retention across courses is built but hidden.
@@ -214,7 +214,7 @@ Built: an illustrative semester board for about two dozen programs from the
 2026–27 catalog, with math/English starting points, prerequisite links,
 15/16-credit budgeting, annual shared University/Gen Ed/college rules, course
 popups with seats and first-day pressure, Pathways > Course paths, the offline
-catalog scanner, Admin Catalog Review, reviewed AI-assisted draft
+catalog scanner, Pathways > Catalog Readings, reviewed AI-assisted draft
 interpretations, and the population course pressure text preview
 (`scripts/population-course-pressure.R`: for a named population group and its
 plans, each shared course's uptake and timing, DFW against everyone, retake
@@ -269,7 +269,7 @@ contracts: [degree-requirements.md](docs/developers/degree-requirements.md),
   Chemical and Computer Engineering, Journalism, Liberal Arts & Integrative
   Studies, Secondary Ed B.A.Ed. and B.S.Ed., Civil Engineering and
   Elementary Ed have drafts.
-  Every reading's open questions are on Admin > Catalog Review > Catalog
+  Every reading's open questions are on Pathways > Catalog Readings > Catalog
   questions, sorted by who can settle each (the catalog, CEDAR's copy of it,
   or the reading), with a document of the catalog's questions to send.
   English and Dental Hygiene wait on which path their board follows. Then

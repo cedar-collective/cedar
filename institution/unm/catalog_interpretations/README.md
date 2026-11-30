@@ -3,7 +3,7 @@
 Each file here is one reading of one program's catalog record: what its
 requirements are, every rule citing the catalog's exact words. Files sit under
 their edition (`2026-2027/`) as `<program>.v<n>.json`. A reading is an AI
-proposal, a draft until a person signs off the whole unit in Catalog Review.
+proposal, a draft until a person signs off the whole unit in Pathways > Catalog Readings.
 It is never an approval, a student audit or a forecast input.
 
 This page records **how UNM's catalog says things, and how the readings here

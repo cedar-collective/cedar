@@ -1393,6 +1393,22 @@ nav_panel(
   icon = icon("graduation-cap"),
   degreeExplorerUI("degree_explorer", CEDAR_DEGREE_BOARDS$catalog, CEDAR_DEGREE_BOARDS$roadmaps, CEDAR_DEGREE_BOARDS$status,
     CEDAR_DEGREE_BOARDS$colleges)
+),
+
+# CEDAR's readings of the catalog, which Degree Explorer's boards are compiled
+# from: the rules, the drafts awaiting sign-off, and the questions they leave
+# open. In Admin > Data & Usage as Catalog Review until 2026-11.
+nav_panel(
+  title = "Catalog Readings",
+  icon = icon("book-open"),
+  div(class = "filters-compact",
+    h1("Catalog Readings")
+  ),
+  div(class = "text-hint",
+    "CEDAR's readings of each program's catalog page: the rules behind Degree Explorer's maps, the drafts waiting for a person to sign them off, and the questions the catalog leaves open."
+  ),
+  br(),
+  catalogReviewUI("catalog_review", CEDAR_DEGREE_CATALOG, CEDAR_DEGREE_ROADMAPS, CEDAR_DEGREE_DRAFTS)
 )
 
 ), # end Pathways nav_menu
@@ -1712,14 +1728,10 @@ nav_panel(
       h1("Data Status & Usage Analytics")
     ),
 
-    # The catalog review page carries its own public-source provenance.
-    conditionalPanel(
-      condition = "input.data_usage_tabs !== 'Catalog Review'",
-      div(
-        class = "text-hint",
-        "Data presented here is MyReports data — not official institutional data — and should not be used for required reporting purposes. ",
-        "CEDAR tables are updated nightly for the current semester and +/- 1-2 terms."
-      )
+    div(
+      class = "text-hint",
+      "Data presented here is MyReports data — not official institutional data — and should not be used for required reporting purposes. ",
+      "CEDAR tables are updated nightly for the current semester and +/- 1-2 terms."
     ),
 
     br(),
@@ -1737,7 +1749,7 @@ nav_panel(
         )
       ),
 
-      # ── Tab 3: Mapping Transparency ───────────────────────────────────
+      # ── Tab 2: Mapping Transparency ───────────────────────────────────
       nav_panel(
         title = "Mappings",
         br(),
@@ -1828,16 +1840,13 @@ nav_panel(
         )
       ),
 
+      # ── Tab 3: Usage & Cache (lazy loaded) ────────────────────────────
+      # Who used CEDAR, then what it keeps to be fast. One date range for the
+      # dashboard, its tables and the event log: all three are counted from
+      # one read of the log (server.R, usage_logs()). The cache's clear and
+      # reset buttons are locked behind the admin password (cacheServer()).
       nav_panel(
-        title = "Catalog Review",
-        catalogReviewUI("catalog_review", CEDAR_DEGREE_CATALOG, CEDAR_DEGREE_ROADMAPS, CEDAR_DEGREE_DRAFTS)
-      ),
-
-      # ── Tab 2: Usage (lazy loaded) ─────────────────────────────────────
-      # One date range for the dashboard, its tables and the event log: all
-      # three are counted from one read of the log (server.R, usage_logs()).
-      nav_panel(
-        title = "Usage",
+        title = "Usage & Cache",
         br(),
 
         fluidRow(
@@ -1910,13 +1919,8 @@ nav_panel(
           p("The newest 500 events in the selected range. The counts above include every event in the range; archived history remains available by selecting older dates.",
             class = "text-hint"),
           reactable::reactableOutput("feature_usage_table")
-        )
-      ),
+        ),
 
-      # ── Tab 4: Cache Management (lazy loaded) ──────────────────────
-      nav_panel(
-        title = "Cache",
-        br(),
         cacheUI("cache")
       )
     ) # end navset_tab

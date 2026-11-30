@@ -39,7 +39,7 @@ optional styling suggestions. The data/API contract is in
   alternatives, prerequisite edges, enrollment conditions and policy values used
   by the selected roadmap. Do not require a second parser or an AI proposal to
   explain an existing prototype.
-- Admin > Data & Usage > Catalog Review opens **Visualization rules**. The graph
+- Pathways > Catalog Readings opens **Visualization rules**. The graph
   exposes the same list through **Rules behind this plan**. Keep one renderer
   and payload so these views agree; provide a readable CSV download.
 - Put captured wording and program/course links beside rules. Label each role:
@@ -368,7 +368,7 @@ optional styling suggestions. The data/API contract is in
   Recorded standing is term-specific `student_classification`; neither elapsed
   semesters nor pull-stamped cumulative credits establish it. Admission criteria
   satisfied and admission recorded remain distinct; automatic admission requires
-  explicit program-policy evidence. Extracted gates stay in Catalog Review until
+  explicit program-policy evidence. Extracted gates stay in Catalog Readings until
   the reviewed compiler can add them to runtime plans; recognition alone does not
   authorize eligibility decisions or automatic semester placement.
 - The review queue must reuse prepared data when returning to its tab and render

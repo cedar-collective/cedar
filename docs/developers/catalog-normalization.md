@@ -6,7 +6,7 @@ nav_order: 34
 
 # Catalog interpretation and review
 
-The normal Catalog Review landing page is **Visualization rules**, a readable
+The normal Catalog Readings landing page is **Visualization rules**, a readable
 view of the saved data already driving Degree Explorer. It requires no approvals.
 This document describes the optional **Draft interpretations** workflow for
 preparing future catalog ingestion.
@@ -68,7 +68,7 @@ identity; previous proposals and decisions are not overwritten or inherited.
 
 ## Compare and sign off
 
-Open **Admin > Data & Usage > Catalog Review > Draft interpretations**. The page reads
+Open **Pathways > Catalog Readings > Draft interpretations**. The page reads
 prepared packets and stages local drafts without loading the older all-catalog
 diagnostic queue. No export/upload round trip is needed.
 
@@ -385,7 +385,7 @@ with no authored board follows the authored ones. The result passes the same
 validators: each draft's Banner program codes are checked against
 `programs.csv` like an authored board's, a code on two boards stops startup,
 and so does a draft whose codes differ from its authored board's (codes
-decided after it was compiled: recompile). Catalog Review keeps the authored boards, the baseline the
+decided after it was compiled: recompile). Catalog Readings keeps the authored boards, the baseline the
 compiler is compared with; their files are not edited.
 
 A compiled board is labelled in the degree list ("· draft") and on the board's
@@ -402,7 +402,7 @@ A reading lists what it could not settle from the catalog: its `questions`,
 each citing a passage, and its `unresolved` rules. Each such open item has a
 key within its reading: `rule:<node id>`, `passage:<block id>` (a passage
 left unresolved with no rule) or `question:<n>` (its n-th question). These
-are the open cases Catalog Review lists for the reading before anyone reviews
+are the open cases Catalog Readings lists for the reading before anyone reviews
 it (`catalog_normalization_issues()`).
 
 Each reading says who can settle each item, in a `triage` beside its
@@ -435,7 +435,7 @@ The app reads the list at startup (`read_degree_drafts()`); it never needs
 the review store. A reading edited since the list was compiled is named
 above the list until the boards are recompiled.
 
-**Admin > Data & Usage > Catalog Review > Catalog questions** shows the list
+**Pathways > Catalog Readings > Catalog questions** shows the list
 (`R/features/catalog-questions.R`, `R/modules/catalog-questions.R`):
 
 - **The list:** filtered by who can settle each item and by program. Each row

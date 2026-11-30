@@ -6,7 +6,7 @@
 # --write lists them for every latest reading, board or not, with the passage
 # and who can settle each (the reading's `triage`, CATALOG_QUESTION_SETTLERS),
 # in degree_drafts/degree_reading_questions.csv; read_degree_drafts() reads it.
-# Admin > Data & Usage > Catalog Review > Catalog questions shows it
+# Pathways > Catalog Readings > Catalog questions shows it
 # (R/modules/catalog-questions.R), and format_catalog_questions() is the same
 # list as text, for the department or the catalog office.
 
