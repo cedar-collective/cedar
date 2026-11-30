@@ -1077,12 +1077,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     } else {
       paste(campus_filter$values, collapse = ", ")
     }
-    div(
-      class = "alert alert-info alert-compact",
-      tags$strong("Campus rollup: "),
-      "Donuts and trend lines combine ", scope_label,
-      " into one course composition. The detailed major table retains campus rows."
-    )
+    tags$p("Donuts and trend lines combine ", scope_label,
+           " into one course composition; the detailed major table keeps campus rows.")
   })
 
 
@@ -2039,11 +2035,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       tagList(
         subtab_header(
           "DFW",
-          cedar_definition_summary("dfw"), " ",
-          "The term chart plots DFW, late-withdrawal, and early-drop rates as ",
-          "connected lines — read them together to see whether a high DFW rate is ",
-          "students failing or students leaving. The box below sets what counts as ",
-          "non-passing and shows the full grade and status rules."
+          "How often do students not pass this course, and is that failing or leaving?",
+          method = tagList(
+            cedar_definition_note("dfw"),
+            tags$p("The term chart plots DFW, late-withdrawal and early-drop rates as connected lines: read them ",
+                   "together to see whether a high DFW rate is students failing or students leaving. The box below ",
+                   "sets what counts as non-passing."))
         ),
         # Kept as an always-open box rather than folded away: it holds the
         # threshold control that drives every chart on the tab, not just prose.
@@ -2063,10 +2060,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             inline = FALSE
           )
         ),
-        cedar_definition_panel("dfw", "How grades and registration statuses are counted"),
         dashboard_subsection(
           "DFW and Drop Rates by Term",
-          "Tracks DFW, late-withdrawal, and early-drop rates as separate term lines, for the term types ticked below. Late withdrawals count in DFW; early drops are shown separately because they are registration churn, not final course outcomes. Summer starts unticked: its students and its compressed courses differ, so a summer point is not a change in the course.",
+          "Has this course's DFW rate risen or fallen, term by term?",
+          method = tags$p("DFW, late-withdrawal and early-drop rates as separate term lines, for the term types ticked. ",
+                          "Late withdrawals count in DFW; early drops are shown separately because they are registration ",
+                          "churn, not final course outcomes. Summer starts unticked: its students and its compressed ",
+                          "courses differ, so a summer point is not a change in the course."),
           # Kept across a redraw of the tab (the grade rule above redraws it).
           checkboxGroupInput("cr_dfw_term_type", "Term types",
                              choices = c("Fall" = "fall", "Spring" = "spring", "Summer" = "summer"),
@@ -2082,7 +2082,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         hr(),
         dashboard_subsection(
           "Restricted Instructor DFW",
-          "Descriptive section outcomes by instructor, shown only behind authentication. These rows are for context and review, not causal instructor evaluation.",
+          "Each instructor's section outcomes, behind sign-in, for context and review, never for evaluating teaching.",
           if (dfw_authenticated()) {
             tagList(
               plotlyOutput("dfw_instructor_summary_plot", height = "400px"),
@@ -2228,7 +2228,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       hr(),
       dashboard_subsection(
         "DFW Term Context",
-        "For students who DFW this course, this shows whether the selected course was their only DFW outcome that term or part of broader same-term difficulty.",
+        "Was this course a student's only DFW that term, or one of several?",
+        method = if (isTRUE(ctx$merged_buckets)) tags$p(sprintf(
+          paste0("Categories holding fewer than %d student-terms are combined with their nearest neighbour, so a ",
+                 "thin category does not hide the rest of the breakdown. Combined categories are named for their parts."),
+          as.integer(ctx$min_cell %||% 5L))),
+        plotlyOutput("cr_dfw_context_plot", height = "240px"),
         info_panel(
           "How to read this",
           tags$ul(
@@ -2241,19 +2246,6 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           ),
           description = "Whether DFW in this course was isolated or part of the student's broader term."
         ),
-        if (isTRUE(ctx$merged_buckets)) {
-          div(
-            class = "alert alert-info alert-compact",
-            icon("circle-info"), " ",
-            sprintf(
-              paste0("Categories holding fewer than %d student-terms are combined with ",
-                     "their nearest neighbour, so a thin category does not hide the ",
-                     "rest of the breakdown. Combined categories are named for their parts."),
-              as.integer(ctx$min_cell %||% 5L)
-            )
-          )
-        },
-        plotlyOutput("cr_dfw_context_plot", height = "240px"),
         cedar_data_panel(reactable::reactableOutput("cr_dfw_context_table"),
                          description = "Each kind of term: the students who had a DFW here, and their share.")
       )
