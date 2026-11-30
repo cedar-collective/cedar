@@ -2494,8 +2494,10 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       t <- mc_tenure()
       if (is.null(t)) return(empty_state("Shown when the population is defined by majors."))
       n_unclear <- t$tenure$meta$n_unclear
+      # The chart is the answer; with nothing to draw, the sentence says why.
       tagList(
-        lead_text(major_tenure_lead(t$tenure, t$major_name, min_n = cedar_min_group_size)),
+        if (nrow(major_tenure_shares(t$tenure, cedar_min_group_size)) == 0L)
+          empty_state(major_tenure_lead(t$tenure, t$major_name, min_n = cedar_min_group_size)),
         tags$p(class = "text-hint",
                paste0("Of all who entered: ",
                       paste0(format(t$tenure$meta$by_arrival$n, big.mark = ",", trim = TRUE), " ",

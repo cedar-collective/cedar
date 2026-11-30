@@ -3350,14 +3350,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     p
   })
 
-  output$cr_impact_sequence_trend_text <- renderUI({
+  # Only why the chart is empty: each line's legend entry names its verdict.
+  output$cr_impact_sequence_trend_status <- renderUI({
     result <- cr_impact_sequence_data()
     req(result, length(input$cr_impact_seq_term_type) > 0)
-    sentences <- course_sequence_trend_sentences(result, input$cr_impact_seq_term_type)
-    if (length(sentences) == 0L) {
-      return(tags$p(class = "text-note", paste0("No term of this type has ", result$n_min_term, " students in a group to give a rate.")))
+    if (nrow(.course_sequence_trend_rows(result, input$cr_impact_seq_term_type)) == 0L) {
+      tags$p(class = "text-note", paste0("No term of this type has ", result$n_min_term, " students in a group to give a rate."))
     }
-    tags$ul(lapply(sentences, tags$li))
   })
 
   # The result in Downstream's order: the answer, its change over time, the
@@ -3394,7 +3393,6 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         paste0("How often each group did not pass ", y_label, "."),
         method = tags$p(paste0("Each student counts once, at their first attempt at ", y_label,
                                " that has a grade or a late withdrawal. Only A+ through C and CR pass; every other grade and a late withdrawal count as not passing (DFW).")),
-        lead_text(paste(course_sequence_headline(result), collapse = " ")),
         cedar_finding_card(
           paste0("DFW rate in ", y_label),
           cedar_compare_bars(tibble::tibble(
@@ -3403,6 +3401,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             text = sprintf("%.1f%% (%s of %s)", rates$pct, n_fmt(rates$dfw), n_fmt(rates$total)),
             reference = c(FALSE, TRUE)))
         ),
+        # The bars give the two rates; what follows them says how alike the
+        # groups were beforehand, which no chart on the page shows.
+        tags$p(paste(course_sequence_headline(result)[-1], collapse = " ")),
         cedar_data_panel(
           description = paste0("Each group's results in ", y_label, ", counted."),
           cr_basic_reactable(
@@ -3419,14 +3420,14 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                " attempt. Read one term type at a time: a Fall holds mostly new students placed straight into ",
                y_label, ", a Spring mostly students who passed ", x,
                " the term before. A group under ", result$n_min_term,
-               " students in a term keeps its count and shows no rate. The sentences under the chart judge each line across all of its terms: its slope a year beside the slope that chance and the terms' own scatter would give with no trend.")),
+               " students in a term keeps its count and shows no rate. Each line's name in the legend gives its verdict across all of its terms: rising or falling when its slope a year is beyond what chance and the terms' own scatter would give with no trend, no clear trend when it is not, and too few terms under three.")),
         checkboxGroupInput(
           "cr_impact_seq_term_type", "Term types",
           choices = stats::setNames(unique(result$by_term$term_type),
                                     tools::toTitleCase(unique(result$by_term$term_type))),
           selected = result$main_term_type, inline = TRUE),
         plotlyOutput("cr_impact_sequence_trend_plot", height = "340px"),
-        uiOutput("cr_impact_sequence_trend_text"),
+        uiOutput("cr_impact_sequence_trend_status"),
         cedar_data_panel(reactable::reactableOutput("cr_impact_sequence_over_time"),
                          description = "Each term's rates and the gap between them.")
       ),

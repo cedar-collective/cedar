@@ -100,27 +100,6 @@ get_summer_finishers <- function(student_terms, degrees, attempts, opt = list())
                    min_n = min_n, n_majors_small = n_majors_small))
 }
 
-#' Summer finishing in one sentence, over every summer with degrees posted
-#'
-#' @param result get_summer_finishers() output.
-#' @return One sentence; character(0) when no summer's degrees are posted.
-summer_finishers_sentence <- function(result) {
-  full <- SUMMER_CREDIT_BANDS[[length(SUMMER_CREDIT_BANDS)]]
-  by <- result$by_term %>%
-    filter(basis == "awarded") %>%
-    group_by(finish_term) %>%
-    summarize(total = sum(n), full_pct = 100 * sum(n[band == full]) / sum(n),
-              none_pct = 100 * sum(n[band == SUMMER_CREDIT_BANDS[[1]]]) / sum(n), .groups = "drop")
-  if (nrow(by) == 0L) return(character(0))
-  span <- function(x, f) if (f(min(x)) == f(max(x))) f(x[[1]]) else paste(f(min(x)), "to", f(max(x)))
-  pct <- function(x) sprintf("%.1f%%", x)
-  paste0(if (nrow(by) == 1L) paste0("In ", fmt_term(by$finish_term[[1]]), ", ")
-         else paste0("In each of the ", nrow(by), " summers with degrees posted, "),
-         span(by$total, fmt_count), " spring students finished their degree. ",
-         span(by$full_pct, pct), " of them took ", tolower(full), " here that summer, and ",
-         span(by$none_pct, pct), " took no course here.")
-}
-
 # ── Plotting ─────────────────────────────────────────────────────────────────
 
 #' Students who finished before the next regular term: one stacked bar a term

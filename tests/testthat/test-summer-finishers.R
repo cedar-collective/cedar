@@ -28,8 +28,6 @@ test_that("SG01: who finished in the summer, the credits they took then and in w
   expect_equal(c(r$by_major$n, r$by_major$n_no_course, r$by_major$n_full), c(2L, 1L, 0L, 1L, 0L, 0L))
   expect_equal(get_summer_finishers(sg01$student_terms, sg01$degrees, sg01$attempts,
                                     utils::modifyList(sg01$opt, list(min_n = 2L)))$meta$n_majors_small, 1L)
-  testthat::local_edition(3)
-  expect_snapshot(cat(summer_finishers_sentence(r)))
   # One bar a finishing term, a trace a credit band.
   fig <- plotly::plotly_build(plot_summer_finishers(r))
   expect_equal(vapply(fig$x$data, function(d) d$name, character(1)), SUMMER_CREDIT_BANDS)

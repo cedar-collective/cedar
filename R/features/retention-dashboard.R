@@ -283,58 +283,6 @@ retention_stage_entry <- function(stages, entry) {
   paste0(paste(x[-length(x)], collapse = ", "), " and ", x[[length(x)]])
 }
 
-# "their 1st semester", "their 1st and 3rd semesters".
-.retention_semesters_words <- function(stage) {
-  paste0("their ", .retention_and(.retention_ordinal(stage)), if (length(stage) == 1L) " semester" else " semesters")
-}
-
-#' One kind of student's stages in a sentence: the semester they come back
-#' least often after, over the terms, then the semesters whose share is
-#' rising or falling
-#'
-#' @param stages `retention_stage_series()` output.
-#' @param entry "first_time" or "transfer".
-#' @param type The term type in words ("fall", "spring").
-#' @return One or two sentences, or `character(0)` when that kind of student
-#'   is read in no semester.
-retention_stage_sentence <- function(stages, entry, type) {
-  sel <- retention_stage_entry(stages, entry)
-  s <- sel$series
-  if (is.null(s) || nrow(s) == 0L) return(character(0))
-  who <- RETENTION_STAGE_WORDS[[entry]]
-  upper <- function(x) paste0(toupper(substring(x, 1, 1)), substring(x, 2))
-  out <- character(0)
-  # In each term two or more semesters are read, the semester lowest that term.
-  shared <- s %>% group_by(term) %>% filter(n() >= 2L) %>%
-    slice_min(return_pct, n = 1L, with_ties = FALSE) %>% ungroup()
-  if (nrow(shared) > 0L) {
-    lowest <- shared %>% count(stage, name = "terms") %>% arrange(desc(terms), stage) %>% slice(1L)
-    out <- paste0(upper(who), " came back least often after ", .retention_semesters_words(lowest$stage),
-                  if (.retention_spring_start(lowest$stage, s$term[[1]])) " (those who started in a spring)" else "", ": in ",
-                  if (lowest$terms == nrow(shared)) paste0("every one of the ", nrow(shared), " ", type, " terms read")
-                  else paste0(lowest$terms, " of the ", nrow(shared), " ", type, " terms read"), ".")
-  } else {
-    out <- paste0("Only ", who, "' return after ", .retention_semesters_words(sort(unique(s$stage))),
-                  " can be read.")
-  }
-  t <- sel$trend
-  moving <- c(
-    if (any(t$direction == "falling")) paste0("falling after ", .retention_semesters_words(t$stage[t$direction == "falling"])),
-    if (any(t$direction == "rising")) paste0("rising after ", .retention_semesters_words(t$stage[t$direction == "rising"])))
-  read_trend <- sum(t$direction != "too_few_terms")
-  if (read_trend == 0L) {
-    out <- c(out, paste0("Too few ", type, " terms are read to say whether their share is rising or falling after any semester."))
-  } else if (length(moving) == 0L) {
-    out <- c(out, "Their share coming back is not clearly rising or falling after any semester.")
-  } else {
-    rest <- read_trend - sum(t$direction %in% c("rising", "falling"))
-    out <- c(out, paste0("Their share coming back is ", .retention_and(moving),
-                         if (rest > 0L) paste0(", and not clearly moving after the other ",
-                                               if (rest == 1L) "one" else rest) else "", "."))
-  }
-  paste(out, collapse = " ")
-}
-
 RETENTION_ARRIVALS <- c(first_time = "First-time students", transfer = "Transfer students",
                         not_recorded = "Start not on record")
 
@@ -552,29 +500,6 @@ retention_trend_arithmetic <- function(t) {
          sprintf("%.1f", 2 * t$slope_se), ": ", RETENTION_DIRECTION_WORDS[[t$direction]], ".")
 }
 
-# The verdict in the lead sentence's words.
-# Steady is a verdict about the line, not a claim that no term moved.
-RETENTION_LEAD_WORDS <- c(rising = "rising", falling = "falling", steady = "not clearly rising or falling")
-
-#' The section's answer in one sentence: the verdict over the terms, and its two ends
-#'
-#' The chart's trend label says the same verdict; the arithmetic behind it is
-#' retention_trend_arithmetic(), in the method note.
-#' @param t One row of compute_rate_trend() output.
-#' @param type The term type in words ("fall", "spring").
-retention_lead_sentence <- function(t, type) {
-  pct <- function(x) ifelse(is.na(x), "\u2014", sprintf("%.1f%%", x))
-  if (t$direction == "too_few_terms") {
-    return(paste0("Too few ", type, " terms can be read to say whether the share coming back is rising or falling: ",
-                  t$n_terms, " of the 3 a trend needs."))
-  }
-  paste0("The share of ", type, " students who came back the next regular term is ",
-         RETENTION_LEAD_WORDS[[t$direction]], ": ", pct(t$first_pct), " for ", fmt_term(t$first_term), ", ",
-         pct(t$last_pct), " for ", fmt_term(t$last_term),
-         if (t$direction == "steady") ", a difference within the terms' usual swings."
-         else paste0(", about ", sprintf("%.1f", abs(t$slope)), " points a year."))
-}
-
 #' How a step after an entering term is named: the semester it is, and its season
 #'
 #' The entering term is the 1st semester, so one regular term later is the
@@ -585,46 +510,6 @@ retention_lead_sentence <- function(t, type) {
 #' @return "2nd semester (spring)", "3rd semester (fall)", and so on.
 retention_milestone_label <- function(step, target_term) {
   paste0(.retention_ordinal(as.integer(step) + 1L), " semester (", get_term_type(target_term), ")")
-}
-
-# The entering students a class holds, in the sentence's words.
-RETENTION_ENTRY_WORDS <- c(all = "students new at this level", first_time = "first-time students",
-                           transfer = "new transfer students")
-
-#' The entering classes in a sentence: the range over every class read, then
-#' the newest class with a year behind it
-#'
-#' @param payload `build_retention_dashboard()` output.
-#' @return One or two sentences, or `character(0)` when no class has a rate a
-#'   semester on.
-retention_milestone_sentence <- function(payload) {
-  m <- payload$milestones
-  if (is.null(m) || nrow(m) == 0L) return(character(0))
-  known <- m %>% filter(!is.na(here_pct))
-  if (nrow(known) == 0L) return(character(0))
-  # The 3rd semester (a year on) leads when any class has one; the 2nd follows.
-  steps <- intersect(c(2L, 1L), known$step)
-  if (length(steps) == 0L) steps <- min(known$step)
-  who <- RETENTION_ENTRY_WORDS[[attr(m, "entry") %||% "all"]]
-  pct <- function(x) sprintf("%.1f%%", x)
-  semester <- function(rows) sub(" \\(.*$", "", retention_milestone_label(rows$step[[1]], rows$target_term[[1]]))
-  lead <- known %>% filter(step == steps[[1]]) %>% arrange(term)
-  span <- function(rows) if (nrow(rows) == 1L || min(rows$here_pct) == max(rows$here_pct)) pct(rows$here_pct[[1]])
-                         else paste0("between ", pct(min(rows$here_pct)), " and ", pct(max(rows$here_pct)))
-  rows_at <- function(step_k) known %>% filter(step == step_k)
-  when <- function(step_k) if (step_k == 2L) paste0("a year on (their ", semester(rows_at(step_k)), ")")
-                           else paste0("in their ", semester(rows_at(step_k)))
-  upper <- function(x) paste0(toupper(substring(x, 1, 1)), substring(x, 2))
-  rest <- if (length(steps) > 1L) paste0("; ", when(steps[[2]]), ", ", span(rows_at(steps[[2]]))) else ""
-  newest <- lead[nrow(lead), ]
-  if (nrow(lead) == 1L) {
-    return(paste0(upper(when(steps[[1]])), ", ", span(lead), " of the ", fmt_count(newest$n_entering), " ", who,
-                  " who entered in ", fmt_term(newest$term), " were enrolled or had graduated", rest, "."))
-  }
-  paste0(upper(when(steps[[1]])), ", ", span(lead), " of the ", who, " in each of the ", nrow(lead), " classes from ",
-         fmt_term(min(lead$term)), " to ", fmt_term(max(lead$term)), " were enrolled or had graduated", rest,
-         ". The newest of those classes, ", fmt_term(newest$term), " (", fmt_count(newest$n_entering),
-         " students), is at ", pct(newest$here_pct), ".")
 }
 
 #' The retention dashboard as text
@@ -750,14 +635,21 @@ plot_return_series <- function(payload) {
 #' Each semester's return rate as a line, with every student together faint behind
 #'
 #' One colour per semester, in its order (colour follows the semester, never
-#' its rank), a legend, and each term's counts on hover; no number on any
-#' point. The faint line is the page's overall series.
+#' its rank), a legend naming each line's trend verdict, and each term's counts
+#' on hover; no number on any point. The faint line is the page's overall series.
 #'
 #' @param payload `build_retention_dashboard()` output with `stages`.
 #' @param entry "first_time" or "transfer": whose semesters are drawn.
 plot_return_stages <- function(payload, entry) {
-  st <- retention_stage_entry(payload$stages, entry)$series
+  sel <- retention_stage_entry(payload$stages, entry)
+  st <- sel$series
   if (NROW(st) == 0L) stop("[retention-dashboard.R] plot_return_stages: no semester is read for ", entry, call. = FALSE)
+  # Each line's verdict over the terms, named in its legend entry.
+  stage_direction <- function(k) {
+    d <- sel$trend$direction[sel$trend$stage == k]
+    if (length(d) == 1L) d else NA_character_
+  }
+  overall_direction <- if (NROW(payload$trend) > 0L) payload$trend$direction[[1]] else NA_character_
   overall <- payload$series %>% filter(!is.na(return_pct))
   terms <- sort(unique(c(overall$term, st$term)))
   labels <- vapply(terms, fmt_term, character(1))
@@ -769,7 +661,8 @@ plot_return_stages <- function(payload, entry) {
   p <- plotly::plot_ly(
     x = vapply(overall$term, fmt_term, character(1)), y = overall$return_pct, type = "scatter", mode = "lines",
     line = list(color = CEDAR_SEMANTIC_COLORS[["reference"]], width = 2, dash = "dot"),
-    hovertext = hover("Every student together", overall), hoverinfo = "text", name = "Every student together")
+    hovertext = hover("Every student together", overall), hoverinfo = "text",
+    name = trend_legend_name("Every student together", overall_direction))
   for (k in unique(st$stage)) {
     rows <- st[st$stage == k, ]
     # A term between its first and last that is not read breaks the line.
@@ -780,7 +673,8 @@ plot_return_stages <- function(payload, entry) {
                                                     n_observable = NA_integer_)) %>% arrange(term)
     }
     p <- plotly::add_trace(p, x = vapply(rows$term, fmt_term, character(1)), y = rows$return_pct,
-                           type = "scatter", mode = "lines+markers", name = rows$stage_label[[1]],
+                           type = "scatter", mode = "lines+markers",
+                           name = trend_legend_name(rows$stage_label[[1]], stage_direction(k)),
                            line = list(color = colours[[as.character(k)]], width = 2),
                            marker = list(color = colours[[as.character(k)]], size = 8),
                            hovertext = hover(rows$stage_label[[1]], rows), hoverinfo = "text", connectgaps = FALSE,

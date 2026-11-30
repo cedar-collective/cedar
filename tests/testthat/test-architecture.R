@@ -695,7 +695,7 @@ test_that("a max(term) is a stated latest term, or it does not grow (M3)", {
     "R/features/dept-trends.R" = 1L,
     "R/features/dfw-dashboard.R" = 1L,
     "R/features/graduation-dashboard.R" = 1L,
-    "R/features/retention-dashboard.R" = 3L,
+    "R/features/retention-dashboard.R" = 2L,
     "R/modules/pathways.R" = 4L
   )
   architecture_expect_ratchet(measured, allowance, "max(term) with no MAX-TERM-OK: reason")

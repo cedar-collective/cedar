@@ -390,8 +390,10 @@ strips, open blue boxes, open definition notes, caveat lines), and by November
    shaded or blank cell means, and the definition links. A run-specific count
    (rows dropped, codes in scope) goes here too, through a `uiOutput()` inside
    the slot.
-4. **The result**: chart, table or cards. Where a sentence of the finding can
-   be computed, it leads ("History majors are down 10% from Fall 2025").
+4. **The result**: chart, table or cards, with no sentence reading it. A
+   chart is there to be seen at once, so a computed sentence that restates it
+   ("History majors are down 10% from Fall 2025") is not written; what the eye
+   cannot judge goes on the chart (below).
 
 Rules:
 
@@ -438,6 +440,15 @@ fold whose colour says what it holds (`info_panel(tone =)`):
   Open Seats' sections and the Course Report's lists are the result, not detail
   behind a chart.
 - Method stays behind its link (above); folds are for what sits under a result.
+- **No sentence reads the chart.** A computed sentence over or under a chart
+  says what the chart already shows, so it goes. What the eye cannot judge goes
+  on the chart: a trend verdict (is a line rising beyond chance and the terms'
+  own scatter?) ends each line's legend name or a panel's title
+  (`trend_legend_name()`, `R/lists/trend_words.R`), and a count a reader needs
+  beside the chart is a figure (`cedar_finding_card()`). A sentence still
+  appears where there is no chart to read: why it is empty, in its place
+  (`empty_state()`). The words a chart replaced may stay in the page's text
+  preview, which has no chart.
 
 ### Data scope bars
 

@@ -400,23 +400,24 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
           paste0("Has each gap grown or shrunk from one ", m$trend_term_type, " to the next?"),
           method = tags$p("Each dot is one term's gap and its bar the range chance alone gives (two standard errors). The dashed line is fitted ",
                           m$trend_term_type, " to ", m$trend_term_type, ", the term type with the most takers; a term needs ", m$min_term_n,
-                          " students who can be compared. A line is a trend only when its slope a year is beyond two standard errors, the larger of chance and the terms' own ups and downs; fewer than three terms draws no line."),
-          lapply(txt$trend, lead_text),
+                          " students who can be compared. A line is a trend only when its slope a year is beyond two standard errors, the larger of chance and the terms' own ups and downs; fewer than three terms draws no line. Each panel's title gives its verdict."),
           plotly::plotlyOutput(ns("similar_trend_plot"), height = "680px"),
           cedar_data_panel(reactable::reactableOutput(ns("similar_term_table")), description = "Each term's gaps.")
         ),
         if (nrow(s$instructors) > 0L) dashboard_subsection(
           paste0(m$course, " by Instructor"),
-          if (length(txt$instructors)) txt$instructors else paste0("The comparison for each instructor's students."),
-          method = tags$p("The course's takers by the instructor of their attempt, each against the course's similar students; instructors with ",
-                          m$min_n, " or more students who can be compared."),
+          paste0("The comparison for each instructor's students."),
+          method = tagList(
+            tags$p("The course's takers by the instructor of their attempt, each against the course's similar students; instructors with ",
+                   m$min_n, " or more students who can be compared."),
+            if (length(txt$instructors)) tags$p(txt$instructors)),
           tags$p(class = "text-note", "Not a measure of teaching and not a basis for evaluating anyone: a section tied to a program, a learning community or a time of day shows who enrolled in it."),
           if (isTRUE(instructor_access())) reactable::reactableOutput(ns("similar_instructors_table"))
           else instructorGateUI(ns("instructor_gate"))
         ),
         dashboard_subsection(
           "Against Other Courses",
-          if (length(txt$benchmark)) txt$benchmark else "The same comparison for every course these students take.",
+          paste0("How does ", m$course, "'s return gap compare with every other course these students take?"),
           method = tags$p("Each dot is a course these students take with ", m$min_n, " or more students who can be compared, at its return gap. The shaded band holds the middle half of the courses, the solid line marks the typical (median) course, and the dotted line marks zero. Taking almost any course goes with coming back, so read a course against the others here, never against zero; a course students are placed into shows its placement. ",
                           "Return trend is each course's return gap ", m$trend_term_type, " to ", m$trend_term_type, ", read as in Over Time."),
           if (length(txt$benchmark)) plotly::plotlyOutput(ns("similar_benchmark_plot"), height = "220px"),

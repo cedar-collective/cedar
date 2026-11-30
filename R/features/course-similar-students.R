@@ -459,6 +459,9 @@ plot_course_similar_students_trend <- function(payload) {
         hovertemplate = paste0("%{x}<br>Gap: ", fmt, "<br>Chance alone: ±%{customdata:.", pn$digits,
                                "f}<extra></extra>")
       )
+    # The panel's verdict across its terms, named in its title.
+    verdict <- payload$trend$direction[payload$trend$outcome == pn$outcome]
+    pn$title <- trend_legend_name(pn$title, if (length(verdict) == 1L) verdict else NA_character_)
     tr <- payload$trend[payload$trend$outcome == pn$outcome & payload$trend$direction != "too_few_terms", , drop = FALSE]
     if (nrow(tr) == 1L) {
       ends <- tibble::tibble(term_label = factor(term_code_to_axis_label(c(tr$first_term, tr$last_term)), levels = levels_x),
