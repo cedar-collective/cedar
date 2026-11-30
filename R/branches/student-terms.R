@@ -71,7 +71,9 @@ STUDENT_TERMS_ATTACHED_COLUMNS <- unname(CEDAR_STUDENT_TERM_UNIT_COLS)
 #   3 (2026-11-08): grade points and graded hours, per term and running
 #     (quality_points, graded_hours, cumulative_*), what build_gpa_timeline()
 #     reads (ADR-001 step 7 group 4).
-STUDENT_TERMS_BUILD_VERSION <- 3L
+#   4 (2026-11-30): completed credits count every grade that earns credit,
+#     C- to D- included (GRADES_EARN_CREDIT, ISSUES I107).
+STUDENT_TERMS_BUILD_VERSION <- 4L
 
 
 #' Build the student-term table
@@ -342,7 +344,9 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
     dplyr::group_by(student_id, term) %>%
     dplyr::summarize(
       attempted_unm_credits = sum(credits),
-      completed_unm_credits = sum(dplyr::if_else(final_grade %in% passing_grades, credits, 0)),
+      # Credits earned: every grade that earns them (C- to D- included), not
+      # the outcome rates' passing grades (lists/earned_credit.R, I107).
+      completed_unm_credits = sum(dplyr::if_else(final_grade %in% GRADES_EARN_CREDIT, credits, 0)),
       quality_points = sum(.points),
       graded_hours = sum(dplyr::if_else(.pointed, credits, 0)),
       .groups = "drop")

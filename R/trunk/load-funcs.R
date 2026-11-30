@@ -41,6 +41,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("lists/excluded_courses.R")
   source_file("lists/gen_ed_courses.R")
   source_file("lists/grades.R")
+  source_file("lists/earned_credit.R")      # the grades that earn a course's credits (I107)
   source_file("lists/grade_bands.R")        # letter bands of an earlier grade (Later Course)
   source_file("lists/subj_dept_map.R")      # college → dept → subject hierarchy
   source_file("lists/catalog_lookups.R")   # runtime lookup vectors from the mapping files
