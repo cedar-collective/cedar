@@ -2164,6 +2164,9 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
     # choice; a reader who switches axes gets a different note, which is the
     # point. None of these are apologies — they are what the axis measures.
     output$ct_axis_note <- renderUI({
+      # Under the chart, so only when there is one.
+      req(ct_data())
+      if (nrow(ct_data()) == 0) return(NULL)
       axis <- input$ct_x_axis %||% "classification"
       title <- switch(axis,
         relative_term = "Terms enrolled counts time here, not progress through a degree",

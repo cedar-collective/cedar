@@ -1465,9 +1465,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           # h5 so these headings match every other block on the tab.
           plot_list[[length(plot_list) + 1]] <- dashboard_subsection(
             paste(stringr::str_to_title(term_type), "Terms"),
-            paste0("Courses taken before, after, and alongside this one in ",
-                   term_type, " terms. Band thickness is average students per term."),
-            plotlyOutput(output_name, height = "500px")
+            paste0("What do students take before, after and alongside this course in ", term_type, " terms?"),
+            plotlyOutput(output_name, height = "500px"),
+            method = tags$p("Band thickness is average students per term.")
           )
         }
         
@@ -2182,7 +2182,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       hr(),
       dashboard_subsection(
         "Who Is DFWing?",
-        "These tables show which student groups account for DFW outcomes in the selected course. Use DFW % to see risk within a group, and Share of DFW to see how much that group contributes to the course's total DFW count. Each student's classification and primary major are the ones recorded for the term they took the course."
+        "Which students, by class standing and major, make up this course's DFW?",
+        method = tags$p("DFW % is the group's own rate; Share of DFW is the group's part of every DFW in the course. ",
+                        "Each student's classification and primary major are the ones recorded for the term they ",
+                        "took the course.")
       ),
       if (has_class) {
         div(class = "mb-4",

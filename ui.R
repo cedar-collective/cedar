@@ -1231,7 +1231,9 @@ nav_panel(
         # the Enrollment panel above and the rest of the dashboard hierarchy.
         dashboard_subsection(
           "By Student Classification",
-          "Top 5 classifications plus Other, so each donut sums to 100%. Shares are of average total enrollment for that term type.",
+          "Which class standings make up this course, fall and spring?",
+          method = tags$p("The five largest classifications plus Other, so each donut sums to 100%. Shares are of ",
+                          "average total enrollment for that term type."),
           fluidRow(
             column(6,
               section_heading("Fall terms", level = "h6"),
@@ -1244,7 +1246,8 @@ nav_panel(
 
         dashboard_subsection(
           "By Major",
-          "Top 5 majors plus Other; every major is in the data under Major Trends Over Time.",
+          "Which majors take this course, fall and spring?",
+          method = tags$p("The five largest majors plus Other; every major is in the data under Major Trends Over Time."),
           fluidRow(
             column(6,
               section_heading("Fall terms", level = "h6"),
