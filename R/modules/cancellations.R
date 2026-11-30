@@ -436,7 +436,8 @@ cancellationsServer <- function(id, sections, error_handler = NULL) {
                 "is kept, specific terms are ignored. Departments outside the ten with the most",
                 "cancellations are grouped as Other."))),
             plotly::plotlyOutput(session$ns("cn_trends_plot"), height = "480px"),
-            reactable::reactableOutput(session$ns("cn_trends_table"))
+            cedar_data_panel(reactable::reactableOutput(session$ns("cn_trends_table")),
+                             description = "Each department's cancelled sections, term by term.")
           )
         )
       )

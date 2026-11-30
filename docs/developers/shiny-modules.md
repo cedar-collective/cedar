@@ -117,8 +117,8 @@ the code. The review pass should confirm:
 - empty states say what is missing and what the user can change;
 - each tab or subtab opens with a clear first answer before optional detail;
 - modals use shared title, close, confirmation, and error wording patterns;
-- long explanations move into `info_panel()` or another compact disclosure when
-  they interrupt the page's first answer;
+- under a chart only the chart shows: its table, guides and caveats are in
+  folds ([below a chart](#below-a-chart));
 - users do not have to read the docs to understand a basic calculation
   difference visible on the page.
 
@@ -411,6 +411,33 @@ Rules:
 - **Course Dynamics → Overview is the reference**, with the Dept Dashboard and
   Dept Trends (Headcount, Credit Hours, Courses Taken) after the 2026-11-14
   pilot.
+
+### Below a chart
+
+Readers look at the chart and almost never at what is under it, so under a
+chart only the chart shows. Everything else under it is folded, closed, in a
+fold whose colour says what it holds (`info_panel(tone =)`):
+
+| Holds | Tone | Helper | Closed, it reads |
+|---|---|---|---|
+| the table of numbers behind the chart | brown, `data` | `cedar_data_panel(table, description =)` | "Data behind the chart", and what one row is |
+| a column guide, a how-to-read, any other explanation | blue, `info` | `info_panel(title, …)` | the guide's title |
+| a caveat | yellow, `warning` | `info_panel(title, …, tone = "warning")` | the caveat itself, in one line |
+
+- **The data fold is a header, not a box.** Closed, it is a full-width bar in
+  the table header's colours. Open, the table hangs from it at the page's full
+  width with no inset, and the bar reads as the table's title. A table behind
+  several charts says so (`title = "Data behind the charts"`).
+- **A warning fold's title is the warning.** "Fall 2026 is still enrolling",
+  not "Note": a closed fold still has to warn. A caveat that changes how every
+  number on the page reads stays open, in one line (above).
+- **Prose that restates a table goes.** A paragraph walking through numbers the
+  data fold already holds is removed, not folded. What a table cannot say (why
+  a value is blank, what a cell's colour means) belongs in its column guide.
+- **A table that is the page's answer stays open.** Regstats' flagged courses,
+  Open Seats' sections and the Course Report's lists are the result, not detail
+  behind a chart.
+- Method stays behind its link (above); folds are for what sits under a result.
 
 ### Data scope bars
 

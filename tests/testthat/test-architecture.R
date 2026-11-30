@@ -558,7 +558,7 @@ test_that("open blue boxes do not grow, and the backlog shrinks on record (M43)"
     "R/modules/gen-ed.R" = 3L,
     "R/modules/pathways.R" = 4L,
     "R/modules/regstats.R" = 7L,
-    "server.R" = 7L,
+    "server.R" = 6L,
     "ui.R" = 1L
   )
   architecture_expect_ratchet(measured, allowance, "open blue box(es)")
@@ -585,14 +585,14 @@ test_that("inline styles given a fixed string do not grow, and the backlog shrin
   # Measured 2026-11-26. Lower a number when you move one to a class; never raise one.
   allowance <- c(
     "R/features/dept-dashboard.R" = 1L,
-    "R/modules/dept-trends.R" = 10L,
+    "R/modules/dept-trends.R" = 8L,
     "R/modules/gen-ed.R" = 3L,
     "R/modules/headcount.R" = 2L,
     "R/modules/pathways.R" = 4L,
     "R/modules/regstats.R" = 7L,
     "R/modules/retention.R" = 3L,
     "R/modules/ui-helpers.R" = 3L,
-    "server.R" = 51L
+    "server.R" = 50L
   )
   architecture_expect_ratchet(measured, allowance, "inline style(s) given a fixed string")
 })

@@ -81,7 +81,8 @@ graduationUI <- function(id, campuses) {
       selectInput(ns("plan"), "Degree plan", choices = NULL, width = "100%"),
       uiOutput(ns("plan_note")),
       plotly::plotlyOutput(ns("required_plot"), height = "auto"),
-      reactable::reactableOutput(ns("required_table"))
+      cedar_data_panel(reactable::reactableOutput(ns("required_table")),
+                       description = "Each required course: tried and never passed, passed, never tried.")
     ),
     dashboard_section(
       "At 160 Attempted Credits",

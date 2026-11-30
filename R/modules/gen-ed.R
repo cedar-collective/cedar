@@ -853,7 +853,8 @@ gen_ed_module_server <- function(input, output, session, students, attempts, sec
     instructor_section <- tagList(
       instructor_header,
       plotlyOutput(ns("instructor_dfw_plot"), height = "320px"),
-      uiOutput(ns("instructor_dfw_table_ui"))
+      cedar_data_panel(uiOutput(ns("instructor_dfw_table_ui")),
+                       description = "Each instructor's rate, the course's rate on the campus, and the attempts.")
     )
 
     if (!isTRUE(instructor_dfw_authenticated())) {

@@ -247,11 +247,8 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
           reactable::reactableOutput(ns("summary")),
           uiOutput(ns("summary_note"))
         ),
-        dashboard_subsection(
-          "Topic by Term",
-          "The rows behind the chart and the table above, for the topics chosen, with every topic's total for each term.",
-          reactable::reactableOutput(ns("term_table"))
-        ),
+        cedar_data_panel(reactable::reactableOutput(ns("term_table")),
+                         description = "Each term's rows for the topics chosen, with every topic's total."),
         dashboard_subsection(
           "Titles Behind Each Topic",
           paste0("Every title an offered section carried and the topic it is counted under: its own title, the same ",

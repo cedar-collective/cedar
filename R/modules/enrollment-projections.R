@@ -1966,7 +1966,8 @@ enrollmentProjectionsServer <- function(id, bundles, load_bundle) {
       data <- scenario()
       if (is.null(data) || nrow(data$excluded) == 0L) return(NULL)
       info_panel(
-        paste0("Courses shown without scenario numbers (", nrow(data$excluded), ")"),
+        paste0(nrow(data$excluded), if (nrow(data$excluded) == 1L) " course is" else " courses are",
+               " shown without scenario numbers"),
         tags$ul(
           lapply(seq_len(nrow(data$excluded)), function(i) {
             tags$li(
@@ -1978,7 +1979,8 @@ enrollmentProjectionsServer <- function(id, bundles, load_bundle) {
         description = paste(
           "A course is listed here rather than dropped, so a thin population",
           "reads as thin evidence instead of as an absence of demand."
-        )
+        ),
+        tone = "warning"
       )
     })
 

@@ -343,8 +343,7 @@ later_course_view <- function(r, ns, access) {
                          selected = r$main_term_type, inline = TRUE),
       plotly::plotlyOutput(ns("trend_plot"), height = "340px"),
       uiOutput(ns("trend_text")),
-      info_panel("Each term", description = "The rates behind the chart, term by term.",
-                 reactable::reactableOutput(ns("term_table")))
+      cedar_data_panel(reactable::reactableOutput(ns("term_table")), description = "Each term's rates.")
     ),
     dashboard_subsection(
       paste0("Results in ", y, " by Grade in ", x),

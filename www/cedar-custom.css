@@ -2855,21 +2855,61 @@ details.cedar-info-panel .panel-body p  { margin-bottom: 5px; }
 details.cedar-info-panel .panel-body ul { margin: 3px 0 5px 0; padding-left: 16px; }
 details.cedar-info-panel .panel-body li { margin-bottom: 3px; }
 details.cedar-info-panel a              { color: var(--status-info); }
-details.cedar-detail-panel {
-  background: var(--surface-raised);
-  border: 1px solid var(--alert-info-border);
-  border-left: 4px solid var(--alert-info-border);
-  margin: 16px 0 10px 0;
-  padding: 9px 14px;
-  font-size: 0.9em;
+
+/* ── Below a chart: the folds' three tones ───────────────────────────────────
+   docs/developers/shiny-modules.md#below-a-chart. Info (blue) is the panel
+   above. Data (brown) is a full-width bar in the table header's colours: open,
+   the table hangs from it at the page's width and the bar reads as the table's
+   title. Warning (yellow) is the info panel in the warning colours. */
+details.cedar-fold-data {
+  background: transparent;
+  border-left: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 6px 0 14px 0;
+  font-size: inherit;
 }
-details.cedar-detail-panel[open] {
-  box-shadow: 0 3px 12px rgba(35, 40, 38, 0.08);
+details.cedar-fold-data > summary {
+  background: var(--table-header-bg);
+  border-radius: var(--radius-sm);
+  padding: 4px 12px;
+  font-size: 0.84em;
 }
-details.cedar-detail-panel .panel-body p {
+details.cedar-fold-data[open] > summary { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+details.cedar-fold-data > summary,
+details.cedar-fold-data > summary::before,
+details.cedar-fold-data > summary .cedar-info-summary-title,
+details.cedar-fold-data > summary .cedar-info-summary-description {
+  color: var(--table-header-text);
+}
+details.cedar-fold-data > summary:hover .cedar-info-summary-title { text-decoration: underline; }
+details.cedar-fold-data > summary .cedar-info-summary-copy {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+details.cedar-fold-data > .panel-body {
+  margin-top: 0;
+  color: inherit;
+  line-height: inherit;
+}
+/* A line of text a data fold carries above its table (a column key, what one
+   row is) sits on the page's text, not on the bar. */
+details.cedar-fold-data > .panel-body > p {
+  margin: 6px 0;
+  font-size: 0.86em;
   color: var(--text-secondary);
-  font-size: 0.92em;
-  margin-bottom: 8px;
+}
+details.cedar-fold-warning {
+  background-color: var(--alert-warning-bg);
+  border-left-color: var(--alert-warning-border);
+}
+details.cedar-fold-warning summary,
+details.cedar-fold-warning summary::before,
+details.cedar-fold-warning .cedar-info-summary-title,
+details.cedar-fold-warning a {
+  color: var(--text-warning);
 }
 
 /* ── Filter scope strip ───────────────────────────────────────────────────── */
