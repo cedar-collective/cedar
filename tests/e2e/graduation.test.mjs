@@ -62,7 +62,9 @@ try {
   ok(level === 'UG', `the page opens on undergraduates (${level})`);
   const lineAt = await page.$eval(`#${NS}line`, (el) => el.value);
   ok(lineAt === '90', `far along opens at 90 earned credits (${lineAt})`);
-  const lines = await page.$$eval(`#${NS}line option`, (els) => els.map((el) => `${el.value}:${el.textContent}`));
+  // A selectize keeps only the chosen <option>; its choices are on .selectize.
+  const lines = await page.$eval(`#${NS}line`, (el) => Object.values(el.selectize.options)
+    .sort((a, b) => a.$order - b.$order).map((o) => `${o.value}:${o.label}`));
   ok(lines.join() === '90:90 earned credits or more,105:105 earned credits or more,120:120 earned credits or more,160:160 attempted credits or more',
      `far along can mean 90, 105 or 120 earned credits, or 160 attempted (${lines})`);
   const collegeAt = await page.evaluate((ns) => window.Shiny.shinyapp.$inputValues[`${ns}college`] ?? null, NS);
@@ -237,8 +239,9 @@ try {
   // A copied link to a scope already built: the overlay it opened before
   // Shiny connected closes on the page.
   await connect(page, { tab: 'graduation', search: `tab=graduation&autorun=true&campus=ABQ&level=UG&line=${lineAt}`, expect: 'Graduation' });
-  await waitForSelector(page, `#${NS}bands_status`, { timeout: 120000 });
-  await waitForIdle(page, { timeout: 120000 });
+  // The bands chart is drawn: its status line is empty by design (no sentence
+  // over a chart), so waiting for text in it would never end.
+  await waitBuilt();
   const overlayShut = await waitFor(page, (ns) => getComputedStyle(document.getElementById(`${ns}load-loading-overlay`)).display === 'none',
                                     { timeout: 30000, args: [NS] });
   ok(overlayShut, 'a link to a scope already built leaves no overlay open');
