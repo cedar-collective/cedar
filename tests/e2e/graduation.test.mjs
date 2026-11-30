@@ -42,7 +42,7 @@ const waitBuilt = async () => {
 try {
   await connect(page, { tab: 'graduation', expect: 'Graduation' });
   await waitBuilt();
-  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}line`, `${NS}headline`, `${NS}bands_plot`,
+  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}line`, `${NS}bands_status`, `${NS}bands_plot`,
                           `${NS}series_plot`, `${NS}standing_table`, `${NS}college_table`, `${NS}major_table`]);
   const level = await page.$eval(`#${NS}level`, (el) => el.value);
   ok(level === 'UG', `the page opens on undergraduates (${level})`);
@@ -51,8 +51,9 @@ try {
   const lines = await page.$$eval(`input[name="${NS}line"]`, (els) => els.map((el) => el.value));
   ok(lines.join() === '90,105,120', `far along can mean 90, 105 or 120 credits (${lines})`);
 
-  const lead = await page.$eval(`#${NS}headline`, (el) => el.innerText);
-  ok(/left without one/.test(lead) && /had 90 credits or more/.test(lead), `the lead counts who left and who was far along (${lead.slice(0, 70)})`);
+  // The chart is the section's answer: no sentence over it.
+  const overBands = await page.$eval(`#${NS}bands_status`, (el) => el.innerText.trim());
+  ok(overBands === '', `no sentence over the credit bands (${overBands.slice(0, 70)})`);
 
   const bands = await bars('bands_plot');
   ok(bands && bands.x.length >= 6 && bands.x[0] === 'Under 30' && bands.x.includes('120 or more'),
@@ -64,14 +65,19 @@ try {
   ok(series?.hatched === series?.marks && series.hatched < series.x.length,
      `the last terms still open to a return are hatched and marked not final (${series?.hatched} of ${series?.x.length})`);
 
-  // The page's numbers agree with each other: the sentence, the bars and the table are one count.
+  // The page's numbers agree with each other: the scope bar, the bars and the table are one count.
   const num = (s) => Number(String(s).replace(/[^0-9.]/g, ''));
-  const leftInLead = num((lead.match(/and ([0-9,]+) left without one/) || [])[1]);
+  await waitForSelector(page, `#${NS}scope .scope-chip`, { timeout: 120000 });
+  const leftInScope = num(await page.evaluate((ns) => [...document.querySelectorAll(`#${ns}scope .scope-chip`)]
+    .find((c) => c.querySelector('.scope-chip-key')?.textContent.trim() === 'Left without a degree')
+    ?.querySelector('.scope-chip-val')?.textContent.trim() || '', NS));
   const leftInBars = (bands?.y || []).reduce((a, b) => a + b, 0);
-  ok(leftInLead > 0 && leftInLead === leftInBars, `the bars add to the students the sentence says left (${leftInBars} and ${leftInLead})`);
-  const farInLead = num((lead.match(/\. ([0-9,]+) of those who left had 90 credits or more/) || [])[1]);
+  ok(leftInScope > 0 && leftInScope === leftInBars, `the bars add to the students the scope bar says left (${leftInBars} and ${leftInScope})`);
+  // The far-along students are the bands from 90 credits up, each counted once by its last term.
+  const farInBands = (bands?.y || []).filter((_, i) => ['90 to 104', '105 to 119', '120 or more'].includes(bands.x[i]))
+    .reduce((a, b) => a + b, 0);
   const farInSeries = (series?.y || []).reduce((a, b) => a + b, 0);
-  ok(farInLead > 0 && farInLead === farInSeries, `the term-by-term bars add to the far-along students in the sentence (${farInSeries} and ${farInLead})`);
+  ok(farInBands > 0 && farInBands === farInSeries, `the term-by-term bars add to the bands from 90 credits up (${farInSeries} and ${farInBands})`);
   const standing = await readReactable(page, `${NS}standing_table`, { limit: 10 });
   ok(JSON.stringify(standing.rows?.map((r) => num(r[1]))) === JSON.stringify(bands?.y),
      'the standing table counts each band as its bar does');
@@ -127,8 +133,8 @@ try {
   await waitForSelector(page, `#${NS}summer_majors .rt-tbody`);
   const summerMajors = await readReactable(page, `${NS}summer_majors`, { limit: 5 });
   ok(summerMajors.rows.length > 0 && summerMajors.rows[0].length === 5, `summer finishers are listed by major (${summerMajors.rows.length})`);
-  const summerLead = await page.$eval(`#${NS}summer_finding`, (el) => el.innerText.trim());
-  ok(/spring students finished their degree/.test(summerLead), `the summer section opens on the summers read (${summerLead.slice(0, 50)}…)`);
+  const overSummer = await page.$eval(`#${NS}summer_status`, (el) => el.innerText.trim());
+  ok(overSummer === '', `no sentence over the summer chart (${overSummer.slice(0, 50)})`);
   ok(summerCourses.rows.length > 0 && summerCourses.rows[0].length === 5, `the summer courses table has rows, with titles (${summerCourses.rows.length})`);
 
   const methods = await page.evaluate((ns) => ['method_bands', 'method_series', 'method_standing', 'method_groups', 'method_required', 'method_ceiling', 'method_summer']
@@ -137,10 +143,15 @@ try {
 
   await page.screenshot({ path: '/tmp/cedar-graduation.png', fullPage: true });
 
-  const lead90 = await page.$eval(`#${NS}headline`, (el) => el.innerText);
+  const seriesTitle = () => page.evaluate(() => {
+    const r = document.getElementById('graduation-series_plot');
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return p?.layout?.yaxis?.title?.text || '';
+  });
+  const title90 = await seriesTitle();
   await setInput(page, `${NS}line`, '120');
   await waitForIdle(page, { timeout: 60000 });
-  ok((await page.$eval(`#${NS}headline`, (el) => el.innerText)) === lead90, 'a credit line changed and not run re-reads nothing');
+  ok((await seriesTitle()) === title90, 'a credit line changed and not run re-reads nothing');
   await runAndWait(page, `${NS}button`, { timeout: 300000 });
   const reread = await waitFor(page, () => {
     const r = document.getElementById('graduation-series_plot');
@@ -149,8 +160,6 @@ try {
   }, { timeout: 300000 });
   ok(reread, 'the 120 line re-reads the page');
   await waitBuilt();
-  const lead120 = await page.$eval(`#${NS}headline`, (el) => el.innerText);
-  ok(/had 120 credits or more\.$/.test(lead120.trim()), `the lead follows the line (${lead120.slice(-50)})`);
 
   // What the page counted, as facts under the controls.
   await waitForSelector(page, `#${NS}scope .scope-chip`, { timeout: 120000 });
@@ -168,7 +177,7 @@ try {
   // A copied link to a scope already built: the overlay it opened before
   // Shiny connected closes on the page.
   await connect(page, { tab: 'graduation', search: `tab=graduation&autorun=true&campus=ABQ&level=UG&line=${lineAt}`, expect: 'Graduation' });
-  await waitForSelector(page, `#${NS}headline`, { timeout: 120000 });
+  await waitForSelector(page, `#${NS}bands_status`, { timeout: 120000 });
   await waitForIdle(page, { timeout: 120000 });
   const overlayShut = await waitFor(page, (ns) => getComputedStyle(document.getElementById(`${ns}load-loading-overlay`)).display === 'none',
                                     { timeout: 30000, args: [NS] });
@@ -182,8 +191,8 @@ try {
   ok(restored, 'a link restores far along at 105 credits');
   if (restored) {
     await waitBuilt();
-    const lead105 = await page.$eval(`#${NS}headline`, (el) => el.innerText);
-    ok(/had 105 credits or more/.test(lead105), `the restored page reads at 105 credits (${lead105.slice(0, 70)})`);
+    const title105 = await seriesTitle();
+    ok(/105 credits or more/.test(title105), `the restored page reads at 105 credits (${title105})`);
   }
 
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);

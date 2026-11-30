@@ -57,7 +57,7 @@ retentionDashboardUI <- function(id, campuses) {
       radioButtons(ns("stage_entry"), "Students who started as",
                    choices = stats::setNames(names(RETENTION_STAGE_ENTRIES), unname(RETENTION_STAGE_ENTRIES)),
                    selected = "first_time", inline = TRUE),
-      uiOutput(ns("overall_finding")),
+      uiOutput(ns("overall_status")),
       plotly::plotlyOutput(ns("overall_plot"), height = "420px")
     ),
     dashboard_section(
@@ -86,7 +86,7 @@ retentionDashboardUI <- function(id, campuses) {
         column(5, radioButtons(ns("pace_step"), "At the start of their",
                                choices = stats::setNames(GRADUATION_PACE_STEPS, paste(names(GRADUATION_PACE_STEPS), "year here")),
                                selected = GRADUATION_PACE_STEPS[["third"]], inline = TRUE))),
-      uiOutput(ns("pace_lead")),
+      uiOutput(ns("pace_status")),
       plotly::plotlyOutput(ns("pace_plot"), height = "420px"),
       dashboard_subsection(
         "Credits earned, term by term",
@@ -98,7 +98,7 @@ retentionDashboardUI <- function(id, campuses) {
       "Summer and Staying on Pace",
       "Of the students behind on credits after each spring, how many take summer courses, and does it bring them back onto pace?",
       method = uiOutput(ns("method_pace_summer")), concept = "retention.pace-summer",
-      uiOutput(ns("pace_summer_finding")),
+      uiOutput(ns("pace_summer_status")),
       plotly::plotlyOutput(ns("pace_summer_plot"), height = "360px"),
       dashboard_subsection(
         "Their Summer Courses",
@@ -294,17 +294,16 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
 
     # The chosen kind of student's semesters (display only: the payload holds both).
     stage_rows <- reactive({ p <- payload(); req(p, input$stage_entry); retention_stage_entry(p$stages, input$stage_entry) })
-    output$overall_finding <- renderUI({
+    # The chart is the answer (shiny-modules.md#below-a-chart): this says only
+    # why there is no chart, or why it draws every student as one line.
+    output$overall_status <- renderUI({
       p <- payload()
       if (is.null(p)) return(empty_state("The retention figures could not be built; the notification says why."))
       if (nrow(p$series) == 0L) return(empty_state("No student in this scope has a settled next term to read."))
       req(input$stage_entry)
-      # Each semester over the terms; with none read for the chosen students,
-      # every student as one line, and it says so.
-      if (NROW(stage_rows()$series) > 0L) return(lead_text(retention_stage_sentence(p$stages, input$stage_entry, .retention_type(p))))
-      lead_text(paste(retention_lead_sentence(p$trend[1, , drop = FALSE], .retention_type(p)),
-                      paste0("No ", RETENTION_STAGE_WORDS[[input$stage_entry]], " at this level have a start on record ",
-                             "to count semesters from, so every student is drawn together.")))
+      if (NROW(stage_rows()$series) > 0L) return(NULL)
+      tags$p(class = "text-note", paste0("No ", RETENTION_STAGE_WORDS[[input$stage_entry]], " at this level have a start on record ",
+                                         "to count semesters from, so every student is drawn together."))
     })
     output$overall_plot <- plotly::renderPlotly({
       p <- payload(); req(p, nrow(p$series) > 0L, input$stage_entry)
@@ -384,10 +383,9 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
       p$transfer[[band]]
     })
     pace_drawn <- function(pace) nrow(graduation_pace_shares(pace, pace_step())) > 0L
-    output$pace_lead <- renderUI({
+    output$pace_status <- renderUI({
       pace <- pace_table()
-      if (!pace_drawn(pace)) return(empty_state(graduation_pace_lead(pace, pace_step())))
-      lead_text(graduation_pace_lead(pace, pace_step()))
+      if (!pace_drawn(pace)) empty_state(graduation_pace_lead(pace, pace_step()))
     })
     output$pace_plot <- plotly::renderPlotly({
       pace <- pace_table(); req(pace_drawn(pace)); plot_class_pace(pace, pace_step())
@@ -448,12 +446,10 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
         }))
     })
     pace_summer_rows <- reactive({ s <- pace_summer(); req(s); summer_catch_up_by_term(s) })
-    output$pace_summer_finding <- renderUI({
+    output$pace_summer_status <- renderUI({
       s <- pace_summer()
       if (is.null(s)) return(empty_state("The summer figures could not be built; the notification says why."))
-      sentence <- summer_catch_up_sentence(pace_summer_rows(), s$meta$pace_credits)
-      if (length(sentence) == 0L) return(empty_state("No spring in this scope has a graded summer after it to read."))
-      lead_text(sentence)
+      if (!any(pace_summer_rows()$n_behind > 0L)) empty_state("No spring in this scope has a graded summer after it to read.")
     })
     output$pace_summer_plot <- plotly::renderPlotly({
       rows <- pace_summer_rows(); req(any(rows$n_behind > 0L)); plot_summer_catch_up(rows)

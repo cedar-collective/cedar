@@ -51,6 +51,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("lists/campus_choices.R")     # the labelled list a campus box offers
   source_file("lists/student_levels.R")     # student level codes and their source spellings, from student_levels.csv
   source_file("lists/seat_fill.R")          # near full / full seat fill levels
+  source_file("lists/trend_words.R")        # a trend verdict in a chart's legend
   source_file("lists/aid_progress.R")       # GPA floor, credit ceiling and credit bands for departing students
   source_file("lists/topic_titles.R")       # a course's topics from its section titles, and topic_titles.csv
   source_file("lists/hold_codes.R")         # which hold codes stop a student registering, from hold_codes.csv

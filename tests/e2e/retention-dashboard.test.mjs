@@ -89,14 +89,9 @@ try {
   const leftOut0 = scope.find((c) => c.key === 'Not counted');
   ok(leftOut0 && /^students at another level: \D+ [\d,]+/.test(leftOut0.val), `the levels left out are named with their counts (${leftOut0?.val.slice(0, 80)})`);
 
-  const noCards = await page.evaluate(() => !document.querySelector('#retention_dashboard-overall_finding .finding-card'));
-  ok(noCards, 'the chart carries the finding: no cards');
-  const lead = await page.$eval(`#${NS}overall_finding`, (el) => el.innerText.trim());
-  const leadRe = (who, type) => new RegExp(`^${who} students came back least often after their \\d+(st|nd|rd|th) semester` +
-    `( \\(those who started in a spring\\))?: in (every one of the \\d+|\\d+ of the \\d+) ${type} terms read\\. ` +
-    `(Their share coming back is|Too few)`);
-  ok(leadRe('First-time', 'fall').test(lead),
-     `the section opens on the semester lowest over the terms, then the semesters moving (${lead.slice(0, 120)}…)`);
+  // The chart is the answer: no sentence or card over it (shiny-modules.md#below-a-chart).
+  const overChart = await page.$eval(`#${NS}overall_status`, (el) => el.innerText.trim());
+  ok(overChart === '', `no sentence over the chart (${overChart.slice(0, 80)})`);
   const ln = await line();
   // One line a stage, every student together dotted first; each point is its
   // own counts: came back over students read, as the hover states them.
@@ -114,9 +109,12 @@ try {
         return m ? Math.abs(100 * Number(m[1]) / Number(m[2]) - d.y[i]) : null;
       }) }));
   }, `${NS}overall_plot`);
-  ok(stages[0]?.name === 'Every student together' && stages[0]?.dash === 'dot',
+  ok(/^Every student together/.test(stages[0]?.name || '') && stages[0]?.dash === 'dot',
      `every student together is the dotted line (${stages[0]?.name})`);
-  const semesterName = /^\d+(st|nd|rd|th) semester( \(spring start\))?$/;
+  // Each line's legend name ends in its verdict over the terms.
+  const verdict = ' \u00b7 (rising|falling|no clear trend|too few terms to judge)$';
+  ok(stages.every((t) => new RegExp(verdict).test(t.name)), `each line is named with its verdict (${stages.map((t) => t.name).join(' | ')})`);
+  const semesterName = new RegExp(`^\\d+(st|nd|rd|th) semester( \\(spring start\\))?${verdict}`);
   ok(stages.length >= 5 && stages.length <= 9 && stages.slice(1).every((t) => semesterName.test(t.name) && t.dash === null),
      `a solid line a semester, eight at most (${stages.slice(1).map((t) => t.name).join(' | ')})`);
   // In a fall, the even semesters started in a spring and say so; the odd do not.
@@ -140,20 +138,32 @@ try {
     return (p?.data || []).map((d) => ({ name: d.name, y: JSON.stringify(d.y) }));
   }, `${NS}overall_plot`);
   const firstLines = await traces();
+  const linesNow = (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return JSON.stringify((p?.data || []).map((d) => [d.name, d.y]));
+  };
+  const firstJson = await page.evaluate(linesNow, `${NS}overall_plot`);
   await setInput(page, `${NS}stage_entry`, 'transfer');
-  const transferLead = await waitFor(page, (ns) => /^Transfer students /.test(
-    document.getElementById(`${ns}overall_finding`)?.innerText.trim() || ''), { timeout: 120000, args: [NS] });
+  const transferLines = await waitFor(page, (id, before) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    const now = JSON.stringify((p?.data || []).map((d) => [d.name, d.y]));
+    return now !== '[]' && now !== before;
+  }, { timeout: 120000, args: [`${NS}overall_plot`, firstJson] });
   await waitForIdle(page, { timeout: 120000 });
-  const tLead = await page.$eval(`#${NS}overall_finding`, (el) => el.innerText.trim());
-  ok(transferLead && leadRe('Transfer', 'fall').test(tLead), `transfer students get their own sentence (${tLead.slice(0, 100)}…)`);
+  ok(transferLines, 'transfer students get their own lines');
   const tLines = await traces();
-  ok(tLines[0]?.name === 'Every student together' && tLines[0]?.y === firstLines[0]?.y && tLines.length >= 5 &&
+  ok(tLines[0]?.name === firstLines[0]?.name && tLines[0]?.y === firstLines[0]?.y && tLines.length >= 5 &&
      JSON.stringify(tLines.slice(1)) !== JSON.stringify(firstLines.slice(1)),
      `transfer students' own semesters, every student together unchanged (${tLines.length - 1} lines)`);
   ok((await outputsInError(page, NS)).length === 0, `no output in error for transfer students (${(await outputsInError(page, NS)).join('; ')})`);
   await setInput(page, `${NS}stage_entry`, 'first_time');
-  await waitFor(page, (ns) => /^First-time students /.test(
-    document.getElementById(`${ns}overall_finding`)?.innerText.trim() || ''), { timeout: 120000, args: [NS] });
+  await waitFor(page, (id, before) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return JSON.stringify((p?.data || []).map((d) => [d.name, d.y])) === before;
+  }, { timeout: 120000, args: [`${NS}overall_plot`, firstJson] });
   await waitForIdle(page, { timeout: 120000 });
   ok(JSON.stringify(await traces()) === JSON.stringify(firstLines), 'back on first-time students, the same lines');
 
@@ -212,8 +222,10 @@ try {
   ok(paceParts?.length === 6 && paceParts[1] === 'Enrolled, on pace for four years', `each class is split into six parts (${paceParts?.length})`);
   const creditLines = await page.evaluate(plotTraces, `${NS}accumulation_plot`);
   ok(creditLines?.length >= 3 && creditLines.some((t) => /class$/.test(t)), `credits are drawn a line a class against the two paces (${creditLines?.length})`);
-  const paceLead = await page.$eval(`#${NS}pace_lead`, (el) => el.textContent);
-  ok(/At the start of their third year/.test(paceLead), 'the lead reads the third year by default');
+  const paceStep = await page.$eval(`input[name="${NS}pace_step"]:checked`, (el) => el.value);
+  ok(paceStep === '4', `the pace chart opens on the third year (${paceStep})`);
+  const overPace = await page.$eval(`#${NS}pace_status`, (el) => el.innerText.trim());
+  ok(overPace === '', `no sentence over the pace chart (${overPace.slice(0, 60)})`);
 
   await setInput(page, `${NS}pace_started`, 'transfer:60 or more');
   const transferRead = await waitFor(page, (id) => {
@@ -232,8 +244,8 @@ try {
   await waitFor(page, plotTraces, { timeout: 300000, args: [`${NS}pace_summer_plot`] });
   const catchUp = await page.evaluate(plotTraces, `${NS}pace_summer_plot`);
   ok(catchUp?.length === 3 && catchUp[2] === 'Summer course, caught up', `the students behind are drawn in three parts (${catchUp})`);
-  const catchUpLead = await page.$eval(`#${NS}pace_summer_finding`, (el) => el.innerText.trim());
-  ok(/had caught up by the fall\.$/.test(catchUpLead), `the section opens on the springs read (${catchUpLead.slice(0, 50)}…)`);
+  const overCatchUp = await page.$eval(`#${NS}pace_summer_status`, (el) => el.innerText.trim());
+  ok(overCatchUp === '', `no sentence over the summer and pace chart (${overCatchUp.slice(0, 50)})`);
   await waitForSelector(page, `#${NS}pace_summer_courses .rt-tbody`);
   const behindCourses = await readReactable(page, `${NS}pace_summer_courses`, { limit: 5 });
   ok(behindCourses.rows.length > 0 && behindCourses.rows[0].length === 5, `their summer courses are listed with titles (${behindCourses.rows.length})`);
@@ -267,14 +279,18 @@ try {
   }, `${CL}milestones_plot`);
   ok(classPoints.length >= 4 && classPoints.every((gap) => gap !== null && gap < 0.05),
      `every class point is its hover's counts divided (${classPoints.length} points)`);
-  const classLead = await page.$eval(`#${CL}milestones_finding`, (el) => el.innerText.trim());
-  ok(/^A year on/.test(classLead) && /in each of the \d+ classes from/.test(classLead) && /between [0-9.]+% and [0-9.]+%/.test(classLead),
-     `the entering classes open on the range over every class (${classLead.slice(0, 60)}…)`);
+  const overClasses = await page.$eval(`#${CL}milestones_status`, (el) => el.innerText.trim());
+  ok(overClasses === '', `no sentence over the entering classes (${overClasses.slice(0, 60)})`);
   // The third semester of a first-time fall class and the start of its second
   // year are one moment, read by one function: the two sections agree on it.
+  const thirdYear = await page.evaluate(linesNow, `${NS}pace_plot`);
   await setInput(page, `${NS}pace_step`, '2');
-  await waitFor(page, (id) => /At the start of their second year/.test(document.getElementById(id)?.textContent || ''),
-                { timeout: 120000, args: [`${NS}pace_lead`] });
+  await waitFor(page, (id, before) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    const now = JSON.stringify((p?.data || []).map((d) => [d.name, d.y]));
+    return now !== '[]' && now !== before;
+  }, { timeout: 120000, args: [`${NS}pace_plot`, thirdYear] });
   const sameMoment = await page.evaluate((classesId, paceId) => {
     const plot = (id) => { const r = document.getElementById(id); return r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot'); };
     const third = plot(classesId)?.data?.find((d) => /^3rd semester/.test(d.name));
@@ -317,9 +333,12 @@ try {
   await waitFor(page, plotTraces, { timeout: 300000, args: [`${CL}summer_plot`] });
   const summerLines = await page.evaluate(plotTraces, `${CL}summer_plot`);
   ok(JSON.stringify(summerLines) === '["Took a summer course","Did not"]', `the first-summer chart has a line for each group (${summerLines})`);
-  const summerLead = await page.$eval(`#${CL}summer_finding`, (el) => el.innerText.trim());
-  ok(/back in the fall/.test(summerLead) && /not what it causes\.$/.test(summerLead),
-     `the first-summer section opens on the classes read, with its warning (${summerLead.slice(0, 50)}…)`);
+  const overSummer = await page.$eval(`#${CL}summer_status`, (el) => el.innerText.trim());
+  ok(overSummer === '', `no sentence over the first-summer chart (${overSummer.slice(0, 50)})`);
+  // Its warning is a yellow fold under the chart, the warning its title.
+  const summerWarning = await page.evaluate(() => [...document.querySelectorAll('details.cedar-fold-warning > summary')]
+    .map((s) => s.innerText.trim()).find((t) => /does not show the course is why/.test(t)) || '');
+  ok(summerWarning !== '', `the first-summer warning stays in view, folded (${summerWarning.slice(0, 60)})`);
   await waitForSelector(page, `#${CL}summer_courses .rt-tbody`);
   const summerCourses = await readReactable(page, `${CL}summer_courses`, { limit: 5 });
   ok(summerCourses.rows.length > 0 && summerCourses.rows[0].length === 5, `the first-summer courses are listed with titles (${summerCourses.rows.length})`);
@@ -396,7 +415,7 @@ try {
   ok(narrowed, `another student level (${second}) re-reads the page`);
   // No student at that level has a start on record: one line, and it says so.
   const oneLine = await waitFor(page, (ns) => /No first-time students at this level have a start on record/
-    .test(document.getElementById(`${ns}overall_finding`)?.innerText || ''), { timeout: 120000, args: [NS] });
+    .test(document.getElementById(`${ns}overall_status`)?.innerText || ''), { timeout: 120000, args: [NS] });
   ok(oneLine, `a level with no start on record is drawn together and says so (${second})`);
   await waitFor(page, (ns, before) => {
     const val = document.querySelector(`#${ns}scope .scope-chip-val`);
@@ -432,8 +451,12 @@ try {
   ok(restored, 'a link restores spring terms');
   if (restored) {
     await waitBuilt();
-    const springLead = await page.$eval(`#${NS}overall_finding`, (el) => el.innerText.trim());
-    ok(/spring terms read/.test(springLead), `the restored page reads spring terms (${springLead.slice(0, 100)}…)`);
+    const springX = await page.evaluate((id) => {
+      const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+      return (p?.data?.[0]?.x || []).map(String);
+    }, `${NS}overall_plot`);
+    ok(springX.length > 0 && springX.every((x) => /^Spring \d{4}$/.test(x)), `the restored page reads spring terms (${springX.slice(0, 3)})`);
   }
 
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);

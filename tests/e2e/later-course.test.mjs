@@ -141,13 +141,17 @@ try {
   ok(await page.evaluate(() => !!document.querySelector(
        '#cr_later-trend_plot.js-plotly-plot svg.main-svg, #cr_later-trend_plot .js-plotly-plot svg.main-svg')),
      'the per-term chart rendered');
-  const sentences = await page.evaluate(() =>
-    [...document.querySelectorAll('#cr_later-trend_text li')].map((li) => li.innerText.trim()));
-  ok(sentences.length > 0, `the chart is read in sentences under it (${sentences.length})`);
-  ok(sentences.every((s) => /an upward trend|a downward trend|no trend beyond that|a trend is read from 3 or more/.test(s)),
-     'every sentence ends in a verdict, or says there are too few terms for one');
-  ok(sentences.every((s) => new RegExp(`, ${ticked[0]} terms of ${X}`, 'i').test(s)),
-     `every sentence is about ${ticked[0]} terms`);
+  // The chart carries its verdicts: each line's legend name ends in one, and
+  // no sentence sits under it.
+  const legend = await page.evaluate(() => {
+    const r = document.getElementById('cr_later-trend_plot');
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return (p?.data || []).map((d) => d.name);
+  });
+  ok(legend.length > 0 && legend.every((n) => / · (rising|falling|no clear trend|too few terms to judge)$/.test(n)),
+     `each line is named with its verdict (${legend.join(' | ')})`);
+  const under = await page.$eval('#cr_later-trend_status', (el) => el.innerText.trim());
+  ok(under === '', `no sentence under the chart (${under.slice(0, 60)})`);
 
   // Ticking every term type adds the other terms' rows.
   const types = await page.evaluate(() =>

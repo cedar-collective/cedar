@@ -110,47 +110,6 @@ summer_catch_up_by_term <- function(result) {
 
 # ── Words ─────────────────────────────────────────────────────────────────────
 
-#' The first-year summer in one sentence: how much more often summer students came back
-#'
-#' Every class the rates can be read for, not one: the smallest and largest
-#' gap, and how the share taking a summer course moved.
-#' @param rows summer_return_by_taking() output for one grouping (a row a class).
-#' @return One sentence; character(0) when no class has both rates.
-summer_return_sentence <- function(rows) {
-  read <- rows %>% filter(!is.na(back_took_pct), !is.na(back_none_pct)) %>% arrange(term)
-  if (nrow(read) == 0L) return(character(0))
-  gap <- read$back_took_pct - read$back_none_pct
-  classes <- if (nrow(read) == 1L) paste0("In the class read (", fmt_term(read$term[[1]]), " students),")
-             else paste0("In each of the ", nrow(read), " classes read,")
-  direction <- if (all(gap > 0)) "more often" else if (all(gap < 0)) "less often" else "sometimes more often, sometimes less,"
-  size <- if (nrow(read) == 1L || round(min(abs(gap)), 1) == round(max(abs(gap)), 1)) sprintf("%.1f points", abs(gap[[1]]))
-          else sprintf("%.1f to %.1f points", min(abs(gap)), max(abs(gap)))
-  paste0(classes, " students who took a course here that summer were back in the fall ", direction,
-         " than those who did not",
-         if (all(gap > 0) || all(gap < 0)) paste0(", by ", size) else "",
-         ". ", sprintf("%.1f%%", read$took_pct[[nrow(read)]]), " of the newest class took one",
-         if (nrow(read) > 1L) paste0(", against ", sprintf("%.1f%%", read$took_pct[[1]]), " of the first") else "",
-         ". Students who choose summer differ from those who do not, so this is what summer goes with, not what it causes.")
-}
-
-#' Summer and pace in one sentence: how many were behind, took a course, caught up
-#'
-#' The range over the springs read, never one spring.
-#' @param rows summer_catch_up_by_term() output.
-#' @param pace_credits The pace, in credits a regular term.
-summer_catch_up_sentence <- function(rows, pace_credits) {
-  read <- rows %>% filter(n_behind > 0L)
-  if (nrow(read) == 0L) return(character(0))
-  span <- function(x) if (round(min(x), 1) == round(max(x), 1)) sprintf("%.1f%%", x[[1]])
-                      else sprintf("%.1f%% to %.1f%%", min(x), max(x))
-  paste0(if (nrow(read) == 1L) paste0("After the spring read (", fmt_term(read$term[[1]]), "), ")
-         else paste0("After each of the ", nrow(read), " springs read, "), span(100 * read$n_behind / read$n_known),
-         " of these students had completed fewer than ", pace_credits, " credits here for each term so far. ",
-         span(100 * (read$n_still_behind + read$n_caught_up) / read$n_behind),
-         " of those behind took a course here that summer, and ", span(100 * read$n_caught_up / read$n_behind),
-         " of those behind had caught up by the fall.")
-}
-
 # ── Plots ─────────────────────────────────────────────────────────────────────
 
 #' Back in the fall, a line for summer students and one for the rest, a point a class

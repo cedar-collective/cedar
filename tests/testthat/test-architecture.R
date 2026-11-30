@@ -558,8 +558,7 @@ test_that("open blue boxes do not grow, and the backlog shrinks on record (M43)"
     "R/modules/gen-ed.R" = 3L,
     "R/modules/pathways.R" = 4L,
     "R/modules/regstats.R" = 7L,
-    "server.R" = 6L,
-    "ui.R" = 1L
+    "server.R" = 4L
   )
   architecture_expect_ratchet(measured, allowance, "open blue box(es)")
 })
@@ -695,7 +694,7 @@ test_that("a max(term) is a stated latest term, or it does not grow (M3)", {
     "R/features/dept-trends.R" = 1L,
     "R/features/dfw-dashboard.R" = 1L,
     "R/features/graduation-dashboard.R" = 1L,
-    "R/features/retention-dashboard.R" = 3L,
+    "R/features/retention-dashboard.R" = 2L,
     "R/modules/pathways.R" = 4L
   )
   architecture_expect_ratchet(measured, allowance, "max(term) with no MAX-TERM-OK: reason")

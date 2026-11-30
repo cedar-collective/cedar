@@ -106,6 +106,8 @@ changelog:
         text: "Every campus box names a campus the same way, the code and its name (ABQ — Main), where Retention, Graduation, Headcount, Pathways and Course Dynamics each had their own spelling. Gen Ed's chart of each course's enrollment draws Fall and Spring as panels side by side, on one scale, so a line no longer zigzags between the two kinds of term."
       - kind: clearer
         text: "Pathways studies undergraduates, and says so: its Majors and Department lists offer only the programs undergraduates declared, every population is undergraduate, and the Level box, which could mix in graduate students, is gone."
+      - kind: clearer
+        text: "Charts speak for themselves. The sentences that read a chart aloud are gone; whether each line is rising, falling or showing no clear trend now sits in its legend, and each section opens on one plain question, with how it is counted behind its link and its caveats in yellow bars."
       - kind: easier
         text: "Under a chart, only the chart shows. The numbers behind it are one click away in a brown \"Data behind the chart\" bar that opens into the full table; column guides fold into blue bars and caveats into yellow ones whose closed line states the caveat."
       - kind: easier

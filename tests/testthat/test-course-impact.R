@@ -585,7 +585,7 @@ test_that("course_sequence_headline stops on a payload without its tables", {
 #
 # Every Downstream comparison reads its balance through cedar_balance_rows()
 # (R/modules/ui-helpers.R) and the sequence view reads its two rates and
-# their trend through course_sequence_rates() / course_sequence_trend_sentences()
+# their trend through course_sequence_rates() / course_sequence_trend()
 # (R/features/course-report.R). MC02 again: SPAN 101 -> SPAN 201 on ABQ.
 
 test_that("the balance table has a row per measured characteristic, then the described ones", {
@@ -623,7 +623,7 @@ test_that("the balance verdict follows the table's most serious band", {
   expect_error(cedar_balance_rows(list(smd_table = tibble::tibble(covariate = "x")), c("A", "B")), "lacks")
 })
 
-test_that("the sequence view's rates, chart and trend sentences read the cone's by_term", {
+test_that("the sequence view's rates, chart and trend verdicts read the cone's by_term", {
   testthat::local_edition(3)
   result <- suppressMessages(get_course_sequence_effect(
     test_students_mc, .impact_attempts, test_programs_mc, NULL,
@@ -635,13 +635,16 @@ test_that("the sequence view's rates, chart and trend sentences read the cone's 
   expect_equal(rates$dfw, c(1L, 0L))
   expect_equal(rates$total, c(3L, 1L))
 
-  sentences <- course_sequence_trend_sentences(result)
-  # One sentence per term type and group with a rate.
+  trend <- course_sequence_trend(result)
+  # One verdict per term type and group with a rate, the passed-first group first.
   with_rate <- result$by_term[!is.na(result$by_term$dfw_pct), ]
-  expect_length(sentences, nrow(dplyr::distinct(with_rate, term_type, group)))
-  expect_snapshot(cat(sentences, sep = "\n"))
-  expect_s3_class(plot_course_sequence_trend(result), "plotly")
-  # A term type with no rate reads nothing and draws nothing.
-  expect_length(course_sequence_trend_sentences(result, "summer"), 0L)
+  expect_equal(nrow(trend), nrow(dplyr::distinct(with_rate, term_type, group)))
+  expect_equal(trend$group, c("treatment", "control"))
+  # MC02 has one Fall a group: too few terms to judge, and the legend says so.
+  expect_equal(unique(trend$direction), "too_few_terms")
+  built <- plotly::plotly_build(plot_course_sequence_trend(result))
+  expect_equal(vapply(built$x$data, function(d) d$name, character(1)),
+               c("Passed SPAN 101 first \u00b7 too few terms to judge", "No prior pass \u00b7 too few terms to judge"))
+  # A term type with no rate draws nothing.
   expect_null(plot_course_sequence_trend(result, "summer"))
 })

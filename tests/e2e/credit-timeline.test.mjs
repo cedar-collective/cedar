@@ -120,21 +120,25 @@ try {
     return el && el.innerText.trim().length > 0;
   }, { timeout: 180000 });
   ok(mcReady, 'Major Changes computes');
-  // Semester by Semester After Entering: a lead sentence, a bar per semester.
+  // Semester by Semester After Entering: a bar per semester, who entered under it.
   const tenure = await waitFor(page, () => {
-    const lead = document.getElementById('pathways-mc_tenure_lead');
+    const note = document.getElementById('pathways-mc_tenure_lead');
     const plot = document.getElementById('pathways-mc_tenure_plot');
-    return lead && /students entered/.test(lead.innerText) && plot && plot.data && plot.data.length >= 2
+    return note && /^Of all who entered:/.test(note.innerText.trim()) && plot && plot.data && plot.data.length >= 2
       && plot.data.every((t) => t.type === 'bar');
   }, { timeout: 60000 });
-  ok(tenure, 'Major Changes follows entrants semester by semester (lead sentence and stacked bars)');
+  ok(tenure, 'Major Changes follows entrants semester by semester (stacked bars, who entered, no lead sentence)');
   const tenureRows = await waitFor(page, () =>
     document.querySelectorAll('#pathways-mc_tenure_table .rt-tbody .rt-tr').length >= 2, { timeout: 60000 });
   ok(tenureRows, 'Semester by semester lists the same figures as a table');
   // Choosing how students entered redraws it for that group.
+  const bars = () => JSON.stringify((document.getElementById('pathways-mc_tenure_plot')?.data || []).map((t) => t.y));
+  const allBars = await page.evaluate(bars);
   await setInput(page, 'pathways-mc_tenure_arrival', 'first_time');
-  const firstTime = await waitFor(page, () => /as first-time students/.test(
-    document.getElementById('pathways-mc_tenure_lead')?.innerText || ''), { timeout: 60000 });
+  const firstTime = await waitFor(page, (before) => {
+    const now = JSON.stringify((document.getElementById('pathways-mc_tenure_plot')?.data || []).map((t) => t.y));
+    return now !== '[]' && now !== before;
+  }, { timeout: 60000, args: [allBars] });
   ok(firstTime, 'Semester by semester can be read for new first-time students alone');
   await setInput(page, 'pathways-mc_tenure_arrival', 'all');
   ok((await errorToasts()).length === 0, 'Major Changes raised no error notification');

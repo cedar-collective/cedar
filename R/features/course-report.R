@@ -1369,7 +1369,7 @@ course_sequence_headline <- function(result) {
 # ── Course Sequence: the two rates over time ─────────────────────────────────
 #
 # Downstream > Prepared for It reads each view's change over time the same way
-# (Over Time: one term type at a time, two lines, a verdict under the chart).
+# (Over Time: one term type at a time, two lines, each named with its verdict).
 # These read the cone's `by_term` (one row per term of the Y attempt and
 # group; `dfw_pct` is NA for a group under the cone's `min_n` that term).
 
@@ -1393,39 +1393,23 @@ course_sequence_headline <- function(result) {
   ifelse(group == "treatment", paste0("Passed ", result$course_x, " first"), "No prior pass")
 }
 
-#' The Course Sequence DFW rates' trends in words
+#' The Course Sequence DFW rates' trend verdicts
 #'
-#' One sentence per term type and group: the first and last terms' rates as
-#' they are, then the fitted line's verdict across every term with a rate
-#' ([compute_rate_trend()]).
+#' One row per term type and group: the fitted line's verdict across every
+#' term with a rate ([compute_rate_trend()]), which the chart names in each
+#' line's legend entry.
 #'
 #' @param result `get_course_sequence_effect()` output.
 #' @param term_types Term types of the Y attempt to read; NULL reads all.
-#' @return Character vector; zero-length when no term holds a rate.
-course_sequence_trend_sentences <- function(result, term_types = NULL) {
+#' @return `compute_rate_trend()` output with `term_type` and `group`, fall
+#'   before spring before summer and the passed-first group first; no rows
+#'   when no term holds a rate.
+course_sequence_trend <- function(result, term_types = NULL) {
   rows <- .course_sequence_trend_rows(result, term_types)
-  if (nrow(rows) == 0L) return(character(0))
   trend <- compute_rate_trend(dplyr::transmute(rows, term_type, group, term, k = n_dfw, n = n),
                               group_cols = c("term_type", "group"))
-  trend <- trend[order(match(trend$term_type, c("fall", "spring", "summer")),
-                       match(trend$group, c("treatment", "control"))), , drop = FALSE]
-  y <- paste(result$course_y, collapse = " or ")
-  verdict <- c(rising = "an upward trend", falling = "a downward trend", steady = "no trend beyond that")
-  pct <- function(v) sprintf("%.1f%%", v)
-  vapply(seq_len(nrow(trend)), function(i) {
-    t <- trend[i, ]
-    who <- if (t$group == "treatment") paste0("students who passed ", result$course_x, " first")
-           else "students without a prior pass"
-    lead <- paste0(tools::toTitleCase(t$term_type), " terms of ", y, ", ", who, ": the DFW rate")
-    if (t$direction == "too_few_terms") {
-      return(paste0(lead, " has a value in ", t$n_terms, " term", if (t$n_terms == 1L) "" else "s",
-                    "; a trend is read from 3 or more."))
-    }
-    paste0(lead, " was ", pct(t$first_pct), " in ", fmt_term(t$first_term), " and ", pct(t$last_pct),
-           " in ", fmt_term(t$last_term), ". Across the ", t$n_terms, " terms the fitted line moves ",
-           sprintf("%+.1f", t$slope), " points a year, where chance and the terms' own scatter give about ",
-           sprintf("%.1f", 2 * t$slope_se), ": ", verdict[[t$direction]], ".")
-  }, character(1))
+  trend[order(match(trend$term_type, c("fall", "spring", "summer")),
+              match(trend$group, c("treatment", "control"))), , drop = FALSE]
 }
 
 #' The two groups' DFW rates in Y by term
@@ -1444,6 +1428,7 @@ plot_course_sequence_trend <- function(result, term_types = NULL) {
               control = unname(CEDAR_SEMANTIC_COLORS["reference"]))
   symbols <- c(fall = "circle", spring = "square", summer = "diamond")
   types <- intersect(c("fall", "spring", "summer"), unique(rows$term_type))
+  trend <- course_sequence_trend(result, term_types)
   p <- plotly::plot_ly()
   for (g in c("treatment", "control")) {
     for (type in types) {
@@ -1452,8 +1437,9 @@ plot_course_sequence_trend <- function(result, term_types = NULL) {
       p <- plotly::add_trace(
         p, data = d, x = ~term_label, y = ~dfw_pct / 100, customdata = ~n,
         type = "scatter", mode = "lines+markers",
-        name = paste(c(.course_sequence_group_label(result, g),
-                       if (length(types) > 1L) tools::toTitleCase(type)), collapse = ", "),
+        name = trend_legend_name(paste(c(.course_sequence_group_label(result, g),
+                                         if (length(types) > 1L) tools::toTitleCase(type)), collapse = ", "),
+                                 trend$direction[trend$group == g & trend$term_type == type]),
         line = list(color = colors[[g]]), marker = list(color = colors[[g]], symbol = symbols[[type]]),
         hovertemplate = "%{x}<br>DFW: %{y:.1%} of %{customdata}<extra>%{fullData.name}</extra>"
       )

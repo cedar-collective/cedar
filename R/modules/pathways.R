@@ -475,10 +475,11 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
         nav_panel("Course Timing",
           subtab_header(
             "Course Timing",
-            cedar_definition_summary("course-timing"), " ",
-            pathways_guide_link("course-timing")
+            "When in their time here do these students take each course? ",
+            pathways_guide_link("course-timing"),
+            method = tagList(cedar_definition_note("course-timing"), cedar_definition_note("credit-position"),
+                             uiOutput(ns("ct_explanation")))
           ),
-          cedar_definition_panel(c("course-timing", "credit-position")),
           div(class = "filters-compact mt-filters",
             fluidRow(
               column(2,
@@ -542,11 +543,10 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
                 )
               )
             ),
-            filter_scope_stripe(div(class = "subtab-scope", uiOutput(ns("ct_meta")))),
-            uiOutput(ns("ct_axis_note"))
+            filter_scope_stripe(div(class = "subtab-scope", uiOutput(ns("ct_meta"))))
           ),
-          uiOutput(ns("ct_explanation")),
           uiOutput(ns("ct_plot_ui")),
+          uiOutput(ns("ct_axis_note")),
           cedar_data_panel(reactable::reactableOutput(ns("ct_table")),
                            description = "Each cell's students, the students who could have taken it then, and the share.")
         ),
@@ -2057,12 +2057,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           "Each cell is the share of students observed at that classification who took the course there.",
         "Each cell is the share of students observed at that stage who took the course there."
       )
-      p(
-        axis_note,
-        " Y-axis = course, sorted by median x-axis position. ",
-        denominator_note,
-        class = "text-hint"
-      )
+      tags$p(axis_note, " Y-axis = course, sorted by median x-axis position. ", denominator_note)
     })
 
     ct_data <- reactive({
@@ -2169,7 +2164,16 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
     # choice; a reader who switches axes gets a different note, which is the
     # point. None of these are apologies — they are what the axis measures.
     output$ct_axis_note <- renderUI({
+      # Under the chart, so only when there is one.
+      req(ct_data())
+      if (nrow(ct_data()) == 0) return(NULL)
       axis <- input$ct_x_axis %||% "classification"
+      title <- switch(axis,
+        relative_term = "Terms enrolled counts time here, not progress through a degree",
+        classification = "Classification is a four-step ladder, and students on professional ladders are left out",
+        inst_credit_band = "UNM credits leave out credit a student arrived with",
+        overall_credit_band = "Total credits estimates transfer credit, as if it all arrived before the first term",
+        NULL)
       body <- switch(axis,
         relative_term = tagList(
           tags$strong("Terms enrolled"),
@@ -2204,7 +2208,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         NULL
       )
       if (is.null(body)) return(NULL)
-      tags$p(class = "text-muted-sm", body)
+      info_panel(title, tags$p(body), tone = "warning")
     })
 
     output$ct_plot_ui <- renderUI({
@@ -2494,8 +2498,10 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       t <- mc_tenure()
       if (is.null(t)) return(empty_state("Shown when the population is defined by majors."))
       n_unclear <- t$tenure$meta$n_unclear
+      # The chart is the answer; with nothing to draw, the sentence says why.
       tagList(
-        lead_text(major_tenure_lead(t$tenure, t$major_name, min_n = cedar_min_group_size)),
+        if (nrow(major_tenure_shares(t$tenure, cedar_min_group_size)) == 0L)
+          empty_state(major_tenure_lead(t$tenure, t$major_name, min_n = cedar_min_group_size)),
         tags$p(class = "text-hint",
                paste0("Of all who entered: ",
                       paste0(format(t$tenure$meta$by_arrival$n, big.mark = ",", trim = TRUE), " ",

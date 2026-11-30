@@ -1131,11 +1131,8 @@ nav_panel(
         ),
         # The model pools ABQ and EA as one market (enrollment-projections.md,
         # Grain and Scope), so the page's campus filter cannot apply here.
-        div(
-          class = "alert alert-info alert-compact",
-          tags$strong("Campus rollup: "),
-          "Projections are made for ABQ and EA together as one market, so the campus filter above does not apply to this tab. Branch campuses are never projected."
-        ),
+        tags$p(class = "text-note",
+               "Projections treat ABQ and EA as one market, so the campus filter does not apply here; branch campuses are never projected."),
         uiOutput("cr_projections_ui")
       ),
 
@@ -1144,7 +1141,9 @@ nav_panel(
         icon = icon("arrow-right-arrow-left"),
         subtab_header(
           "Other Courses",
-          tagList(
+          "What do students take alongside this course, and in the terms just before and after it? ",
+          cedar_docs_link("users/course-reports#other-courses"),
+          method = tagList(
             tags$p(
               tags$strong("What you are looking at. "),
               "The treemap and cards show what students took alongside this course the same term: ",
@@ -1175,8 +1174,7 @@ nav_panel(
               "surfaces informal pathways students have built that the curriculum does ",
               "not name. If your course is a broad elective with no sequence, expect a ",
               "diffuse picture — that is a finding too."
-            ),
-            cedar_docs_link("users/course-reports#other-courses")
+            )
           )
         ),
         uiOutput("cr_flow_scope_note"),
@@ -1223,16 +1221,19 @@ nav_panel(
         icon = icon("user-check"),
         subtab_header(
           "Rollcall",
-          "Shows the student mix in this course by classification and major, split by term type and trended over time. ",
-          "Counts are based on distinct registered class-list students."
+          "Who takes this course, by class standing and major, term by term?",
+          method = tagList(
+            tags$p("Counts are distinct registered class-list students, split by term type."),
+            uiOutput("cr_rollcall_scope_note"))
         ),
-        uiOutput("cr_rollcall_scope_note"),
 
         # dashboard_subsection() rather than bare h5() so these headings match
         # the Enrollment panel above and the rest of the dashboard hierarchy.
         dashboard_subsection(
           "By Student Classification",
-          "Top 5 classifications plus Other, so each donut sums to 100%. Shares are of average total enrollment for that term type.",
+          "Which class standings make up this course, fall and spring?",
+          method = tags$p("The five largest classifications plus Other, so each donut sums to 100%. Shares are of ",
+                          "average total enrollment for that term type."),
           fluidRow(
             column(6,
               section_heading("Fall terms", level = "h6"),
@@ -1245,7 +1246,8 @@ nav_panel(
 
         dashboard_subsection(
           "By Major",
-          "Top 5 majors plus Other; every major is in the data under Major Trends Over Time.",
+          "Which majors take this course, fall and spring?",
+          method = tags$p("The five largest majors plus Other; every major is in the data under Major Trends Over Time."),
           fluidRow(
             column(6,
               section_heading("Fall terms", level = "h6"),
@@ -1624,11 +1626,11 @@ nav_panel(
 
         subtab_header(
           "Trend Explorer",
-          "Which courses in your current filters are growing or shrinking. Trends fit ",
-          "a straight line through each course's last six offerings, so a course needs ",
-          "at least two offerings to appear and a single unusual term can tilt a short ",
-          "series. Treat the lists as a shortlist to look into, not a ranking. For ",
-          "curated chair-facing patterns, use Dept Trends > Course Demand."
+          "Which courses in your current filters are growing or shrinking?",
+          method = tags$p("Trends fit a straight line through each course's last six offerings, so a course needs at ",
+                          "least two offerings to appear and a single unusual term can tilt a short series. Treat the ",
+                          "lists as a shortlist to look into, not a ranking. For curated chair-facing patterns, use ",
+                          "Dept Trends > Course Demand.")
         ),
 
         section_heading("Enrollment by Campus and Level"),

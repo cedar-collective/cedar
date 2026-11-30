@@ -27,15 +27,19 @@ retentionEnteringClassesUI <- function(id) {
       method = uiOutput(ns("method_milestones")), concept = "retention.entering-classes",
       radioButtons(ns("entry"), "Entering students", choices = RETENTION_ENTRY_CHOICES,
                    selected = "first_time", inline = TRUE),
-      uiOutput(ns("milestones_finding")),
+      uiOutput(ns("milestones_status")),
       plotly::plotlyOutput(ns("milestones_plot"), height = "380px")
     ),
     summer = dashboard_section(
       "The Summer After the First Spring",
       "Do students who take a course the summer after their first spring come back in the fall more often?",
       method = uiOutput(ns("method_summer")), concept = "retention.first-spring-summer",
-      uiOutput(ns("summer_finding")),
+      uiOutput(ns("summer_status")),
       plotly::plotlyOutput(ns("summer_plot"), height = "340px"),
+      info_panel(
+        "Coming back goes with a summer course; this does not show the course is why", tone = "warning",
+        tags$p("A student who signs up for summer has usually already decided to come back, and differs from one who ",
+               "does not in ways the data holds (credits, grades) and ways it does not (money, work, plans).")),
       dashboard_subsection(
         "Their Summer Courses",
         "The courses these students took most that summer.",
@@ -92,12 +96,10 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
         }))
     })
     summer_rows <- reactive({ s <- summer(); req(s); summer_return_by_taking(s) })
-    output$summer_finding <- renderUI({
+    output$summer_status <- renderUI({
       s <- summer()
       if (is.null(s)) return(empty_state("The summer figures could not be built; the notification says why."))
-      sentence <- summer_return_sentence(summer_rows())
-      if (length(sentence) == 0L) return(empty_state("No entering class in this scope has a settled fall after its first spring."))
-      lead_text(sentence)
+      if (!any(!is.na(summer_rows()$back_took_pct))) empty_state("No entering class in this scope has a settled fall after its first spring.")
     })
     output$summer_plot <- plotly::renderPlotly({
       rows <- summer_rows(); req(any(!is.na(rows$back_took_pct)))
@@ -118,9 +120,6 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
         tags$li(paste0("Back in the fall means enrolled then at this university, on any campus, or awarded a degree by ",
                        "then. A class is read once that fall has settled (enrollment is settled through ",
                        fmt_term(m$edge), "), and a line needs 30 students for a point.")),
-        tags$li(paste0("This does not show that a summer course keeps a student here. A student who signs up for ",
-                       "summer has usually already decided to come back, and differs from one who does not in ways ",
-                       "the data holds (credits, grades) and ways it does not (money, work, plans).")),
         tags$li(if (length(m$course_terms) == 0L) "No summer in this scope has posted grades, so no course is listed."
                 else paste0("Courses are graded attempts in ", paste(vapply(m$course_terms, fmt_term, character(1)), collapse = ", "),
                             ", by the campus that taught them, as a share of the ", fmt_count(m$n_course_students),
@@ -143,12 +142,10 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
         }))
     })
 
-    output$milestones_finding <- renderUI({
+    output$milestones_status <- renderUI({
       ms <- milestones()
       if (is.null(ms)) return(empty_state("The entering classes could not be read; the notification says why."))
-      sentence <- retention_milestone_sentence(list(milestones = ms))
-      if (length(sentence) == 0L) return(empty_state("No entering class in this scope has a settled later term to read."))
-      lead_text(sentence)
+      if (!any(!is.na(ms$here_pct))) empty_state("No entering class in this scope has a settled later term to read.")
     })
     output$milestones_plot <- plotly::renderPlotly({
       ms <- milestones(); req(ms, any(!is.na(ms$here_pct)))

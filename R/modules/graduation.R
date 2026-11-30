@@ -49,7 +49,7 @@ graduationUI <- function(id, campuses) {
       "How Far Along They Were",
       "Of the students who left without a degree, how many credits had each earned when they stopped?",
       method = uiOutput(ns("method_bands")), concept = "graduation.left-far-along",
-      uiOutput(ns("headline")),
+      uiOutput(ns("bands_status")),
       plotly::plotlyOutput(ns("bands_plot"), height = "360px")
     ),
     dashboard_section(
@@ -77,9 +77,8 @@ graduationUI <- function(id, campuses) {
       "The Courses Their Program Requires",
       "Of the far-along students who left without a degree, how many had tried each course their program requires here and never passed it?",
       method = uiOutput(ns("method_required")), concept = "graduation.required-courses",
-      uiOutput(ns("required_lead")),
+      uiOutput(ns("required_status")),
       selectInput(ns("plan"), "Degree plan", choices = NULL, width = "100%"),
-      uiOutput(ns("plan_note")),
       plotly::plotlyOutput(ns("required_plot"), height = "auto"),
       cedar_data_panel(reactable::reactableOutput(ns("required_table")),
                        description = "Each required course: tried and never passed, passed, never tried.")
@@ -88,19 +87,18 @@ graduationUI <- function(id, campuses) {
       "At 160 Attempted Credits",
       "When students pass 160 attempted credits with no degree yet, where did the credits come from, and what happens next?",
       method = uiOutput(ns("method_ceiling")), concept = "graduation.credit-ceiling",
-      uiOutput(ns("ceiling_lead")),
+      uiOutput(ns("ceiling_status")),
       plotly::plotlyOutput(ns("ceiling_parts_plot"), height = "auto"),
       dashboard_subsection(
         "What happened next",
         "By each term after they passed it, how many had a degree, were still enrolled, or were not enrolled?",
-        uiOutput(ns("ceiling_outcome_note")),
         plotly::plotlyOutput(ns("ceiling_outcomes_plot"), height = "380px"))
     ),
     dashboard_section(
       "Finishing in the Summer",
       "How many spring students finish their degree that summer, and what do they take to do it?",
       method = uiOutput(ns("method_summer")), concept = "graduation.summer-finishers",
-      uiOutput(ns("summer_finding")),
+      uiOutput(ns("summer_status")),
       plotly::plotlyOutput(ns("summer_plot"), height = "340px"),
       dashboard_subsection(
         "Their Summer Courses",
@@ -229,11 +227,12 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       headcount_scope_bar(describe_graduation_scope(p))
     })
 
-    output$headline <- renderUI({
+    # Each chart is its section's answer (shiny-modules.md#below-a-chart): a
+    # status output says only why a chart is missing.
+    output$bands_status <- renderUI({
       p <- payload()
       if (is.null(p)) return(empty_state("The figures could not be built; the notification says why."))
-      if (!has_rows(p)) return(empty_state(graduation_headline(p)))
-      lead_text(graduation_headline(p))
+      if (!has_rows(p)) empty_state(graduation_headline(p))
     })
     output$bands_plot <- plotly::renderPlotly({ p <- payload(); req(has_rows(p)); plot_exit_bands(p) })
     output$series_plot <- plotly::renderPlotly({ p <- payload(); req(has_rows(p)); plot_exit_series(p) })
@@ -329,12 +328,10 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       updateSelectInput(session, "plan", choices = plans(), selected = keep)
     })
     plan <- reactive({ req(length(plans()) > 0L, input$plan %in% plans()); input$plan })
-    output$required_lead <- renderUI({
+    output$required_status <- renderUI({
       p <- payload(); req(has_rows(p))
-      tagList(lead_text(graduation_credit_source_note(p)), tags$p(graduation_required_lead(p)),
-              if (length(plans()) == 0L) empty_state("No degree plan has enough of these students to list."))
+      if (length(plans()) == 0L) empty_state("No degree plan has enough of these students to list.")
     })
-    output$plan_note <- renderUI(tags$p(graduation_plan_note(payload(), plan())))
     output$required_plot <- plotly::renderPlotly({
       p <- payload(); id <- plan()
       req(any(p$required$courses$readable[p$required$courses$catalog_id == id]))
@@ -353,16 +350,12 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
           passed = cedar_count_coldef("Passed here"),
           none = cedar_count_coldef("No attempt here")))
     })
-    output$ceiling_lead <- renderUI({
+    output$ceiling_status <- renderUI({
       p <- payload(); req(p)
-      if (p$ceiling$meta$n_passed == 0L) return(empty_state(graduation_ceiling_lead(p$ceiling)))
-      lead_text(graduation_ceiling_lead(p$ceiling))
+      if (p$ceiling$meta$n_passed == 0L) empty_state(graduation_ceiling_lead(p$ceiling))
     })
     output$ceiling_parts_plot <- plotly::renderPlotly({
       p <- payload(); req(p, p$ceiling$meta$n_passed > 0L); plot_ceiling_parts(p$ceiling)
-    })
-    output$ceiling_outcome_note <- renderUI({
-      p <- payload(); req(p, p$ceiling$meta$n_passed > 0L); tags$p(graduation_ceiling_outcome_note(p$ceiling))
     })
     output$ceiling_outcomes_plot <- plotly::renderPlotly({
       p <- payload(); req(p, nrow(graduation_ceiling_outcomes(p$ceiling)) > 0L); plot_ceiling_outcomes(p$ceiling)
@@ -370,7 +363,9 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     output$method_ceiling <- renderUI({
       p <- payload(); req(p)
       m <- p$ceiling$meta
+      who <- if (m$n_passed > 0L) graduation_ceiling_lead(p$ceiling)
       tags$ul(
+        if (!is.null(who)) tags$li(who),
         tags$li(paste0(m$ceiling, " attempted credits is a general standard for aid, computed here. The data holds no ",
                        "record of anyone's aid, so this is who would no longer have met the standard, not who lost aid.")),
         tags$li(paste0("Attempted credits are counted term by term from the class lists, with the credit a student ",
@@ -401,11 +396,10 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
         NULL
       }))
     })
-    output$summer_finding <- renderUI({
+    output$summer_status <- renderUI({
       s <- summer()
       if (is.null(s)) return(empty_state("The summer figures could not be built; the notification says why."))
-      if (s$meta$n_finishers == 0L) return(empty_state("No spring student in this scope finished in the summer after it."))
-      lead_text(summer_finishers_sentence(s))
+      if (s$meta$n_finishers == 0L) empty_state("No spring student in this scope finished in the summer after it.")
     })
     output$summer_majors <- reactable::renderReactable({
       s <- summer(); req(s)
@@ -457,6 +451,9 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       p <- payload(); req(has_rows(p))
       m <- p$required$meta
       tags$ul(
+        tags$li(graduation_required_lead(p)),
+        if (isTRUE(input$plan %in% plans())) tags$li(paste("In this plan:", graduation_plan_note(p, input$plan))),
+        tags$li(graduation_credit_source_note(p)),
         tags$li(paste0("Everyone counted here left without a degree with ", p$meta$line, " credits or more. A count is ",
                        "how many of them had that history in the course, not how many of the course's students ",
                        "went on to leave, and it does not say the course is why they left.")),
