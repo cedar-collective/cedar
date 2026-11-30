@@ -63,6 +63,16 @@ test_that("XC01: the floor, the ceiling and Pell are counted over the students e
 test_that("XC01: scope, lines and edges are the caller's", {
   abq <- get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, c(xc01$opt, list(campus = "ABQ")))
   expect_false("X-I" %in% abq$students$student_id)
+  # A department is the last term's: X-J left an Anthropology major after a
+  # History term, so History's leavers are X-B and X-K, and X-J is Anthropology's.
+  by_dept <- function(dept) get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms,
+                                             c(xc01$opt, list(dept_code = dept)))$students$student_id
+  expect_setequal(by_dept("HIST"), c("X-B", "X-K"))
+  expect_true("X-J" %in% by_dept("ANTH"))
+  expect_setequal(c(by_dept("HIST"), by_dept("ANTH")),
+                  get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, xc01$opt)$students$student_id)
+  expect_error(get_exit_credits(dplyr::select(xc01$student_terms, -primary_dept_code), xc01$programs, xc01$degrees,
+                                xc01$terms, c(xc01$opt, list(dept_code = "HIST"))), "lacks primary_dept_code")
   recent <- get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms,
                              c(xc01$opt, list(first_exit_term = 202110L)))
   expect_false("X-C" %in% recent$students$student_id)

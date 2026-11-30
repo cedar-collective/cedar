@@ -469,4 +469,6 @@ test_that("RS01: a scope is the enrolled student-terms of a level and a home cam
   expect_false("W-L" %in% scope_student_terms(rs01$student_terms)$student_id)
   expect_error(scope_student_terms(rs01$student_terms[c("student_id", "term", "enrolled")], "UG"),
                "student_terms lacks student_level, student_campus")
+  # A college or a department is asked of its column, and only then needed.
+  expect_error(scope_student_terms(rs01$student_terms, dept_code = "HIST"), "lacks primary_dept_code")
 })

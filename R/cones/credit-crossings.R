@@ -12,8 +12,9 @@
 #                 build_credit_timeline()'s running position, the one
 #                 sanctioned per-term position (field-reliability.md).
 #   Reaching      the first enrolled term that ends at or past the line,
-#                 having begun under it. Level, home campus and college (the
-#                 primary major's) are that term's (scope_student_terms()). A
+#                 having begun under it. Level, home campus, college and
+#                 department (the primary major's) are that term's
+#                 (scope_student_terms()). A
 #                 student already past it in their first term on record did
 #                 not reach it where it can be seen (`n_already_past`), and one
 #                 whose record began before the class lists, or whose credit
@@ -52,15 +53,17 @@ CREDIT_CROSSING_BASES <- c("earned", "attempted")
 #' @param degrees `cedar_degrees`.
 #' @param opt `data_edges` (required: settled, graded and degree edges),
 #'   `line` (credits; default `EXIT_CREDIT_CEILING`), `basis` ("attempted",
-#'   the default, or "earned"), `student_level`, `campus`, `college` (of the
-#'   reaching term; NULL keeps all), `n_terms` (regular terms followed after
+#'   the default, or "earned"), `student_level`, `campus`, `college`, `dept_code`
+#'   (of the reaching term; the department needs `primary_dept_code`; NULL
+#'   keeps all), `n_terms` (regular terms followed after
 #'   reaching it; default 4).
 #' @return list(`students` one row per student who reached it: `student_id`,
 #'   `term`, `primary_major_code`, `college` (`primary_college_code` that
 #'   term), `student_campus`, `total`, `elsewhere`, `completed_here`,
 #'   `not_completed_here`; `by_term` (`term`, `n`); `outcomes` one row per
 #'   step 0..`n_terms`: `step`, `n_observed`, `n_degree`, `n_enrolled`,
-#'   `n_gone`; `meta` with `line` and `basis`).
+#'   `n_gone`; `meta` with `line`, `basis` and `scope`: the level, campus,
+#'   college and department it was counted in).
 get_credit_crossings <- function(student_terms, programs, degrees, opt = list()) {
   basis <- opt$basis %||% "attempted"
   if (length(basis) != 1L || !basis %in% CREDIT_CROSSING_BASES) {
@@ -69,7 +72,8 @@ get_credit_crossings <- function(student_terms, programs, degrees, opt = list())
   }
   earned <- identical(basis, "earned")
   needed <- c("student_id", "term", "enrolled", "student_level", "student_campus", "primary_major_code",
-              "primary_college_code", "cumulative_completed_unm_credits")
+              "primary_college_code", "cumulative_completed_unm_credits",
+              if (!is.null(opt$dept_code)) "primary_dept_code")
   missing <- setdiff(needed, names(student_terms))
   if (length(missing) > 0L) {
     stop("[credit-crossings.R] student_terms lacks ", paste(missing, collapse = ", "), call. = FALSE)
@@ -111,7 +115,7 @@ get_credit_crossings <- function(student_terms, programs, degrees, opt = list())
     arrange(student_id, term) %>%
     distinct(student_id, .keep_all = TRUE) %>%
     filter(term <= edge)
-  first_past <- scope_student_terms(first_past, opt$student_level, opt$campus, opt$college)
+  first_past <- scope_student_terms(first_past, opt$student_level, opt$campus, opt$college, opt$dept_code)
 
   awarded <- awarded_degrees(degrees) %>% filter(degree_term <= degree_edge)
   prior <- first_past %>%
@@ -149,6 +153,8 @@ get_credit_crossings <- function(student_terms, programs, degrees, opt = list())
     meta = list(line = line, basis = basis, edge = edge, settled_edge = settled, degree_edge = degree_edge,
                 n_passed = nrow(students), n_prior_degree = nrow(prior),
                 n_not_readable = nrow(candidates) - nrow(readable),
-                n_already_past = nrow(readable) - nrow(passed), n_terms = n_terms)
+                n_already_past = nrow(readable) - nrow(passed), n_terms = n_terms,
+                scope = list(student_level = opt$student_level, campus = opt$campus, college = opt$college,
+                             dept_code = opt$dept_code))
   )
 }

@@ -19,6 +19,7 @@
 #   graduation_scope_parts()       the part of it the credit line does not change
 #   graduation_default_scope(), graduation_page_scope(), graduation_page_opt()
 #                                  the page's scope: where it opens, one form of it
+#   graduation_dept_scope()        a department's summary on Dept Trends
 #   graduation_line_basis(), graduation_line_words()   a credit line's basis and name
 #   graduation_headline()          the lead sentence
 #   graduation_band_table()        each band with its standing counts
@@ -128,17 +129,21 @@ graduation_college_choices <- function(student_terms, dims) {
 #' One scope of the Graduation page, in one form
 #'
 #' The controls as the browser sends them, or as the preload names them: one
-#' level, the home campuses and colleges sorted (none means every one) and the
-#' credit line as a number, with the credits it counts. The same campuses
-#' picked in another order are one scope, so they share one result.
+#' level, the home campuses, colleges and departments sorted (none means every
+#' one) and the credit line as a number, with the credits it counts. The same
+#' campuses picked in another order are one scope, so they share one result.
 #'
 #' @param level A student level code.
 #' @param campus Home campus codes; NULL or empty for every campus.
 #' @param line One of `GRADUATION_LINES$line`.
 #' @param college College codes (the primary major's); NULL or empty for every college.
-#' @return list(`level`, `campus`, `college` (character, or NULL for every
-#'   one), `line`, `basis`).
-graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES$line[[1]], college = NULL) {
+#' @param dept_code Department (unit) codes (the primary major's); NULL or
+#'   empty for every department. The page has no department box: Dept Trends
+#'   reads a department's scope ([graduation_dept_scope()]).
+#' @return list(`level`, `campus`, `college`, `dept_code` (character, or NULL
+#'   for every one), `line`, `basis`).
+graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES$line[[1]], college = NULL,
+                                  dept_code = NULL) {
   level <- as.character(level)
   line <- suppressWarnings(as.numeric(line))
   if (length(level) != 1L || is.na(level) || !nzchar(level)) {
@@ -151,8 +156,29 @@ graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES$
     codes <- sort(unique(as.character(codes)))
     if (length(codes) > 0L) codes else NULL
   }
-  list(level = level, campus = one_form(campus), college = one_form(college), line = line,
-       basis = graduation_line_basis(line))
+  list(level = level, campus = one_form(campus), college = one_form(college), dept_code = one_form(dept_code),
+       line = line, basis = graduation_line_basis(line))
+}
+
+# The line a department's summary reads: the Graduation page's opening line.
+GRADUATION_DEPT_LINE <- GRADUATION_LINES$line[[1]]
+
+#' The scope of a department's Graduation summary (Dept Trends)
+#'
+#' The department's undergraduate majors on every home campus, as Headcount
+#' counts them, at `GRADUATION_DEPT_LINE`. A student is the
+#' department's when their primary major's department is, in the term in
+#' question (the last term, or the term they reached the line).
+#'
+#' @param dept_code One department (unit) code.
+#' @return [graduation_page_scope()] for it.
+graduation_dept_scope <- function(dept_code) {
+  dept_code <- as.character(dept_code)
+  if (length(dept_code) != 1L || is.na(dept_code) || !nzchar(dept_code)) {
+    stop("[graduation-dashboard.R] A department's summary takes one department code.", call. = FALSE)
+  }
+  graduation_page_scope(names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, line = GRADUATION_DEPT_LINE,
+                        dept_code = dept_code)
 }
 
 #' The options the Graduation page builds a scope under
@@ -162,8 +188,8 @@ graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES$
 #' @return The `opt` [build_graduation_dashboard()] and
 #'   [graduation_scope_parts()] take.
 graduation_page_opt <- function(scope, edges) {
-  list(student_level = scope$level, campus = scope$campus, college = scope$college, line = scope$line,
-       basis = scope$basis, data_edges = edges, class_pace = FALSE)
+  list(student_level = scope$level, campus = scope$campus, college = scope$college, dept_code = scope$dept_code,
+       line = scope$line, basis = scope$basis, data_edges = edges, class_pace = FALSE)
 }
 
 # The options the line-independent parts are built under: every option but the
@@ -197,6 +223,7 @@ graduation_scope_parts <- function(student_terms, programs, degrees, terms, opt 
 #'   payload holds `required`: the far-along students by what they did in each
 #'   course their program's plan names (`get_exit_requirement_progress()`).
 #' @param opt `data_edges` (required), `student_level`, `campus`, `college`,
+#'   `dept_code` (the primary major's department; needs `primary_dept_code`),
 #'   `first_exit_term`, `line` (credits that count as far along; default 90),
 #'   `basis` (the credits the line counts, "earned" or "attempted"; default
 #'   the line's in `GRADUATION_LINES`), `min_list` (fewest students for a
@@ -306,7 +333,7 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
   # timeline, for the students it can read.
   crossings <- get_credit_crossings(student_terms, programs, degrees, list(
     line = line, basis = basis, student_level = opt$student_level, campus = opt$campus, college = opt$college,
-    data_edges = opt$data_edges))
+    dept_code = opt$dept_code, data_edges = opt$data_edges))
 
   list(
     bands = bands, series = series, colleges = colleges, majors = majors, required = required,

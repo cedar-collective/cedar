@@ -6,8 +6,10 @@
 #
 #   Last term     the student's last enrolled term at any level
 #                 (cedar_student_terms' `enrolled`), to the settled edge. The
-#                 level and home campus in scope are that term's. A student
-#                 who moved on to another level did not leave it.
+#                 level, home campus, college and department in scope are
+#                 that term's (the college and department are the primary
+#                 major's). A student who moved on to another level did not
+#                 leave it.
 #   Left          no enrollment in the two regular terms after the last term
 #                 (summer is not a step), and no degree of any kind awarded
 #                 (awarded_degrees(): a degree on hold or applied for is not
@@ -58,7 +60,7 @@
   window <- as.integer(opt$return_window %||% 4L)
   key <- function(id, term) paste(id, term)
   here <- key(enrolled$student_id, enrolled$term)
-  rows <- scope_student_terms(enrolled, opt$student_level, opt$campus, opt$college)
+  rows <- scope_student_terms(enrolled, opt$student_level, opt$campus, opt$college, opt$dept_code)
   last_term <- enrolled %>% group_by(student_id) %>% summarize(last_term = max(term), .groups = "drop")
   first_degree <- awarded %>% arrange(degree_term) %>% distinct(student_id, .keep_all = TRUE)
   gaps <- rows %>%
@@ -83,8 +85,10 @@
 #'   `last_degree`), `student_level` (level codes of the last term; NULL keeps
 #'   all), `campus` (home campuses in the last term; NULL keeps all),
 #'   `college` (colleges of the last term's primary major, which then needs
-#'   `primary_college_code` on `student_terms`; NULL keeps all; the level,
-#'   campus and college go through [scope_student_terms()]),
+#'   `primary_college_code` on `student_terms`; NULL keeps all), `dept_code`
+#'   (departments of that major, which needs `primary_dept_code`; NULL keeps
+#'   all; the level, campus, college and department go through
+#'   [scope_student_terms()]),
 #'   `first_exit_term` (earliest last term kept; NULL keeps all), `breaks`
 #'   (band lower edges), `gpa_floor`, `credit_ceiling`, `min_n` (smallest band
 #'   given a rate; default 30), `return_window` (regular terms a past absence
@@ -137,7 +141,7 @@ get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list
   last <- enrolled %>%
     arrange(student_id, desc(term)) %>%
     distinct(student_id, .keep_all = TRUE)
-  last <- scope_student_terms(last, opt$student_level, opt$campus, opt$college)
+  last <- scope_student_terms(last, opt$student_level, opt$campus, opt$college, opt$dept_code)
   if (!is.null(opt$first_exit_term)) last <- last %>% filter(term >= opt$first_exit_term)
 
   # Opportunity edge: two regular terms of follow-up settled, and the last
