@@ -88,8 +88,9 @@ report_specs <- list(
     stage = "degrees",
     daily = TRUE
   ),
-  # Not daily: production mrgather does not fetch it, and a requested report
-  # with no file from today fails the fetch (ISSUES.md I43).
+  # Not daily: taken off the scheduled refresh while production's mrgather
+  # could not fetch it (ISSUES.md I43). It can since 2026-11-29; whether it
+  # goes back on is open.
   aa = list(
     label = "Admissions Applicants Detail Guided Adhoc",
     data_file = "admissions_applicants",
@@ -110,7 +111,9 @@ report_specs <- list(
   # export opens with the report's title, and closes with a line saying when
   # it ran. The username that placed a hold is hashed, not dropped: most holds
   # are placed by a handful of batch accounts, and which is which is worth
-  # keeping. Not daily until production mrgather fetches it.
+  # keeping. Daily since 2026-11-30: the pull of the refresh window's first
+  # term, the one in progress, keeps current the holds of its students who may
+  # not come back (scripts/README.md, "Adding this to crontab").
   holds = list(
     label = "Student Holds (Active) Guided Adhoc",
     data_file = "student_holds",
@@ -124,7 +127,7 @@ report_specs <- list(
     ),
     filename_sig = "S_Student_Holds",
     stage = "holds",
-    daily = FALSE
+    daily = TRUE
   )
 )
 

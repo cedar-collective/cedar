@@ -204,9 +204,10 @@ worth a page is who does not pass a course, which is the return watch.
   another level. Next: take the codes the clearing check flags (students who
   registered with the hold in force) to their offices, and re-pull the Fall
   2024 and Spring 2025 class lists with their status dates, so Spring 2024 and
-  Fall 2024 have an opening day and are read. A hold on a
-  student who has left is known only up to its last pull, so the previous
-  term stays in the daily pull's range.
+  Fall 2024 have an opening day and are read (re-pull started
+  2026-11-30). Then a view of now: this term's students not yet registered
+  for the next, by what stands in their way today, from the daily pull (since
+  2026-11-30; its window keeps the term in progress, `scripts/README.md`).
 
 ## Degree Explorer and curriculum-informed demand
 
@@ -312,10 +313,6 @@ Page-level legibility is [M43](ISSUES.md)–M48; these are the new pieces.
   (M65). Production's mrgather is a checkout of its `main` since 2026-11-29,
   deployed by a merge there, so a change to it reaches production as CEDAR's
   do.
-- [ ] **The Student Holds report in the scheduled refresh.** Production's
-  mrgather has its handler since 2026-11-29. Once a scheduled refresh has run
-  on it (I43), make it `daily` in the report spec and the registry, with the
-  pull's range reaching back one regular term.
 - [ ] **Code history by unit.** Admin → Mappings → Code history lists every
   `code_history.csv` row with when each code was offered. Still to do: each
   unit's program codes and course subjects with when each was in use, and the

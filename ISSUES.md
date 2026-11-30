@@ -51,7 +51,6 @@ fix each needs, and which of them are one piece of work, are under
 | [I61](#i61--summer-2025-holds-nr-grades-where-summer-2024-held-none-and-reads-as-a-dfw-spike) | Defect | Summer 2025 holds 1,479 NR grades in 336 sections (Summer 2024: none), so it reads 22.5% DFW against about 13% for other summers; suspected an early pull before grades rolled |
 | [I55](#i55--the-instructor-gate-password-stopped-reaching-the-app) | Defect | The instructor-gate password stopped reaching the app: since 2026-09-05 `.Renviron` is kept out of the image and nothing else passed `CEDAR_DFW_PASSWORD`, so every instructor gate on production reads "not configured" (fixed in code 2026-11-12; production needs the password in its `.env`) |
 | [I45](#i45--the-class-list-and-the-schedule-name-the-same-section-with-different-course-codes) | Defect | The class list and the schedule name the same section with different course codes for renamed subjects (SOC to SOCI, PSY to PSYC): SOCI 371 had class-list history from Fall 2019 but no sections before Fall 2021 (fixed for every reader by keying the loaded tables on the course, 2026-11-07; open until the remaining successions are confirmed) |
-| [I43](#i43--every-scheduled-refresh-fails-because-the-default-asks-for-a-report-mrgather-never-fetches) | Defect | Every scheduled refresh failed from 2026-10-24 to 2026-11-03: the default asked for the applicants report, which production mrgather never fetches, and one missing report skipped every table (default fixed 2026-11-03, per-report rebuilds 2026-11-11; mrgather refuses a report it does not have since 2026-11-22, and production runs that source since 2026-11-29; open until a scheduled refresh has run on it) |
 | [I38](#i38--a-pathways-program-population-misses-pre-majors-whose-name-differs-from-their-major) | Defect | A Pathways program population misses pre-majors whose name differs from their major: "Film and Digital Arts" holds 1 of the 1,016 Film pre-majors who never declared the major, because `FFDA` is named "FDMA" (fixed 2026-11-11 through `leads_to`; open for the eleven names in `programs.csv`) |
 | [I37](#i37--renumbered-courses-lose-their-history) | Defect | Renumbered courses lose their history: ACCT 3401 (was MGMT 340) and the other Fall 2026 ACCT, BUSA and POPH courses read as new (every reader follows a confirmed renumbering; 277 of the 320 title matches confirmed 2026-11-07, 6 deleted, 37 held for review with the reason on each row) |
 | [I33](#i33--a-crashed-myreports-download-is-recorded-as-a-successful-fetch) | Defect | A crashed MyReports download is recorded as a successful fetch: on Oct 23 class lists and applicants were never downloaded, and every step reported ✅ (fixed in CEDAR 2026-11-11: the fetch is judged per report by its files and parse stops on a named report with no file; mrgather exits 1 on a missing report since 2026-11-22, in production since 2026-11-29; open for two limits of the file check) |
@@ -61,7 +60,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M83 | Improvement | See [Improvements](#improvements) |
+| M1–M84 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -69,6 +68,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I43](#i43--every-scheduled-refresh-fails-because-the-default-asks-for-a-report-mrgather-never-fetches) | Defect | Resolved 2026-11-30: every scheduled refresh failed from 2026-10-24 to 2026-11-03, because the default asked for a report production's mrgather never fetched. Production's mrgather is a checkout of its repository, deployed by a merge there, since 2026-11-29, and the 2026-11-30 refresh fetched all four daily reports on it |
 | [I101](#i101--one-reading-without-its-source-packet-on-a-server-empties-catalog-reviews-draft-interpretations-tab) | Defect | Resolved 2026-11-27: One reading whose source packet is not on the server stops Catalog Review > Draft interpretations for every program: production since #434 |
 | [I97](#i97--a-compiled-board-counts-a-readings-gen-ed-credits-twice-as-elective-tiles-and-as-the-starting-routes-courses) | Defect | Resolved 2026-11-27: A compiled board counts a reading's Gen Ed pool as elective tiles beside the starting routes' Gen Ed courses: the Civil Engineering and Elementary Education boards exceed their credits and cannot be built |
 | [I93](#i93--retentions-scope-bar-read-as-if-every-student-who-ever-started-first-time-was-new-that-term) | Defect | Retention's scope bar and method note gave each student's start, in any term, as a count for the latest term: a reader took its first-time count for Fall 2025's new class, which is about a third of it |
@@ -2743,10 +2743,10 @@ CEDAR's basis for enrollment elsewhere. Whichever is chosen goes into
 
 ## I43 — Every scheduled refresh fails because the default asks for a report mrgather never fetches
 
-**Status:** fixed in CEDAR: the default 2026-11-03 (#186), per-report
-rebuilds and the run summary 2026-11-11. mrgather's source refuses a report
-it does not have since 2026-11-22; open until production's copy and image are
-replaced with it (see Still to do)
+**Status:** resolved 2026-11-30. Fixed in CEDAR: the default 2026-11-03
+(#186), per-report rebuilds and the run summary 2026-11-11. mrgather's source
+refuses a report it does not have since 2026-11-22, and production runs it
+since 2026-11-29 (see Resolved)
 **Found:** 2026-11-03, reading the production refresh logs
 **Severity:** high. Nothing wrong was published, but production stopped
 refreshing. `cedar_sections` and `cedar_programs` were last written on Oct 27
@@ -2794,16 +2794,20 @@ The default is `desr deg as cl`. The applicants report runs only when named
 `test-data-update-pipeline.R` pins the default; with `aa` back in it, the test
 fails.
 
-### Still to do
+### Resolved 2026-11-30
 
-- Resolve once a scheduled refresh has run on production's new mrgather.
-  Since 2026-11-29 `/root/mrgather` is a checkout of mrgather's `main`
-  (194a73e), deployed by a merge there (mrgather's README, "Deploying a
-  change"), and the refresh log names the commit its image was built from.
-  That source fetches the applicants report, keeps every report in one list
+- Since 2026-11-29 `/root/mrgather` is a checkout of mrgather's `main`,
+  deployed by a merge there (mrgather's README, "Deploying a change"). Its
+  source fetches the applicants report, keeps every report in one list
   (`REPORT_HANDLERS`) and exits 1 naming any report not in it before fetching
-  anything. Then `aa` and `holds` can be made `daily` in
-  `R/data-parsers/report-specs.R` and `scripts/report-registry.sh`.
+  anything.
+- The scheduled refresh of 2026-11-30
+  (`/var/log/cedar-update-20261130_100501.log`) ran on it: the log reads
+  `mrgather: checkout 5c83aec, image mrgather-mrgather:latest built from
+  5c83aec`, all four daily reports had a file from today, and the run
+  completed at 11:50 UTC.
+- `holds` is daily from the same day. `aa` stays named: whether it goes back
+  on the scheduled refresh is open.
 
 Done 2026-11-11 (branch `refresh/partial-rebuild-and-fetch-limit`):
 
@@ -5530,8 +5534,8 @@ this table says which entries are one piece of work, and of what kind.
 
 | Kind of fix | Entries | How |
 |---|---|---|
-| A person, a source owner or a production step: no code | M9, M10, M21, M32, M50 (and defects I18, I20, I23, I37, I38, I55, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
-| mrgather on production | M65 (and defects I32, I33, I43) | Production's mrgather becomes a checkout of its repository (`ROADMAP.md`, Platform). What is left of the four closes with it. |
+| A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I38, I55, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
+| mrgather on production | M65 (and defects I32, I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
 | One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
 | Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
@@ -5814,6 +5818,37 @@ the other fetch may still be writing it. A fetch that died leaves no
 container, so there is nothing to clear; and a run that finds every file
 already from today needs no fetch and does not ask. `test-data-update-pipeline.R`
 covers the three.
+
+**M84 — Production needs a cleanup.** Open; found 2026-11-30, taking stock
+of the server after its mrgather became a checkout (I43). The disk is 85%
+used (3.8 GB of 25 GB free), and below 2 GB free a deploy prunes every image
+no container is using, mrgather's included. On the server:
+- `/root/mrgather.pre-checkout-20261129` (50 MB): the hand-copied mrgather,
+  kept as a rollback, with its own copy of mrgather's `.env`. The 2026-11-30
+  refresh ran on the checkout, so nothing needs it.
+- Three Docker volumes no container uses, all empty: `mrgather_shared-data`
+  and `mrgather_puppeteer_cache` (the old mrgather compose file's) and
+  `shiny_shared-data`.
+- 2.2 GB of Docker build cache, about 1 GB of it reclaimable, pruned only when
+  a deploy finds less than 2 GB free.
+- Tool caches in `/root`: `.warp` (2.3 GB), `.vscode-server` (317 MB),
+  `.cache` (154 MB), `.npm` (45 MB).
+- `/root/shiny` (9 MB) and `/root/shiny.backup` (99 MB), whose use is not
+  recorded; `/root/shiny-proxy` is probably the nginx container's compose
+  project. Two logs of manual refreshes left in `/root` (October and November).
+- `/root` is itself a git work tree (a 55 MB `.git`), so `git` run in any
+  folder under it that is not a checkout answers for that repository.
+- 449 refresh logs in `/var/log` since 2026-03-09 (63 MB), never rotated;
+  `/var/log` holds 639 MB, the systemd journal 200 MB of it.
+- The crontab has three lines, not the one `scripts/README.md` and
+  `droplet-installation.md` give: `docker restart cedar-shiny` at 10:00,
+  `update-data.sh -s 202680 -e 202710` at 10:05, and
+  `restart-cedar.sh --hard-restart` at 11:00. The 11:00 restart lands inside
+  the refresh: on 2026-11-30 the container started at 11:00:03 UTC while the
+  refresh was in its projection step (about 10:48 to 11:32), which still
+  reported success.
+*Done when:* each item is removed, rotated, or kept with its reason written in
+`droplet-installation.md`, and the crontab and the docs say the same thing.
 
 ### Architecture rules (`AGENTS.md`)
 

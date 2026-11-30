@@ -113,7 +113,7 @@ changelog:
       - kind: easier
         text: "Every Bird's Eye page asks its questions in one order: campus, college and department, student level, the terms, then the page's own. Retention and Graduation can be shared by link, and Enrollment's link keeps the part of term. DFW Rates, Retention and Graduation still open ready to read; after that they change when you press Show, as the other pages do, so setting campus, level and terms is one wait instead of one for each."
       - kind: hood
-        text: "A refresh stops when an export was not converted or read whole, and when student IDs do not match across the tables, in place of the Join Integrity page; one fetch runs at a time. A catalog reading cannot ship without the catalog pages it cites, and is checked before it is committed. Tests no longer wait a fixed time, and each fix is checked by putting its bug back. The catalog scanner keeps minors, so CEDAR can read a minor's requirements as it reads a degree's."
+        text: "A refresh stops when an export was not converted or read whole, and when student IDs do not match across the tables, in place of the Join Integrity page; one fetch runs at a time. A catalog reading cannot ship without the catalog pages it cites, and is checked before it is committed. Tests no longer wait a fixed time, and each fix is checked by putting its bug back. The catalog scanner keeps minors, so CEDAR can read a minor's requirements as it reads a degree's. Student Holds are fetched every morning with the other reports, so Bird's Eye > Holds reads each day's holds."
 
   - version: "v2.3.0"
     date: "2026-11-17"

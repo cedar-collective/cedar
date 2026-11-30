@@ -59,7 +59,7 @@ cedar_degrees.qs (14 columns)
 | `as` | **Academic Study Detail** | academic_studies.qs | → | `cedar_programs` | daily |
 | `deg` | **Graduates & Pending Graduates** | degrees.qs | → | `cedar_degrees` | daily |
 | `aa` | **Admissions Applicants Detail** | admissions_applicants.qs | → | `cedar_applicants` | only when named |
-| `holds` | **Student Holds** | student_holds.qs | → | `cedar_holds` | only when named |
+| `holds` | **Student Holds** | student_holds.qs | → | `cedar_holds` | daily |
 
 The code is what is typed on every command line. The list itself lives in
 `R/data-parsers/report-specs.R` (for the parser) and
