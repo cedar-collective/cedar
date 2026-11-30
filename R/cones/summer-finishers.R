@@ -7,7 +7,8 @@
 #
 #   Who           between_term_finishers() (branches/retention-context.R): the
 #                 same students the return rate leaves out as finished. Scoped
-#                 by level and home campus in the anchor term.
+#                 by level, home campus and college in the anchor term
+#                 (scope_student_terms(), branches/student-terms.R).
 #   Credits       the finishing term's attempted credits here
 #                 (cedar_student_terms). A student with no enrollment that term
 #                 took nothing here: the degree was posted then (an incomplete
@@ -30,7 +31,8 @@
 #' @param attempts `cedar_attempts`.
 #' @param opt `data_edges` (required: `last_enrolled_complete`, `last_degree`,
 #'   `last_graded`), `term_type` (anchor term types; NULL keeps all),
-#'   `student_level`, `campus` (home campuses), `course_terms` (finishing
+#'   `student_level`, `campus` (home campuses), `college` (the primary major's
+#'   college that term, which then needs `primary_college_code`), `course_terms` (finishing
 #'   terms the course list reads; default 3), `min_n` (students a listed
 #'   course needs; default 10).
 #' @return list(`by_term` one row per anchor term and credit band: `term`,
@@ -59,8 +61,7 @@ get_summer_finishers <- function(student_terms, degrees, attempts, opt = list())
 
   anchors <- student_terms %>% filter(enrolled, term <= edge)
   if (!is.null(opt$term_type)) anchors <- anchors %>% filter(get_term_type(term) %in% opt$term_type)
-  if (!is.null(opt$student_level)) anchors <- anchors %>% filter(student_level %in% opt$student_level)
-  if (!is.null(opt$campus)) anchors <- anchors %>% filter(student_campus %in% opt$campus)
+  anchors <- scope_student_terms(anchors, opt$student_level, opt$campus, opt$college)
   finishers <- between_term_finishers(anchors %>% select(student_id, term), degrees, opt$data_edges[["last_degree"]])
   cedar_debug("[summer-finishers.R] ", nrow(finishers), " finished between terms")
 

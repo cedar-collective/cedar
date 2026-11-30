@@ -73,9 +73,9 @@ concepts:
     term predicts; a course on the second is one where they hold their own.
   graduation.left-far-along: >-
     These are students who stopped enrolling and have no degree. The bars sort
-    them by how many credits they had earned when they stopped. The bars on the
-    right are the ones to look at: students who had most of a degree's credits
-    and left without it.
+    them by how many credits they had earned when they stopped. The coloured
+    part is the students at the line chosen above or past it: students who had
+    most of a degree's credits and left without it.
   graduation.term-by-term: >-
     The same far-along students, by the last term they were enrolled. A student
     counts as gone once two fall or spring terms pass without them. Some of
@@ -98,12 +98,14 @@ concepts:
     and never passed, or never took it here. A course many of them tried and
     never passed is a place where students who were close got stuck. It does
     not show the course is why they left.
-  graduation.credit-ceiling: >-
-    Financial aid generally stops paying after 160 attempted credits. This
-    finds the students who passed that mark without a degree and shows where
-    the credits came from (brought from elsewhere, earned here, or attempted
-    here without earning) and what happened in the terms after: graduated,
-    still enrolled, or gone.
+  graduation.reaching-the-line: >-
+    This starts from every student who reached the line chosen above with no
+    degree yet, not only those who left, and follows them: in the terms after,
+    how many graduated, how many are still enrolled, and how many are gone.
+    It also shows where their credits came from (brought from elsewhere,
+    earned here and, for attempted credits, attempted here without earning).
+    The 160 attempted credits line is where financial aid generally stops
+    paying.
   graduation.summer-finishers: >-
     Some spring students do not graduate in May but finish over the summer.
     This counts them each year, shows how much they took that summer, what
