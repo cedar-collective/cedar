@@ -329,6 +329,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         const rows = [...(majors?.querySelectorAll('.rt-tbody .rt-tr') || [])];
         return {
           drawn: !!bands?.data?.length,
+          bandsAll: sum(bands?.data?.flatMap((t) => t.y || [])),
           bandsFar: sum(bands?.data?.[0]?.y),
           seriesFar: sum(series?.data?.flatMap((t) => t.y || [])),
           majorsFar: sum(rows.map((r) => r.querySelectorAll('.rt-td')[2]?.innerText.replace(/,/g, ''))),
@@ -338,8 +339,10 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       });
       if (leaving.drawn) {
         // The coloured part of the bands, the term bars and the major table
-        // count the same far-along students.
-        if (!(leaving.bandsFar > 0 && leaving.bandsFar === leaving.seriesFar && leaving.bandsFar === leaving.majorsFar)) {
+        // count the same far-along students. A department may have none (the
+        // synthetic institution's History majors all leave under 90 credits),
+        // so the read is proved by the bands holding some leavers at all.
+        if (!(leaving.bandsAll > 0 && leaving.bandsFar === leaving.seriesFar && leaving.bandsFar === leaving.majorsFar)) {
           throw new Error(`Leaving Without a Degree counts disagree: ${JSON.stringify(leaving)}`);
         }
         if (!leaving.crossing) throw new Error('Leaving Without a Degree: no chart or line after reaching the line');
