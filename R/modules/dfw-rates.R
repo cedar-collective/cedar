@@ -71,7 +71,8 @@ dfwRatesUI <- function(id, campuses, terms) {
       radioButtons(ns("course_rank"), "Rank courses by", choices = DFW_COURSE_RANKS,
                    selected = DFW_COURSE_RANKS[[1]], inline = TRUE),
       plotly::plotlyOutput(ns("course_bars"), height = "460px"),
-      reactable::reactableOutput(ns("course_table"))
+      cedar_data_panel(reactable::reactableOutput(ns("course_table")),
+                       description = "Every course, in the chart's order.")
     ),
     dashboard_section(
       "What Is Changing",
@@ -100,7 +101,8 @@ dfwRatesUI <- function(id, campuses, terms) {
         "Courses, Furthest Apart First",
         "Each course's average over its terms. The chart draws the fifteen courses whose sections are furthest apart.",
         plotly::plotlyOutput(ns("spread_course_bars"), height = "460px"),
-        reactable::reactableOutput(ns("section_table"))
+        cedar_data_panel(reactable::reactableOutput(ns("section_table")),
+                         description = "Every course, furthest apart first.")
       )
     ),
     dashboard_section(

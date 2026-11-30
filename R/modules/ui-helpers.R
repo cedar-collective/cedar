@@ -24,10 +24,19 @@ cedar_format_balance_value <- function(value, type) {
 }
 
 
-# Collapsible info panel for column guides, methodology notes, and detail tables.
-# Usage: info_panel("Title", p("..."), tags$ul(tags$li(...)))
-info_panel <- function(title, ..., description = NULL, class = NULL) {
-  classes <- paste(c("cedar-info-panel", class), collapse = " ")
+# A closed panel under a chart or a section, opened by its title line. Its tone
+# says what it holds (docs/developers/shiny-modules.md#below-a-chart):
+#   "info"     a column guide or other explanation (blue).
+#   "data"     the table behind a chart (brown): a full-width bar, with the
+#              table hanging from it at the page's width when open. Use
+#              cedar_data_panel(), which gives every one the same label.
+#   "warning"  a caveat (yellow). Its title states the caveat, so the page
+#              still warns while it is closed.
+# Usage: info_panel("Column guide", p("..."), tags$ul(tags$li(...)))
+info_panel <- function(title, ..., description = NULL, class = NULL,
+                       tone = c("info", "data", "warning")) {
+  tone <- match.arg(tone)
+  classes <- paste(c("cedar-info-panel", paste0("cedar-fold-", tone), class), collapse = " ")
   tags$details(
     class = classes,
     tags$summary(
@@ -41,6 +50,14 @@ info_panel <- function(title, ..., description = NULL, class = NULL) {
     ),
     tags$div(class = "panel-body", ...)
   )
+}
+
+# The numbers behind a chart, in a brown data fold under it.
+#   ...          the table (a reactableOutput(), or a table built in renderUI).
+#   description  what one row is, in a few words ("each term's counts").
+#   title        "Data behind the charts" when the table serves several.
+cedar_data_panel <- function(..., description = NULL, title = "Data behind the chart") {
+  info_panel(title, ..., description = description, tone = "data")
 }
 
 CEDAR_DOCS_BASE_URL <- "https://cedarplatform.org"
@@ -1276,6 +1293,7 @@ cedar_balance_rows <- function(balance, group_labels, described = NULL) {
   info_panel(
     "Characteristics with categories",
     description = "Each group's share in every category, read directly rather than as one difference.",
+    tone = "data",
     div(class = "cedar-balance-categories", lapply(names(categorical), function(varname) {
       d <- categorical[[varname]] %>%
         tidyr::pivot_wider(id_cols = "value", names_from = "group", values_from = "pct", values_fill = 0)

@@ -20,7 +20,7 @@ Select a course using the search box (type a subject code or course number to fi
 
 ## Overview
 
-The first tab: how many students the course draws each term, how many it loses to drops, and how many sections it runs. The **Term type** control at the top applies to every chart and the table below it.
+The first tab: how many students the course draws each term, how many it loses to drops, and how many sections it runs. The **Term type** control at the top applies to every chart and to the data behind them.
 
 {% include definition-summary.html id="first-day-enrollment" %}
 {% include definition-summary.html id="census-enrollment" %}
@@ -35,7 +35,7 @@ The first tab: how many students the course draws each term, how many it loses t
   - First day minus census is mostly early drops after classes began, offset by late adds; census minus final is the late withdrawals.
 - **Early and Late Drops** — early drops (no grade, never DFW) and late drops (withdrawals) each term, from the same crosslist-family series.
 - **Active Sections** and **Average Section Size** — home sections each term, a crosslist family counted once, and students per section.
-- **Enrollment by Term** — the counts behind the charts, term by term: first day, census, final, drops and each term type's average, from class-list records. A dash marks a term whose first day cannot be reconstructed.
+- **Data behind the charts** — a brown bar under the charts; open it for the counts behind them, term by term: first day, census, final, drops and each term type's average, from class-list records. A dash marks a term whose first day cannot be reconstructed.
 
 Useful for seeing whether course registrations are growing, declining, or stable. Every enrollment surface in Course Dynamics uses one shared crosslist-aware payload: registrations under active partner codes are combined and deduplicated per campus and term, one home section represents each crosslist group, and standalone sections of the selected course are added normally. A student who drops one listing and registers under its partner — common when students switch codes inside a shared section — counts once, as enrolled. Because standalone sections belong only to their own code, a course and its partner can show different totals: the partner's report counts only the sections the two share. Per-code counts appear only as explicitly labeled comparisons on Overview cards and in the history hover.
 

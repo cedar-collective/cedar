@@ -200,7 +200,7 @@ concurrentByMajorUI <- function(id) {
     if (nrow(rows) > 0L) info_panel(
       "Every course read",
       description = paste0("Each course at least ", m$min_n, " of these students took alongside it, largest gap first."),
-      .concurrent_pairs_table(rows))
+      .concurrent_pairs_table(rows), tone = "data")
   )
 }
 

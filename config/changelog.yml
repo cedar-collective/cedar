@@ -107,6 +107,8 @@ changelog:
       - kind: clearer
         text: "Pathways studies undergraduates, and says so: its Majors and Department lists offer only the programs undergraduates declared, every population is undergraduate, and the Level box, which could mix in graduate students, is gone."
       - kind: easier
+        text: "Under a chart, only the chart shows. The numbers behind it are one click away in a brown \"Data behind the chart\" bar that opens into the full table; column guides fold into blue bars and caveats into yellow ones whose closed line states the caveat."
+      - kind: easier
         text: "A session starts in about 2 seconds instead of 8, and a wait is shown where you are reading. Downstream's comparison with similar students takes about 12 seconds where it took 50, is built once per course for every later reader, and is ready at start for the ten courses analysed most. DFW Rates and Headcount's choices are built once for everyone."
       - kind: easier
         text: "Admin's two usage tabs are one Usage tab with one date range, and the Degree Map opens on College Algebra."

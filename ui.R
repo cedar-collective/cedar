@@ -1106,12 +1106,8 @@ nav_panel(
             )
           )
         ),
-        dashboard_subsection(
-          "Enrollment by Term",
-          "The counts behind the charts above, term by term, with each term type's average.",
-          method = tags$p("Class-list counts for the crosslist family. A dash marks a term whose first day cannot be reconstructed."),
-          reactable::reactableOutput("cr_enrollment_table")
-        )
+        cedar_data_panel(reactable::reactableOutput("cr_enrollment_table"), title = "Data behind the charts",
+                         description = "Each term's counts, with each term type's average.")
       ),
 
       # Shown only for a course whose sections carry two or more topics in a
@@ -1249,7 +1245,7 @@ nav_panel(
 
         dashboard_subsection(
           "By Major",
-          "Top 5 majors plus Other. The full major list is in the table below.",
+          "Top 5 majors plus Other; every major is in the data under Major Trends Over Time.",
           fluidRow(
             column(6,
               section_heading("Fall terms", level = "h6"),
@@ -1273,20 +1269,14 @@ nav_panel(
           NULL,
           fluidRow(
             column(12, plotlyOutput("cr_rollcall_by_major_time_plot", height = "400px"))
-          )
-        ),
-
-        # Majors only. The matching by-classification table was removed: it
-        # pivots one column per term (very wide) to restate what the
-        # classification donut and trend chart above already show for six
-        # categories. The major table earns its width — it is the only place
-        # the majors outside the donut's top 5 are visible.
-        dashboard_subsection(
-          "All Majors by Term",
-          "Every major in this course, as a share of enrollment each term — the full list behind the top-5 donuts above.",
-          fluidRow(
-            column(12, reactable::reactableOutput("cr_rollcall_major_fall_table"))
-          )
+          ),
+          # Majors only. The matching by-classification table was removed: it
+          # pivots one column per term (very wide) to restate what the
+          # classification donut and trend chart above already show for six
+          # categories. The major table earns its width — it is the only place
+          # the majors outside the donut's top 5 are visible.
+          cedar_data_panel(reactable::reactableOutput("cr_rollcall_major_fall_table"), title = "Data behind the charts",
+                           description = "Every major in this course, as a share of enrollment each term.")
         )
       ),
 
@@ -1647,11 +1637,6 @@ nav_panel(
         plotlyOutput("enrl_level_plot", height = "280px"),
 
         hr(class = "mt-4 mb-2"),
-
-        p("A filter-driven workspace for exploring course enrollment trajectories. For curated chair-facing patterns, use Dept Trends > Course Demand. Based on
-          linear regression across each course's last 6 offerings; courses with fewer than
-          2 offerings are excluded.",
-          class = "cedar-body"),
         uiOutput("enrl_trends_scope"),
         fluidRow(
           column(6,

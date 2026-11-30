@@ -523,7 +523,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
           } else {
             plotlyOutput(ns("mcu_own_share_plot"), height = "340px")
           },
-          reactable::reactableOutput(ns("mcu_own_share_table"))
+          cedar_data_panel(reactable::reactableOutput(ns("mcu_own_share_table")),
+                           description = "Each term's registrations and own-unit share, by campus.")
         ),
         dashboard_subsection(
           paste0("Teaching Units, ", latest_label),
@@ -539,7 +540,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
             plotlyOutput(ns(paste0("mcu_top_units_", top_campuses$campus[[i]])),
                          height = paste0(150L + 30L * sum(data$tables$top_units$campus == top_campuses$campus[[i]]), "px"))
           )),
-          reactable::reactableOutput(ns("mcu_units_table"))
+          cedar_data_panel(reactable::reactableOutput(ns("mcu_units_table")), title = "Data behind the charts",
+                           description = "Every unit that taught these majors in the latest term.")
         ),
         dashboard_subsection(
           "Teaching Colleges Over Time",
@@ -564,7 +566,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
           } else {
             tagList(
               uiOutput(ns("mcu_outside_charts")),
-              reactable::reactableOutput(ns("mcu_outside_table"))
+              cedar_data_panel(reactable::reactableOutput(ns("mcu_outside_table")), title = "Data behind the charts",
+                               description = "Every outside course these majors took, term by term.")
             )
           }
         ),
@@ -928,7 +931,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                       "Lower-Division Audience by Major",
                       "Selected-term lower-division home-department sections.",
                       plotlyOutput(ns("enrl_lower_major_current"), height = "280px"),
-                      uiOutput(ns("enrl_lower_major_table"))
+                      cedar_data_panel(uiOutput(ns("enrl_lower_major_table")), description = "Each major's students and share.")
                     )
                   ),
                   column(6,
@@ -936,7 +939,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                       "Upper-Division Audience by Major",
                       "Selected-term upper-division home-department sections.",
                       plotlyOutput(ns("enrl_upper_major_current"), height = "280px"),
-                      uiOutput(ns("enrl_upper_major_table"))
+                      cedar_data_panel(uiOutput(ns("enrl_upper_major_table")), description = "Each major's students and share.")
                     )
                   )
                 ),
@@ -946,7 +949,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                       "Lower-Division Audience by Class Standing",
                       "Selected-term lower-division home-department sections.",
                       plotlyOutput(ns("enrl_lower_class_current"), height = "280px"),
-                      uiOutput(ns("enrl_lower_class_table"))
+                      cedar_data_panel(uiOutput(ns("enrl_lower_class_table")), description = "Each class standing's students and share.")
                     )
                   ),
                   column(6,
@@ -954,7 +957,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                       "Upper-Division Audience by Class Standing",
                       "Selected-term upper-division home-department sections.",
                       plotlyOutput(ns("enrl_upper_class_current"), height = "280px"),
-                      uiOutput(ns("enrl_upper_class_table"))
+                      cedar_data_panel(uiOutput(ns("enrl_upper_class_table")), description = "Each class standing's students and share.")
                     )
                   )
                 ),
@@ -1320,28 +1323,19 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     for (.lvl in c("lower", "upper")) {
       local({
         lvl <- .lvl
-        lvl_label <- if (lvl == "lower") "Lower Div" else "Upper Div"
 
         output[[paste0("enrl_", lvl, "_major_table")]] <- renderUI({
           data <- enrl_data()
           if (is.null(data)) return(NULL)
           df <- data$plots$student_donuts[[paste0(lvl, "_major_table_df")]]
-          tagList(
-            p(paste0(lvl_label, " Majors - selected term"),
-              style = "font-size: 0.8em; color: var(--text-muted); margin-bottom: 4px;"),
-            render_enrl_composition_table(df)
-          )
+          render_enrl_composition_table(df)
         })
 
         output[[paste0("enrl_", lvl, "_class_table")]] <- renderUI({
           data <- enrl_data()
           if (is.null(data)) return(NULL)
           df <- data$plots$student_donuts[[paste0(lvl, "_class_table_df")]]
-          tagList(
-            p(paste0(lvl_label, " Class Standing - selected term"),
-              style = "font-size: 0.8em; color: var(--text-muted); margin-bottom: 4px;"),
-            render_enrl_composition_table(df)
-          )
+          render_enrl_composition_table(df)
         })
       })
     }
@@ -1599,9 +1593,9 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
             )
           )
         ),
-        dashboard_subsection(
-          "Full Breakdown",
-          "Complete ranked list of all outside-major groups by total SCH across the date range.",
+        cedar_data_panel(
+          title = "Data behind the charts",
+          description = "Every outside-major group, ranked by SCH across the date range.",
           div(class = "download-row",
             downloadButton(
               ns("download_ch_outside"),

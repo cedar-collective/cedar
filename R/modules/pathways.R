@@ -547,9 +547,8 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
           ),
           uiOutput(ns("ct_explanation")),
           uiOutput(ns("ct_plot_ui")),
-          div(class = "mt-3",
-            reactable::reactableOutput(ns("ct_table"))
-          )
+          cedar_data_panel(reactable::reactableOutput(ns("ct_table")),
+                           description = "Each cell's students, the students who could have taken it then, and the share.")
         ),
 
         # ---- Course Pairs ----
@@ -769,7 +768,8 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
                          selected = "all", inline = TRUE),
             uiOutput(ns("mc_tenure_lead")),
             plotlyOutput(ns("mc_tenure_plot"), height = "380px"),
-            reactable::reactableOutput(ns("mc_tenure_table"))
+            cedar_data_panel(reactable::reactableOutput(ns("mc_tenure_table")),
+                             description = "Each semester's shares: still in the major, in another, graduated or gone.")
           ),
 
           # ── Summary cards ───────────────────────────────────────────────────
@@ -884,13 +884,13 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
               "Movement detail (aggregated)",
               uiOutput(ns("mc_movement_detail_table")),
               description = "Rows behind the Enter / Convert / Leave movement cards, including rows excluded from headline cards.",
-              class = "cedar-detail-panel"
+              tone = "data"
             ),
             info_panel(
               "Change events (student-level switches)",
               div(class = "mt-2", reactable::reactableOutput(ns("mc_changes_table"))),
               description = "Every individual primary-major switch behind the switch charts and tables.",
-              class = "cedar-detail-panel"
+              tone = "data"
             )
           )
         )
@@ -914,7 +914,8 @@ pathways_coverage_panel <- function(coverage) {
   n_tr <- coverage$n_truncated; n_ce <- coverage$n_censored
 
   info_panel(
-    "What this data window can see about these students",
+    sprintf("%s of %s students have their whole record inside CEDAR's data window",
+            fmt(coverage$n_complete %||% NA), fmt(coverage$n)),
     tagList(
       tags$p(class = "cedar-body", sprintf(
         "CEDAR's enrollment records run %s to %s. Of the %s students in this population, %s (%s%%) have a complete record inside that window — both their arrival at UNM and their outcome are visible.",
@@ -937,10 +938,8 @@ pathways_coverage_panel <- function(coverage) {
          at a prior institution, or how far along they were when they arrived; and the
          reason behind any transition CEDAR records.")
     ),
-    description = sprintf(
-      "%s of %s students have a complete record here. The rest are bounded at one end or the other.",
-      fmt(coverage$n_complete %||% NA), fmt(coverage$n)),
-    class = "cedar-detail-panel"
+    description = "The rest started before the records begin or are still enrolled.",
+    tone = "warning"
   )
 }
 
@@ -1764,7 +1763,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           ),
           reactable::reactableOutput(ns("pop_detail_table")),
           description = "Expandable spot-check table with the student-level population classifications behind the cards.",
-          class = "cedar-detail-panel"
+          tone = "data"
         ),
 
         if (has_stopped_out && has_degrees_data) {
@@ -1777,7 +1776,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
             ),
             reactable::reactableOutput(ns("pop_degree_check_table")),
             description = "Expandable audit table for checking whether stopped-out students also have nearby degree records.",
-            class = "cedar-detail-panel"
+            tone = "data"
           )
         }
       )

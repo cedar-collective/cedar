@@ -37,7 +37,7 @@ holdsRegistrationTab <- function(id) {
       method = uiOutput(ns("method_opening")), concept = "holds.opening-day",
       radioButtons(ns("opening_type"), NULL, choices = .holds_term_type_choices, inline = TRUE),
       plotly::plotlyOutput(ns("opening_plot"), height = "380px"),
-      reactable::reactableOutput(ns("opening_table"))),
+      cedar_data_panel(reactable::reactableOutput(ns("opening_table")), description = "Each term's shares.")),
     dashboard_section(
       "Once the Hold Ended",
       "How soon students who came back registered after their hold ended.",
@@ -81,10 +81,8 @@ holdsLeavingTab <- function(id) {
       radioButtons(ns("return_type"), NULL, choices = .holds_term_type_choices, inline = TRUE),
       plotly::plotlyOutput(ns("return_plot"), height = "380px"),
       reactable::reactableOutput(ns("trend_table")),
-      dashboard_subsection(
-        "Each Term",
-        "How many in each group came back, term by term.",
-        reactable::reactableOutput(ns("return_table")))),
+      cedar_data_panel(reactable::reactableOutput(ns("return_table")),
+                       description = "How many in each group came back, term by term.")),
     dashboard_section(
       "By Code",
       "How often the students each code was in force on came back, and for a code that stops registering, how many registered before it ended.",
