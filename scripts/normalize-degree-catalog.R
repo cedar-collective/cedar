@@ -16,7 +16,7 @@ usage <- paste("Usage: Rscript --vanilla scripts/normalize-degree-catalog.R COMM
   "stage --root REVIEW_ROOT --drafts DIRECTORY --capture-root CAPTURE_ROOT",
   "blocks --program PROGRAM_ID|PACKET_KEY [--root REVIEW_ROOT] [--institution ID]",
   "check --reading FILE|DIRECTORY [--root REVIEW_ROOT] [--capture-root CAPTURE_ROOT] [--institution ID]",
-  "Prepared packets are shown in Admin > Data & Usage > Catalog Review > Draft interpretations.", sep = "\n")
+  "Prepared packets are shown in Pathways > Catalog Readings > Draft interpretations.", sep = "\n")
 if (!length(args) || args[1] %in% c("--help", "-h")) { cat(usage, "\n"); quit(status = 0) }
 command <- args[1]; args <- args[-1]; opts <- list()
 allowed <- switch(command, prepare = c("--analysis", "--programs", "--output", "--institution"),

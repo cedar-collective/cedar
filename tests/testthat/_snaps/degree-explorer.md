@@ -119,11 +119,11 @@
     Code
       chip(degree_board_status_demo[1, ])
     Output
-      [1] "<span class=\"cedar-roadmap-prototype\" title=\"Its catalog reading is not signed off in Catalog Review.\">Planning prototype · draft from the catalog, not yet reviewed</span>"
+      [1] "<span class=\"cedar-roadmap-prototype\" title=\"Its catalog reading is not signed off in Catalog Readings.\">Planning prototype · draft from the catalog, not yet reviewed</span>"
     Code
       chip(reviewed[1, ])
     Output
-      [1] "<span class=\"cedar-roadmap-prototype\" title=\"Its catalog reading was signed off in Catalog Review on 2026-11-16.\">Planning prototype · from the catalog, reviewed</span>"
+      [1] "<span class=\"cedar-roadmap-prototype\" title=\"Its catalog reading was signed off in Catalog Readings on 2026-11-16.\">Planning prototype · from the catalog, reviewed</span>"
     Code
       chip(degree_board_status_demo[2, ])
     Output

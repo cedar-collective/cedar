@@ -414,22 +414,25 @@ test_that("after a failed browser stage the runner says what the app's container
   expect_length(passed$said, 0L)
 })
 
-test_that("the instructor-gate password is handed from .env to the Shiny worker", {
+test_that("the instructor and admin passwords are handed from .env to the Shiny worker", {
   # ISSUES.md I55: .env and .Renviron are kept out of the image, and
-  # shiny-server starts its R worker with a clean environment. The password
+  # shiny-server starts its R worker with a clean environment. A password
   # reaches the app only if Compose passes it to the container and the
   # entrypoint writes it where the worker's R reads it.
   # Read as text: yaml::read_yaml() warns on the build context's bare ".".
   compose <- readLines(file.path(cedar_base_dir, "docker-compose.yml"))
-  expect_length(grep("^      CEDAR_DFW_PASSWORD: \\$\\{CEDAR_DFW_PASSWORD:-\\}$", compose), 1L)
   ignored <- readLines(file.path(cedar_base_dir, ".dockerignore"))
   expect_true(all(c(".env", ".Renviron") %in% ignored))
   entrypoint <- readLines(file.path(cedar_base_dir, "entrypoint.sh"))
-  writes <- grep("CEDAR_DFW_PASSWORD='%s'", entrypoint, fixed = TRUE)
   starts <- grep("^exec /usr/bin/shiny-server", entrypoint)
-  expect_length(writes, 1L)
   expect_true(any(grepl('worker_renviron="$HOME/.Renviron"', entrypoint, fixed = TRUE)))
-  expect_lt(writes, starts)
+  expect_length(grep('printf "%s=\'%s\'\\n" "$name" "$value" >> "$worker_renviron"', entrypoint, fixed = TRUE), 1L)
+  for (name in c("CEDAR_DFW_PASSWORD", "CEDAR_ADMIN_PASSWORD")) {
+    expect_length(grep(paste0("^      ", name, ": \\$\\{", name, ":-\\}$"), compose), 1L)
+    hands <- grep(paste0("^hand_password ", name, " "), entrypoint)
+    expect_length(hands, 1L)
+    expect_lt(hands, starts)
+  }
 })
 
 test_that("the count of courses built ahead is handed from the environment to the Shiny worker", {

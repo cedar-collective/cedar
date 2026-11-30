@@ -264,7 +264,7 @@ script's `--write`, with every latest reading's open questions), `read_degree_dr
 program codes checked against the programs file; the questions, and the readings edited since they were compiled),
 `degree_reading_proposal_key(root, program, reading)`,
 `degree_board_review_status(drafts, review_root)` (draft or reviewed, from the
-Catalog Review store) and `publish_degree_drafts(catalog, roadmaps, drafts,
+Catalog Readings store) and `publish_degree_drafts(catalog, roadmaps, drafts,
 status)`, which puts each draft in place of the authored board with its id for
 Degree Explorer, or after the authored boards for a program with none. See [catalog-normalization.md](catalog-normalization.md#publishing-a-compiled-board).
 
@@ -277,7 +277,7 @@ order, each row naming the file and item to change),
 the catalog office) and `degree_draft_board_rows(boards)` (each compiled board,
 its reading's status and what it leaves out). `modules/catalog-questions.R`
 (`catalogQuestionsUI(id, drafts)` / `catalogQuestionsServer(id, drafts, boards)`)
-is the Catalog Review tab. See [catalog-normalization.md](catalog-normalization.md#open-questions-and-who-can-settle-them).
+is the Catalog Readings tab. See [catalog-normalization.md](catalog-normalization.md#open-questions-and-who-can-settle-them).
 
 `features/degree-explorer.R`: `build_degree_course_history(sections, course_terms, edges, roadmaps, catalog_id, node_id)` resolves exact tile
 components and assembles one typed popup table without guessing historical equivalences, over `cedar_course_terms`.

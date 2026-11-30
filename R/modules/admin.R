@@ -44,7 +44,7 @@ dataStatusUI <- function(summary, current_term, version = get_cedar_version_info
 #   changelogUI(id)
 #   changelogServer(id)
 #   cacheUI(id)
-#   cacheServer(id)
+#   cacheServer(id, password)
 
 
 # =============================================================================
@@ -117,9 +117,16 @@ changelogServer <- function(id) {
 # Cache Management sub-module
 # =============================================================================
 
+# The buttons that clear a cache or reset the timing history: anyone can open
+# the page, and only someone with the admin password (CEDAR_ADMIN_PASSWORD)
+# can press these. Each starts disabled and its handler checks again.
+CACHE_ADMIN_BUTTONS <- c("clear_all_cache", "clear_dept_cache", "clear_dept_dashboard_cache",
+                         "clear_population_benchmark_cache", "reset_report_timings")
+
 cacheUI <- function(id) {
   ns <- NS(id)
   tagList(
+    passwordGateUI(ns("admin_gate")),
     card(
       card_header("Course Dynamics Cache"),
       p("CEDAR caches expensive lookup calculations, including course-flow analysis, to speed up repeated Course Dynamics requests. The cache automatically invalidates when data changes."),
@@ -127,7 +134,7 @@ cacheUI <- function(id) {
         column(4, actionButton(ns("refresh_cache_stats"), "Refresh Stats",
                                class = "btn-info", icon = icon("sync"))),
         column(4, actionButton(ns("clear_all_cache"), "Clear All Cache",
-                               class = "btn-warning", icon = icon("trash")))
+                               class = "btn-warning", icon = icon("trash"), disabled = TRUE))
       ),
       br(),
       reactable::reactableOutput(ns("cache_stats_table"))
@@ -136,19 +143,19 @@ cacheUI <- function(id) {
       card_header("Department Trends Cache"),
       p("Dept Trends analytical tables and ready-to-render charts are cached to disk by department, campus scope where applicable, report window, code version, visual palette, and source-data fingerprints. Standard production scopes are warmed after data refreshes."),
       actionButton(ns("clear_dept_cache"), "Clear Dept Trends Cache",
-                   class = "btn-warning", icon = icon("trash"))
+                   class = "btn-warning", icon = icon("trash"), disabled = TRUE)
     ),
     card(
       card_header("Dept Dashboard Cache"),
       p("Dept Dashboard snapshots are cached by department, campus scope, selected term, date, and CEDAR table hashes. Production data refreshes warm the primary audience dashboards each morning."),
       actionButton(ns("clear_dept_dashboard_cache"), "Clear Dept Dashboard Cache",
-                   class = "btn-warning", icon = icon("trash"))
+                   class = "btn-warning", icon = icon("trash"), disabled = TRUE)
     ),
     card(
       card_header("Pathways Population Benchmarks"),
       p("College comparison benchmarks in the Pathways Population tab are cached by CEDAR current term, college, campus, student level, and population scope. Clear this after changing the benchmark logic or when a mid-semester data correction should be reflected immediately."),
       actionButton(ns("clear_population_benchmark_cache"), "Clear Pathways Benchmarks",
-                   class = "btn-warning", icon = icon("trash"))
+                   class = "btn-warning", icon = icon("trash"), disabled = TRUE)
     ),
     card(
       card_header("Report Timing Estimates"),
@@ -157,7 +164,7 @@ cacheUI <- function(id) {
         column(4, actionButton(ns("refresh_timing_stats"), "Refresh Timing Stats",
                                class = "btn-info", icon = icon("sync"))),
         column(4, actionButton(ns("reset_report_timings"), "Reset Timing History",
-                               class = "btn-warning", icon = icon("history")))
+                               class = "btn-warning", icon = icon("history"), disabled = TRUE))
       ),
       br(),
       reactable::reactableOutput(ns("timing_stats_table")),
@@ -167,11 +174,29 @@ cacheUI <- function(id) {
   )
 }
 
-cacheServer <- function(id) {
+#' @param password The admin password ("" when none is configured: the
+#'   clear and reset buttons then stay locked).
+cacheServer <- function(id, password) {
   moduleServer(id, function(input, output, session) {
 
     cache_stats_data <- reactiveVal(NULL)
     timing_stats_data <- reactiveVal(NULL)
+
+    admin_access <- reactiveVal(FALSE)
+    passwordGateServer("admin_gate", admin_access, password,
+      locked = "Clearing a cache and resetting the timing history require the admin password. Everything else on this page remains visible; unlocking here unlocks those buttons for this session.",
+      unavailable = "Clearing a cache and resetting the timing history are disabled because CEDAR_ADMIN_PASSWORD is not configured. Everything else on this page remains available.")
+    observe({
+      for (button in CACHE_ADMIN_BUTTONS) {
+        updateActionButton(session, button, disabled = !isTRUE(admin_access()))
+      }
+    })
+    # The last guard: a click can reach the server without the button.
+    admin_unlocked <- function() {
+      if (isTRUE(admin_access())) return(TRUE)
+      showNotification("Enter the admin password first.", type = "error", duration = 5)
+      FALSE
+    }
 
     observeEvent(input$refresh_cache_stats, {
       tryCatch({
@@ -186,6 +211,7 @@ cacheServer <- function(id) {
     })
 
     observeEvent(input$clear_all_cache, {
+      if (!admin_unlocked()) return()
       showModal(cedar_confirm_modal(
         title = "Clear Course Dynamics Cache",
         "Are you sure you want to clear all cached Course Dynamics data? This will slow down the next request for each course.",
@@ -194,6 +220,7 @@ cacheServer <- function(id) {
     })
 
     observeEvent(input$confirm_clear_cache, {
+      if (!admin_unlocked()) return()
       tryCatch({
         clear_all_caches()
         removeModal()
@@ -208,6 +235,7 @@ cacheServer <- function(id) {
     })
 
     observeEvent(input$clear_dept_cache, {
+      if (!admin_unlocked()) return()
       tryCatch({
         clear_dept_cache()
         showNotification("Department profile cache cleared", type = "message")
@@ -219,6 +247,7 @@ cacheServer <- function(id) {
     })
 
     observeEvent(input$clear_dept_dashboard_cache, {
+      if (!admin_unlocked()) return()
       tryCatch({
         n <- clear_dept_dashboard_cache()
         showNotification(
@@ -233,6 +262,7 @@ cacheServer <- function(id) {
     })
 
     observeEvent(input$clear_population_benchmark_cache, {
+      if (!admin_unlocked()) return()
       tryCatch({
         n <- clear_population_benchmark_cache()
         showNotification(
@@ -247,6 +277,7 @@ cacheServer <- function(id) {
     })
 
     observeEvent(input$reset_report_timings, {
+      if (!admin_unlocked()) return()
       showModal(cedar_confirm_modal(
         title = "Reset Timing Estimates",
         "Reset all recorded calculation, cache-hit, browser-visible, and payload timing history? Loading estimates will return to their configured defaults and learn again from subsequent report runs.",
@@ -259,6 +290,7 @@ cacheServer <- function(id) {
     })
 
     observeEvent(input$confirm_reset_report_timings, {
+      if (!admin_unlocked()) return()
       tryCatch({
         n <- reset_report_timings() + reset_client_render_timings()
         timing_stats_data(get_performance_timing_summary())

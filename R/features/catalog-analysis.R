@@ -130,7 +130,7 @@ analyze_degree_catalog <- function(directory, output = file.path(directory, "ana
     sprintf("%d source-query/coverage flags need review; see source-issues.csv. Source flags are preserved without inferring cancellation, scheduling, or a replacement course.", nrow(source_issues)), "",
     "Every extraction is unreviewed. Recognized lists and minimum-grade constraints are preserved without creating an interpretation flag for their headings. Flags identify unsupported extraction, not necessarily a problem in the catalog. Prose, query-based pools, linked policies and source conflicts still need review. Referenced courses are not automatically prerequisite edges.", "",
     "A missing field means not supplied in the published record, not no requirement. Concentrations retain their parent program. No institution runtime files are changed.", "",
-    "Review this archive in CEDAR: Admin > Data & Usage > Catalog Review. Inspect each flagged item with its full captured section and source evidence; validate parsed sections too. Download the filtered queue to coordinate review. Viewing the report or page does not approve requirements.", "",
+    "Review this archive in CEDAR: Pathways > Catalog Readings. Inspect each flagged item with its full captured section and source evidence; validate parsed sections too. Download the filtered queue to coordinate review. Viewing the report or page does not approve requirements.", "",
     "| Program | Credential | Scope | Requirement sections | Narrative review items |", "|---|---|---|---:|---:|")
   for (i in seq_len(nrow(status))) lines <- c(lines, sprintf("| %s | %s | %s | %d | %d |",
     escape(status$title[i]), escape(status$degree_type[i]), status$scope[i], status$sections[i], status$review_items[i]))

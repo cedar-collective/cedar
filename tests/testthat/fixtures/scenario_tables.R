@@ -1043,7 +1043,7 @@ compiler_no_gen_ed_pools <- data.frame(rule_id = character(), area = character()
 # institution's two boards: Biology compiled from its catalog reading and not
 # yet signed off, History authored by hand.
 degree_board_status_demo <- data.frame(catalog_id = c("demo-biology-bs-2026", "demo-history-ba-2026"),
-  source = c("compiled", "authored"), review = c("draft", NA), note = c("Its catalog reading is not signed off in Catalog Review.", ""))
+  source = c("compiled", "authored"), review = c("draft", NA), note = c("Its catalog reading is not signed off in Catalog Readings.", ""))
 
 # ── test-catalog-questions.R ──────────────────────────────────────────────────
 

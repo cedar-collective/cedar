@@ -140,9 +140,8 @@ const checkAnthropologyCoverage = async () => {
   await choose('degree_explorer-dx_start_season', prior.season);
   await choose('degree_explorer-dx_math_start', prior.math);
 };
-const checkAdminSharedRules = async () => {
-  await connect(page, { tab: 'data-usage' });
-  await openSubTab(page, 'Catalog Review');
+const checkCatalogReadingsSharedRules = async () => {
+  await connect(page, { tab: 'catalog-readings', expect: 'Catalog Readings' });
   await waitForSelector(page, '#catalog_review-rules-table .rt-table');
   await page.$eval('#catalog_review-rules-catalog', el => el.selectize.setValue('anthropology-ba-2026'));
   await waitForIdle(page);
@@ -744,7 +743,7 @@ const checkDegreeExplorer = async () => {
   check(await semester('math1350') === 1 && await semester('engl2') === 3 &&
     await page.$eval('[data-roadmap]', el => el.dataset.englishStart === 'stretch' && el.dataset.mathStart === 'algebra'),
     'a new-program deep link restores its statistics route and the English stretch sequence');
-  await checkAdminSharedRules();
+  await checkCatalogReadingsSharedRules();
 };
 try {
   if (process.argv.includes('--shared-requirements-only')) {
@@ -769,7 +768,7 @@ try {
         sum + Number(card.dataset.credits), 0) === Number(term.dataset.plannedCredits))),
       'shared requirement cards preserve every semester credit and the 16-credit cap');
     await (await page.$('[data-node="antharch"]')).screenshot({ path: '/tmp/cedar-degree-anthropology-overlap-card.png' });
-    await checkAdminSharedRules();
+    await checkCatalogReadingsSharedRules();
     check(jsErrors.length === 0, 'no uncaught JavaScript errors');
   } else {
   if (!process.argv.includes('--course-paths-only')) await checkDegreeExplorer();

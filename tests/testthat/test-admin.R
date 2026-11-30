@@ -56,6 +56,73 @@ test_that("Cache UI exposes the report timing reset control", {
   expect_match(html, "Reset Timing History", fixed = TRUE)
 })
 
+test_that("the clear and reset buttons start locked, under the admin gate", {
+  page <- xml2::read_html(as.character(cacheUI("cache")))
+  for (button in CACHE_ADMIN_BUTTONS) {
+    node <- xml2::xml_find_first(page, sprintf("//button[@id='cache-%s']", button))
+    expect_false(is.na(xml2::xml_attr(node, "disabled")), info = button)
+  }
+  # Refreshing a table changes nothing, so it stays open to everyone.
+  refresh <- xml2::xml_find_first(page, "//button[@id='cache-refresh_cache_stats']")
+  expect_true(is.na(xml2::xml_attr(refresh, "disabled")))
+  expect_length(xml2::xml_find_all(page, "//*[@id='cache-admin_gate-gate']"), 1L)
+})
+
+test_that("a cache is cleared only after the admin password is typed", {
+  module_env <- new.env(parent = globalenv())
+  sys.source(file.path(cedar_base_dir, "R", "modules", "admin.R"), envir = module_env)
+  cleared <- character(0)
+  module_env$clear_dept_cache <- function(...) {
+    cleared <<- c(cleared, "dept")
+    invisible(1L)
+  }
+  module_env$clear_all_caches <- function(...) {
+    cleared <<- c(cleared, "all")
+    invisible(NULL)
+  }
+  module_env$get_cache_stats <- function(...) data.frame(message = "No cache files")
+
+  # Each session flushes once first: a test session's first flush is the
+  # observers' initial run, which ignoreInit skips, so a click sent with it
+  # would never be read and a lock would pass untested.
+  shiny::testServer(module_env$cacheServer, args = list(password = "letmein"), {
+    session$flushReact()
+    # Locked: the button and the confirmation both refuse.
+    session$setInputs(clear_dept_cache = 1L, confirm_clear_cache = 1L)
+    expect_identical(cleared, character(0))
+    session$setInputs(`admin_gate-password` = "guess", `admin_gate-submit` = 1L)
+    expect_false(admin_access())
+    session$setInputs(clear_dept_cache = 2L)
+    expect_identical(cleared, character(0))
+    # Unlocked for this session.
+    session$setInputs(`admin_gate-password` = "letmein", `admin_gate-submit` = 2L)
+    expect_true(admin_access())
+    session$setInputs(clear_dept_cache = 3L, confirm_clear_cache = 2L)
+    expect_identical(cleared, c("dept", "all"))
+  })
+
+  # No password configured: nothing typed opens it, an empty one included.
+  shiny::testServer(module_env$cacheServer, args = list(password = ""), {
+    session$flushReact()
+    session$setInputs(`admin_gate-password` = "", `admin_gate-submit` = 1L)
+    expect_false(admin_access())
+    session$setInputs(clear_dept_cache = 1L)
+  })
+  expect_identical(cleared, c("dept", "all"))
+})
+
+test_that("the instructor gate opens on its own password", {
+  access <- shiny::reactiveVal(FALSE)
+  shiny::testServer(instructorGateServer,
+                    args = list(access = access, password = "names", what = "Outcomes by instructor"), {
+    session$flushReact()
+    session$setInputs(password = "letmein", submit = 1L)
+    expect_false(access())
+    session$setInputs(password = "names", submit = 2L)
+    expect_true(access())
+  })
+})
+
 test_that("loading overlays request current timing estimates when opened", {
   html <- as.character(cedar_loading_overlay(
     "demo", "run",

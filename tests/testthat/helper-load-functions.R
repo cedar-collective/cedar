@@ -30,12 +30,14 @@ message("Loading CEDAR functions from: ", cedar_base_dir)
 source(file.path(cedar_base_dir, "R", "trunk", "load-funcs.R"))
 load_funcs(cedar_base_dir, modules = FALSE)
 
-# Files load_funcs() leaves out that the suite tests. Module servers are never
-# run here; three module files are read for the pure helpers they hold (shared
-# UI helpers, Admin's view builders, Dept Trends' tab builders). The class-list
+# Files load_funcs() leaves out that the suite tests. Four module files are
+# read for the pure helpers they hold (shared UI helpers, Admin's view builders
+# and the password gate they mount, Dept Trends' tab builders); a test that runs
+# a module server sources its own copy to stub what it calls. The class-list
 # waitlist parser and the synthetic institution's builder are scripts' parts,
 # not layers.
-for (.extra in c("R/modules/ui-helpers.R", "R/modules/admin.R", "R/modules/dept-trends.R",
+for (.extra in c("R/modules/ui-helpers.R", "R/modules/admin.R", "R/modules/instructor-gate.R",
+                 "R/modules/dept-trends.R",
                  "R/data-parsers/class-list-waitlists.R", "dev/demo-data.R")) {
   source(file.path(cedar_base_dir, .extra))
 }

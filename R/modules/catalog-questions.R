@@ -1,4 +1,4 @@
-# Admin > Data & Usage > Catalog Review > Catalog questions: every open
+# Pathways > Catalog Readings > Catalog questions: every open
 # question in the catalog readings, and the boards compiled from them.
 # The list and its words are built in R/features/catalog-questions.R.
 

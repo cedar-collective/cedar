@@ -8,7 +8,7 @@ description: Use when writing, revising or checking a CEDAR catalog reading (ins
 A reading is one program's catalog record turned into a requirement tree.
 Every rule cites the catalog's exact words, and every passage of the record is
 accounted for. It is an AI proposal: a draft until a person signs off the whole
-unit in Admin > Data & Usage > Catalog Review. It is never an approval, a
+unit in Pathways > Catalog Readings. It is never an approval, a
 student audit or a forecast input, and no AI API is called to make it. You
 write it in this session.
 
