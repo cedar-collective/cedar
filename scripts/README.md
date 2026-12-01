@@ -95,7 +95,7 @@ Runs the complete data update workflow:
 | `as` | Academic Studies | Program/major enrollment by student | by default |
 | `cl` | Class Lists | Student-level course enrollment data | by default |
 | `aa` | Admissions Applicants Detail | Applicant detail for comparison analyses | only when named |
-| `holds` | Student Holds | Every hold of the students registered in the term | only when named |
+| `holds` | Student Holds | Every hold of the students registered in the term | by default |
 
 The list is `scripts/report-registry.sh`; `update-data.sh -h` prints it. A
 report is fetched by default only once production mrgather can fetch it. To
@@ -230,7 +230,12 @@ For daily automated updates:
 ```
 
 This replaces the old multi-step crontab with a single command.
-Keep the term window current. `update-data.sh` updates files and report caches;
+Keep the term window current: it starts at the term in progress and ends at
+the next term, the one students are registering for. Move the start only once
+that next term has begun. A Student Holds pull of a term lists the holds of
+that term's students only, so a student who does not come back is seen
+through the term they left; dropping that term early freezes their holds,
+and Bird's Eye > Holds reads them. `update-data.sh` updates files and report caches;
 `restart-cedar.sh --update` also reloads the running app after success.
 `--hard-restart` restarts the container: the default soft reload starts a new
 R process and leaves the old one running beside it until the container next

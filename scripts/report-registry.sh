@@ -28,7 +28,7 @@ CEDAR_REPORT_REGISTRY=(
     "as|Academic_Study_Detail_Guided|programs|daily|Academic Study Detail (programs and majors)"
     "cl|Class_List_Guided_Adhoc|students|daily|Class List (registrations)"
     "aa|S_Admissions_Applicants_Detail|applicants|named|Admissions Applicants Detail (applicants)"
-    "holds|S_Student_Holds|holds|named|Student Holds (every hold of the term's students)"
+    "holds|S_Student_Holds|holds|daily|Student Holds (every hold of the term's students)"
 )
 
 # One field of a report's row: report_field CODE N (2 signature, 3 stage,

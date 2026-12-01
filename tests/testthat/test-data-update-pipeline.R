@@ -211,8 +211,8 @@ test_that("the scheduled refresh's default reports leave out the ones only fetch
   expect_match(default, "REPORTS=($(report_daily_codes));", fixed = TRUE)
 
   registry <- read_report_registry()
-  expect_equal(registry$code[registry$daily], c("desr", "deg", "as", "cl"))
-  expect_equal(registry$code[!registry$daily], c("aa", "holds"))
+  expect_equal(registry$code[registry$daily], c("desr", "deg", "as", "cl", "holds"))
+  expect_equal(registry$code[!registry$daily], "aa")
 })
 
 # The reports are listed twice, once for R and once for the shell. They
