@@ -18,7 +18,7 @@
 //   node tests/e2e/graduation.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, readReactable, waitForSelector, outputsInError,
-         runAndWait, clickSubTab } from './lib.mjs';
+         runAndWait, clickSubTab, colIndex } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
