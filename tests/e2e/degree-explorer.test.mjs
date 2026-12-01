@@ -142,6 +142,7 @@ const checkAnthropologyCoverage = async () => {
 };
 const checkCatalogReadingsSharedRules = async () => {
   await connect(page, { tab: 'catalog-readings', expect: 'Catalog Readings' });
+  await openSubTab(page, 'Visualization rules');   // the page opens on Catalog questions
   await waitForSelector(page, '#catalog_review-rules-table .rt-table');
   await page.$eval('#catalog_review-rules-catalog', el => el.selectize.setValue('anthropology-ba-2026'));
   await waitForIdle(page);

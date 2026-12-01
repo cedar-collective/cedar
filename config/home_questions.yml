@@ -1,0 +1,52 @@
+# The questions Home features, between its introduction and the page cards: a
+# short set a chair, an advisor or a dean might arrive with, each a link to the
+# page that answers it. They show what CEDAR is for to a reader who does not
+# yet know the pages by name.
+#
+#   question  the question in the reader's words, ending in a question mark
+#   tab       the ?tab= slug of the page that answers it (CEDAR_TAB_SLUGS in
+#             R/trunk/url-state.R)
+#   where     where the answer is, as the menus and the page's tabs name it
+#
+# The order here is the order on the page, three to a row on a wide screen, so
+# a count that is a multiple of three fills its rows. A question with a field
+# missing, or a tab that is not a known slug, stops the app as it starts
+# (load_home_questions() in R/trunk/changelog.R), and tests/testthat/
+# test-changelog.R reads this file.
+
+questions:
+  - question: "Where are students piling up credits past the 120 a degree asks for?"
+    tab: "graduation"
+    where: "Bird's Eye > Graduation > Past 120 Credits"
+
+  - question: "Who leaves without a degree, and how close were they to finishing?"
+    tab: "graduation"
+    where: "Bird's Eye > Graduation"
+
+  - question: "After each semester here, how many students come back?"
+    tab: "retention"
+    where: "Bird's Eye > Retention"
+
+  - question: "What stands between students and registering when the next term opens?"
+    tab: "holds"
+    where: "Bird's Eye > Holds > At Registration"
+
+  - question: "Which lower-division courses hold the most D, F and W grades?"
+    tab: "dfw-rates"
+    where: "Bird's Eye > DFW Rates"
+
+  - question: "How many sections of each course should we plan for next term?"
+    tab: "projections"
+    where: "Courses > Projections"
+
+  - question: "Do students who pass a course first do better in the one that follows?"
+    tab: "course-dynamics"
+    where: "Courses > Course Dynamics > Downstream"
+
+  - question: "How have my department's majors, credit hours and degrees changed?"
+    tab: "dept-trends"
+    where: "Dept Trends"
+
+  - question: "What does a degree ask a student to take, semester by semester?"
+    tab: "degree-explorer"
+    where: "Pathways > Degree Explorer"

@@ -43,7 +43,6 @@ fix each needs, and which of them are one piece of work, are under
 | [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | Resolved in the test driver: `runAndWait()` returned before the server had read a click made while R was building results ahead, so `downstream-glance.test.mjs` read Course Dynamics before Analyze Course ran; it now waits for the server to start on the click. The page was right |
 | [I105](#i105--next-courses-browser-suite-reads-the-term-table-before-it-redraws) | Defect | `later-course.test.mjs` reads the per-term table before it redraws after a term-type change, so it fails about one run in two on main |
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
-| [I102](#i102--every-refresh-of-draft-interpretations-restages-every-reading-and-the-admin-browser-suite-times-out-waiting) | Defect | Every Refresh of Draft interpretations restages all 17 readings (about 15 s); the admin browser suite times out waiting, on `main` too |
 | [I96](#i96--the-demo-browser-suites-dept-trends-step-can-read-the-course-list-before-the-server-has-filtered-it) | Defect | The demo browser suite's Dept Trends step failed twice in three runs: it read the course list after "Other departments" was set and still found the department's own course; the page filters correctly by hand |
 | [I95](#i95--retention-looks-dead-for-most-of-a-minute-on-its-first-visit-after-a-start) | Defect | Retention's first visit after a start takes about 45 s on production with nothing saying it is working past the first 8 s: its view is not built ahead, and the overlay covers one of its seven builds |
 | [I94](#i94--retention-reads-no-graduate-start-so-it-says-graduate-students-have-none-on-record) | Defect | Retention reads no graduate start: `student_term_entry_type()` knows freshman and new-transfer codes only, so the page says graduate students have no start on record while about a quarter of a fall's graduate declarations say first-time graduate |
@@ -62,7 +61,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M85 | Improvement | See [Improvements](#improvements) |
+| M1–M87 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -70,6 +69,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I102](#i102--every-refresh-of-draft-interpretations-restages-every-reading-and-the-admin-browser-suite-times-out-waiting) | Defect | Resolved 2026-12-01: opening Draft interpretations, or its Refresh, checked every reading against its catalog pages again, about a minute in the app with nothing on the page, and no other page answered meanwhile. It checks once per process for the files as they stand, behind a loading notice |
 | [I109](#i109--the-middle-enrolled-students-credits-sit-on-15-a-term-for-every-class) | Not a defect | Retention's "Credits earned, term by term" draws every entering class on the four-year pace through its sixth term. The line is the middle *enrolled* student on a spike at 15 credits a term: 30 to 40% of enrolled students are below it at every step, the students who left are not in it, and it bends after the sixth term because students finishing that term leave the median |
 | [I43](#i43--every-scheduled-refresh-fails-because-the-default-asks-for-a-report-mrgather-never-fetches) | Defect | Resolved 2026-11-30: every scheduled refresh failed from 2026-10-24 to 2026-11-03, because the default asked for a report production's mrgather never fetched. Production's mrgather is a checkout of its repository, deployed by a merge there, since 2026-11-29, and the 2026-11-30 refresh fetched all four daily reports on it |
 | [I101](#i101--one-reading-without-its-source-packet-on-a-server-empties-catalog-reviews-draft-interpretations-tab) | Defect | Resolved 2026-11-27: One reading whose source packet is not on the server stops Catalog Review > Draft interpretations for every program: production since #434 |
@@ -555,7 +555,8 @@ still loading and their readings still matched.
 
 ## I102 — Every refresh of Draft interpretations restages every reading, and the admin browser suite times out waiting
 
-**Status:** open.
+**Status:** resolved 2026-12-01: the page stages once per process for the
+files as they stand. What is left, the one staging after a restart, is M86.
 **Found:** 2026-11-27, running `./run-tests.sh --e2e admin` for I97 (branch
 `degree/gen-ed-choices`). The same suite on `origin/main`'s source (d20627c)
 fails in the same place, so it is not that branch's; it passed in #434's run.
@@ -583,6 +584,43 @@ store, on a fresh container: 30 checks pass, then the timeout above.
 
 **Done when:** Refresh verifies only readings it has not staged (or whose
 bytes changed) and the suite passes; the staging pass is the same as I101's.
+
+### Seen again 2026-12-01, by a reader
+
+Reported from the page: Draft interpretations would not load at all, and
+Catalog questions took a long time with nothing on the page to say it was
+working. Both are this entry, and it is worse than "a slow Refresh":
+
+- **Opening the tab stages, not only Refresh.** The observer runs on the tab
+  becoming the open one, so every visit to it staged every reading again.
+- **It takes about a minute inside the app.** With 18 readings and 21 packets
+  in the store, staging alone is 28 s in a process holding nothing else, and
+  the tab took 59 s to settle in the development app, whose process holds the
+  loaded tables. Of the 28 s, 20 are `load_catalog_normalization_program()`
+  proving each packet is the one its key names: it writes the packet back out
+  as JSON and hashes that, 21 times. Checking the proposals is 6 s.
+- **Nothing said so.** The tab had no loading overlay: its boxes stayed empty.
+- **No other page answered meanwhile.** R answers one request at a time, so
+  for that minute every session waited, on every page. A reader who gave up
+  and opened Catalog questions waited for the staging to end, then started it
+  again by going back.
+
+**Fix:** `catalogNormalizationServer()` reads the staging through
+`cedar_shared_result_loading()`, keyed by
+`catalog_normalization_staging_key()`: every reading file and every packet in
+the store, with its size and when it was written. The first opening in a
+process stages behind the tab's overlay, which says what it is doing and that
+it is done once; later openings and Refresh list the programs at once, and
+stage again only when a reading or a packet changed. A staging that fails
+stores nothing, so the next opening tries again and shows the error. Catalog
+Readings also opens on Catalog questions now, which reads from memory, with
+Draft interpretations second and Visualization rules third.
+
+**Checks:** `test-degree-explorer.R` holds the key (the same while nothing
+changes, another once a reading is added). `tests/e2e/admin.test.mjs` holds
+the tab order and that a second session opens the tab without staging again;
+its Refresh after importing a proposal, the step that timed out above, no
+longer stages.
 
 ## I101 — One reading without its source packet on a server empties Catalog Review's Draft interpretations tab
 
@@ -5722,8 +5760,8 @@ this table says which entries are one piece of work, and of what kind.
 | A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I38, I55, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
 | mrgather on production | M65 (and defects I32, I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
 | One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
-| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
-| How the app loads and starts | M59, M70, M75, M77 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
+| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
+| How the app loads and starts | M59, M70, M75, M77, M86 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
 | Tests, one at a time | M7, M8, M20, M42, M79, M83 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
@@ -6682,6 +6720,45 @@ kept) and one who passed the earlier course before and again after the later
 one (the first pass counts). What the step still costs is the comparison
 builder's as-of joins for entering GPA and credits (about half of the 2.2
 seconds).
+
+**M87 — A line with no trend reads the same whether it holds steady or
+swings, on every page but Holds.** Open. `compute_rate_trend()` gives one
+direction, "steady", to every line whose slope is within its error: a line
+whose terms stay within a point of it, and one whose terms sit fifteen points
+from it. Charts word it "no clear trend" (`CEDAR_TREND_WORDS`), which claims
+neither. DFW Rates and, until 2026-12-01, the trend table on Holds > Holds and
+Leaving > Term by Term worded it "Steady" (`DFW_DIRECTION_LABELS`), and a
+reader took the Holds one for a flat line while the chart beside it moved 30
+points between terms. `trend_verdict()` (`R/lists/trend_words.R`) now splits
+the direction by `resid_sd`, how far the terms typically sit from the fitted
+line: "steady" within `CEDAR_TREND_SWING_POINTS` (5), "up and down" beyond.
+Holds reads it, in its legend names. Still on the old words: Retention's
+lines and its sparkline titles, Graduation > Past 120 Credits' bands, the
+Course Report's sequence chart, Course Dynamics' later-course and
+similar-students charts (all "no clear trend"), and DFW Rates' direction
+label ("Steady"; its `swings` is another test, a course against courses in
+general). The split sits beside the helper and not in it because
+`R/trunk/utils.R` is projection model source: an edit there rebuilds both
+bundles at deploy.
+*Done when:* every page that names a trend reads `trend_verdict()`, or
+`compute_rate_trend()` returns the split itself in a change that already
+rebuilds the bundles; no page says "Steady" for a line whose scatter it has
+not read; and a three-term line's scatter is read (`resid_sd` is NA under four
+terms, so such a line stays "no clear trend").
+
+**M86 — The first opening of Draft interpretations after a restart holds
+every page for up to a minute.** Open; what I102 left. Staging runs once per
+process now, behind an overlay, but that one run still answers nobody else
+while it works. Most of it is `load_catalog_normalization_program()`
+(`R/features/catalog-normalization.R`) writing each of the store's packets
+back out as JSON to hash it: 20 of the 28 seconds for 21 packets, and it
+grows with every program read. The manifest already holds a hash of the
+packet's file (`packet_sha256`), which the same function checks first.
+*Done when:* opening the tab after a restart does not hold another session
+for more than a few seconds: the readings are staged ahead with the other
+shared results (`cedar_preload_shared_results()`, one packet a job so a click
+is answered between two), or a packet whose file matches its manifest is not
+serialised again to be believed.
 
 **M75 — The first session of a process starts about 2 seconds slower than
 later ones, and it is not compilation.** The shared result it traced to is

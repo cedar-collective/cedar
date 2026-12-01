@@ -176,8 +176,15 @@ try {
   // Catalog Readings is a Pathways page (Admin > Data & Usage > Catalog Review
   // until 2026-11); the name it had still opens it.
   await connect(page, { tab: 'catalog-review', expect: 'Catalog Readings' });
+  // The open questions come first, then the readings behind them, then the
+  // rules a board draws. The page opens on the first.
+  const readingTabs = await page.$$eval('#catalog_review-mode .nav-link', links =>
+    links.map(a => a.textContent.trim() + (a.classList.contains('active') ? '*' : '')));
+  check(`Catalog Readings opens on Catalog questions, with the readings and the rules after it (${readingTabs.join(', ')})`,
+    readingTabs.join('|') === 'Catalog questions*|Draft interpretations|Visualization rules');
+  await openSubTab(page, 'Visualization rules');
   await readyAll(['catalog_review-rules-table']);
-  check('Catalog Readings opens on the actual visualization rules rather than parser flags',
+  check('Visualization rules shows the actual rules rather than parser flags',
     await page.$eval('#catalog_review-rules-summary', el => el.innerText.includes('does not require per-rule approval')));
   await page.$eval('#catalog_review-rules-catalog', el => el.selectize.setValue('history-ba-2026'));
   await waitForIdle(page);
@@ -231,8 +238,12 @@ try {
     check('Catalog questions says when no readings are compiled',
       await page.evaluate(() => document.body.innerText.includes('No catalog readings are compiled for this institution.')));
   }
+  // Draft interpretations checks every reading against its catalog pages the
+  // first time it is opened in a process, behind its overlay (ISSUES I102).
+  const stagingAt = Date.now();
   await openSubTab(page, 'Draft interpretations');
-  await page.waitForFunction(() => document.getElementById('catalog_review-normalization-status')?.innerText.trim());
+  await page.waitForFunction(() => document.getElementById('catalog_review-normalization-status')?.innerText.trim(), { timeout: 300000 });
+  const stagedIn = (Date.now() - stagingAt) / 1000;
   const reviewProgram = '#catalog_review-normalization-program';
   const hasPackets = await page.$eval(reviewProgram, el => el.options.length > 0);
   if (hasPackets) {
@@ -314,8 +325,14 @@ try {
       reviewed.status === 'human_reviewed' && reviewed.review_decisions.approval === 'unit' &&
       reviewed.last_review.reviewer === 'CEDAR browser test' && reviewed.review_revision === 4);
     await connect(page, { tab: 'catalog-readings', expect: 'Catalog Readings' });
+    const reopenedAt = Date.now();
     await openSubTab(page, 'Draft interpretations');
     await page.waitForFunction(() => document.getElementById('catalog_review-normalization-program')?.options.length > 0);
+    // The readings were checked when the tab was first opened; a new session
+    // in the same process reads that result and lists the programs at once.
+    const reopenedIn = (Date.now() - reopenedAt) / 1000;
+    check(`Draft interpretations opens without checking every reading again (${reopenedIn.toFixed(1)} s; the first opening took ${stagedIn.toFixed(1)} s)`,
+      reopenedIn < 10);
     await page.$eval(reviewProgram, (el, value) => el.selectize.setValue(value), selectedProgram);
     await page.waitForFunction(() => document.getElementById('catalog_review-normalization-review_status')?.innerText.includes('review revision 4'));
     check('whole-unit sign-off survives a new Shiny session', true);

@@ -80,9 +80,9 @@ holdsLeavingTab <- function(id) {
       method = uiOutput(ns("method_terms")), concept = "holds.term-by-term",
       radioButtons(ns("return_type"), NULL, choices = .holds_term_type_choices, inline = TRUE),
       plotly::plotlyOutput(ns("return_plot"), height = "380px"),
-      reactable::reactableOutput(ns("trend_table")),
       cedar_data_panel(reactable::reactableOutput(ns("return_table")),
-                       description = "How many in each group came back, term by term.")),
+                       reactable::reactableOutput(ns("trend_table")),
+                       description = "How many in each group came back, term by term, and each line's fitted trend.")),
     dashboard_section(
       "By Code",
       "How often the students each code was in force on came back, and for a code that stops registering, how many registered before it ended.",
@@ -181,7 +181,7 @@ holdsLeavingServer <- function(id, tables, active) {
         cedar_finding_card(
           title, scope = paste(n(cl$n_dated), "who came back with a registration date"),
           headline = pct(cl$soon_pct), caption = "registered within a week of it ending",
-          cedar_segment_figure(cl$parts, description = paste0(
+          cedar_segment_figure(cl$parts, shares = TRUE, description = paste0(
             n(cl$n_soon), " of ", n(cl$n_dated), " registered within a week of the hold ending; ",
             n(cl$n_while_on), " registered while it was still in force.")),
           if (cl$n_no_date > 0L) tags$p(class = "text-note", paste(
@@ -234,23 +234,26 @@ holdsLeavingServer <- function(id, tables, active) {
     })
 
     return_rows <- reactive({ p <- payload(); req(p, input$return_type); holds_term_rows(p, input$return_type) })
-    output$return_plot <- plotly::renderPlotly({ rows <- return_rows(); req(nrow(rows) > 0L); plot_holds_return(rows) })
+    trend_rows <- reactive({ p <- payload(); req(p, input$return_type); holds_trend_rows(p, input$return_type) })
+    output$return_plot <- plotly::renderPlotly({
+      rows <- return_rows(); req(nrow(rows) > 0L)
+      plot_holds_return(rows, trend_rows())
+    })
+    # Each line's fitted trend, in the fold with the counts: the chart's legend
+    # carries the verdict, and these are the figures behind it.
     output$trend_table <- reactable::renderReactable({
-      p <- payload(); req(p, input$return_type)
-      t <- holds_trend_rows(p, input$return_type)
+      t <- trend_rows()
       req(nrow(t) > 0L)
-      table(data.frame(group = group_label(t$group), terms = t$n_terms,
-                       first = paste0(fmt_term(t$first_term), ": ", pct(t$first_pct)),
-                       last = paste0(fmt_term(t$last_term), ": ", pct(t$last_pct)),
-                       pooled = pct(t$pooled_pct),
-                       slope = ifelse(is.na(t$slope), "—", sprintf("%+.1f", t$slope)), trend = t$trend),
-            list(group = reactable::colDef(name = "On the opening day", minWidth = 220),
+      table(data.frame(group = group_label(t$group), terms = t$n_terms, pooled = pct(t$pooled_pct),
+                       slope = ifelse(is.na(t$slope), "—", sprintf("%+.1f", t$slope)),
+                       scatter = ifelse(is.na(t$resid_sd), "—", sprintf("%.1f", t$resid_sd)), trend = t$trend),
+            list(group = reactable::colDef(name = "The line", minWidth = 220),
                  terms = cedar_count_coldef("Terms"),
-                 first = reactable::colDef(name = "First term", minWidth = 140),
-                 last = reactable::colDef(name = "Latest term", minWidth = 140),
-                 pooled = reactable::colDef(name = "Every term", align = "right"),
+                 pooled = reactable::colDef(name = "Every term together", align = "right"),
                  slope = reactable::colDef(name = "Points a year", align = "right"),
-                 trend = reactable::colDef(name = "Trend", minWidth = 110)))
+                 scatter = reactable::colDef(name = "Points its terms sit from the line", align = "right",
+                                             minWidth = 150),
+                 trend = reactable::colDef(name = "Trend", minWidth = 150)))
     })
     output$return_table <- reactable::renderReactable({
       rows <- return_rows(); req(nrow(rows) > 0L)
@@ -369,7 +372,11 @@ holds_leaving_methods <- function(output, payload) {
        "term. A group with no student in a term has no point."),
     li("The trend is a line fitted through a group's terms of the chosen type, in points a year. It is ",
        "rising or falling when its slope is beyond both chance and the ordinary term-to-term swings; it needs ",
-       "three terms.")))
+       "three terms."),
+    li("A line that is neither is steady when its terms typically sit within ", CEDAR_TREND_SWING_POINTS,
+       " points of the fitted line, and up and down when they sit farther; that takes four terms, and a line ",
+       "of three has no clear trend. A group with few students in a term swings by chance alone: each term's ",
+       "counts are in the data behind the chart.")))
   output$method_codes_back <- opened(function(p) tags$ul(
     li("A student is under every code in force on the opening day, so a student with two holds is under both. ",
        "Students who withdrew from every course are left out."),

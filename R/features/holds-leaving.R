@@ -121,10 +121,11 @@ format_holds_leaving <- function(payload) {
     "",
     "## Each group's trend, by term type",
     if (nrow(r$trend) == 0L) "  No group has a term to read." else c(
-      row("", "Terms", "Points a year", "Trend", widths = c(58, 6, 14, 14), left = 1L),
+      row("", "Terms", "Points a year", "Trend", widths = c(58, 6, 14, 24), left = 1L),
       row(paste0(unname(HOLDS_LEAVING_TERM_TYPES[r$trend$term_type]), ": ", group_label(r$trend$group)),
           fmt_count(r$trend$n_terms), ifelse(is.na(r$trend$slope), dash, sprintf("%+.1f", r$trend$slope)),
-          unname(DFW_DIRECTION_LABELS[r$trend$direction]), widths = c(58, 6, 14, 14), left = 1L)),
+          holds_trend_words(trend_verdict(r$trend$direction, r$trend$resid_sd)),
+          widths = c(58, 6, 14, 24), left = 1L)),
     "",
     "## Came back, by the office that placed a hold in force on the opening day",
     if (nrow(r$by_office) == 0L) "  No hold was in force." else

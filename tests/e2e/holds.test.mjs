@@ -33,6 +33,15 @@ const countsOf = (cell) => {
   const m = String(cell).match(/^([0-9,]+)(?: of ([0-9,]+))?/);
   return m ? { k: num(m[1]), n: m[2] ? num(m[2]) : null } : null;
 };
+// A table behind a chart sits in a closed fold, and a closed fold's cells read
+// as empty text: open the folds of the tab before reading a table in one.
+const openDataFolds = (page) => page.evaluate((prefix) => {
+  document.querySelectorAll(`[id^="${prefix}"]`).forEach((el) => {
+    const fold = el.closest('details.cedar-fold-data');
+    if (fold) fold.open = true;
+  });
+}, NS);
+
 const GROUPS = ['Stops registering', 'Not decided', 'A step only', 'Does not stop registering', 'No hold'];
 
 const { browser, page, jsErrors } = await launch({ width: 1500, height: 1100 });
@@ -105,6 +114,7 @@ try {
   await waitFor(page, (id) => !!document.querySelector(`#${id} .rt-tbody .rt-tr`),
                 { timeout: 120000, args: [`${L}opening_table`] });
   await waitForIdle(page);
+  await openDataFolds(page);
   await requireIds(page, [`${L}opening_type`, `${L}opening_plot`, `${L}opening_table`, `${L}clearing_cards`,
                           `${L}delay_table`, `${L}office_counts`, `${L}method_registration`, `${L}method_opening`,
                           `${L}method_clearing`, `${L}method_office_counts`]);
@@ -136,6 +146,19 @@ try {
   const clearing = await page.$eval(`#${L}clearing_cards`, (el) => el.innerText);
   ok((clearing.match(/registered within a week of it ending/g) || []).length === 2,
      'Once the Hold Ended has a card for a hold that stops registering and one for a step');
+  // Each part gives its share of the card's students beside its count: the
+  // two cards' wholes differ, so the counts alone do not compare.
+  const parts = await page.$$eval(`#${L}clearing_cards .finding-card`, (cards) => cards.map((card) => ({
+    counts: [...card.querySelectorAll('.segment-legend-count')].map((el) => Number(el.textContent.replace(/,/g, ''))),
+    shares: [...card.querySelectorAll('.segment-legend-share')].map((el) => el.textContent.trim()),
+  })));
+  const sharesMatch = (card) => {
+    const total = card.counts.reduce((a, b) => a + b, 0);
+    return card.counts.length === 5 && card.shares.length === 5 && card.shares.every((share, i) =>
+      (total === 0 ? share === '\u2014' : Math.abs(parseFloat(share) - 100 * card.counts[i] / total) <= 0.051));
+  };
+  ok(parts.length === 2 && parts.every(sharesMatch),
+     `each part of Once the Hold Ended gives its share beside its count (${parts.map((c) => c.shares.join(' ')).join(' | ')})`);
   const delay = await readReactable(page, `${L}delay_table`);
   ok(delay.rows?.length > 0, `Days After Registration Opened has a row a group (${delay.rows?.length})`);
   const offices = await readReactable(page, `${L}office_counts`);
@@ -147,6 +170,7 @@ try {
                           `${L}return_table`, `${L}codes_back`, `${L}office_back`, `${L}withdrew_table`,
                           `${L}method_leaving`, `${L}method_alike`, `${L}method_terms`, `${L}method_codes_back`,
                           `${L}method_office_back`, `${L}method_withdrew`]);
+  await openDataFolds(page);
   const alike = await page.$eval(`#${L}alike_cards`, (el) => el.innerText);
   ok(/against [0-9.]+% of students with no hold alike in GPA and credits/.test(alike),
      'the comparison gives the held students\' rate against the expected one');
@@ -178,7 +202,17 @@ try {
     const trend = await readReactable(page, `${L}trend_table`);
     ok(trend.rows?.length === GROUPS.length && trend.rows.every((r) => r[colIndex(trend.headers, 'Trend')]),
        `a ${type} trend a group (${trend.rows?.length})`);
+    // The chart says what each line is doing: its legend name carries the
+    // verdict, in the words the fold's trend table gives.
+    const legend = await page.$$eval(`#${L}return_plot .legendtext`, (els) => els.map((el) => el.textContent.trim()));
+    const verdicts = trend.rows.map((r) => r[colIndex(trend.headers, 'Trend')].toLowerCase());
+    ok(legend.length === GROUPS.length && legend.every((name, i) => name === `${GROUPS[i]} · ${verdicts[i]}`),
+       `each ${type} line's legend name carries its trend (${legend.join(' | ')})`);
   }
+  // Under the chart only the chart shows: both tables are in its data fold.
+  const folded = await page.evaluate((ids) => ids.map((id) => !!document.getElementById(id)?.closest('details.cedar-fold-data')),
+                                     [`${L}return_table`, `${L}trend_table`]);
+  ok(folded.every(Boolean), `the counts and the fitted trends sit in the data fold under Term by Term (${folded})`);
   const codesBack = await readReactable(page, `${L}codes_back`, { limit: 200 });
   ok(codesBack.rows?.length > 0 && colIndex(codesBack.headers, 'Registered while it was on') >= 0,
      `By Code lists the codes with registered while on (${codesBack.rows?.length})`);

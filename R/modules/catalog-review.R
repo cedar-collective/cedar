@@ -8,10 +8,12 @@
 
 catalogReviewUI <- function(id, catalog, roadmaps, drafts = NULL) {
   ns <- NS(id)
-  navset_tab(id = ns("mode"), selected = "rules",
-    nav_panel("Visualization rules", value = "rules", degreePlanRulesUI(ns("rules"), catalog, roadmaps)),
+  # The open questions first: the list most readers come for, and it reads
+  # from memory. Then the readings behind them, then the rules a board draws.
+  navset_tab(id = ns("mode"), selected = "questions",
+    nav_panel("Catalog questions", value = "questions", catalogQuestionsUI(ns("questions"), drafts)),
     nav_panel("Draft interpretations", value = "program", catalogNormalizationUI(ns("normalization"))),
-    nav_panel("Catalog questions", value = "questions", catalogQuestionsUI(ns("questions"), drafts)))
+    nav_panel("Visualization rules", value = "rules", degreePlanRulesUI(ns("rules"), catalog, roadmaps)))
 }
 
 # Render only text and a small tag vocabulary. No catalog attributes, scripts,

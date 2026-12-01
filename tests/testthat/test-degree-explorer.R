@@ -171,6 +171,12 @@ test_that("versioned local drafts stage automatically without creating human app
   first <- stage_catalog_normalization_drafts(f$root, directory, dirname(f$capture))
   expect_length(first, 1)
   expect_identical(stage_catalog_normalization_drafts(f$root, directory, dirname(f$capture)), first)
+  # The page stages once for the files as they stand (I102): the key holds the
+  # reading and the store's packet, and is the same until one of them changes.
+  staged_for <- catalog_normalization_staging_key(f$root, directory)
+  expect_true(path %in% staged_for[[2]])
+  expect_true(any(basename(staged_for[[2]]) == "packet.json"))
+  expect_identical(catalog_normalization_staging_key(f$root, directory), staged_for)
   expect_length(list_catalog_normalization_proposals(f$root, f$unit), 1)
   original <- load_catalog_normalization_proposal(f$root, f$unit, first[[1]])
   expect_match(original$meta$model, "draft v1", fixed = TRUE)
@@ -182,6 +188,7 @@ test_that("versioned local drafts stage automatically without creating human app
   artifact$version <- 2L
   artifact$proposal$nodes[[1]]$label <- "Corrected interpretation"
   write_source_json(artifact, file.path(directory, "biology.v2.json"))
+  expect_false(identical(catalog_normalization_staging_key(f$root, directory), staged_for))
   next_keys <- stage_catalog_normalization_drafts(f$root, directory, dirname(f$capture))
   expect_length(unique(next_keys), 2)
   expect_identical(load_catalog_normalization_proposal(f$root, f$unit, first[[1]])$original, proposal)

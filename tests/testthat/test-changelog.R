@@ -66,6 +66,28 @@ test_that("a release lists its items by what each does for a reader, escaped", {
   expect_error(changelog_entry_items_html(entry), "kind must be one of")
 })
 
+test_that("each question Home features opens a page the address bar knows, and says where on it", {
+  questions <- load_home_questions()
+  expect_gte(length(questions), 3L)
+  expect_true(all(vapply(questions, function(entry) entry[["tab"]] %in% names(CEDAR_TAB_SLUGS), logical(1))))
+  expect_identical(validate_home_questions(questions), questions)
+
+  # A file that would put a dead or mislabelled link on Home stops the app.
+  unknown <- questions
+  unknown[[1]][["tab"]] <- "no-such-page"
+  expect_error(validate_home_questions(unknown), "does not know")
+  elsewhere <- questions
+  elsewhere[[1]][["where"]] <- "Somewhere else"
+  expect_error(validate_home_questions(elsewhere), "says its answer is at")
+  unlabelled <- questions
+  unlabelled[[2]][["where"]] <- NULL
+  expect_error(validate_home_questions(unlabelled), "needs `question`, `tab` and `where`")
+  statement <- questions
+  statement[[1]][["question"]] <- "Students come back."
+  expect_error(validate_home_questions(statement), "not a question")
+  expect_error(validate_home_questions(list()), "lists no questions")
+})
+
 test_that("UTF-8 changelog and spotlights load in the C locale", {
   old_locale <- Sys.getlocale("LC_CTYPE")
   on.exit(suppressWarnings(Sys.setlocale("LC_CTYPE", old_locale)), add = TRUE)

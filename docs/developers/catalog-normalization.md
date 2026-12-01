@@ -6,9 +6,10 @@ nav_order: 34
 
 # Catalog interpretation and review
 
-The normal Catalog Readings landing page is **Visualization rules**, a readable
-view of the saved data already driving Degree Explorer. It requires no approvals.
-This document describes the optional **Draft interpretations** workflow for
+Catalog Readings opens on **Catalog questions**, every item the readings leave
+open. Its third tab, **Visualization rules**, is a readable view of the saved
+data already driving Degree Explorer; it requires no approvals. This document
+describes the optional **Draft interpretations** workflow, the second tab, for
 preparing future catalog ingestion.
 
 AI proposes a complete interpretation; a human compares it with the catalog.
@@ -71,6 +72,14 @@ identity; previous proposals and decisions are not overwritten or inherited.
 Open **Pathways > Catalog Readings > Draft interpretations**. The page reads
 prepared packets and stages local drafts without loading the older all-catalog
 diagnostic queue. No export/upload round trip is needed.
+
+Staging checks every committed reading against its source packet and the
+catalog pages that packet cites, which takes up to a minute and holds every
+other page while it runs (ISSUES M86). It runs once per process for the files
+as they stand, behind the tab's loading overlay: the first opening after a
+restart waits, later openings and **Refresh reviews** list the programs at
+once, and a reading or packet that is added, edited or removed is staged at
+the next opening or Refresh (`catalog_normalization_staging_key()`).
 
 1. Select a program and interpretation version. The initial selection is the
    program/concentration unit; linked course rules are separate units.

@@ -28,6 +28,7 @@ x-development: &development
     - ./dev/shiny_config.R:/srv/shiny-server/cedar/config/shiny_config.R:ro
     - ./config/changelog.yml:/srv/shiny-server/cedar/config/changelog.yml:ro
     - ./config/feature_spotlights.yml:/srv/shiny-server/cedar/config/feature_spotlights.yml:ro
+    - ./config/home_questions.yml:/srv/shiny-server/cedar/config/home_questions.yml:ro
     - ./config/enrollment-projections.yml:/srv/shiny-server/cedar/config/enrollment-projections.yml:ro
     - ./shiny-server.conf:/etc/shiny-server/shiny-server.conf:ro
     - ./entrypoint.sh:/srv/shiny-server/cedar/entrypoint.sh:ro

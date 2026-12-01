@@ -136,7 +136,7 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
           cedar_finding_card(
             paste("Past", m$line, "earned credits"), scope = paste0(fall, ", no degree yet"),
             headline = n(m$n_past), caption = paste("of the", n(m$n_placed), "students whose credits can be read"),
-            cedar_segment_figure(past_degree_enrolled_parts(p), description = paste(
+            cedar_segment_figure(past_degree_enrolled_parts(p), shares = TRUE, description = paste(
               n(m$n_past), "students began", fall, "with", m$line, "earned credits or more and no degree.")),
             tags$p(class = "text-note", paste0("At least: ", n(m$n_not_readable),
                                                " more students' credits cannot be read."))),
@@ -145,12 +145,12 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
             headline = sprintf("%.0f", m$mean_brought),
             caption = paste0("credits brought from elsewhere on average, and ", sprintf("%.0f", m$mean_here),
                              " earned here"),
-            cedar_segment_figure(past_degree_brought_parts(p), description = paste(
+            cedar_segment_figure(past_degree_brought_parts(p), shares = TRUE, description = paste(
               "The students past", m$line, "credits by how many they brought from elsewhere."))),
           cedar_finding_card(
             paste("Past", m$ceiling, "attempted credits"), scope = paste0(fall, ", no degree yet"), warn = TRUE,
             headline = n(m$n_past_ceiling), caption = "at the line where aid generally stops",
-            cedar_segment_figure(both, description = paste(
+            cedar_segment_figure(both, shares = TRUE, description = paste(
               n(m$n_past_both), "of the", n(m$n_past_ceiling), "students past", m$ceiling,
               "attempted credits are also past", m$line, "earned."))))
     })

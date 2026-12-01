@@ -446,6 +446,29 @@ stage_catalog_normalization_drafts <- function(root, directory, capture_root) {
   invisible(staged)
 }
 
+#' The files staging reads, as they stand: the key of a staging
+#'
+#' Staging checks every committed reading against its source packet and the
+#' catalog pages that packet cites. With 18 readings and 21 packets that is
+#' about half a minute, during which R answers no one (ISSUES I102), and its
+#' answer changes only when a reading or a packet does. The page stages once
+#' per process for the files as they stand (`cedar_shared_result()`), and this
+#' says what "as they stand" means: every reading file and every packet in the
+#' store, with its size and when it was last written. A reading added, edited
+#' or removed gives another key, and so does a packet.
+#'
+#' @param root The institution's catalog-normalization store.
+#' @param directory The committed readings (`catalog_interpretations/`).
+#' @return A list for `cedar_shared_result()`'s `key`, the result's name first.
+catalog_normalization_staging_key <- function(root, directory) {
+  files <- c(
+    sort(list.files(directory, pattern = "[.]json$", recursive = TRUE, full.names = TRUE)),
+    sort(list.files(file.path(root, "programs"), pattern = "^(program-manifest|packet)[.]json$",
+                    recursive = TRUE, full.names = TRUE)))
+  written <- file.info(files)
+  list("catalog_normalization_staging", files, written$size, as.numeric(written$mtime))
+}
+
 load_catalog_normalization_proposal <- function(root, unit, key) {
   directory <- file.path(root, "proposals", unit$key, catalog_normalization_key(key))
   meta <- read_source_json(file.path(directory, "proposal-manifest.json"))
