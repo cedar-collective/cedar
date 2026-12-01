@@ -38,6 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I107](#i107--credit-earned-with-a-c--to-d--grade-is-not-counted-as-earned) | Defect | Resolved 2026-11-30: `completed_unm_credits` counted only A+ through C and CR, so every earned-credit position (pace, credit bands, the earned timeline) left out credit UNM grants for C- to D- grades; 44% of readable leavers had some |
+| [I108](#i108--a-leavers-credit-total-can-count-their-last-term-twice) | Defect | Resolved 2026-11-30: `get_exit_credits()` added the last term to a stamp taken before the next term began, though grades posted before the stamp, counting a spring term twice for some leavers |
 | [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | Resolved in the test driver: `runAndWait()` returned before the server had read a click made while R was building results ahead, so `downstream-glance.test.mjs` read Course Dynamics before Analyze Course ran; it now waits for the server to start on the click. The page was right |
 | [I105](#i105--next-courses-browser-suite-reads-the-term-table-before-it-redraws) | Defect | `later-course.test.mjs` reads the per-term table before it redraws after a term-type change, so it fails about one run in two on main |
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
@@ -60,7 +62,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M84 | Improvement | See [Improvements](#improvements) |
+| M1–M85 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -68,6 +70,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I109](#i109--the-middle-enrolled-students-credits-sit-on-15-a-term-for-every-class) | Not a defect | Retention's "Credits earned, term by term" draws every entering class on the four-year pace through its sixth term. The line is the middle *enrolled* student on a spike at 15 credits a term: 30 to 40% of enrolled students are below it at every step, the students who left are not in it, and it bends after the sixth term because students finishing that term leave the median |
 | [I43](#i43--every-scheduled-refresh-fails-because-the-default-asks-for-a-report-mrgather-never-fetches) | Defect | Resolved 2026-11-30: every scheduled refresh failed from 2026-10-24 to 2026-11-03, because the default asked for a report production's mrgather never fetched. Production's mrgather is a checkout of its repository, deployed by a merge there, since 2026-11-29, and the 2026-11-30 refresh fetched all four daily reports on it |
 | [I101](#i101--one-reading-without-its-source-packet-on-a-server-empties-catalog-reviews-draft-interpretations-tab) | Defect | Resolved 2026-11-27: One reading whose source packet is not on the server stops Catalog Review > Draft interpretations for every program: production since #434 |
 | [I97](#i97--a-compiled-board-counts-a-readings-gen-ed-credits-twice-as-elective-tiles-and-as-the-starting-routes-courses) | Defect | Resolved 2026-11-27: A compiled board counts a reading's Gen Ed pool as elective tiles beside the starting routes' Gen Ed courses: the Civil Engineering and Elementary Education boards exceed their credits and cannot be built |
@@ -133,6 +136,188 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I107 — Credit earned with a C- to D- grade is not counted as earned
+
+**Status:** resolved 2026-11-30 (branch `credits/earned-grades`):
+`completed_unm_credits` reads `GRADES_EARN_CREDIT` (`R/lists/earned_credit.R`),
+build version 4. Still to do: `R/lists/grades.R`'s header calls
+`passing_grades` the credit-earning grades; correct it the next time that
+file changes (it is projection model source), and add the repeat forms once
+the registrar's rule is known.
+**Found:** 2026-11-30, comparing the running timeline's earned total with the
+registrar's total for students who left (the Graduation page's move to one
+credit source).
+**Severity:** high. Every earned-credit position reads low for a student with
+any C- to D- grade, on every page that reads one.
+**Affects:** `completed_unm_credits` and `cumulative_completed_unm_credits` on
+`cedar_student_terms`, and every reader that takes them as credit earned:
+`build_credit_timeline(opt$earned = TRUE)`; Retention's pace classes
+(`get_entering_class_retention()`); the summer catch-up
+(`summer-after-spring.R`); Pathways' credit bands (`pathway.R`) and the credits
+before a major change (`modules/pathways.R`); the completed and not-completed
+parts of `get_credit_ceiling_crossings()`; the last-term top-up in
+`get_exit_credits()` (see also I108).
+
+**What is wrong.** `build_student_terms()` (`R/branches/student-terms.R`)
+counts a course's credits as completed when `final_grade %in% passing_grades`:
+A+ through C and CR, CEDAR's definition of passing for outcome rates. UNM
+grants credit for C-, D+, D and D- too. They are DFW in the outcome rates,
+which is right for a rate and wrong for credit toward a degree.
+
+**Evidence** (real data, 2026-11-30: undergraduates, ABQ home campus, students
+who left without a degree and whose timeline is readable). 44% had some C- to
+D- credit (median 3 credits). The timeline's earned total at their last term
+against the registrar's total:
+
+| | exactly equal | within 3 credits | median gap |
+|---|---|---|---|
+| as built | 45% | 66% | -3 |
+| C- to D- credit counted | 71% | 81% | 0 |
+
+**Not explained by this.** With C- to D- counted, 11% of the leavers whose
+stamp was taken after the next term began still differ by more than 6
+credits, nearly all with the timeline lower. They carry far more credit from
+elsewhere (median 35 credits, against 6 for all readable leavers), so the
+estimated transfer block is the suspect. Check it the same way after the fix.
+
+**Reproduction.** In `scripts/cedar-repl.R`, with `cedar_data_dir` set to the
+directory the app reads: `get_exit_credits()` at the Graduation page's opening
+scope; `build_credit_timeline(opt = list(student_ids =, earned = TRUE))` for
+those students; compare `total_earned_after` on each student's last term with
+`credits`, for rows with `timeline_valid` and `transfer_earned_known`. Then add
+each student's C- to D- credits from the class list (registered rows,
+de-duplicated as `build_student_terms()` does) through the last term.
+
+**Fix.** Count the grades UNM grants credit for as completed: a constant of
+its own beside the build (not in `R/lists/grades.R`, which is projection model
+source), with `passing_grades` left as the outcome definition. Bump
+`STUDENT_TERMS_BUILD_VERSION` so the table rebuilds. The repeat forms (`RA`
+to `RD-`) need the registrar's rule before they are added; they touched under
+1% of these students.
+
+## I108 — A leaver's credit total can count their last term twice
+
+**Status:** resolved 2026-11-30 (branch `credits/earned-grades`): the last
+term is added only to a stamp dated before the term's end (`cedar_terms`'
+new `end_date`) plus a week. On real data the stamps before the next term
+began fell into two groups with nothing between: before the term's end (the
+stamp lacked the term for 84%) and 14 to 20 days after it, every one a spring
+term (the stamp held it for 91%, and every one was being topped up).
+**Found:** 2026-11-30, with I107.
+**Severity:** medium. Graduation's credits for some students who left read a
+term's credits high, which can move them over a far-along line.
+**Affects:** `get_exit_credits()` (`R/cones/exit-credits.R`): `credits`,
+`credits_here` and `attempted` where `credits_basis` is
+`"recorded + last term"`.
+
+**What is wrong.** The registrar's total is stamped on the last term's row as
+of its pull (`as_of_date`). When that date is before the next regular term
+began, the cone adds the last term's credits, on the reasoning that they were
+not in the stamp yet. But grades post when the term ends, weeks before the
+next term begins, so a stamp taken in between already holds them, and they
+are counted twice.
+
+**Evidence** (same data as I107; C- to D- credit counted in the timeline). A
+fifth of the readable leavers have a stamp taken before the next term began.
+For them, the timeline matches the stamp alone better than the stamp plus the
+last term for 36%, the reverse for 24%, and equally for 40% (largely last
+terms with no credit). Exactly equal: 54% without the top-up, 38% with it.
+Neither rule is right for every student: what decides it is whether grades had
+posted when the stamp was taken.
+
+**Reproduction.** As I107, for rows with `credits_basis == "recorded + last
+term"`: compare the timeline with `credits` and with `credits` minus the last
+term's `completed_unm_credits`.
+
+**Fix.** Add the last term only when the stamp predates the end of that term's
+grading. `cedar_sections` carries `end_date`, so the term dimension can carry
+the term's end beside its first day. Check the agreement again after I107.
+
+## I109 — The middle enrolled student's credits sit on 15 a term for every class
+
+**Status:** resolved 2026-11-30 as not a defect: explained, no code changed.
+Kept so it is not diagnosed again. Whether the chart should be replaced is in
+`ROADMAP.md`'s Inbox.
+**Found:** 2026-11-30, reading Retention before a demonstration: under
+"Credits earned, term by term" every class's line lies on the four-year pace
+through its sixth term and then bends, which looked too tidy to be true.
+**Affects:** how the chart is read, not a number on it.
+
+### What was seen
+
+First-time fall classes, undergraduates, home campus ABQ.
+`get_entering_class_retention(opt$pace)`'s `credits_median` is 15, 30 or 31,
+46, 61, 76 or 77, and 91 or 92 after one to six regular terms, for every
+class from Fall 2019 on, against a four-year pace of 15, 30, 45, 60, 75, 90.
+After seven terms it is about 91 to 97.
+
+### Cause
+
+Three things, none an error.
+
+**Fifteen credits is a spike.** A third of these students' regular terms end
+with exactly 15 credits completed and a sixth with exactly 16; 37% of terms
+are 15 credits attempted. A median that sits on a spike does not move, and
+every class has the same spike.
+
+**A median hides who is behind.** The enrolled students with a whole record,
+every class pooled, set against 15 credits a term:
+
+| After terms | Middle student | Below 15 a term | Lower quarter under | Lowest tenth under (by class) | Mean | Within 3 credits of the pace |
+|---|---|---|---|---|---|---|
+| 1 | 15 | 30% | 13 | 6 to 9 | 14.5 | 78% |
+| 3 | 46 | 37% | 41 | 26 to 33 | 43.8 | 50% |
+| 5 | 76 | 38% | 68 | 47 to 55 | 72.8 | 32% |
+| 6 | 92 | 40% | 80 | 54 to 64 | 86.3 | 25% |
+
+**Only the students still enrolled are in it.** For the Fall 2021 class the
+line after six terms describes about half of the students who entered: 42%
+were not enrolled, and the rest held a degree or had a record that is not
+whole. The method note says the line is of survivors; the chart does not show
+it.
+
+**The bend is how a degree is counted, not a change of pace.** A student is in
+`n_degree` at a step when the degree is awarded in or before the target term.
+From the term a class's first graduates finish in, a student who finishes
+that term is a graduate at that step and out of the median, so the line
+becomes the middle of the students who do not finish that term.
+
+### What to take from it
+
+- **The line is right and does not show that students are on pace.** The
+  section's bars (degree, on a four-year pace, on a six-year pace, slower, not
+  enrolled) are the reading of pace. By the start of the fourth year fewer
+  than half of a class's enrolled students are on the four-year pace.
+- **Do not read the bend after the sixth term as students slowing down.**
+- A figure that would differ between classes and show who is behind: the share
+  of each class's enrolled students below the four-year line before each term
+  (30% rising to 40%).
+
+### Reproduce
+
+```r
+source("scripts/cedar-repl.R")
+# `edges`: the app's edges (cedar_report_edges()); on 2026-11-30
+# list(last_enrolled_complete = 202680L, last_graded = 202660L, last_degree = 202610L)
+level <- names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
+p <- build_class_pace(cedar_student_terms, cedar_degrees, cedar_programs,
+                      list(student_level = level, campus = CEDAR_CAMPUS_MAIN, data_edges = edges))
+p$pace %>% select(term, step, n_entering, n_here, n_degree, credits_q1, credits_median, credits_q3)
+
+# The spread the median hides: each entering student's credits before each term.
+found <- entering_students(cedar_student_terms, cedar_programs, cedar_longitudinal_edge(edges),
+                           list(entry = "first_time", student_level = level, term_type = "fall",
+                                campus = CEDAR_CAMPUS_MAIN))
+found$enrolled %>%
+  inner_join(found$entering %>% transmute(student_id, class = term), by = "student_id") %>%
+  filter(term > class, get_term_type(term) != "summer", timeline_valid %in% TRUE) %>%
+  mutate(step = term_diff(class, term),
+         before = cumulative_completed_unm_credits - completed_unm_credits) %>%
+  group_by(step) %>%
+  summarize(median = median(before), below = mean(before < 15 * step),
+            lower_quarter = quantile(before, 0.25), mean = mean(before))
+```
 
 ## I100 — A compiled board's catalog note is shown nowhere for a program with no hand-built board
 
@@ -5536,7 +5721,7 @@ this table says which entries are one piece of work, and of what kind.
 |---|---|---|
 | A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I38, I55, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
 | mrgather on production | M65 (and defects I32, I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
-| One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
+| One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
 | Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
@@ -6277,6 +6462,24 @@ of another home campus, and one student whose level changes between terms,
 in one course); 14 deliberate breaks of the change each failed a test. I86
 and M76 came out of the same work.
 
+**M85 — The degree report's name for a bachelor's degree is written in
+three places.** Open; found 2026-11-30 writing `get_degree_credits()`. (M84 is
+production's cleanup, in pull request #460.)
+`"Baccalaureate Degree"` is the default of `screen_program_award_ratio()`
+(`R/branches/data-anomalies.R`), `get_gen_ed_grad_profile()` matches
+`"Baccalaureate|Associate"` by pattern (`R/cones/gen-ed-grads.R`), and the new
+cone names it `DEGREE_CREDITS_AWARD_CATEGORY`. It is the source report's
+vocabulary, as a student level's source spelling is, and the levels have a
+file (`institution/<id>/student_levels.csv`) where the award categories have
+none. The fixture spells it two ways as well: the designed degree rows say
+`"Baccalaureate"` and GG01's say `"Baccalaureate Degree"`
+(`designed_test_data.R`), so a reader that matches the report's label exactly
+counts only part of the synthetic institution's graduates, and Graduation >
+Past 120 Credits shows few or none there. *Done when:* the award categories
+and the level each belongs to are read from one institution file, the three
+readers name a level, not a string, and the fixture's rows carry the report's
+label.
+
 **M83 — `./run-tests.sh --changed` runs only the edited suites when a diff
 also edits a page.** Open; found 2026-11-28 on the Bird's Eye filter bars
 (branch `birds-eye/filter-bars`). A file under `R/modules/`, `ui.R`,
@@ -6424,7 +6627,12 @@ by hand does not grow"): a line in a branch, a cone or a feature that tests
 files, each file's count an allowance that may only go down. Six of the 24,
 in `R/branches/population.R`, `headcount.R` and `major-change-detection.R`,
 scope declarations (`cedar_programs`, which carries the same two columns) and
-stay, said beside their allowances.
+stay, said beside their allowances. *Progress 2026-11-30* (branch
+`graduation/crossings`): the Graduation page's three cones read through it,
+`get_credit_crossings()` (`R/cones/credit-crossings.R`, the generalised
+ceiling cone), `get_exit_credits()` and `get_summer_finishers()`, with the
+college scope `scope_student_terms()` gained for that page's College box. 14
+lines in 9 files remain.
 
 **M68 — Against Non-Takers took one to two minutes for a large course, and
 runs when Downstream opens.** Resolved 2026-11-25 (branch

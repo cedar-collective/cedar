@@ -339,10 +339,13 @@ test_that("calendar facts come from the term code, and Summer is skipped for reg
   expect_equal(r(202060L, "prev_regular_term"), 202010L)
 })
 
-test_that("first day and census come from the term's sections, by the most common value", {
+test_that("first day, census and last day come from the term's sections, by the most common value", {
   d <- build_cedar_terms(test_students, sections = test_sections, degrees = test_degrees)
   # The fixture stamps census1 = as_of_date + 15 on every section, so one value.
   expect_equal(d$census_date[d$term == 202010L], as.Date("2020-01-28"))
+  # The last day of classes, which get_exit_credits() reads for when grades post (I108).
+  expect_equal(d$end_date[d$term == 202010L], as.Date("2020-05-08"))
+  expect_error(build_cedar_terms(test_students, sections = dplyr::select(test_sections, -end_date)), "end_date")
   expect_equal(d$start_date[d$term == 202010L],
                as.Date(names(which.max(table(test_sections$start_date[test_sections$term == 202010L])))))
   expect_false(any(is.na(d$start_date[d$section_rows > 0L])))

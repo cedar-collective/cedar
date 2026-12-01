@@ -4,13 +4,15 @@
 # students whose last enrolled term is behind them and who hold no degree: how
 # many credits they had when they stopped, when they stopped, where they stood
 # against the general standards for aid, and which colleges and majors the
-# far-along ones were in, and in the courses their program's degree plan
-# names, how many tried here and never passed. Then the students who pass
-# 160 attempted credits with no degree, and each fall's first-time
-# students: still enrolled as each year begins, and at what pace of credits.
+# far-along ones were in. Then the students who reach the line with no degree,
+# and what happened to them; the spring students who finish in the summer;
+# and last, under its own Degree plan box, how many tried each course their
+# program's plan names here and never passed. A second tab, Past 120 Credits
+# (modules/graduation-past.R, a nested module), reads the students with more
+# credits than a degree asks for.
 #
-# The module holds no analysis: it collects the level, the home campuses and
-# the credit line, calls build_graduation_dashboard()
+# The module holds no analysis: it collects the home campuses, the colleges,
+# the level and the credit line, calls build_graduation_dashboard()
 # (features/graduation-dashboard.R) and lays out its payload. Each scope is
 # built once and shared by every session. The scope the page opens on, with
 # each of its credit lines, is built in the background when the app starts
@@ -18,25 +20,29 @@
 # a wait; any other scope is built when first asked for.
 #
 # Exported functions:
-#   graduationUI(id, campuses)
-#   graduationServer(id, student_terms, programs, degrees, terms, dims, edges, active, attempts, boards)
+#   graduationUI(id, campuses, colleges)
+#   graduationServer(id, student_terms, programs, degrees, terms, dims, edges, active, attempts, boards,
+#                    courses, course_codes)
 #   graduation_payload_job(), graduation_summer_job()   a shared result's key and build
+#                                                       (the payload job also builds Dept Trends' summary)
 #   graduation_preload_jobs(tables, campuses)           the opening scope's, for the preload
 
-graduationUI <- function(id, campuses) {
+# colleges   graduation_college_choices(): the colleges offered, named.
+graduationUI <- function(id, campuses, colleges) {
   ns <- NS(id)
-  lines <- stats::setNames(GRADUATION_LINES, paste(GRADUATION_LINES, "credits or more"))
+  lines <- stats::setNames(GRADUATION_LINES$line,
+                           paste(graduation_line_words(GRADUATION_LINES$line, GRADUATION_LINES$basis), "or more"))
   # The opening values are the scope the preload builds: one source for both.
   opens_on <- graduation_default_scope(campuses)
   tagList(
     filter_bar(
       "Graduation",
-      "Where do students leave without a degree, and how far along were they?",
+      "Who leaves without a degree and how far along were they, and who has more credits than a degree asks for?",
       fluidRow(
-        cedar_rate_scope_inputs(ns, NULL, c("campus", "level"), campus = "home",
-          choices = list(campus = campuses), selected = opens_on[c("campus", "level")]),
-        column(4, radioButtons(ns("line"), "Far along means", choices = lines,
-                               selected = opens_on$lines[[1]], inline = TRUE)),
+        cedar_rate_scope_inputs(ns, NULL, c("campus", "college", "level"), campus = "home",
+          choices = list(campus = campuses, college = colleges), selected = opens_on[c("campus", "level")],
+          widths = c(campus = 2, college = 3, level = 2)),
+        column(3, selectInput(ns("line"), "Far along means", choices = lines, selected = opens_on$lines[[1]])),
         column(2, filter_actions(actionButton(ns("button"), "Show Graduation", class = "btn-primary", icon = icon("play")),
                                  cedar_link_menu(ns("copy_url"))))
       ),
@@ -45,70 +51,76 @@ graduationUI <- function(id, campuses) {
     ),
     cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332",
                           loading_label = "Reading who left…",
-    dashboard_section(
-      "How Far Along They Were",
-      "Of the students who left without a degree, how many credits had each earned when they stopped?",
-      method = uiOutput(ns("method_bands")), concept = "graduation.left-far-along",
-      uiOutput(ns("headline")),
-      plotly::plotlyOutput(ns("bands_plot"), height = "360px")
-    ),
-    dashboard_section(
-      "Term by Term",
-      "How many far-along students stopped after each term?",
-      method = uiOutput(ns("method_series")), concept = "graduation.term-by-term",
-      plotly::plotlyOutput(ns("series_plot"), height = "340px")
-    ),
-    dashboard_section(
-      "Where They Stood",
-      "In each credit band, how many had ever been Pell-eligible, and how many no longer met the general standards for aid?",
-      method = uiOutput(ns("method_standing")), concept = "graduation.standing",
-      reactable::reactableOutput(ns("standing_table"))
-    ),
-    dashboard_section(
-      "By College and Major",
-      "Which colleges and majors were the far-along students in when they stopped?",
-      method = uiOutput(ns("method_groups")), concept = "graduation.college-major",
-      dashboard_subsection("College", "The college of the student's primary major in their last term.",
-                           reactable::reactableOutput(ns("college_table"))),
-      dashboard_subsection("Major", "The student's primary major in their last term, with its code: two majors may share a name.",
-                           reactable::reactableOutput(ns("major_table")))
-    ),
-    dashboard_section(
-      "The Courses Their Program Requires",
-      "Of the far-along students who left without a degree, how many had tried each course their program requires here and never passed it?",
-      method = uiOutput(ns("method_required")), concept = "graduation.required-courses",
-      uiOutput(ns("required_lead")),
-      selectInput(ns("plan"), "Degree plan", choices = NULL, width = "100%"),
-      uiOutput(ns("plan_note")),
-      plotly::plotlyOutput(ns("required_plot"), height = "auto"),
-      reactable::reactableOutput(ns("required_table"))
-    ),
-    dashboard_section(
-      "At 160 Attempted Credits",
-      "When students pass 160 attempted credits with no degree yet, where did the credits come from, and what happens next?",
-      method = uiOutput(ns("method_ceiling")), concept = "graduation.credit-ceiling",
-      uiOutput(ns("ceiling_lead")),
-      plotly::plotlyOutput(ns("ceiling_parts_plot"), height = "auto"),
-      dashboard_subsection(
-        "What happened next",
-        "By each term after they passed it, how many had a degree, were still enrolled, or were not enrolled?",
-        uiOutput(ns("ceiling_outcome_note")),
-        plotly::plotlyOutput(ns("ceiling_outcomes_plot"), height = "380px"))
-    ),
-    dashboard_section(
-      "Finishing in the Summer",
-      "How many spring students finish their degree that summer, and what do they take to do it?",
-      method = uiOutput(ns("method_summer")), concept = "graduation.summer-finishers",
-      uiOutput(ns("summer_finding")),
-      plotly::plotlyOutput(ns("summer_plot"), height = "340px"),
-      dashboard_subsection(
-        "Their Summer Courses",
-        "The courses these students took most in the summer they finished.",
-        reactable::reactableOutput(ns("summer_courses"))),
-      dashboard_subsection(
-        "By Major",
-        "Which majors' students finish in the summer, and how many of them carried a full summer of courses?",
-        reactable::reactableOutput(ns("summer_majors")))
+    navset_tab(
+      id = ns("view"),
+      nav_panel(
+        "Leaving Without a Degree", value = "leaving",
+        dashboard_section(
+          "How Far Along They Were",
+          "Of the students who left without a degree, how many credits had each earned when they stopped?",
+          method = uiOutput(ns("method_bands")), concept = "graduation.left-far-along",
+          uiOutput(ns("bands_status")),
+          plotly::plotlyOutput(ns("bands_plot"), height = "360px")
+        ),
+        dashboard_section(
+          "Term by Term",
+          "How many far-along students stopped after each term?",
+          method = uiOutput(ns("method_series")), concept = "graduation.term-by-term",
+          plotly::plotlyOutput(ns("series_plot"), height = "340px")
+        ),
+        dashboard_section(
+          "Where They Stood",
+          "In each credit band, how many had ever been Pell-eligible, and how many no longer met the general standards for aid?",
+          method = uiOutput(ns("method_standing")), concept = "graduation.standing",
+          reactable::reactableOutput(ns("standing_table"))
+        ),
+        dashboard_section(
+          "By College and Major",
+          "Which colleges and majors were the far-along students in when they stopped?",
+          method = uiOutput(ns("method_groups")), concept = "graduation.college-major",
+          dashboard_subsection("College", "The college of the student's primary major in their last term.",
+                               reactable::reactableOutput(ns("college_table"))),
+          dashboard_subsection("Major", "The student's primary major in their last term, with its code: two majors may share a name.",
+                               reactable::reactableOutput(ns("major_table")))
+        ),
+        dashboard_section(
+          "Reaching the Line",
+          "When students reach the line with no degree yet, where did their credits come from, and what happens next?",
+          method = uiOutput(ns("method_crossing")), concept = "graduation.reaching-the-line",
+          uiOutput(ns("crossing_status")),
+          plotly::plotlyOutput(ns("crossing_parts_plot"), height = "auto"),
+          dashboard_subsection(
+            "What happened next",
+            "By each term after they reached it, how many had a degree, were still enrolled, or were not enrolled?",
+            plotly::plotlyOutput(ns("crossing_outcomes_plot"), height = "380px"))
+        ),
+        dashboard_section(
+          "Finishing in the Summer",
+          "How many spring students finish their degree that summer, and what do they take to do it?",
+          method = uiOutput(ns("method_summer")), concept = "graduation.summer-finishers",
+          uiOutput(ns("summer_status")),
+          plotly::plotlyOutput(ns("summer_plot"), height = "340px"),
+          dashboard_subsection(
+            "Their Summer Courses",
+            "The courses these students took most in the summer they finished.",
+            reactable::reactableOutput(ns("summer_courses"))),
+          dashboard_subsection(
+            "By Major",
+            "Which majors' students finish in the summer, and how many of them carried a full summer of courses?",
+            reactable::reactableOutput(ns("summer_majors")))
+        ),
+        dashboard_section(
+          "The Courses Their Program Requires",
+          "Of the far-along students who left without a degree, how many had tried each course their program requires here and never passed it?",
+          method = uiOutput(ns("method_required")), concept = "graduation.required-courses",
+          uiOutput(ns("required_status")),
+          selectInput(ns("plan"), "Degree plan (this section only)", choices = NULL, width = "100%"),
+          plotly::plotlyOutput(ns("required_plot"), height = "auto"),
+          cedar_data_panel(reactable::reactableOutput(ns("required_table")),
+                           description = "Each required course: tried and never passed, passed, never tried.")
+        )
+      ),
+      nav_panel("Past 120 Credits", value = "past", graduationPastUI(ns("past")))
     )
     )
   )
@@ -117,7 +129,8 @@ graduationUI <- function(id, campuses) {
 # ── Layout helpers (no analysis) ─────────────────────────────────────────────
 
 # show_code adds the group's code beside its name (majors: names repeat).
-.graduation_group_table <- function(g, done_at, first_col, show_code = FALSE) {
+# Dept Trends' summary (graduation-summary.R) lists its majors with it too.
+graduation_group_table <- function(g, done_at, first_col, show_code = FALSE) {
   if (NROW(g) == 0L) return(reactable::reactable(
     data.frame(Message = "No student in this scope."), theme = cedar_tbl_theme, compact = TRUE))
   shown <- data.frame(group = g$label, code = g$group, n = g$n, n_done = g$n_done, n_flagged = g$n_flagged,
@@ -153,37 +166,46 @@ GRADUATION_TABLES <- c("student_terms", "programs", "degrees", "terms", "dims", 
   }
 }
 
-# The payload for one level, home campuses and credit line. Who left and who
-# passed the credit ceiling do not depend on the line: they are a shared result
-# of their own, built once for the level and campuses and read by each line.
-graduation_payload_job <- function(tables, level, campus, line) {
+# The payload for one level, home campuses, colleges, departments and credit
+# line. Who left does not depend on the line: it is a shared result of its
+# own, built once for the scope and read by each line. The page has no
+# department box; Dept Trends' summary is the same job for one department
+# (graduation_dept_scope()).
+graduation_payload_job <- function(tables, level, campus, line, college = NULL, dept_code = NULL) {
   .graduation_check_tables(tables)
-  scope <- graduation_page_scope(level, campus, line)
+  scope <- graduation_page_scope(level, campus, line, college, dept_code)
   opt <- graduation_page_opt(scope, tables$edges)
-  parts <- function() cedar_shared_result(list("graduation_parts", scope$level, scope$campus), function() {
-    graduation_scope_parts(tables$student_terms, tables$programs, tables$degrees, tables$terms, opt)
-  })
-  list(key = list("graduation_dashboard", scope$level, scope$campus, scope$line),
+  parts <- function() {
+    cedar_shared_result(list("graduation_parts", scope$level, scope$campus, scope$college, scope$dept_code), function() {
+      graduation_scope_parts(tables$student_terms, tables$programs, tables$degrees, tables$terms, opt)
+    })
+  }
+  list(key = list("graduation_dashboard", scope$level, scope$campus, scope$college, scope$dept_code, scope$line),
        build = function() build_graduation_dashboard(
          tables$student_terms, tables$programs, tables$degrees, tables$terms, tables$dims, opt,
          attempts = tables$attempts, boards = tables$boards, parts = parts()))
 }
 
-# The spring students who finish in the summer, for one level and home campuses.
-graduation_summer_job <- function(tables, level, campus) {
+# The spring students who finish in the summer, for one level, home campuses
+# and colleges.
+graduation_summer_job <- function(tables, level, campus, college = NULL) {
   .graduation_check_tables(tables)
-  scope <- graduation_page_scope(level, campus)
-  list(key = list("graduation_summer", scope$level, scope$campus),
+  scope <- graduation_page_scope(level, campus, college = college)
+  list(key = list("graduation_summer", scope$level, scope$campus, scope$college),
        build = function() get_summer_finishers(tables$student_terms, tables$degrees, tables$attempts, list(
-         term_type = "spring", student_level = scope$level, campus = scope$campus, data_edges = tables$edges)))
+         term_type = "spring", student_level = scope$level, campus = scope$campus, college = scope$college,
+         data_edges = tables$edges)))
 }
 
 # What the preload builds: the scope the page opens on, under each credit line
-# (the opening line first), and its summer finishers.
+# (the opening line first), its summer finishers and its Past 120 Credits tab.
 graduation_preload_jobs <- function(tables, campuses) {
   opens_on <- graduation_default_scope(campuses)
-  c(lapply(opens_on$lines, function(line) graduation_payload_job(tables, opens_on$level, opens_on$campus, line)),
-    list(graduation_summer_job(tables, opens_on$level, opens_on$campus)))
+  c(lapply(opens_on$lines, function(line) {
+      graduation_payload_job(tables, opens_on$level, opens_on$campus, line, opens_on$college)
+    }),
+    list(graduation_summer_job(tables, opens_on$level, opens_on$campus, opens_on$college),
+         graduation_past_job(tables, opens_on$level, opens_on$campus, opens_on$college)))
 }
 
 # ── Server ───────────────────────────────────────────────────────────────────
@@ -203,12 +225,17 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     # The page shows the opening scope when it is first opened, then whatever
     # the controls hold when Show Graduation is pressed (or a link restores them).
     run <- cedar_run_trigger(input, session, "button", spec_title = "Graduation")
-    shown <- cedar_shown_scope(input, session, run, active, c("campus", "level", "line"), spec_title = "Graduation")
+    shown <- cedar_shown_scope(input, session, run, active, c("campus", "college", "level", "line"),
+                               spec_title = "Graduation")
+
+    past_open <- reactive(identical(input$view, "past"))
+    past <- graduationPastServer("past", tables, shown, active = reactive(isTRUE(active()) && past_open()),
+                                 overlay = session$ns("load"), courses = courses, course_codes = course_codes)
 
     payload <- reactive({
       s <- shown()
       req(isTRUE(active()), s, s$level, s$line)
-      job <- graduation_payload_job(tables, s$level, s$campus, s$line)
+      job <- graduation_payload_job(tables, s$level, s$campus, s$line, s$college)
       cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "graduation_dashboard", function() {
         tryCatch(job$build(), error = function(e) {
           showNotification(paste("Graduation:", conditionMessage(e)), type = "error", duration = 10)
@@ -218,21 +245,28 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     })
 
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Graduation",
-                            values_fn = function() list(campus = input$campus, level = input$level, line = input$line))
+                            values_fn = function() list(campus = input$campus, college = input$college,
+                                                        level = input$level, line = input$line))
 
     n <- fmt_count
     has_rows <- function(p) !is.null(p) && p$meta$n_left > 0L
 
+    # The bar states what the open tab counted.
     output$scope <- renderUI({
+      if (past_open()) {
+        pp <- past(); req(pp)
+        return(headcount_scope_bar(describe_credits_past_degree(pp)))
+      }
       p <- payload(); req(p)
       headcount_scope_bar(describe_graduation_scope(p))
     })
 
-    output$headline <- renderUI({
+    # Each chart is its section's answer (shiny-modules.md#below-a-chart): a
+    # status output says only why a chart is missing.
+    output$bands_status <- renderUI({
       p <- payload()
       if (is.null(p)) return(empty_state("The figures could not be built; the notification says why."))
-      if (!has_rows(p)) return(empty_state(graduation_headline(p)))
-      lead_text(graduation_headline(p))
+      if (!has_rows(p)) empty_state(graduation_headline(p))
     })
     output$bands_plot <- plotly::renderPlotly({ p <- payload(); req(has_rows(p)); plot_exit_bands(p) })
     output$series_plot <- plotly::renderPlotly({ p <- payload(); req(has_rows(p)); plot_exit_series(p) })
@@ -242,7 +276,7 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       m <- p$meta
       tags$ul(
         tags$li(paste0("A student's last term is the last one they were enrolled in at this university, at any level, ",
-                       "scoped by their level and home campus that term. They left when the two regular terms after it ",
+                       "scoped by their level, home campus and college (their primary major's) that term. They left when the two regular terms after it ",
                        "passed with no enrollment (summer is not a step) and they have been awarded no degree of any ",
                        "kind. A degree on hold, or one applied for and not yet awarded, is not a degree: ",
                        n(m$n_applied_to_graduate), " of those who left have an application to graduate on file for a ",
@@ -251,17 +285,25 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
                        fmt_term(m$degree_edge), ". ", n(m$n_not_judged), " students' last terms are too recent to judge: ",
                        "everyone still enrolled is among them. ", n(m$n_with_degree),
                        " students whose last term can be judged hold a degree and are not shown.")),
-        tags$li(paste0("Credits are the total on the registrar's record when the student stopped, transfer and test ",
-                       "credit included. For ", n(m$n_last_term_added), " students that record was pulled before the ",
-                       "next term began, so the credits completed in the last term are added. ", n(m$n_not_recorded),
-                       " have no total on record.")),
+        tags$li(paste0("Credits are the total earned on the registrar's record when the student stopped, transfer and ",
+                       "test credit included. For ", n(m$n_last_term_added), " students that record was pulled before ",
+                       "the last term's grades were in it, so the credits completed in that term are added. ",
+                       n(m$n_not_recorded), " have no total on record.")),
+        tags$li(paste0("The coloured part of each bar is the students with ", graduation_line_words(m$line, m$basis),
+                       " or more",
+                       if (identical(m$basis, "attempted")) {
+                         paste0(", on the registrar's attempted total (", n(m$n_line_not_recorded),
+                                " have none on record). Students far along in attempted credits are spread across ",
+                                "the earned bands.")
+                       } else ": the line falls between bands, so a band is either all in or all out.")),
         tags$li("A student who finished at another institution is not known to have, and counts here as having left."))
     })
     output$method_series <- renderUI({
       p <- payload(); req(p)
       tags$ul(
-        tags$li(paste0("Each bar is the students whose last term it was and who had ", p$meta$line,
-                       " credits or more. Hover a term for those at ", p$meta$done_at, " or more and for everyone who left.")),
+        tags$li(paste0("Each bar is the students whose last term it was and who had ",
+                       graduation_line_words(p$meta$line, p$meta$basis), " or more. Hover a term for those at ",
+                       p$meta$done_at, " earned or more and for everyone who left.")),
         tags$li("Terms are not alike: more students stop after a spring than a fall, and few after a summer. Compare a term with the same term a year earlier."),
         tags$li(graduation_later_return_note(p$meta)))
     })
@@ -298,21 +340,22 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     })
 
     output$college_table <- reactable::renderReactable({
-      p <- payload(); req(has_rows(p)); .graduation_group_table(p$colleges, p$meta$done_at, "College")
+      p <- payload(); req(has_rows(p)); graduation_group_table(p$colleges, p$meta$done_at, "College")
     })
     output$major_table <- reactable::renderReactable({
-      p <- payload(); req(has_rows(p)); .graduation_group_table(p$majors, p$meta$done_at, "Major", show_code = TRUE)
+      p <- payload(); req(has_rows(p)); graduation_group_table(p$majors, p$meta$done_at, "Major", show_code = TRUE)
     })
     output$method_groups <- renderUI({
       p <- payload(); req(p)
       m <- p$meta
       tags$ul(
-        tags$li(paste0("The ", n(m$n_far), " students who left with ", m$line, " credits or more, by the primary major ",
+        tags$li(paste0("The ", n(m$n_far), " students who left with ", graduation_line_words(m$line, m$basis),
+                       " or more, by the primary major ",
                        "on record in their last term and that major's college. No longer met a standard counts the students ",
                        "below the GPA line or at the credit line above.")),
         tags$li(paste0("A major with fewer than ", m$min_list, " such students is not named: ", n(m$n_majors_pooled),
                        " are counted together as all other majors.")),
-        tags$li("The courses these students' programs require are in the next section, for the programs with a degree plan on file."))
+        tags$li("The courses these students' programs require are in the last section of this tab, for the programs with a degree plan on file."))
     })
 
     # The plans with enough students to list, largest first.
@@ -323,17 +366,18 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       if (nrow(shown) == 0L) return(character(0))
       stats::setNames(shown$catalog_id, paste0(shown$label, " (", n(shown$n_students), " students)"))
     })
-    observeEvent(plans(), {
+    # The plan list follows this tab's scope. It waits while the other tab is
+    # open, so a scope run there does not build this tab's result for no reader:
+    # it is built, behind the overlay, when this tab is opened again.
+    observeEvent(if (!past_open()) plans(), {
       keep <- if (isTRUE(input$plan %in% plans())) input$plan else if (length(plans()) > 0L) plans()[[1]] else character(0)
       updateSelectInput(session, "plan", choices = plans(), selected = keep)
     })
     plan <- reactive({ req(length(plans()) > 0L, input$plan %in% plans()); input$plan })
-    output$required_lead <- renderUI({
+    output$required_status <- renderUI({
       p <- payload(); req(has_rows(p))
-      tagList(lead_text(graduation_credit_source_note(p)), tags$p(graduation_required_lead(p)),
-              if (length(plans()) == 0L) empty_state("No degree plan has enough of these students to list."))
+      if (length(plans()) == 0L) empty_state("No degree plan has enough of these students to list.")
     })
-    output$plan_note <- renderUI(tags$p(graduation_plan_note(payload(), plan())))
     output$required_plot <- plotly::renderPlotly({
       p <- payload(); id <- plan()
       req(any(p$required$courses$readable[p$required$courses$catalog_id == id]))
@@ -352,59 +396,68 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
           passed = cedar_count_coldef("Passed here"),
           none = cedar_count_coldef("No attempt here")))
     })
-    output$ceiling_lead <- renderUI({
+    output$crossing_status <- renderUI({
       p <- payload(); req(p)
-      if (p$ceiling$meta$n_passed == 0L) return(empty_state(graduation_ceiling_lead(p$ceiling)))
-      lead_text(graduation_ceiling_lead(p$ceiling))
+      if (p$crossings$meta$n_passed == 0L) empty_state(graduation_crossing_lead(p$crossings))
     })
-    output$ceiling_parts_plot <- plotly::renderPlotly({
-      p <- payload(); req(p, p$ceiling$meta$n_passed > 0L); plot_ceiling_parts(p$ceiling)
+    output$crossing_parts_plot <- plotly::renderPlotly({
+      p <- payload(); req(p, p$crossings$meta$n_passed > 0L); plot_crossing_parts(p$crossings)
     })
-    output$ceiling_outcome_note <- renderUI({
-      p <- payload(); req(p, p$ceiling$meta$n_passed > 0L); tags$p(graduation_ceiling_outcome_note(p$ceiling))
+    output$crossing_outcomes_plot <- plotly::renderPlotly({
+      p <- payload(); req(p, nrow(graduation_crossing_outcomes(p$crossings)) > 0L); plot_crossing_outcomes(p$crossings)
     })
-    output$ceiling_outcomes_plot <- plotly::renderPlotly({
-      p <- payload(); req(p, nrow(graduation_ceiling_outcomes(p$ceiling)) > 0L); plot_ceiling_outcomes(p$ceiling)
-    })
-    output$method_ceiling <- renderUI({
+    output$method_crossing <- renderUI({
       p <- payload(); req(p)
-      m <- p$ceiling$meta
+      m <- p$crossings$meta
+      words <- graduation_line_words(m$line, m$basis)
+      attempted <- identical(m$basis, "attempted")
+      who <- if (m$n_passed > 0L) graduation_crossing_lead(p$crossings)
       tags$ul(
-        tags$li(paste0(m$ceiling, " attempted credits is a general standard for aid, computed here. The data holds no ",
-                       "record of anyone's aid, so this is who would no longer have met the standard, not who lost aid.")),
-        tags$li(paste0("Attempted credits are counted term by term from the class lists, with the credit a student ",
-                       "brought from elsewhere (transfer, test and dual credit) added. A student passes in the first ",
-                       "enrolled term that ends at or past ", m$ceiling, ", at this level and home campus that term.")),
-        tags$li(paste0("Not placed, because the passing cannot be seen: ", n(m$n_not_readable),
+        if (!is.null(who)) tags$li(who),
+        if (attempted) {
+          tags$li(paste0(words, " is a general standard for aid, computed here. The data holds no record of ",
+                         "anyone's aid, so this is who would no longer have met the standard, not who lost aid."))
+        },
+        tags$li(paste0(if (attempted) "Attempted credits are counted term by term from the class lists" else
+                         "Earned credits are counted term by term from the class lists, every course passed with a grade that earns credit",
+                       ", with the credit a student brought from elsewhere (transfer, test and dual credit) added. A ",
+                       "student reaches the line in the first enrolled term that ends at or past ", m$line,
+                       ", and is counted at their level, home campus and college that term.")),
+        tags$li(paste0("This is a different count from the chart of students who left: that one reads the registrar's ",
+                       "total when they stopped, which holds credit from before the class lists begin. Here a student is ",
+                       "followed from the term they reached the line, which can be seen only for students whose ",
+                       "whole record is in the class lists.")),
+        tags$li(paste0("Not placed, because reaching the line cannot be seen: ", n(m$n_not_readable),
                        " students whose record began before the class lists or whose credit from elsewhere is not ",
                        "on record yet, and ", n(m$n_already_past),
                        " already past it in their first term on record. ", n(m$n_prior_degree),
                        " who already held a degree are left out. Because earlier records cannot be read, the count ",
-                       "of students passing each term is not shown as a trend: it would rise only because more ",
+                       "of students reaching it each term is not shown as a trend: it would rise only because more ",
                        "records become readable.")),
-        tags$li(paste0("Attempted here, not completed, is credit for courses failed, withdrawn from, left incomplete ",
-                       "or repeated. The three parts are averages, so they add to the average total.")),
+        if (attempted) {
+          tags$li(paste0("Attempted here, not completed, is credit for courses failed, withdrawn from, left incomplete ",
+                         "or repeated. The three parts are averages, so they add to the average total."))
+        } else tags$li("The two parts are averages, so they add to the average total."),
         tags$li(paste0("What happened next counts only the students whose later term is settled (enrollment through ",
                        fmt_term(m$settled_edge), ", degrees through ", fmt_term(m$degree_edge),
                        "), so each bar has its own number of students, in the hover. A bar with fewer than ",
-                       GRADUATION_CEILING_MIN_N, " is not drawn. Passing terms run through ", fmt_term(m$edge), ".")))
+                       GRADUATION_CROSSING_MIN_N, " is not drawn. Terms of reaching it run through ", fmt_term(m$edge), ".")))
     })
 
     # Spring students who finish in the summer.
     summer <- reactive({
       s <- shown()
       req(isTRUE(active()), s, s$level)
-      job <- graduation_summer_job(tables, s$level, s$campus)
+      job <- graduation_summer_job(tables, s$level, s$campus, s$college)
       cedar_shared_result(job$key, function() tryCatch(job$build(), error = function(e) {
         showNotification(paste("Summer finishers:", conditionMessage(e)), type = "error", duration = 10)
         NULL
       }))
     })
-    output$summer_finding <- renderUI({
+    output$summer_status <- renderUI({
       s <- summer()
       if (is.null(s)) return(empty_state("The summer figures could not be built; the notification says why."))
-      if (s$meta$n_finishers == 0L) return(empty_state("No spring student in this scope finished in the summer after it."))
-      lead_text(summer_finishers_sentence(s))
+      if (s$meta$n_finishers == 0L) empty_state("No spring student in this scope finished in the summer after it.")
     })
     output$summer_majors <- reactable::renderReactable({
       s <- summer(); req(s)
@@ -432,7 +485,7 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       s <- summer(); req(s)
       m <- s$meta
       tags$ul(
-        tags$li(paste0("Students enrolled in a spring, at this level and home campus, who were awarded a degree in the ",
+        tags$li(paste0("Students enrolled in a spring, at this level, home campus and college, who were awarded a degree in the ",
                        "summer after it. They are the students Retention's spring return rate counts as finished. Where a ",
                        "summer's degrees are not posted yet (they are posted through ", fmt_term(m$degree_edge),
                        "), the bar shows students who have applied to graduate then, and is marked.")),
@@ -456,7 +509,11 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       p <- payload(); req(has_rows(p))
       m <- p$required$meta
       tags$ul(
-        tags$li(paste0("Everyone counted here left without a degree with ", p$meta$line, " credits or more. A count is ",
+        tags$li(graduation_required_lead(p)),
+        if (isTRUE(input$plan %in% plans())) tags$li(paste("In this plan:", graduation_plan_note(p, input$plan))),
+        tags$li(graduation_credit_source_note(p)),
+        tags$li(paste0("Everyone counted here left without a degree with ", graduation_line_words(p$meta$line, p$meta$basis),
+                       " or more. A count is ",
                        "how many of them had that history in the course, not how many of the course's students ",
                        "went on to leave, and it does not say the course is why they left.")),
         tags$li(paste0("A student's program is the one on their last term's record, matched to its degree plan; a ",

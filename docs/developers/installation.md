@@ -57,8 +57,11 @@ Instructor-level results (instructor names beside outcomes) open with one
 password, `CEDAR_DFW_PASSWORD`. Set it in `.env` beside `CEDAR_DATA_DIR`;
 `docker-compose.yml` passes it to the app, and `docker compose up -d` applies
 a change. Unset or empty, those results stay closed and each gate says the
-password is not configured. A `.Renviron` in the checkout does not reach the
-app: it is excluded from the image.
+password is not configured. A second password, `CEDAR_ADMIN_PASSWORD`, set
+the same way, unlocks the buttons on Admin > Data & Usage > Usage & Cache that
+clear a cache or reset the timing history; unset, they stay locked and the
+rest of the page stays open. Choose two different passwords. A `.Renviron` in
+the checkout does not reach the app: it is excluded from the image.
 
 These local configuration files are not committed. `.env` and `.Renviron`
 are excluded from Docker build contexts. Never copy real data or secrets into

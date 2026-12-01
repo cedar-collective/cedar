@@ -72,7 +72,10 @@ try {
        'average gen ed courses is shown in the all-Gen-Ed section');
     ok(!/avg gen ed courses per graduate/i.test(meta),
        'and is NOT duplicated in the cohort strip');
-    ok(/Data window/i.test(meta), 'data window and exclusions are stated');
+    // Who is left out is in the section's How this is counted dialog: closed, so its text, not innerText.
+    const exclusions = await page.evaluate(() =>
+      (document.getElementById('dept_trends-gen_ed-grad_ge_exclusions') || {}).textContent || '');
+    ok(/Data window/i.test(exclusions) && /Excluded:/.test(exclusions), 'data window and exclusions are stated in the method');
   }
 
   // ── Heatmap ───────────────────────────────────────────────────────────────
@@ -183,7 +186,8 @@ try {
   await waitForIdle(page);
 
   const creditNote = await axisNote();
-  ok(/UNM credits/i.test(creditNote) && /not counted/i.test(creditNote),
+  // Each axis's caveat is a yellow fold; closed, its title states the caveat.
+  ok(/UNM credits/i.test(creditNote) && /leave out transfer/i.test(creditNote),
      'switching axes swaps the caveat to the credit-band one');
 
   ok(await slotFilled('dept_trends-gen_ed-grad_ge_plot_ui'),

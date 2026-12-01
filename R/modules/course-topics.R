@@ -211,18 +211,21 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
       tagList(
         subtab_header(
           "Topics",
-          "This course number's sections carry more than one title, and each title is its own course. ",
-          "Every section is counted under its topic, its title read without the section label (\"Sem:\", \"T:\"), ",
-          "case or punctuation, and with the reviewed merges in topic_titles.csv; the last table lists every title. ",
-          "Topics are compared only with each other, within this course and campus. ",
-          "Only this course number's own registrations count: a crosslisted partner code's students are that code's."
+          "How does each topic taught under this course number compare with the others?",
+          method = tags$p(
+            "This course number's sections carry more than one title, and each title is its own course. ",
+            "Every section is counted under its topic, its title read without the section label (\"Sem:\", \"T:\"), ",
+            "case or punctuation, and with the reviewed merges in topic_titles.csv; the last table lists every title. ",
+            "Topics are compared only with each other, within this course and campus. ",
+            "Only this course number's own registrations count: a crosslisted partner code's students are that code's.")
         ),
         tags$p(class = "text-note", course_topics_scope_note(p)),
         dashboard_subsection(
           "Topics by Term",
-          paste0("One measure at a time for the topics chosen, by term, a line per topic and term type; for a rate, ",
-                 "the grey line is every topic together. Read one term type at a time: a Fall cohort and a Spring one ",
-                 "are different students. The term types chosen here govern every table on this tab."),
+          "How has each chosen topic done, term by term?",
+          method = tags$p("One measure at a time for the topics chosen, by term, a line per topic and term type; for a ",
+                          "rate, the grey line is every topic together. Read one term type at a time: a Fall cohort and ",
+                          "a Spring one are different students. The term types chosen here govern every table on this tab."),
           fluidRow(
             column(3, checkboxGroupInput(ns("term_type"), "Term types",
                                          choices = stats::setNames(types, tools::toTitleCase(types)),
@@ -240,18 +243,16 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
         uiOutput(ns("gate")),
         dashboard_subsection(
           "Topics Side by Side",
-          paste0("Each topic pooled over the settled terms of the chosen types, every topic together first. ",
-                 "Students are counted at census (still registered plus late drops); fill is census over seats, and is ",
-                 "left blank where a section's seats are shared with a crosslisted code. DFW is over graded students, ",
-                 "return over those whose next regular term has settled."),
+          "Each topic over the settled terms, beside every topic together.",
+          method = tags$p("Each topic pooled over the settled terms of the chosen types, every topic together first. ",
+                          "Students are counted at census (still registered plus late drops); fill is census over seats, ",
+                          "and is left blank where a section's seats are shared with a crosslisted code. DFW is over ",
+                          "graded students, return over those whose next regular term has settled."),
           reactable::reactableOutput(ns("summary")),
           uiOutput(ns("summary_note"))
         ),
-        dashboard_subsection(
-          "Topic by Term",
-          "The rows behind the chart and the table above, for the topics chosen, with every topic's total for each term.",
-          reactable::reactableOutput(ns("term_table"))
-        ),
+        cedar_data_panel(reactable::reactableOutput(ns("term_table")),
+                         description = "Each term's rows for the topics chosen, with every topic's total."),
         dashboard_subsection(
           "Titles Behind Each Topic",
           paste0("Every title an offered section carried and the topic it is counted under: its own title, the same ",

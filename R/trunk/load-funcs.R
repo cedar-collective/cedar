@@ -41,6 +41,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("lists/excluded_courses.R")
   source_file("lists/gen_ed_courses.R")
   source_file("lists/grades.R")
+  source_file("lists/earned_credit.R")      # the grades that earn a course's credits (I107)
   source_file("lists/grade_bands.R")        # letter bands of an earlier grade (Later Course)
   source_file("lists/subj_dept_map.R")      # college → dept → subject hierarchy
   source_file("lists/catalog_lookups.R")   # runtime lookup vectors from the mapping files
@@ -51,6 +52,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("lists/campus_choices.R")     # the labelled list a campus box offers
   source_file("lists/student_levels.R")     # student level codes and their source spellings, from student_levels.csv
   source_file("lists/seat_fill.R")          # near full / full seat fill levels
+  source_file("lists/trend_words.R")        # a trend verdict in a chart's legend
   source_file("lists/aid_progress.R")       # GPA floor, credit ceiling and credit bands for departing students
   source_file("lists/topic_titles.R")       # a course's topics from its section titles, and topic_titles.csv
   source_file("lists/hold_codes.R")         # which hold codes stop a student registering, from hold_codes.csv
@@ -156,7 +158,9 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/entering-class-retention.R")  # each entering class's share still here 1..n regular terms later
   source_file("cones/exit-credits.R")  # students who left without a degree, by credits at their last term
   source_file("cones/exit-requirements.R")  # of those students, who passed each course their plan requires
-  source_file("cones/credit-ceiling.R")  # students passing the attempted-credit ceiling: where from, what next
+  source_file("cones/credit-crossings.R")  # students reaching a credit line with no degree: where from, what next
+  source_file("cones/credit-standing.R")  # enrolled students with no degree by credits earned: a year later, what they took
+  source_file("cones/degree-credits.R")  # credits bachelor's graduates had earned when they finished
   source_file("cones/major-tenure.R")  # students passing the attempted-credit ceiling: where from, what next
   source_file("cones/course-outcomes.R")
   source_file("cones/pathway.R")               # course timing + curriculum map
@@ -218,6 +222,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/retention-dashboard.R")  # Bird's Eye > Retention payload
   source_file("features/summer-sections.R")     # Retention's two summer questions
   source_file("features/graduation-dashboard.R")  # Bird's Eye > Graduation payload
+  source_file("features/credits-past-degree.R")  # Graduation > Past 120 Credits payload
   source_file("features/holds-page.R")            # Bird's Eye > Holds: the hold codes and what the pulls cover
   source_file("features/holds-leaving.R")        # holds and coming back: the payload and its text preview
   source_file("features/holds-leaving-view.R")   # holds and coming back: what its two tabs show
@@ -231,7 +236,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/catalog-review.R")
   source_file("features/catalog-normalization.R")
   source_file("features/degree-drafts.R")
-  source_file("features/catalog-questions.R")         # Catalog Review > Catalog questions: every reading's open items, by who can settle them
+  source_file("features/catalog-questions.R")         # Catalog Readings > Catalog questions: every reading's open items, by who can settle them
 
   # 6. Shiny modules (depend on branches + cones)
   if (modules) {
@@ -245,7 +250,9 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/dfw-rates.R")       # Bird's Eye > DFW Rates
     source_file("modules/retention-dashboard.R")  # Bird's Eye > Retention
     source_file("modules/retention-entering-classes.R")  # Retention's entering-class sections (was the First Year page)
+    source_file("modules/graduation-past.R")  # Graduation > Past 120 Credits (nested in graduation.R)
     source_file("modules/graduation.R")  # Bird's Eye > Graduation
+    source_file("modules/graduation-summary.R")  # Dept Trends > Headcount: Leaving Without a Degree
     source_file("modules/holds-leaving.R")  # Bird's Eye > Holds: At Registration, Holds and Leaving
     source_file("modules/holds.R")       # Bird's Eye > Holds
     source_file("modules/waitlist.R")
@@ -253,13 +260,13 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/admin.R")
     source_file("modules/catalog-review.R")
     source_file("modules/catalog-normalization.R")
-    source_file("modules/catalog-questions.R")    # Catalog Review > Catalog questions
+    source_file("modules/catalog-questions.R")    # Catalog Readings > Catalog questions
     source_file("modules/gen-ed.R")
     source_file("modules/dept-trends.R")
     source_file("modules/observed-course-paths.R")
     source_file("modules/pathways.R")
     source_file("modules/retention.R")
-    source_file("modules/instructor-gate.R") # the one password gate in front of every table that names an instructor
+    source_file("modules/instructor-gate.R") # the password gates: instructor names (CEDAR_DFW_PASSWORD), admin actions (CEDAR_ADMIN_PASSWORD)
     source_file("modules/course-cohort.R")   # Course Dynamics > Downstream > Against Non-Takers
     source_file("modules/later-course.R")    # Course Dynamics > Downstream > Later Course
     source_file("modules/concurrent-by-major.R")  # Course Dynamics > Other Courses > Courses Taken Alongside

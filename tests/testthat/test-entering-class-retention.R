@@ -84,20 +84,13 @@ test_that("get_entering_class_retention() stops without its edge, its columns or
                "at least 1")
 })
 
-test_that("EC01: a step is named by its distance and season, and the sentence reads every class a year on", {
+test_that("EC01: a step is named by its distance and season, and the chart draws a line a step", {
   expect_equal(retention_milestone_label(1:4, c(202110L, 202180L, 202210L, 202280L)),
                c("2nd semester (spring)", "3rd semester (fall)", "4th semester (spring)", "5th semester (fall)"))
   expect_equal(retention_milestone_label(c(10L, 11L, 20L), 202080L),
                c("11th semester (fall)", "12th semester (fall)", "21st semester (fall)"))
   ms <- get_entering_class_retention(ec01$student_terms, ec01$degrees,
                                      list(term_type = "fall", student_level = "UG", min_n = 1L, data_edges = ec01$edges))
-  testthat::local_edition(3)
-  first_time <- get_entering_class_retention(ec01$student_terms, ec01$degrees,
-                                             list(term_type = "fall", student_level = "UG", min_n = 1L, entry = "first_time",
-                                                  data_edges = ec01$edges), ec01$programs)
-  expect_snapshot(cat(retention_milestone_sentence(list(milestones = ms)),
-                      retention_milestone_sentence(list(milestones = first_time)), sep = "\n"))
-  expect_equal(retention_milestone_sentence(list(milestones = ms[0, ])), character(0))
   # The chart: one line per step, each stopping at its last settled class.
   fig <- plotly::plotly_build(plot_entering_class_milestones(list(milestones = ms)))
   expect_equal(vapply(fig$x$data, function(t) length(t$x), integer(1)), c(2L, 2L, 1L, 1L))

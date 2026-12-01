@@ -1377,7 +1377,7 @@ test_that("a board compiled from the catalog says so in the degree list and on t
   chip <- function(row) regmatches(html <- as.character(degree_semester_board(roadmap_view(), "board", board = row)),
                                    regexpr("<span class=\"cedar-roadmap-prototype\"[^>]*>[^<]*</span>", html))
   # Change for the second chip: Biology's reading is signed off.
-  reviewed <- degree_board_status_demo; reviewed$review[1] <- "reviewed"; reviewed$note[1] <- "Its catalog reading was signed off in Catalog Review on 2026-11-16."
+  reviewed <- degree_board_status_demo; reviewed$review[1] <- "reviewed"; reviewed$note[1] <- "Its catalog reading was signed off in Catalog Readings on 2026-11-16."
   expect_snapshot({
     names(degree_catalog_choices(test_degree_catalog, degree_board_status_demo))
     chip(degree_board_status_demo[1, ])

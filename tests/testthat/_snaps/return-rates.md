@@ -1,17 +1,3 @@
-# RT01: the sentence names the semester students come back least often after, and the semesters moving
-
-    Code
-      cat(retention_stage_sentence(st, "first_time", "fall"),
-      retention_stage_sentence(st, "transfer", "fall"), retention_stage_sentence(
-        steady, "first_time", "fall"), retention_stage_sentence(few, "first_time",
-        "fall"), retention_stage_sentence(spring_low, "first_time", "fall"), sep = "\n")
-    Output
-      First-time students came back least often after their 1st semester: in 3 of the 4 fall terms read. Their share coming back is falling after their 5th semester and rising after their 1st semester, and not clearly moving after the other 2.
-      Only transfer students' return after their 1st semester can be read. Their share coming back is not clearly rising or falling after any semester.
-      First-time students came back least often after their 1st semester: in 3 of the 4 fall terms read. Their share coming back is not clearly rising or falling after any semester.
-      First-time students came back least often after their 1st semester: in 3 of the 4 fall terms read. Too few fall terms are read to say whether their share is rising or falling after any semester.
-      First-time students came back least often after their 8th semester (those who started in a spring): in every one of the 4 fall terms read. Their share coming back is falling after their 5th semester and rising after their 1st semester, and not clearly moving after the other 2.
-
 # RT01: the dashboard as text carries each semester's line and who has none
 
     Code
@@ -108,13 +94,10 @@
       Entered Fall 2024 (10): — 2nd semester (spring); — 3rd semester (fall); — 4th semester (spring); — 5th semester (fall).
       Course MATH 101 (ABQ): 21 with a DFW, 9.5% back against 91.7% after passing; 17.2 beyond the passers' rate.
 
-# RR01: the first section's sentence gives the verdict over the terms, and says when too few can be read
+# RR01: the method note gives the arithmetic behind the trend's verdict
 
     Code
-      cat(retention_lead_sentence(t, "fall"), retention_trend_arithmetic(t),
-      retention_lead_sentence(few, "fall"), sep = "\n")
+      cat(retention_trend_arithmetic(t), sep = "\n")
     Output
-      The share of fall students who came back the next regular term is not clearly rising or falling: 71.7% for Fall 2020, 81.7% for Fall 2023, a difference within the terms' usual swings.
       Across the 4 terms the fitted line moves +3.3 points a year, where chance and the terms' own scatter give about 4.9: steady.
-      Too few fall terms can be read to say whether the share coming back is rising or falling: 2 of the 3 a trend needs.
 

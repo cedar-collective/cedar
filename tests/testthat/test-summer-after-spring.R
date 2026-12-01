@@ -73,13 +73,10 @@ test_that("SS01: the page's rows: back in the fall by taking a summer course, an
                c(n_behind = 3L, n_no_summer = 1L, n_still_behind = 1L, n_caught_up = 1L))
 })
 
-test_that("SS01: the two sections' words and figures", {
-  testthat::local_edition(3)
+test_that("SS01: the two sections' figures", {
   r <- get_summer_after_spring(ss01$spring_students, ss01$student_terms, ss01$attempts, ss01$degrees, ss01$opt)
   by_taking <- summer_return_by_taking(r, min_n = 1L)
   caught <- summer_catch_up_by_term(r)
-  expect_snapshot(cat(summer_return_sentence(by_taking), summer_catch_up_sentence(caught, 15), sep = "\n"))
-  expect_equal(summer_return_sentence(summer_return_by_taking(r, min_n = 99L)), character(0))
   lines <- plotly::plotly_build(plot_summer_return(by_taking))
   expect_equal(vapply(lines$x$data, function(d) d$name, character(1)), c("Took a summer course", "Did not"))
   expect_equal(as.character(lines$x$data[[1]]$x), "Spring 2022")

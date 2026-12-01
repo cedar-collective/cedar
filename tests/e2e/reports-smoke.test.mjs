@@ -252,8 +252,8 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
     // that "not ready" for everyone stays blank here (ISSUES I75).
     await withStep(page, ['smoke'], 'Pages that share results build after a start on another page', async () => {
       for (const [nav, slug, ns, outputs] of [
-        ['Graduation', 'graduation', 'graduation-', ['headline', 'bands_plot']],
-        ['Retention', 'retention', 'retention_dashboard-', ['overall_finding', 'overall_plot']],
+        ['Graduation', 'graduation', 'graduation-', ['bands_status', 'bands_plot']],
+        ['Retention', 'retention', 'retention_dashboard-', ['overall_status', 'overall_plot']],
       ]) {
         await openReport(page, nav, slug);
         const built = await waitForCondition(page, (prefix, ids) => ids.some((id) => {
@@ -312,6 +312,40 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       const codes = await page.$eval('#dept_trends-program_info', (el) => el.textContent);
       if (!codes.includes('Program codes:') || !codes.includes('Course subject codes:')) {
         throw new Error(`Dept Trends code scope missing: ${codes}`);
+      }
+      // Just under Headcount, built with it: the department's majors who left
+      // without a degree (R/modules/graduation-summary.R), drawn, or a line
+      // saying why not.
+      await waitForOutput(page, 'Dept Trends Leaving Without a Degree', [
+        { type: 'plotly', id: 'dept_trends-graduation-bands_plot' },
+        { type: 'text', id: 'dept_trends-graduation-status' },
+      ]);
+      const leaving = await page.evaluate(() => {
+        const plot = (id) => document.getElementById(id)?.querySelector('.js-plotly-plot') || document.getElementById(id);
+        const sum = (xs) => (xs || []).reduce((a, b) => a + (Number(b) || 0), 0);
+        const bands = plot('dept_trends-graduation-bands_plot');
+        const series = plot('dept_trends-graduation-series_plot');
+        const majors = document.getElementById('dept_trends-graduation-major_table');
+        const rows = [...(majors?.querySelectorAll('.rt-tbody .rt-tr') || [])];
+        return {
+          drawn: !!bands?.data?.length,
+          bandsAll: sum(bands?.data?.flatMap((t) => t.y || [])),
+          bandsFar: sum(bands?.data?.[0]?.y),
+          seriesFar: sum(series?.data?.flatMap((t) => t.y || [])),
+          majorsFar: sum(rows.map((r) => r.querySelectorAll('.rt-td')[2]?.innerText.replace(/,/g, ''))),
+          crossing: !!plot('dept_trends-graduation-crossing_plot')?.data?.length ||
+            (document.getElementById('dept_trends-graduation-crossing_status')?.innerText.trim().length ?? 0) > 0,
+        };
+      });
+      if (leaving.drawn) {
+        // The coloured part of the bands, the term bars and the major table
+        // count the same far-along students. A department may have none (the
+        // synthetic institution's History majors all leave under 90 credits),
+        // so the read is proved by the bands holding some leavers at all.
+        if (!(leaving.bandsAll > 0 && leaving.bandsFar === leaving.seriesFar && leaving.bandsFar === leaving.majorsFar)) {
+          throw new Error(`Leaving Without a Degree counts disagree: ${JSON.stringify(leaving)}`);
+        }
+        if (!leaving.crossing) throw new Error('Leaving Without a Degree: no chart or line after reaching the line');
       }
       const hiddenChartsRendered = await page.evaluate(() => [
         'dept_trends-degree_summary_faceted_by_major_plot',
@@ -998,7 +1032,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
 
     await withStep(page, [], 'Usage renders', async () => {
       await openReport(page, 'Data & Usage', 'data-usage');
-      await clickSubTabIn(page, 'data_usage_tabs', 'Usage');
+      await clickSubTabIn(page, 'data_usage_tabs', 'Usage & Cache');
       await waitForIdle(page, { timeout: 120000 }).catch(() => {});
       await click(page, 'refresh_usage_overview');
       await waitForIdle(page, { timeout: 120000 }).catch(() => {});

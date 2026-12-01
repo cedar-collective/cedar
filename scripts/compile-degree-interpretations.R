@@ -18,7 +18,7 @@
 #                Every latest reading's open questions, board or not, are
 #                written beside the boards (degree_reading_questions.csv) with
 #                their passages and who can settle each (the reading's triage):
-#                Admin > Catalog Review > Catalog questions.
+#                Pathways > Catalog Readings > Catalog questions.
 args <- commandArgs(trailingOnly = TRUE)
 usage <- "Usage: Rscript --vanilla scripts/compile-degree-interpretations.R --root REVIEW_ROOT [--analysis DIR [--write]] [--institution ID]"
 if (!length(args) || args[1] %in% c("--help", "-h")) { cat(usage, "\n"); quit(status = 0) }

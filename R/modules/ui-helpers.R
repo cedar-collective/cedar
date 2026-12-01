@@ -24,10 +24,19 @@ cedar_format_balance_value <- function(value, type) {
 }
 
 
-# Collapsible info panel for column guides, methodology notes, and detail tables.
-# Usage: info_panel("Title", p("..."), tags$ul(tags$li(...)))
-info_panel <- function(title, ..., description = NULL, class = NULL) {
-  classes <- paste(c("cedar-info-panel", class), collapse = " ")
+# A closed panel under a chart or a section, opened by its title line. Its tone
+# says what it holds (docs/developers/shiny-modules.md#below-a-chart):
+#   "info"     a column guide or other explanation (blue).
+#   "data"     the table behind a chart (brown): a full-width bar, with the
+#              table hanging from it at the page's width when open. Use
+#              cedar_data_panel(), which gives every one the same label.
+#   "warning"  a caveat (yellow). Its title states the caveat, so the page
+#              still warns while it is closed.
+# Usage: info_panel("Column guide", p("..."), tags$ul(tags$li(...)))
+info_panel <- function(title, ..., description = NULL, class = NULL,
+                       tone = c("info", "data", "warning")) {
+  tone <- match.arg(tone)
+  classes <- paste(c("cedar-info-panel", paste0("cedar-fold-", tone), class), collapse = " ")
   tags$details(
     class = classes,
     tags$summary(
@@ -41,6 +50,14 @@ info_panel <- function(title, ..., description = NULL, class = NULL) {
     ),
     tags$div(class = "panel-body", ...)
   )
+}
+
+# The numbers behind a chart, in a brown data fold under it.
+#   ...          the table (a reactableOutput(), or a table built in renderUI).
+#   description  what one row is, in a few words ("each term's counts").
+#   title        "Data behind the charts" when the table serves several.
+cedar_data_panel <- function(..., description = NULL, title = "Data behind the chart") {
+  info_panel(title, ..., description = description, tone = "data")
 }
 
 CEDAR_DOCS_BASE_URL <- "https://cedarplatform.org"
@@ -724,12 +741,12 @@ cedar_section_scope_inputs <- function(ns, prefix, sections, dept_choices,
 }
 
 # ── The scope inputs of a Bird's Eye page that reads students over terms ─────
-# Campus, Student level, From term, To term and Term type are the questions
-# DFW Rates, Retention, Graduation and Gen Ed ask of their students and terms.
-# They are written once, here, and always come in the one order every Bird's
-# Eye filter bar uses (shiny-modules.md, "One order for a filter bar"),
-# whatever order a page names them in. A page adds its own controls and its
-# actions after them, and its section inputs (cedar_section_scope_inputs())
+# Campus, College, Student level, From term, To term and Term type are the
+# questions DFW Rates, Retention, Graduation and Gen Ed ask of their students
+# and terms. They are written once, here, and always come in the one order
+# every Bird's Eye filter bar uses (shiny-modules.md, "One order for a filter
+# bar"), whatever order a page names them in. A page adds its own controls and
+# its actions after them, and its section inputs (cedar_section_scope_inputs())
 # before them.
 #
 #   ns        the module's NS(id).
@@ -740,15 +757,17 @@ cedar_section_scope_inputs <- function(ns, prefix, sections, dept_choices,
 #             given unnamed are named with fmt_term(); Student level offers
 #             student_levels.csv's levels unless a page gives its own.
 #   selected  named list by field: what each opens on; a field left out
-#             opens on its first choice (campus: on none).
+#             opens on its first choice (campus and college: on none).
 #   campus    "teaching", the campus that taught the course ("Campus"), or
 #             "home", the student's home campus ("Home campus"). Either way
 #             none picked reads every campus, which the placeholder says.
 #   widths    named by field, to depart from the standard column width.
-# Term type is one at a time (radio): a term type changes who is counted.
+# College is the student's college (their primary major's) on a student page;
+# none picked reads every college. Term type is one at a time (radio): a term
+# type changes who is counted.
 # Returns a list of column() tags, one per field.
-CEDAR_RATE_SCOPE_FIELDS <- c("campus", "level", "from_term", "to_term", "term_type")
-CEDAR_RATE_SCOPE_WIDTHS <- c(campus = 3, level = 3, from_term = 2, to_term = 2, term_type = 3)
+CEDAR_RATE_SCOPE_FIELDS <- c("campus", "college", "level", "from_term", "to_term", "term_type")
+CEDAR_RATE_SCOPE_WIDTHS <- c(campus = 3, college = 3, level = 3, from_term = 2, to_term = 2, term_type = 3)
 
 cedar_rate_scope_inputs <- function(ns, prefix, fields, choices, selected = list(),
                                     campus = c("teaching", "home"), widths = NULL) {
@@ -782,7 +801,7 @@ cedar_rate_scope_inputs <- function(ns, prefix, fields, choices, selected = list
   width_of <- function(field) if (field %in% names(widths)) widths[[field]] else CEDAR_RATE_SCOPE_WIDTHS[[field]]
   opens_on <- function(field) {
     if (field %in% names(selected)) return(selected[[field]])
-    if (field == "campus") NULL else unname(choices[[field]])[1]
+    if (field %in% c("campus", "college")) NULL else unname(choices[[field]])[1]
   }
   input_for <- function(field) {
     id <- id_of(field)
@@ -790,6 +809,8 @@ cedar_rate_scope_inputs <- function(ns, prefix, fields, choices, selected = list
       campus = selectizeInput(id, if (campus == "home") "Home campus" else "Campus", multiple = TRUE,
                               choices = choices$campus, selected = opens_on("campus"),
                               options = list(placeholder = if (campus == "home") "Every home campus" else "Every campus")),
+      college = selectizeInput(id, "College", multiple = TRUE, choices = choices$college,
+                               selected = opens_on("college"), options = list(placeholder = "Every college")),
       level = selectInput(id, "Student level", choices = choices$level, selected = opens_on("level")),
       from_term = selectizeInput(id, "From term", choices = choices$from_term, selected = opens_on("from_term")),
       to_term = selectizeInput(id, "To term", choices = choices$to_term, selected = opens_on("to_term")),
@@ -1276,6 +1297,7 @@ cedar_balance_rows <- function(balance, group_labels, described = NULL) {
   info_panel(
     "Characteristics with categories",
     description = "Each group's share in every category, read directly rather than as one difference.",
+    tone = "data",
     div(class = "cedar-balance-categories", lapply(names(categorical), function(varname) {
       d <- categorical[[varname]] %>%
         tidyr::pivot_wider(id_cols = "value", names_from = "group", values_from = "pct", values_fill = 0)

@@ -20,6 +20,15 @@ EXIT_GPA_FLOOR <- 2.0
 EXIT_CREDIT_CEILING <- 160
 EXIT_CREDIT_BREAKS <- c(30, 60, 90, 105, 120)
 
+# The credits a bachelor's degree asks for, and the bands past it: a term's
+# full load (15) and two past the line. A program may ask for more than 120;
+# no table here holds each program's own total.
+DEGREE_CREDITS <- 120
+PAST_DEGREE_CREDIT_BREAKS <- DEGREE_CREDITS + c(0, 15, 30)
+# The credits from which a student is near the end of a degree: the students
+# past the line are read beside those between this and the line.
+NEAR_DEGREE_CREDITS <- 90
+
 #' Band labels for a set of lower edges
 #'
 #' @param breaks Increasing lower edges, e.g. `EXIT_CREDIT_BREAKS`.

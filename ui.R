@@ -1106,12 +1106,8 @@ nav_panel(
             )
           )
         ),
-        dashboard_subsection(
-          "Enrollment by Term",
-          "The counts behind the charts above, term by term, with each term type's average.",
-          method = tags$p("Class-list counts for the crosslist family. A dash marks a term whose first day cannot be reconstructed."),
-          reactable::reactableOutput("cr_enrollment_table")
-        )
+        cedar_data_panel(reactable::reactableOutput("cr_enrollment_table"), title = "Data behind the charts",
+                         description = "Each term's counts, with each term type's average.")
       ),
 
       # Shown only for a course whose sections carry two or more topics in a
@@ -1135,11 +1131,8 @@ nav_panel(
         ),
         # The model pools ABQ and EA as one market (enrollment-projections.md,
         # Grain and Scope), so the page's campus filter cannot apply here.
-        div(
-          class = "alert alert-info alert-compact",
-          tags$strong("Campus rollup: "),
-          "Projections are made for ABQ and EA together as one market, so the campus filter above does not apply to this tab. Branch campuses are never projected."
-        ),
+        tags$p(class = "text-note",
+               "Projections treat ABQ and EA as one market, so the campus filter does not apply here; branch campuses are never projected."),
         uiOutput("cr_projections_ui")
       ),
 
@@ -1148,7 +1141,9 @@ nav_panel(
         icon = icon("arrow-right-arrow-left"),
         subtab_header(
           "Other Courses",
-          tagList(
+          "What do students take alongside this course, and in the terms just before and after it? ",
+          cedar_docs_link("users/course-reports#other-courses"),
+          method = tagList(
             tags$p(
               tags$strong("What you are looking at. "),
               "The treemap and cards show what students took alongside this course the same term: ",
@@ -1179,8 +1174,7 @@ nav_panel(
               "surfaces informal pathways students have built that the curriculum does ",
               "not name. If your course is a broad elective with no sequence, expect a ",
               "diffuse picture — that is a finding too."
-            ),
-            cedar_docs_link("users/course-reports#other-courses")
+            )
           )
         ),
         uiOutput("cr_flow_scope_note"),
@@ -1227,16 +1221,19 @@ nav_panel(
         icon = icon("user-check"),
         subtab_header(
           "Rollcall",
-          "Shows the student mix in this course by classification and major, split by term type and trended over time. ",
-          "Counts are based on distinct registered class-list students."
+          "Who takes this course, by class standing and major, term by term?",
+          method = tagList(
+            tags$p("Counts are distinct registered class-list students, split by term type."),
+            uiOutput("cr_rollcall_scope_note"))
         ),
-        uiOutput("cr_rollcall_scope_note"),
 
         # dashboard_subsection() rather than bare h5() so these headings match
         # the Enrollment panel above and the rest of the dashboard hierarchy.
         dashboard_subsection(
           "By Student Classification",
-          "Top 5 classifications plus Other, so each donut sums to 100%. Shares are of average total enrollment for that term type.",
+          "Which class standings make up this course, fall and spring?",
+          method = tags$p("The five largest classifications plus Other, so each donut sums to 100%. Shares are of ",
+                          "average total enrollment for that term type."),
           fluidRow(
             column(6,
               section_heading("Fall terms", level = "h6"),
@@ -1249,7 +1246,8 @@ nav_panel(
 
         dashboard_subsection(
           "By Major",
-          "Top 5 majors plus Other. The full major list is in the table below.",
+          "Which majors take this course, fall and spring?",
+          method = tags$p("The five largest majors plus Other; every major is in the data under Major Trends Over Time."),
           fluidRow(
             column(6,
               section_heading("Fall terms", level = "h6"),
@@ -1273,20 +1271,14 @@ nav_panel(
           NULL,
           fluidRow(
             column(12, plotlyOutput("cr_rollcall_by_major_time_plot", height = "400px"))
-          )
-        ),
-
-        # Majors only. The matching by-classification table was removed: it
-        # pivots one column per term (very wide) to restate what the
-        # classification donut and trend chart above already show for six
-        # categories. The major table earns its width — it is the only place
-        # the majors outside the donut's top 5 are visible.
-        dashboard_subsection(
-          "All Majors by Term",
-          "Every major in this course, as a share of enrollment each term — the full list behind the top-5 donuts above.",
-          fluidRow(
-            column(12, reactable::reactableOutput("cr_rollcall_major_fall_table"))
-          )
+          ),
+          # Majors only. The matching by-classification table was removed: it
+          # pivots one column per term (very wide) to restate what the
+          # classification donut and trend chart above already show for six
+          # categories. The major table earns its width — it is the only place
+          # the majors outside the donut's top 5 are visible.
+          cedar_data_panel(reactable::reactableOutput("cr_rollcall_major_fall_table"), title = "Data behind the charts",
+                           description = "Every major in this course, as a share of enrollment each term.")
         )
       ),
 
@@ -1401,6 +1393,22 @@ nav_panel(
   icon = icon("graduation-cap"),
   degreeExplorerUI("degree_explorer", CEDAR_DEGREE_BOARDS$catalog, CEDAR_DEGREE_BOARDS$roadmaps, CEDAR_DEGREE_BOARDS$status,
     CEDAR_DEGREE_BOARDS$colleges)
+),
+
+# CEDAR's readings of the catalog, which Degree Explorer's boards are compiled
+# from: the rules, the drafts awaiting sign-off, and the questions they leave
+# open. In Admin > Data & Usage as Catalog Review until 2026-11.
+nav_panel(
+  title = "Catalog Readings",
+  icon = icon("book-open"),
+  div(class = "filters-compact",
+    h1("Catalog Readings")
+  ),
+  div(class = "text-hint",
+    "CEDAR's readings of each program's catalog page: the rules behind Degree Explorer's maps, the drafts waiting for a person to sign them off, and the questions the catalog leaves open."
+  ),
+  br(),
+  catalogReviewUI("catalog_review", CEDAR_DEGREE_CATALOG, CEDAR_DEGREE_ROADMAPS, CEDAR_DEGREE_DRAFTS)
 )
 
 ), # end Pathways nav_menu
@@ -1634,11 +1642,11 @@ nav_panel(
 
         subtab_header(
           "Trend Explorer",
-          "Which courses in your current filters are growing or shrinking. Trends fit ",
-          "a straight line through each course's last six offerings, so a course needs ",
-          "at least two offerings to appear and a single unusual term can tilt a short ",
-          "series. Treat the lists as a shortlist to look into, not a ranking. For ",
-          "curated chair-facing patterns, use Dept Trends > Course Demand."
+          "Which courses in your current filters are growing or shrinking?",
+          method = tags$p("Trends fit a straight line through each course's last six offerings, so a course needs at ",
+                          "least two offerings to appear and a single unusual term can tilt a short series. Treat the ",
+                          "lists as a shortlist to look into, not a ranking. For curated chair-facing patterns, use ",
+                          "Dept Trends > Course Demand.")
         ),
 
         section_heading("Enrollment by Campus and Level"),
@@ -1647,11 +1655,6 @@ nav_panel(
         plotlyOutput("enrl_level_plot", height = "280px"),
 
         hr(class = "mt-4 mb-2"),
-
-        p("A filter-driven workspace for exploring course enrollment trajectories. For curated chair-facing patterns, use Dept Trends > Course Demand. Based on
-          linear regression across each course's last 6 offerings; courses with fewer than
-          2 offerings are excluded.",
-          class = "cedar-body"),
         uiOutput("enrl_trends_scope"),
         fluidRow(
           column(6,
@@ -1701,7 +1704,8 @@ nav_panel(
     nav_panel(
       title = "Graduation",
       icon = icon("graduation-cap"),
-      graduationUI("graduation", cedar_home_campuses)
+      graduationUI("graduation", cedar_home_campuses,
+                   graduation_college_choices(data_objects[["cedar_student_terms"]], cedar_dims))
     ), # end Graduation nav_panel
 
     nav_panel(
@@ -1725,14 +1729,10 @@ nav_panel(
       h1("Data Status & Usage Analytics")
     ),
 
-    # The catalog review page carries its own public-source provenance.
-    conditionalPanel(
-      condition = "input.data_usage_tabs !== 'Catalog Review'",
-      div(
-        class = "text-hint",
-        "Data presented here is MyReports data — not official institutional data — and should not be used for required reporting purposes. ",
-        "CEDAR tables are updated nightly for the current semester and +/- 1-2 terms."
-      )
+    div(
+      class = "text-hint",
+      "Data presented here is MyReports data — not official institutional data — and should not be used for required reporting purposes. ",
+      "CEDAR tables are updated nightly for the current semester and +/- 1-2 terms."
     ),
 
     br(),
@@ -1750,7 +1750,7 @@ nav_panel(
         )
       ),
 
-      # ── Tab 3: Mapping Transparency ───────────────────────────────────
+      # ── Tab 2: Mapping Transparency ───────────────────────────────────
       nav_panel(
         title = "Mappings",
         br(),
@@ -1841,16 +1841,13 @@ nav_panel(
         )
       ),
 
+      # ── Tab 3: Usage & Cache (lazy loaded) ────────────────────────────
+      # Who used CEDAR, then what it keeps to be fast. One date range for the
+      # dashboard, its tables and the event log: all three are counted from
+      # one read of the log (server.R, usage_logs()). The cache's clear and
+      # reset buttons are locked behind the admin password (cacheServer()).
       nav_panel(
-        title = "Catalog Review",
-        catalogReviewUI("catalog_review", CEDAR_DEGREE_CATALOG, CEDAR_DEGREE_ROADMAPS, CEDAR_DEGREE_DRAFTS)
-      ),
-
-      # ── Tab 2: Usage (lazy loaded) ─────────────────────────────────────
-      # One date range for the dashboard, its tables and the event log: all
-      # three are counted from one read of the log (server.R, usage_logs()).
-      nav_panel(
-        title = "Usage",
+        title = "Usage & Cache",
         br(),
 
         fluidRow(
@@ -1923,13 +1920,8 @@ nav_panel(
           p("The newest 500 events in the selected range. The counts above include every event in the range; archived history remains available by selecting older dates.",
             class = "text-hint"),
           reactable::reactableOutput("feature_usage_table")
-        )
-      ),
+        ),
 
-      # ── Tab 4: Cache Management (lazy loaded) ──────────────────────
-      nav_panel(
-        title = "Cache",
-        br(),
         cacheUI("cache")
       )
     ) # end navset_tab

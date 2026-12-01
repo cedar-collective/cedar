@@ -582,7 +582,7 @@ institutional data, or production configuration is needed. See
  data/catalog-normalizations/<institution>` prepares complete-program/concentration
 and separate linked-course source packets. Versioned maintainer drafts live in
 `institution/<id>/catalog_interpretations/<edition>/` and stage automatically in
-Admin > Data & Usage > Catalog Review > Program review. The page compares catalog
+Pathways > Catalog Readings > Program review. The page compares catalog
 and interpretation, focuses attention on unresolved cases, and records a single
 whole-unit sign-off. Upload controls are commented out for future shared use.
 

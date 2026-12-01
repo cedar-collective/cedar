@@ -475,10 +475,11 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
         nav_panel("Course Timing",
           subtab_header(
             "Course Timing",
-            cedar_definition_summary("course-timing"), " ",
-            pathways_guide_link("course-timing")
+            "When in their time here do these students take each course? ",
+            pathways_guide_link("course-timing"),
+            method = tagList(cedar_definition_note("course-timing"), cedar_definition_note("credit-position"),
+                             uiOutput(ns("ct_explanation")))
           ),
-          cedar_definition_panel(c("course-timing", "credit-position")),
           div(class = "filters-compact mt-filters",
             fluidRow(
               column(2,
@@ -542,14 +543,12 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
                 )
               )
             ),
-            filter_scope_stripe(div(class = "subtab-scope", uiOutput(ns("ct_meta")))),
-            uiOutput(ns("ct_axis_note"))
+            filter_scope_stripe(div(class = "subtab-scope", uiOutput(ns("ct_meta"))))
           ),
-          uiOutput(ns("ct_explanation")),
           uiOutput(ns("ct_plot_ui")),
-          div(class = "mt-3",
-            reactable::reactableOutput(ns("ct_table"))
-          )
+          uiOutput(ns("ct_axis_note")),
+          cedar_data_panel(reactable::reactableOutput(ns("ct_table")),
+                           description = "Each cell's students, the students who could have taken it then, and the share.")
         ),
 
         # ---- Course Pairs ----
@@ -769,7 +768,8 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
                          selected = "all", inline = TRUE),
             uiOutput(ns("mc_tenure_lead")),
             plotlyOutput(ns("mc_tenure_plot"), height = "380px"),
-            reactable::reactableOutput(ns("mc_tenure_table"))
+            cedar_data_panel(reactable::reactableOutput(ns("mc_tenure_table")),
+                             description = "Each semester's shares: still in the major, in another, graduated or gone.")
           ),
 
           # ── Summary cards ───────────────────────────────────────────────────
@@ -884,13 +884,13 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
               "Movement detail (aggregated)",
               uiOutput(ns("mc_movement_detail_table")),
               description = "Rows behind the Enter / Convert / Leave movement cards, including rows excluded from headline cards.",
-              class = "cedar-detail-panel"
+              tone = "data"
             ),
             info_panel(
               "Change events (student-level switches)",
               div(class = "mt-2", reactable::reactableOutput(ns("mc_changes_table"))),
               description = "Every individual primary-major switch behind the switch charts and tables.",
-              class = "cedar-detail-panel"
+              tone = "data"
             )
           )
         )
@@ -914,7 +914,8 @@ pathways_coverage_panel <- function(coverage) {
   n_tr <- coverage$n_truncated; n_ce <- coverage$n_censored
 
   info_panel(
-    "What this data window can see about these students",
+    sprintf("%s of %s students have their whole record inside CEDAR's data window",
+            fmt(coverage$n_complete %||% NA), fmt(coverage$n)),
     tagList(
       tags$p(class = "cedar-body", sprintf(
         "CEDAR's enrollment records run %s to %s. Of the %s students in this population, %s (%s%%) have a complete record inside that window — both their arrival at UNM and their outcome are visible.",
@@ -937,10 +938,8 @@ pathways_coverage_panel <- function(coverage) {
          at a prior institution, or how far along they were when they arrived; and the
          reason behind any transition CEDAR records.")
     ),
-    description = sprintf(
-      "%s of %s students have a complete record here. The rest are bounded at one end or the other.",
-      fmt(coverage$n_complete %||% NA), fmt(coverage$n)),
-    class = "cedar-detail-panel"
+    description = "The rest started before the records begin or are still enrolled.",
+    tone = "warning"
   )
 }
 
@@ -1764,7 +1763,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           ),
           reactable::reactableOutput(ns("pop_detail_table")),
           description = "Expandable spot-check table with the student-level population classifications behind the cards.",
-          class = "cedar-detail-panel"
+          tone = "data"
         ),
 
         if (has_stopped_out && has_degrees_data) {
@@ -1777,7 +1776,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
             ),
             reactable::reactableOutput(ns("pop_degree_check_table")),
             description = "Expandable audit table for checking whether stopped-out students also have nearby degree records.",
-            class = "cedar-detail-panel"
+            tone = "data"
           )
         }
       )
@@ -2058,12 +2057,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           "Each cell is the share of students observed at that classification who took the course there.",
         "Each cell is the share of students observed at that stage who took the course there."
       )
-      p(
-        axis_note,
-        " Y-axis = course, sorted by median x-axis position. ",
-        denominator_note,
-        class = "text-hint"
-      )
+      tags$p(axis_note, " Y-axis = course, sorted by median x-axis position. ", denominator_note)
     })
 
     ct_data <- reactive({
@@ -2170,7 +2164,16 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
     # choice; a reader who switches axes gets a different note, which is the
     # point. None of these are apologies — they are what the axis measures.
     output$ct_axis_note <- renderUI({
+      # Under the chart, so only when there is one.
+      req(ct_data())
+      if (nrow(ct_data()) == 0) return(NULL)
       axis <- input$ct_x_axis %||% "classification"
+      title <- switch(axis,
+        relative_term = "Terms enrolled counts time here, not progress through a degree",
+        classification = "Classification is a four-step ladder, and students on professional ladders are left out",
+        inst_credit_band = "UNM credits leave out credit a student arrived with",
+        overall_credit_band = "Total credits estimates transfer credit, as if it all arrived before the first term",
+        NULL)
       body <- switch(axis,
         relative_term = tagList(
           tags$strong("Terms enrolled"),
@@ -2205,7 +2208,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         NULL
       )
       if (is.null(body)) return(NULL)
-      tags$p(class = "text-muted-sm", body)
+      info_panel(title, tags$p(body), tone = "warning")
     })
 
     output$ct_plot_ui <- renderUI({
@@ -2495,8 +2498,10 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       t <- mc_tenure()
       if (is.null(t)) return(empty_state("Shown when the population is defined by majors."))
       n_unclear <- t$tenure$meta$n_unclear
+      # The chart is the answer; with nothing to draw, the sentence says why.
       tagList(
-        lead_text(major_tenure_lead(t$tenure, t$major_name, min_n = cedar_min_group_size)),
+        if (nrow(major_tenure_shares(t$tenure, cedar_min_group_size)) == 0L)
+          empty_state(major_tenure_lead(t$tenure, t$major_name, min_n = cedar_min_group_size)),
         tags$p(class = "text-hint",
                paste0("Of all who entered: ",
                       paste0(format(t$tenure$meta$by_arrival$n, big.mark = ",", trim = TRUE), " ",

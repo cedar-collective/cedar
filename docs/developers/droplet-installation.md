@@ -59,6 +59,7 @@ None of these is committed; none may be copied into a PR.
    ```bash
    CEDAR_DATA_DIR=/path/to/approved/data
    CEDAR_DFW_PASSWORD=...   # opens instructor-level results; empty keeps them closed
+   CEDAR_ADMIN_PASSWORD=... # unlocks Admin's clear-cache and reset-timing buttons; empty keeps them locked
    ```
 
    A `.Renviron` does not reach the app; only what `docker-compose.yml`

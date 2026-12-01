@@ -29,7 +29,7 @@
 CEDAR_TERMS_COLUMNS <- c(
   "term", "label", "season", "acad_year", "is_regular",
   "prev_term", "next_term", "prev_regular_term", "next_regular_term",
-  "start_date", "census_date", "registration_opens",
+  "start_date", "census_date", "end_date", "registration_opens",
   "enrollment_rows", "graded_share", "newest_pull",
   "section_rows", "degrees_awarded",
   "is_enrolled", "is_settled", "is_graded", "in_progress", "has_degrees",
@@ -44,8 +44,9 @@ CEDAR_TERMS_COLUMNS <- c(
 #'   dates (`registration_status_code`, `registration_date`, `student_id`)
 #'   each term's `registration_opens` ([registration_open_days()]).
 #' @param sections `cedar_sections` or NULL. Supplies `section_rows`,
-#'   `start_date` and `census_date` (each the most common value among the
-#'   term's sections, so part-term and late-start sections do not move it)
+#'   `start_date`, `census_date` and `end_date` (each the most common value
+#'   among the term's sections, so part-term and late-start sections do not
+#'   move it; `end_date` is the last day of classes, before grades post)
 #'   and the upcoming terms that have a schedule but no class list yet.
 #' @param degrees `cedar_degrees` or NULL. Supplies `degrees_awarded`.
 #' @param edges The result of [cedar_data_edges()] on the same tables. Defaults
@@ -75,7 +76,7 @@ build_cedar_terms <- function(students, sections = NULL, degrees = NULL,
     stop("[cedar-terms.R] students is missing required column(s): ", paste(missing, collapse = ", "))
   }
   if (!is.null(sections)) {
-    missing <- setdiff(c("term", "start_date", "census1"), names(sections))
+    missing <- setdiff(c("term", "start_date", "census1", "end_date"), names(sections))
     if (length(missing) > 0L) {
       stop("[cedar-terms.R] sections is missing required column(s): ",
            paste(missing, collapse = ", "))
@@ -162,11 +163,12 @@ build_cedar_terms <- function(students, sections = NULL, degrees = NULL,
       dplyr::summarize(section_rows = dplyr::n(),
                        start_date = .modal_date(start_date),
                        census_date = .modal_date(census1),
+                       end_date = .modal_date(end_date),
                        .groups = "drop")
     dim <- dplyr::left_join(dim, per_term, by = "term")
   } else {
     dim <- dplyr::mutate(dim, section_rows = NA_integer_,
-                         start_date = as.Date(NA), census_date = as.Date(NA))
+                         start_date = as.Date(NA), census_date = as.Date(NA), end_date = as.Date(NA))
   }
   dim <- dplyr::mutate(dim, section_rows = dplyr::coalesce(section_rows, 0L))
 

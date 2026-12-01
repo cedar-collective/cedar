@@ -472,35 +472,38 @@ test_that("the course-order table lists the two kinds of pass, then their union"
     "passed_y_same_term", "passed_y_before_or_same", "pct_before_or_same"))
 })
 
-test_that("the chart draws one line per campus, measure and term type", {
+test_that("the chart draws one line per campus, measure and term type, each named with its verdict", {
   p <- plotly::plotly_build(plot_later_course_trend(later_course_trend_payload, "fall"))
   expect_equal(length(p$x$data), 6L)
+  # The verdicts are later_course_trend()'s, pinned in the test above.
   expect_setequal(vapply(p$x$data, function(tr) tr$name, character(1)),
-                  c("Took STAT 245, ABQ", "Took STAT 245, EA", "Took STAT 245, GA",
-                    "Passed it, ABQ", "Passed it, EA", "Passed it, GA"))
+                  c("Took STAT 245, ABQ \u00b7 rising", "Took STAT 245, EA \u00b7 no clear trend",
+                    "Took STAT 245, GA \u00b7 falling", "Passed it, ABQ \u00b7 no clear trend",
+                    "Passed it, EA \u00b7 no clear trend", "Passed it, GA \u00b7 no clear trend"))
   # A term with no rate is not a point.
-  abq_took <- Filter(function(tr) tr$name == "Took STAT 245, ABQ", p$x$data)[[1]]
+  abq_took <- Filter(function(tr) tr$name == "Took STAT 245, ABQ \u00b7 rising", p$x$data)[[1]]
   expect_equal(as.numeric(abq_took$y), c(0.40, 0.45, 0.50, 0.55, 0.60))
 
   # Several term types drawn: each has its own line, named for it, so no line
   # joins a Fall term to a Spring one.
   both <- plotly::plotly_build(plot_later_course_trend(later_course_trend_payload))
   expect_equal(length(both$x$data), 8L)
-  abq_fall <- Filter(function(tr) tr$name == "Took STAT 245, ABQ, Fall", both$x$data)[[1]]
-  abq_spring <- Filter(function(tr) tr$name == "Took STAT 245, ABQ, Spring", both$x$data)[[1]]
+  abq_fall <- Filter(function(tr) tr$name == "Took STAT 245, ABQ, Fall \u00b7 rising", both$x$data)[[1]]
+  # Two Springs are too few to judge, and the legend says so.
+  abq_spring <- Filter(function(tr) tr$name == "Took STAT 245, ABQ, Spring \u00b7 too few terms to judge", both$x$data)[[1]]
   expect_equal(as.character(abq_fall$x), c("Fa 18", "Fa 19", "Fa 20", "Fa 21", "Fa 22"))
   expect_equal(as.character(abq_spring$x), c("Sp 19", "Sp 20"))
   expect_equal(as.numeric(abq_spring$y), c(0.40, 0.44))
 
   # One campus: the campus is not repeated in every legend entry.
   one <- plotly::plotly_build(plot_later_course_trend(ds_later_course(min_n = 2L)))
-  expect_setequal(vapply(one$x$data, function(tr) tr$name, character(1)),
+  expect_setequal(sub(" \u00b7 .*$", "", vapply(one$x$data, function(tr) tr$name, character(1))),
                   c("Took STAT 245", "Passed it"))
   # No term with a rate: nothing to draw.
   expect_null(plot_later_course_trend(ds_later_course(), "spring"))
 })
 
-test_that("the trend is said in words", {
+test_that("the trend is said in words for the text preview", {
   testthat::local_edition(3)
   expect_snapshot(cat(later_course_trend_sentences(later_course_trend_payload), sep = "\n"))
   expect_equal(later_course_trend_sentences(ds_later_course(), "spring"), character(0))

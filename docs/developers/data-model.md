@@ -71,6 +71,7 @@ the reported columns; only the mapping audit reads the source ones.
 | `prev_term`, `next_term` | integer | Calendar neighbours, Summer included | 202560, 202610 |
 | `prev_regular_term`, `next_regular_term` | integer | Neighbours skipping Summer; Summer's next is the Fall | 202510, 202610 |
 | `start_date`, `census_date` | date | Most common `start_date` / `census1` among the term's sections; NA without sections | 2025-08-18, 2025-09-05 |
+| `end_date` | date | Most common section `end_date`: the last day of classes, before grades post; NA without sections | 2025-12-13 |
 | `registration_opens` | date | The day the term's registration opened, read off the class list's status dates (`registration_open_days()`, `R/branches/registration-dates.R`); NA for a term with no dated rows, no start date, or a newest pull before its first day | 2025-04-07 |
 | `enrollment_rows` | integer | Class-list rows; 0 for a term with sections only | 129043 |
 | `graded_share` | numeric | Share of class-list rows with a posted grade; NA when none | 0.91 |
@@ -233,7 +234,7 @@ Retired 2026-11-04. Its columns — per-term and running attempted and completed
 - `enrolled` is registered **or** late-dropped (enrolled at census): CEDAR's one definition of an enrolled student-term. `returned_next_regular_term` reads it in the next Fall or Spring; it is `NA` where `return_observable` is FALSE (the next regular term is past the settled edge, or has no class list at all), never FALSE.
 - The description columns (`student_level`, `student_classification`, `student_campus`, `residency`) take the academic-studies value where there is one and the class list's otherwise; `description_source` says which, and `description_conflict` flags the two disagreeing. Level and home campus are stored as codes; academic studies' names are translated through `institution/<id>/student_levels.csv` and `campuses.csv` `source_names`, and an unlisted name is `NA` and reported.
 - The pull-stamped fields (`inst_*`, `overall_*`, `inst_gpa`) are banned from the table; `validate_student_terms()` rejects them.
-- `attempted_unm_credits`, `completed_unm_credits` and their running totals `cumulative_attempted_unm_credits` / `cumulative_completed_unm_credits` keep the definition the retired `cedar_student_term_credits` used, with `unm_credits_entering` and `timeline_valid` beside them; `build_credit_timeline()` and the Pathways credit medians read them from here.
+- `attempted_unm_credits`, `completed_unm_credits` and their running totals `cumulative_attempted_unm_credits` / `cumulative_completed_unm_credits` keep the definition the retired `cedar_student_term_credits` used, with `unm_credits_entering` and `timeline_valid` beside them, except that completed credits count every grade that earns credit (`GRADES_EARN_CREDIT`: C- to D- included, unlike the outcome rates' passing grades; build version 4, ISSUES I107); `build_credit_timeline()` and the Pathways credit medians read them from here.
 
 On the 2026-10-27 pull: 518,889 rows (452,021 enrolled; 53,053 declared without a class list), 126 MB in memory, 5,442 student-terms where the two sources disagree (4,210 of them in Fall 2025, whose programs were pulled in November 2025 and whose class list in March 2026).
 

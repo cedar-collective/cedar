@@ -472,10 +472,10 @@ for each browser retry.
 `helper-load-functions.R` calls `load_funcs(cedar_base_dir, modules = FALSE)`,
 so `deptProfileGenEdUI()` and nearly every other module function is absent; a
 test calling one fails with "could not find function". The helper then sources
-three module files for the pure helpers the suite tests (`ui-helpers.R`,
-`admin.R`, `dept-trends.R`); a test file never sources one itself. To exercise
-any other UI function, rerun the loader with modules on, rather than
-hand-sourcing `R/modules/*.R` (which pulls a dependency chain):
+four module files for the pure helpers the suite tests (`ui-helpers.R`,
+`admin.R`, `instructor-gate.R`, `dept-trends.R`). To exercise any other UI
+function, rerun the loader with modules on, rather than hand-sourcing
+`R/modules/*.R` (which pulls a dependency chain):
 
 ```r
 setwd("tests/testthat")
@@ -486,6 +486,14 @@ load_funcs(cedar_base_dir, modules = TRUE)      # cedar_base_dir set by the help
 h <- as.character(deptProfileGenEdUI("g"))
 grepl("cedar-subtab-title", h)                   # assert what should have rendered
 ```
+
+A test that runs a module server with `shiny::testServer()` sources that one
+file into an environment of its own, so it can stub what the server calls
+without touching the suite's copy (`test-dept-report.R`, `test-admin.R`).
+**Flush once before the first `setInputs()`.** A test session's first flush is
+its observers' initial run, which `ignoreInit = TRUE` skips, so a click sent
+with it is never read: a test that a locked button does nothing passes with
+the lock removed. `session$flushReact()` first, then the clicks.
 
 ### Prove a new test catches the bug
 
@@ -899,6 +907,7 @@ rarely names its cause.
 | `devtools::test()` or `test_local()` fails; "No test files found" in the container | CEDAR is not a package: run `Rscript --vanilla` from the repository root, and in the container from `/srv/shiny-server/cedar` | [Running the R suite](#running-the-r-suite), [the three environments](#the-three-environments) |
 | "QS format not detected" | data files are qs2: `qs2::qs_read()` | [Dependencies](#dependencies) |
 | `could not find function` for a module's UI function | the R suite does not load modules | [the suite does not load Shiny modules](#the-suite-does-not-load-shiny-modules) |
+| A `testServer()` test that a click does nothing still passes with the guard removed | the session's first flush was the observers' initial run, which `ignoreInit` skips: `session$flushReact()` before the first `setInputs()` | [the suite does not load Shiny modules](#the-suite-does-not-load-shiny-modules) |
 | The setup wizard starts, or paths resolve wrong | `source("global.R")`, or `source("setup.R")` from outside `tests/testthat` | [what not to do](#what-not-to-do) |
 | A fix does not show in the browser | the container runs the source it was built with | [the three environments](#the-three-environments) |
 | A library error after a package change | never `renv::deactivate()` or a bare `renv::restore()` | [Dependencies](#dependencies) |

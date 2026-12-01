@@ -7,22 +7,51 @@
 # the page's sentences, tables and charts. One text rendering,
 # format_graduation_dashboard(), is the only place a number is rounded.
 #
-# The credits are each departed student's stamped total on their last term's
-# row: the one sanctioned read of that field (field-reliability.md, "A student
-# who has stopped"). Nothing here reads it for anyone else.
+# Two sources of credits, kept apart. A student who left is placed by their
+# stamped total on their last term's row: the one sanctioned read of that
+# field (field-reliability.md, "A student who has stopped"), which holds
+# credit from before the class lists begin. The students who reached the line
+# and what happened to them (get_credit_crossings()) are placed by the running
+# timeline, which can read only the students whose record it holds whole, and
+# says how many it cannot. No rate mixes the two.
 #
 #   build_graduation_dashboard()   the payload
 #   graduation_scope_parts()       the part of it the credit line does not change
 #   graduation_default_scope(), graduation_page_scope(), graduation_page_opt()
 #                                  the page's scope: where it opens, one form of it
+#   graduation_dept_scope()        a department's summary on Dept Trends
+#   graduation_line_basis(), graduation_line_words()   a credit line's basis and name
 #   graduation_headline()          the lead sentence
 #   graduation_band_table()        each band with its standing counts
 #   graduation_required_table()    each plan's required courses, counted
 #   graduation_credit_source_note(), graduation_required_lead(), graduation_plan_note()
-#   plot_exit_bands(), plot_exit_series(), plot_exit_required()
+#   graduation_crossing_parts(), graduation_crossing_outcomes(), graduation_crossing_lead()
+#   plot_exit_bands(), plot_exit_series(), plot_exit_required(),
+#   plot_crossing_parts(), plot_crossing_outcomes()
 #   format_graduation_dashboard()  the text preview
 
-GRADUATION_LINES <- c(90, 105, 120)
+# The page's credit lines and what each counts. 90, 105 and 120 earned are how
+# far along a degree; 160 attempted is the general standard for aid
+# (EXIT_CREDIT_CEILING, R/lists/aid_progress.R). A line is named by its number,
+# so no two share one.
+GRADUATION_LINES <- tibble::tibble(line = c(90, 105, 120, EXIT_CREDIT_CEILING),
+                                   basis = c("earned", "earned", "earned", "attempted"))
+
+#' The credits a line of the Graduation page counts
+#' @param line One of `GRADUATION_LINES$line`.
+#' @return "earned" or "attempted".
+graduation_line_basis <- function(line) {
+  basis <- GRADUATION_LINES$basis[GRADUATION_LINES$line %in% line]
+  if (length(line) != 1L || length(basis) != 1L) {
+    stop("[graduation-dashboard.R] ", paste(line, collapse = ", "), " is not one of the page's credit lines (",
+         paste(GRADUATION_LINES$line, collapse = ", "), ").", call. = FALSE)
+  }
+  basis
+}
+
+#' A credit line as the page names it: "90 earned credits"
+#' @param line,basis The line and its basis.
+graduation_line_words <- function(line, basis = graduation_line_basis(line)) paste(line, basis, "credits")
 
 # The moments a fall class is read at: regular terms since entering.
 GRADUATION_PACE_STEPS <- c("second" = 2L, "third" = 4L, "fourth" = 6L, "fifth" = 8L)
@@ -73,25 +102,48 @@ build_class_pace <- function(student_terms, degrees, programs, opt = list()) {
 #' read them here, so what is built ahead is what the page first asks for.
 #'
 #' @param campuses The home campuses the page offers.
-#' @return list(`level`, `campus`, `lines`: every credit line, the opening one
-#'   first).
+#' @return list(`level`, `campus`, `college` (NULL: every college), `lines`:
+#'   every credit line, the opening one first).
 graduation_default_scope <- function(campuses) {
   list(level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = intersect(CEDAR_CAMPUS_MAIN, campuses),
-       lines = GRADUATION_LINES)
+       college = NULL, lines = GRADUATION_LINES$line)
+}
+
+#' The colleges the Graduation page offers
+#'
+#' Every college a student-term's primary major is in, by name.
+#' @param student_terms `cedar_student_terms`, with `primary_college_code`.
+#' @param dims The dimension tables, to name the colleges.
+#' @return College codes named "Name (CODE)", in order of name; a code the
+#'   colleges file does not name is offered by its code.
+graduation_college_choices <- function(student_terms, dims) {
+  if (!"primary_college_code" %in% names(student_terms)) {
+    stop("[graduation-dashboard.R] student_terms lacks primary_college_code (the loader attaches it).", call. = FALSE)
+  }
+  codes <- sort(unique(stats::na.omit(as.character(student_terms$primary_college_code))))
+  names_ <- dplyr::coalesce(unname(college_code_names(dims)[codes]), codes)
+  ord <- order(tolower(names_))
+  stats::setNames(codes[ord], ifelse(names_[ord] == codes[ord], codes[ord], paste0(names_[ord], " (", codes[ord], ")")))
 }
 
 #' One scope of the Graduation page, in one form
 #'
 #' The controls as the browser sends them, or as the preload names them: one
-#' level, the home campuses sorted (none means every campus) and the credit
-#' line as a number. The same campuses picked in another order are one scope,
-#' so they share one result.
+#' level, the home campuses, colleges and departments sorted (none means every
+#' one) and the credit line as a number, with the credits it counts. The same
+#' campuses picked in another order are one scope, so they share one result.
 #'
 #' @param level A student level code.
 #' @param campus Home campus codes; NULL or empty for every campus.
-#' @param line Credits that count as far along.
-#' @return list(`level`, `campus` (character, or NULL for every campus), `line`).
-graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES[[1]]) {
+#' @param line One of `GRADUATION_LINES$line`.
+#' @param college College codes (the primary major's); NULL or empty for every college.
+#' @param dept_code Department (unit) codes (the primary major's); NULL or
+#'   empty for every department. The page has no department box: Dept Trends
+#'   reads a department's scope ([graduation_dept_scope()]).
+#' @return list(`level`, `campus`, `college`, `dept_code` (character, or NULL
+#'   for every one), `line`, `basis`).
+graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES$line[[1]], college = NULL,
+                                  dept_code = NULL) {
   level <- as.character(level)
   line <- suppressWarnings(as.numeric(line))
   if (length(level) != 1L || is.na(level) || !nzchar(level)) {
@@ -100,8 +152,33 @@ graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES[
   if (length(line) != 1L || !is.finite(line)) {
     stop("[graduation-dashboard.R] The Graduation page takes one credit line, a number.", call. = FALSE)
   }
-  campus <- sort(unique(as.character(campus)))
-  list(level = level, campus = if (length(campus) > 0L) campus else NULL, line = line)
+  one_form <- function(codes) {
+    codes <- sort(unique(as.character(codes)))
+    if (length(codes) > 0L) codes else NULL
+  }
+  list(level = level, campus = one_form(campus), college = one_form(college), dept_code = one_form(dept_code),
+       line = line, basis = graduation_line_basis(line))
+}
+
+# The line a department's summary reads: the Graduation page's opening line.
+GRADUATION_DEPT_LINE <- GRADUATION_LINES$line[[1]]
+
+#' The scope of a department's Graduation summary (Dept Trends)
+#'
+#' The department's undergraduate majors on every home campus, as Headcount
+#' counts them, at `GRADUATION_DEPT_LINE`. A student is the
+#' department's when their primary major's department is, in the term in
+#' question (the last term, or the term they reached the line).
+#'
+#' @param dept_code One department (unit) code.
+#' @return [graduation_page_scope()] for it.
+graduation_dept_scope <- function(dept_code) {
+  dept_code <- as.character(dept_code)
+  if (length(dept_code) != 1L || is.na(dept_code) || !nzchar(dept_code)) {
+    stop("[graduation-dashboard.R] A department's summary takes one department code.", call. = FALSE)
+  }
+  graduation_page_scope(names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, line = GRADUATION_DEPT_LINE,
+                        dept_code = dept_code)
 }
 
 #' The options the Graduation page builds a scope under
@@ -111,36 +188,28 @@ graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES[
 #' @return The `opt` [build_graduation_dashboard()] and
 #'   [graduation_scope_parts()] take.
 graduation_page_opt <- function(scope, edges) {
-  list(student_level = scope$level, campus = scope$campus, line = scope$line, data_edges = edges,
-       class_pace = FALSE)
+  list(student_level = scope$level, campus = scope$campus, college = scope$college, dept_code = scope$dept_code,
+       line = scope$line, basis = scope$basis, data_edges = edges, class_pace = FALSE)
 }
 
 # The options the line-independent parts are built under: every option but the
 # credit line and what is laid over it.
 .graduation_scope_opt <- function(opt) {
-  opt[sort(setdiff(names(opt), c("line", "min_list", "class_pace")))]
+  opt[sort(setdiff(names(opt), c("line", "basis", "min_list", "class_pace")))]
 }
 
-#' The parts of the Graduation payload the credit line does not change
+#' The part of the Graduation payload the credit line does not change
 #'
-#' Who left and with how many credits ([get_exit_credits()]) and who passed
-#' the attempted-credit ceiling ([get_credit_ceiling_crossings()]) depend on
-#' the level and the home campuses, not on how many credits count as far
-#' along. They are most of the build's time, so the page builds them once for
-#' a level and its campuses and builds each credit line over them
-#' (`build_graduation_dashboard(parts =)`).
+#' Who left and with how many credits ([get_exit_credits()]) depends on the
+#' level, home campuses and colleges, not on the credit line. It is most of
+#' the build's time, so the page builds it once for a scope and builds each
+#' credit line over it (`build_graduation_dashboard(parts =)`).
 #'
 #' @param student_terms,programs,degrees,terms,opt As
 #'   [build_graduation_dashboard()] takes them. `opt$line` is not read.
-#' @return list(`exit`, `ceiling`, `scope`: the options they were built under).
+#' @return list(`exit`, `scope`: the options it was built under).
 graduation_scope_parts <- function(student_terms, programs, degrees, terms, opt = list()) {
-  list(
-    exit = get_exit_credits(student_terms, programs, degrees, terms, opt),
-    # Students passing the attempted-credit ceiling with no degree yet.
-    ceiling = get_credit_ceiling_crossings(student_terms, programs, degrees, list(
-      student_level = opt$student_level, campus = opt$campus, data_edges = opt$data_edges,
-      credit_ceiling = opt$credit_ceiling)),
-    scope = .graduation_scope_opt(opt))
+  list(exit = get_exit_credits(student_terms, programs, degrees, terms, opt), scope = .graduation_scope_opt(opt))
 }
 
 #' The payload for Bird's Eye > Graduation
@@ -153,22 +222,26 @@ graduation_scope_parts <- function(student_terms, programs, degrees, terms, opt 
 #'   (`publish_degree_drafts()`: `catalog`, `roadmaps`). With both, the
 #'   payload holds `required`: the far-along students by what they did in each
 #'   course their program's plan names (`get_exit_requirement_progress()`).
-#' @param opt `data_edges` (required), `student_level`, `campus`,
+#' @param opt `data_edges` (required), `student_level`, `campus`, `college`,
+#'   `dept_code` (the primary major's department; needs `primary_dept_code`),
 #'   `first_exit_term`, `line` (credits that count as far along; default 90),
-#'   `min_list` (fewest students for a major to be listed by name; default
-#'   10), `min_n`, `class_pace` (FALSE leaves `pace` and `transfer` NULL).
+#'   `basis` (the credits the line counts, "earned" or "attempted"; default
+#'   the line's in `GRADUATION_LINES`), `min_list` (fewest students for a
+#'   major to be listed by name; default 10), `min_n`, `class_pace` (FALSE
+#'   leaves `pace` and `transfer` NULL).
 #' @param parts Optional: [graduation_scope_parts()] already built for this
 #'   scope, to build another credit line without counting who left again.
 #'   Parts built under another scope are refused.
-#' @return list(`bands`, `series` (one row per last term: `n_left`, `n_far`,
-#'   `n_done`: at 120 or more), `colleges`, `majors` (far-along students by
-#'   group: `n`, `n_done`, `n_flagged`, `n_pell`; majors under `min_list`
-#'   pooled), `required` (NULL without `attempts` and `boards`), `pace`
-#'   (each fall's first-time class at each regular term for six years:
-#'   `get_entering_class_retention()` with `DEGREE_PACE_TERM_CREDITS`),
-#'   `transfer` (the same table for each fall's new transfer students, one
-#'   per band of credits brought, named by band),
-#'   `ceiling` (`get_credit_ceiling_crossings()` for the scope), `meta`).
+#' @return list(`bands` (the cone's, with `n_far`: each band's students at the
+#'   line or past it on its basis), `series` (one row per last term: `n_left`,
+#'   `n_far`, `n_done`: at 120 earned or more), `colleges`, `majors`
+#'   (far-along students by group: `n`, `n_done`, `n_flagged`, `n_pell`;
+#'   majors under `min_list` pooled), `required` (NULL without `attempts` and
+#'   `boards`), `pace` (each fall's first-time class at each regular term for
+#'   six years: `get_entering_class_retention()` with
+#'   `DEGREE_PACE_TERM_CREDITS`), `transfer` (the same table for each fall's
+#'   new transfer students, one per band of credits brought, named by band),
+#'   `crossings` (`get_credit_crossings()` at the line, for the scope), `meta`).
 build_graduation_dashboard <- function(student_terms, programs, degrees, terms, dims, opt = list(),
                                        attempts = NULL, boards = NULL, parts = NULL) {
   if (!"primary_college_code" %in% names(student_terms)) {
@@ -177,7 +250,12 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
   if (!"is_pre_major" %in% names(student_terms)) {
     stop("[graduation-dashboard.R] student_terms lacks is_pre_major.", call. = FALSE)
   }
-  line <- as.numeric(opt$line %||% GRADUATION_LINES[[1]])
+  line <- as.numeric(opt$line %||% GRADUATION_LINES$line[[1]])
+  basis <- opt$basis %||% graduation_line_basis(line)
+  if (!identical(basis, graduation_line_basis(line))) {
+    stop("[graduation-dashboard.R] the ", line, " line counts ", graduation_line_basis(line), " credits, not ",
+         basis, ".", call. = FALSE)
+  }
   min_list <- as.integer(opt$min_list %||% 10L)
   if (is.null(parts)) parts <- graduation_scope_parts(student_terms, programs, degrees, terms, opt)
   if (!identical(parts$scope, .graduation_scope_opt(opt))) {
@@ -185,11 +263,13 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
   }
   exit <- parts$exit
   done_at <- max(exit$meta$breaks)
+  # The registrar's total the line reads: earned, or attempted for the aid line.
   students <- exit$students %>%
     left_join(student_terms %>% transmute(student_id, exit_term = as.integer(term), college = primary_college_code,
                                           is_pre_major),
-              by = c("student_id", "exit_term"), relationship = "one-to-one")
-  far <- students %>% filter(!is.na(credits), credits >= line)
+              by = c("student_id", "exit_term"), relationship = "one-to-one") %>%
+    mutate(line_credits = if (identical(basis, "attempted")) attempted else credits)
+  far <- students %>% filter(!is.na(line_credits), line_credits >= line)
 
   count_group <- function(rows, col) {
     rows %>%
@@ -227,9 +307,9 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
     required$programs$n_not_read <- dplyr::coalesce(
       plans$not_read$n_not_read[match(required$programs$catalog_id, plans$not_read$catalog_id)], 0L)
   }
-  # How much of a far-along student's total was earned here; the rest came
-  # from elsewhere, and its courses are not on record.
-  both <- far %>% filter(!is.na(credits_here))
+  # How much of a far-along student's earned total was earned here; the rest
+  # came from elsewhere, and its courses are not on record.
+  both <- far %>% filter(!is.na(credits), !is.na(credits_here))
 
   # Each fall's entering classes at each year: the Retention page reads them
   # on their own (build_class_pace()), and passes class_pace = FALSE here.
@@ -239,15 +319,28 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
 
   series <- students %>%
     group_by(exit_term) %>%
-    summarize(n_left = n(), n_far = sum(credits >= line, na.rm = TRUE),
+    summarize(n_left = n(), n_far = sum(line_credits >= line, na.rm = TRUE),
               n_done = sum(credits >= done_at, na.rm = TRUE), .groups = "drop") %>%
     arrange(exit_term)
+  # Each earned band's students at the line: the whole band or none of it on
+  # an earned line (its numbers are band edges), a part of it on the aid line.
+  band_far <- students %>%
+    group_by(band, .drop = FALSE) %>%
+    summarize(n_far = sum(line_credits >= line, na.rm = TRUE), .groups = "drop")
+  bands <- exit$bands %>% left_join(band_far, by = "band", relationship = "one-to-one")
+
+  # Of the students who reached the line, what happened: the running
+  # timeline, for the students it can read.
+  crossings <- get_credit_crossings(student_terms, programs, degrees, list(
+    line = line, basis = basis, student_level = opt$student_level, campus = opt$campus, college = opt$college,
+    dept_code = opt$dept_code, data_edges = opt$data_edges))
 
   list(
-    bands = exit$bands, series = series, colleges = colleges, majors = majors, required = required,
-    pace = class_pace$pace, transfer = class_pace$transfer, ceiling = parts$ceiling,
-    meta = c(exit$meta, list(line = line, done_at = done_at, n_far = nrow(far),
-                             n_done = sum(far$credits >= done_at),
+    bands = bands, series = series, colleges = colleges, majors = majors, required = required,
+    pace = class_pace$pace, transfer = class_pace$transfer, crossings = crossings,
+    meta = c(exit$meta, list(line = line, basis = basis, done_at = done_at, n_far = nrow(far),
+                             n_done = sum(far$credits >= done_at, na.rm = TRUE),
+                             n_line_not_recorded = sum(is.na(students$line_credits)),
                              n_far_flagged = sum(far$flagged %in% TRUE),
                              n_far_pell = sum(far$ever_pell %in% TRUE),
                              n_not_recorded = sum(is.na(students$credits)),
@@ -341,9 +434,10 @@ graduation_headline <- function(payload) {
     fmt_term(m$first_exit_term), " and ", fmt_term(m$last_exit_term), ", ",
     fmt_count(m$n_with_degree), if (m$n_with_degree == 1L) " holds" else " hold",
     " a degree and ", fmt_count(m$n_left),
-    " left without one. ", fmt_count(m$n_far), " of those who left had ", m$line,
-    " credits or more",
-    if (m$line < m$done_at) paste0(", ", fmt_count(m$n_done), " of them ", m$done_at, " or more") else "",
+    " left without one. ", fmt_count(m$n_far), " of those who left had ", graduation_line_words(m$line, m$basis),
+    " or more",
+    if (identical(m$basis, "attempted")) paste0(", ", fmt_count(m$n_done), " of them ", m$done_at, " earned or more")
+    else if (m$line < m$done_at) paste0(", ", fmt_count(m$n_done), " of them ", m$done_at, " or more") else "",
     "."
   )
 }
@@ -361,26 +455,35 @@ graduation_band_table <- function(payload) {
 
 # ── Plots ────────────────────────────────────────────────────────────────────
 
-#' Students who left, by credits at their last term
+#' Students who left, by credits earned at their last term
 #'
-#' One bar a band, labelled with its count; the bands at or past the page's
-#' line are the page's subject and take the accent colour.
+#' One bar a band, labelled with its count. The students at the page's line
+#' or past it are the page's subject and take the accent colour: whole bands
+#' on an earned line, the part of each band with 160 attempted on the aid line.
 plot_exit_bands <- function(payload) {
   b <- payload$bands
+  m <- payload$meta
   labels <- as.character(b$band)
-  floor_of <- c(0, payload$meta$breaks, NA)[seq_along(labels)]
-  far <- !is.na(floor_of) & floor_of >= payload$meta$line & labels != "Not recorded"
-  plotly::plot_ly(
-    x = labels, y = b$n, type = "bar", text = fmt_count(b$n), textposition = "outside", cliponaxis = FALSE,
-    marker = list(color = ifelse(far, CEDAR_PALETTE[[2]], CEDAR_SEMANTIC_COLORS[["reference"]])),
-    hovertext = paste0(labels, " credits<br>", fmt_count(b$n), " students (",
-                       sprintf("%.1f%%", b$share_pct), ")"),
-    hoverinfo = "text", showlegend = FALSE) %>%
+  words <- graduation_line_words(m$line, m$basis)
+  hover <- function(count, what) {
+    paste0(labels, " earned credits<br>", fmt_count(count), " ", what, "<br>", fmt_count(b$n), " in all (",
+           sprintf("%.1f%%", b$share_pct), " of those who left)")
+  }
+  plotly::plot_ly() %>%
+    plotly::add_trace(x = labels, y = b$n_far, type = "bar", name = paste(words, "or more"),
+                      marker = list(color = CEDAR_PALETTE[[2]]),
+                      hovertext = hover(b$n_far, paste("with", words, "or more")), hoverinfo = "text") %>%
+    plotly::add_trace(x = labels, y = b$n - b$n_far, type = "bar", name = paste("Under", words),
+                      marker = list(color = CEDAR_SEMANTIC_COLORS[["reference"]]),
+                      hovertext = hover(b$n - b$n_far, paste("under", words)), hoverinfo = "text") %>%
+    plotly::add_annotations(x = labels, y = b$n, text = fmt_count(b$n), showarrow = FALSE, yanchor = "bottom") %>%
     plotly::layout(
+      barmode = "stack",
       xaxis = list(title = "Credits earned when they stopped", type = "category",
                    categoryorder = "array", categoryarray = labels),
-      yaxis = list(title = "Students who left without a degree"),
-      margin = list(t = 30))
+      yaxis = list(title = "Students who left without a degree", range = c(0, 1.15 * max(c(b$n, 1)))),
+      legend = list(orientation = "h", y = 1.02, yanchor = "bottom", traceorder = "normal"),
+      margin = list(t = 40))
 }
 
 #' Each plan's required courses with their counts, for display
@@ -402,7 +505,7 @@ graduation_required_table <- function(payload) {
 graduation_credit_source_note <- function(payload) {
   m <- payload$meta
   if (m$n_far_here_known == 0L) return("Where these students earned their credits is not on record.")
-  paste0("Half of these students left with ", round(m$median_credits), " credits or more, and half had earned ",
+  paste0("Half of these students left with ", round(m$median_credits), " earned credits or more, and half had earned ",
          round(m$median_credits_here), " or fewer of them here. ", fmt_count(m$n_far_mostly_elsewhere), " of ",
          fmt_count(m$n_far_here_known), " earned most of their credits somewhere else, so a course with no ",
          "attempt here may have been met there.")
@@ -413,7 +516,8 @@ graduation_credit_source_note <- function(payload) {
 graduation_required_lead <- function(payload) {
   m <- payload$required$meta
   paste0(fmt_count(m$n_with_plan), " of the ", fmt_count(m$n_students),
-         " students who left without a degree with ", payload$meta$line, " credits or more were in a program with a degree plan on file; ",
+         " students who left without a degree with ", graduation_line_words(payload$meta$line, payload$meta$basis),
+         " or more were in a program with a degree plan on file; ",
          fmt_count(m$n_without_plan), " were not.")
 }
 
@@ -426,7 +530,7 @@ graduation_plan_note <- function(payload, catalog_id) {
   if (nrow(plan) != 1L || !plan$shown) stop("[graduation-dashboard.R] no listed plan ", catalog_id, call. = FALSE)
   unreadable <- sum(!r$courses$readable[r$courses$catalog_id == catalog_id])
   paste0(fmt_count(plan$n_students), " students in this program left without a degree with ",
-         payload$meta$line, " credits or more, ", fmt_count(plan$n_pre_major),
+         graduation_line_words(payload$meta$line, payload$meta$basis), " or more, ", fmt_count(plan$n_pre_major),
          " of them pre-majors. Not read: ", plan$n_not_read, " choices and elective slots",
          if (unreadable > 0L) paste0("; ", unreadable, if (unreadable == 1L) " course" else " courses",
                                      " no one had taken under the plan's number by then") else "", ".")
@@ -456,7 +560,8 @@ plot_exit_required <- function(payload, catalog_id) {
       barmode = "stack",
       yaxis = list(title = "", type = "category", categoryorder = "array",
                    categoryarray = rev(rows$subject_course)),
-      xaxis = list(title = paste0("Students who left without a degree with ", payload$meta$line, " credits or more")),
+      xaxis = list(title = paste0("Students who left without a degree with ",
+                                  graduation_line_words(payload$meta$line, payload$meta$basis), " or more")),
       legend = list(orientation = "h", y = 1.02, yanchor = "bottom", traceorder = "normal"),
       margin = list(t = 40, b = 60))
 }
@@ -627,77 +732,84 @@ plot_credit_accumulation <- function(pace) {
     legend = list(orientation = "h", y = -0.25), margin = list(t = 20))
 }
 
-# The parts of a student's attempted credits at the ceiling: column, label.
-GRADUATION_CEILING_PARTS <- c(
+# The parts of a student's credits on reaching the line: column, label. On an
+# earned line the total is the first two; attempted here and not completed is
+# a part of an attempted total only.
+GRADUATION_CROSSING_PARTS <- c(
   elsewhere = "Brought from elsewhere",
   completed_here = "Completed here",
   not_completed_here = "Attempted here, not completed")
 # Fewest students followed to a step for it to be drawn.
-GRADUATION_CEILING_MIN_N <- 30L
+GRADUATION_CROSSING_MIN_N <- 30L
 
-#' The average student's attempted credits at the ceiling, by where they came from
+#' The average student's credits on reaching the line, by where they came from
 #'
 #' Means, so the parts add to the total.
-#' @param ceiling `payload$ceiling`.
-#' @return One row per part of `GRADUATION_CEILING_PARTS`: `part`, `label`,
-#'   `credits` (the mean), `share_pct`.
-graduation_ceiling_parts <- function(ceiling) {
-  parts <- names(GRADUATION_CEILING_PARTS)
-  means <- vapply(parts, function(part) if (nrow(ceiling$students) == 0L) NA_real_ else mean(ceiling$students[[part]]),
-                  numeric(1))
-  tibble::tibble(part = parts, label = unname(GRADUATION_CEILING_PARTS), credits = unname(means),
+#' @param crossings `payload$crossings` ([get_credit_crossings()]).
+#' @return One row per part of the total (`GRADUATION_CROSSING_PARTS`):
+#'   `part`, `label`, `credits` (the mean), `share_pct`.
+graduation_crossing_parts <- function(crossings) {
+  parts <- names(GRADUATION_CROSSING_PARTS)
+  if (identical(crossings$meta$basis, "earned")) parts <- setdiff(parts, "not_completed_here")
+  means <- vapply(parts, function(part) {
+    if (nrow(crossings$students) == 0L) NA_real_ else mean(crossings$students[[part]])
+  }, numeric(1))
+  tibble::tibble(part = parts, label = unname(GRADUATION_CROSSING_PARTS[parts]), credits = unname(means),
                  share_pct = 100 * unname(means) / sum(means))
 }
 
-#' What had happened by each term after passing the ceiling, as shares
+#' What had happened by each term after reaching the line, as shares
 #'
-#' @param ceiling `payload$ceiling`.
+#' @param crossings `payload$crossings`.
 #' @param min_n Fewest students followed to a step for it to be kept.
 #' @return One row per step kept: `step`, `when`, `n_observed`, the three
 #'   counts and `degree_pct`, `enrolled_pct`, `gone_pct`.
-graduation_ceiling_outcomes <- function(ceiling, min_n = GRADUATION_CEILING_MIN_N) {
-  ceiling$outcomes %>%
+graduation_crossing_outcomes <- function(crossings, min_n = GRADUATION_CROSSING_MIN_N) {
+  crossings$outcomes %>%
     filter(n_observed >= min_n) %>%
-    mutate(when = if_else(step == 0L, "The term they passed it",
+    mutate(when = if_else(step == 0L, "The term they reached it",
                           paste0(step, if_else(step == 1L, " regular term later", " regular terms later"))),
            degree_pct = 100 * n_degree / n_observed, enrolled_pct = 100 * n_enrolled / n_observed,
            gone_pct = 100 * n_gone / n_observed) %>%
     select(step, when, n_observed, n_degree, n_enrolled, n_gone, degree_pct, enrolled_pct, gone_pct)
 }
 
-#' The section's lead: how many passed the ceiling, and where the credits came from
-#' @param ceiling `payload$ceiling`.
-graduation_ceiling_lead <- function(ceiling) {
-  m <- ceiling$meta
-  if (m$n_passed == 0L) return(paste0("No student in this scope passed ", m$ceiling, " attempted credits where it can be seen."))
-  p <- graduation_ceiling_parts(ceiling)
+#' Who reached the line, and where their credits came from
+#' @param crossings `payload$crossings`.
+graduation_crossing_lead <- function(crossings) {
+  m <- crossings$meta
+  words <- graduation_line_words(m$line, m$basis)
+  if (m$n_passed == 0L) return(paste0("No student in this scope reached ", words, " where it can be seen."))
+  p <- graduation_crossing_parts(crossings)
   credits <- function(part) round(p$credits[p$part == part])
-  paste0(fmt_count(m$n_passed), " students passed ", m$ceiling, " attempted credits between ",
-         fmt_term(min(ceiling$by_term$term)), " and ", fmt_term(max(ceiling$by_term$term)),
-         " with no degree yet. On average ", credits("elsewhere"), " of those credits were brought from elsewhere, ",
-         credits("completed_here"), " were completed here and ", credits("not_completed_here"),
-         " were attempted here and not completed.")
+  paste0(fmt_count(m$n_passed), " students reached ", words, " between ",
+         fmt_term(min(crossings$by_term$term)), " and ", fmt_term(max(crossings$by_term$term)),
+         " with no degree yet. On average ", credits("elsewhere"), " of those credits were brought from elsewhere",
+         if (identical(m$basis, "attempted")) {
+           paste0(", ", credits("completed_here"), " were completed here and ", credits("not_completed_here"),
+                  " were attempted here and not completed.")
+         } else paste0(" and ", credits("completed_here"), " were completed here."))
 }
 
 #' The sentence on what happened after
-#' @param ceiling `payload$ceiling`.
-graduation_ceiling_outcome_note <- function(ceiling) {
-  o <- graduation_ceiling_outcomes(ceiling)
+#' @param crossings `payload$crossings`.
+graduation_crossing_outcome_note <- function(crossings) {
+  o <- graduation_crossing_outcomes(crossings)
   if (nrow(o) == 0L) return("Too few of these students can be followed yet to say what happened next.")
   first <- o[1, ]; last <- o[nrow(o), ]
   pct <- function(x) sprintf("%.1f%%", x)
-  paste0(pct(first$degree_pct), " were awarded a degree in the term they passed it. ",
+  paste0(pct(first$degree_pct), " were awarded a degree in the term they reached it. ",
          if (last$step > 0L) paste0("Of the ", fmt_count(last$n_observed), " who can be followed ", last$step,
                                     " regular terms on, ", pct(last$degree_pct), " had a degree, ",
                                     pct(last$enrolled_pct), " were still enrolled and ", pct(last$gone_pct),
                                     " were not enrolled.") else "")
 }
 
-#' Where the average student's credits came from: one bar in three parts
-#' @param ceiling `payload$ceiling`.
-plot_ceiling_parts <- function(ceiling) {
-  p <- graduation_ceiling_parts(ceiling)
-  if (anyNA(p$credits)) stop("[graduation-dashboard.R] no student passed the ceiling.", call. = FALSE)
+#' Where the average student's credits came from: one bar in its parts
+#' @param crossings `payload$crossings`.
+plot_crossing_parts <- function(crossings) {
+  p <- graduation_crossing_parts(crossings)
+  if (anyNA(p$credits)) stop("[graduation-dashboard.R] no student reached the line.", call. = FALSE)
   colours <- c(elsewhere = CEDAR_SEMANTIC_COLORS[["neutral"]], completed_here = CEDAR_SEMANTIC_COLORS[["positive"]],
                not_completed_here = CEDAR_PALETTE[[2]])
   fig <- plotly::plot_ly(height = 170)
@@ -709,16 +821,18 @@ plot_ceiling_parts <- function(ceiling) {
                              hovertext = paste0(p$label[i], ": ", round(p$credits[i]), " credits on average (",
                                                 sprintf("%.1f%%", p$share_pct[i]), ")"), hoverinfo = "text")
   }
+  m <- crossings$meta
   fig %>% plotly::layout(barmode = "stack",
                          legend = list(orientation = "h", y = 1.05, yanchor = "bottom", traceorder = "normal"),
-                         xaxis = list(title = paste0("Attempted credits of the average student on passing ", ceiling$meta$ceiling)),
+                         xaxis = list(title = paste0("Credits of the average student on reaching ",
+                                                     graduation_line_words(m$line, m$basis))),
                          yaxis = list(title = ""), margin = list(t = 30, b = 40))
 }
 
 #' What had happened by each term after: one stacked bar a step
-#' @param ceiling `payload$ceiling`.
-plot_ceiling_outcomes <- function(ceiling) {
-  o <- graduation_ceiling_outcomes(ceiling)
+#' @param crossings `payload$crossings`.
+plot_crossing_outcomes <- function(crossings) {
+  o <- graduation_crossing_outcomes(crossings)
   if (nrow(o) == 0L) stop("[graduation-dashboard.R] too few students followed to draw.", call. = FALSE)
   bar <- function(fig, share, count, name, colour) {
     plotly::add_trace(fig, x = o$when, y = share, type = "bar", name = name, marker = list(color = colour),
@@ -738,20 +852,20 @@ plot_ceiling_outcomes <- function(ceiling) {
                    legend = list(orientation = "h", y = -0.15, traceorder = "normal"), margin = list(t = 20))
 }
 
-#' The ceiling section as text
-#' @param ceiling `payload$ceiling`.
+#' The crossing section as text
+#' @param crossings `payload$crossings`.
 #' @return Character vector, one element per line.
-format_graduation_ceiling <- function(ceiling) {
-  m <- ceiling$meta
-  head <- c("", paste0("## Passing ", m$ceiling, " attempted credits with no degree yet"),
-            graduation_ceiling_lead(ceiling),
+format_graduation_crossings <- function(crossings) {
+  m <- crossings$meta
+  head <- c("", paste0("## Reaching ", graduation_line_words(m$line, m$basis), " with no degree yet"),
+            graduation_crossing_lead(crossings),
             paste0("Not placed: ", fmt_count(m$n_not_readable), " whose record began before the class lists or whose credit from elsewhere is not on record, ",
                    fmt_count(m$n_already_past), " already past it in their first term on record, ",
                    fmt_count(m$n_prior_degree), " who already held a degree."))
   if (m$n_passed == 0L) return(head)
-  o <- graduation_ceiling_outcomes(ceiling, min_n = 1L)
+  o <- graduation_crossing_outcomes(crossings, min_n = 1L)
   pct <- function(x) sprintf("%.1f%%", x)
-  c(head, "", graduation_ceiling_outcome_note(ceiling),
+  c(head, "", graduation_crossing_outcome_note(crossings),
     sprintf("  %-26s %9s %8s %9s %8s", "When", "Followed", "Degree", "Enrolled", "Gone"),
     sprintf("  %-26s %9s %8s %9s %8s", o$when, fmt_count(o$n_observed), pct(o$degree_pct), pct(o$enrolled_pct),
             pct(o$gone_pct)))
@@ -779,13 +893,14 @@ plot_exit_series <- function(payload) {
   labels <- vapply(s$exit_term, fmt_term, character(1))
   m <- payload$meta
   open <- s$exit_term %in% graduation_open_terms(payload)
+  words <- graduation_line_words(m$line, m$basis)
   p <- plotly::plot_ly(
     x = labels, y = s$n_far, type = "bar", text = fmt_count(s$n_far), textposition = "outside", cliponaxis = FALSE,
     marker = list(color = CEDAR_PALETTE[[2]], opacity = ifelse(open, 0.55, 1),
                   pattern = list(shape = ifelse(open, "/", ""))),
-    name = paste(m$line, "credits or more"),
-    hovertext = paste0(labels, "<br>", fmt_count(s$n_far), " left with ", m$line, " credits or more<br>",
-                       fmt_count(s$n_done), " with ", m$done_at, " or more<br>",
+    name = paste(words, "or more"),
+    hovertext = paste0(labels, "<br>", fmt_count(s$n_far), " left with ", words, " or more<br>",
+                       fmt_count(s$n_done), " with ", m$done_at, " earned or more<br>",
                        fmt_count(s$n_left), " left in all",
                        ifelse(open, "<br>Not final: some of these students will enroll again", "")),
     hoverinfo = "text", showlegend = FALSE) %>%
@@ -793,7 +908,7 @@ plot_exit_series <- function(payload) {
       xaxis = list(title = "Last enrolled term", type = "category", categoryorder = "array",
                    categoryarray = labels),
       # Headroom, so a tall bar's count clears the "Not final" label above it.
-      yaxis = list(title = paste0("Left with ", m$line, " credits or more"),
+      yaxis = list(title = paste0("Left with ", words, " or more"),
                    range = c(0, 1.2 * max(c(s$n_far, 1), na.rm = TRUE))),
       margin = list(t = 40))
   mark_plotly_terms(p, labels[open], text = "Not final")
@@ -817,16 +932,17 @@ format_graduation_dashboard <- function(payload) {
     paste0("Enrollment settled through ", fmt_term(m$edge), "; degrees posted through ", fmt_term(m$degree_edge),
            ". ", fmt_count(m$n_not_judged), " last terms are too recent to judge (everyone still enrolled is among them)."),
     "", graduation_headline(payload), "",
-    "## By credits when they stopped",
-    sprintf("  %-14s %7s %7s %7s %10s %10s %8s", "Credits", "Left", "Share", "Pell", paste0("GPA <", m$gpa_floor),
-            paste0(m$credit_ceiling, "+ att."), "Either"),
-    sprintf("  %-14s %7s %7s %7s %10s %10s %8s", b$band, fmt_count(b$n), pct(b$share_pct), pct(b$pell_pct),
-            pct(b$gpa_below_pct), pct(b$over_ceiling_pct), pct(b$flagged_pct)),
+    "## By credits earned when they stopped",
+    sprintf("  %-14s %7s %7s %7s %7s %10s %10s %8s", "Credits", "Left", "At line", "Share", "Pell",
+            paste0("GPA <", m$gpa_floor), paste0(m$credit_ceiling, "+ att."), "Either"),
+    sprintf("  %-14s %7s %7s %7s %7s %10s %10s %8s", b$band, fmt_count(b$n), fmt_count(payload$bands$n_far),
+            pct(b$share_pct), pct(b$pell_pct), pct(b$gpa_below_pct), pct(b$over_ceiling_pct), pct(b$flagged_pct)),
+    paste0("  At line: ", graduation_line_words(m$line, m$basis), " or more."),
     paste0("  ", fmt_count(m$n_last_term_added), if (m$n_last_term_added == 1L) " total includes" else " totals include",
-           " the last term's own credits, added because the record was pulled before the next term began."),
+           " the last term's own credits, added because the record was pulled before that term's grades were in it."),
     "",
-    paste0("## Left with ", m$line, " credits or more, by last term"),
-    sprintf("  %-12s %6s %8s %8s", "Term", paste0(m$line, "+"), paste0(m$done_at, "+"), "All"),
+    paste0("## Left with ", graduation_line_words(m$line, m$basis), " or more, by last term"),
+    sprintf("  %-12s %6s %8s %8s", "Term", "At line", paste0(m$done_at, "+"), "All"),
     sprintf("  %-12s %6s %8s %8s", vapply(payload$series$exit_term, fmt_term, character(1)),
             fmt_count(payload$series$n_far), fmt_count(payload$series$n_done),
             fmt_count(payload$series$n_left)),
@@ -835,6 +951,6 @@ format_graduation_dashboard <- function(payload) {
     if (!is.null(payload$required)) .format_graduation_required(payload),
     if (!is.null(payload$pace)) format_graduation_pace(payload$pace),
     unlist(lapply(payload$transfer, format_graduation_pace)),
-    format_graduation_ceiling(payload$ceiling)
+    format_graduation_crossings(payload$crossings)
   )
 }

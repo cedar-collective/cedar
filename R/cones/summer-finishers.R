@@ -7,7 +7,8 @@
 #
 #   Who           between_term_finishers() (branches/retention-context.R): the
 #                 same students the return rate leaves out as finished. Scoped
-#                 by level and home campus in the anchor term.
+#                 by level, home campus and college in the anchor term
+#                 (scope_student_terms(), branches/student-terms.R).
 #   Credits       the finishing term's attempted credits here
 #                 (cedar_student_terms). A student with no enrollment that term
 #                 took nothing here: the degree was posted then (an incomplete
@@ -30,7 +31,8 @@
 #' @param attempts `cedar_attempts`.
 #' @param opt `data_edges` (required: `last_enrolled_complete`, `last_degree`,
 #'   `last_graded`), `term_type` (anchor term types; NULL keeps all),
-#'   `student_level`, `campus` (home campuses), `course_terms` (finishing
+#'   `student_level`, `campus` (home campuses), `college` (the primary major's
+#'   college that term, which then needs `primary_college_code`), `course_terms` (finishing
 #'   terms the course list reads; default 3), `min_n` (students a listed
 #'   course needs; default 10).
 #' @return list(`by_term` one row per anchor term and credit band: `term`,
@@ -59,8 +61,7 @@ get_summer_finishers <- function(student_terms, degrees, attempts, opt = list())
 
   anchors <- student_terms %>% filter(enrolled, term <= edge)
   if (!is.null(opt$term_type)) anchors <- anchors %>% filter(get_term_type(term) %in% opt$term_type)
-  if (!is.null(opt$student_level)) anchors <- anchors %>% filter(student_level %in% opt$student_level)
-  if (!is.null(opt$campus)) anchors <- anchors %>% filter(student_campus %in% opt$campus)
+  anchors <- scope_student_terms(anchors, opt$student_level, opt$campus, opt$college)
   finishers <- between_term_finishers(anchors %>% select(student_id, term), degrees, opt$data_edges[["last_degree"]])
   cedar_debug("[summer-finishers.R] ", nrow(finishers), " finished between terms")
 
@@ -98,27 +99,6 @@ get_summer_finishers <- function(student_terms, degrees, attempts, opt = list())
                    edge = edge, graded_edge = graded_edge, degree_edge = opt$data_edges[["last_degree"]],
                    n_finishers = nrow(placed), course_terms = listed$terms, n_course_finishers = listed$n_students_read,
                    min_n = min_n, n_majors_small = n_majors_small))
-}
-
-#' Summer finishing in one sentence, over every summer with degrees posted
-#'
-#' @param result get_summer_finishers() output.
-#' @return One sentence; character(0) when no summer's degrees are posted.
-summer_finishers_sentence <- function(result) {
-  full <- SUMMER_CREDIT_BANDS[[length(SUMMER_CREDIT_BANDS)]]
-  by <- result$by_term %>%
-    filter(basis == "awarded") %>%
-    group_by(finish_term) %>%
-    summarize(total = sum(n), full_pct = 100 * sum(n[band == full]) / sum(n),
-              none_pct = 100 * sum(n[band == SUMMER_CREDIT_BANDS[[1]]]) / sum(n), .groups = "drop")
-  if (nrow(by) == 0L) return(character(0))
-  span <- function(x, f) if (f(min(x)) == f(max(x))) f(x[[1]]) else paste(f(min(x)), "to", f(max(x)))
-  pct <- function(x) sprintf("%.1f%%", x)
-  paste0(if (nrow(by) == 1L) paste0("In ", fmt_term(by$finish_term[[1]]), ", ")
-         else paste0("In each of the ", nrow(by), " summers with degrees posted, "),
-         span(by$total, fmt_count), " spring students finished their degree. ",
-         span(by$full_pct, pct), " of them took ", tolower(full), " here that summer, and ",
-         span(by$none_pct, pct), " took no course here.")
 }
 
 # ── Plotting ─────────────────────────────────────────────────────────────────

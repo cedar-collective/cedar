@@ -179,21 +179,22 @@ test_that("RT01: students with no start on record are counted apart, never dropp
   expect_error(plot_return_stages(rr01$dashboard, "first_time"), "no semester is read")
 })
 
-test_that("RT01: the sentence names the semester students come back least often after, and the semesters moving", {
-  testthat::local_edition(3)
-  st <- rt01$dashboard$stages
-  steady <- st
-  steady$trend$direction <- "steady"
-  few <- st
-  few$trend$direction <- "too_few_terms"
-  # The 8th semester lowest every fall: its students started in a spring.
-  spring_low <- st
-  spring_low$series$return_pct[spring_low$series$stage == 8L] <- 10
-  expect_snapshot(cat(retention_stage_sentence(st, "first_time", "fall"), retention_stage_sentence(st, "transfer", "fall"),
-                      retention_stage_sentence(steady, "first_time", "fall"),
-                      retention_stage_sentence(few, "first_time", "fall"),
-                      retention_stage_sentence(spring_low, "first_time", "fall"), sep = "\n"))
-  expect_identical(retention_stage_sentence(NULL, "first_time", "fall"), character(0))
+test_that("RT01: each semester's line is named with its verdict over the terms", {
+  d <- rt01$dashboard
+  for (entry in c("first_time", "transfer")) {
+    sel <- retention_stage_entry(d$stages, entry)
+    names <- vapply(plotly::plotly_build(plot_return_stages(d, entry))$x$data, function(t) t$name, character(1))
+    expect_equal(names[[1]], trend_legend_name("Every student together", d$trend$direction[[1]]))
+    # A line a semester, in order, each with its own stage's verdict.
+    expected <- sel$trend %>% dplyr::arrange(stage)
+    expect_equal(names[-1], unname(trend_legend_name(expected$stage_label, expected$direction)))
+  }
+  # Another verdict is another name: the legend follows the trend, not the line.
+  steady <- d
+  steady$stages$trend$direction <- "steady"
+  names <- vapply(plotly::plotly_build(plot_return_stages(steady, "first_time"))$x$data, function(t) t$name, character(1))
+  expect_true(all(grepl("\u00b7 no clear trend$", names[-1])))
+  expect_error(trend_legend_name("A line", "sideways"), "unknown trend direction")
 })
 
 test_that("RT01: the chart draws a semester a line, breaking it at a term not read", {
@@ -201,7 +202,8 @@ test_that("RT01: the chart draws a semester a line, breaking it at a term not re
   p <- rt01$dashboard
   p$stages$series <- p$stages$series[!(p$stages$series$stage == 3L & p$stages$series$term == 202180L), ]
   traces <- plotly::plotly_build(plot_return_stages(p, "first_time"))$x$data
-  names <- vapply(traces, function(t) t$name, character(1))
+  # Each name less its verdict (the test above holds the verdicts).
+  names <- sub(" \u00b7 .*$", "", vapply(traces, function(t) t$name, character(1)))
   expect_equal(names, c("Every student together", "1st semester", "3rd semester", "5th semester", "8th semester (spring start)"))
   third <- traces[[which(names == "3rd semester")]]
   # A missing point between Fall 2020 and Fall 2022: the line does not join them.
@@ -219,7 +221,7 @@ test_that("RT01: the chart draws a semester a line, breaking it at a term not re
   expect_false(any(grepl("  ", unlist(overall$hovertext))))
   # Transfer students' chart is their own semesters.
   transfer <- plotly::plotly_build(plot_return_stages(rt01$dashboard, "transfer"))$x$data
-  expect_equal(vapply(transfer, function(t) t$name, character(1)), c("Every student together", "1st semester"))
+  expect_equal(sub(" \u00b7 .*$", "", vapply(transfer, function(t) t$name, character(1))), c("Every student together", "1st semester"))
 })
 
 test_that("RT01: the dashboard as text carries each semester's line and who has none", {
@@ -337,14 +339,10 @@ test_that("RR01: the dashboard as text", {
   expect_snapshot(cat(format_retention_dashboard(rr01$dashboard), sep = "\n"))
 })
 
-test_that("RR01: the first section's sentence gives the verdict over the terms, and says when too few can be read", {
+test_that("RR01: the method note gives the arithmetic behind the trend's verdict", {
   testthat::local_edition(3)
   t <- rr01$dashboard$trend[1, , drop = FALSE]
-  few <- t
-  few$direction <- "too_few_terms"
-  few$n_terms <- 2L
-  expect_snapshot(cat(retention_lead_sentence(t, "fall"), retention_trend_arithmetic(t),
-                      retention_lead_sentence(few, "fall"), sep = "\n"))
+  expect_snapshot(cat(retention_trend_arithmetic(t), sep = "\n"))
 })
 
 test_that("SG01: a spring student awarded a degree that summer finished, and is not a student who left", {

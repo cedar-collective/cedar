@@ -1,4 +1,4 @@
-# the trend is said in words
+# the trend is said in words for the text preview
 
     Code
       cat(later_course_trend_sentences(later_course_trend_payload), sep = "\n")

@@ -8,6 +8,10 @@ changelog:
     title: "CEDAR 2.4 — faster pages, and degree maps for more programs"
     type: "minor"
     highlights:
+      - title: "Past 120 credits"
+        text: "Graduation has a second tab for students with more credits than a bachelor's degree asks for: how many are enrolled past 120 with no degree and where those credits came from, which programs they are in, where students at every stage were a year later, what the students past 120 took, and how many credits each program's graduates finished with."
+        icon: "layer-group"
+        tab: "graduation"
       - title: "Pages answer in seconds"
         text: "A session starts in about 2 seconds instead of 8, and a wait is shown where you are reading. Downstream's comparison with similar students takes about 12 seconds where it took 50, is built once per course for every later reader, and is ready at start for the ten courses analysed most."
         icon: "bolt"
@@ -21,9 +25,9 @@ changelog:
         icon: "map"
         tab: "degree-explorer"
       - title: "Every open catalog question in one list"
-        text: "Catalog Review lists every question CEDAR's readings of the catalog leave open: the passage it is about, who can settle it (the catalog, CEDAR's copy of it, or CEDAR's reading), and the reading to change."
+        text: "Catalog Readings lists every question CEDAR's readings of the catalog leave open: the passage it is about, who can settle it (the catalog, CEDAR's copy of it, or CEDAR's reading), and the reading to change."
         icon: "circle-question"
-        tab: "data-usage"
+        tab: "catalog-readings"
       - title: "Low Enrollment, a page of its own"
         text: "Low Enrollment is its own page in one Courses menu, beside Course Dynamics, Regstats, Open Seats, Waitlists, Projections and Cancellations: every page you look up by course or section, in one place."
         icon: "list-ul"
@@ -45,10 +49,16 @@ changelog:
         tab: "headcount"
       - title: "Usage on one Admin tab, with one date range"
         tab: "data-usage"
+      - title: "Catalog Readings in the Pathways menu; Admin's cache buttons take a password"
+        tab: "catalog-readings"
       - title: "The Degree Map opens on College Algebra"
         tab: "degree-explorer"
       - title: "Graduation's far-along line at 105 credits"
         tab: "graduation"
+      - title: "Graduation follows everyone who reached the line, with a College box"
+        tab: "graduation"
+      - title: "Dept Trends shows the department's majors who leave without a degree"
+        tab: "dept-trends"
       - title: "A refresh stops when an export was not read whole"
         tab: "data-usage"
       - title: "Each refresh checks that student IDs match across the tables"
@@ -69,11 +79,15 @@ changelog:
         tab: "holds"
     items:
       - kind: new
+        text: "Graduation > Past 120 Credits shows the students enrolled past the credits a bachelor's degree asks for, with no degree yet: how many, how much of their credit they brought from elsewhere, and how many are also past 160 attempted credits, where aid generally stops. A table sets the programs side by side: students past 120 and how usual that is in the program, where they were a year later, and how many credits the program's graduates finished with. One chart follows every student for a year by the credits they started the fall with, so the stages where students are lost can be compared by count and by share."
+      - kind: clearer
+        text: "On Graduation, the courses a program requires moved to the bottom of the page, and its Degree plan box says it applies to that section only."
+      - kind: new
         text: "Low Enrollment became its own page, and the pages looked up by course or section became one Courses menu: Course Dynamics, Regstats, Open Seats, Waitlists, Projections, Cancellations and Low Enrollment."
       - kind: new
         text: "Degree Explorer gives a map to a program with no hand-built one, compiled from CEDAR's reading of its catalog record and labelled a draft until reviewed. The online Business Administration and Psychology programs share their main programs' maps, so their students are on a map too."
       - kind: new
-        text: "Catalog Review gained a Catalog questions list: every question the readings of the catalog leave open, the passage it is about, and who can settle it. It replaces the scanner's Extraction diagnostics."
+        text: "Catalog Readings gained a Catalog questions list: every question the readings of the catalog leave open, the passage it is about, and who can settle it. It replaces the scanner's Extraction diagnostics."
       - kind: new
         text: "Pathways' Course paths shows what a population's students take each term after they arrive, as a grid: their department's courses, the courses their degree plan names, Gen Ed and everything else, with the most-taken courses named in each cell. First-time and transfer students are shown apart, and a path starts at an arrival at the population's level."
       - kind: new
@@ -96,6 +110,12 @@ changelog:
         text: "Sections That Disagree draws how far apart sections were each term as a small line in its first card, beside the verdict it supports, in place of a chart of its own."
       - kind: deeper
         text: "A compiled degree map follows the catalog's choices between strands and plans to the degree's own total. A course tile always means the program names that course; open credit is shown as Gen Ed and elective cards."
+      - kind: deeper
+        text: "A course passed with a C- or a D now counts toward a student's credits earned, as it does on their record. Retention's on-pace classes, Pathways' credit positions and the credits Graduation gives students who left read higher where they read low, and a student who left after a spring term is no longer counted with that term's credits twice."
+      - kind: deeper
+        text: "Graduation follows every student who reached the far-along line, not only those who left: how many went on to a degree, how many are still enrolled and how many are gone, term by term after they reached it. The line can be 90, 105 or 120 earned credits, or 160 attempted credits, where financial aid generally stops, which had a section of its own. A College box narrows the page to one college's students."
+      - kind: new
+        text: "Dept Trends shows, just under Headcount, how many of the department's undergraduate majors leave without a degree: how far along they were when they stopped, how many far-along students left after each term, which of the department's majors they held, and of the majors who reached 90 earned credits, how many went on to a degree, how many are still enrolled and how many are gone."
       - kind: clearer
         text: "Retention says who it counts (transfer students in, other levels out), which students are new in the term, and which term its latest numbers wait on."
       - kind: clearer
@@ -106,12 +126,20 @@ changelog:
         text: "Every campus box names a campus the same way, the code and its name (ABQ — Main), where Retention, Graduation, Headcount, Pathways and Course Dynamics each had their own spelling. Gen Ed's chart of each course's enrollment draws Fall and Spring as panels side by side, on one scale, so a line no longer zigzags between the two kinds of term."
       - kind: clearer
         text: "Pathways studies undergraduates, and says so: its Majors and Department lists offer only the programs undergraduates declared, every population is undergraduate, and the Level box, which could mix in graduate students, is gone."
+      - kind: clearer
+        text: "Charts speak for themselves. The sentences that read a chart aloud are gone; whether each line is rising, falling or showing no clear trend now sits in its legend, and each section opens on one plain question, with how it is counted behind its link and its caveats in yellow bars."
+      - kind: easier
+        text: "Under a chart, only the chart shows. The numbers behind it are one click away in a brown \"Data behind the chart\" bar that opens into the full table; column guides fold into blue bars and caveats into yellow ones whose closed line states the caveat."
       - kind: easier
         text: "A session starts in about 2 seconds instead of 8, and a wait is shown where you are reading. Downstream's comparison with similar students takes about 12 seconds where it took 50, is built once per course for every later reader, and is ready at start for the ten courses analysed most. DFW Rates and Headcount's choices are built once for everyone."
       - kind: easier
         text: "Admin's two usage tabs are one Usage tab with one date range, and the Degree Map opens on College Algebra."
       - kind: easier
+        text: "Catalog Review is now Catalog Readings, in the Pathways menu beside Degree Explorer, whose draft maps are checked there. Admin's Usage and Cache are one page that anyone can read; its buttons that clear a cache or reset the timing history wait for an admin password, so nobody slows everyone's pages by accident."
+      - kind: easier
         text: "Every Bird's Eye page asks its questions in one order: campus, college and department, student level, the terms, then the page's own. Retention and Graduation can be shared by link, and Enrollment's link keeps the part of term. DFW Rates, Retention and Graduation still open ready to read; after that they change when you press Show, as the other pages do, so setting campus, level and terms is one wait instead of one for each."
+      - kind: easier
+        text: "Regstats asks its questions on one line, with Get Stats beside them as on the other Courses pages; its thresholds stay folded underneath."
       - kind: hood
         text: "A refresh stops when an export was not converted or read whole, and when student IDs do not match across the tables, in place of the Join Integrity page; one fetch runs at a time. A catalog reading cannot ship without the catalog pages it cites, and is checked before it is committed. Tests no longer wait a fixed time, and each fix is checked by putting its bug back. The catalog scanner keeps minors, so CEDAR can read a minor's requirements as it reads a degree's. Student Holds are fetched every morning with the other reports, so Bird's Eye > Holds reads each day's holds."
 

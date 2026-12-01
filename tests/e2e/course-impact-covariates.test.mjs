@@ -120,11 +120,13 @@ try {
      `every Over Time row is a ${overTime.ticked[0]} term (${overTime.terms.join(', ')})`);
   ok(await page.evaluate(() => !!document.querySelector('#cr_impact_sequence_trend_plot .main-svg')),
      'Over Time draws the two rates');
-  const sentences = await page.evaluate(() =>
-    [...document.querySelectorAll('#cr_impact_sequence_trend_text li')].map((li) => li.innerText.trim()));
-  ok(sentences.length > 0 &&
-     sentences.every((t) => /an upward trend|a downward trend|no trend beyond that|a trend is read from 3 or more/.test(t)),
-     `the chart is read in sentences that end in a verdict (${sentences.length})`);
+  const legend = await page.evaluate(() => {
+    const r = document.getElementById('cr_impact_sequence_trend_plot');
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return (p?.data || []).map((d) => d.name);
+  });
+  ok(legend.length > 0 && legend.every((n) => / · (rising|falling|no clear trend|too few terms to judge)$/.test(n)),
+     `each line is named with its verdict, and no sentence reads the chart (${legend.join(' | ')})`);
 
   // One balance table: a row per measured characteristic, the bands defined.
   ok(/under 0\.10 is a small difference/i.test(body) && /0\.10 to 0\.25 one to review/i.test(body) &&

@@ -15,7 +15,7 @@
 #                                   they come from, step by step
 #   later_course_term_table()       the per-term series
 #   later_course_trend()            is each series rising, falling or steady
-#   later_course_trend_sentences()  the verdicts in words
+#   later_course_trend_sentences()  the verdicts in words (the text preview; the chart names them)
 #   plot_later_course_trend()       the series as a chart
 #   later_course_band_table()       by grade in X
 #   later_course_timing_table()     when continuers took Y
@@ -342,6 +342,12 @@ plot_later_course_trend <- function(payload, term_types = NULL) {
   dashes <- rep_len(c("solid", "dot", "dash", "dashdot"), length(campuses))
   types <- intersect(LATER_COURSE_TERM_TYPES, unique(series$term_type))
   symbols <- c(fall = "circle", spring = "square", summer = "diamond")
+  # Each line's verdict across its terms, named in its legend entry.
+  trend <- later_course_trend(payload, term_types)
+  verdict <- function(m, campus, type) {
+    d <- trend$direction[trend$measure == m & trend$campus == campus & trend$term_type == type]
+    if (length(d) == 1L) d else NA_character_
+  }
   measures <- list(
     took_y = list(
       name = paste0("Took ", payload$course_y_label),
@@ -364,9 +370,10 @@ plot_later_course_trend <- function(payload, term_types = NULL) {
         p <- plotly::add_trace(
           p, data = rows, x = ~term_label, y = ~pct / 100, customdata = ~n,
           type = "scatter", mode = "lines+markers",
-          name = paste(c(measures[[m]]$name,
-                         if (length(campuses) > 1L) campuses[[i]],
-                         if (length(types) > 1L) tools::toTitleCase(type)), collapse = ", "),
+          name = trend_legend_name(paste(c(measures[[m]]$name,
+                                           if (length(campuses) > 1L) campuses[[i]],
+                                           if (length(types) > 1L) tools::toTitleCase(type)), collapse = ", "),
+                                   verdict(m, campuses[[i]], type)),
           line = list(color = measures[[m]]$color, dash = dashes[[i]]),
           marker = list(color = measures[[m]]$color, symbol = symbols[[type]]),
           hovertemplate = measures[[m]]$hover

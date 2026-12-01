@@ -1077,12 +1077,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     } else {
       paste(campus_filter$values, collapse = ", ")
     }
-    div(
-      class = "alert alert-info alert-compact",
-      tags$strong("Campus rollup: "),
-      "Donuts and trend lines combine ", scope_label,
-      " into one course composition. The detailed major table retains campus rows."
-    )
+    tags$p("Donuts and trend lines combine ", scope_label,
+           " into one course composition; the detailed major table keeps campus rows.")
   })
 
 
@@ -1469,9 +1465,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           # h5 so these headings match every other block on the tab.
           plot_list[[length(plot_list) + 1]] <- dashboard_subsection(
             paste(stringr::str_to_title(term_type), "Terms"),
-            paste0("Courses taken before, after, and alongside this one in ",
-                   term_type, " terms. Band thickness is average students per term."),
-            plotlyOutput(output_name, height = "500px")
+            paste0("What do students take before, after and alongside this course in ", term_type, " terms?"),
+            plotlyOutput(output_name, height = "500px"),
+            method = tags$p("Band thickness is average students per term.")
           )
         }
         
@@ -2039,11 +2035,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       tagList(
         subtab_header(
           "DFW",
-          cedar_definition_summary("dfw"), " ",
-          "The term chart plots DFW, late-withdrawal, and early-drop rates as ",
-          "connected lines — read them together to see whether a high DFW rate is ",
-          "students failing or students leaving. The box below sets what counts as ",
-          "non-passing and shows the full grade and status rules."
+          "How often do students not pass this course, and is that failing or leaving?",
+          method = tagList(
+            cedar_definition_note("dfw"),
+            tags$p("The term chart plots DFW, late-withdrawal and early-drop rates as connected lines: read them ",
+                   "together to see whether a high DFW rate is students failing or students leaving. The box below ",
+                   "sets what counts as non-passing."))
         ),
         # Kept as an always-open box rather than folded away: it holds the
         # threshold control that drives every chart on the tab, not just prose.
@@ -2063,33 +2060,33 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             inline = FALSE
           )
         ),
-        cedar_definition_panel("dfw", "How grades and registration statuses are counted"),
         dashboard_subsection(
           "DFW and Drop Rates by Term",
-          "Tracks DFW, late-withdrawal, and early-drop rates as separate term lines, for the term types ticked below. Late withdrawals count in DFW; early drops are shown separately because they are registration churn, not final course outcomes. Summer starts unticked: its students and its compressed courses differ, so a summer point is not a change in the course.",
+          "Has this course's DFW rate risen or fallen, term by term?",
+          method = tags$p("DFW, late-withdrawal and early-drop rates as separate term lines, for the term types ticked. ",
+                          "Late withdrawals count in DFW; early drops are shown separately because they are registration ",
+                          "churn, not final course outcomes. Summer starts unticked: its students and its compressed ",
+                          "courses differ, so a summer point is not a change in the course."),
           # Kept across a redraw of the tab (the grade rule above redraws it).
           checkboxGroupInput("cr_dfw_term_type", "Term types",
                              choices = c("Fall" = "fall", "Spring" = "spring", "Summer" = "summer"),
                              selected = isolate(input$cr_dfw_term_type) %||% c("fall", "spring"),
                              inline = TRUE),
-          plotlyOutput("dfw_by_term_plot", height = "400px")
+          plotlyOutput("dfw_by_term_plot", height = "400px"),
+          uiOutput("cr_dfw_status_ui"),
+          cedar_data_panel(uiOutput("cr_dfw_trend_ui"),
+                           description = "Each term's attempts and outcomes under the grade rule above; early drops are not attempts.")
         ),
         uiOutput("cr_dfw_context_ui"),
         uiOutput("cr_dfw_demographics_ui"),
         hr(),
         dashboard_subsection(
-          "DFW by Term",
-          "Reference table for the term chart, for the same term types. Attempts exclude early drops, and DFW % uses the selected non-passing grade rule above.",
-          uiOutput("cr_dfw_trend_ui")
-        ),
-        hr(),
-        dashboard_subsection(
           "Restricted Instructor DFW",
-          "Descriptive section outcomes by instructor, shown only behind authentication. These rows are for context and review, not causal instructor evaluation.",
+          "Each instructor's section outcomes, behind sign-in, for context and review, never for evaluating teaching.",
           if (dfw_authenticated()) {
             tagList(
               plotlyOutput("dfw_instructor_summary_plot", height = "400px"),
-              uiOutput("cr_instructor_dfw_ui")
+              cedar_data_panel(uiOutput("cr_instructor_dfw_ui"), description = "Each instructor's sections and outcomes.")
             )
           } else {
             create_password_gate_ui(
@@ -2110,40 +2107,34 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   }) # end tryCatch
   }) # end renderUI cr_dfw_tab_content
 
+  # Class-list rows with a status that is neither registered nor a drop are
+  # not attempts. A caveat under the term chart, whose title says how many and
+  # whether any carries a grade (shiny-modules.md#below-a-chart).
+  output$cr_dfw_status_ui <- renderUI({
+    status_exclusions <- cr_dfw_status_exclusions_reactive()
+    if (is.null(status_exclusions) || nrow(status_exclusions) == 0) return(NULL)
+    graded <- sum(status_exclusions$nonblank_grade_rows, na.rm = TRUE)
+    info_panel(
+      if (graded > 0) {
+        paste0(fmt_count(graded), " rows left out of DFW carry a final grade: review them before reading this history")
+      } else {
+        paste0(fmt_count(sum(status_exclusions$rows, na.rm = TRUE)),
+               " class-list rows are left out of DFW: a waitlist or another status, none with a grade")
+      },
+      tags$p("DFW counts registered rows and official drops. These rows have another status code, so they are not attempts."),
+      reactable::reactableOutput("cr_dfw_status_exclusions"),
+      tone = "warning"
+    )
+  })
+
   output$cr_dfw_trend_ui <- renderUI({
     by_term <- cr_dfw_by_term_reactive()
     if (is.null(by_term))
       return(p("Loading...", class = "text-muted"))
-    status_exclusions <- cr_dfw_status_exclusions_reactive()
-    status_note <- NULL
-    if (!is.null(status_exclusions) && nrow(status_exclusions) > 0) {
-      has_grade_signal <- any(status_exclusions$nonblank_grade_rows > 0, na.rm = TRUE)
-      status_note <- div(
-        class = if (has_grade_signal) "alert alert-warning" else "alert alert-info",
-        style = "font-size: 0.85em;",
-        icon(if (has_grade_signal) "triangle-exclamation" else "circle-info"), " ",
-        tags$strong("Excluded registration status rows found."), " ",
-        "The DFW table only counts registered rows and official drops. ",
-        "Rows with other status codes are excluded and summarized below. ",
-        if (has_grade_signal) {
-          tags$span(
-            tags$strong("At least one excluded row has a nonblank final grade; "),
-            "review those rows before interpreting this course's DFW history."
-          )
-        } else {
-          "No excluded rows have nonblank final grades."
-        },
-        reactable::reactableOutput("cr_dfw_status_exclusions")
-      )
-    }
     if (nrow(by_term) == 0)
-      tagList(
-        status_note,
-        p("No DFW trend data available for this course.", class = "text-muted")
-      )
+      p("No DFW trend data available for this course.", class = "text-muted")
     else
       tagList(
-        status_note,
         info_panel(
           "Explain Columns",
           tags$ul(
@@ -2191,7 +2182,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       hr(),
       dashboard_subsection(
         "Who Is DFWing?",
-        "These tables show which student groups account for DFW outcomes in the selected course. Use DFW % to see risk within a group, and Share of DFW to see how much that group contributes to the course's total DFW count. Each student's classification and primary major are the ones recorded for the term they took the course."
+        "Which students, by class standing and major, make up this course's DFW?",
+        method = tags$p("DFW % is the group's own rate; Share of DFW is the group's part of every DFW in the course. ",
+                        "Each student's classification and primary major are the ones recorded for the term they ",
+                        "took the course.")
       ),
       if (has_class) {
         div(class = "mb-4",
@@ -2237,7 +2231,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       hr(),
       dashboard_subsection(
         "DFW Term Context",
-        "For students who DFW this course, this shows whether the selected course was their only DFW outcome that term or part of broader same-term difficulty.",
+        "Was this course a student's only DFW that term, or one of several?",
+        method = if (isTRUE(ctx$merged_buckets)) tags$p(sprintf(
+          paste0("Categories holding fewer than %d student-terms are combined with their nearest neighbour, so a ",
+                 "thin category does not hide the rest of the breakdown. Combined categories are named for their parts."),
+          as.integer(ctx$min_cell %||% 5L))),
+        plotlyOutput("cr_dfw_context_plot", height = "240px"),
         info_panel(
           "How to read this",
           tags$ul(
@@ -2250,20 +2249,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           ),
           description = "Whether DFW in this course was isolated or part of the student's broader term."
         ),
-        if (isTRUE(ctx$merged_buckets)) {
-          div(
-            class = "alert alert-info alert-compact",
-            icon("circle-info"), " ",
-            sprintf(
-              paste0("Categories holding fewer than %d student-terms are combined with ",
-                     "their nearest neighbour, so a thin category does not hide the ",
-                     "rest of the breakdown. Combined categories are named for their parts."),
-              as.integer(ctx$min_cell %||% 5L)
-            )
-          )
-        },
-        plotlyOutput("cr_dfw_context_plot", height = "240px"),
-        reactable::reactableOutput("cr_dfw_context_table")
+        cedar_data_panel(reactable::reactableOutput("cr_dfw_context_table"),
+                         description = "Each kind of term: the students who had a DFW here, and their share.")
       )
     )
   })
@@ -2717,9 +2704,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       return(p("Insufficient graded students to compute persistence (need 5+ per outcome).",
                class = "text-muted"))
     plot_height <- max(250L, 52L + 38L * nrow(d))
-    fluidRow(
-      column(6, plotlyOutput("cr_persistence_plot", height = paste0(plot_height, "px"))),
-      column(6, reactable::reactableOutput("cr_outcomes_persistence"))
+    tagList(
+      plotlyOutput("cr_persistence_plot", height = paste0(plot_height, "px")),
+      cedar_data_panel(reactable::reactableOutput("cr_outcomes_persistence"),
+                       description = "Each outcome's students and how many came back.")
     )
   })
 
@@ -2909,7 +2897,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           "Each semester",
           tags$p(class = "text-note", "For auditing an unusual term or a change in the trend chart; these rows are not used in the summary or the instructor ranking."),
           reactable::reactableOutput("cr_retention_term_table"),
-          description = "One row per term."
+          description = "One row per term.",
+          tone = "data"
         )
       ),
       uiOutput("cr_retention_benchmark_diff_ui"),
@@ -3172,7 +3161,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
     if (length(items) == 0) return(NULL)
     info_panel(
-      "Benchmark Rate Tables",
+      "Data behind the chart",
       p(
         paste0("These tables show retention rates for other ", level_phrase,
                "courses in the same department and college, using cohort-size-weighted
@@ -3182,7 +3171,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                 retention patterns.")
       ),
       tagList(items),
-      description = "Data-window department and college rates behind the comparison chart."
+      description = "The department's and college's rates over the data window.",
+      tone = "data"
     )
   })
 
@@ -3355,14 +3345,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     p
   })
 
-  output$cr_impact_sequence_trend_text <- renderUI({
+  # Only why the chart is empty: each line's legend entry names its verdict.
+  output$cr_impact_sequence_trend_status <- renderUI({
     result <- cr_impact_sequence_data()
     req(result, length(input$cr_impact_seq_term_type) > 0)
-    sentences <- course_sequence_trend_sentences(result, input$cr_impact_seq_term_type)
-    if (length(sentences) == 0L) {
-      return(tags$p(class = "text-note", paste0("No term of this type has ", result$n_min_term, " students in a group to give a rate.")))
+    if (nrow(.course_sequence_trend_rows(result, input$cr_impact_seq_term_type)) == 0L) {
+      tags$p(class = "text-note", paste0("No term of this type has ", result$n_min_term, " students in a group to give a rate."))
     }
-    tags$ul(lapply(sentences, tags$li))
   })
 
   # The result in Downstream's order: the answer, its change over time, the
@@ -3399,7 +3388,6 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         paste0("How often each group did not pass ", y_label, "."),
         method = tags$p(paste0("Each student counts once, at their first attempt at ", y_label,
                                " that has a grade or a late withdrawal. Only A+ through C and CR pass; every other grade and a late withdrawal count as not passing (DFW).")),
-        lead_text(paste(course_sequence_headline(result), collapse = " ")),
         cedar_finding_card(
           paste0("DFW rate in ", y_label),
           cedar_compare_bars(tibble::tibble(
@@ -3408,8 +3396,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             text = sprintf("%.1f%% (%s of %s)", rates$pct, n_fmt(rates$dfw), n_fmt(rates$total)),
             reference = c(FALSE, TRUE)))
         ),
-        info_panel(
-          "Every grade outcome",
+        # The bars give the two rates; what follows them says how alike the
+        # groups were beforehand, which no chart on the page shows.
+        tags$p(paste(course_sequence_headline(result)[-1], collapse = " ")),
+        cedar_data_panel(
           description = paste0("Each group's results in ", y_label, ", counted."),
           cr_basic_reactable(
             cr_humanize_columns(result$outcomes %>% dplyr::mutate(
@@ -3425,16 +3415,16 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                " attempt. Read one term type at a time: a Fall holds mostly new students placed straight into ",
                y_label, ", a Spring mostly students who passed ", x,
                " the term before. A group under ", result$n_min_term,
-               " students in a term keeps its count and shows no rate. The sentences under the chart judge each line across all of its terms: its slope a year beside the slope that chance and the terms' own scatter would give with no trend.")),
+               " students in a term keeps its count and shows no rate. Each line's name in the legend gives its verdict across all of its terms: rising or falling when its slope a year is beyond what chance and the terms' own scatter would give with no trend, no clear trend when it is not, and too few terms under three.")),
         checkboxGroupInput(
           "cr_impact_seq_term_type", "Term types",
           choices = stats::setNames(unique(result$by_term$term_type),
                                     tools::toTitleCase(unique(result$by_term$term_type))),
           selected = result$main_term_type, inline = TRUE),
         plotlyOutput("cr_impact_sequence_trend_plot", height = "340px"),
-        uiOutput("cr_impact_sequence_trend_text"),
-        info_panel("Each term", description = "The rates behind the chart, term by term, and the gap between them.",
-                   reactable::reactableOutput("cr_impact_sequence_over_time"))
+        uiOutput("cr_impact_sequence_trend_status"),
+        cedar_data_panel(reactable::reactableOutput("cr_impact_sequence_over_time"),
+                         description = "Each term's rates and the gap between them.")
       ),
       dashboard_subsection(
         "Who Is in the Comparison Group",
@@ -4157,12 +4147,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       return(cedar_definition_panel("waitlist", "What this dashboard counts"))
     }
     info_panel(
-      "Waitlist source",
+      "Waitlists here are the section snapshot's count and may not match the Waitlists page",
       tags$p(paste(
         "Class-list waitlist rows were unavailable to this dashboard calculation.",
         "The table therefore uses the retained DESR section-snapshot count and may",
         "not reconcile with the Waitlists page."
-      ))
+      )),
+      tone = "warning"
     )
   })
 
@@ -4800,13 +4791,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       coded_in = reactable::colDef(name = "Coded in", minWidth = 200)))
   })
 
-  # ── Tab 2: Usage (lazy loaded) ─────────────────────────────────────────
-  # One date range and one read of the log for the whole tab: the dashboard,
-  # its tables and the event log are all counted from usage_logs(), so they
-  # always describe the same dates. The log is never read while the tab is
-  # hidden; Refresh rereads it (today's file grows while the app runs).
+  # ── Usage & Cache (lazy loaded) ───────────────────────────────────────
+  # One date range and one read of the log for the usage half of the tab: the
+  # dashboard, its tables and the event log are all counted from usage_logs(),
+  # so they always describe the same dates. The log is never read while the
+  # tab is hidden; Refresh rereads it (today's file grows while the app runs).
   usage_logs <- reactive({
-    req(input$main_navbar == "Data & Usage", input$data_usage_tabs == "Usage")
+    req(input$main_navbar == "Data & Usage", input$data_usage_tabs == "Usage & Cache")
     req(input$usage_start_date, input$usage_end_date)
     input$refresh_usage_overview
     cedar_debug("[server.R] Reading usage logs for ", input$usage_start_date, " to ", input$usage_end_date)
@@ -5071,14 +5062,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   changelogServer("changelog")
 
   # ===========================================================================
-  # Cache Management (Shiny module)
+  # Cache Management (Shiny module), on Admin > Data & Usage > Usage & Cache:
+  # its clear and reset buttons are locked behind CEDAR_ADMIN_PASSWORD.
   # ===========================================================================
-  cacheServer("cache")
+  cacheServer("cache", password = trimws(Sys.getenv("CEDAR_ADMIN_PASSWORD", unset = "")))
+  # Pathways > Catalog Readings (Admin > Data & Usage > Catalog Review until 2026-11).
   catalogReviewServer("catalog_review", file.path(data_dir, "catalog-scans", cedar_institution_id()),
     catalog = CEDAR_DEGREE_CATALOG, roadmaps = CEDAR_DEGREE_ROADMAPS, shared = CEDAR_SHARED_REQUIREMENTS,
     drafts = CEDAR_DEGREE_DRAFTS, boards = CEDAR_DEGREE_BOARDS,
-    active = reactive(identical(input$main_navbar, "Data & Usage") &&
-      identical(input$data_usage_tabs, "Catalog Review")))
+    active = reactive(identical(input$main_navbar, "Catalog Readings")))
 
   # =============================================================================
   # Pathways tab — population-aware curriculum analytics (Shiny module)

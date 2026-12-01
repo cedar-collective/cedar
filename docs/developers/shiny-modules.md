@@ -117,8 +117,8 @@ the code. The review pass should confirm:
 - empty states say what is missing and what the user can change;
 - each tab or subtab opens with a clear first answer before optional detail;
 - modals use shared title, close, confirmation, and error wording patterns;
-- long explanations move into `info_panel()` or another compact disclosure when
-  they interrupt the page's first answer;
+- under a chart only the chart shows: its table, guides and caveats are in
+  folds ([below a chart](#below-a-chart));
 - users do not have to read the docs to understand a basic calculation
   difference visible on the page.
 
@@ -390,8 +390,10 @@ strips, open blue boxes, open definition notes, caveat lines), and by November
    shaded or blank cell means, and the definition links. A run-specific count
    (rows dropped, codes in scope) goes here too, through a `uiOutput()` inside
    the slot.
-4. **The result**: chart, table or cards. Where a sentence of the finding can
-   be computed, it leads ("History majors are down 10% from Fall 2025").
+4. **The result**: chart, table or cards, with no sentence reading it. A
+   chart is there to be seen at once, so a computed sentence that restates it
+   ("History majors are down 10% from Fall 2025") is not written; what the eye
+   cannot judge goes on the chart (below).
 
 Rules:
 
@@ -411,6 +413,42 @@ Rules:
 - **Course Dynamics → Overview is the reference**, with the Dept Dashboard and
   Dept Trends (Headcount, Credit Hours, Courses Taken) after the 2026-11-14
   pilot.
+
+### Below a chart
+
+Readers look at the chart and almost never at what is under it, so under a
+chart only the chart shows. Everything else under it is folded, closed, in a
+fold whose colour says what it holds (`info_panel(tone =)`):
+
+| Holds | Tone | Helper | Closed, it reads |
+|---|---|---|---|
+| the table of numbers behind the chart | brown, `data` | `cedar_data_panel(table, description =)` | "Data behind the chart", and what one row is |
+| a column guide, a how-to-read, any other explanation | blue, `info` | `info_panel(title, …)` | the guide's title |
+| a caveat | yellow, `warning` | `info_panel(title, …, tone = "warning")` | the caveat itself, in one line |
+
+- **The data fold is a header, not a box.** Closed, it is a full-width bar in
+  the table header's colours. Open, the table hangs from it at the page's full
+  width with no inset, and the bar reads as the table's title. A table behind
+  several charts says so (`title = "Data behind the charts"`).
+- **A warning fold's title is the warning.** "Fall 2026 is still enrolling",
+  not "Note": a closed fold still has to warn. A caveat that changes how every
+  number on the page reads stays open, in one line (above).
+- **Prose that restates a table goes.** A paragraph walking through numbers the
+  data fold already holds is removed, not folded. What a table cannot say (why
+  a value is blank, what a cell's colour means) belongs in its column guide.
+- **A table that is the page's answer stays open.** Regstats' flagged courses,
+  Open Seats' sections and the Course Report's lists are the result, not detail
+  behind a chart.
+- Method stays behind its link (above); folds are for what sits under a result.
+- **No sentence reads the chart.** A computed sentence over or under a chart
+  says what the chart already shows, so it goes. What the eye cannot judge goes
+  on the chart: a trend verdict (is a line rising beyond chance and the terms'
+  own scatter?) ends each line's legend name or a panel's title
+  (`trend_legend_name()`, `R/lists/trend_words.R`), and a count a reader needs
+  beside the chart is a figure (`cedar_finding_card()`). A sentence still
+  appears where there is no chart to read: why it is empty, in its place
+  (`empty_state()`). The words a chart replaced may stay in the page's text
+  preview, which has no chart.
 
 ### Data scope bars
 
@@ -459,12 +497,13 @@ controls (`filter_scope_stripe()`).
 
 - **The questions about students and terms come from
   `cedar_rate_scope_inputs(ns, prefix, fields, choices, selected, campus,
-  widths)`** (`ui-helpers.R`): Campus, Student level, From term, To term and
-  Term type, each with one label, width and opening rule, always in the order
-  above whatever order a page names them. `campus = "home"` asks for the
-  student's home campus ("Home campus") instead of the campus that taught the
-  course; none picked reads every campus either way, and the placeholder says
-  so. Term codes are named with `fmt_term()`; Student level offers
+  widths)`** (`ui-helpers.R`): Campus, College, Student level, From term, To
+  term and Term type, each with one label, width and opening rule, always in
+  the order above whatever order a page names them. `campus = "home"` asks for
+  the student's home campus ("Home campus") instead of the campus that taught
+  the course; none picked reads every campus either way, and the placeholder
+  says so. College, on a page about students, is their primary major's
+  college that term; none picked reads every college. Term codes are named with `fmt_term()`; Student level offers
   `student_levels.csv`'s levels. DFW Rates, Retention, Graduation and Gen Ed
   (its From and To) use it; a page writes its own controls (Graduation's
   credit line, Gen Ed's area) after them. Never hand-write one of the five.
@@ -578,13 +617,14 @@ CEDAR has no sign-in, so the choice belongs to the browser, not the person.
 | `later-course.R` | `laterCoursePickerUI`, `laterCourseUI/Server` | Course Dynamics > Downstream > Next Courses, and the later-course picker it shares with Prepared for It (`laterCoursePickerUI(id, slot)`, one per subtab, both on one `chosen` value that opens on the list's first course); runs when `view()` is Next Courses or At a Glance; the server returns `list(course_y, result, options)`, and server.R's sequence comparison (Prepared for It) runs on `course_y`, so the two views never read different later courses |
 | `course-topics.R` | `courseTopicsUI/Server` | Course Dynamics > Topics: one course number's topics by term and side by side, with the titles behind each; shown only for a course that offers topics in the campuses picked (the server returns `has_topics`, and `server.R` shows or hides the tab); rates of one-instructor topics behind the instructor gate (`dfw_authenticated`); every number from `build_course_topics()` |
 | `concurrent-by-major.R` | `concurrentByMajorUI/Server` | Course Dynamics > Other Courses > Courses Taken Alongside: per campus, every student's courses as a treemap grouped by college (`plot_concurrent_courses_treemap()`) beside an All students card of the ten largest, then one card per major (the five largest, then All other majors), each course a bar of the group's share, the course's own lab once above the cards; a Term type control under the heading; counts only while Other Courses is open, for the course the report was run for; every number from `get_concurrent_courses_by_major()` |
-| `admin.R` | `dataStatusUI` (static HTML, no server), `changelogUI/Server`, `cacheUI/Server` | Admin freshness, changelog, and cache management |
-| `catalog-review.R` | `catalogReviewUI(id, catalog, roadmaps)`, `catalogReviewServer(id, root, active, catalog, roadmaps, review_root, shared)` | Admin > Data & Usage > Catalog Review; Visualization rules by default, then Draft interpretations and Catalog questions |
+| `admin.R` | `dataStatusUI` (static HTML, no server), `changelogUI/Server`, `cacheUI(id)`, `cacheServer(id, password)` | Admin freshness, changelog, and cache management (on Admin > Data & Usage > Usage & Cache, under the usage tables); the buttons that clear a cache or reset the timing history (`CACHE_ADMIN_BUTTONS`) are disabled until `CEDAR_ADMIN_PASSWORD` is typed, and each handler checks again |
+| `instructor-gate.R` | `passwordGateUI(id)`, `passwordGateServer(id, access, password, locked, unavailable)`, `instructorGateUI/Server(id, access, password, what)` | The password gates: a session flag set by the right password, never opened with none configured. `instructorGate*` is the one in front of every table that names an instructor (`CEDAR_DFW_PASSWORD`); the cache module mounts the admin one |
+| `catalog-review.R` | `catalogReviewUI(id, catalog, roadmaps)`, `catalogReviewServer(id, root, active, catalog, roadmaps, review_root, shared)` | Pathways > Catalog Readings; Visualization rules by default, then Draft interpretations and Catalog questions |
 | `catalog-normalization.R` | `catalogNormalizationUI(id)`, `catalogNormalizationServer(id, root, capture_root, active, draft_dir)` | Versioned local drafts, source/rule comparison, exception cases, edits and whole-unit sign-off; exchange UI deferred, no model calls or runtime planning edits |
 | `ui-helpers.R` | shared UI primitives, not a module: `filter_bar`, `filter_scope_stripe`, `scope_chip`, `headcount_scope_bar`, `info_panel`, `empty_state`, `section_block`, `dept_selector_bar`, …; plus shared table pieces `cedar_tbl_theme` (the reactable theme every table uses) and `cedar_pot_coldef()` (standardized Part-of-Term column) | used across modules and ui.R |
 
 `degreePlanRulesUI/Server(id, catalog, roadmaps)` in `degree-explorer.R` is the default **Visualization
-rules** view in Admin Catalog Review. The graph's rules dialog shares its table
+rules** view in Catalog Readings. The graph's rules dialog shares its table
 renderer and `build_degree_plan_rules()` payload. The readings' drafts and their
 open questions are separate tabs.
 

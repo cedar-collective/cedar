@@ -45,8 +45,8 @@ deptTrendsUI <- function(id, sections, dept_choices, current_term = NULL) {
           cached_default = 5,
           loading_label = "Preparing department trends…",
           loading_detail = paste(
-            "Loading Headcount, Course Demand, Credit Hours, Degrees, and",
-            "Demographics now so those tabs are ready when you open them."
+            "Loading Headcount, who leaves without a degree, Course Demand, Credit Hours,",
+            "Degrees, and Demographics now so those tabs are ready when you open them."
           ),
           uiOutput(ns("profile"))
         )
@@ -69,6 +69,13 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     # hides itself when this is absent rather than substituting a credit source
     # that cannot answer the question. See R/features/gen-ed.R.
     student_terms <- data_objects[["cedar_student_terms"]]
+    # Headcount's Leaving Without a Degree is the Graduation page's payload for
+    # the department (graduation_payload_job(), graduation_dept_scope()), so it
+    # reads the tables that page reads.
+    graduation_tables <- list(student_terms = student_terms, programs = programs, degrees = degrees,
+                              terms = data_objects[["cedar_terms"]], dims = data_objects[["cedar_dims"]],
+                              edges = data_objects[["cedar_edges"]], attempts = data_objects[["cedar_attempts"]],
+                              boards = boards)
 
     # Charts run to the newest enrolled term. Terms after the graded edge are
     # current registration, so every chart marks them and the scope bar names
@@ -85,6 +92,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     demo_data <- reactiveVal(NULL)
     mcu_data  <- reactiveVal(NULL)   # Courses Taken; computed on open, never cached
     mcu_programs <- reactiveVal(NULL) # the unit's programs, for the tab's picker
+    grad_data <- reactiveVal(NULL)    # Leaving Without a Degree; NULL after a failed build
     last_request <- reactiveVal(NULL)
 
     # The department and campus this page actually ran with, committed by
@@ -124,6 +132,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         table_rows = as.list(table_rows)
       ), session$token)
     }
+
+    graduationSummaryServer("graduation", payload = grad_data)
 
     deptProfileGenEdServer("gen_ed",
       students = students,
@@ -252,6 +262,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
       demo_data(NULL)
       mcu_data(NULL)
       mcu_programs(NULL)
+      grad_data(NULL)
 
       signal_load_start(session, ns("dept_report"))
       timer <- start_report_timer("dept_report", list(department = dept))
@@ -266,6 +277,10 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         )
 
         finish_base_load <- function(base, cache_context, cached) {
+          # Built once per department for every session, behind this overlay,
+          # so the Headcount tab opens with it. A failure is shown and leaves
+          # the rest of the page standing.
+          grad_data(graduation_summary_payload(graduation_tables, dept))
           dept_data(base)
           log_inventory(base, cache_context)
 
@@ -523,7 +538,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
           } else {
             plotlyOutput(ns("mcu_own_share_plot"), height = "340px")
           },
-          reactable::reactableOutput(ns("mcu_own_share_table"))
+          cedar_data_panel(reactable::reactableOutput(ns("mcu_own_share_table")),
+                           description = "Each term's registrations and own-unit share, by campus.")
         ),
         dashboard_subsection(
           paste0("Teaching Units, ", latest_label),
@@ -539,7 +555,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
             plotlyOutput(ns(paste0("mcu_top_units_", top_campuses$campus[[i]])),
                          height = paste0(150L + 30L * sum(data$tables$top_units$campus == top_campuses$campus[[i]]), "px"))
           )),
-          reactable::reactableOutput(ns("mcu_units_table"))
+          cedar_data_panel(reactable::reactableOutput(ns("mcu_units_table")), title = "Data behind the charts",
+                           description = "Every unit that taught these majors in the latest term.")
         ),
         dashboard_subsection(
           "Teaching Colleges Over Time",
@@ -564,7 +581,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
           } else {
             tagList(
               uiOutput(ns("mcu_outside_charts")),
-              reactable::reactableOutput(ns("mcu_outside_table"))
+              cedar_data_panel(reactable::reactableOutput(ns("mcu_outside_table")), title = "Data behind the charts",
+                               description = "Every outside course these majors took, term by term.")
             )
           }
         ),
@@ -743,16 +761,16 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         id = ns("tabs"),
         selected = selected_tab,
         tabPanel("Headcount",
-          # One section, so the subtab header is the only heading and carries
-          # the method panel (shiny-modules.md#explaining-a-section).
           subtab_header(
             "Headcount",
-            "How many students hold this department's majors and minors each term.",
-            method = cedar_definition_note("program-headcount")
+            "How many students hold this department's majors and minors each term, and how many leave without a degree."
           ),
           fluidRow(
             column(12,
-              div(
+              dashboard_section(
+                "Majors and Minors",
+                "How many students hold this department's majors and minors each term?",
+                method = cedar_definition_note("program-headcount"),
                 fluidRow(
                   column(6,
                     dashboard_subsection(
@@ -785,7 +803,10 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                     )
                   )
                 )
-              )
+              ),
+              # Just under Headcount: the department's majors who leave
+              # without a degree (R/modules/graduation-summary.R).
+              graduationSummaryUI(ns("graduation"))
             )
           )
         ),
@@ -928,7 +949,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                       "Lower-Division Audience by Major",
                       "Selected-term lower-division home-department sections.",
                       plotlyOutput(ns("enrl_lower_major_current"), height = "280px"),
-                      uiOutput(ns("enrl_lower_major_table"))
+                      cedar_data_panel(uiOutput(ns("enrl_lower_major_table")), description = "Each major's students and share.")
                     )
                   ),
                   column(6,
@@ -936,7 +957,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                       "Upper-Division Audience by Major",
                       "Selected-term upper-division home-department sections.",
                       plotlyOutput(ns("enrl_upper_major_current"), height = "280px"),
-                      uiOutput(ns("enrl_upper_major_table"))
+                      cedar_data_panel(uiOutput(ns("enrl_upper_major_table")), description = "Each major's students and share.")
                     )
                   )
                 ),
@@ -946,7 +967,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                       "Lower-Division Audience by Class Standing",
                       "Selected-term lower-division home-department sections.",
                       plotlyOutput(ns("enrl_lower_class_current"), height = "280px"),
-                      uiOutput(ns("enrl_lower_class_table"))
+                      cedar_data_panel(uiOutput(ns("enrl_lower_class_table")), description = "Each class standing's students and share.")
                     )
                   ),
                   column(6,
@@ -954,7 +975,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                       "Upper-Division Audience by Class Standing",
                       "Selected-term upper-division home-department sections.",
                       plotlyOutput(ns("enrl_upper_class_current"), height = "280px"),
-                      uiOutput(ns("enrl_upper_class_table"))
+                      cedar_data_panel(uiOutput(ns("enrl_upper_class_table")), description = "Each class standing's students and share.")
                     )
                   )
                 ),
@@ -1320,28 +1341,19 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     for (.lvl in c("lower", "upper")) {
       local({
         lvl <- .lvl
-        lvl_label <- if (lvl == "lower") "Lower Div" else "Upper Div"
 
         output[[paste0("enrl_", lvl, "_major_table")]] <- renderUI({
           data <- enrl_data()
           if (is.null(data)) return(NULL)
           df <- data$plots$student_donuts[[paste0(lvl, "_major_table_df")]]
-          tagList(
-            p(paste0(lvl_label, " Majors - selected term"),
-              style = "font-size: 0.8em; color: var(--text-muted); margin-bottom: 4px;"),
-            render_enrl_composition_table(df)
-          )
+          render_enrl_composition_table(df)
         })
 
         output[[paste0("enrl_", lvl, "_class_table")]] <- renderUI({
           data <- enrl_data()
           if (is.null(data)) return(NULL)
           df <- data$plots$student_donuts[[paste0(lvl, "_class_table_df")]]
-          tagList(
-            p(paste0(lvl_label, " Class Standing - selected term"),
-              style = "font-size: 0.8em; color: var(--text-muted); margin-bottom: 4px;"),
-            render_enrl_composition_table(df)
-          )
+          render_enrl_composition_table(df)
         })
       })
     }
@@ -1599,9 +1611,9 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
             )
           )
         ),
-        dashboard_subsection(
-          "Full Breakdown",
-          "Complete ranked list of all outside-major groups by total SCH across the date range.",
+        cedar_data_panel(
+          title = "Data behind the charts",
+          description = "Every outside-major group, ranked by SCH across the date range.",
           div(class = "download-row",
             downloadButton(
               ns("download_ch_outside"),

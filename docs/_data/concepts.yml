@@ -73,9 +73,9 @@ concepts:
     term predicts; a course on the second is one where they hold their own.
   graduation.left-far-along: >-
     These are students who stopped enrolling and have no degree. The bars sort
-    them by how many credits they had earned when they stopped. The bars on the
-    right are the ones to look at: students who had most of a degree's credits
-    and left without it.
+    them by how many credits they had earned when they stopped. The coloured
+    part is the students at the line chosen above or past it: students who had
+    most of a degree's credits and left without it.
   graduation.term-by-term: >-
     The same far-along students, by the last term they were enrolled. A student
     counts as gone once two fall or spring terms pass without them. Some of
@@ -98,18 +98,71 @@ concepts:
     and never passed, or never took it here. A course many of them tried and
     never passed is a place where students who were close got stuck. It does
     not show the course is why they left.
-  graduation.credit-ceiling: >-
-    Financial aid generally stops paying after 160 attempted credits. This
-    finds the students who passed that mark without a degree and shows where
-    the credits came from (brought from elsewhere, earned here, or attempted
-    here without earning) and what happened in the terms after: graduated,
-    still enrolled, or gone.
+  graduation.reaching-the-line: >-
+    This starts from every student who reached the line chosen above with no
+    degree yet, not only those who left, and follows them: in the terms after,
+    how many graduated, how many are still enrolled, and how many are gone.
+    It also shows where their credits came from (brought from elsewhere,
+    earned here and, for attempted credits, attempted here without earning).
+    The 160 attempted credits line is where financial aid generally stops
+    paying.
   graduation.summer-finishers: >-
     Some spring students do not graduate in May but finish over the summer.
     This counts them each year, shows how much they took that summer, what
     they took, and which majors they were in. A major whose summer finishers
     mostly carried a full load is a program built to end in summer. Finishers
     who took one course, or none, were completing a last requirement.
+  graduation.past-120: >-
+    A bachelor's degree asks for 120 credits, and many students have more
+    than that. This tab looks at them three ways: the students enrolled this
+    fall who are already past 120 with no degree, where students like them
+    were a year later, and how many credits graduates had when they
+    finished. A program whose own degree asks for more than 120 will show
+    more credits for that reason alone.
+  graduation.past-120-enrolled: >-
+    These are the students enrolled this fall who had already earned 120
+    credits when it began and hold no degree. The second figure shows how
+    much of that credit they brought with them from somewhere else. The
+    third counts the students past 160 attempted credits, the line where
+    financial aid generally stops paying; nearly all of them are also past
+    120 earned.
+  graduation.past-120-programs: >-
+    Each row is a program. It shows how many of its students are enrolled
+    past 120 credits and how usual that is among its students near the end,
+    where its students past 120 were a year later, and how many credits its
+    recent graduates finished with. A program near the top with graduates
+    close to 120 has students who stay on after they have the credits; one
+    whose graduates finish near 150 is a program that takes that many.
+  graduation.past-120-later: >-
+    This takes every student who began a fall with no degree, sorts them by
+    the credits they had earned, and shows where each group was the next
+    fall: graduated, still enrolled, or gone. It shows where students are
+    lost at every stage, not only past 120, so the groups can be compared by
+    how many students each loses and by what share.
+  graduation.past-120-courses: >-
+    These are the courses the students past 120 credits took most in the
+    latest fall with grades. The two bars above the list say how much of
+    what they took was in their own major's department and how much was
+    upper-division, beside the same figures for students a little earlier in
+    their degree. Mostly their own department's upper-division courses means
+    they are finishing the major, not collecting extra courses.
+  graduation.credits-at-graduation: >-
+    This counts each spring's bachelor's graduates by how many credits they
+    had earned in total when they finished, transfer credit included. The
+    blue part finished close to 120; the parts above it finished 15 or 30
+    credits past it. The numbers come from the degree record, so every
+    graduate is in them.
+  dept-trends.leaving-without-a-degree: >-
+    These are the department's undergraduate majors who stopped enrolling and
+    have no degree. The first chart sorts them by how many credits they had
+    earned when they stopped; the coloured part had most of a degree and left
+    without it. The second shows how many of those far-along students stopped
+    after each term. The third starts from every major who reached the line
+    with no degree yet, whether or not they left, and follows them: how many
+    graduated, how many are still enrolled and how many are gone. A student
+    counts under the major they held at the time, so one who changed majors
+    can appear in another department. Nothing here can say whether a student
+    finished somewhere else.
   low-enrollment.sections: >-
     Each row is a section meeting this term with few students in it, set
     against the size your college expects of a class at its level. A

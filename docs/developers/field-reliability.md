@@ -117,11 +117,15 @@ the class list) and `inst_gpa` may be read as what the student left with. The co
   degree edge. A last term past either is not judged.
 - **The last term's row only.** Never an earlier term of the same student,
   and never any row of a student still enrolled.
-- **The pull date is read.** A record pulled before the next regular term
-  began does not hold the last term's own credits; the class list's completed
-  and attempted credits for that term are added and the row says so
-  (`credits_basis`). A pull that falls between the end of a term and the
-  start of the next would count that term twice; no pull so far has.
+- **The pull date is read.** A record pulled before the last term's grades
+  posted (its last day of classes, `cedar_terms$end_date`, plus a week) does
+  not hold the term's own credits; the class list's completed and attempted
+  credits for that term are added and the row says so (`credits_basis`). A
+  pull after the grades posted holds them, even when the next term has not
+  begun: the rule once read the next term's start instead, and counted the
+  term twice for spring leavers pulled in early summer ([ISSUES
+  I108](../../ISSUES.md)). On real data every stamp fell before its term's
+  end or two weeks and more after it.
 - **The page says what it is**: the credits on record when the student
   stopped, not a per-term measurement.
 - **Never matched on.** It bands and describes; it is not a covariate.
@@ -131,6 +135,50 @@ at the pull. It has not been checked against a second pull for departed
 students (the measured verdict above notes that students who had stopped
 accruing are the ones whose totals did not drift, which is the right
 direction, and is not a test).
+
+### A graduate's total on the degree record
+
+Decided 2026-11-30, for "how many credits had bachelor's graduates earned
+when they finished" (`get_degree_credits()`, `R/cones/degree-credits.R`).
+
+The degree report carries "Cumulative Credits Earned"
+(`cedar_degrees$cumulative_credits`). It is **stamped at the pull, not at the
+award**: every row's `as_of_date` is the latest pull, and a student with two
+bachelor's degrees in different terms carries one total on both rows. It
+fails the "varies within a student's history" test like any other stamp.
+
+It is still the total a graduate finished with, for the same reason a
+departed student's stamp is what they left with: a graduate who earned no
+more credit afterwards has a total that stopped at the degree. Measured on
+the 2026-11 pull, over bachelor's degrees since Fall 2019:
+
+- Graduates who never enrolled again, and graduates who enrolled only at
+  another level afterwards, read alike (medians one credit apart): graduate
+  coursework does not move the undergraduate total.
+- The graduates who enrolled as undergraduates again afterwards (about 2%)
+  read some 35 credits higher. Their stamp holds the later credit.
+- About 1% of totals are under 120, which a degree that asks for 120 cannot
+  be: those records are not whole.
+
+So it may be read as credits at the degree, under these conditions, all of
+them:
+
+- **The student's latest bachelor's degree only**, one row a student. An
+  earlier bachelor's row carries the later total.
+- **No enrollment at the degree's level in a later term.** Such a graduate is
+  left out and counted.
+- **Totals under the degree's credits are kept and counted**, not dropped:
+  removing only the low records would tilt every middle upward.
+- **The page says what it is**: the registrar's total as of the latest pull.
+- **Never matched on, and never placed on a student's timeline.**
+
+The running timeline cannot stand in for it. It reads only the students whose
+whole record is in the class lists, who are the faster finishers (by program
+their medians run about 8 credits under the degree record's), and it reads
+under 120 for 12 to 22% of the bachelor's graduates it can read.
+
+Not settled: the same caution as above. The stamp is trusted to be the
+registrar's total at the pull and has not been compared across two pulls.
 
 **The page as a whole is due a reassessment.** It grew out of one audit and
 states its verdicts more firmly than it documents how each was measured. The
@@ -155,8 +203,8 @@ the right figure for the attempted-credit ceiling and the wrong one to set again
 credits or against classification, which the registrar sets on earned hours: on attempted credits
 27% of Fall 2025's juniors read 90 or more, on earned credits 7%
 ([ISSUES I91](../../ISSUES.md)). `opt$earned = TRUE` adds the earned position on the same rows:
-`unm_earned_entering` / `unm_earned_after` (credits completed here with a passing grade, from
-`cumulative_completed_unm_credits`), `transfer_earned` (`overall_credits_earned -
+`unm_earned_entering` / `unm_earned_after` (credits earned here with any grade that earns credit,
+C- to D- included, from `cumulative_completed_unm_credits`; [ISSUES I107](../../ISSUES.md)), `transfer_earned` (`overall_credits_earned -
 inst_credits_earned`, recovered the same way), `transfer_earned_known` and `total_earned_entering` /
 `total_earned_after`. The earned pair is as stable as the attempted one (measured 2026-11-26 over
 81,179 students: one gap on every row for 90.9%, against 91.1%) and is present wherever the
