@@ -74,27 +74,49 @@ RETENTION_ENTRY_OPTIONS <- list(
                  "taking college courses while in high school."))
 }
 
+# ── Shared results, as jobs ──────────────────────────────────────────────────
+
+# The two results the entering-class sections share across sessions, each a
+# key and a build, for one way of choosing who a class holds (`entry`, a name
+# of RETENTION_ENTRY_OPTIONS): `milestones` (each class, semester by semester)
+# and `summer` (each class in the summer after its first spring). Read by the
+# reactives below and by the page's preload (retention_preload_jobs()).
+# `tables` is list(student_terms, attempts, degrees, programs, edges); `scope`
+# is retention_page_scope().
+retention_entering_jobs <- function(tables, scope, entry) {
+  if (length(entry) != 1L || !entry %in% names(RETENTION_ENTRY_OPTIONS)) {
+    stop("[retention-entering-classes.R] an entering class is one of ",
+         paste(names(RETENTION_ENTRY_OPTIONS), collapse = ", "), call. = FALSE)
+  }
+  option <- RETENTION_ENTRY_OPTIONS[[entry]]
+  opt <- list(term_type = scope$term_type, student_level = scope$level, campus = scope$campus,
+              data_edges = tables$edges, entry = option$entry, entry_time_status = option$time_status)
+  list(
+    milestones = list(
+      key = list("retention_milestones", scope$term_type, scope$level, scope$campus, entry),
+      build = function() retention_dashboard_milestones(tables$student_terms, tables$degrees, opt, tables$programs)),
+    summer = list(
+      key = list("first_year_summer", scope$term_type, scope$level, scope$campus, entry),
+      build = function() build_first_year_summer(tables$student_terms, tables$attempts, tables$degrees,
+                                                 tables$programs, opt)))
+}
+
 # ── Server ───────────────────────────────────────────────────────────────────
 
 # student_terms, degrees, programs, attempts, edges   the loaded tables and edges.
 # courses, course_codes   the course dimension, for titles.
-# scope   reactive: the page's list(`term_type`, `level`, `campus` (NULL for
-#         every home campus)); it waits (req()) while the page is not open.
-retentionEnteringClassesServer <- function(id, student_terms, degrees, programs, attempts, courses, course_codes, edges, scope) {
+# scope   reactive: the page's retention_page_scope(); it waits (req()) while
+#         the page is not open.
+# shared  function(job, what): the page's reader of a shared result, behind its
+#         overlay, telling the reader of a caught error.
+retentionEnteringClassesServer <- function(id, student_terms, degrees, programs, attempts, courses, course_codes, edges,
+                                           scope, shared) {
   moduleServer(id, function(input, output, session) {
+    tables <- list(student_terms = student_terms, attempts = attempts, degrees = degrees, programs = programs,
+                   edges = edges)
+    jobs <- reactive({ sc <- scope(); req(sc, input$entry); retention_entering_jobs(tables, sc, input$entry) })
     # Each class in the summer after its first spring.
-    summer <- reactive({
-      sc <- scope(); req(sc, input$entry)
-      entry <- RETENTION_ENTRY_OPTIONS[[input$entry]]
-      cedar_shared_result(list("first_year_summer", sc$term_type, sc$level, sc$campus, input$entry), function() tryCatch(
-        build_first_year_summer(student_terms, attempts, degrees, programs, list(
-          term_type = sc$term_type, student_level = sc$level, campus = sc$campus, data_edges = edges,
-          entry = entry$entry, entry_time_status = entry$time_status)),
-        error = function(e) {
-          showNotification(paste("Summer:", conditionMessage(e)), type = "error", duration = 10)
-          NULL
-        }))
-    })
+    summer <- reactive(shared(jobs()$summer, "Summer"))
     summer_rows <- reactive({ s <- summer(); req(s); summer_return_by_taking(s) })
     output$summer_status <- renderUI({
       s <- summer()
@@ -129,18 +151,7 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
 
     # The entering classes are read on their own, so choosing who a class
     # holds rebuilds this chart and nothing else.
-    milestones <- reactive({
-      sc <- scope(); req(sc, input$entry)
-      entry <- RETENTION_ENTRY_OPTIONS[[input$entry]]
-      cedar_shared_result(list("retention_milestones", sc$term_type, sc$level, sc$campus, input$entry), function() tryCatch(
-        retention_dashboard_milestones(student_terms, degrees, list(
-          term_type = sc$term_type, student_level = sc$level, campus = sc$campus, data_edges = edges,
-          entry = entry$entry, entry_time_status = entry$time_status), programs),
-        error = function(e) {
-          showNotification(paste("Entering classes:", conditionMessage(e)), type = "error", duration = 10)
-          NULL
-        }))
-    })
+    milestones <- reactive(shared(jobs()$milestones, "Entering classes"))
 
     output$milestones_status <- renderUI({
       ms <- milestones()

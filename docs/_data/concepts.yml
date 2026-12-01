@@ -29,7 +29,9 @@ concepts:
     fall or spring? A student's 1st semester is the term they arrived, and
     every fall and spring after it counts whether they enrolled or not, so the
     3rd semester is a year on. First-time and transfer students are read
-    apart, and a semester whose students started in a spring says so.
+    apart, and so are students who started in a fall and in a spring: in one
+    term type they are different semesters, and a semester whose students
+    started in a spring says so.
     Students who finished their degree are taken out first, since they did not
     leave. Each line is one semester over the terms; the dotted line is every
     student together, which hides how far apart the semesters are. Each
@@ -83,15 +85,18 @@ concepts:
     and will shrink a little.
   graduation.standing: >-
     For each credit band, what was true of the students when they stopped: had
-    they ever been eligible for a Pell grant, was their GPA below 2.0, had they
-    attempted 160 credits or more. The last two are general standards for
-    financial aid. The data does not hold anyone's aid, so this shows who would
-    no longer have met a standard, not who lost aid.
+    they ever been eligible for a Pell grant, and was their GPA below 2.0. The
+    last row is the students who had attempted 160 credits or more, whatever
+    they had earned; they are in the bands above as well. A GPA of 2.0 and 160
+    attempted credits are general standards for financial aid. The data does
+    not hold anyone's aid, so this shows who would no longer have met a
+    standard, not who lost aid.
   graduation.college-major: >-
     Which colleges and majors the far-along students were in when they
-    stopped. Larger programs will have more of them; the columns beside the
-    count show how many were at 120 credits or more and how many no longer met
-    an aid standard.
+    stopped. Larger programs will have more of them, so each is set against
+    the students who stopped there holding a degree: of the two, what share
+    left. The columns to the right show how many of those who left were at
+    120 credits or more and how many no longer met an aid standard.
   graduation.required-courses: >-
     For students who left far along, this looks at each course their degree
     plan names and asks what they had done in it: passed it here, tried it here

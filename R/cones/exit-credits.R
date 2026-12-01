@@ -106,7 +106,14 @@
 #'   graduation application for a term after the last one); `bands` one row per band, in order,
 #'   then "Not recorded": `n`, `share_pct`, and for Pell, the floor, the
 #'   ceiling and either a count, the number known and a rate, NA under
-#'   `min_n`; `by_term` one row per last term and band: `n`; `meta`).
+#'   `min_n`; `past_ceiling` one row, the students with `credit_ceiling`
+#'   attempted credits or more whatever they earned: `n`, `share_pct` (of
+#'   everyone who left) and the same for Pell and the floor; `finished` one
+#'   row per student who stopped at the level holding a degree, at the last
+#'   term at the level (so a graduate who went on to another level is in it,
+#'   and `meta$n_with_degree` counts fewer): `student_id`, `exit_term`,
+#'   `primary_major_code`; `by_term` one row
+#'   per last term and band: `n`; `meta`).
 get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list()) {
   need <- list(
     student_terms = c("student_id", "term", "enrolled", "student_level", "student_campus",
@@ -154,6 +161,18 @@ get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list
   awarded <- awarded_terms %>% distinct(student_id)
   n_with_degree <- sum(last$student_id %in% awarded$student_id)
   left <- last %>% anti_join(awarded, by = "student_id")
+  # Stopped at this level holding a degree: who the students who left are set
+  # against, by the major of their last term at the level. A graduate who went
+  # on to another level here finished this one, so the term is the last at
+  # the level, under the same scope, window and opportunity edge as `last`.
+  finished <- scope_student_terms(enrolled %>% semi_join(awarded, by = "student_id"), opt$student_level) %>%
+    arrange(student_id, desc(term)) %>%
+    distinct(student_id, .keep_all = TRUE)
+  finished <- scope_student_terms(finished, NULL, opt$campus, opt$college, opt$dept_code)
+  if (!is.null(opt$first_exit_term)) finished <- finished %>% filter(term >= opt$first_exit_term)
+  finished <- finished %>%
+    filter(advance_term(term, 2L) <= edge, term <= degree_edge) %>%
+    transmute(student_id, exit_term = term, primary_major_code)
   cedar_debug("[exit-credits.R] ", nrow(left), " left without a degree; ", n_with_degree,
               " with one; ", n_not_judged, " not judged")
 
@@ -214,29 +233,44 @@ get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list
               applied_to_graduate = student_id %in% applied)
 
   rate <- function(hit, known) if_else(known >= min_n, 100 * hit / known, NA_real_)
+  # The standing counts of a set of students (grouped, or one set), each rate
+  # over the students it is known for and a share of everyone who left.
+  count_standing <- function(rows) {
+    rows %>%
+      summarize(
+        n = n(),
+        n_pell = sum(ever_pell %in% TRUE), n_pell_known = sum(!is.na(ever_pell)),
+        n_gpa_below = sum(gpa_below %in% TRUE), n_gpa_known = sum(!is.na(gpa_below)),
+        n_over_ceiling = sum(over_ceiling %in% TRUE), n_ceiling_known = sum(!is.na(over_ceiling)),
+        n_flagged = sum(flagged %in% TRUE), n_flag_known = sum(!is.na(flagged)),
+        .groups = "drop"
+      ) %>%
+      mutate(share_pct = if (nrow(students) > 0L) 100 * n / nrow(students) else NA_real_,
+             pell_pct = rate(n_pell, n_pell_known),
+             gpa_below_pct = rate(n_gpa_below, n_gpa_known),
+             over_ceiling_pct = rate(n_over_ceiling, n_ceiling_known),
+             flagged_pct = rate(n_flagged, n_flag_known))
+  }
   bands <- students %>%
     group_by(band, .drop = FALSE) %>%
-    summarize(
-      n = n(),
-      n_pell = sum(ever_pell %in% TRUE), n_pell_known = sum(!is.na(ever_pell)),
-      n_gpa_below = sum(gpa_below %in% TRUE), n_gpa_known = sum(!is.na(gpa_below)),
-      n_over_ceiling = sum(over_ceiling %in% TRUE), n_ceiling_known = sum(!is.na(over_ceiling)),
-      n_flagged = sum(flagged %in% TRUE), n_flag_known = sum(!is.na(flagged)),
-      .groups = "drop"
-    ) %>%
-    mutate(share_pct = if (nrow(students) > 0L) 100 * n / nrow(students) else NA_real_,
-           pell_pct = rate(n_pell, n_pell_known),
-           gpa_below_pct = rate(n_gpa_below, n_gpa_known),
-           over_ceiling_pct = rate(n_over_ceiling, n_ceiling_known),
-           flagged_pct = rate(n_flagged, n_flag_known)) %>%
+    count_standing() %>%
     filter(band != "Not recorded" | n > 0L) %>%
     select(band, n, share_pct, n_pell, n_pell_known, pell_pct, n_gpa_below, n_gpa_known,
            gpa_below_pct, n_over_ceiling, n_ceiling_known, over_ceiling_pct, n_flagged,
            n_flag_known, flagged_pct)
+  # The students at the attempted-credit ceiling or past it, as one set: they
+  # sit in several earned-credit bands, so they are a row of their own and not
+  # a column beside each band.
+  past_ceiling <- students %>%
+    filter(over_ceiling %in% TRUE) %>%
+    count_standing() %>%
+    select(n, share_pct, n_pell, n_pell_known, pell_pct, n_gpa_below, n_gpa_known, gpa_below_pct)
 
   list(
     students = students,
     bands = bands,
+    past_ceiling = past_ceiling,
+    finished = finished,
     by_term = students %>% count(exit_term, band, name = "n") %>% arrange(exit_term, band),
     meta = list(
       edge = edge, degree_edge = degree_edge,

@@ -568,6 +568,10 @@ cedar_course_dynamics_campuses <- intersect(
 # after Graduation: the jobs run one at a time. Holds' At Registration and
 # Holds and Leaving read one payload (about 20 seconds on this machine's
 # data), built after DFW Rates when the Student Holds report is loaded.
+# Retention opened on a minute's wait for the first reader after every
+# restart: seven results, of which only the first was behind its loading
+# notice. They are built after Graduation, for falls and then springs
+# (retention_preload_jobs(), R/modules/retention-dashboard.R).
 # Headcount's program choices with nothing picked are asked for by every
 # session as it starts, on whatever page it opened (the module's set-up fills
 # its pickers). They are built first: about a second, and the first session of
@@ -600,6 +604,11 @@ cedar_preload_shared_results(c(
          degrees = data_objects[["cedar_degrees"]], terms = data_objects[["cedar_terms"]],
          dims = data_objects[["cedar_dims"]], edges = data_objects[["cedar_edges"]],
          attempts = data_objects[["cedar_attempts"]], boards = CEDAR_DEGREE_BOARDS),
+    cedar_home_campuses),
+  retention_preload_jobs(
+    list(student_terms = data_objects[["cedar_student_terms"]], attempts = data_objects[["cedar_attempts"]],
+         degrees = data_objects[["cedar_degrees"]], programs = data_objects[["cedar_programs"]],
+         applicants = data_objects[["cedar_applicants"]], edges = data_objects[["cedar_edges"]]),
     cedar_home_campuses),
   dfw_rates_preload_jobs(
     list(attempts = data_objects[["cedar_attempts"]], dims = data_objects[["cedar_dims"]],

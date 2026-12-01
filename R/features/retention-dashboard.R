@@ -265,16 +265,34 @@ retention_stage_series <- function(rates, min_n, latest, arrivals_from, last = R
   list(series = current, trend = trend, unplaced = unplaced, n_past = past, last = last, arrivals_from = arrivals_from)
 }
 
+# The season a semester's students started in, as the page's switch names it.
+# In one term type the two seasons are different semesters (a fall's odd
+# semesters started in a fall, its even ones in a spring), so the switch halves
+# the lines drawn and each chart is one group of students at different points.
+RETENTION_STAGE_STARTS <- c(fall = "A fall", spring = "A spring")
+
 #' One kind of student's stages: their series, trend and stages left out
 #'
 #' @param stages `retention_stage_series()` output, or NULL.
 #' @param entry "first_time" or "transfer".
-retention_stage_entry <- function(stages, entry) {
+#' @param started NULL for every semester, or "fall" / "spring" for the
+#'   semesters whose students started in that season (a summer start counts
+#'   with the fall after it). `n_past` is not split: it counts the entry's.
+retention_stage_entry <- function(stages, entry, started = NULL) {
   if (is.null(stages) || NROW(stages$series) == 0L) {
     return(list(series = NULL, trend = NULL, n_past = 0L))
   }
-  list(series = stages$series[stages$series$entry_type == entry, , drop = FALSE],
-       trend = stages$trend[stages$trend$entry_type == entry, , drop = FALSE],
+  series <- stages$series[stages$series$entry_type == entry, , drop = FALSE]
+  trend <- stages$trend[stages$trend$entry_type == entry, , drop = FALSE]
+  if (!is.null(started)) {
+    if (length(started) != 1L || !started %in% names(RETENTION_STAGE_STARTS)) {
+      stop("[retention-dashboard.R] retention_stage_entry: started is one of ",
+           paste(names(RETENTION_STAGE_STARTS), collapse = ", "), call. = FALSE)
+    }
+    series <- series[.retention_spring_start(series$stage, series$term) == (started == "spring"), , drop = FALSE]
+    trend <- trend[trend$stage %in% series$stage, , drop = FALSE]
+  }
+  list(series = series, trend = trend,
        n_past = sum(stages$n_past$n_past[stages$n_past$entry_type == entry]))
 }
 
@@ -640,10 +658,15 @@ plot_return_series <- function(payload) {
 #'
 #' @param payload `build_retention_dashboard()` output with `stages`.
 #' @param entry "first_time" or "transfer": whose semesters are drawn.
-plot_return_stages <- function(payload, entry) {
-  sel <- retention_stage_entry(payload$stages, entry)
+#' @param started NULL for every semester, or "fall" / "spring" for those
+#'   whose students started in that season (retention_stage_entry()).
+plot_return_stages <- function(payload, entry, started = NULL) {
+  sel <- retention_stage_entry(payload$stages, entry, started)
   st <- sel$series
-  if (NROW(st) == 0L) stop("[retention-dashboard.R] plot_return_stages: no semester is read for ", entry, call. = FALSE)
+  if (NROW(st) == 0L) {
+    stop("[retention-dashboard.R] plot_return_stages: no semester is read for ", paste(c(entry, started), collapse = ", "),
+         call. = FALSE)
+  }
   # Each line's verdict over the terms, named in its legend entry.
   stage_direction <- function(k) {
     d <- sel$trend$direction[sel$trend$stage == k]

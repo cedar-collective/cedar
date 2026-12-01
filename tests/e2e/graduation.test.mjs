@@ -18,7 +18,7 @@
 //   node tests/e2e/graduation.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, readReactable, waitForSelector, outputsInError,
-         runAndWait, clickSubTab } from './lib.mjs';
+         runAndWait, clickSubTab, colIndex } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -106,17 +106,42 @@ try {
   const farInSeries = (series?.y || []).reduce((a, b) => a + b, 0);
   ok(farInBands > 0 && farInBands === farInSeries, `the term-by-term bars add to the bands from 90 credits up (${farInSeries} and ${farInBands})`);
   const standing = await readReactable(page, `${NS}standing_table`, { limit: 10 });
-  ok(JSON.stringify(standing.rows?.map((r) => num(r[1]))) === JSON.stringify(bands?.total),
+  ok(JSON.stringify(standing.rows?.slice(0, -1).map((r) => num(r[1]))) === JSON.stringify(bands?.total),
      'the standing table counts each band as its bar does');
-  ok(standing.rows?.length === bands?.x.length && standing.rows.every((r) => r.length === 7),
-     `the standing table has a row a band and seven columns (${standing.rows?.length})`);
-  const group = await page.$eval(`#${NS}standing_table`, (el) => el.innerText);
-  ok(/No longer met a general standard for aid/.test(group), 'the two standards sit under one labelled group');
+  ok(standing.rows?.length === bands?.x.length + 1 && standing.rows.every((r) => r.length === 5),
+     `the standing table has a row a band, one more for 160 attempted, and five columns (${standing.rows?.length})`);
+  // The attempted-credit ceiling is a row of students, not a column beside
+  // each band: they are in the bands above as well.
+  const ceilingRow = standing.rows?.[standing.rows.length - 1] || [];
+  const leftInBands = (bands?.total || []).reduce((a, b) => a + b, 0);
+  ok(/^160 or more attempted/.test(ceilingRow[0] || '') && num(ceilingRow[1]) > 0 && num(ceilingRow[1]) < leftInBands,
+     `the last row is the students with 160 attempted credits or more (${ceilingRow.slice(0, 2)})`);
+  ok(standing.headers.length === 5 && /^GPA under/i.test(standing.headers[4]) && !standing.headers.some((h) => /either|attempted/i.test(h)),
+     `the columns keep the GPA and drop the 160 column and Either (${standing.headers})`);
 
   const colleges = await readReactable(page, `${NS}college_table`, { limit: 5 });
   ok(colleges.rows?.length > 0 && colleges.rows.every((r) => r[0].length > 3), `colleges are named, not coded (${colleges.rows?.map((r) => r[0]).slice(0, 3)})`);
-  const majors = await readReactable(page, `${NS}major_table`, { limit: 5 });
-  ok(majors.rows?.length > 0 && majors.rows.every((r) => r.length === 6), `the major table lists majors with their codes (${majors.rows?.length})`);
+  const majors = await readReactable(page, `${NS}major_table`, { limit: 15 });
+  ok(majors.rows?.length > 0 && majors.rows.every((r) => r.length === 8), `the major table lists majors with their codes (${majors.rows?.length})`);
+  // A count of who left lists the largest programs. Each college and major is
+  // set against its students who stopped holding a degree: the share who left
+  // of the two, widest first, with each count's share of those who left.
+  for (const [what, t] of [['college', colleges], ['major', majors]]) {
+    const at = (h) => colIndex(t.headers, h);
+    const shares = (t.rows || []).map((r) => ({ left: num(r[at('Left')]), finished: num(r[at('Finished with a degree')]),
+                                                 share: r[at('Share who left')] }));
+    const off = shares.filter((x) => x.share !== '\u2014' &&
+      Math.abs(parseFloat(x.share) - 100 * x.left / (x.left + x.finished)) > 0.051);
+    ok(at('Finished with a degree') > 0 && shares.some((x) => x.share !== '\u2014') && off.length === 0,
+       `each ${what}'s share who left is its leavers of leavers and finishers (${shares.slice(0, 3).map((x) => x.share)})`);
+    const shown = shares.map((x) => (x.share === '\u2014' ? null : parseFloat(x.share)));
+    const firstNone = shown.indexOf(null);
+    ok(shown.filter((v) => v !== null).every((v, i, a) => i === 0 || v <= a[i - 1]) &&
+       (firstNone === -1 || shown.slice(firstNone).every((v) => v === null)),
+       `the ${what} table opens with the largest share who left first, a group with no share last`);
+    const done = (t.rows || []).map((r) => r[at('120 credits or more')] || '');
+    ok(done.every((c) => /^[\d,]+ \u00b7 [\d.]+%$/.test(c)), `each count of the ${what}'s leavers has its share beside it (${done.slice(0, 2)})`);
+  }
 
   const plans = await page.$$eval(`#${NS}plan option`, (os) => os.map((o) => o.textContent));
   ok(plans.length > 0 && plans.every((t) => /\(\d[\d,]* students\)$/.test(t)), `degree plans are listed with their students (${plans.length})`);

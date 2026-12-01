@@ -219,6 +219,19 @@ test_that("RT01: the chart draws a semester a line, breaking it at a term not re
   p$series$n_returned[[1]] <- 9L
   overall <- plotly::plotly_build(plot_return_series(p))$x$data[[1]]
   expect_false(any(grepl("  ", unlist(overall$hovertext))))
+  # One starting season at a time: a fall's odd semesters started in a fall,
+  # its even ones in a spring, and the dotted line is drawn with either.
+  season <- function(started) {
+    sub(" \u00b7 .*$", "", vapply(plotly::plotly_build(plot_return_stages(rt01$dashboard, "first_time", started))$x$data,
+                                  function(t) t$name, character(1)))
+  }
+  expect_equal(season("fall"), c("Every student together", "1st semester", "3rd semester", "5th semester"))
+  expect_equal(season("spring"), c("Every student together", "8th semester (spring start)"))
+  fall_only <- retention_stage_entry(rt01$dashboard$stages, "first_time", "fall")
+  expect_equal(sort(unique(fall_only$series$stage)), c(1L, 3L, 5L))
+  expect_equal(sort(fall_only$trend$stage), c(1L, 3L, 5L))
+  expect_error(retention_stage_entry(rt01$dashboard$stages, "first_time", "summer"), "started is one of")
+  expect_error(plot_return_stages(rt01$dashboard, "transfer", "spring"), "no semester is read for transfer, spring")
   # Transfer students' chart is their own semesters.
   transfer <- plotly::plotly_build(plot_return_stages(rt01$dashboard, "transfer"))$x$data
   expect_equal(sub(" \u00b7 .*$", "", vapply(transfer, function(t) t$name, character(1))), c("Every student together", "1st semester"))

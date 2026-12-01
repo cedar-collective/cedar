@@ -44,7 +44,6 @@ fix each needs, and which of them are one piece of work, are under
 | [I105](#i105--next-courses-browser-suite-reads-the-term-table-before-it-redraws) | Defect | `later-course.test.mjs` reads the per-term table before it redraws after a term-type change, so it fails about one run in two on main |
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
 | [I96](#i96--the-demo-browser-suites-dept-trends-step-can-read-the-course-list-before-the-server-has-filtered-it) | Defect | The demo browser suite's Dept Trends step failed twice in three runs: it read the course list after "Other departments" was set and still found the department's own course; the page filters correctly by hand |
-| [I95](#i95--retention-looks-dead-for-most-of-a-minute-on-its-first-visit-after-a-start) | Defect | Retention's first visit after a start takes about 45 s on production with nothing saying it is working past the first 8 s: its view is not built ahead, and the overlay covers one of its seven builds |
 | [I94](#i94--retention-reads-no-graduate-start-so-it-says-graduate-students-have-none-on-record) | Defect | Retention reads no graduate start: `student_term_entry_type()` knows freshman and new-transfer codes only, so the page says graduate students have no start on record while about a quarter of a fall's graduate declarations say first-time graduate |
 | [I92](#i92--classification-changed-meaning-from-summer-2025-a-student-now-sits-a-step-lower-and-every-reading-by-classification-crosses-the-change-unmarked) | Defect | Classification changed meaning from Summer 2025: academic studies places a quarter of Fall 2025 undergraduates a step lower than the class list (agreement 99%+ in every other term), so first-semester freshmen read 1.7 times as many and seniors 18% fewer; Pathways Course Timing and Regstats' fall sophomores read across it unmarked (Retention no longer reads it) |
 | [I68](#i68--the-compiled-computer-science-board-plans-composition-i-twice) | Defect | The compiled CS board plans Composition I twice: the English route's ENGL 1110 (`engl1`) and the reading's "Composition I: ENGL1110Y, ENGL1110Z or ENGL1110" choice (`composition_one_1`), 3 credits too many |
@@ -69,6 +68,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I95](#i95--retention-looks-dead-for-most-of-a-minute-on-its-first-visit-after-a-start) | Defect | Resolved 2026-12-01: Retention's first visit after a start took most of a minute with nothing saying it was working past the first part; its seven results are built at start for falls and springs, and a view not built ahead builds each part behind the overlay |
 | [I102](#i102--every-refresh-of-draft-interpretations-restages-every-reading-and-the-admin-browser-suite-times-out-waiting) | Defect | Resolved 2026-12-01: opening Draft interpretations, or its Refresh, checked every reading against its catalog pages again, about a minute in the app with nothing on the page, and no other page answered meanwhile. It checks once per process for the files as they stand, behind a loading notice |
 | [I109](#i109--the-middle-enrolled-students-credits-sit-on-15-a-term-for-every-class) | Not a defect | Retention's "Credits earned, term by term" draws every entering class on the four-year pace through its sixth term. The line is the middle *enrolled* student on a spike at 15 credits a term: 30 to 40% of enrolled students are below it at every step, the students who left are not in it, and it bends after the sixth term because students finishing that term leave the median |
 | [I43](#i43--every-scheduled-refresh-fails-because-the-default-asks-for-a-report-mrgather-never-fetches) | Defect | Resolved 2026-11-30: every scheduled refresh failed from 2026-10-24 to 2026-11-03, because the default asked for a report production's mrgather never fetched. Production's mrgather is a checkout of its repository, deployed by a merge there, since 2026-11-29, and the 2026-11-30 refresh fetched all four daily reports on it |
@@ -237,7 +237,8 @@ the term's end beside its first day. Check the agreement again after I107.
 ## I109 — The middle enrolled student's credits sit on 15 a term for every class
 
 **Status:** resolved 2026-11-30 as not a defect: explained, no code changed.
-Kept so it is not diagnosed again. Whether the chart should be replaced is in
+Kept so it is not diagnosed again. The chart came off the page 2026-12-01 (a
+median gave a reader nothing to act on); what should take its place is in
 `ROADMAP.md`'s Inbox.
 **Found:** 2026-11-30, reading Retention before a demonstration: under
 "Credits earned, term by term" every class's line lies on the four-year pace
@@ -790,7 +791,7 @@ Wait for what the step checks, not for idle:
 
 ## I95 — Retention looks dead for most of a minute on its first visit after a start
 
-**Status:** open.
+**Status:** resolved 2026-12-01 (see "Fixed" below).
 **Found:** 2026-11-26, by a reader on production: "the text appears right
 away; plots and tables seemed to take a long time; i thought the app was
 dead."
@@ -832,6 +833,31 @@ Retention's default view is among the start-up builds (one key and build per
 result, read by the module and by `cedar_preload_shared_results()`), and a
 view that is not built ahead shows that it is working until its last section
 arrives.
+
+### Fixed 2026-12-01
+
+Reported again from the page that morning, before a demonstration: "a modal
+for 6 seconds or so, but the page doesn't really appear for another 30 or
+so." On a fresh development process the whole page took 57 s to settle.
+
+- **Each result is a job**, a key and a build, made in one place:
+  `retention_payload_job()`, `retention_courses_job()`,
+  `retention_bands_job()`, `retention_class_pace_job()`,
+  `retention_pace_summer_job()` (`R/modules/retention-dashboard.R`) and
+  `retention_entering_jobs()` (`R/modules/retention-entering-classes.R`), over
+  `retention_page_scope()`.
+- **Built at start**, after Graduation: `retention_preload_jobs()` makes the
+  seven for the scope the page opens on (`retention_default_scope()`), then
+  for springs, which the Term type switch asks for. On the development
+  machine the fall view's builds took 10.5, 12.4, 1.9, 3.4, 9.2, 8.2 and
+  2.0 s, and the spring's five further ones 25 s.
+- **A view not built ahead** (another campus or level) builds each part
+  behind the page's overlay in its turn (`cedar_shared_result_loading()` for
+  every result, not only the first), so the page says it is working until the
+  last part arrives. The overlay closes and opens again between two parts.
+
+Checks: `tests/e2e/retention-dashboard.test.mjs` on a process that had built
+the view ahead; the `[preload]` lines in the log name each job.
 
 ---
 
