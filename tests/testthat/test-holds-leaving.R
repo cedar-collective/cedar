@@ -209,10 +209,21 @@ test_that("each code in force, with its name and how many registered while it wa
 test_that("the comparison within cells, the clearing bands and the days from the opening", {
   f <- holds_band_finding(holds_leaving_hr01$return$bands$blocking)
   expect_identical(c(f$actual, f$expected, f$gap), c("80.0%", "86.7%", "-6.7 points"))
+  # The card leads with the gap and draws the two rates it is the difference of.
+  expect_identical(c(f$gap_figure, f$reading), c("\u22126.7 points", "came back less often than"))
+  expect_equal(round(100 * f$meters$share, 1), c(80.0, 86.7))
+  # A gap that shows as nothing is read as none, and one above as more often.
+  level <- holds_leaving_hr01$return$bands$blocking
+  level$actual_pct <- level$expected_pct + 0.04
+  expect_identical(holds_band_finding(level)$reading, "came back as often as")
+  level$actual_pct <- level$expected_pct + 2
+  expect_identical(c(holds_band_finding(level)$gap_figure, holds_band_finding(level)$reading),
+                   c("+2.0 points", "came back more often than"))
   # No cell with enough students with no hold: nothing is compared.
   none <- holds_leaving_hr01$return$bands$blocking
   none$n_focal_covered <- 0L
   expect_false(holds_band_finding(none)$compared)
+  expect_null(holds_band_finding(none)$meters)
   blocking <- holds_clearing_parts(holds_leaving_hr01, "blocking")
   expect_identical(blocking$parts$n, c(1L, 1L, 0L, 1L, 1L))
   expect_identical(c(blocking$n_dated, blocking$n_no_date), c(4L, 1L))

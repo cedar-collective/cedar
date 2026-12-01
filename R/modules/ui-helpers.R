@@ -883,11 +883,12 @@ scope_chip <- function(key, val, class = NULL) {
        span(class = "scope-chip-val", paste(val, collapse = ", ")))
 }
 
-# A stacked scope bar saying what a page counted, one chip per described part:
+# A scope bar saying what a page counted, one chip per described part, on one
+# line (they wrap only when the window is too narrow):
 # describe_headcount_scope() for the Headcount tab and the Dept Dashboard (so
 # the two read as the same count), describe_retention_scope() for Retention.
 headcount_scope_bar <- function(described, ...) {
-  div(class = "scope-bar scope-bar--stacked", ...,
+  div(class = "scope-bar scope-bar--line", ...,
       lapply(names(described), function(k) scope_chip(k, described[[k]])))
 }
 

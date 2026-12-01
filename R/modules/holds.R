@@ -11,12 +11,27 @@
 #
 # The module holds no analysis. build_hold_codes_page()
 # (features/holds-page.R) makes the payload once a process
-# (cedar_shared_result()), when the tab is first opened: it counts the whole
-# holds table, in about a second.
+# (cedar_shared_result()): it counts the whole holds table, in about a
+# second. It is built when the app starts, with the payload the other two tabs
+# share (holds_preload_jobs(), called from global.R), so every tab opens on a
+# result already made.
 #
 # Exported functions:
 #   holdsUI(id)
 #   holdsServer(id, holds, codes, dims, active, leaving_tables)
+#   holds_codes_job(holds, codes), holds_preload_jobs(holds, codes, leaving_tables)
+
+# The Hold Codes payload, as the page and the preload ask for it.
+holds_codes_job <- function(holds, codes) {
+  list(key = list("holds_codes"), build = function() build_hold_codes_page(holds, codes))
+}
+
+# What the preload builds for Holds: every tab's payload. Hold Codes has its
+# own; At Registration and Holds and Leaving share one
+# (holds_leaving_preload_jobs(), nothing when the report is not loaded).
+holds_preload_jobs <- function(holds, codes, leaving_tables) {
+  c(list(holds_codes_job(holds, codes)), holds_leaving_preload_jobs(leaving_tables))
+}
 
 holdsUI <- function(id) {
   ns <- NS(id)
@@ -80,8 +95,9 @@ holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
     # of the process.
     page <- reactive({
       req(isTRUE(active()))
-      cedar_shared_result(list("holds_codes"), function() {
-        tryCatch(build_hold_codes_page(holds, codes), error = function(e) {
+      job <- holds_codes_job(holds, codes)
+      cedar_shared_result(job$key, function() {
+        tryCatch(job$build(), error = function(e) {
           cedar_notify_caught("Holds", e)
           NULL
         })
