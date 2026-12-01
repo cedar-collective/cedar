@@ -9,12 +9,16 @@
 // happened next, and every method slot filled; a credit line changed alone
 // re-reads nothing, and Show Graduation then re-reads the page; the 160
 // attempted line; a college; the home card's link; and a copied link that
-// restores and runs, its overlay closing on a scope already built.
+// restores and runs, its overlay closing on a scope already built. Then the
+// second tab, Past 120 Credits (R/modules/graduation-past.R): its three
+// figures, the scope bar restating what that tab counted, the program table,
+// each band a year later by count and by share, the courses, each spring's
+// graduates by credits, and every method slot filled.
 //
 //   node tests/e2e/graduation.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, readReactable, waitForSelector, outputsInError,
-         runAndWait } from './lib.mjs';
+         runAndWait, clickSubTab } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -256,6 +260,89 @@ try {
     await waitBuilt();
     const title105 = await seriesTitle();
     ok(/105 earned credits or more/.test(title105), `the restored page reads at 105 earned credits (${title105})`);
+  }
+
+  // The second tab: students past the credits a bachelor's degree asks for.
+  const P = `${NS}past-`;
+  await clickSubTab(page, 'Past 120 Credits');
+  await waitFor(page, (p) => document.querySelectorAll(`#${p}enrolled_cards .finding-card`).length === 3,
+                { timeout: 300000, args: [P] });
+  await waitForIdle(page, { timeout: 300000 });
+  const figures = await page.$$eval(`#${P}enrolled_cards .finding-card-headline .stat-num`,
+                                    (els) => els.map((el) => el.textContent.trim()));
+  ok(figures.length === 3 && figures.every((t) => /^\d[\d,]*$/.test(t)),
+     `three figures: past 120 earned, credits brought, past 160 attempted (${figures})`);
+  const legend = await page.$$eval(`#${P}enrolled_cards .finding-card:first-child .segment-legend-count`,
+                                   (els) => els.map((el) => Number(el.textContent.replace(/,/g, ''))));
+  ok(legend.length === 3 && legend.reduce((a, b) => a + b, 0) === num(figures[0]),
+     `the bands past 120 add to the figure over them (${legend} and ${figures[0]})`);
+  const pastKeys = await page.$$eval(`#${NS}scope .scope-chip-key`, (els) => els.map((el) => el.textContent.trim()));
+  ok(['Enrolled, no degree', 'Credits not readable', 'Graduates'].every((k) => pastKeys.includes(k)),
+     `the scope bar states what the open tab counted (${pastKeys})`);
+  const programs = await readReactable(page, `${P}program_table`, { limit: 5 });
+  ok(programs.rows?.length > 0 && programs.rows[0].length === 12,
+     `programs are listed with students past 120, a year later and graduates (${programs.rows?.length} rows)`);
+  await waitFor(page, plotTraces, { timeout: 300000, args: [`${P}later_plot`] });
+  const later = await page.evaluate(plotTraces, `${P}later_plot`);
+  ok(later?.length === 3 && later[0] === 'Awarded a degree' && later[2] === 'Not enrolled, no degree',
+     `a year later is drawn in three parts (${later})`);
+  const laterAxis = () => page.evaluate((id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return { title: p?.layout?.xaxis?.title?.text || '', ends: (p?.layout?.annotations || []).map((a) => a.text) };
+  }, `${P}later_plot`);
+  const byCount = await laterAxis();
+  ok(byCount.title === 'Students' && byCount.ends.length > 0 && byCount.ends.every((t) => /not enrolled/.test(t)),
+     `each bar names the students not enrolled (${byCount.ends.length} bars)`);
+  await setInput(page, `${P}measure`, 'share');
+  const byShare = await waitFor(page, (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return /Share/.test(p?.layout?.xaxis?.title?.text || '');
+  }, { timeout: 60000, args: [`${P}later_plot`] });
+  ok(byShare, 'the switch redraws the chart as shares of each group');
+  const taken = await readReactable(page, `${P}course_table`, { limit: 5 });
+  ok(taken.rows?.length > 0 && taken.rows[0].length === 6, `the courses they took are listed, with titles (${taken.rows?.length})`);
+  const meters = await page.$$eval(`#${P}course_mix .meter-list dt`, (els) => els.map((el) => el.textContent.trim()));
+  ok(meters.length === 2, `two bars say how much was in their own department and upper-division (${meters})`);
+  await waitFor(page, plotTraces, { timeout: 300000, args: [`${P}graduates_plot`] });
+  const gradParts = await page.evaluate(plotTraces, `${P}graduates_plot`);
+  ok(gradParts?.length === 4 && /^150 or more credits/.test(gradParts[3]),
+     `each spring's graduates are drawn by credits at the degree (${gradParts})`);
+  const pastMethods = await page.evaluate((p) => ['method', 'method_enrolled', 'method_programs', 'method_later', 'method_courses', 'method_graduates']
+    .map((id) => document.getElementById(p + id)?.textContent.trim().length || 0), P);
+  ok(pastMethods.every((n) => n > 80), `every section of the tab has its method filled (${pastMethods})`);
+  const pastInError = await outputsInError(page, P);
+  ok(pastInError.length === 0, `no output of the tab in error (${pastInError.join('; ')})`);
+  await page.screenshot({ path: '/tmp/cedar-graduation-past.png', fullPage: true });
+
+  // A college run with this tab open reads this tab; the first tab is read
+  // for it when it is opened again, with its plan list.
+  if (firstCollege) {
+    const allPast = num(figures[0]);
+    await setInput(page, `${NS}college`, [firstCollege]);
+    await runAndWait(page, `${NS}button`, { timeout: 300000 });
+    await waitForIdle(page, { timeout: 300000 });
+    const scopedPast = await waitFor(page, (p, all) => {
+      const el = document.querySelector(`#${p}enrolled_cards .finding-card-headline .stat-num`);
+      const status = document.getElementById(`${p}status`)?.innerText.trim() || '';
+      const n = el ? Number(el.textContent.replace(/,/g, '')) : null;
+      return (n !== null && n < all) || status.length > 0;
+    }, { timeout: 300000, args: [P, allPast] });
+    ok(scopedPast, `one college reads its own students past 120 (fewer than ${allPast}, or none)`);
+    await clickSubTab(page, 'Leaving Without a Degree');
+    // The scope bar is the first tab's again once its result for the college
+    // is built: wait for that, not for a chart the tab still holds from before.
+    const leftChip = (ns) => Number(([...document.querySelectorAll(`#${ns}scope .scope-chip`)]
+      .find((c) => c.querySelector('.scope-chip-key')?.textContent.trim() === 'Left without a degree')
+      ?.querySelector('.scope-chip-val')?.textContent || '').replace(/[^0-9.]/g, ''));
+    const rebuilt = await waitFor(page, new Function('ns', 'all', `const n = (${leftChip})(ns); return n > 0 && n < all;`),
+                                  { timeout: 300000, args: [NS, allLeft] });
+    await waitBuilt();
+    const backLeft = await page.evaluate(leftChip, NS);
+    ok(rebuilt, `the first tab, opened again, reads that college (${backLeft} of ${allLeft} left)`);
+    const backError = await outputsInError(page, NS);
+    ok(backError.length === 0, `and nothing on it is in error (${backError.join('; ')})`);
   }
 
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);

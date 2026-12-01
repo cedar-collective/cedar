@@ -136,6 +136,50 @@ students (the measured verdict above notes that students who had stopped
 accruing are the ones whose totals did not drift, which is the right
 direction, and is not a test).
 
+### A graduate's total on the degree record
+
+Decided 2026-11-30, for "how many credits had bachelor's graduates earned
+when they finished" (`get_degree_credits()`, `R/cones/degree-credits.R`).
+
+The degree report carries "Cumulative Credits Earned"
+(`cedar_degrees$cumulative_credits`). It is **stamped at the pull, not at the
+award**: every row's `as_of_date` is the latest pull, and a student with two
+bachelor's degrees in different terms carries one total on both rows. It
+fails the "varies within a student's history" test like any other stamp.
+
+It is still the total a graduate finished with, for the same reason a
+departed student's stamp is what they left with: a graduate who earned no
+more credit afterwards has a total that stopped at the degree. Measured on
+the 2026-11 pull, over bachelor's degrees since Fall 2019:
+
+- Graduates who never enrolled again, and graduates who enrolled only at
+  another level afterwards, read alike (medians one credit apart): graduate
+  coursework does not move the undergraduate total.
+- The graduates who enrolled as undergraduates again afterwards (about 2%)
+  read some 35 credits higher. Their stamp holds the later credit.
+- About 1% of totals are under 120, which a degree that asks for 120 cannot
+  be: those records are not whole.
+
+So it may be read as credits at the degree, under these conditions, all of
+them:
+
+- **The student's latest bachelor's degree only**, one row a student. An
+  earlier bachelor's row carries the later total.
+- **No enrollment at the degree's level in a later term.** Such a graduate is
+  left out and counted.
+- **Totals under the degree's credits are kept and counted**, not dropped:
+  removing only the low records would tilt every middle upward.
+- **The page says what it is**: the registrar's total as of the latest pull.
+- **Never matched on, and never placed on a student's timeline.**
+
+The running timeline cannot stand in for it. It reads only the students whose
+whole record is in the class lists, who are the faster finishers (by program
+their medians run about 8 credits under the degree record's), and it reads
+under 120 for 12 to 22% of the bachelor's graduates it can read.
+
+Not settled: the same caution as above. The stamp is trusted to be the
+registrar's total at the pull and has not been compared across two pulls.
+
 **The page as a whole is due a reassessment.** It grew out of one audit and
 states its verdicts more firmly than it documents how each was measured. The
 open work is in `ROADMAP.md`: restate each field's verdict with the

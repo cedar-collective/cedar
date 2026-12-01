@@ -4,10 +4,12 @@
 # students whose last enrolled term is behind them and who hold no degree: how
 # many credits they had when they stopped, when they stopped, where they stood
 # against the general standards for aid, and which colleges and majors the
-# far-along ones were in, and in the courses their program's degree plan
-# names, how many tried here and never passed. Then the students who reach the
-# line with no degree, and what happened to them; and the spring students who
-# finish in the summer.
+# far-along ones were in. Then the students who reach the line with no degree,
+# and what happened to them; the spring students who finish in the summer;
+# and last, under its own Degree plan box, how many tried each course their
+# program's plan names here and never passed. A second tab, Past 120 Credits
+# (modules/graduation-past.R, a nested module), reads the students with more
+# credits than a degree asks for.
 #
 # The module holds no analysis: it collects the home campuses, the colleges,
 # the level and the credit line, calls build_graduation_dashboard()
@@ -19,7 +21,8 @@
 #
 # Exported functions:
 #   graduationUI(id, campuses, colleges)
-#   graduationServer(id, student_terms, programs, degrees, terms, dims, edges, active, attempts, boards)
+#   graduationServer(id, student_terms, programs, degrees, terms, dims, edges, active, attempts, boards,
+#                    courses, course_codes)
 #   graduation_payload_job(), graduation_summer_job()   a shared result's key and build
 #                                                       (the payload job also builds Dept Trends' summary)
 #   graduation_preload_jobs(tables, campuses)           the opening scope's, for the preload
@@ -34,7 +37,7 @@ graduationUI <- function(id, campuses, colleges) {
   tagList(
     filter_bar(
       "Graduation",
-      "Where do students leave without a degree, and how far along were they?",
+      "Who leaves without a degree and how far along were they, and who has more credits than a degree asks for?",
       fluidRow(
         cedar_rate_scope_inputs(ns, NULL, c("campus", "college", "level"), campus = "home",
           choices = list(campus = campuses, college = colleges), selected = opens_on[c("campus", "level")],
@@ -48,69 +51,76 @@ graduationUI <- function(id, campuses, colleges) {
     ),
     cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332",
                           loading_label = "Reading who left…",
-    dashboard_section(
-      "How Far Along They Were",
-      "Of the students who left without a degree, how many credits had each earned when they stopped?",
-      method = uiOutput(ns("method_bands")), concept = "graduation.left-far-along",
-      uiOutput(ns("bands_status")),
-      plotly::plotlyOutput(ns("bands_plot"), height = "360px")
-    ),
-    dashboard_section(
-      "Term by Term",
-      "How many far-along students stopped after each term?",
-      method = uiOutput(ns("method_series")), concept = "graduation.term-by-term",
-      plotly::plotlyOutput(ns("series_plot"), height = "340px")
-    ),
-    dashboard_section(
-      "Where They Stood",
-      "In each credit band, how many had ever been Pell-eligible, and how many no longer met the general standards for aid?",
-      method = uiOutput(ns("method_standing")), concept = "graduation.standing",
-      reactable::reactableOutput(ns("standing_table"))
-    ),
-    dashboard_section(
-      "By College and Major",
-      "Which colleges and majors were the far-along students in when they stopped?",
-      method = uiOutput(ns("method_groups")), concept = "graduation.college-major",
-      dashboard_subsection("College", "The college of the student's primary major in their last term.",
-                           reactable::reactableOutput(ns("college_table"))),
-      dashboard_subsection("Major", "The student's primary major in their last term, with its code: two majors may share a name.",
-                           reactable::reactableOutput(ns("major_table")))
-    ),
-    dashboard_section(
-      "The Courses Their Program Requires",
-      "Of the far-along students who left without a degree, how many had tried each course their program requires here and never passed it?",
-      method = uiOutput(ns("method_required")), concept = "graduation.required-courses",
-      uiOutput(ns("required_status")),
-      selectInput(ns("plan"), "Degree plan", choices = NULL, width = "100%"),
-      plotly::plotlyOutput(ns("required_plot"), height = "auto"),
-      cedar_data_panel(reactable::reactableOutput(ns("required_table")),
-                       description = "Each required course: tried and never passed, passed, never tried.")
-    ),
-    dashboard_section(
-      "Reaching the Line",
-      "When students reach the line with no degree yet, where did their credits come from, and what happens next?",
-      method = uiOutput(ns("method_crossing")), concept = "graduation.reaching-the-line",
-      uiOutput(ns("crossing_status")),
-      plotly::plotlyOutput(ns("crossing_parts_plot"), height = "auto"),
-      dashboard_subsection(
-        "What happened next",
-        "By each term after they reached it, how many had a degree, were still enrolled, or were not enrolled?",
-        plotly::plotlyOutput(ns("crossing_outcomes_plot"), height = "380px"))
-    ),
-    dashboard_section(
-      "Finishing in the Summer",
-      "How many spring students finish their degree that summer, and what do they take to do it?",
-      method = uiOutput(ns("method_summer")), concept = "graduation.summer-finishers",
-      uiOutput(ns("summer_status")),
-      plotly::plotlyOutput(ns("summer_plot"), height = "340px"),
-      dashboard_subsection(
-        "Their Summer Courses",
-        "The courses these students took most in the summer they finished.",
-        reactable::reactableOutput(ns("summer_courses"))),
-      dashboard_subsection(
-        "By Major",
-        "Which majors' students finish in the summer, and how many of them carried a full summer of courses?",
-        reactable::reactableOutput(ns("summer_majors")))
+    navset_tab(
+      id = ns("view"),
+      nav_panel(
+        "Leaving Without a Degree", value = "leaving",
+        dashboard_section(
+          "How Far Along They Were",
+          "Of the students who left without a degree, how many credits had each earned when they stopped?",
+          method = uiOutput(ns("method_bands")), concept = "graduation.left-far-along",
+          uiOutput(ns("bands_status")),
+          plotly::plotlyOutput(ns("bands_plot"), height = "360px")
+        ),
+        dashboard_section(
+          "Term by Term",
+          "How many far-along students stopped after each term?",
+          method = uiOutput(ns("method_series")), concept = "graduation.term-by-term",
+          plotly::plotlyOutput(ns("series_plot"), height = "340px")
+        ),
+        dashboard_section(
+          "Where They Stood",
+          "In each credit band, how many had ever been Pell-eligible, and how many no longer met the general standards for aid?",
+          method = uiOutput(ns("method_standing")), concept = "graduation.standing",
+          reactable::reactableOutput(ns("standing_table"))
+        ),
+        dashboard_section(
+          "By College and Major",
+          "Which colleges and majors were the far-along students in when they stopped?",
+          method = uiOutput(ns("method_groups")), concept = "graduation.college-major",
+          dashboard_subsection("College", "The college of the student's primary major in their last term.",
+                               reactable::reactableOutput(ns("college_table"))),
+          dashboard_subsection("Major", "The student's primary major in their last term, with its code: two majors may share a name.",
+                               reactable::reactableOutput(ns("major_table")))
+        ),
+        dashboard_section(
+          "Reaching the Line",
+          "When students reach the line with no degree yet, where did their credits come from, and what happens next?",
+          method = uiOutput(ns("method_crossing")), concept = "graduation.reaching-the-line",
+          uiOutput(ns("crossing_status")),
+          plotly::plotlyOutput(ns("crossing_parts_plot"), height = "auto"),
+          dashboard_subsection(
+            "What happened next",
+            "By each term after they reached it, how many had a degree, were still enrolled, or were not enrolled?",
+            plotly::plotlyOutput(ns("crossing_outcomes_plot"), height = "380px"))
+        ),
+        dashboard_section(
+          "Finishing in the Summer",
+          "How many spring students finish their degree that summer, and what do they take to do it?",
+          method = uiOutput(ns("method_summer")), concept = "graduation.summer-finishers",
+          uiOutput(ns("summer_status")),
+          plotly::plotlyOutput(ns("summer_plot"), height = "340px"),
+          dashboard_subsection(
+            "Their Summer Courses",
+            "The courses these students took most in the summer they finished.",
+            reactable::reactableOutput(ns("summer_courses"))),
+          dashboard_subsection(
+            "By Major",
+            "Which majors' students finish in the summer, and how many of them carried a full summer of courses?",
+            reactable::reactableOutput(ns("summer_majors")))
+        ),
+        dashboard_section(
+          "The Courses Their Program Requires",
+          "Of the far-along students who left without a degree, how many had tried each course their program requires here and never passed it?",
+          method = uiOutput(ns("method_required")), concept = "graduation.required-courses",
+          uiOutput(ns("required_status")),
+          selectInput(ns("plan"), "Degree plan (this section only)", choices = NULL, width = "100%"),
+          plotly::plotlyOutput(ns("required_plot"), height = "auto"),
+          cedar_data_panel(reactable::reactableOutput(ns("required_table")),
+                           description = "Each required course: tried and never passed, passed, never tried.")
+        )
+      ),
+      nav_panel("Past 120 Credits", value = "past", graduationPastUI(ns("past")))
     )
     )
   )
@@ -188,13 +198,14 @@ graduation_summer_job <- function(tables, level, campus, college = NULL) {
 }
 
 # What the preload builds: the scope the page opens on, under each credit line
-# (the opening line first), and its summer finishers.
+# (the opening line first), its summer finishers and its Past 120 Credits tab.
 graduation_preload_jobs <- function(tables, campuses) {
   opens_on <- graduation_default_scope(campuses)
   c(lapply(opens_on$lines, function(line) {
       graduation_payload_job(tables, opens_on$level, opens_on$campus, line, opens_on$college)
     }),
-    list(graduation_summer_job(tables, opens_on$level, opens_on$campus, opens_on$college)))
+    list(graduation_summer_job(tables, opens_on$level, opens_on$campus, opens_on$college),
+         graduation_past_job(tables, opens_on$level, opens_on$campus, opens_on$college)))
 }
 
 # ── Server ───────────────────────────────────────────────────────────────────
@@ -217,6 +228,10 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     shown <- cedar_shown_scope(input, session, run, active, c("campus", "college", "level", "line"),
                                spec_title = "Graduation")
 
+    past_open <- reactive(identical(input$view, "past"))
+    past <- graduationPastServer("past", tables, shown, active = reactive(isTRUE(active()) && past_open()),
+                                 overlay = session$ns("load"), courses = courses, course_codes = course_codes)
+
     payload <- reactive({
       s <- shown()
       req(isTRUE(active()), s, s$level, s$line)
@@ -236,7 +251,12 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     n <- fmt_count
     has_rows <- function(p) !is.null(p) && p$meta$n_left > 0L
 
+    # The bar states what the open tab counted.
     output$scope <- renderUI({
+      if (past_open()) {
+        pp <- past(); req(pp)
+        return(headcount_scope_bar(describe_credits_past_degree(pp)))
+      }
       p <- payload(); req(p)
       headcount_scope_bar(describe_graduation_scope(p))
     })
@@ -335,7 +355,7 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
                        "below the GPA line or at the credit line above.")),
         tags$li(paste0("A major with fewer than ", m$min_list, " such students is not named: ", n(m$n_majors_pooled),
                        " are counted together as all other majors.")),
-        tags$li("The courses these students' programs require are in the next section, for the programs with a degree plan on file."))
+        tags$li("The courses these students' programs require are in the last section of this tab, for the programs with a degree plan on file."))
     })
 
     # The plans with enough students to list, largest first.
@@ -346,7 +366,10 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       if (nrow(shown) == 0L) return(character(0))
       stats::setNames(shown$catalog_id, paste0(shown$label, " (", n(shown$n_students), " students)"))
     })
-    observeEvent(plans(), {
+    # The plan list follows this tab's scope. It waits while the other tab is
+    # open, so a scope run there does not build this tab's result for no reader:
+    # it is built, behind the overlay, when this tab is opened again.
+    observeEvent(if (!past_open()) plans(), {
       keep <- if (isTRUE(input$plan %in% plans())) input$plan else if (length(plans()) > 0L) plans()[[1]] else character(0)
       updateSelectInput(session, "plan", choices = plans(), selected = keep)
     })
