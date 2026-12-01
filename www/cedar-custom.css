@@ -1650,6 +1650,16 @@ a:hover { color: var(--link-color); }
   padding-top: 5px;
   padding-bottom: 5px;
 }
+/* What a page counted, as facts on one line (headcount_scope_bar()): they
+   wrap onto a second only when the window is too narrow for them, and a fact
+   too long for the line wraps inside its chip. */
+.scope-bar--line {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.scope-bar--line .scope-chip { white-space: normal; }
 /* A department's data scope, folded to one line: the unit stays in view and
    its codes open on a click (unit_codes_scope(), ISSUES M43). */
 details.cedar-scope-details { display: block; }

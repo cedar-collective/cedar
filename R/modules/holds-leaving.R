@@ -214,11 +214,13 @@ holdsLeavingServer <- function(id, tables, active) {
       p <- payload(); req(p)
       card <- function(group) {
         f <- holds_band_finding(p$return$bands[[group]])
+        # The gap leads: it is what the comparison finds. The two rates it
+        # is the difference of are drawn under it.
         cedar_finding_card(
           group_label(group), warn = group == "blocking" && f$compared,
-          headline = if (f$compared) f$actual else NULL,
-          caption = if (f$compared) paste("came back, against", f$expected, "of students with no hold alike in GPA and credits") else NULL,
-          if (f$compared) tags$p(class = "stat-compare", f$gap),
+          headline = if (f$compared) f$gap_figure else NULL,
+          caption = if (f$compared) paste(f$reading, "students with no hold alike in GPA and credits") else NULL,
+          if (f$compared) cedar_meter_list(f$meters),
           tags$p(class = "text-note", f$arithmetic))
       }
       tagList(div(class = "finding-card-row", card("blocking"), card("not_blocking")),

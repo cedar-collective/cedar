@@ -171,9 +171,20 @@ try {
                           `${L}method_leaving`, `${L}method_alike`, `${L}method_terms`, `${L}method_codes_back`,
                           `${L}method_office_back`, `${L}method_withdrew`]);
   await openDataFolds(page);
-  const alike = await page.$eval(`#${L}alike_cards`, (el) => el.innerText);
-  ok(/against [0-9.]+% of students with no hold alike in GPA and credits/.test(alike),
-     'the comparison gives the held students\' rate against the expected one');
+  // Each card leads with the gap, in points, and draws the two rates it is
+  // the difference of: the held students' and the rate expected of them.
+  const alike = await page.$$eval(`#${L}alike_cards .finding-card`, (cards) => cards.map((card) => ({
+    gap: card.querySelector('.finding-card-headline .stat-num')?.innerText.trim() || '',
+    reading: card.querySelector('.finding-card-headline .stat-lbl')?.innerText.trim() || '',
+    rates: [...card.querySelectorAll('.meter-list-figure strong')].map((s) => parseFloat(s.innerText)),
+  })));
+  ok(alike.length === 2 && alike.every((c) => /^[+\u2212][0-9.]+ points$/.test(c.gap)),
+     `each card leads with its gap in points (${alike.map((c) => c.gap).join(' | ')})`);
+  ok(alike.every((c) => c.rates.length === 2 &&
+                        Math.abs(parseFloat(c.gap.replace('\u2212', '-')) - (c.rates[0] - c.rates[1])) < 0.11),
+     `the gap is the held students' rate less the rate expected of them (${alike.map((c) => c.rates.join(' and ')).join(' | ')})`);
+  ok(alike.every((c) => /^came back (less often than|more often than|as often as) students with no hold alike in GPA and credits$/.test(c.reading)),
+     `each gap says what it is a gap in (${alike[0]?.reading})`);
 
   // Each group's students add to the bar's; those read apart to its Read apart.
   const meters = await page.$eval(`#${L}overall_meters`, (el) => el.innerText);

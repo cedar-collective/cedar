@@ -859,6 +859,14 @@ so." On a fresh development process the whole page took 57 s to settle.
 Checks: `tests/e2e/retention-dashboard.test.mjs` on a process that had built
 the view ahead; the `[preload]` lines in the log name each job.
 
+**The same wait on Holds, the same day.** Holds' slow payload was already
+built at start, but as the 23rd of 73 jobs: on production the queue reached
+it 4 min 51 s after it began, and a reader who opened Holds before that
+waited behind the running job and then built it. Holds' jobs now run second,
+after Headcount's (`holds_preload_jobs()`, with the Hold Codes payload, which
+was not built ahead). A queue of one job at a time makes its last pages slow
+for the first minutes after every start: short pages go first.
+
 ---
 
 ## I94 — Retention reads no graduate start, so it says graduate students have none on record

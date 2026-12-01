@@ -597,8 +597,12 @@ cedar_holds_leaving_tables <- list(
   codes = CEDAR_HOLD_CODES, terms = data_objects[["cedar_terms"]],
   registrations = data_objects[["cedar_registrations"]], programs = data_objects[["cedar_programs"]],
   edges = data_objects[["cedar_edges"]])
+# Holds' three tabs come early: together they take under half a minute, and
+# behind Graduation's and Retention's builds a reader who opened Holds in the
+# first minutes after a start waited for the queue (five minutes on production).
 cedar_preload_shared_results(c(
   headcount_preload_jobs(data_objects[["cedar_programs"]], data_objects[["cedar_dims"]]),
+  holds_preload_jobs(data_objects[["cedar_holds"]], CEDAR_HOLD_CODES, cedar_holds_leaving_tables),
   graduation_preload_jobs(
     list(student_terms = data_objects[["cedar_student_terms"]], programs = data_objects[["cedar_programs"]],
          degrees = data_objects[["cedar_degrees"]], terms = data_objects[["cedar_terms"]],
@@ -614,7 +618,6 @@ cedar_preload_shared_results(c(
     list(attempts = data_objects[["cedar_attempts"]], dims = data_objects[["cedar_dims"]],
          edges = data_objects[["cedar_edges"]]),
     campuses = cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms),
-  holds_leaving_preload_jobs(cedar_holds_leaving_tables),
   downstream_preload_jobs(
     list(registrations = data_objects[["cedar_registrations"]], sections = data_objects[["cedar_sections"]],
          attempts = data_objects[["cedar_attempts"]], programs = data_objects[["cedar_programs"]],
