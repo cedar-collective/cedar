@@ -63,7 +63,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M84 | Improvement | See [Improvements](#improvements) |
+| M1–M85 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -5631,7 +5631,7 @@ this table says which entries are one piece of work, and of what kind.
 |---|---|---|
 | A person, a source owner or a production step: no code | M9, M10, M21, M32, M50 (and defects I18, I20, I23, I37, I38, I55, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
 | mrgather on production | M65 (and defects I32, I33, I43) | Production's mrgather becomes a checkout of its repository (`ROADMAP.md`, Platform). What is left of the four closes with it. |
-| One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M84. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
+| One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
 | Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
@@ -6341,8 +6341,9 @@ of another home campus, and one student whose level changes between terms,
 in one course); 14 deliberate breaks of the change each failed a test. I86
 and M76 came out of the same work.
 
-**M84 — The degree report's name for a bachelor's degree is written in
-three places.** Open; found 2026-11-30 writing `get_degree_credits()`.
+**M85 — The degree report's name for a bachelor's degree is written in
+three places.** Open; found 2026-11-30 writing `get_degree_credits()`. (M84 is
+production's cleanup, in pull request #460.)
 `"Baccalaureate Degree"` is the default of `screen_program_award_ratio()`
 (`R/branches/data-anomalies.R`), `get_gen_ed_grad_profile()` matches
 `"Baccalaureate|Associate"` by pattern (`R/cones/gen-ed-grads.R`), and the new

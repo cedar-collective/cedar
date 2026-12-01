@@ -40,7 +40,7 @@
 #             DEGREE_CREDITS, PAST_DEGREE_CREDIT_BREAKS (lists/aid_progress.R)
 
 # The degree report's name for a bachelor's degree, as
-# screen_program_award_ratio() and get_gen_ed_grad_profile() read it (ISSUES M84).
+# screen_program_award_ratio() and get_gen_ed_grad_profile() read it (ISSUES M85).
 DEGREE_CREDITS_AWARD_CATEGORY <- "Baccalaureate Degree"
 
 #' Credits earned by bachelor's graduates when they finished
