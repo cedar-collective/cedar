@@ -5,9 +5,9 @@
     Output
       
       ## By major
-                                                   Left     120+  Standards   Pell
-        Anthropology                                  2        0          0      2
-        History                                       2        2          1      1
+                                                   Left Finished  Left %     120+  Standards   Pell
+        Anthropology                                  2        1   66.7%        0          0      2
+        History                                       2        0  100.0%        2          1      1
       
       ## The courses their plan names, and what they did in them here
       Half of these students left with 119 earned credits or more, and half had earned 119 or fewer of them here. 1 of 4 earned most of their credits somewhere else, so a course with no attempt here may have been met there.
@@ -112,13 +112,13 @@
         Spring 2021       4        2        6
       
       ## By college
-                                                   Left     120+  Standards   Pell
-        College of Arts and Sciences                  4        2          1      3
+                                                   Left Finished  Left %     120+  Standards   Pell
+        College of Arts and Sciences                  4        1   80.0%        2          1      3
       
       ## By major
-                                                   Left     120+  Standards   Pell
-        Anthropology                                  2        0          0      2
-        History                                       2        2          1      1
+                                                   Left Finished  Left %     120+  Standards   Pell
+        Anthropology                                  2        1   66.7%        0          0      2
+        History                                       2        0  100.0%        2          1      1
       
       ## Each fall's first-time students: still here, and at what pace
       

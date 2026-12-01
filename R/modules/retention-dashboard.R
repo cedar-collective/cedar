@@ -52,13 +52,27 @@ retentionDashboardUI <- function(id, campuses) {
     cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332", loading_label = "Reading who came back…",
     dashboard_section(
       "How Often Students Come Back",
-      "After each semester here, is the share of students who come back the next fall or spring rising or falling?",
+      paste("Each line is the students at one point in their time here, such as their 3rd semester, read across the",
+            "years: is the share who come back the next term rising or falling? A line is not one class followed",
+            "over time; the next section follows each class."),
       method = uiOutput(ns("method_overall")), concept = "retention.return-rate",
-      radioButtons(ns("stage_entry"), "Students who started as",
-                   choices = stats::setNames(names(RETENTION_STAGE_ENTRIES), unname(RETENTION_STAGE_ENTRIES)),
-                   selected = "first_time", inline = TRUE),
+      fluidRow(
+        column(6, radioButtons(ns("stage_entry"), "Students who started as",
+                               choices = stats::setNames(names(RETENTION_STAGE_ENTRIES), unname(RETENTION_STAGE_ENTRIES)),
+                               selected = "first_time", inline = TRUE)),
+        column(6, radioButtons(ns("stage_started"), "In",
+                               choices = stats::setNames(names(RETENTION_STAGE_STARTS), unname(RETENTION_STAGE_STARTS)),
+                               selected = "fall", inline = TRUE))),
       uiOutput(ns("overall_status")),
       plotly::plotlyOutput(ns("overall_plot"), height = "420px")
+    ),
+    # The class followed over time sits right under the chart that is not one.
+    entering$classes,
+    dashboard_section(
+      "By College",
+      "Is the return rate moving the same way in every college?",
+      method = uiOutput(ns("method_groups")), concept = "retention.groups",
+      reactable::reactableOutput(ns("college_table"))
     ),
     dashboard_section(
       "Who Isn't Coming Back",
@@ -66,13 +80,6 @@ retentionDashboardUI <- function(id, campuses) {
       method = uiOutput(ns("method_signs")), concept = "retention.warning-signs",
       reactable::reactableOutput(ns("signs_table"))
     ),
-    dashboard_section(
-      "By College",
-      "Is the return rate moving the same way in every college?",
-      method = uiOutput(ns("method_groups")), concept = "retention.groups",
-      reactable::reactableOutput(ns("college_table"))
-    ),
-    entering$classes,
     dashboard_section(
       "Still Here, and Moving Forward?",
       "As each year begins, are the students still enrolled from each fall's class earning credits fast enough to finish?",
@@ -87,11 +94,7 @@ retentionDashboardUI <- function(id, campuses) {
                                choices = stats::setNames(GRADUATION_PACE_STEPS, paste(names(GRADUATION_PACE_STEPS), "year here")),
                                selected = GRADUATION_PACE_STEPS[["third"]], inline = TRUE))),
       uiOutput(ns("pace_status")),
-      plotly::plotlyOutput(ns("pace_plot"), height = "420px"),
-      dashboard_subsection(
-        "Credits earned, term by term",
-        "How many credits has the middle enrolled student of each class earned here before each term?",
-        plotly::plotlyOutput(ns("accumulation_plot"), height = "400px"))
+      plotly::plotlyOutput(ns("pace_plot"), height = "420px")
     ),
     entering$summer,
     dashboard_section(
@@ -180,6 +183,116 @@ RETENTION_BAND_CHOICES <- c("Continuing students, by GPA entering the term" = "e
       })))
 }
 
+# ── Shared results, as jobs ──────────────────────────────────────────────────
+#
+# Each result the page shares across sessions is a job, a key and a build, made
+# here and nowhere else: the reactives below and the startup preload
+# (retention_preload_jobs(), called from global.R) ask for the same thing, so
+# the result built ahead is the one the page reads. `tables` is
+# list(student_terms, attempts, degrees, programs, applicants, edges);
+# `scope` is retention_page_scope().
+
+.retention_check_tables <- function(tables) {
+  missing <- setdiff(c("student_terms", "attempts", "degrees", "programs", "edges"), names(tables))
+  if (length(missing)) {
+    stop("[retention-dashboard.R] the Retention page's tables lack ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+}
+
+# One scope, one shared result, whatever order its campuses were picked in.
+# No campus is every home campus.
+retention_page_scope <- function(term_type, level, campus = NULL) {
+  if (length(term_type) != 1L || !term_type %in% RETENTION_TERM_TYPES) {
+    stop("[retention-dashboard.R] The Retention page takes one term type: ",
+         paste(RETENTION_TERM_TYPES, collapse = " or "), call. = FALSE)
+  }
+  if (length(level) != 1L || is.na(level) || !nzchar(level)) {
+    stop("[retention-dashboard.R] The Retention page takes one student level.", call. = FALSE)
+  }
+  list(term_type = unname(term_type), level = as.character(level),
+       campus = if (length(campus) > 0L) sort(as.character(campus)) else NULL)
+}
+
+# What the page opens on: the main campuses, the first student level and
+# falls, with each section's own control as it stands when the page loads.
+retention_default_scope <- function(campuses) {
+  list(level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = intersect(CEDAR_CAMPUS_MAIN, campuses),
+       term_type = "fall", band_by = "entering", entry = "first_time")
+}
+
+# How often students come back, by semester, college and warning sign.
+retention_payload_job <- function(tables, scope) {
+  .retention_check_tables(tables)
+  list(key = list("retention_dashboard", scope$term_type, scope$level, scope$campus),
+       build = function() build_retention_dashboard(tables$student_terms, tables$attempts, tables$degrees, list(
+         term_type = scope$term_type, student_level = scope$level, campus = scope$campus,
+         data_edges = tables$edges, milestones = FALSE, courses = FALSE), programs = tables$programs))
+}
+
+# The courses where a DFW costs the most. It reads the payload's terms
+# (`series`), so it is made once the payload is there.
+retention_courses_job <- function(tables, scope, series) {
+  .retention_check_tables(tables)
+  list(key = list("retention_courses", scope$term_type, scope$level, scope$campus),
+       build = function() retention_dashboard_course_list(
+         tables$student_terms, tables$attempts, tables$degrees, series, list(
+           student_level = scope$level, campus = scope$campus, data_edges = tables$edges)))
+}
+
+# The courses harder on students with lower GPAs, for one way of banding them.
+retention_bands_job <- function(tables, scope, band_by) {
+  .retention_check_tables(tables)
+  list(key = list("retention_bands", scope$term_type, scope$level, scope$campus, band_by),
+       build = function() retention_dashboard_band_courses(
+         tables$attempts, tables$student_terms, tables$applicants, list(
+           term_type = scope$term_type, student_level = scope$level, campus = scope$campus,
+           data_edges = tables$edges, band_by = band_by)))
+}
+
+# Each fall's class as each year begins: one result for both term types.
+retention_class_pace_job <- function(tables, scope) {
+  .retention_check_tables(tables)
+  list(key = list("class_pace", scope$level, scope$campus),
+       build = function() build_class_pace(tables$student_terms, tables$degrees, tables$programs, list(
+         student_level = scope$level, campus = scope$campus, data_edges = tables$edges)))
+}
+
+# Students behind on credits each spring, and what the summer did: one result
+# for both term types.
+retention_pace_summer_job <- function(tables, scope) {
+  .retention_check_tables(tables)
+  list(key = list("pace_summer", scope$level, scope$campus),
+       build = function() build_pace_summer(
+         tables$student_terms, tables$attempts, tables$degrees, tables$programs, list(
+           student_level = scope$level, campus = scope$campus, data_edges = tables$edges)))
+}
+
+# What the preload builds: every part of the page as it opens, then the same
+# for the other term type, which the Term type switch asks for. Opening the
+# page built all of it for the first reader after a restart, about a minute
+# during which the loading notice closed after the first part and R answered
+# no one.
+retention_preload_jobs <- function(tables, campuses) {
+  .retention_check_tables(tables)
+  opens_on <- retention_default_scope(campuses)
+  types <- c(opens_on$term_type, setdiff(unname(RETENTION_TERM_TYPES), opens_on$term_type))
+  unname(do.call(c, lapply(types, function(type) {
+    scope <- retention_page_scope(type, opens_on$level, opens_on$campus)
+    payload <- retention_payload_job(tables, scope)
+    c(list(payload,
+           # Made in its turn: it reads the payload the job before it built.
+           function() {
+             p <- cedar_shared_result(payload$key, payload$build)
+             if (is.null(p) || nrow(p$series) == 0L) return(NULL)
+             retention_courses_job(tables, scope, p$series)
+           }),
+      retention_entering_jobs(tables, scope, opens_on$entry),
+      list(retention_bands_job(tables, scope, opens_on$band_by),
+           retention_class_pace_job(tables, scope),
+           retention_pace_summer_job(tables, scope)))
+  })))
+}
+
 # ── Server ───────────────────────────────────────────────────────────────────
 
 # student_terms, attempts, degrees, dims, edges   the loaded tables and edges.
@@ -188,6 +301,20 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                                      course_dim, course_codes) {
   moduleServer(id, function(input, output, session) {
     college_names <- college_code_names(dims)
+    tables <- list(student_terms = student_terms, attempts = attempts, degrees = degrees, programs = programs,
+                   applicants = applicants, edges = edges)
+    # A shared result read behind the page's overlay: the opening scope is
+    # already there (the startup preload); another is built here the first
+    # time anyone asks for it, each part behind the overlay in its turn. A
+    # caught error is told to the reader and stores nothing.
+    shared <- function(job, what, report_type = NULL) {
+      cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = report_type, function() {
+        tryCatch(job$build(), error = function(e) {
+          showNotification(paste0(what, ": ", conditionMessage(e)), type = "error", duration = 10)
+          NULL
+        })
+      })
+    }
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Retention",
                             values_fn = function() list(campus = input$campus, level = input$level,
                                                         term_type = input$term_type))
@@ -201,33 +328,18 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     term_type <- reactive({ s <- shown(); req(isTRUE(active()), s, s$term_type); s$term_type })
     level <- reactive({ s <- shown(); req(isTRUE(active()), s, s$level); s$level })
     # One scope, one shared result, whatever order its campuses were picked in.
-    campus_key <- reactive({ s <- shown(); req(isTRUE(active()), s); if (length(s$campus) > 0) sort(s$campus) else NULL })
-    # The entering-class sections read this page's controls.
+    scope <- reactive({
+      s <- shown(); req(isTRUE(active()), s)
+      retention_page_scope(term_type(), level(), s$campus)
+    })
+    # The entering-class sections read this page's controls and its overlay.
     retentionEnteringClassesServer(
       "classes", student_terms, degrees, programs, attempts, course_dim, course_codes, edges,
-      scope = reactive({
-        req(term_type(), level())
-        list(term_type = term_type(), level = level(),
-             campus = campus_key())
-      }))
-    payload <- reactive({
-      req(term_type(), level())
-      cedar_shared_result_loading(session, session$ns("load"), list("retention_dashboard", term_type(), level(), campus_key()),
-                                  report_type = "retention_dashboard", function() {
-        tryCatch(
-          build_retention_dashboard(student_terms, attempts, degrees, list(
-            term_type = term_type(), student_level = level(),
-            campus = campus_key(), data_edges = edges,
-            milestones = FALSE, courses = FALSE), programs = programs),
-          error = function(e) {
-            showNotification(paste("Retention:", conditionMessage(e)), type = "error", duration = 10)
-            NULL
-          })
-      })
+      scope = scope, shared = shared)
     # Shared by every session (cedar_shared_result()): the tables are fixed for
-    # the life of the process, so the first reader after a start waits and the
-    # rest do not.
-    })
+    # the life of the process. The opening scope is built at start; another is
+    # built by its first reader.
+    payload <- reactive(shared(retention_payload_job(tables, scope()), "Retention", report_type = "retention_dashboard"))
 
     # Who is counted, as facts: the latest term's students, how they started,
     # and the levels left out. The rule is in each section's method.
@@ -239,28 +351,13 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     # The course list is the slowest part: read after the charts above it.
     courses <- reactive({
       p <- payload(); req(p, nrow(p$series) > 0L)
-      cedar_shared_result(list("retention_courses", term_type(), level(), campus_key()), function() tryCatch(
-        retention_dashboard_course_list(student_terms, attempts, degrees, p$series, list(
-          student_level = level(), campus = campus_key(),
-          data_edges = edges)),
-        error = function(e) {
-          showNotification(paste("Courses:", conditionMessage(e)), type = "error", duration = 10)
-          NULL
-        }))
+      shared(retention_courses_job(tables, scope(), p$series), "Courses")
     })
 
     bands <- reactive({
       req(input$band_by)
       if (identical(input$band_by, "hs") && is.null(applicants)) return(NULL)
-      cedar_shared_result(list("retention_bands", term_type(), level(), campus_key(), input$band_by), function() tryCatch(
-        retention_dashboard_band_courses(attempts, student_terms, applicants, list(
-          term_type = term_type(), student_level = level(),
-          campus = campus_key(),
-          data_edges = edges, band_by = input$band_by)),
-        error = function(e) {
-          showNotification(paste("Courses by GPA:", conditionMessage(e)), type = "error", duration = 10)
-          NULL
-        }))
+      shared(retention_bands_job(tables, scope(), input$band_by), "Courses by GPA")
     })
     output$bands_finding <- renderUI({
       b <- bands()
@@ -293,21 +390,33 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
 
     # The chosen kind of student's semesters (display only: the payload holds both).
-    stage_rows <- reactive({ p <- payload(); req(p, input$stage_entry); retention_stage_entry(p$stages, input$stage_entry) })
+    # One kind of student and one starting season at a time: the semesters of
+    # students who started in a fall and of those who started in a spring are
+    # different lines, and drawn together they are too many to read.
+    stage_rows <- reactive({
+      p <- payload(); req(p, input$stage_entry, input$stage_started)
+      retention_stage_entry(p$stages, input$stage_entry, input$stage_started)
+    })
     # The chart is the answer (shiny-modules.md#below-a-chart): this says only
     # why there is no chart, or why it draws every student as one line.
     output$overall_status <- renderUI({
       p <- payload()
       if (is.null(p)) return(empty_state("The retention figures could not be built; the notification says why."))
       if (nrow(p$series) == 0L) return(empty_state("No student in this scope has a settled next term to read."))
-      req(input$stage_entry)
+      req(input$stage_entry, input$stage_started)
       if (NROW(stage_rows()$series) > 0L) return(NULL)
-      tags$p(class = "text-note", paste0("No ", RETENTION_STAGE_WORDS[[input$stage_entry]], " at this level have a start on record ",
-                                         "to count semesters from, so every student is drawn together."))
+      who <- RETENTION_STAGE_WORDS[[input$stage_entry]]
+      # No start on record for anyone of this kind, or none in the chosen season.
+      if (NROW(retention_stage_entry(p$stages, input$stage_entry)$series) == 0L) {
+        return(tags$p(class = "text-note", paste0("No ", who, " at this level have a start on record ",
+                                                  "to count semesters from, so every student is drawn together.")))
+      }
+      tags$p(class = "text-note", paste0("No ", who, " who started in ", tolower(RETENTION_STAGE_STARTS[[input$stage_started]]),
+                                         " have a semester that can be read at this level, so every student is drawn together."))
     })
     output$overall_plot <- plotly::renderPlotly({
-      p <- payload(); req(p, nrow(p$series) > 0L, input$stage_entry)
-      if (NROW(stage_rows()$series) > 0L) plot_return_stages(p, input$stage_entry) else plot_return_series(p)
+      p <- payload(); req(p, nrow(p$series) > 0L, input$stage_entry, input$stage_started)
+      if (NROW(stage_rows()$series) > 0L) plot_return_stages(p, input$stage_entry, input$stage_started) else plot_return_series(p)
     })
     output$method_overall <- renderUI({
       p <- payload(); req(p, input$stage_entry)
@@ -335,6 +444,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                            "a later semester. A student who left and came back as a new transfer starts again. ",
                            if (m$term_type == "fall") "In a fall, the odd semesters are students who started in a fall or the summer before it, the even ones students who started in a spring. "
                            else "In a spring, the odd semesters are students who started in a spring, the even ones students who started in a fall or the summer before it. ",
+                           "The switch over the chart draws one of the two at a time. ",
                            "Not by classification: its meaning changed from Summer 2025. The dotted line is every student together.")),
             tags$li(paste0("In the dotted line only, counted over the terms: ", fmt_count(st$unplaced$n_no_start),
                            " with no start on record (readmitted, moved from another level, or here before the records begin); ",
@@ -362,17 +472,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
 
     # Each fall's entering classes, year by year: read on their own, the
     # slowest part of the page.
-    class_pace <- reactive({
-      req(level())
-      cedar_shared_result(list("class_pace", level(), campus_key()), function() tryCatch(
-        build_class_pace(student_terms, degrees, programs, list(
-          student_level = level(), campus = campus_key(),
-          data_edges = edges)),
-        error = function(e) {
-          showNotification(paste("Pace:", conditionMessage(e)), type = "error", duration = 10)
-          NULL
-        }))
-    })
+    class_pace <- reactive(shared(retention_class_pace_job(tables, scope()), "Pace"))
     pace_step <- reactive({ req(input$pace_step); as.integer(input$pace_step) })
     # The chosen group's table: first-time students, or one band of transfer students.
     pace_table <- reactive({
@@ -389,10 +489,6 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$pace_plot <- plotly::renderPlotly({
       pace <- pace_table(); req(pace_drawn(pace)); plot_class_pace(pace, pace_step())
-    })
-    output$accumulation_plot <- plotly::renderPlotly({
-      pace <- pace_table(); req(any(!is.na(pace$credits_median) & !is.na(pace$here_pct)))
-      plot_credit_accumulation(pace)
     })
     output$method_pace <- renderUI({
       p <- class_pace(); req(p)
@@ -427,24 +523,12 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
         tags$li(paste0("Degrees are posted through ", fmt_term(edges[["last_degree"]]), ". For a term after that, a student ",
                        "who has applied to graduate counts as having the degree from the following term.")),
         tags$li(paste0("Enrollment is settled through ", fmt_term(attr(p$pace, "edge")), " and credits are read through ",
-                       fmt_term(attr(p$pace, "pace_edge")), ". The credit lines show the middle student of those still ",
-                       "enrolled, with half of them between the figures in the hover; students who left are not in ",
-                       "them, so a line can rise because slower students left.")))
+                       fmt_term(attr(p$pace, "pace_edge")), ".")))
     })
 
 
     # Students behind on credits each spring, and what the summer did.
-    pace_summer <- reactive({
-      req(level())
-      cedar_shared_result(list("pace_summer", level(), campus_key()), function() tryCatch(
-        build_pace_summer(student_terms, attempts, degrees, programs, list(
-          student_level = level(), campus = campus_key(),
-          data_edges = edges)),
-        error = function(e) {
-          showNotification(paste("Summer and pace:", conditionMessage(e)), type = "error", duration = 10)
-          NULL
-        }))
-    })
+    pace_summer <- reactive(shared(retention_pace_summer_job(tables, scope()), "Summer and pace"))
     pace_summer_rows <- reactive({ s <- pace_summer(); req(s); summer_catch_up_by_term(s) })
     output$pace_summer_status <- renderUI({
       s <- pace_summer()
@@ -534,7 +618,9 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                           dfw_rate = top$pop_dfw_rate, after_dfw = 1 - top$pop_dfw_stopout_rate,
                           after_pass = 1 - top$pop_pass_stopout_rate, gap = 100 * top$pop_stopout_gap,
                           excess = round(top$excess_not_back), stringsAsFactors = FALSE)
-      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, columns = list(
+      # Widest gap first: the page asks where a DFW costs a student the most.
+      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE,
+                           defaultSorted = list(gap = "desc"), columns = list(
         course = reactable::colDef(name = "Course"), campus = reactable::colDef(name = "Campus"),
         n_dfw = cedar_count_coldef("Students with a DFW"),
         dfw_rate = cedar_percent_coldef("DFW rate"),
@@ -555,9 +641,10 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                        "students who did not pass came back less often than those who passed by more than chance ",
                        "alone would explain. Each course is tested on its own, so among this many courses chance ",
                        "still lists a few (a chi-squared test at the 5% level, not adjusted across courses).")),
-        tags$li(paste0("Ranked by the students a gap stands for: the students with a DFW times the gap, how many ",
-                       "more did not come back than would have at the passers' rate. A large course with a ",
-                       "moderate gap comes before a small one with a wide gap. The top 25 are listed.")),
+        tags$li(paste0("Chosen by the students a gap stands for: the students with a DFW times the gap, how many ",
+                       "more did not come back than would have at the passers' rate, so a large course with a ",
+                       "moderate gap is chosen before a small one with a wide gap. The top 25 are listed, shown ",
+                       "with the widest gap first; a column's heading sorts by it.")),
         tags$li("The gap describes who fails the course as much as the course itself; Course Dynamics > Downstream > Coming Back reads one course in depth."))
     })
   })

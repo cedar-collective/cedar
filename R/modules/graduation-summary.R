@@ -54,7 +54,7 @@ graduationSummaryUI <- function(id) {
       "Of the majors who reached it with no degree yet, how many had a degree, were still enrolled, or were not enrolled, term by term?",
       plotly::plotlyOutput(ns("crossing_plot"), height = "340px")),
     dashboard_subsection(
-      "By Major", "The far-along students who left, by their major in their last term.",
+      "By Major", "The far-along students who left, by their major in their last term, beside the majors who finished.",
       reactable::reactableOutput(ns("major_table")))
   )
 }
@@ -115,7 +115,11 @@ graduationSummaryServer <- function(id, payload) {
                        "so only students whose whole record is there can be followed (", n(x$n_not_readable),
                        " cannot). A bar with fewer than ", GRADUATION_CROSSING_MIN_N, " students is not drawn.")),
         tags$li(paste0("By Major names a major with ", m$min_list, " or more such students; the rest are counted ",
-                       "together as all other majors.")),
+                       "together as all other majors. Finished with a degree is the majors whose last undergraduate ",
+                       "term was in the same major and who hold a degree, over the same terms; Share who left is ",
+                       "the students who left as a share of both, for a major with ", m$min_n, " of them or more ",
+                       "(a pre-major awards no degree and has none). The three columns to the right give a count of ",
+                       "the students who left and its share of them.")),
         tags$li("Every college and major, the other credit lines, where the far-along students stood against the ",
                 "general standards for aid, and the courses their programs require are on ",
                 tags$a("Bird's Eye > Graduation", href = "?tab=graduation"), "."))

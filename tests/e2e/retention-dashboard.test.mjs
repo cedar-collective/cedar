@@ -59,7 +59,7 @@ const waitBuilt = async () => {
 try {
   await connect(page, { tab: 'retention', expect: 'Retention' });
   await waitBuilt();
-  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}overall_plot`, `${NS}signs_table`,
+  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}overall_plot`, `${NS}signs_table`,
                           `${NS}college_table`, `${NS}courses_table`]);
   const termType = await page.$eval(`input[name="${NS}term_type"]:checked`, (el) => el.value);
   ok(termType === 'fall', `the page opens on fall terms (${termType})`);
@@ -115,11 +115,36 @@ try {
   const verdict = ' \u00b7 (rising|falling|no clear trend|too few terms to judge)$';
   ok(stages.every((t) => new RegExp(verdict).test(t.name)), `each line is named with its verdict (${stages.map((t) => t.name).join(' | ')})`);
   const semesterName = new RegExp(`^\\d+(st|nd|rd|th) semester( \\(spring start\\))?${verdict}`);
-  ok(stages.length >= 5 && stages.length <= 9 && stages.slice(1).every((t) => semesterName.test(t.name) && t.dash === null),
-     `a solid line a semester, eight at most (${stages.slice(1).map((t) => t.name).join(' | ')})`);
-  // In a fall, the even semesters started in a spring and say so; the odd do not.
-  ok(stages.slice(1).every((t) => /spring start/.test(t.name) === (parseInt(t.name, 10) % 2 === 0)),
-     'in a fall, the even semesters are marked as spring starts');
+  ok(stages.length >= 3 && stages.length <= 5 && stages.slice(1).every((t) => semesterName.test(t.name) && t.dash === null),
+     `a solid line a semester of the students who started in a fall, four at most (${stages.slice(1).map((t) => t.name).join(' | ')})`);
+  // One starting season at a time. In a fall, the odd semesters started in a
+  // fall; the even ones started in a spring, say so, and are the other switch.
+  ok(stages.slice(1).every((t) => !/spring start/.test(t.name) && parseInt(t.name, 10) % 2 === 1),
+     'it opens on the students who started in a fall: the odd semesters, none marked');
+  const stageNames = (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return (p?.data || []).map((d) => d.name);
+  };
+  await setInput(page, `${NS}stage_started`, 'spring');
+  await waitFor(page, (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    const names = (p?.data || []).map((d) => d.name);
+    return names.length > 1 && names.slice(1).every((n) => /spring start/.test(n));
+  }, { timeout: 120000, args: [`${NS}overall_plot`] }).catch(() => null);
+  const springStarts = await page.evaluate(stageNames, `${NS}overall_plot`);
+  ok(springStarts.length > 1 && /^Every student together/.test(springStarts[0]) &&
+     springStarts.slice(1).every((n) => /spring start/.test(n) && parseInt(n, 10) % 2 === 0),
+     `the other switch draws the students who started in a spring: the even semesters (${springStarts.join(' | ')})`);
+  await setInput(page, `${NS}stage_started`, 'fall');
+  await waitFor(page, (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return (p?.data || []).length > 1 && (p.data.slice(1)).every((d) => !/spring start/.test(d.name));
+  }, { timeout: 120000, args: [`${NS}overall_plot`] });
+  const reading = await page.evaluate((id) => document.getElementById(id).closest('.cedar-dashboard-section')?.innerText || '', `${NS}overall_plot`);
+  ok(/not one class followed over time/.test(reading), 'the section says how to read the chart: a line is not one class followed over time');
   ok(stages.every((t) => t.n >= 1 && t.gaps.length === t.total && t.gaps.every((g) => g === 'gap' || (g !== null && g < 0.05))),
      `every point is its hover's counts divided (${stages.map((t) => `${t.n}${t.total > t.n ? ` and ${t.total - t.n} gap` : ''}`).join(', ')} terms)`);
   ok(stages.every((t) => !/text/.test(t.mode)), 'no number on any point');
@@ -184,8 +209,8 @@ try {
   const courses = await readReactable(page, `${NS}courses_table`, { limit: 10 });
   ok(courses.rows?.length > 0, `the course table lists courses (${courses.rows?.length})`);
   ok(courses.rows?.every((r) => parseFloat(r[4]) < parseFloat(r[5])), 'each listed course: back less often after a DFW than after passing');
-  const excess = courses.rows?.map((r) => parseInt(r[7].replace(/,/g, ''), 10)) || [];
-  ok(excess.every((v, i) => i === 0 || v <= excess[i - 1]), `ranked by the students a gap stands for (${excess.slice(0, 5)})`);
+  const gaps = courses.rows?.map((r) => parseFloat(r[6])) || [];
+  ok(gaps.length > 0 && gaps.every((v, i) => i === 0 || v <= gaps[i - 1]), `it opens with the widest gap first (${gaps.slice(0, 5)})`);
 
   // Courses by GPA band: the sentence counts what was read and what chance
   // would list, and each list sets the lowest band beside the other students.
@@ -217,11 +242,10 @@ try {
     return p?.data?.length ? p.data.map((t) => t.name) : null;
   };
   await waitFor(page, plotTraces, { timeout: 300000, args: [`${NS}pace_plot`] });
-  await waitFor(page, plotTraces, { timeout: 300000, args: [`${NS}accumulation_plot`] });
   const paceParts = await page.evaluate(plotTraces, `${NS}pace_plot`);
   ok(paceParts?.length === 6 && paceParts[1] === 'Enrolled, on pace for four years', `each class is split into six parts (${paceParts?.length})`);
-  const creditLines = await page.evaluate(plotTraces, `${NS}accumulation_plot`);
-  ok(creditLines?.length >= 3 && creditLines.some((t) => /class$/.test(t)), `credits are drawn a line a class against the two paces (${creditLines?.length})`);
+  ok(await page.evaluate((id) => !document.getElementById(id), `${NS}accumulation_plot`),
+     'the middle student\'s credits, term by term, are off the page (a median no one can act on)');
   const paceStep = await page.$eval(`input[name="${NS}pace_step"]:checked`, (el) => el.value);
   ok(paceStep === '4', `the pace chart opens on the third year (${paceStep})`);
   const overPace = await page.$eval(`#${NS}pace_status`, (el) => el.innerText.trim());
@@ -237,6 +261,15 @@ try {
   const transferParts = await page.evaluate(plotTraces, `${NS}pace_plot`);
   ok(/earning 15 or more credits a term here/.test(transferParts?.[1] || ''), `a transfer class is split by credits earned here (${transferParts?.[1]})`);
   await setInput(page, `${NS}pace_started`, 'first_time');
+  // Wait for the first-time classes to be back: the check further down reads
+  // this chart, changes its year and waits for the next redraw, and on a busy
+  // process this redraw is the one it would catch.
+  await waitFor(page, (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    const title = p?.layout?.xaxis?.title?.text || '';
+    return title !== '' && !/transfer students who brought/.test(title);
+  }, { timeout: 300000, args: [`${NS}pace_plot`] });
 
   const paceMethod = await page.$eval(`#${NS}method_pace`, (el) => el.textContent.trim().length);
   ok(paceMethod > 80, 'the pace section says how it is counted');
@@ -351,9 +384,9 @@ try {
   const headings = await page.evaluate((id) => [...document.getElementById(id).closest('.tab-pane')
     .querySelectorAll('.cedar-dashboard-section-title')].map((h) => h.innerText.trim()), `${NS}overall_plot`);
   const at = (title) => headings.indexOf(title);
-  ok(at('Each Entering Class, Semester by Semester') >= 0 &&
-     at('Still Here, and Moving Forward?') === at('Each Entering Class, Semester by Semester') + 1,
-     `the classes are read semester by semester, then year by year (${headings.join(' | ')})`);
+  ok(at('How Often Students Come Back') === 0 && at('Each Entering Class, Semester by Semester') === 1 &&
+     at('By College') === 2 && at("Who Isn't Coming Back") === 3,
+     `each class followed over time sits right under the chart that is not one, then the colleges (${headings.join(' | ')})`);
   ok(at('Summer and Staying on Pace') === at('The Summer After the First Spring') + 1, 'the two summer sections sit together');
   ok(new Set(headings).size === headings.length && headings.length === 9, `nine sections, each heading once (${headings.length})`);
 

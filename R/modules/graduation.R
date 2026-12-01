@@ -70,13 +70,13 @@ graduationUI <- function(id, campuses, colleges) {
         ),
         dashboard_section(
           "Where They Stood",
-          "In each credit band, how many had ever been Pell-eligible, and how many no longer met the general standards for aid?",
+          "In each credit band, how many had ever been Pell-eligible, and how many had a GPA too low for aid? The last row is the students who had attempted 160 credits or more.",
           method = uiOutput(ns("method_standing")), concept = "graduation.standing",
           reactable::reactableOutput(ns("standing_table"))
         ),
         dashboard_section(
           "By College and Major",
-          "Which colleges and majors were the far-along students in when they stopped?",
+          "Of the students who got this far in each college and major and then stopped, what share left without a degree?",
           method = uiOutput(ns("method_groups")), concept = "graduation.college-major",
           dashboard_subsection("College", "The college of the student's primary major in their last term.",
                                reactable::reactableOutput(ns("college_table"))),
@@ -133,16 +133,30 @@ graduationUI <- function(id, campuses, colleges) {
 graduation_group_table <- function(g, done_at, first_col, show_code = FALSE) {
   if (NROW(g) == 0L) return(reactable::reactable(
     data.frame(Message = "No student in this scope."), theme = cedar_tbl_theme, compact = TRUE))
-  shown <- data.frame(group = g$label, code = g$group, n = g$n, n_done = g$n_done, n_flagged = g$n_flagged,
-                      n_pell = g$n_pell, stringsAsFactors = FALSE)
+  shown <- data.frame(group = g$label, code = g$group, n = g$n, n_finished = g$n_finished, left = g$left_pct / 100,
+                      n_done = g$n_done, n_flagged = g$n_flagged, n_pell = g$n_pell, stringsAsFactors = FALSE)
+  # A count of the students who left, with its share of them beside it; the
+  # column sorts by the count.
+  of_left <- function(name) {
+    reactable::colDef(name = name, align = "right", minWidth = 130, cell = function(value, index) {
+      paste0(fmt_count(value), " \u00b7 ", sprintf("%.1f%%", 100 * value / shown$n[[index]]))
+    })
+  }
+  # Largest share who left first: a count alone lists the largest programs.
+  # The attempted line has no one to be set against, and keeps the count's order.
+  compares <- any(!is.na(g$n_finished))
   reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, defaultPageSize = 15,
+    defaultSorted = if (compares) list(left = "desc") else list(n = "desc"),
     columns = list(
       group = reactable::colDef(name = first_col, minWidth = 200),
       code = reactable::colDef(name = "Code", show = show_code, na = "\u2014", minWidth = 80),
       n = cedar_count_coldef("Left"),
-      n_done = cedar_count_coldef(paste(done_at, "credits or more")),
-      n_flagged = cedar_count_coldef("No longer met a standard"),
-      n_pell = cedar_count_coldef("Ever Pell-eligible")))
+      n_finished = cedar_count_coldef("Finished with a degree", show = compares),
+      left = cedar_percent_coldef("Share who left", sortNALast = TRUE, show = compares),
+      n_done = of_left(paste(done_at, "credits or more")),
+      n_flagged = of_left("No longer met a standard"),
+      n_pell = of_left("Ever Pell-eligible")),
+    columnGroups = list(reactable::colGroup(name = "Of those who left", columns = c("n_done", "n_flagged", "n_pell"))))
 }
 
 # ── Shared results ───────────────────────────────────────────────────────────
@@ -310,21 +324,18 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
 
     output$standing_table <- reactable::renderReactable({
       p <- payload(); req(has_rows(p))
-      b <- graduation_band_table(p)
+      # A row a band, then the students past the attempted-credit ceiling as a
+      # row of their own (graduation_standing_rows()): one question a column.
+      b <- graduation_standing_rows(p)
       m <- p$meta
       shown <- data.frame(band = b$band, n = b$n, share = b$share_pct / 100, pell = b$pell_pct / 100,
-                          gpa = b$gpa_below_pct / 100, ceiling = b$over_ceiling_pct / 100,
-                          either = b$flagged_pct / 100, stringsAsFactors = FALSE)
+                          gpa = b$gpa_below_pct / 100, stringsAsFactors = FALSE)
       reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, sortable = FALSE, columns = list(
-        band = reactable::colDef(name = "Credits when they stopped", minWidth = 170),
+        band = reactable::colDef(name = "Credits earned when they stopped", minWidth = 260),
         n = cedar_count_coldef("Left"),
         share = cedar_percent_coldef("Share of all who left"),
         pell = cedar_percent_coldef("Ever Pell-eligible"),
-        gpa = cedar_percent_coldef(paste0("GPA under ", format(m$gpa_floor, nsmall = 1))),
-        ceiling = cedar_percent_coldef(paste0(m$credit_ceiling, " attempted credits or more")),
-        either = cedar_percent_coldef("Either")),
-        columnGroups = list(reactable::colGroup(name = "No longer met a general standard for aid",
-                                                columns = c("gpa", "ceiling", "either"))))
+        gpa = cedar_percent_coldef(paste0("GPA under ", format(m$gpa_floor, nsmall = 1)))))
     })
     output$method_standing <- renderUI({
       p <- payload(); req(p)
@@ -334,6 +345,9 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
                        format(m$gpa_floor, nsmall = 1), ", and ", m$credit_ceiling,
                        " attempted credits or more. The data holds no record of anyone's aid, so this is who would no ",
                        "longer have met the standard, not who lost aid.")),
+        tags$li(paste0("The last row counts students a second time: those with ", m$credit_ceiling,
+                       " attempted credits or more are each also in the band of the credits they earned, so the ",
+                       "rows above it add to everyone who left and the last row does not add to them.")),
         tags$li("GPA and attempted credits are the registrar's figures when the student stopped. Ever Pell-eligible means in any term on record."),
         tags$li(paste0("Each share is of the students the figure is known for; a band needs ", m$min_n,
                        " of them to show a share.")))
@@ -353,6 +367,18 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
                        " or more, by the primary major ",
                        "on record in their last term and that major's college. No longer met a standard counts the students ",
                        "below the GPA line or at the credit line above.")),
+        if (isTRUE(m$compares_finished)) {
+          tags$li(paste0("Finished with a degree: the students whose last term at this student level was in the same ",
+                         "college or major and who hold a degree, over the same terms. Share who left is the ",
+                         "students who left as a share of both groups, so a large program is not listed first for its ",
+                         "size; the tables open with the largest share first. A group needs ", m$min_n, " students in ",
+                         "the two for a share, and a pre-major has none: it awards no degree. A graduate who went on ",
+                         "to another student level here is counted where they finished this one."))
+        } else {
+          tags$li(paste0("On this line the tables do not set the students who left against those who finished: ",
+                         "CEDAR holds no attempted total for a student who finished. The earned lines do."))
+        },
+        tags$li("The three columns to the right give a count of the students who left and its share of them."),
         tags$li(paste0("A major with fewer than ", m$min_list, " such students is not named: ", n(m$n_majors_pooled),
                        " are counted together as all other majors.")),
         tags$li("The courses these students' programs require are in the last section of this tab, for the programs with a degree plan on file."))

@@ -5,6 +5,19 @@ test_that("XC01: who left, who finished and who cannot be judged yet", {
   r <- get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, xc01$opt)
   expect_setequal(r$students$student_id, c("X-A", "X-B", "X-C", "X-H", "X-I", "X-J", "X-K"))
   expect_equal(c(r$meta$n_left, r$meta$n_with_degree, r$meta$n_not_judged), c(7L, 1L, 2L))
+  # The one who stopped holding a degree, by the major of the last term.
+  expect_equal(c(r$finished$student_id, r$finished$primary_major_code), c("X-D", "ANTH"))
+  expect_equal(r$finished$exit_term, 202110L)
+  # X-D goes on to graduate study: the last term of all is at another level,
+  # so the undergraduates' last terms lose X-D, and X-D still finished at the
+  # last undergraduate term.
+  went_on <- dplyr::bind_rows(
+    xc01$student_terms,
+    xc01$student_terms %>% dplyr::filter(student_id == "X-D", term == 202110L) %>%
+      dplyr::mutate(term = 202180L, student_level = "GR"))
+  on <- get_exit_credits(went_on, xc01$programs, xc01$degrees, xc01$terms, xc01$opt)
+  expect_equal(on$meta$n_with_degree, 0L)
+  expect_equal(c(on$finished$student_id, on$finished$exit_term), c("X-D", "202110"))
   # A student who came back is read at the last term, once.
   expect_equal(r$students$exit_term[r$students$student_id == "X-J"], 202110L)
   expect_equal(c(r$meta$first_exit_term, r$meta$last_exit_term), c(202080L, 202110L))
@@ -53,10 +66,19 @@ test_that("XC01: the floor, the ceiling and Pell are counted over the students e
   top <- r$bands[r$bands$band == "120 or more", ]
   expect_equal(c(top$n_pell, top$n_pell_known, top$pell_pct), c(1, 2, 50))
   expect_equal(c(top$n_gpa_below, top$gpa_below_pct, top$n_over_ceiling, top$flagged_pct), c(1, 50, 1, 50))
+  # The students past the ceiling as one set, whatever band they earned into:
+  # B alone (162 attempted), GPA under the floor, never Pell, 1 of the 7 who left.
+  expect_equal(nrow(r$past_ceiling), 1L)
+  expect_equal(c(r$past_ceiling$n, r$past_ceiling$n_gpa_below, r$past_ceiling$n_pell, r$past_ceiling$n_pell_known),
+               c(1, 1, 0, 1))
+  expect_equal(r$past_ceiling$share_pct, 100 / 7)
+  expect_equal(c(r$past_ceiling$gpa_below_pct, r$past_ceiling$pell_pct), c(100, 0))
   # Under the guard a band keeps its counts and has no rate.
   guarded <- get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms,
                               list(student_level = "UG", data_edges = xc01$edges))
   expect_true(all(is.na(guarded$bands$pell_pct)))
+  expect_true(is.na(guarded$past_ceiling$gpa_below_pct))
+  expect_equal(guarded$past_ceiling$n, 1L)
   expect_equal(guarded$bands$n, r$bands$n)
 })
 

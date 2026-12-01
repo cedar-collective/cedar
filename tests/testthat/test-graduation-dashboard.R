@@ -19,6 +19,26 @@ test_that("XC01: the far-along students are counted by term, college and major",
   expect_equal(p$majors$n_done[p$majors$group == "HIST"], 2L)
   expect_equal(p$majors$n_flagged[p$majors$group == "HIST"], 1L)
   expect_equal(p$meta$n_majors_pooled, 0L)
+  # Set against who stopped holding a degree (X-D, in Anthropology): the
+  # college's four who left are 4 of 5; Anthropology's two are 2 of 3, and
+  # nobody finished in History.
+  expect_equal(c(p$colleges$n_finished, p$colleges$left_pct), c(1, 80))
+  expect_equal(p$majors$n_finished[order(p$majors$group)], c(1L, 0L))
+  expect_equal(p$majors$left_pct[order(p$majors$group)], c(200 / 3, 100))
+  expect_false(any(p$majors$is_pre_major))
+  expect_true(p$meta$compares_finished)
+  # Under the guard a group keeps its counts and has no share (default 30).
+  guarded <- build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+                                        list(student_level = "UG", data_edges = xc01$edges, line = 90, min_list = 2L))
+  expect_equal(guarded$colleges$n_finished, 1L)
+  expect_true(all(is.na(guarded$colleges$left_pct)) && all(is.na(guarded$majors$left_pct)))
+  # A pre-major awards no degree: its row has no share.
+  pre <- xc01$student_terms
+  pre$is_pre_major[pre$primary_major_code == "HIST"] <- TRUE
+  pre_p <- build_graduation_dashboard(pre, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+                                      c(xc01$opt, list(line = 90, min_list = 2L)))
+  expect_equal(pre_p$majors$is_pre_major[order(pre_p$majors$group)], c(FALSE, TRUE))
+  expect_equal(pre_p$majors$left_pct[order(pre_p$majors$group)], c(200 / 3, NA))
   # Each earned band is wholly at the line or under it.
   expect_equal(p$bands$n_far, c(0L, 0L, 0L, 1L, 1L, 2L, 0L))
 
@@ -29,6 +49,8 @@ test_that("XC01: the far-along students are counted by term, college and major",
   expect_equal(nrow(top$majors), 1L)
   expect_equal(c(top$majors$n, top$meta$n_majors_pooled), c(2L, 1L))
   expect_true(is.na(top$majors$group))
+  # The pooled row is set against everyone who finished in a major not listed.
+  expect_equal(c(top$majors$n_finished, top$majors$left_pct), c(1, 200 / 3))
   expect_error(build_graduation_dashboard(dplyr::select(xc01$student_terms, -primary_college_code), xc01$programs,
                                           xc01$degrees, xc01$terms, test_dims, xc01$opt),
                "lacks primary_college_code")
@@ -44,6 +66,9 @@ test_that("XC01: the aid line counts the registrar's attempted total; a college 
   # Only X-B: 150 attempted on record and the last term's 12 added. X-B also
   # left with 120 earned, in the top earned band: a part of a band, on this line.
   expect_equal(c(p$meta$basis, p$meta$n_far, p$meta$n_done), c("attempted", "1", "1"))
+  # No attempted total is held for a student who finished: nobody to be set against.
+  expect_false(p$meta$compares_finished)
+  expect_true(all(is.na(p$majors$n_finished)) && all(is.na(p$colleges$left_pct)))
   expect_equal(p$majors$group, "HIST")
   expect_equal(p$bands$n_far, c(0L, 0L, 0L, 0L, 0L, 1L, 0L))
   expect_equal(p$series$n_far, c(0L, 1L))
@@ -165,6 +190,16 @@ test_that("XC01: the page's words", {
     describe_graduation_scope(none)
   })
   expect_equal(graduation_band_table(p)$n, c(1L, 0L, 1L, 1L, 1L, 2L, 1L))
+  # The page's table: the bands, then the students past the attempted-credit
+  # ceiling as a last row of their own (B, in the top band as well).
+  standing <- graduation_standing_rows(p)
+  expect_equal(standing$n, c(1L, 0L, 1L, 1L, 1L, 2L, 1L, 1L))
+  expect_equal(standing$past_ceiling, c(rep(FALSE, 7), TRUE))
+  expect_equal(standing$band[[8]], "160 or more attempted, whatever they earned")
+  expect_equal(names(standing), c("band", "n", "share_pct", "pell_pct", "gpa_below_pct", "past_ceiling"))
+  old <- p
+  old$past_ceiling <- NULL
+  expect_error(graduation_standing_rows(old), "lacks its past_ceiling row")
 })
 
 test_that("EC01: the entering classes' pace, as the page shows it", {
