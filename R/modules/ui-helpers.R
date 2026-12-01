@@ -181,8 +181,10 @@ cedar_finding_card <- function(title, ..., scope = NULL, headline = NULL,
 # it. `parts` has `n` (the part's size), `tone` (critical, warning, success,
 # info, neutral or muted: the swatch and segment fill), `label` and `detail`
 # (NA for none). A part of zero is listed and draws nothing. `description` is
-# the bar's accessible text, the sentence the figure replaces.
-cedar_segment_figure <- function(parts, description = NULL) {
+# the bar's accessible text, the sentence the figure replaces. `shares = TRUE`
+# lists each part's share of the whole beside its count: for parts a reader
+# sets against another group's, whose whole is a different size.
+cedar_segment_figure <- function(parts, description = NULL, shares = FALSE) {
   required <- c("n", "tone", "label", "detail")
   if (!all(required %in% names(parts))) {
     stop("cedar_segment_figure(): parts needs ", paste(required, collapse = ", "), ".",
@@ -212,11 +214,15 @@ cedar_segment_figure <- function(parts, description = NULL) {
       )
     },
     tags$ul(
-      class = "segment-legend",
+      class = paste(c("segment-legend", if (isTRUE(shares)) "segment-legend--shares"), collapse = " "),
       lapply(seq_len(nrow(parts)), function(i) {
         tags$li(
           span(class = paste0("segment-swatch segment--", parts$tone[[i]])),
           span(class = "segment-legend-count", format(parts$n[[i]], big.mark = ",")),
+          if (isTRUE(shares)) {
+            span(class = "segment-legend-share",
+                 if (total > 0) sprintf("%.1f%%", 100 * parts$n[[i]] / total) else "\u2014")
+          },
           span(
             span(class = "segment-legend-label", parts$label[[i]]),
             if (!is.na(parts$detail[[i]])) span(class = "text-note", parts$detail[[i]])

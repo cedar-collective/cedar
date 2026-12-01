@@ -4,6 +4,11 @@ catalogNormalizationUI <- function(id) {
   ns <- NS(id)
   tagList(
     subtab_header("Program review", "Compare the versioned interpretation with the captured catalog. Review exceptions, then sign off the complete program once. Linked course prerequisites are separate review units."),
+    # Open while every reading is checked against its catalog pages, the first
+    # time the tab is opened in this process (catalogNormalizationServer()).
+    cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332",
+      loading_label = "Checking each reading against its catalog pages\u2026",
+      loading_detail = "Done once after CEDAR restarts, and again when a reading changes. It takes up to a minute.",
     fluidRow(column(10, selectInput(ns("program"), "Program and catalog edition", choices = character(), width = "100%")),
       column(2, filter_actions(actionButton(ns("refresh"), "Refresh reviews", icon = icon("rotate"))))),
     uiOutput(ns("status")),
@@ -34,7 +39,7 @@ catalogNormalizationUI <- function(id) {
       p("Use this editor to add missing rules, change coverage classifications, or resolve questions. Saving an edit resets approvals; earlier revisions and the original AI response are retained."),
       actionButton(ns("edit_proposal"), "Open complete proposal editor"),
       downloadButton(ns("draft"), "Download current draft")),
-    uiOutput(ns("export_control")))
+    uiOutput(ns("export_control"))))
 }
 
 catalog_normalization_evidence_view <- function(program, unit, state, block_id, context) {
@@ -104,10 +109,18 @@ catalogNormalizationServer <- function(id, root, capture_root, active,
         vapply(proposals, function(x) paste(x$model, x$imported_at, substr(x$key, 1L, 8L), sep = " · "), character(1)))
       updateSelectInput(session, "proposal", choices = choices, selected = if (length(select) == 1L && select %in% choices) select else if (length(choices)) choices[1] else character())
     }
+    # Staging checks every reading against its packet and catalog pages: about
+    # half a minute in which R answers no session. It ran each time the tab was
+    # opened, with nothing on the page to say so (ISSUES I102). Now it runs once
+    # per process for the files as they stand, behind the overlay; opening the
+    # tab again, or Refresh reviews, stages again only when a reading or a
+    # packet changed (catalog_normalization_staging_key()). A staging that
+    # fails stores nothing, so the next opening tries again and shows the error.
     observeEvent(list(active(), input$refresh), {
       req(isTRUE(active()))
       tryCatch({
-        stage_catalog_normalization_drafts(root, draft_dir, capture_root)
+        cedar_shared_result_loading(session, session$ns("load"), catalog_normalization_staging_key(root, draft_dir),
+          function() stage_catalog_normalization_drafts(root, draft_dir, capture_root))
         rows <- list_catalog_normalization_programs(root); index(rows); clear_error()
         updateSelectInput(session, "program", choices = stats::setNames(rows$key, rows$label),
           selected = if (length(input$program) == 1L && input$program %in% rows$key) input$program else if (nrow(rows)) rows$key[1] else character())

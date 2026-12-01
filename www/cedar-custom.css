@@ -911,6 +911,61 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
   font-size: 0.82rem;
   padding-top: 4px;
 }
+
+/* Home: the featured questions, each a link to the page that answers it
+   (cedar_home_questions() in ui.R). Plainer than a page card, with no icon
+   and no accent stripe, so the two do not read as one list. */
+.cedar-home-questions { margin-bottom: var(--space-5); }
+.cedar-home-questions h2 { margin-bottom: var(--space-1); }
+.cedar-home-questions-lead {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin: 0 0 var(--space-3) 0;
+}
+.cedar-home-questions-list {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cedar-home-question {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-warm);
+  border-radius: var(--radius-md);
+  color: var(--text-heading);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  text-decoration: none;
+  transition: background 0.14s, border-color 0.14s;
+}
+.cedar-home-question:hover,
+.cedar-home-question:focus-visible {
+  background: var(--surface-warm);
+  border-color: var(--link-color);
+  color: var(--text-heading);
+}
+.cedar-home-question-text {
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.cedar-home-question-where {
+  color: var(--link-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.cedar-home-question-where .fa,
+.cedar-home-question-where svg {
+  font-size: 0.72rem;
+  margin-left: 6px;
+}
 @media (max-width: 980px) {
   .cedar-home-intro {
     grid-template-columns: 1fr;
@@ -923,7 +978,8 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
     grid-column: 1 / -1;
   }
   .cedar-home-grid--top,
-  .cedar-home-grid--explore {
+  .cedar-home-grid--explore,
+  .cedar-home-questions-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -941,6 +997,7 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
   .cedar-home-grid--dept,
   .cedar-home-grid--top,
   .cedar-home-grid--explore,
+  .cedar-home-questions-list,
   .cedar-home-values {
     grid-template-columns: 1fr;
   }
@@ -2348,6 +2405,16 @@ h4.cedar-section-heading {
   text-align: right;
 }
 .segment-legend-label { font-weight: 600; margin-right: 6px; }
+/* With each part's share of the whole beside its count
+   (cedar_segment_figure(shares = TRUE)). */
+.segment-legend--shares li {
+  grid-template-columns: 10px minmax(1.4em, max-content) minmax(3.1em, max-content) minmax(0, 1fr);
+}
+.segment-legend-share {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
 
 /* Amounts against what each is for (cedar_meter_list()): a name, a bar and
    the figures per row, the bars aligned. */

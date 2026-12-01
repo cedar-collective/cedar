@@ -181,7 +181,7 @@ holdsLeavingServer <- function(id, tables, active) {
         cedar_finding_card(
           title, scope = paste(n(cl$n_dated), "who came back with a registration date"),
           headline = pct(cl$soon_pct), caption = "registered within a week of it ending",
-          cedar_segment_figure(cl$parts, description = paste0(
+          cedar_segment_figure(cl$parts, shares = TRUE, description = paste0(
             n(cl$n_soon), " of ", n(cl$n_dated), " registered within a week of the hold ending; ",
             n(cl$n_while_on), " registered while it was still in force.")),
           if (cl$n_no_date > 0L) tags$p(class = "text-note", paste(

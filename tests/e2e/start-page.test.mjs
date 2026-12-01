@@ -1,7 +1,9 @@
 // A saved start page (cedar_link_menu() in R/modules/ui-helpers.R, the
 // start-page block in www/cedar-navigation.js) and the controls' colours.
 //
-// Asserts Home explains the start page and says none is set; the Dept
+// Asserts Home features its questions above the page cards, each a link that
+// opens the page it names, and lists a card for Holds. Then that Home
+// explains the start page and says none is set; the Dept
 // Dashboard's link menu offers Copy link and Make this my start page; making
 // it the start page keeps that link in this browser, names it on Home with a
 // link and a Clear button, and opening CEDAR with nothing in the address goes
@@ -27,6 +29,40 @@ try {
   const note = await page.evaluate(() => document.querySelector('.cedar-home-startpage')?.innerText || '');
   ok(/Make this my start page/.test(note), 'Home explains how to choose a start page');
   ok(/No start page is set/.test(await status()) && !(await clearShown()), `Home says none is set (${await status()})`);
+
+  // The questions Home features (config/home_questions.yml): above the page
+  // cards, each a question, the page that answers it and where on that page.
+  const questions = await page.$$eval('.cedar-home-question', (links) => links.map((a) => ({
+    href: a.getAttribute('href') || '',
+    text: a.querySelector('.cedar-home-question-text')?.innerText.trim() || '',
+    where: a.querySelector('.cedar-home-question-where')?.innerText.trim() || '',
+  })));
+  ok(questions.length >= 3 && questions.every((q) => /^\?tab=[a-z0-9-]+$/.test(q.href) && q.text.endsWith('?') && q.where.length > 0),
+     `Home features ${questions.length} questions, each with its page and where on it`);
+  ok(await page.evaluate(() => {
+    const strip = document.querySelector('.cedar-home-questions');
+    const intro = document.querySelector('.cedar-home-intro');
+    const card = document.querySelector('.cedar-home-card');
+    const before = (a, b) => !!a && !!b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    return before(intro, strip) && before(strip, card);
+  }), 'the questions sit between the introduction and the page cards');
+  ok(await page.evaluate(() => !!document.querySelector('.cedar-home-card[href="?tab=holds"]')), 'Home has a card for Holds');
+  if (questions.length) {
+    const first = questions[0];
+    expectNavigation(page);
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }),
+      page.click('.cedar-home-question'),
+    ]);
+    await waitFor(page, () => !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected && Shiny.shinyapp.isConnected()), { timeout: 180000, interval: 500 });
+    await waitForIdle(page).catch(() => {});
+    // The page itself, not the menu it sits in: a menu's own link is active too.
+    const opened = await page.evaluate(() => (document.querySelector('#main_navbar .dropdown-item.active') ||
+      document.querySelector('#main_navbar .nav-link.active:not(.dropdown-toggle)'))?.textContent.trim() || '');
+    ok(`?tab=${await tabOf()}` === first.href && opened.length > 0 && first.where.split(' > ').includes(opened),
+       `the first question opens the page it names (${first.where}; opened ${opened})`);
+    await connect(page, { tab: 'home' });
+  }
 
   const rgb = (sel) => page.evaluate((s) => { const el = document.querySelector(s); return el ? getComputedStyle(el).color : null; }, sel);
   ok((await rgb('.navbar .cedar-brand-home')) === 'rgb(199, 169, 107)', `the CEDAR title is lichen gold (${await rgb('.navbar .cedar-brand-home')})`);

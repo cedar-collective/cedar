@@ -84,6 +84,29 @@ cedar_home_feature_spotlight <- function(spotlights) {
   tags$section(class = "cedar-home-spotlight", links)
 }
 
+# Home's featured questions (config/home_questions.yml, validated by
+# load_home_questions()): each a link to the page that answers it, with where
+# on that page the answer is. A list, because that is what it is to a screen
+# reader; the questions are spans, since a heading for each would bury the
+# page's own.
+cedar_home_questions <- function(questions) {
+  items <- lapply(questions, function(entry) {
+    tags$li(tags$a(
+      class = "cedar-home-question",
+      href = paste0("?tab=", entry[["tab"]]),
+      tags$span(class = "cedar-home-question-text", entry[["question"]]),
+      tags$span(class = "cedar-home-question-where", entry[["where"]], icon("arrow-right"))
+    ))
+  })
+
+  tags$section(
+    class = "cedar-home-section cedar-home-questions",
+    tags$h2("Questions CEDAR Can Help Answer"),
+    tags$p(class = "cedar-home-questions-lead", "Each one opens the page that answers it."),
+    tags$ul(class = "cedar-home-questions-list", items)
+  )
+}
+
 cedar_home_rotation_script <- function() {
   tags$script(HTML("
     document.addEventListener('DOMContentLoaded', function() {
@@ -225,6 +248,8 @@ cedar_home_ui <- function() {
         div(class = "cedar-home-value", icon("clipboard-check"), "Practicality")
       )
     ),
+
+    cedar_home_questions(load_home_questions()),
 
     # The start page (www/cedar-navigation.js fills the status line).
     div(
@@ -378,6 +403,12 @@ cedar_home_ui <- function() {
           "The end of the road: who leaves without a degree and how far along they were, the courses they never passed, and who finishes in the summer.",
           "?tab=graduation",
           "graduation-cap"
+        ),
+        cedar_home_card(
+          "Holds",
+          "What each hold code stops, what stood between students and registering when the next term opened, and whether students with a hold came back less often.",
+          "?tab=holds",
+          "hand"
         )
       )
     ),

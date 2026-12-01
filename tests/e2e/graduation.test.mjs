@@ -276,6 +276,10 @@ try {
                                    (els) => els.map((el) => Number(el.textContent.replace(/,/g, ''))));
   ok(legend.length === 3 && legend.reduce((a, b) => a + b, 0) === num(figures[0]),
      `the bands past 120 add to the figure over them (${legend} and ${figures[0]})`);
+  const bandShares = await page.$$eval(`#${P}enrolled_cards .finding-card:first-child .segment-legend-share`,
+                                       (els) => els.map((el) => parseFloat(el.textContent)));
+  ok(bandShares.length === 3 && bandShares.every((share, i) => Math.abs(share - 100 * legend[i] / num(figures[0])) <= 0.051),
+     `each band gives its share of the students past 120 beside its count (${bandShares})`);
   const pastKeys = await page.$$eval(`#${NS}scope .scope-chip-key`, (els) => els.map((el) => el.textContent.trim()));
   ok(['Enrolled, no degree', 'Credits not readable', 'Graduates'].every((k) => pastKeys.includes(k)),
      `the scope bar states what the open tab counted (${pastKeys})`);

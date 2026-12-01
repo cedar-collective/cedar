@@ -58,6 +58,56 @@ get_feature_spotlight <- function() {
   spotlights[[sample.int(length(spotlights), 1)]]
 }
 
+# The questions Home features above its page cards (config/home_questions.yml):
+# each a question in a reader's words, the ?tab= slug of the page that answers
+# it, and where on that page the answer is. The file ships with the code, so
+# nothing here falls back: a missing file, a missing field or a tab that is not
+# a known slug stops the app as it starts, where a default would put a dead
+# link on the first page a reader sees.
+load_home_questions <- function() {
+  questions_file <- file.path(cedar_base_dir, "config", "home_questions.yml")
+  if (!file.exists(questions_file)) {
+    stop("[changelog.R] Home's questions file is missing: ", questions_file, call. = FALSE)
+  }
+  validate_home_questions(read_utf8_yaml(questions_file)[["questions"]])
+}
+
+# Each question is a list of three non-empty strings, its `question` ends in a
+# question mark, its `tab` is a slug the address bar resolves, and its `where`
+# names the page that slug opens, so a question cannot point at one page and
+# say another.
+validate_home_questions <- function(questions) {
+  if (!is.list(questions) || length(questions) == 0L) {
+    stop("[changelog.R] config/home_questions.yml lists no questions under `questions:`.", call. = FALSE)
+  }
+  fields <- c("question", "tab", "where")
+  for (i in seq_along(questions)) {
+    entry <- questions[[i]]
+    given <- is.list(entry) && all(vapply(fields, function(field) {
+      value <- entry[[field]]
+      is.character(value) && length(value) == 1L && !is.na(value) && nzchar(trimws(value))
+    }, logical(1)))
+    if (!given) {
+      stop("[changelog.R] Home question ", i, " needs `question`, `tab` and `where`, each one line of text.",
+           call. = FALSE)
+    }
+    if (!endsWith(trimws(entry[["question"]]), "?")) {
+      stop("[changelog.R] Home question ", i, " is not a question (no question mark): ", entry[["question"]],
+           call. = FALSE)
+    }
+    if (!entry[["tab"]] %in% names(CEDAR_TAB_SLUGS)) {
+      stop("[changelog.R] Home question ", i, " names a tab the address bar does not know: ", entry[["tab"]],
+           " (CEDAR_TAB_SLUGS in R/trunk/url-state.R).", call. = FALSE)
+    }
+    page <- CEDAR_TAB_SLUGS[[entry[["tab"]]]]
+    if (!grepl(page, entry[["where"]], fixed = TRUE)) {
+      stop("[changelog.R] Home question ", i, " opens ", page, " and says its answer is at: ", entry[["where"]],
+           call. = FALSE)
+    }
+  }
+  questions
+}
+
 # Get recent changelog entries
 get_recent_changelog <- function(max_entries = 3) {
   changelog <- load_changelog()

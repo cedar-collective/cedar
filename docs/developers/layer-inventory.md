@@ -255,7 +255,7 @@ provides `prepare_catalog_normalization(payload, program_id, root, prompt, schem
 `load_catalog_normalization_program(root, key)`, `import_catalog_normalization(root,
 unit, path, model)`, `read_catalog_normalization_review(root, unit, imported)`,
 `save_catalog_normalization_review(root, unit, imported, state, reviewer, expected_head)`,
-`stage_catalog_normalization_drafts(root, directory, capture_root)`, `check_catalog_reading(path, root, capture_root)` and `format_catalog_reading_check()` (every problem in one reading before it is committed: `normalize-degree-catalog.R check`), `catalog_normalization_current_packet(root, program, prompt, schema)` and `format_catalog_normalization_unit()` (the passages and references a new reading is written from: `normalize-degree-catalog.R blocks`) and
+`stage_catalog_normalization_drafts(root, directory, capture_root)`, `catalog_normalization_staging_key(root, directory)` (the reading and packet files as they stand, so the page stages once per process: ISSUES I102), `check_catalog_reading(path, root, capture_root)` and `format_catalog_reading_check()` (every problem in one reading before it is committed: `normalize-degree-catalog.R check`), `catalog_normalization_current_packet(root, program, prompt, schema)` and `format_catalog_normalization_unit()` (the passages and references a new reading is written from: `normalize-degree-catalog.R blocks`) and
 `export_catalog_normalization(program, unit, imported, state)`. Source-bound
 packets, original AI responses and attributed review revisions are separate
 files; no model calls or runtime compilation. See [catalog-normalization.md](catalog-normalization.md).
@@ -370,6 +370,11 @@ Changelog; `format_changelog_html()` renders entries, each item escaped and
 labelled by its kind (`CHANGELOG_ITEM_KINDS`, `changelog_entry_items_html()`);
 `get_recent_highlights()` and `get_recent_improvements()` feed the homepage's
 What's New strip. How the file is written: [release-runbook.md](release-runbook.md#the-changelog).
+`load_home_questions()` reads `config/home_questions.yml`, the questions Home
+features above its page cards (`cedar_home_questions()` in `ui.R`), through
+`validate_home_questions()`: a question with a field missing, a tab the
+address bar does not know or a `where` that names another page stops the app
+as it starts.
 
 `R/trunk/display-format.R`: `fmt_count(x)` writes a count for a page (whole
 number, thousands separators, an em dash for NA, no padding). Every sentence,
