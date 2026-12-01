@@ -37,12 +37,12 @@
         No hold                                            0        —
       
       ## Each group's trend, by term type
-                                                                    Terms  Points a year          Trend
-        Fall to spring: A hold that stops registering                   1              —  Too few terms
-        Fall to spring: A hold not yet decided                          1              —  Too few terms
-        Fall to spring: Only a step everyone takes                      1              —  Too few terms
-        Fall to spring: Only holds that do not stop registering         1              —  Too few terms
-        Fall to spring: No hold                                         1              —  Too few terms
+                                                                    Terms  Points a year                    Trend
+        Fall to spring: A hold that stops registering                   1              —   Too few terms to judge
+        Fall to spring: A hold not yet decided                          1              —   Too few terms to judge
+        Fall to spring: Only a step everyone takes                      1              —   Too few terms to judge
+        Fall to spring: Only holds that do not stop registering         1              —   Too few terms to judge
+        Fall to spring: No hold                                         1              —   Too few terms to judge
       
       ## Came back, by the office that placed a hold in force on the opening day
         Bursar               A hold that stops registering              BP                 6    83.3%

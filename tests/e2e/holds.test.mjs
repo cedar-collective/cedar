@@ -202,7 +202,17 @@ try {
     const trend = await readReactable(page, `${L}trend_table`);
     ok(trend.rows?.length === GROUPS.length && trend.rows.every((r) => r[colIndex(trend.headers, 'Trend')]),
        `a ${type} trend a group (${trend.rows?.length})`);
+    // The chart says what each line is doing: its legend name carries the
+    // verdict, in the words the fold's trend table gives.
+    const legend = await page.$$eval(`#${L}return_plot .legendtext`, (els) => els.map((el) => el.textContent.trim()));
+    const verdicts = trend.rows.map((r) => r[colIndex(trend.headers, 'Trend')].toLowerCase());
+    ok(legend.length === GROUPS.length && legend.every((name, i) => name === `${GROUPS[i]} · ${verdicts[i]}`),
+       `each ${type} line's legend name carries its trend (${legend.join(' | ')})`);
   }
+  // Under the chart only the chart shows: both tables are in its data fold.
+  const folded = await page.evaluate((ids) => ids.map((id) => !!document.getElementById(id)?.closest('details.cedar-fold-data')),
+                                     [`${L}return_table`, `${L}trend_table`]);
+  ok(folded.every(Boolean), `the counts and the fitted trends sit in the data fold under Term by Term (${folded})`);
   const codesBack = await readReactable(page, `${L}codes_back`, { limit: 200 });
   ok(codesBack.rows?.length > 0 && colIndex(codesBack.headers, 'Registered while it was on') >= 0,
      `By Code lists the codes with registered while on (${codesBack.rows?.length})`);

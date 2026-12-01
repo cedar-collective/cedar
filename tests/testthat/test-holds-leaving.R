@@ -150,7 +150,27 @@ test_that("each term carries its term type, and each group its trend within it",
   tr <- holds_trend_rows(holds_leaving_hr01, "fall")
   expect_identical(as.character(tr$group), CEDAR_HOLD_GROUPS)
   expect_identical(unique(tr$direction), "too_few_terms")
+  expect_identical(unique(tr$verdict), "too_few_terms")
+  expect_identical(unique(tr$trend), "Too few terms to judge")
   expect_identical(nrow(holds_trend_rows(holds_leaving_hr01, "spring")), 0L)
+})
+
+test_that("a line with no trend is steady or up and down by how far its terms sit from it", {
+  # The four directions compute_rate_trend() gives, each with terms 1 point and
+  # 12 points from the fitted line, and a line of three terms (no scatter read).
+  direction <- c("steady", "steady", "steady", "rising", "falling", "too_few_terms", NA)
+  resid_sd <- c(1, 12, NA, 12, 12, NA, NA)
+  expect_identical(trend_verdict(direction, resid_sd),
+                   c("flat", "swinging", "steady", "rising", "falling", "too_few_terms", NA))
+  # At the cut itself a line is still steady; the cut is the caller's to move.
+  expect_identical(trend_verdict("steady", CEDAR_TREND_SWING_POINTS), "flat")
+  expect_identical(trend_verdict("steady", 4, swing_points = 3), "swinging")
+  expect_identical(holds_trend_words(c("flat", "swinging", "steady")),
+                   c("Steady", "Up and down", "No clear trend"))
+  expect_identical(unname(trend_legend_name("A line", c("flat", "swinging"))),
+                   c("A line · steady", "A line · up and down"))
+  expect_error(trend_verdict("sideways", 1), "not a compute_rate_trend\\(\\) direction")
+  expect_error(trend_verdict(c("steady", "rising"), 1), "same length")
 })
 
 test_that("a term's groups as shares of its students, and as how many came back", {
@@ -208,8 +228,14 @@ test_that("the charts draw one series per group present, in its colour", {
   expect_identical(vapply(opening, `[[`, character(1), "name"), unname(CEDAR_HOLD_GROUP_SHORT))
   expect_identical(vapply(opening, function(d) d$marker$color, character(1)), unname(HOLDS_GROUP_COLORS))
   # not_blocking's one student did not come back: drawn at 0, never dropped.
-  back <- plotly::plotly_build(plot_holds_return(rows))$x$data
+  trend <- holds_trend_rows(holds_leaving_hr01, "fall")
+  back <- plotly::plotly_build(plot_holds_return(rows, trend))$x$data
   expect_identical(length(back), 5L)
+  # Each line's legend name carries its verdict (one term each on the fixture).
+  expect_identical(vapply(back, `[[`, character(1), "name"),
+                   unname(trend_legend_name(unname(CEDAR_HOLD_GROUP_SHORT),
+                                            rep("too_few_terms", length(CEDAR_HOLD_GROUP_SHORT)))))
+  expect_error(plot_holds_return(rows, trend[c("group", "trend")]), "trend lacks verdict")
 })
 
 test_that("the two tabs' words: the scope and the comparison's arithmetic", {

@@ -22,13 +22,14 @@
 #   holds_band_finding(band)
 #   holds_clearing_parts(payload, group)
 #   holds_opening_delay_rows(payload)
-#   plot_holds_opening(rows), plot_holds_return(rows)
+#   plot_holds_opening(rows), plot_holds_return(rows, trend)
 #
 # Depends on: CEDAR_HOLD_GROUPS, CEDAR_HOLD_GROUP_SHORT (lists/hold_codes.R)
 #             hold_decision_label() (features/holds-page.R)
 #             CEDAR_HOLD_CLEARING_BANDS (cones/holds-clearing.R)
 #             CEDAR_SEMANTIC_COLORS, fmt_term(), fmt_count() (trunk/utils.R)
-#             DFW_DIRECTION_LABELS (features/dfw-dashboard-view.R)
+#             trend_verdict(), trend_legend_name(), CEDAR_TREND_WORDS
+#             (lists/trend_words.R)
 
 # One colour per group, the same on every chart and figure of the page.
 HOLDS_GROUP_COLORS <- c(
@@ -126,13 +127,23 @@ holds_term_table <- function(rows, measure = c("share", "return")) {
 #' @param term_type "fall" or "spring".
 #' @return Tibble, one row per group with terms: `group`, `n_terms`,
 #'   `first_term`, `first_pct`, `last_term`, `last_pct`, `pooled_pct`,
-#'   `slope` (points a year), `direction` and `trend` (its words).
+#'   `slope` (points a year), `resid_sd` (how far the terms typically sit from
+#'   the fitted line, in points; NA under four terms), `direction`
+#'   (compute_rate_trend()'s), `verdict` (trend_verdict(): a line with no trend
+#'   read as steady or up and down) and `trend` (the verdict's words).
 holds_trend_rows <- function(payload, term_type) {
   payload$return$trend %>%
     dplyr::filter(.data$term_type == !!term_type) %>%
-    dplyr::mutate(trend = unname(DFW_DIRECTION_LABELS[direction])) %>%
-    dplyr::select(group, n_terms, first_term, first_pct, last_term, last_pct, pooled_pct, slope, direction, trend) %>%
+    dplyr::mutate(verdict = trend_verdict(direction, resid_sd), trend = holds_trend_words(verdict)) %>%
+    dplyr::select(group, n_terms, first_term, first_pct, last_term, last_pct, pooled_pct, slope, resid_sd,
+                  direction, verdict, trend) %>%
     dplyr::arrange(group)
+}
+
+# A trend_verdict() in the chart's words (CEDAR_TREND_WORDS), opening a cell.
+holds_trend_words <- function(verdict) {
+  words <- unname(CEDAR_TREND_WORDS[verdict])
+  paste0(toupper(substr(words, 1L, 1L)), substring(words, 2L))
 }
 
 #' One row per office that placed a hold in force on an opening day
@@ -287,18 +298,26 @@ plot_holds_opening <- function(rows) {
 #' Each group's return rate, term by term
 #'
 #' One line per group in its colour; a group's term with no student is not
-#' drawn. Each point's counts on hover.
+#' drawn. Each point's counts on hover. A line's legend name carries its trend
+#' verdict, so the chart says what the line is doing and no table under it has
+#' to.
 #'
 #' @param rows holds_term_rows() output.
-plot_holds_return <- function(rows) {
+#' @param trend holds_trend_rows() output for the same term type.
+plot_holds_return <- function(rows, trend) {
+  missing <- setdiff(c("group", "verdict"), names(trend))
+  if (length(missing)) {
+    stop("[holds-leaving-view.R] plot_holds_return(): trend lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
   rows <- rows[rows$students > 0L, , drop = FALSE]
+  verdicts <- stats::setNames(trend$verdict, as.character(trend$group))
   p <- plotly::plot_ly()
   for (g in CEDAR_HOLD_GROUPS) {
     s <- rows[as.character(rows$group) == g, , drop = FALSE]
     if (nrow(s) == 0L) next
     p <- plotly::add_trace(
       p, x = fmt_term(s$term), y = s$return_pct, type = "scatter", mode = "lines+markers",
-      name = unname(CEDAR_HOLD_GROUP_SHORT[[g]]),
+      name = trend_legend_name(unname(CEDAR_HOLD_GROUP_SHORT[[g]]), unname(verdicts[g])),
       line = list(color = HOLDS_GROUP_COLORS[[g]], width = 2), marker = list(color = HOLDS_GROUP_COLORS[[g]], size = 8),
       hovertext = paste0(fmt_term(s$term), "<br>", unname(CEDAR_HOLD_GROUP_SHORT[[g]]), ": ",
                          fmt_count(s$returned), " of ", fmt_count(s$students), " came back · ",
