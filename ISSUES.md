@@ -71,6 +71,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I109](#i109--the-middle-enrolled-students-credits-sit-on-15-a-term-for-every-class) | Not a defect | Retention's "Credits earned, term by term" draws every entering class on the four-year pace through its sixth term. The line is the middle *enrolled* student on a spike at 15 credits a term: 30 to 40% of enrolled students are below it at every step, the students who left are not in it, and it bends after the sixth term because students finishing that term leave the median |
 | [I101](#i101--one-reading-without-its-source-packet-on-a-server-empties-catalog-reviews-draft-interpretations-tab) | Defect | Resolved 2026-11-27: One reading whose source packet is not on the server stops Catalog Review > Draft interpretations for every program: production since #434 |
 | [I97](#i97--a-compiled-board-counts-a-readings-gen-ed-credits-twice-as-elective-tiles-and-as-the-starting-routes-courses) | Defect | Resolved 2026-11-27: A compiled board counts a reading's Gen Ed pool as elective tiles beside the starting routes' Gen Ed courses: the Civil Engineering and Elementary Education boards exceed their credits and cannot be built |
 | [I93](#i93--retentions-scope-bar-read-as-if-every-student-who-ever-started-first-time-was-new-that-term) | Defect | Retention's scope bar and method note gave each student's start, in any term, as a count for the latest term: a reader took its first-time count for Fall 2025's new class, which is about a third of it |
@@ -232,6 +233,91 @@ term's `completed_unm_credits`.
 **Fix.** Add the last term only when the stamp predates the end of that term's
 grading. `cedar_sections` carries `end_date`, so the term dimension can carry
 the term's end beside its first day. Check the agreement again after I107.
+
+## I109 — The middle enrolled student's credits sit on 15 a term for every class
+
+**Status:** resolved 2026-11-30 as not a defect: explained, no code changed.
+Kept so it is not diagnosed again. Whether the chart should be replaced is in
+`ROADMAP.md`'s Inbox.
+**Found:** 2026-11-30, reading Retention before a demonstration: under
+"Credits earned, term by term" every class's line lies on the four-year pace
+through its sixth term and then bends, which looked too tidy to be true.
+**Affects:** how the chart is read, not a number on it.
+
+### What was seen
+
+First-time fall classes, undergraduates, home campus ABQ.
+`get_entering_class_retention(opt$pace)`'s `credits_median` is 15, 30 or 31,
+46, 61, 76 or 77, and 91 or 92 after one to six regular terms, for every
+class from Fall 2019 on, against a four-year pace of 15, 30, 45, 60, 75, 90.
+After seven terms it is about 91 to 97.
+
+### Cause
+
+Three things, none an error.
+
+**Fifteen credits is a spike.** A third of these students' regular terms end
+with exactly 15 credits completed and a sixth with exactly 16; 37% of terms
+are 15 credits attempted. A median that sits on a spike does not move, and
+every class has the same spike.
+
+**A median hides who is behind.** The enrolled students with a whole record,
+every class pooled, set against 15 credits a term:
+
+| After terms | Middle student | Below 15 a term | Lower quarter under | Lowest tenth under (by class) | Mean | Within 3 credits of the pace |
+|---|---|---|---|---|---|---|
+| 1 | 15 | 30% | 13 | 6 to 9 | 14.5 | 78% |
+| 3 | 46 | 37% | 41 | 26 to 33 | 43.8 | 50% |
+| 5 | 76 | 38% | 68 | 47 to 55 | 72.8 | 32% |
+| 6 | 92 | 40% | 80 | 54 to 64 | 86.3 | 25% |
+
+**Only the students still enrolled are in it.** For the Fall 2021 class the
+line after six terms describes about half of the students who entered: 42%
+were not enrolled, and the rest held a degree or had a record that is not
+whole. The method note says the line is of survivors; the chart does not show
+it.
+
+**The bend is how a degree is counted, not a change of pace.** A student is in
+`n_degree` at a step when the degree is awarded in or before the target term.
+From the term a class's first graduates finish in, a student who finishes
+that term is a graduate at that step and out of the median, so the line
+becomes the middle of the students who do not finish that term.
+
+### What to take from it
+
+- **The line is right and does not show that students are on pace.** The
+  section's bars (degree, on a four-year pace, on a six-year pace, slower, not
+  enrolled) are the reading of pace. By the start of the fourth year fewer
+  than half of a class's enrolled students are on the four-year pace.
+- **Do not read the bend after the sixth term as students slowing down.**
+- A figure that would differ between classes and show who is behind: the share
+  of each class's enrolled students below the four-year line before each term
+  (30% rising to 40%).
+
+### Reproduce
+
+```r
+source("scripts/cedar-repl.R")
+# `edges`: the app's edges (cedar_report_edges()); on 2026-11-30
+# list(last_enrolled_complete = 202680L, last_graded = 202660L, last_degree = 202610L)
+level <- names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
+p <- build_class_pace(cedar_student_terms, cedar_degrees, cedar_programs,
+                      list(student_level = level, campus = CEDAR_CAMPUS_MAIN, data_edges = edges))
+p$pace %>% select(term, step, n_entering, n_here, n_degree, credits_q1, credits_median, credits_q3)
+
+# The spread the median hides: each entering student's credits before each term.
+found <- entering_students(cedar_student_terms, cedar_programs, cedar_longitudinal_edge(edges),
+                           list(entry = "first_time", student_level = level, term_type = "fall",
+                                campus = CEDAR_CAMPUS_MAIN))
+found$enrolled %>%
+  inner_join(found$entering %>% transmute(student_id, class = term), by = "student_id") %>%
+  filter(term > class, get_term_type(term) != "summer", timeline_valid %in% TRUE) %>%
+  mutate(step = term_diff(class, term),
+         before = cumulative_completed_unm_credits - completed_unm_credits) %>%
+  group_by(step) %>%
+  summarize(median = median(before), below = mean(before < 15 * step),
+            lower_quarter = quantile(before, 0.25), mean = mean(before))
+```
 
 ## I100 — A compiled board's catalog note is shown nowhere for a program with no hand-built board
 
