@@ -3193,3 +3193,114 @@ ss01 <- local({
        opt = list(min_n = 1L, pace_credits = 15,
                   data_edges = list(last_enrolled_complete = 202310L, last_graded = 202260L, last_degree = 202260L)))
 })
+
+# CS01: enrolled students with no degree by credits earned, and a year later
+# (test-credit-standing.R). CC01's students, read at the start of each fall,
+# with C-K added (165 attempted elsewhere, 100 of them earned; Fall 2022
+# only). Earned credits
+# entering each fall, and where each student was the fall after:
+#   Fall 2020  C-A 60 (enrolled), C-B 0 (enrolled), C-G 0 (degree that term),
+#              C-J 10 (not enrolled).
+#   Fall 2021  C-A 90 (degree, Spring 2022), C-B 120 (enrolled), C-C 150
+#              (degree that term), C-E 170 (not enrolled). C-F is not readable,
+#              C-G holds a degree already, C-H is a graduate student.
+#   Fall 2022  C-B 165, C-I 150, C-K 100: the fall after is past the edge.
+# Past 160 attempted entering the fall: C-E in Fall 2021 (170), and in Fall
+# 2022 C-B (180) and C-K (165 attempted, 100 earned: the line is read on
+# attempted credits, so a student may be past it and not past 120 earned).
+# Fall 2022 courses: C-B HIST 301 and MATH 101 (ABQ), and ANTH 101 dropped
+# early; C-I HIST 301 (ABQ) and HIST 499 (EA); C-K HIST 301 and MATH 101.
+# All three are History majors that fall, so HIST is their own department.
+cs01 <- local({
+  student_terms <- dplyr::bind_rows(
+    cc01$student_terms,
+    cc01$student_terms %>% dplyr::filter(student_id == "C-I") %>% dplyr::mutate(student_id = "C-K")) %>%
+    dplyr::mutate(attempted_unm_credits = cumulative_attempted_unm_credits - unm_credits_entering)
+  programs <- dplyr::bind_rows(
+    cc01$programs,
+    tibble::tibble(student_id = "C-K", inst_credits_attempted = 30, overall_credits_attempted = 195,
+                   inst_credits_earned = 30, overall_credits_earned = 130))
+  took <- tibble::tribble(
+    ~student_id, ~subject_course, ~campus, ~department, ~level, ~outcome_category,
+    "C-B", "HIST 301", "ABQ", "HIST", "upper", "pass",
+    "C-B", "MATH 101", "ABQ", "MATH", "lower", "pass",
+    "C-B", "ANTH 101", "ABQ", "ANTH", "lower", "early_drop",
+    "C-I", "HIST 301", "ABQ", "HIST", "upper", "f",
+    "C-I", "HIST 499", "EA", "HIST", "upper", "pass",
+    "C-K", "HIST 301", "ABQ", "HIST", "upper", "pass",
+    "C-K", "MATH 101", "ABQ", "MATH", "lower", "w_late_withdrawal")
+  attempts <- test_attempts[rep(1L, nrow(took)), ] %>%
+    dplyr::mutate(student_id = took$student_id, term = 202280L, subject_course = took$subject_course,
+                  campus = took$campus, department = took$department, level = took$level,
+                  outcome_category = took$outcome_category)
+  list(student_terms = student_terms, programs = programs, degrees = cc01$degrees, attempts = attempts,
+       opt = c(cc01$opt, list(min_n = 1L)))
+})
+
+# DC01: credits on the degree record when a bachelor's graduate finished
+# (test-degree-credits.R). Degrees are posted through Spring 2022.
+# Undergraduates on ABQ in college AS, History, unless said.
+#   D-A  Spring 2022, 124 credits; the row is in the file twice.
+#   D-B  Spring 2022, 140, two majors (HIST and ANTH): one graduate, two majors.
+#   D-C  Spring 2022, 156 (ME, college EN); enrolled as an undergraduate again
+#        in Fall 2022: the stamped total holds that later credit. Left out.
+#   D-D  bachelor's degrees in Spring 2021 (HIST) and Spring 2022 (ANTH), both
+#        rows 150: placed once, at the later.
+#   D-E  an application for Spring 2022, not awarded.
+#   D-F  a master's degree.
+#   D-G  Spring 2022, no total on the record.
+#   D-H  Spring 2021, 118: under the line, counted and kept.
+#   D-I  Spring 2022, 136; enrolled as a graduate student in Fall 2022, which
+#        does not move an undergraduate total. Home campus EA.
+#   D-J  Spring 2022, 160, with no undergraduate term on record.
+#   D-K  Fall 2022, 125: past the degree edge.
+dc01 <- local({
+  degrees <- tibble::tribble(
+    ~student_id, ~term, ~graduation_status, ~award_category, ~major_code, ~cumulative_credits,
+    "D-A", 202210L, "Awarded", "Baccalaureate Degree", "HIST", 124,
+    "D-A", 202210L, "Awarded", "Baccalaureate Degree", "HIST", 124,
+    "D-B", 202210L, "Awarded", "Baccalaureate Degree", "HIST", 140,
+    "D-B", 202210L, "Awarded", "Baccalaureate Degree", "ANTH", 140,
+    "D-C", 202210L, "Awarded", "Baccalaureate Degree", "ME", 156,
+    "D-D", 202110L, "Awarded", "Baccalaureate Degree", "HIST", 150,
+    "D-D", 202210L, "Awarded", "Baccalaureate Degree", "ANTH", 150,
+    "D-E", 202210L, "Pending", "Baccalaureate Degree", "HIST", 130,
+    "D-F", 202210L, "Awarded", "Masters Degree", "HIST", 30,
+    "D-G", 202210L, "Awarded", "Baccalaureate Degree", "HIST", NA,
+    "D-H", 202110L, "Awarded", "Baccalaureate Degree", "HIST", 118,
+    "D-I", 202210L, "Awarded", "Baccalaureate Degree", "HIST", 136,
+    "D-J", 202210L, "Awarded", "Baccalaureate Degree", "HIST", 160,
+    "D-K", 202280L, "Awarded", "Baccalaureate Degree", "HIST", 125)
+  row <- function(id, term, level = "UG", campus = "ABQ", college = "AS", dept = "HIST") tibble::tibble(
+    student_id = id, term = term, enrolled = TRUE, student_level = level, student_campus = campus,
+    primary_college_code = college, primary_dept_code = dept)
+  student_terms <- dplyr::bind_rows(
+    row("D-A", 202210L), row("D-B", 202210L),
+    row("D-C", 202210L, college = "EN", dept = "ME"), row("D-C", 202280L, college = "EN", dept = "ME"),
+    row("D-D", 202110L), row("D-D", 202210L, dept = "ANTH"),
+    row("D-E", 202210L), row("D-F", 202210L, level = "GR"), row("D-G", 202210L), row("D-H", 202110L),
+    row("D-I", 202210L, campus = "EA"), row("D-I", 202280L, level = "GR", campus = "EA"),
+    row("D-K", 202280L))
+  list(degrees = degrees, student_terms = student_terms,
+       opt = list(student_level = "UG", min_n = 1L, data_edges = list(last_degree = 202210L)))
+})
+
+# PC01: the Past 120 Credits payload (test-credits-past-degree.R). CS01's
+# students and DC01's graduates in one set of tables, with every edge at Fall
+# 2022. CS01's three degrees become bachelor's degrees in History with a
+# total on record: C-A 150, C-C 162, C-G 150 (C-G enrolled again afterwards,
+# so that total is not read). DC01's students have no running credit totals:
+# in Fall 2022 D-K is enrolled but not readable, and D-C, whose degree came
+# that spring, is left out as holding one. With the degree edge at Fall 2022,
+# D-K's degree counts among the graduates and D-C's total is still not read.
+# D-I's home campus is EA, outside the scope.
+pc01 <- local({
+  degrees <- dplyr::bind_rows(
+    cs01$degrees %>% dplyr::mutate(graduation_status = "Awarded", award_category = "Baccalaureate Degree",
+                                   major_code = "HIST", cumulative_credits = c(150, 162, 150)),
+    dc01$degrees)
+  list(student_terms = dplyr::bind_rows(cs01$student_terms,
+                                        dc01$student_terms %>% dplyr::mutate(primary_major_code = primary_dept_code)),
+       programs = cs01$programs, degrees = degrees, attempts = cs01$attempts,
+       opt = c(cs01$opt[c("student_level", "campus", "data_edges")], list(min_list = 1L, min_n = 1L)))
+})

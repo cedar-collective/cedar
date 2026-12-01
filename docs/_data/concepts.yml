@@ -112,6 +112,46 @@ concepts:
     they took, and which majors they were in. A major whose summer finishers
     mostly carried a full load is a program built to end in summer. Finishers
     who took one course, or none, were completing a last requirement.
+  graduation.past-120: >-
+    A bachelor's degree asks for 120 credits, and many students have more
+    than that. This tab looks at them three ways: the students enrolled this
+    fall who are already past 120 with no degree, where students like them
+    were a year later, and how many credits graduates had when they
+    finished. A program whose own degree asks for more than 120 will show
+    more credits for that reason alone.
+  graduation.past-120-enrolled: >-
+    These are the students enrolled this fall who had already earned 120
+    credits when it began and hold no degree. The second figure shows how
+    much of that credit they brought with them from somewhere else. The
+    third counts the students past 160 attempted credits, the line where
+    financial aid generally stops paying; nearly all of them are also past
+    120 earned.
+  graduation.past-120-programs: >-
+    Each row is a program. It shows how many of its students are enrolled
+    past 120 credits and how usual that is among its students near the end,
+    where its students past 120 were a year later, and how many credits its
+    recent graduates finished with. A program near the top with graduates
+    close to 120 has students who stay on after they have the credits; one
+    whose graduates finish near 150 is a program that takes that many.
+  graduation.past-120-later: >-
+    This takes every student who began a fall with no degree, sorts them by
+    the credits they had earned, and shows where each group was the next
+    fall: graduated, still enrolled, or gone. It shows where students are
+    lost at every stage, not only past 120, so the groups can be compared by
+    how many students each loses and by what share.
+  graduation.past-120-courses: >-
+    These are the courses the students past 120 credits took most in the
+    latest fall with grades. The two bars above the list say how much of
+    what they took was in their own major's department and how much was
+    upper-division, beside the same figures for students a little earlier in
+    their degree. Mostly their own department's upper-division courses means
+    they are finishing the major, not collecting extra courses.
+  graduation.credits-at-graduation: >-
+    This counts each spring's bachelor's graduates by how many credits they
+    had earned in total when they finished, transfer credit included. The
+    blue part finished close to 120; the parts above it finished 15 or 30
+    credits past it. The numbers come from the degree record, so every
+    graduate is in them.
   dept-trends.leaving-without-a-degree: >-
     These are the department's undergraduate majors who stopped enrolling and
     have no degree. The first chart sorts them by how many credits they had

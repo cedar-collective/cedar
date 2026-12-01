@@ -8,6 +8,10 @@ changelog:
     title: "CEDAR 2.4 — faster pages, and degree maps for more programs"
     type: "minor"
     highlights:
+      - title: "Past 120 credits"
+        text: "Graduation has a second tab for students with more credits than a bachelor's degree asks for: how many are enrolled past 120 with no degree and where those credits came from, which programs they are in, where students at every stage were a year later, what the students past 120 took, and how many credits each program's graduates finished with."
+        icon: "layer-group"
+        tab: "graduation"
       - title: "Pages answer in seconds"
         text: "A session starts in about 2 seconds instead of 8, and a wait is shown where you are reading. Downstream's comparison with similar students takes about 12 seconds where it took 50, is built once per course for every later reader, and is ready at start for the ten courses analysed most."
         icon: "bolt"
@@ -74,6 +78,10 @@ changelog:
       - title: "Holds: which hold codes stop a student registering"
         tab: "holds"
     items:
+      - kind: new
+        text: "Graduation > Past 120 Credits shows the students enrolled past the credits a bachelor's degree asks for, with no degree yet: how many, how much of their credit they brought from elsewhere, and how many are also past 160 attempted credits, where aid generally stops. A table sets the programs side by side: students past 120 and how usual that is in the program, where they were a year later, and how many credits the program's graduates finished with. One chart follows every student for a year by the credits they started the fall with, so the stages where students are lost can be compared by count and by share."
+      - kind: clearer
+        text: "On Graduation, the courses a program requires moved to the bottom of the page, and its Degree plan box says it applies to that section only."
       - kind: new
         text: "Low Enrollment became its own page, and the pages looked up by course or section became one Courses menu: Course Dynamics, Regstats, Open Seats, Waitlists, Projections, Cancellations and Low Enrollment."
       - kind: new
