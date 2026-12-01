@@ -86,6 +86,16 @@ catalog_normalization_edit_modal <- function(ns, node, request) {
     footer = tagList(modalButton("Cancel"), actionButton(ns("save_edit"), "Save edited requirement")), size = "l", scrollable = TRUE)
 }
 
+# The staging of the committed readings, as the tab and the preload ask for
+# it: one key (the files as they stand) and one build. Built when the app
+# starts (catalog_review_preload_jobs()), so the tab's first reader does not
+# wait half a minute for it, with every other session, as they did (ISSUES M86).
+catalog_normalization_staging_job <- function(root, capture_root,
+    draft_dir = file.path(cedar_institution_dir(), "catalog_interpretations")) {
+  list(key = catalog_normalization_staging_key(root, draft_dir),
+       build = function() stage_catalog_normalization_drafts(root, draft_dir, capture_root))
+}
+
 catalogNormalizationServer <- function(id, root, capture_root, active,
     draft_dir = file.path(cedar_institution_dir(), "catalog_interpretations")) {
   moduleServer(id, function(input, output, session) {
@@ -112,15 +122,16 @@ catalogNormalizationServer <- function(id, root, capture_root, active,
     # Staging checks every reading against its packet and catalog pages: about
     # half a minute in which R answers no session. It ran each time the tab was
     # opened, with nothing on the page to say so (ISSUES I102). Now it runs once
-    # per process for the files as they stand, behind the overlay; opening the
-    # tab again, or Refresh reviews, stages again only when a reading or a
-    # packet changed (catalog_normalization_staging_key()). A staging that
-    # fails stores nothing, so the next opening tries again and shows the error.
+    # per process for the files as they stand, usually at start
+    # (catalog_normalization_staging_job()), and behind the overlay when the
+    # tab is opened first; opening the tab again, or Refresh reviews, stages
+    # again only when a reading or a packet changed. A staging that fails
+    # stores nothing, so the next opening tries again and shows the error.
     observeEvent(list(active(), input$refresh), {
       req(isTRUE(active()))
       tryCatch({
-        cedar_shared_result_loading(session, session$ns("load"), catalog_normalization_staging_key(root, draft_dir),
-          function() stage_catalog_normalization_drafts(root, draft_dir, capture_root))
+        job <- catalog_normalization_staging_job(root, capture_root, draft_dir)
+        cedar_shared_result_loading(session, session$ns("load"), job$key, job$build)
         rows <- list_catalog_normalization_programs(root); index(rows); clear_error()
         updateSelectInput(session, "program", choices = stats::setNames(rows$key, rows$label),
           selected = if (length(input$program) == 1L && input$program %in% rows$key) input$program else if (nrow(rows)) rows$key[1] else character())

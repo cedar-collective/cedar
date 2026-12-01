@@ -149,7 +149,7 @@ changelog:
       - kind: clearer
         text: "On Holds > Holds and Leaving, Term by Term names what each line is doing in its legend: rising, falling, steady, or up and down. A line that swings widely from term to term was called steady and is now called up and down, and the trend table that sat under the chart moved into the data behind it, with how far each line's terms sit from it."
       - kind: easier
-        text: "Retention opens at once. Its sections are built when CEDAR starts, for falls and for springs; the first reader after a restart used to wait about a minute, most of it with nothing on the page. Every tab of Holds is built then too, among the first."
+        text: "Retention opens at once. Its sections are built when CEDAR starts, for falls and for springs; the first reader after a restart used to wait about a minute, most of it with nothing on the page. Every tab of Holds is built then too, among the first, and Catalog Readings' Draft interpretations no longer makes its first reader wait while every reading is checked."
       - kind: clearer
         text: "On Holds > Holds and Leaving, each card leads with the gap: how many points less often students with a hold came back than students alike with no hold. The two rates behind it are drawn under it, where the card used to lead with one of them."
       - kind: easier

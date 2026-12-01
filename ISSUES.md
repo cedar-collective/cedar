@@ -6835,9 +6835,16 @@ not read; and a three-term line's scatter is read (`resid_sd` is NA under four
 terms, so such a line stays "no clear trend").
 
 **M86 — The first opening of Draft interpretations after a restart holds
-every page for up to a minute.** Open; what I102 left. Staging runs once per
-process now, behind an overlay, but that one run still answers nobody else
-while it works. Most of it is `load_catalog_normalization_program()`
+every page for up to a minute.** Open, and smaller since 2026-12-01: the
+staging is the last job of the start-up queue
+(`catalog_review_preload_jobs()`, `catalog_normalization_staging_job()`), so
+a reader who opens the tab once the queue is done waits for nothing (41 s
+before, 1 s after, on the development machine). What is left: the job is one
+piece, so a click made while it runs waits for it, as for any long job in the
+queue, and a reader who opens the tab before the queue reaches it (about
+eleven minutes on production) stages it themselves. What I102 left: staging
+runs once per process, behind an overlay, but that one run still answers
+nobody else while it works. Most of it is `load_catalog_normalization_program()`
 (`R/features/catalog-normalization.R`) writing each of the store's packets
 back out as JSON to hash it: 20 of the 28 seconds for 21 packets, and it
 grows with every program read. The manifest already holds a hash of the

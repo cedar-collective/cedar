@@ -597,6 +597,9 @@ cedar_holds_leaving_tables <- list(
   codes = CEDAR_HOLD_CODES, terms = data_objects[["cedar_terms"]],
   registrations = data_objects[["cedar_registrations"]], programs = data_objects[["cedar_programs"]],
   edges = data_objects[["cedar_edges"]])
+# The catalog scans' archive, which Catalog Readings reads (server.R) and whose
+# readings the preload stages.
+cedar_catalog_scan_root <- file.path(data_dir, "catalog-scans", cedar_institution_id())
 # Holds' three tabs come early: together they take under half a minute, and
 # behind Graduation's and Retention's builds a reader who opened Holds in the
 # first minutes after a start waited for the queue (five minutes on production).
@@ -623,7 +626,9 @@ cedar_preload_shared_results(c(
          attempts = data_objects[["cedar_attempts"]], programs = data_objects[["cedar_programs"]],
          applicants = data_objects[["cedar_applicants"]], student_terms = data_objects[["cedar_student_terms"]],
          dims = data_objects[["cedar_dims"]], edges = data_objects[["cedar_edges"]]),
-    courses = cedar_preload_courses, campus = cedar_course_dynamics_campuses)))
+    courses = cedar_preload_courses, campus = cedar_course_dynamics_campuses),
+  # Last: half a minute or more in one piece, for a page few readers open.
+  catalog_review_preload_jobs(cedar_catalog_scan_root)))
 
 message("[global.R] Loading ui.R and server.R...")
 source("ui.R")
