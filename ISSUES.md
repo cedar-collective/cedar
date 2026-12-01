@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I110](#i110--the-pull-requests-synthetic-checks-rebuild-their-image-from-nothing-once-the-build-cache-is-full) | Defect | "Synthetic checks" on a pull request spent 28 minutes in "Build test image" and never finished (the whole check used to take 10): the repository's Actions cache is at its 10 GB limit, and each deploy's cache pushes the pull-request scope's layers out |
 | [I107](#i107--credit-earned-with-a-c--to-d--grade-is-not-counted-as-earned) | Defect | Resolved 2026-11-30: `completed_unm_credits` counted only A+ through C and CR, so every earned-credit position (pace, credit bands, the earned timeline) left out credit UNM grants for C- to D- grades; 44% of readable leavers had some |
 | [I108](#i108--a-leavers-credit-total-can-count-their-last-term-twice) | Defect | Resolved 2026-11-30: `get_exit_credits()` added the last term to a stamp taken before the next term began, though grades posted before the stamp, counting a spring term twice for some leavers |
 | [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | Resolved in the test driver: `runAndWait()` returned before the server had read a click made while R was building results ahead, so `downstream-glance.test.mjs` read Course Dynamics before Analyze Course ran; it now waits for the server to start on the click. The page was right |
@@ -136,6 +137,59 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I110 — The pull request's Synthetic checks rebuild their image from nothing once the build cache is full
+
+**Status:** open.
+**Found:** 2026-12-01, waiting on the check for #471 on a morning of three
+deploys.
+**Severity:** medium. Nothing wrong reaches production (the deploy runs the R
+gate in its own image), but a pull request has no finished check, and the
+demo browser suite on the synthetic institution, which only that check runs,
+is skipped unless someone runs it by hand.
+**Affects:** `.github/workflows/pr-checks.yml` ("Build test image"),
+`.github/workflows/deploy.yml` ("Build image").
+
+### Evidence
+
+- Run 46668665829 (#471): "Build test image" started 14:33:23 UTC and was
+  still building when the run was cancelled at 15:01:44, 28 minutes later.
+  The job's limit is 35 minutes. The two runs before it finished the whole
+  check in 9 and 11 minutes (12:45 to 12:54, 13:52 to 14:03 UTC).
+- `gh api repos/cedar-collective/cedar/actions/cache/usage` that hour:
+  10,739,848,922 bytes in 841 entries. The limit is 10 GB, past which GitHub
+  removes the entries used longest ago.
+- Both workflows write the whole build to that cache (`mode=max`): the pull
+  request's under `scope=cedar-pr`, the deploy's under the default scope. A
+  deploy had written its layers at 14:08, so the entries used longest ago were
+  the pull-request scope's.
+- The deploys themselves were not slowed (11 to 13 minutes each).
+
+Not verified: that the removed entries were the pull-request scope's layers
+(the listing shows the newest only), and whether a cold build fits in 35
+minutes at all. If it does not, no run can write the cache back and every
+later check is cold too.
+
+### Reproduce
+
+After a deploy on a day with several, open a pull request and watch "Build
+test image" (`gh run view <id> --json jobs`); read the cache's size with the
+command above.
+
+### What was done instead
+
+The same gate, run by hand from the branch on the synthetic stack
+(`docs/developers/testing.md`, "The synthetic stack without a build"):
+`./run-tests.sh --e2e demo`, about seven minutes. #471 and #472 were merged
+on it, and their descriptions say so.
+
+### Done when
+
+A pull request's check after a deploy builds in its usual time: the two
+workflows share their layers (one scope, or the pull request's build reading
+the deploy's scope as well), or what they write fits the limit together.
+
+---
 
 ## I107 — Credit earned with a C- to D- grade is not counted as earned
 
