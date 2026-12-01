@@ -366,7 +366,10 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       if (nrow(shown) == 0L) return(character(0))
       stats::setNames(shown$catalog_id, paste0(shown$label, " (", n(shown$n_students), " students)"))
     })
-    observeEvent(plans(), {
+    # The plan list follows this tab's scope. It waits while the other tab is
+    # open, so a scope run there does not build this tab's result for no reader:
+    # it is built, behind the overlay, when this tab is opened again.
+    observeEvent(if (!past_open()) plans(), {
       keep <- if (isTRUE(input$plan %in% plans())) input$plan else if (length(plans()) > 0L) plans()[[1]] else character(0)
       updateSelectInput(session, "plan", choices = plans(), selected = keep)
     })

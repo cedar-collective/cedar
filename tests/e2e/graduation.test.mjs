@@ -316,6 +316,35 @@ try {
   ok(pastInError.length === 0, `no output of the tab in error (${pastInError.join('; ')})`);
   await page.screenshot({ path: '/tmp/cedar-graduation-past.png', fullPage: true });
 
+  // A college run with this tab open reads this tab; the first tab is read
+  // for it when it is opened again, with its plan list.
+  if (firstCollege) {
+    const allPast = num(figures[0]);
+    await setInput(page, `${NS}college`, [firstCollege]);
+    await runAndWait(page, `${NS}button`, { timeout: 300000 });
+    await waitForIdle(page, { timeout: 300000 });
+    const scopedPast = await waitFor(page, (p, all) => {
+      const el = document.querySelector(`#${p}enrolled_cards .finding-card-headline .stat-num`);
+      const status = document.getElementById(`${p}status`)?.innerText.trim() || '';
+      const n = el ? Number(el.textContent.replace(/,/g, '')) : null;
+      return (n !== null && n < all) || status.length > 0;
+    }, { timeout: 300000, args: [P, allPast] });
+    ok(scopedPast, `one college reads its own students past 120 (fewer than ${allPast}, or none)`);
+    await clickSubTab(page, 'Leaving Without a Degree');
+    // The scope bar is the first tab's again once its result for the college
+    // is built: wait for that, not for a chart the tab still holds from before.
+    const leftChip = (ns) => Number(([...document.querySelectorAll(`#${ns}scope .scope-chip`)]
+      .find((c) => c.querySelector('.scope-chip-key')?.textContent.trim() === 'Left without a degree')
+      ?.querySelector('.scope-chip-val')?.textContent || '').replace(/[^0-9.]/g, ''));
+    const rebuilt = await waitFor(page, new Function('ns', 'all', `const n = (${leftChip})(ns); return n > 0 && n < all;`),
+                                  { timeout: 300000, args: [NS, allLeft] });
+    await waitBuilt();
+    const backLeft = await page.evaluate(leftChip, NS);
+    ok(rebuilt, `the first tab, opened again, reads that college (${backLeft} of ${allLeft} left)`);
+    const backError = await outputsInError(page, NS);
+    ok(backError.length === 0, `and nothing on it is in error (${backError.join('; ')})`);
+  }
+
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);
 } catch (e) {
   fail.push(String(e));
