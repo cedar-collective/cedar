@@ -83,6 +83,49 @@ degree_plan_course_marks <- function(boards, major_codes, declarations, course_c
   list(courses = courses, plans = sort(labels))
 }
 
+#' The credits each major's degree asks for, from the plans on file
+#'
+#' The catalog's total for a degree is its plan's `degree_credit_target`,
+#' which cites its source on the board. A plan is keyed on Banner program
+#' codes, so one major code can have more than one plan (a B.A. and a B.S.,
+#' or a B.A. and a B.F.A.), and a pre-major's code reads the plan it leads
+#' to. Where a major's plans ask for different totals both ends are kept:
+#' nothing here picks one. It is the current catalog's total, not the one a
+#' student entered under, and it describes a degree, never a student.
+#'
+#' @param boards The degree boards (`publish_degree_drafts()`):
+#'   `catalog$program_codes` (`catalog_id`, `major_code`), `roadmaps$plans`
+#'   (`catalog_id`, `degree_credit_target`), `status` (`catalog_id`,
+#'   `source`, `review`).
+#' @return One row per major code with a plan: `major_code`, `credits_min`,
+#'   `credits_max` (equal unless its plans differ), `n_plans`, `n_draft`
+#'   (plans compiled from a catalog reading that is not yet reviewed).
+degree_credit_totals <- function(boards) {
+  need <- list(program_codes = c("catalog_id", "major_code"), plans = c("catalog_id", "degree_credit_target"),
+               status = c("catalog_id", "source", "review"))
+  have <- list(program_codes = boards$catalog$program_codes, plans = boards$roadmaps$plans, status = boards$status)
+  for (name in names(need)) {
+    missing <- setdiff(need[[name]], names(have[[name]]))
+    if (is.null(have[[name]]) || length(missing) > 0L) {
+      stop("[degree-requirements.R] the boards' ", name, " lack ", paste(missing, collapse = ", "), call. = FALSE)
+    }
+  }
+  plans <- tibble::tibble(catalog_id = have$plans$catalog_id,
+                          credits = as.numeric(have$plans$degree_credit_target))
+  if (anyDuplicated(plans$catalog_id) > 0L || anyNA(plans$credits)) {
+    stop("[degree-requirements.R] each plan holds one degree credit total.", call. = FALSE)
+  }
+  status <- have$status
+  draft <- status$catalog_id[status$source %in% "compiled" & !status$review %in% "reviewed"]
+  # A plan, once, under each major code it is keyed on.
+  dplyr::distinct(tibble::as_tibble(have$program_codes), catalog_id, major_code) %>%
+    inner_join(plans, by = "catalog_id", relationship = "many-to-one") %>%
+    group_by(major_code) %>%
+    summarize(credits_min = min(credits), credits_max = max(credits), n_plans = n(),
+              n_draft = sum(catalog_id %in% draft), .groups = "drop") %>%
+    arrange(major_code)
+}
+
 #' The degree picker's choices, alphabetical by label; with `status`
 #' (publish_degree_drafts()), a draft board says so.
 #'

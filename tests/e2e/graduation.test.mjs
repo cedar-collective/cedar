@@ -308,9 +308,22 @@ try {
   const pastKeys = await page.$$eval(`#${NS}scope .scope-chip-key`, (els) => els.map((el) => el.textContent.trim()));
   ok(['Enrolled, no degree', 'Credits not readable', 'Graduates'].every((k) => pastKeys.includes(k)),
      `the scope bar states what the open tab counted (${pastKeys})`);
-  const programs = await readReactable(page, `${P}program_table`, { limit: 5 });
-  ok(programs.rows?.length > 0 && programs.rows[0].length === 12,
-     `programs are listed with students past 120, a year later and graduates (${programs.rows?.length} rows)`);
+  // By Program leads with the graduates: the program whose middle graduate
+  // finished with the most credits first, beside what its degree asks for.
+  const programs = await readReactable(page, `${P}program_table`, { limit: 15 });
+  const col = (name) => colIndex(programs.headers, name);
+  const [middleAt, asksAt, pastAt] = [col("Middle graduate's credits"), col('The degree asks for'), col('Credits past that')];
+  ok(programs.rows?.length > 0 && programs.rows[0].length === 14 && col('Graduates') === 2 && middleAt === 3 &&
+     asksAt === 4 && pastAt === 5,
+     `programs are listed graduates first, then students past 120 and a year later (${programs.headers?.length} columns)`);
+  const middles = programs.rows.map((r) => num(r[middleAt])).filter((v) => !Number.isNaN(v));
+  ok(middles.length > 1 && middles.every((v, i) => i === 0 || v <= middles[i - 1]),
+     `the table opens with the most credits at graduation first (${middles.slice(0, 5)})`);
+  const withTotal = programs.rows.filter((r) => /^\d+$/.test(r[asksAt]));
+  ok(withTotal.length > 0 && withTotal.every((r) => Math.abs(num(r[middleAt]) - num(r[asksAt]) - num(r[pastAt])) <= 1),
+     `a program with a degree plan shows what the degree asks for and the credits past it (${withTotal.length} of ${programs.rows.length} on the first page)`);
+  ok(programs.rows.filter((r) => !/\d/.test(r[asksAt])).every((r) => !/\d/.test(r[pastAt])),
+     'a program with no one total shows no difference');
   await waitFor(page, plotTraces, { timeout: 300000, args: [`${P}later_plot`] });
   const later = await page.evaluate(plotTraces, `${P}later_plot`);
   ok(later?.length === 3 && later[0] === 'Awarded a degree' && later[2] === 'Not enrolled, no degree',

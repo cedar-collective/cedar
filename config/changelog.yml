@@ -99,6 +99,8 @@ changelog:
       - kind: deeper
         text: "DFW Rates' Where the DFW Grades Are ranks courses by their DFW grades or by their DFW rate, and every bar names both: a course where the most students get a D, F or W and one where the largest share of its own do are different problems."
       - kind: deeper
+        text: "On Graduation > Past 120 Credits, By Program opens with the program whose graduates finished with the most credits, where it used to list the programs with the most students. Beside the middle graduate's credits it shows what the program's degree asks for, from its degree plan, and how far past that the middle graduate finished."
+      - kind: deeper
         text: "Downstream's When They Took gives the pass rate in the later course for each group, those who took it the next term, two terms later and so on, with how many it is out of, and says that students chose when to take it."
       - kind: deeper
         text: "Downstream's Did Passing It First Help? compares students who passed the earlier course first with students on the other path who had the same high-school GPA band and had taken about as many credits, so the two are compared at the same point in their careers, and gives the gap matched on GPA alone beside it."

@@ -21,10 +21,10 @@
         150 or more earned               2     50.0%      0.0%     50.0%
         160 attempted or more            1      0.0%      0.0%    100.0%
       
-      PROGRAMS (2 listed; 0 more with 0 students past the line)
-        Program                            Code     Past  Of 90+   160+  Degree    Enr.    Gone  Grads  Median    150+
-        History                            HIST        2   66.7%      1   33.3%   33.3%   33.3%      6     132   33.3%
-        Anthropology                       ANTH        0      --      0      --      --      --      2     145   50.0%
+      PROGRAMS (2 listed, 2 with a degree total on file; 0 more with 0 students past the line)
+        Program                            Code    Grads  Median   Asks for  Beyond    150+   Past  Of 90+   160+  Degree    Enr.    Gone
+        Anthropology                       ANTH        2     145 120 to 128      --   50.0%      0      --      0      --      --      --
+        History                            HIST        6     132        122      10   33.3%      2   66.7%      1   33.3%   33.3%   33.3%
       
       CREDITS AT GRADUATION (7 graduates; left out: 2 enrolled again, 1 no total, 1 no term on record; 1 under 120)
         Spring 2021  Under 120           1 of      1  100.0%
