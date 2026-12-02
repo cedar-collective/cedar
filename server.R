@@ -5235,8 +5235,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # Course Dynamics > Overview > Grading Across Sections: the course's
   # sections against its own DFW rate, a row a term
   # (R/modules/course-section-spread.R). It reads the course the report was
-  # run for while Overview is open, under Overview's Term type control. No
-  # instructor is drawn; a section's CRN is written only with the gate open.
+  # run for while Overview is open, under Overview's Term type control. A dot
+  # names no one; who taught a section is shown only with the instructor
+  # gate open.
   courseSectionSpreadServer(
     "cr_sections",
     course = reactive({
@@ -5248,7 +5249,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     active = reactive(identical(input$cr_tabs, "Overview")),
     attempts = data_objects[["cedar_attempts"]],
     edges = data_objects[["cedar_edges"]],
-    instructor_access = dfw_authenticated
+    instructor_access = dfw_authenticated, instructor_password = dfw_password
   )
 
   # Course Dynamics > Topics: a course number's topics side by side

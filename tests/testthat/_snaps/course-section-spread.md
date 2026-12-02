@@ -7,7 +7,7 @@
       Fall terms
       spreading, the fitted line from 0.0 to 39.9
     Code
-      strip <- section_strip_data(p, "fall", with_crn = TRUE)
+      strip <- section_strip_data(p, "fall")
       cat(gsub("<br>", "\n", strip$course_terms$hover[1]), "\n")
     Output
       Fall 2022
@@ -16,7 +16,14 @@
       cat(gsub("<br>", "\n", strip$sections$hover[1]), "\n")
     Output
       Fall 2019
-      CRN DFMATHABQ1980a
+      A section of 10: 2 DFW (20.0%)
+      Chance allows 0 to 45% for a section this size 
+    Code
+      named <- section_strip_data(p, "fall", with_instructor = TRUE)
+      cat(gsub("<br>", "\n", named$sections$hover[1]), "\n")
+    Output
+      Fall 2019
+      Taught by Abbott, Ada
       A section of 10: 2 DFW (20.0%)
       Chance allows 0 to 45% for a section this size 
 

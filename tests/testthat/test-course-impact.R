@@ -510,9 +510,15 @@ test_that("every table that names an instructor beside outcomes waits for the in
   # instructor taught (Topics), or write a section's CRN beside its rate
   # (Overview's Grading Across Sections), are handed the shared flag.
   expect_equal(lengths(regmatches(server, gregexpr("instructor_access = dfw_authenticated", server, fixed = TRUE))), 5L)
-  # Grading Across Sections asks for the CRN only while the gate is open.
+  # Grading Across Sections names a section's instructor only while the gate
+  # is open: in a dot's hover text, and in the table that sits where the gate
+  # was.
   sections <- paste(readLines("../../R/modules/course-section-spread.R", warn = FALSE), collapse = "\n")
-  expect_true(grepl("section_strip_data(p, shown_type(), with_crn = isTRUE(instructor_access()))", sections, fixed = TRUE))
+  expect_true(grepl("section_strip_data(p, shown_type(), with_instructor = isTRUE(instructor_access()))", sections, fixed = TRUE))
+  expect_true(grepl("if (isTRUE(instructor_access())) reactable::reactableOutput(session$ns(\"taught_table\"))\n      else instructorGateUI(session$ns(\"instructor_gate\"))",
+                    sections, fixed = TRUE))
+  expect_true(grepl("output$taught_table <- reactable::renderReactable({\n      req(isTRUE(instructor_access()))", sections, fixed = TRUE))
+  expect_identical(lengths(regmatches(sections, gregexpr("section_instructor_table(", sections, fixed = TRUE))), 1L)
   # Later Course: the breakdown and its balance check render only while open.
   later <- paste(readLines("../../R/modules/later-course.R", warn = FALSE), collapse = "\n")
   expect_true(grepl("if (access) .later_course_instructor_reactable(later_course_instructor_table(r), r)\n      else instructorGateUI(ns(\"instructor_gate\"))",

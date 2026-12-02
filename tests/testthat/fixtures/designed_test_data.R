@@ -60,6 +60,8 @@
 #          df01_edges) for Bird's Eye > DFW: one rising whose sections move
 #          apart (MATH 1220 ABQ), one falling (ENGL 1110 ABQ, with an NR), one steady
 #          on EA, one that swings (PSYC 1110 ABQ), plus rows outside the scope.
+#          MATH 1220 ABQ's sections a, b and c are taught by Abbott, Baker
+#          and Cole; no other DF01 section has an instructor recorded.
 #          Pinned values beside the rows.
 #
 #   CM01 — cedar_registrations_cm (56 rows). CHEM 1215 on ABQ, Fall 2020 and
@@ -4965,13 +4967,17 @@ cedar_registrations_cm <- dplyr::bind_rows(
 #     fall, 0 on average: no clear change. The eight course-terms pooled,
 #     MATH's at weight 20 and ENGL's at 30: 13.1 points. MATH 1220 EA and
 #     PSYC 1110 ABQ have one section a fall and are not read.
-.df_section <- function(course, term, campus, sec, n, dfw, college, level = "lower", nr = 0L) {
+#   Instructors: MATH 1220 ABQ's section a is Abbott, Ada's every term, b
+#     Baker, Ben's, c Cole, Cy's (Fall 2021's highest section, 8 of 10, is
+#     Cole's; its lowest, 0 of 10, Abbott's). No other section has one.
+.df_section <- function(course, term, campus, sec, n, dfw, college, level = "lower", nr = 0L,
+                        instructor = NA_character_) {
   cycle <- c("F", "W", "D")
   grades <- c(rep_len(cycle, dfw), rep("A", n - dfw))
   if (nr > 0L) grades[seq_len(nr) + dfw - nr] <- "NR"
   dplyr::bind_rows(lapply(seq_len(n), function(i) {
     sid <- sprintf("DF_%s_%s_%d_%s_%02d", gsub(" ", "", course), campus, term, sec, i)
-    .mc_row(sid, term, course, campus, sub(" .*", "", course), grade = grades[i]) %>%
+    .mc_row(sid, term, course, campus, sub(" .*", "", course), grade = grades[i], instructor = instructor) %>%
       dplyr::mutate(
         registration_status_code = if (grades[i] == "W") "DW" else "RE",
         college = .env$college, level = .env$level, student_college = .env$college,
@@ -4981,23 +4987,28 @@ cedar_registrations_cm <- dplyr::bind_rows(
       )
   }))
 }
-.df_course <- function(course, campus, college, sizes, dfw_by_term, terms = c(201980L, 202080L, 202180L, 202280L)) {
+# `instructors`: who teaches section a, b, c, ... every term; NULL for none.
+.df_course <- function(course, campus, college, sizes, dfw_by_term, terms = c(201980L, 202080L, 202180L, 202280L),
+                       instructors = NULL) {
   dplyr::bind_rows(lapply(seq_along(terms), function(t) {
     dplyr::bind_rows(lapply(seq_along(dfw_by_term[[t]]), function(s) {
-      .df_section(course, terms[t], campus, letters[s], sizes, dfw_by_term[[t]][s], college)
+      .df_section(course, terms[t], campus, letters[s], sizes, dfw_by_term[[t]][s], college,
+                  instructor = if (is.null(instructors)) NA_character_ else instructors[[s]])
     }))
   }))
 }
+.df_math_instructors <- c("Abbott, Ada", "Baker, Ben", "Cole, Cy")
 cedar_registrations_df <- dplyr::bind_rows(
-  .df_course("MATH 1220", "ABQ", "AS", 10L, list(c(2, 2, 2), c(3, 3, 3), c(0, 4, 8), c(2, 4, 10))),
+  .df_course("MATH 1220", "ABQ", "AS", 10L, list(c(2, 2, 2), c(3, 3, 3), c(0, 4, 8), c(2, 4, 10)),
+             instructors = .df_math_instructors),
   .df_course("ENGL 1110", "ABQ", "UC", 10L, list(c(3, 3, 3, 3), c(3, 2, 2, 2), c(2, 2, 1, 1), c(1, 1, 0))),
   .df_section("ENGL 1110", 202280L, "ABQ", "d", 10L, 1L, "UC", nr = 1L),
   .df_course("MATH 1220", "EA", "AS", 30L, list(10, 10, 10, 10)),
   .df_course("PSYC 1110", "ABQ", "AS", 40L, list(4, 16, 4, 16)),
   .df_section("HIST 3010", 202280L, "ABQ", "a", 10L, 5L, "AS", level = "upper"),
-  .df_section("MATH 1220", 202110L, "ABQ", "a", 10L, 9L, "AS"),
-  .df_section("MATH 1220", 202380L, "ABQ", "a", 10L, 0L, "AS"),
-  .mc_row("DF_EARLY_DROP", 202080L, "MATH 1220", "ABQ", "MATH") %>%
+  .df_section("MATH 1220", 202110L, "ABQ", "a", 10L, 9L, "AS", instructor = .df_math_instructors[[1]]),
+  .df_section("MATH 1220", 202380L, "ABQ", "a", 10L, 0L, "AS", instructor = .df_math_instructors[[1]]),
+  .mc_row("DF_EARLY_DROP", 202080L, "MATH 1220", "ABQ", "MATH", instructor = .df_math_instructors[[1]]) %>%
     dplyr::mutate(registration_status_code = "DR", college = "AS", student_college = "AS",
                   crn = "DFMATHABQ2080a", section_id = "DFSEC-MATH1220-202080-ABQ-a",
                   as_of_date = as.Date("2023-01-20"))

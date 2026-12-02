@@ -5,15 +5,19 @@
 // Asserts that a course with many sections draws a row a term with a dot a
 // section and the course's mark; that the table behind the chart has the
 // chart's rows and its counts of sections outside chance are the coloured
-// dots; that the Term type control narrows it; that no CRN is on the page
-// while the instructor gate is closed; and that a course of one section a
-// term says there is nothing to set side by side. Reads institutional data.
+// dots; that the Term type control narrows it; that with the instructor gate
+// closed no dot names who taught it and the panel for it holds the password
+// prompt and no table (and no CRN is written at all); and that a course of
+// one section a term says there is nothing to set side by side. With
+// CEDAR_E2E_INSTRUCTOR_PASSWORD set it also opens the gate: every dot then
+// says who taught it and the panel lists the sections drawn. Reads
+// institutional data.
 //
 //   node tests/e2e/course-sections.test.mjs
 //   CEDAR_SECTIONS_COURSE=... CEDAR_ONE_SECTION_COURSE=... node tests/e2e/course-sections.test.mjs
 
 import { launch, connect, waitFor, waitForIdle, requireIds, waitForSelector, readReactable, colIndex,
-         outputsInError } from './lib.mjs';
+         outputsInError, setInput, click } from './lib.mjs';
 
 const COURSE = process.env.CEDAR_SECTIONS_COURSE || 'ENGL 1110';
 const ONE_SECTION_COURSE = process.env.CEDAR_ONE_SECTION_COURSE || 'MATH 321';
@@ -51,6 +55,7 @@ const readStrip = (page) => page.evaluate((id) => {
     dots: Object.fromEntries(dots.map((t) => [t.name, (t.y || []).length])),
     dotRows: [...new Set(dots.flatMap((t) => [...(t.y || [])]))],
     hover: [marks, ...dots].flatMap((t) => [...(t?.hovertext || [])]).join(' | '),
+    dotHover: dots.flatMap((t) => [...(t.hovertext || [])]),
   };
 }, `${NS}strip`);
 
@@ -77,7 +82,16 @@ try {
   ok(fall.dotRows.length === fall.rows.length, `each row has sections (${fall.dotRows.length})`);
   const nDots = Object.values(fall.dots).reduce((a, b) => a + b, 0);
   ok(nDots >= 3 * fall.rows.length, `a row has three sections or more (${nDots} dots in ${fall.rows.length} rows)`);
-  ok(!/CRN/.test(fall.hover), 'no CRN is written while the instructor gate is closed');
+  ok(!/CRN/.test(fall.hover), 'no CRN is written');
+  ok(!/Taught by|No instructor recorded/.test(fall.hover), 'no dot says who taught it while the instructor gate is closed');
+  // Who taught each section: a folded panel holding the gate, and no table.
+  await page.evaluate((id) => { const d = document.getElementById(id)?.closest('details'); if (d) d.open = true; }, `${NS}taught`);
+  const gated = await waitFor(page, (ns) => !!document.querySelector(`#${ns}taught #${ns}instructor_gate-gate .alert`),
+    { timeout: 60000, args: [NS] });
+  ok(gated, 'the panel for who taught each section holds the instructor gate');
+  const gate = gated ? await page.$eval(`#${NS}instructor_gate-gate`, (el) => el.innerText.replace(/\s+/g, ' ')) : '';
+  ok(/instructors who taught these sections/.test(gate), `the gate says what it holds back (${gate.slice(0, 80)})`);
+  ok(!(await page.$(`#${NS}taught_table .rt-tbody .rt-tr`)), 'and no section is listed with an instructor');
 
   // The table behind the chart: the chart's rows, and its counts of sections
   // outside chance are the coloured dots.
@@ -116,10 +130,34 @@ try {
      `All draws every term type (${all.rows.length} rows)`);
 
   const method = await page.$eval(`#${NS}method`, (el) => el.textContent.replace(/\s+/g, ' '));
-  ok(/terms are drawn/.test(method) && /95% range/.test(method) && /No instructor is shown/.test(method),
-     'the method note says which terms are drawn, what the colour means and that no instructor is shown');
+  ok(/terms are drawn/.test(method) && /95% range/.test(method) && /A dot names no one/.test(method) &&
+     /behind the instructor password/.test(method),
+     'the method note says which terms are drawn, what the colour means and that a name needs the instructor password');
   const errors = await outputsInError(page, NS);
   ok(errors.length === 0, `no output is in error (${errors.join('; ')})`);
+
+  // Opt-in: CEDAR_E2E_INSTRUCTOR_PASSWORD opens the gate, so the names
+  // themselves are exercised. No name is printed.
+  if (process.env.CEDAR_E2E_INSTRUCTOR_PASSWORD) {
+    await page.evaluate((id) => { const d = document.getElementById(id)?.closest('details'); if (d) d.open = true; }, `${NS}taught`);
+    await setInput(page, `${NS}instructor_gate-password`, process.env.CEDAR_E2E_INSTRUCTOR_PASSWORD);
+    await click(page, `${NS}instructor_gate-submit`);
+    const listed = await waitFor(page, (ns) => !!document.querySelector(`#${ns}taught_table .rt-tbody .rt-tr`),
+      { timeout: 60000, args: [NS] });
+    ok(listed, 'with the gate open, the panel lists the sections in place of the prompt');
+    await waitForIdle(page, { timeout: 120000 });
+    const named = await readStrip(page);
+    ok(named.dotHover.length > 0 && named.dotHover.every((h) => /<br>(Taught by [^<]+|No instructor recorded)<br>/.test(h)),
+       `every dot says who taught it, or that no instructor is recorded (${named.dotHover.length} dots)`);
+    ok(named.dotHover.some((h) => /<br>Taught by /.test(h)), 'and at least one names an instructor');
+    ok(!/CRN/.test(named.hover), 'still no CRN is written');
+    const taught = await page.evaluate((id) => {
+      const state = window.Reactable?.getState?.(id);
+      return { rows: (state?.data || []).length, columns: Object.keys((state?.data || [])[0] || {}) };
+    }, `${NS}taught_table`);
+    ok(taught.rows === named.dotHover.length && taught.columns.includes('instructor') && !taught.columns.includes('crn'),
+       `the panel lists the sections drawn, each with its instructor and no CRN (${taught.rows} rows)`);
+  }
 
   // A course with one section a term has nothing to set side by side, and says so.
   await loadCourse(page, ONE_SECTION_COURSE);
