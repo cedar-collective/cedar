@@ -233,6 +233,47 @@ test_that("the comparison within cells, the clearing bands and the days from the
   expect_equal(delay$median_days, c(20, 5, 11, NA, 1))
 })
 
+test_that("each GPA and credit cell gives every group's rate, how far chance could move it, and the gap", {
+  b <- holds_band_rows(holds_leaving_hr01)
+  expect_identical(b$cell, c("GPA below 2.5 \u00b7 30 to 59 credits", "GPA 3.0 to 3.49 \u00b7 under 30 credits",
+                             "No GPA yet \u00b7 under 30 credits"))
+  expect_identical(attr(b, "min_n"), 2L)
+  # The first cell: 2 of 3 with no hold came back and 1 of 2 with a hold that
+  # stops registering. Its one student with other holds is under the floor
+  # of 2: counted, with no rate and no gap.
+  expect_identical(c(b$none_n[1], b$blocking_n[1], b$not_blocking_n[1]), c(3L, 2L, 1L))
+  expect_equal(c(b$none_pct[1], b$blocking_pct[1], b$blocking_gap[1]), c(200 / 3, 50, 50 - 200 / 3))
+  expect_true(is.na(b$not_blocking_pct[1]) && is.na(b$not_blocking_gap[1]))
+  # The second: 2 of 2 and 3 of 3. A group with no student there is a count
+  # of 0, not a missing value.
+  expect_equal(c(b$blocking_gap[2], b$not_blocking_n[2]), c(0, 0))
+  # HR-19's cell holds one held student and nobody without a hold: listed,
+  # and nothing to draw.
+  expect_identical(b$drawn, c(TRUE, TRUE, FALSE))
+  expect_identical(c(b$none_n[3], b$blocking_n[3]), c(0L, 1L))
+  # The range is chance's at that count, checked against R's own score interval.
+  score <- function(x, n) 100 * as.numeric(suppressWarnings(stats::prop.test(x, n, correct = FALSE))$conf.int)
+  expect_equal(c(b$blocking_lo[1], b$blocking_hi[1]), score(1, 2))
+  expect_equal(c(b$blocking_lo[2], b$blocking_hi[2]), score(3, 3))
+  expect_equal(c(b$none_lo[1], b$none_hi[1]), score(2, 3))
+  # The groups the comparison does not read have no column.
+  expect_false(any(grepl("undecided|step", names(b))))
+
+  # The change: a floor of 3 students. Each group keeps a rate only where it
+  # has three, and no cell has both rates, so no gap is left.
+  strict <- holds_leaving_hr01
+  strict$return$bands$blocking$min_band_n <- 3L
+  s <- holds_band_rows(strict)
+  expect_equal(s$none_pct, c(200 / 3, NA, NA))
+  expect_equal(s$blocking_pct, c(NA, 100, NA))
+  expect_true(all(is.na(s$blocking_gap)))
+  expect_identical(s$none_n, b$none_n)
+
+  expect_identical(rate_chance_range(0L, 0L), list(lo = NA_real_, hi = NA_real_))
+  expect_error(rate_chance_range(3L, 2L), "between 0 and the students counted")
+  expect_error(rate_chance_range(1:2, 1L), "one count of events for each")
+})
+
 test_that("the charts draw one series per group present, in its colour", {
   rows <- holds_term_rows(holds_leaving_hr01, "fall")
   opening <- plotly::plotly_build(plot_holds_opening(rows))$x$data
@@ -247,6 +288,22 @@ test_that("the charts draw one series per group present, in its colour", {
                    unname(trend_legend_name(unname(CEDAR_HOLD_GROUP_SHORT),
                                             rep("too_few_terms", length(CEDAR_HOLD_GROUP_SHORT)))))
   expect_error(plot_holds_return(rows, trend[c("group", "trend")]), "trend lacks verdict")
+  # Band by band: the joining line, then a mark for no hold and one for a
+  # hold that stops registering. One gap a joined row, under the column's
+  # heading. The change: a floor of 1 student, so the one student with other
+  # holds has a rate; that group is in the table and is still not drawn.
+  loose <- holds_leaving_hr01
+  loose$return$bands$blocking$min_band_n <- 1L
+  cells <- holds_band_rows(loose)
+  expect_equal(cells$not_blocking_pct[1], 0)
+  expect_identical(cells$drawn, c(TRUE, TRUE, TRUE))
+  bands <- plotly::plotly_build(plot_holds_bands(cells))$x
+  expect_identical(vapply(bands$data, function(d) d$mode, character(1)), c("lines", "markers", "markers"))
+  expect_identical(vapply(bands$data[-1], `[[`, character(1), "name"),
+                   unname(CEDAR_HOLD_GROUP_SHORT[c("none", "blocking")]))
+  expect_identical(vapply(bands$layout$annotations, `[[`, character(1), "text"),
+                   c("Gap, points", "\u221216.7", "+0.0"))
+  expect_error(plot_holds_bands(cells[setdiff(names(cells), "blocking_lo")]), "rows lack blocking_lo")
 })
 
 test_that("the two tabs' words: the scope and the comparison's arithmetic", {

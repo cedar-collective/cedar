@@ -236,8 +236,9 @@ concepts:
   holds.leaving: >-
     Whether the students who had a hold that stops registering, on the day
     the next term's registration opened, came back less often than students
-    with none. Students who withdrew from every course that term are kept
-    apart: they were already leaving, and a hold can follow from that.
+    with none. Students who withdrew from every course that term are in none
+    of these numbers and have a section of their own: they were already
+    leaving, and a hold can follow from that.
   holds.alike: >-
     Students with a hold are compared with students with no hold who entered
     the term with about the same GPA and credits. The gap left is how far
@@ -246,6 +247,14 @@ concepts:
     in ways GPA and credits do not show. Students whose only holds stop
     nothing are compared the same way, so owing money can be told apart from
     being stopped.
+  holds.band-by-band: >-
+    The comparison above, one kind of student at a time. Each row is the
+    students who entered the term with about the same GPA and credits, and
+    shows how often they came back with no hold and with a hold. It tells
+    whether the gap is much the same for everyone or sits mostly with some
+    students, such as those with a low GPA or few credits. A row with few
+    held students can swing by chance, and the pale band behind its mark
+    shows how far.
   holds.term-by-term: >-
     Each group's return rate, one term at a time, read one term type at a
     time, because a fall's students come back in the spring and a spring's

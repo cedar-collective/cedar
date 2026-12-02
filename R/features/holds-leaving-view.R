@@ -20,13 +20,17 @@
 #   holds_office_table(payload, measure)
 #   holds_code_rows(payload)
 #   holds_band_finding(band)
+#   holds_band_rows(payload)                 one row per GPA and credit cell
 #   holds_clearing_parts(payload, group)
 #   holds_opening_delay_rows(payload)
 #   plot_holds_opening(rows), plot_holds_return(rows, trend)
+#   plot_holds_bands(rows)
 #
 # Depends on: CEDAR_HOLD_GROUPS, CEDAR_HOLD_GROUP_SHORT (lists/hold_codes.R)
 #             hold_decision_label() (features/holds-page.R)
 #             CEDAR_HOLD_CLEARING_BANDS (cones/holds-clearing.R)
+#             HOLDS_NO_GPA_BAND (cones/holds-return.R)
+#             rate_chance_range() (branches/comparison.R)
 #             CEDAR_SEMANTIC_COLORS, fmt_term(), fmt_count() (trunk/utils.R)
 #             trend_verdict(), trend_legend_name(), CEDAR_TREND_WORDS
 #             (lists/trend_words.R)
@@ -63,7 +67,8 @@ describe_holds_leaving_scope <- function(payload) {
     } else if (length(terms) == 1L) fmt_term(terms) else "none",
     `Terms not read` = if (nrow(pop$terms_not_read) > 0L) paste(fmt_term(pop$terms_not_read$term), collapse = ", ") else "none",
     `Could come back` = fmt_count(pop$n_counted),
-    `Read apart` = paste(fmt_count(pop$n_withdrew_all), "who withdrew from every course"),
+    `Counted separately` = paste(fmt_count(pop$n_withdrew_all),
+                                 "who withdrew from every course, in no other number here"),
     `Left out` = fmt_count(sum(pop$left_out$n)),
     `Returns through` = if (is.null(r$edge)) "—" else fmt_term(r$edge))
 }
@@ -243,6 +248,64 @@ holds_band_finding <- function(band) {
         if (band$n_focal_left_out == 1L) "is" else "are", " not compared.") else ""))
 }
 
+# The groups the comparison among students alike reads: no hold, and the two
+# held groups set against it.
+.holds_band_groups <- c("none", "blocking", "not_blocking")
+
+# A cell as a row names it: "GPA below 2.5 · 30 to 59 credits".
+.holds_cell_label <- function(gpa_band, credit_band) {
+  gpa <- as.character(gpa_band)
+  credit <- as.character(credit_band)
+  paste0(ifelse(gpa == HOLDS_NO_GPA_BAND, "No GPA yet", paste("GPA", gpa)), " \u00b7 ",
+         ifelse(credit == "not on record", "credits not on record", paste(tolower(credit), "credits")))
+}
+
+#' Each GPA and credit cell's return rates, the held groups beside no hold
+#'
+#' The cells the comparison among students alike is built from, one row per
+#' cell holding a student of the three groups. A group's rate in a cell needs
+#' the comparison's floor of students (`min_band_n`), the same for every
+#' group: under it the rate is NA and the count stays. A gap needs both rates.
+#' The cards' gap is these cells' gaps weighed by the held students in each,
+#' and also reads cells with fewer held students than the floor.
+#'
+#' @param payload build_holds_leaving() output.
+#' @return Tibble in band order: `gpa_band`, `credit_band`, `cell` (both, as
+#'   a row names it), `drawn` (the chart has a mark there: no hold, or a hold
+#'   that stops registering, has a rate), and for `none`,
+#'   `blocking` and `not_blocking` each `<group>_n` (students), `<group>_pct`
+#'   (came back, 0-100; NA under the floor), `<group>_lo` and `<group>_hi`
+#'   (how far chance alone could move that rate, rate_chance_range(); NA with
+#'   the rate), and `blocking_gap`, `not_blocking_gap` (points against no
+#'   hold). Attribute `min_n`, the floor.
+holds_band_rows <- function(payload) {
+  b <- payload$return$bands
+  floor_n <- b$blocking$min_band_n
+  cells <- b$cells[as.character(b$cells$group) %in% .holds_band_groups, , drop = FALSE]
+  out <- dplyr::distinct(cells, gpa_band, credit_band) %>%
+    dplyr::arrange(gpa_band, credit_band)
+  for (g in .holds_band_groups) {
+    one <- cells[as.character(cells$group) == g, , drop = FALSE]
+    range <- rate_chance_range(one$n_events, one$n)
+    shown <- one$n >= floor_n
+    one <- tibble::tibble(gpa_band = one$gpa_band, credit_band = one$credit_band, n = one$n,
+                          pct = ifelse(shown, 100 * one$n_events / one$n, NA_real_),
+                          lo = ifelse(shown, range$lo, NA_real_), hi = ifelse(shown, range$hi, NA_real_))
+    names(one)[3:6] <- paste0(g, c("_n", "_pct", "_lo", "_hi"))
+    out <- dplyr::left_join(out, one, by = c("gpa_band", "credit_band"))
+    out[[paste0(g, "_n")]] <- dplyr::coalesce(out[[paste0(g, "_n")]], 0L)
+  }
+  out <- out %>%
+    dplyr::mutate(cell = .holds_cell_label(gpa_band, credit_band),
+                  drawn = !is.na(none_pct) | !is.na(blocking_pct),
+                  blocking_gap = blocking_pct - none_pct,
+                  not_blocking_gap = not_blocking_pct - none_pct) %>%
+    dplyr::relocate(cell, drawn, .after = credit_band) %>%
+    dplyr::relocate(blocking_gap, .after = blocking_hi)
+  attr(out, "min_n") <- floor_n
+  out
+}
+
 #' How soon one group's students registered once their hold ended, as parts
 #'
 #' @param payload build_holds_leaving() output.
@@ -340,4 +403,62 @@ plot_holds_return <- function(rows, trend) {
                  yaxis = list(title = "Came back the next regular term", ticksuffix = "%",
                               range = c(max(0, min(rows$return_pct, na.rm = TRUE) - 8), 100)),
                  legend = list(orientation = "h", y = -0.15))
+}
+
+#' Each cell's return rates on one line: no hold, and a hold that stops
+#' registering
+#'
+#' A row per cell where either has a rate, top to bottom in band order, and a
+#' mark for each. The pale band behind a mark is how far chance alone could
+#' move it (wide for a group of few students); a thin line joins the two
+#' marks, and that gap, in points, is written at the right. Students whose
+#' only holds stop nothing are too few in a cell to draw: their rates are in
+#' holds_band_rows(), for the table.
+#'
+#' @param rows holds_band_rows() output.
+plot_holds_bands <- function(rows) {
+  groups <- c("none", "blocking")
+  need <- c("cell", "blocking_gap", paste0(rep(groups, each = 4L), c("_n", "_pct", "_lo", "_hi")))
+  missing <- setdiff(need, names(rows))
+  if (length(missing)) {
+    stop("[holds-leaving-view.R] plot_holds_bands(): rows lack ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  rows <- rows[!is.na(rows$none_pct) | !is.na(rows$blocking_pct), , drop = FALSE]
+  joined <- rows[!is.na(rows$blocking_gap), , drop = FALSE]
+  p <- plotly::plot_ly()
+  if (nrow(joined) > 0L) {
+    p <- plotly::add_trace(
+      p, x = as.vector(rbind(joined$none_pct, joined$blocking_pct, NA_real_)),
+      y = as.vector(rbind(joined$cell, joined$cell, NA_character_)), type = "scatter", mode = "lines",
+      line = list(color = unname(CEDAR_SEMANTIC_COLORS[["reference"]]), width = 1.5),
+      hoverinfo = "skip", showlegend = FALSE)
+  }
+  for (g in groups) {
+    col <- function(suffix) rows[[paste0(g, suffix)]]
+    s <- !is.na(col("_pct"))
+    if (!any(s)) next
+    short <- unname(CEDAR_HOLD_GROUP_SHORT[[g]])
+    p <- plotly::add_trace(
+      p, x = col("_pct")[s], y = rows$cell[s], type = "scatter", mode = "markers", name = short,
+      marker = list(color = HOLDS_GROUP_COLORS[[g]], size = 11),
+      error_x = list(type = "data", symmetric = FALSE, array = (col("_hi") - col("_pct"))[s],
+                     arrayminus = (col("_pct") - col("_lo"))[s],
+                     color = plotly::toRGB(HOLDS_GROUP_COLORS[[g]], alpha = 0.3), thickness = 7, width = 0),
+      hovertext = paste0(rows$cell[s], "<br>", short, ": ", .holds_pct(col("_pct")[s]), " of ",
+                         fmt_count(col("_n")[s]), " came back<br>Chance alone could put it between ",
+                         sprintf("%.0f", col("_lo")[s]), " and ", sprintf("%.0f%%", col("_hi")[s])),
+      hoverinfo = "text")
+  }
+  gaps <- lapply(seq_len(nrow(joined)), function(i) list(
+    x = 1, xref = "paper", xanchor = "left", xshift = 8, y = joined$cell[[i]], yref = "y", showarrow = FALSE,
+    text = sub("^-", "\u2212", sprintf("%+.1f", joined$blocking_gap[[i]]))))
+  heading <- list(list(x = 1, xref = "paper", xanchor = "left", xshift = 8, y = 1, yref = "paper", yanchor = "bottom",
+                       showarrow = FALSE, text = "Gap, points"))
+  low <- min(c(rows$none_lo, rows$blocking_lo), na.rm = TRUE)
+  plotly::layout(p,
+                 xaxis = list(title = "Came back the next regular term", ticksuffix = "%",
+                              range = c(max(0, low - 3), 101)),
+                 yaxis = list(title = "", categoryorder = "array", categoryarray = rev(rows$cell), automargin = TRUE),
+                 annotations = c(heading, gaps), margin = list(r = 90, t = 30),
+                 legend = list(orientation = "h", y = -0.12))
 }

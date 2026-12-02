@@ -8,7 +8,7 @@
       Terms not read: Fall 2024 (no registration opening day for the next term: its class list has no status dates); Spring 2026 (no holds pull for the term dated on or after that opening day).
       The next term's registration opened: Spring 2026 on 2025-11-03.
       Counted: 16 student-terms that could come back the next term.
-      Read apart: 1 who withdrew from every course that term.
+      Counted separately, in no other number here: 1 who withdrew from every course that term.
       Left out:
                 1  Awarded a degree that term
                 1  Next term not yet settled, or has no class list
@@ -27,6 +27,13 @@
         A hold that stops registering: 80.0% came back, against 86.7% for students with no hold in the same cells; 5 students in 2 cells, 1 in cells with fewer than 2 students with no hold to compare
         Only holds that do not stop registering: 0.0% came back, against 66.7% for students with no hold in the same cells; 1 student in 1 cell, 0 in cells with fewer than 2 students with no hold to compare
         Not placed in a cell: 1 whose running credits cannot be rebuilt; credits are those attempted here, without transfer credit.
+      
+      ## Cell by cell: came back, each held group beside no hold
+        A rate needs 2 of the group's students in the cell.
+                                                   No hold     Back     Stops     Back     Gap     Other     Back     Gap
+        GPA below 2.5 · 30 to 59 credits                 3    66.7%         2    50.0%   -16.7         1        —       —
+        GPA 3.0 to 3.49 · under 30 credits               2   100.0%         3   100.0%    +0.0         0        —       —
+        No GPA yet · under 30 credits                    0        —         1        —       —         0        —       —
       
       ## Who withdrew from every course
                                                     Students     Back
@@ -87,14 +94,20 @@
     Code
       print(describe_holds_leaving_scope(holds_leaving_hr01))
     Output
-                                Students                         Terms read 
-                         "Undergraduate"                        "Fall 2025" 
-                          Terms not read                    Could come back 
-                "Fall 2024, Spring 2026"                               "16" 
-                              Read apart                           Left out 
-      "1 who withdrew from every course"                                "4" 
-                         Returns through 
-                                     "—" 
+                                                         Students 
+                                                  "Undergraduate" 
+                                                       Terms read 
+                                                      "Fall 2025" 
+                                                   Terms not read 
+                                         "Fall 2024, Spring 2026" 
+                                                  Could come back 
+                                                             "16" 
+                                               Counted separately 
+      "1 who withdrew from every course, in no other number here" 
+                                                         Left out 
+                                                              "4" 
+                                                  Returns through 
+                                                              "—" 
     Code
       cat(holds_band_finding(holds_leaving_hr01$return$bands$blocking)$arithmetic,
       "\n")

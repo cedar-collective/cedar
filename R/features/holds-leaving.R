@@ -88,6 +88,17 @@ format_holds_leaving <- function(payload) {
            " in ", count(length(s$bands_used), "cell", "cells"), ", ", fmt_count(s$n_focal_left_out),
            " in cells with fewer than ", s$min_band_n, " students with no hold to compare")
   }
+  points <- function(x) ifelse(is.na(x), dash, sprintf("%+.1f", x))
+  # holds_band_rows(): each cell's students and rate, group by group.
+  band_table <- function(b) {
+    if (nrow(b) == 0L) return("  No cell holds a student.")
+    w <- c(40, 9, 8, 9, 8, 7, 9, 8, 7)
+    c(paste0("  A rate needs ", attr(b, "min_n"), " of the group's students in the cell."),
+      row("", "No hold", "Back", "Stops", "Back", "Gap", "Other", "Back", "Gap", widths = w),
+      row(b$cell, fmt_count(b$none_n), pct(b$none_pct), fmt_count(b$blocking_n), pct(b$blocking_pct),
+          points(b$blocking_gap), fmt_count(b$not_blocking_n), pct(b$not_blocking_pct),
+          points(b$not_blocking_gap), widths = w))
+  }
   stops <- function(status, blocks) {
     ifelse(status == "not_in_file", "not in file", ifelse(is.na(blocks), "undecided", ifelse(blocks, "yes", "no")))
   }
@@ -102,7 +113,8 @@ format_holds_leaving <- function(payload) {
     paste0("The next term's registration opened: ",
            paste0(fmt_term(opens$next_term), " on ", format(opens$opens, "%Y-%m-%d"), collapse = "; "), "."),
     paste0("Counted: ", fmt_count(pop$n_counted), " student-terms that could come back the next term."),
-    paste0("Read apart: ", fmt_count(pop$n_withdrew_all), " who withdrew from every course that term."),
+    paste0("Counted separately, in no other number here: ", fmt_count(pop$n_withdrew_all),
+           " who withdrew from every course that term."),
     "Left out:",
     paste0("  ", stringr::str_pad(fmt_count(left$n), 9), "  ", left$label),
     if (!is.null(r$edge)) paste0("Returns judged through ", fmt_term(r$edge), ", the last settled term."),
@@ -115,6 +127,9 @@ format_holds_leaving <- function(payload) {
     band_line(group_label("not_blocking"), r$bands$not_blocking),
     paste0("  Not placed in a cell: ", fmt_count(r$bands$n_left_out), " whose running credits cannot be rebuilt",
            if (!r$transfer_credit) "; credits are those attempted here, without transfer credit" else "", "."),
+    "",
+    "## Cell by cell: came back, each held group beside no hold",
+    band_table(holds_band_rows(payload)),
     "",
     "## Who withdrew from every course",
     rates(r$withdrew_all),

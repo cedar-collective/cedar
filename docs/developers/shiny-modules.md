@@ -377,7 +377,7 @@ The hierarchy, all from `R/modules/ui-helpers.R`:
 | tab title + subtitle | `filter_bar(title, subtitle, …)` | the green band at the top of every tab |
 | **subtab title** | **`subtab_header(title, description, …, method =)`** | **near-black h2 + copy, no fill** |
 | major group | `dashboard_section(title, description, …, method =)` | filled green heading bar + copy |
-| block inside a group | `dashboard_subsection(title, description, …, method =)` | uppercase green heading + copy |
+| block inside a group | `dashboard_subsection(title, description, …, method =, concept =)` | uppercase green heading + copy |
 | minor in-flow heading | `section_heading(title, level = "h5"/"h6")` | plain text heading, no description slot |
 
 ### Explaining a section
