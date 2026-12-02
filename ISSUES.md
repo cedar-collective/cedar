@@ -825,6 +825,11 @@ this step:
   candidate 1 again, at a second place: the step acts on a page the server
   has not started redrawing.
 
+And once more on 2026-12-02, on branch `graduation/by-program-credits` (it
+changes Graduation's Past 120 Credits and nothing Dept Trends reads), on the
+first run against a just-started synthetic stack, with the first message
+word for word. The R suite before it passed.
+
 ### Probable cause
 
 Not settled. There are two candidates, and both are test faults until shown
