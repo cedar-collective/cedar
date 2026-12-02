@@ -5232,6 +5232,25 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     })
   })
 
+  # Course Dynamics > Overview > Grading Across Sections: the course's
+  # sections against its own DFW rate, a row a term
+  # (R/modules/course-section-spread.R). It reads the course the report was
+  # run for while Overview is open, under Overview's Term type control. No
+  # instructor is drawn; a section's CRN is written only with the gate open.
+  courseSectionSpreadServer(
+    "cr_sections",
+    course = reactive({
+      data <- course_report_data()
+      if (is.null(data)) NULL else data$course_code
+    }),
+    campus = reactive(if (length(input$cr_campus) > 0) input$cr_campus else NULL),
+    term_type = reactive(input$cr_overview_term_type),
+    active = reactive(identical(input$cr_tabs, "Overview")),
+    attempts = data_objects[["cedar_attempts"]],
+    edges = data_objects[["cedar_edges"]],
+    instructor_access = dfw_authenticated
+  )
+
   # Course Dynamics > Topics: a course number's topics side by side
   # (R/modules/course-topics.R). The tab is there only when the analysed
   # course offered two or more topics in a term on the page's campuses.

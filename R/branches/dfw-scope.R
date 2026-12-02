@@ -21,11 +21,13 @@ DFW_TERM_TYPES <- c("fall", "spring", "summer")
 #' The DFW attempts in scope
 #'
 #' @param attempts The attempt measure table (`cedar_attempts`).
-#' @param opt `term_type` (required: "fall", "spring" or "summer"), `level`
-#'   (default "lower"), `campus` (teaching campus codes; NULL for every
-#'   campus), `from_term` and `to_term` (the first and last terms read; NULL
-#'   for the whole history to the graded edge), `data_edges` (optional; must
-#'   agree with the table's graded edge).
+#' @param opt `term_type` (required: "fall", "spring" or "summer"), `course`
+#'   (course ids; NULL for every course of the level), `level` (default
+#'   "lower"; with `course`, every level, since a named course is read at its
+#'   own), `campus` (teaching campus codes; NULL for every campus),
+#'   `from_term` and `to_term` (the first and last terms read; NULL for the
+#'   whole history to the graded edge), `data_edges` (optional; must agree
+#'   with the table's graded edge).
 #' @return The denominator attempts of that term type (graded or late
 #'   withdrawn), with attempt_outcome_flags()' columns; attribute
 #'   `graded_edge`.
@@ -36,15 +38,15 @@ prepare_dfw_attempts <- function(attempts, opt = list()) {
     stop("[dfw-scope.R] opt$term_type must be one of ", paste(DFW_TERM_TYPES, collapse = ", "),
          "; a DFW series is read one term type at a time.", call. = FALSE)
   }
-  level <- opt$level %||% "lower"
+  level <- if (is.null(opt$course)) opt$level %||% "lower" else opt$level
   scoped <- prepare_course_attempts(attempts, list(
-    level = level, course_campus = opt$campus, data_edges = opt$data_edges,
+    course = opt$course, level = level, course_campus = opt$campus, data_edges = opt$data_edges,
     min_term = opt$from_term, max_term = opt$to_term))
   rows <- scoped %>%
     dplyr::filter(get_term_type(term) == .env$term_type) %>%
     attempt_outcome_flags() %>%
     dplyr::filter(is_denominator_attempt)
-  cedar_debug("[dfw-scope.R] ", nrow(rows), " ", level, "-division ", term_type,
+  cedar_debug("[dfw-scope.R] ", nrow(rows), " ", level %||% "every", "-division ", term_type,
               " attempts graded through ", edge)
   attr(rows, "graded_edge") <- edge
   rows

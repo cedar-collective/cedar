@@ -94,6 +94,8 @@ changelog:
         text: "Bird's Eye > Holds lists every kind of hold students have had and whether it stops a student registering, from a list the institution keeps in a file anyone can read, each answer with its source. A kind nobody has decided yet comes first, never counted as harmless, with a link to the line to fill in. It is the first step toward reading holds against whether students come back."
       - kind: new
         text: "Holds gained two tabs. At Registration shows each term's students by what stood in their way on the day the next term's registration opened, the offices whose holds those were, and how soon students registered once a hold ended. Holds and Leaving shows how often each group came back: against students alike in GPA and credits with no hold, term by term with its trend, by hold code and by office, with students who withdrew from every course read apart."
+      - kind: new
+        text: "Course Dynamics > Overview shows whether a course's sections grade alike. Grading Across Sections draws each term's sections against the course's DFW rate that term, colours a section only when it sits further out than chance would put one of its size, and says how far apart the sections sit on average and whether they are moving apart or together. No instructor is shown."
       - kind: deeper
         text: "Retention's headline is a line for each semester here, the return rate after the first, second, third semester and on, with first-time and transfer students apart. First Year's sections moved onto Retention, so one page answers whether students are coming back."
       - kind: deeper

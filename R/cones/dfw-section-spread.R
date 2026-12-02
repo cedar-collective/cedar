@@ -36,6 +36,14 @@
 # chose it). The chi-square is approximate when a section's expected DFW
 # count is small. No instructor is returned: a section is its CRN.
 #
+# With `opt$sections`, each section read comes back too, set against the
+# range chance gives a section of its size around the course's rate that term
+# (95%, the normal approximation to the binomial): `above`, `within` or
+# `below`; and so does every course-term read (`read_terms`), one at a rate
+# of 0 or 100% included, since its sections are drawn all the same. That is
+# what a page draws for one course (`opt$course`); the dashboard, which reads
+# every course, does not ask for it.
+#
 # Exported functions:
 #   get_dfw_section_spread(attempts, opt)
 
@@ -80,10 +88,12 @@
 #' How far apart a course's sections are, averaged over its terms
 #'
 #' @param attempts The attempt measure table (`cedar_attempts`).
-#' @param opt prepare_dfw_attempts()' options (`term_type` required, `level`,
-#'   `campus`, `from_term`, `to_term`, `data_edges`), plus `min_section_n`
-#'   (default 10), `min_sections` (default 3) and `min_trend_terms` (default
-#'   4: a spread read in fewer terms gets no direction).
+#' @param opt prepare_dfw_attempts()' options (`term_type` required, `course`,
+#'   `level`, `campus`, `from_term`, `to_term`, `data_edges`), plus
+#'   `min_section_n` (default 10), `min_sections` (default 3),
+#'   `min_trend_terms` (default 4: a spread read in fewer terms gets no
+#'   direction) and `sections` (TRUE also returns each section read; default
+#'   FALSE).
 #' @return A list, all of it over every term in scope: `spread_terms` (one row
 #'   per course-term read: `campus`, `subject_course`, `term`, `n_sections`,
 #'   `n_small_sections` (left out under `min_section_n`), `lo_pct`, `hi_pct`
@@ -104,12 +114,23 @@
 #'   `lo_pct`, `hi_pct`, `n_attempts`, `n_dfw`, `dfw_pct` and the spread's
 #'   columns; none of the three has a row when no term has a spread); `meta`
 #'   (with `n_without_spread`: course-terms of enough sections at a rate of 0
-#'   or 100%).
+#'   or 100%; and `n_course_terms`: every course-term with an attempt in
+#'   scope, read or not). With `opt$sections`, also `sections`: one row per
+#'   section of a course-term read, a rate of 0 or 100% included: `campus`,
+#'   `subject_course`, `term`, `crn`, summarize_attempt_outcomes()' columns,
+#'   `course_dfw_pct` (the course's rate that term, its sections read
+#'   pooled), `band_lo`, `band_hi` (0-100: what chance gives a section its
+#'   size) and `position` ("above", "within", "below"); and `read_terms`:
+#'   `spread_terms`' columns for every course-term read, the spread's NA
+#'   where the rate is 0 or 100%.
 get_dfw_section_spread <- function(attempts, opt = list()) {
   min_section_n <- as.integer(opt$min_section_n %||% 10L)
   min_sections <- as.integer(opt$min_sections %||% 3L)
   min_trend_terms <- as.integer(opt$min_trend_terms %||% 4L)
   rows <- prepare_dfw_attempts(attempts, opt)
+  if (nrow(rows) == 0L) {
+    stop("[dfw-section-spread.R] no attempt is in scope, so there is no section to read.", call. = FALSE)
+  }
   ct_key <- c("campus", "subject_course", "term")
 
   all_sections <- summarize_attempt_outcomes(rows, c(ct_key, "crn"))
@@ -182,16 +203,37 @@ get_dfw_section_spread <- function(attempts, opt = list()) {
                   trend = .dfw_spread_trend(overall_terms, character(), min_trend_terms),
                   average = average)
 
+  sections <- if (isTRUE(opt$sections)) {
+    sized %>%
+      dplyr::mutate(
+        .half = stats::qnorm(0.975) * sqrt(.p * (1 - .p) / n_attempts),
+        course_dfw_pct = 100 * .p,
+        band_lo = 100 * pmax(.p - .half, 0),
+        band_hi = 100 * pmin(.p + .half, 1),
+        position = dplyr::case_when(dfw_pct > band_hi ~ "above", dfw_pct < band_lo ~ "below", TRUE ~ "within")
+      ) %>%
+      dplyr::select(-.p, -.half) %>%
+      dplyr::arrange(campus, subject_course, term, dplyr::desc(dfw_pct), crn)
+  }
+
   cedar_debug("[dfw-section-spread.R] ", nrow(spread_terms), " course-terms with a spread in ",
               nrow(overall_terms), " terms, over ", nrow(spread_courses), " campus-courses")
-  list(
+  out <- list(
     spread_terms = spread_terms, spread_courses = spread_courses, overall = overall,
-    meta = list(term_type = opt$term_type, level = opt$level %||% "lower", campus = opt$campus,
+    meta = list(term_type = opt$term_type,
+                level = if (is.null(opt$course)) opt$level %||% "lower" else opt$level,
+                campus = opt$campus, course = opt$course,
                 graded_edge = attr(rows, "graded_edge"),
                 min_section_n = min_section_n, min_sections = min_sections,
                 min_trend_terms = min_trend_terms,
                 # Course-terms of enough sections at a rate of 0 or 100%: no
                 # spread to read.
-                n_without_spread = sum(is.na(course_terms$spread_var)))
+                n_without_spread = sum(is.na(course_terms$spread_var)),
+                n_course_terms = nrow(dplyr::distinct(all_sections, campus, subject_course, term)))
   )
+  if (isTRUE(opt$sections)) {
+    out$sections <- sections
+    out$read_terms <- course_terms
+  }
+  out
 }

@@ -203,6 +203,19 @@ concepts:
     a course is taken: one taken mostly in the first terms is part of how
     students start, one taken late is part of how they finish. It shows
     taking, not passing.
+  course-dynamics.section-spread: >-
+    Each row is a term and each dot one section of the course, placed at the
+    share of its students who got a D or an F or withdrew. The upright mark is
+    the course's rate that term, its sections together. Sections never match
+    exactly: a small section can land well to either side of the course's rate
+    by chance alone, so a dot is coloured only when it sits further out than
+    chance would put a section of its size. A course whose dots crowd the mark
+    term after term grades much the same whichever section a student lands in.
+    One whose dots sit far apart, several of them coloured, does not. The
+    figure above the chart says how far apart they sit on average, and whether
+    that is growing or shrinking. It cannot say why: sections meet at
+    different times, are taught in different ways and draw different students,
+    and none of that is in the grades.
   holds.codes: >-
     Every kind of hold students have had, and whether it stops a student
     registering. The answer for each kind comes from the institution's own

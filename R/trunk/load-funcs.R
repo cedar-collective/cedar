@@ -230,6 +230,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/later-course.R")                # text-first preview: a course's students in a later course, by term, grade and instructor
   source_file("features/downstream-glance.R")           # Course Dynamics > Downstream > At a Glance: the five steps, read off the other views' payloads
   source_file("features/course-topics.R")               # text-first preview: a course's topics side by side, with one-instructor rates withheld
+  source_file("features/course-section-spread.R")       # Course Dynamics > Overview: one course's sections against its own DFW rate, term by term
   source_file("features/shared-requirements.R")
   source_file("features/catalog-capture.R")
   source_file("features/catalog-analysis.R")
@@ -271,6 +272,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/later-course.R")    # Course Dynamics > Downstream > Later Course
     source_file("modules/concurrent-by-major.R")  # Course Dynamics > Other Courses > Courses Taken Alongside
     source_file("modules/course-topics.R")   # Course Dynamics > Topics
+    source_file("modules/course-section-spread.R")  # Course Dynamics > Overview > Grading Across Sections
     source_file("modules/degree-explorer.R")
   } else {
     message("[load-funcs.R] Skipping Shiny modules (modules = FALSE).")
