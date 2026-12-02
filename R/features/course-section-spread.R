@@ -11,14 +11,17 @@
 # direction is read within a term type), and sets the answers side by side.
 # It is not a sibling calculation: nothing is counted here.
 #
-# A section is its CRN. No instructor is read, and the CRN is drawn only for
-# a viewer who has opened the instructor gate (the module passes that in): a
-# section's rate beside its CRN is one instructor's rate.
+# A section is drawn for everyone, as a dot that names no one, and its CRN is
+# never shown. Who taught it is another matter: a section's rate beside its
+# instructor's name is one instructor's rate, so the name is written only for
+# a viewer who has opened the instructor gate (the module passes that in),
+# into a dot's hover text and into the table of sections.
 #
 #   Calculation   build_course_section_spread(attempts, opt)
 #   Plot prep     section_spread_findings(payload, term_type)
-#                 section_strip_data(payload, term_type, with_crn)
+#                 section_strip_data(payload, term_type, with_instructor)
 #                 section_term_table(payload, term_type)
+#                 section_instructor_table(payload, term_type)   names instructors
 #   Plotting      plot_section_strip(strip)
 #
 # Depends on: get_dfw_section_spread() (cones/dfw-section-spread.R)
@@ -27,6 +30,10 @@
 #             dfw_spread_direction_phrase() (features/dfw-dashboard.R)
 #             CEDAR_SEMANTIC_COLORS, fmt_term(), fmt_count(), get_term_type()
 #             (trunk/utils.R)
+#
+# section_strip_data(with_instructor = TRUE) and section_instructor_table()
+# name instructors beside their sections' rates: a caller renders either only
+# behind the instructor gate.
 
 # Where a section sits against the range chance gives one its size, as the
 # chart's legend names it (get_dfw_section_spread()'s `position`).
@@ -47,7 +54,8 @@ SECTION_POSITION_LABELS <- c(above = "Higher than chance allows", within = "With
 #'   included: `term_type`, `n_sections`, `n_small_sections`, `n_attempts`,
 #'   `n_dfw`, `dfw_pct`, `lo_pct`, `hi_pct`, `n_above`, `n_below` (its
 #'   sections outside what chance allows) and `spread_pts`, NA where there is
-#'   no spread to read), `sections` (the cone's `sections`, with `term_type`),
+#'   no spread to read), `sections` (the cone's `sections`, with `term_type`;
+#'   they carry `instructor_name`, which only a gated view may show),
 #'   `summary`
 #'   (the cone's `spread_courses`, one row per campus, course and term type
 #'   with a spread: `terms_read`, `sections_per_term`, `lo_pct`, `hi_pct`,
@@ -188,13 +196,14 @@ section_spread_findings <- function(payload, term_type = "all") {
 #'
 #' @param payload build_course_section_spread() output.
 #' @param term_type "all", or one of DFW_TERM_TYPES.
-#' @param with_crn TRUE writes each section's CRN in its hover text: only
-#'   for a viewer the instructor gate has let in.
+#' @param with_instructor TRUE writes who taught each section in its hover
+#'   text: only for a viewer the instructor gate has let in. A section's CRN
+#'   is never written.
 #' @return A list: `rows` (the row labels in the order drawn, newest term
 #'   first), `course_terms` (one row each: `row`, `dfw_pct`, `hover`) and
 #'   `sections` (one row per section: `row`, `dfw_pct`, `n_attempts`,
 #'   `position` (a factor of SECTION_POSITION_LABELS) and `hover`).
-section_strip_data <- function(payload, term_type = "all", with_crn = FALSE) {
+section_strip_data <- function(payload, term_type = "all", with_instructor = FALSE) {
   .section_spread_check(payload, term_type)
   terms <- .section_spread_of(payload$terms, term_type)
   if (nrow(terms) == 0L) {
@@ -214,11 +223,41 @@ section_strip_data <- function(payload, term_type = "all", with_crn = FALSE) {
     sections = data.frame(
       row = sections$row, dfw_pct = sections$dfw_pct, n_attempts = sections$n_attempts,
       position = factor(unname(SECTION_POSITION_LABELS[sections$position]), levels = unname(SECTION_POSITION_LABELS)),
-      hover = paste0(sections$row, if (isTRUE(with_crn)) paste0("<br>CRN ", sections$crn) else "",
+      hover = paste0(sections$row, if (isTRUE(with_instructor)) paste0("<br>", .section_taught_by(sections)) else "",
                      "<br>A section of ", fmt_count(sections$n_attempts), ": ", fmt_count(sections$n_dfw), " DFW (",
                      sprintf("%.1f%%", sections$dfw_pct), ")<br>Chance allows ", sprintf("%.0f", sections$band_lo),
                      " to ", sprintf("%.0f%%", sections$band_hi), " for a section this size"),
       stringsAsFactors = FALSE))
+}
+
+# Who taught a section, as a dot's hover text says it.
+.section_taught_by <- function(sections) {
+  ifelse(is.na(sections$instructor_name), "No instructor recorded", paste0("Taught by ", sections$instructor_name))
+}
+
+#' Each section drawn, with who taught it
+#'
+#' Names instructors beside their sections' rates: a caller renders it only
+#' behind the instructor gate.
+#'
+#' @param payload build_course_section_spread() output.
+#' @param term_type "all", or one of DFW_TERM_TYPES.
+#' @return A data frame, one row per section drawn, newest term first and a
+#'   term's highest rate first: `term` (as the chart names the row),
+#'   `instructor` (NA where none is recorded), `n_attempts`, `n_dfw`,
+#'   `dfw_pct`, `course_dfw_pct`, `band_lo`, `band_hi` (0-100: what chance
+#'   gives a section its size) and `position` (as SECTION_POSITION_LABELS
+#'   words it).
+section_instructor_table <- function(payload, term_type = "all") {
+  .section_spread_check(payload, term_type)
+  sections <- .section_spread_of(payload$sections, term_type)
+  if (nrow(sections) == 0L) return(data.frame())
+  sections <- sections[order(-sections$term, sections$campus, sections$subject_course, -sections$dfw_pct,
+                             sections$crn), , drop = FALSE]
+  data.frame(term = .section_spread_row_label(sections, sections), instructor = sections$instructor_name,
+             n_attempts = sections$n_attempts, n_dfw = sections$n_dfw, dfw_pct = sections$dfw_pct,
+             course_dfw_pct = sections$course_dfw_pct, band_lo = sections$band_lo, band_hi = sections$band_hi,
+             position = unname(SECTION_POSITION_LABELS[sections$position]), stringsAsFactors = FALSE)
 }
 
 #' Each term read, as the table behind the chart lists it

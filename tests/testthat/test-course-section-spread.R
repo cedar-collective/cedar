@@ -17,7 +17,9 @@ test_that("the cone reads one course at its own level, and returns each section 
 
   sec <- s$sections
   expect_identical(nrow(sec), 12L)
-  expect_false(any(grepl("instructor", names(sec))))
+  # Each section comes back with who taught it; the spreads name no one.
+  expect_false(any(grepl("instructor", c(names(s$spread_terms), names(s$read_terms), names(s$spread_courses)))))
+  expect_identical(sort(unique(sec$instructor_name)), c("Abbott, Ada", "Baker, Ben", "Cole, Cy"))
   f21 <- sec[sec$term == 202180L, ]
   # Fall 2021: 0, 4 and 8 of 10 around a course rate of 40%. Chance gives a
   # section of 10 a range of 40 +/- 1.96 * sqrt(.4 * .6 / 10), about 9.6 to
@@ -27,6 +29,8 @@ test_that("the cone reads one course at its own level, and returns each section 
   expect_equal(f21$course_dfw_pct, rep(40, 3))
   expect_equal(c(f21$band_lo[1], f21$band_hi[1]), c(40 - half, 40 + half))
   expect_identical(f21$position, c("above", "within", "below"))
+  # Section c (8 of 10) is Cole's, b Baker's, a (0 of 10) Abbott's.
+  expect_identical(f21$instructor_name, c("Cole, Cy", "Baker, Ben", "Abbott, Ada"))
   # Fall 2019: 2 of 10 in each section, every one at the course's rate.
   expect_identical(sec$position[sec$term == 201980L], rep("within", 3))
   # Fall 2022: 2, 4 and 10 of 10 around 53.3%: the band stops at 100.
@@ -58,6 +62,24 @@ test_that("the cone reads one course at its own level, and returns each section 
   expect_identical(p0$terms$n_small_sections, rep(0L, 4))
   expect_identical(is.na(p0$terms$spread_pts), c(TRUE, FALSE, FALSE, FALSE))
   expect_identical(section_strip_data(p0, "fall")$rows[4], "Fall 2019")
+
+  # The change: Fall 2021's section a is unstaffed as Banner writes it, two
+  # of section b's attempts are a second instructor's, and Fall 2022's
+  # section c carries the CRN Fall 2021's section b had (a registrar uses a
+  # CRN again in another term). A placeholder is no name, a section two
+  # people taught names both, and a section is named for its own term only.
+  staffed <- df_attempts
+  f21_abq <- staffed$subject_course == "MATH 1220" & staffed$campus == "ABQ" & staffed$term == 202180L
+  staffed$instructor_name[f21_abq & staffed$crn == "DFMATHABQ2180a"] <- "NA, NA"
+  staffed$instructor_name[which(f21_abq & staffed$crn == "DFMATHABQ2180b")[1:2]] <- "Avery, Al"
+  staffed$crn[staffed$crn == "DFMATHABQ2280c"] <- "DFMATHABQ2180b"
+  st <- get_dfw_section_spread(staffed, modifyList(df01_fall_opt, list(course = "MATH 1220", sections = TRUE)))$sections
+  expect_identical(st$instructor_name[st$term == 202180L], c("Cole, Cy", "Avery, Al; Baker, Ben", NA))
+  expect_identical(st$crn[st$term == 202280L][1], "DFMATHABQ2180b")
+  expect_identical(st$instructor_name[st$term == 202280L], c("Cole, Cy", "Baker, Ben", "Abbott, Ada"))
+  # No instructor recorded at all (ENGL 1110) is NA, not an error.
+  engl <- get_dfw_section_spread(df_attempts, modifyList(df01_fall_opt, list(course = "ENGL 1110", sections = TRUE)))
+  expect_true(nrow(engl$sections) == 16L && all(is.na(engl$sections$instructor_name)))
 
   # Nothing in scope is said, not returned as an empty answer.
   expect_error(get_dfw_section_spread(df_attempts, list(term_type = "summer", course = "MATH 1220",
@@ -107,11 +129,31 @@ test_that("the chart's rows, the table and the finding are the term type shown",
   expect_identical(strip$rows, c("Fall 2022", "Fall 2021", "Fall 2020", "Fall 2019"))
   expect_identical(nrow(strip$sections), 12L)
   expect_identical(as.integer(table(strip$sections$position)), c(2L, 8L, 2L))
-  expect_false(any(grepl("CRN", strip$sections$hover)))
-  # The CRN is written only when asked for: the module asks when the
-  # instructor gate is open.
-  named <- section_strip_data(p, "fall", with_crn = TRUE)
-  expect_true(all(grepl("CRN DFMATHABQ", named$sections$hover)))
+  # A dot names no one unless asked: the module asks when the instructor
+  # gate is open. A section's CRN is never written.
+  expect_false(any(grepl("CRN|DFMATH|Taught by|Abbott|Baker|Cole|instructor", strip$sections$hover)))
+  expect_false(any(grepl("instructor", names(strip$sections))))
+  named <- section_strip_data(p, "fall", with_instructor = TRUE)
+  expect_true(all(grepl("<br>Taught by (Abbott, Ada|Baker, Ben|Cole, Cy)<br>", named$sections$hover)))
+  expect_false(any(grepl("CRN|DFMATH", named$sections$hover)))
+  expect_identical(named$course_terms$hover, strip$course_terms$hover)
+  expect_identical(named$sections[c("row", "dfw_pct", "n_attempts", "position")],
+                   strip$sections[c("row", "dfw_pct", "n_attempts", "position")])
+  # A section with no instructor recorded says so, when asked.
+  engl <- build_course_section_spread(df_attempts, list(course = "ENGL 1110", data_edges = df01_edges))
+  expect_true(all(grepl("<br>No instructor recorded<br>", section_strip_data(engl, "fall", with_instructor = TRUE)$sections$hover)))
+
+  # The sections with who taught them, newest term and highest rate first:
+  # what the gated table lists.
+  taught <- section_instructor_table(p, "fall")
+  expect_identical(nrow(taught), 12L)
+  expect_identical(taught$term[c(1, 4, 12)], c("Fall 2022", "Fall 2021", "Fall 2019"))
+  expect_identical(taught$instructor[1:6], c("Cole, Cy", "Baker, Ben", "Abbott, Ada", "Cole, Cy", "Baker, Ben", "Abbott, Ada"))
+  expect_equal(c(taught$n_attempts[4], taught$n_dfw[4], taught$dfw_pct[4], taught$course_dfw_pct[4]), c(10, 8, 80, 40))
+  expect_identical(taught$position[4:6], unname(SECTION_POSITION_LABELS[c("above", "within", "below")]))
+  expect_false("crn" %in% names(taught))
+  expect_true(all(is.na(section_instructor_table(engl, "fall")$instructor)))
+  expect_identical(nrow(section_instructor_table(p, "spring")), 0L)
   # A term type with nothing read draws nothing, and "all" is every type.
   expect_identical(section_strip_data(p, "spring")$rows, character())
   expect_identical(section_strip_data(p, "all")$rows, strip$rows)
@@ -145,8 +187,10 @@ test_that("the section's words: the finding and what a dot says", {
   expect_snapshot({
     f <- section_spread_findings(p, "fall")
     cat(f$label, f$direction, sep = "\n")
-    strip <- section_strip_data(p, "fall", with_crn = TRUE)
+    strip <- section_strip_data(p, "fall")
     cat(gsub("<br>", "\n", strip$course_terms$hover[1]), "\n")
     cat(gsub("<br>", "\n", strip$sections$hover[1]), "\n")
+    named <- section_strip_data(p, "fall", with_instructor = TRUE)
+    cat(gsub("<br>", "\n", named$sections$hover[1]), "\n")
   })
 })

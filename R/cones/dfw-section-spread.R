@@ -34,7 +34,7 @@
 # A screen, not a verdict (data-anomalies.md): sections differ for reasons
 # the attempts do not record (the time of day, delivery, which students
 # chose it). The chi-square is approximate when a section's expected DFW
-# count is small. No instructor is returned: a section is its CRN.
+# count is small. A section is its CRN, and the spreads name no instructor.
 #
 # With `opt$sections`, each section read comes back too, set against the
 # range chance gives a section of its size around the course's rate that term
@@ -42,7 +42,10 @@
 # `below`; and so does every course-term read (`read_terms`), one at a rate
 # of 0 or 100% included, since its sections are drawn all the same. That is
 # what a page draws for one course (`opt$course`); the dashboard, which reads
-# every course, does not ask for it.
+# every course, does not ask for it. Each section comes back with who taught
+# it (`instructor_name`): a section's rate beside that name is one
+# instructor's rate, so the caller shows the name only behind the instructor
+# gate.
 #
 # Exported functions:
 #   get_dfw_section_spread(attempts, opt)
@@ -120,7 +123,9 @@
 #'   `subject_course`, `term`, `crn`, summarize_attempt_outcomes()' columns,
 #'   `course_dfw_pct` (the course's rate that term, its sections read
 #'   pooled), `band_lo`, `band_hi` (0-100: what chance gives a section its
-#'   size) and `position` ("above", "within", "below"); and `read_terms`:
+#'   size), `position` ("above", "within", "below") and `instructor_name`
+#'   (who taught it, several names joined with "; "; NA where none is
+#'   recorded); and `read_terms`:
 #'   `spread_terms`' columns for every course-term read, the spread's NA
 #'   where the rate is 0 or 100%.
 get_dfw_section_spread <- function(attempts, opt = list()) {
@@ -204,7 +209,19 @@ get_dfw_section_spread <- function(attempts, opt = list()) {
                   average = average)
 
   sections <- if (isTRUE(opt$sections)) {
+    # Who taught each section: its attempts' instructor (a column every
+    # attempt table has: require_attempts_build()), Banner's placeholders for
+    # an unstaffed section (NO_INSTRUCTOR_NAMES) left out. A section is its
+    # CRN within a campus, course and term: the registrar uses a CRN again in
+    # another term, for a section someone else teaches.
+    sec_key <- c(ct_key, "crn")
+    taught <- rows %>%
+      dplyr::filter(!is.na(instructor_name), !trimws(instructor_name) %in% NO_INSTRUCTOR_NAMES) %>%
+      dplyr::distinct(dplyr::across(dplyr::all_of(c(sec_key, "instructor_name")))) %>%
+      dplyr::arrange(instructor_name) %>%
+      dplyr::summarize(instructor_name = paste(instructor_name, collapse = "; "), .by = dplyr::all_of(sec_key))
     sized %>%
+      dplyr::left_join(taught, by = sec_key) %>%
       dplyr::mutate(
         .half = stats::qnorm(0.975) * sqrt(.p * (1 - .p) / n_attempts),
         course_dfw_pct = 100 * .p,
