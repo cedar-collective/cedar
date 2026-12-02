@@ -3294,13 +3294,44 @@ dc01 <- local({
 # that spring, is left out as holding one. With the degree edge at Fall 2022,
 # D-K's degree counts among the graduates and D-C's total is still not read.
 # D-I's home campus is EA, outside the scope.
+# Its degree plans (`boards`), for what each program's degree asks for:
+#   History B.A.       122 credits, authored; keyed on HIST in two colleges
+#                      (one plan, once) and on the pre-major FHIS.
+#   Anthropology B.A.  120, authored; Anthropology B.S. 128, compiled from a
+#                      reading not yet reviewed: two totals under ANTH.
+#   Art Studio B.A.    120, compiled and reviewed; Art Studio B.F.A. 120,
+#                      compiled, a draft: two plans under ARTS that agree.
 pc01 <- local({
   degrees <- dplyr::bind_rows(
     cs01$degrees %>% dplyr::mutate(graduation_status = "Awarded", award_category = "Baccalaureate Degree",
                                    major_code = "HIST", cumulative_credits = c(150, 162, 150)),
     dc01$degrees)
+  boards <- list(
+    catalog = list(program_codes = tibble::tribble(
+      ~catalog_id, ~program_code, ~major_code, ~is_pre_major,
+      "hist-ba",   "BA-HIST-AS",  "HIST",      FALSE,
+      "hist-ba",   "BA-HIST-UC",  "HIST",      FALSE,
+      "hist-ba",   "BA-FHIS-AS",  "FHIS",      TRUE,
+      "anth-ba",   "BA-ANTH-AS",  "ANTH",      FALSE,
+      "anth-bs",   "BS-ANTH-AS",  "ANTH",      FALSE,
+      "arts-ba",   "BA-ARTS-FA",  "ARTS",      FALSE,
+      "arts-bfa",  "BFA-ARTS-FA", "ARTS",      FALSE)),
+    roadmaps = list(plans = tibble::tribble(
+      ~catalog_id, ~degree_credit_target,
+      "hist-ba",   122,
+      "anth-ba",   120,
+      "anth-bs",   128,
+      "arts-ba",   120,
+      "arts-bfa",  120)),
+    status = tibble::tribble(
+      ~catalog_id, ~source,    ~review,
+      "hist-ba",   "authored", NA_character_,
+      "anth-ba",   "authored", NA_character_,
+      "anth-bs",   "compiled", "draft",
+      "arts-ba",   "compiled", "reviewed",
+      "arts-bfa",  "compiled", "draft"))
   list(student_terms = dplyr::bind_rows(cs01$student_terms,
                                         dc01$student_terms %>% dplyr::mutate(primary_major_code = primary_dept_code)),
-       programs = cs01$programs, degrees = degrees, attempts = cs01$attempts,
+       programs = cs01$programs, degrees = degrees, attempts = cs01$attempts, boards = boards,
        opt = c(cs01$opt[c("student_level", "campus", "data_edges")], list(min_list = 1L, min_n = 1L)))
 })

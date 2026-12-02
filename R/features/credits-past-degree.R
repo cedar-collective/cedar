@@ -7,7 +7,9 @@
 # running timeline, readable students only), and the graduates, by the
 # credits on their degree record (get_degree_credits(): the registrar's
 # total, every graduate). This file scopes the two for the page, lays the
-# programs side by side, and holds the page's figures, tables and charts.
+# programs side by side, graduates' credits first and beside them what each
+# program's degree asks for where a degree plan is on file
+# (degree_credit_totals()), and holds the page's figures, tables and charts.
 # One text rendering, format_credits_past_degree(), is the only place a
 # number is rounded.
 #
@@ -40,6 +42,9 @@ credits_past_degree_level <- function() names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
 #'
 #' @param student_terms,programs,degrees,attempts The loaded tables.
 #' @param dims The dimension tables, to name majors.
+#' @param degree_totals Optional: the credits each major's degree asks for
+#'   (`degree_credit_totals()`: `major_code`, `credits_min`, `credits_max`,
+#'   `n_plans`, `n_draft`). Without it no program has a total.
 #' @param opt `data_edges` (required), `student_level` (required), `campus`,
 #'   `college`, `min_list` (students past the line, or graduates, a major
 #'   needs to be listed; default 10), `min_n` (students a course, or a
@@ -47,12 +52,21 @@ credits_past_degree_level <- function() names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
 #' @return list(`standing` (get_credit_standing()), `graduates`
 #'   (get_degree_credits()), `enrolled` (this fall's students past the line:
 #'   `bands`, `brought`), `followed` (the followed fall by band, and the
-#'   students past the ceiling), `programs` (one row a listed major),
+#'   students past the ceiling), `programs` (one row a listed major, the one
+#'   whose middle graduate finished with the most credits first; `asks_min`
+#'   and `asks_max` are what its degree asks for, NA with no plan on file),
 #'   `grad_series` (one row a spring: graduates by band, with each band's
 #'   trend), `meta`).
-build_credits_past_degree <- function(student_terms, programs, degrees, attempts, dims, opt = list()) {
+build_credits_past_degree <- function(student_terms, programs, degrees, attempts, dims, degree_totals = NULL,
+                                      opt = list()) {
   min_list <- as.integer(opt$min_list %||% 10L)
   min_n <- as.integer(opt$min_n %||% 10L)
+  totals <- degree_totals %||% tibble::tibble(major_code = character(), credits_min = numeric(),
+                                              credits_max = numeric(), n_plans = integer(), n_draft = integer())
+  missing <- setdiff(c("major_code", "credits_min", "credits_max", "n_plans", "n_draft"), names(totals))
+  if (length(missing) > 0L) {
+    stop("[credits-past-degree.R] degree_totals lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
   scope <- opt[intersect(names(opt), c("data_edges", "student_level", "campus", "college", "dept_code"))]
   standing <- get_credit_standing(student_terms, programs, degrees, attempts, c(scope, list(min_n = min_n)))
   graduates <- get_degree_credits(degrees, student_terms, c(scope, list(min_n = min_list)))
@@ -92,12 +106,19 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
     mutate(across(c(n_near, n_past, n_ceiling), ~ dplyr::coalesce(.x, 0L)))
   shown <- listed %>% filter(n_past >= min_list | !is.na(n_graduates))
   shown <- shown %>%
+    # What the program's degree asks for, where a plan is on file.
+    left_join(totals %>% transmute(primary_major_code = major_code, asks_min = credits_min, asks_max = credits_max,
+                                   n_plans, n_plans_draft = n_draft),
+              by = "primary_major_code", relationship = "many-to-one") %>%
     mutate(label = dplyr::coalesce(unname(name_program_codes(primary_major_code, dims)[primary_major_code]),
                                    "No major on record"),
            # A rate needs enough students under it.
            past_share = ifelse(n_near >= min_n, n_past / n_near, NA_real_),
            followed_enough = !is.na(n_followed) & n_followed >= min_n) %>%
-    arrange(desc(n_past), desc(dplyr::coalesce(n_graduates, 0L)), primary_major_code)
+    # The programs whose graduates finish with the most credits first: ranked
+    # by count the table would list the largest programs. A program with too
+    # few graduates to have a middle comes after the ones that have one.
+    arrange(desc(median_credits), desc(n_past), primary_major_code)
 
   # The programs with students past the line that are too small to list.
   unlisted <- listed %>% filter(!primary_major_code %in% shown$primary_major_code)
@@ -117,6 +138,10 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
                    mean_brought = if (nrow(past_now) > 0L) mean(past_now$elsewhere) else NA_real_,
                    mean_here = if (nrow(past_now) > 0L) mean(past_now$earned_here) else NA_real_,
                    n_majors_unlisted = sum(unlisted$n_past > 0L), n_past_unlisted = sum(unlisted$n_past),
+                   # Listed programs by what is known of their degree's total.
+                   n_with_total = sum(!is.na(shown$asks_min)),
+                   n_two_totals = sum(shown$asks_min != shown$asks_max, na.rm = TRUE),
+                   n_total_draft = sum(shown$n_plans_draft > 0L, na.rm = TRUE),
                    min_list = min_list, min_n = min_n, settled_edge = sm$settled_edge, graded_edge = sm$graded_edge,
                    degree_edge = sm$degree_edge, scope = sm$scope))
 }
@@ -195,17 +220,29 @@ past_degree_outcome_rows <- function(payload) {
 
 #' The programs, for display
 #' @param payload A `build_credits_past_degree()` result.
-#' @return `label`, `code`, `n_past`, `past_share`, `n_ceiling`, then a year
-#'   later `n_then`, `degree_share`, `enrolled_share`, `gone_share` (NA under
-#'   the guard), then `n_graduates`, `median_credits`, `past_30_share`.
+#' @return `label`, `code`, then the graduates: `n_graduates`,
+#'   `median_credits`, `asks_for` (what the degree asks for, as text: one
+#'   total, or both ends where the program's plans differ; NA with no plan
+#'   on file), `beyond` (the middle graduate's credits past that total; NA
+#'   without one total) and `past_30_share`; then the enrolled: `n_past`,
+#'   `past_share`, `n_ceiling`; then a year later: `n_then`, `degree_share`,
+#'   `enrolled_share`, `gone_share` (NA under the guard).
 past_degree_program_table <- function(payload) {
   payload$programs %>%
-    transmute(label, code = primary_major_code, n_past, past_share, n_ceiling,
+    transmute(label, code = primary_major_code,
+              n_graduates, median_credits,
+              asks_for = dplyr::case_when(is.na(asks_min) ~ NA_character_,
+                                          asks_min == asks_max ~ format(asks_min, trim = TRUE),
+                                          TRUE ~ paste(format(asks_min, trim = TRUE), "to",
+                                                       format(asks_max, trim = TRUE))),
+              # Against one total only: with two, which one a graduate's degree asked for is not known here.
+              beyond = ifelse(!is.na(asks_min) & asks_min == asks_max, median_credits - asks_min, NA_real_),
+              past_30_share = n_past_30 / n_graduates,
+              n_past, past_share, n_ceiling,
               n_then = ifelse(followed_enough, n_followed, NA_integer_),
               degree_share = ifelse(followed_enough, n_degree / n_followed, NA_real_),
               enrolled_share = ifelse(followed_enough, n_enrolled / n_followed, NA_real_),
-              gone_share = ifelse(followed_enough, n_gone / n_followed, NA_real_),
-              n_graduates, median_credits, past_30_share = n_past_30 / n_graduates)
+              gone_share = ifelse(followed_enough, n_gone / n_followed, NA_real_))
 }
 
 # ── Plots ────────────────────────────────────────────────────────────────────
@@ -314,14 +351,17 @@ format_credits_past_degree <- function(payload) {
     "", paste0("A YEAR LATER (", term(m$followed_term), ")"),
     sprintf("  %-26s %7s %9s %9s %9s", "Credits entering the fall", "Students", "Degree", "Enrolled", "Not enr."),
     sprintf("  %-26s %7s %9s %9s %9s", o$group, num(o$n_followed), pct(o$degree_pct), pct(o$enrolled_pct), pct(o$gone_pct)),
-    "", paste0("PROGRAMS (", nrow(t), " listed; ", fmt_count(m$n_majors_unlisted), " more with ",
-               fmt_count(m$n_past_unlisted), " students past the line)"),
-    sprintf("  %-34s %-6s %6s %7s %6s %7s %7s %7s %6s %7s %7s", "Program", "Code", "Past", "Of 90+", "160+",
-            "Degree", "Enr.", "Gone", "Grads", "Median", "150+"),
-    sprintf("  %-34s %-6s %6s %7s %6s %7s %7s %7s %6s %7s %7s", substr(t$label, 1, 34), t$code, num(t$n_past),
-            share(t$past_share), num(t$n_ceiling), share(t$degree_share), share(t$enrolled_share),
-            share(t$gone_share), num(t$n_graduates),
-            ifelse(is.na(t$median_credits), "--", sprintf("%.0f", t$median_credits)), share(t$past_30_share)),
+    "", paste0("PROGRAMS (", nrow(t), " listed, ", fmt_count(m$n_with_total), " with a degree total on file; ",
+               fmt_count(m$n_majors_unlisted), " more with ", fmt_count(m$n_past_unlisted),
+               " students past the line)"),
+    sprintf("  %-34s %-6s %6s %7s %10s %7s %7s %6s %7s %6s %7s %7s %7s", "Program", "Code", "Grads", "Median",
+            "Asks for", "Beyond", "150+", "Past", "Of 90+", "160+", "Degree", "Enr.", "Gone"),
+    sprintf("  %-34s %-6s %6s %7s %10s %7s %7s %6s %7s %6s %7s %7s %7s", substr(t$label, 1, 34), t$code,
+            num(t$n_graduates), ifelse(is.na(t$median_credits), "--", sprintf("%.0f", t$median_credits)),
+            ifelse(is.na(t$asks_for), "--", t$asks_for),
+            ifelse(is.na(t$beyond), "--", sprintf("%.0f", t$beyond)), share(t$past_30_share),
+            num(t$n_past), share(t$past_share), num(t$n_ceiling), share(t$degree_share),
+            share(t$enrolled_share), share(t$gone_share)),
     "", paste0("CREDITS AT GRADUATION (", fmt_count(g$n_graduates), " graduates; left out: ",
                fmt_count(g$n_enrolled_after), " enrolled again, ", fmt_count(g$n_no_total), " no total, ",
                fmt_count(g$n_no_record), " no term on record; ", fmt_count(g$n_under_line), " under ", g$line, ")"),

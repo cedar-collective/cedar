@@ -2,8 +2,9 @@
 #
 # Who has more credits than a bachelor's degree asks for, in which programs,
 # and what are they taking? This fall's students past 120 earned credits with
-# no degree and where their credits came from; the programs they are in,
-# beside the credits those programs' graduates finished with; where the
+# no degree and where their credits came from; the programs, by the credits
+# their graduates finished with beside what each degree asks for, and the
+# students each has past 120 now; where the
 # students at each number of credits were a year later; what the students
 # past 120 took; and each spring's graduates by the credits on their degree
 # record.
@@ -35,7 +36,7 @@ graduationPastUI <- function(id) {
     ),
     dashboard_section(
       "By Program",
-      "Which programs have the most students past 120 credits, and how many credits do their graduates finish with?",
+      "In which programs do graduates finish with the most credits, how far is that past what the degree asks for, and how many students are past 120 there now?",
       method = uiOutput(ns("method_programs")), concept = "graduation.past-120-programs",
       reactable::reactableOutput(ns("program_table"))
     ),
@@ -78,8 +79,9 @@ graduation_past_job <- function(tables, level, campus, college = NULL) {
   list(key = list("graduation_past", scope$level, scope$campus, scope$college),
        build = function() build_credits_past_degree(
          tables$student_terms, tables$programs, tables$degrees, tables$attempts, tables$dims,
-         list(student_level = scope$level, campus = scope$campus, college = scope$college,
-              data_edges = tables$edges)))
+         degree_totals = degree_credit_totals(tables$boards),
+         opt = list(student_level = scope$level, campus = scope$campus, college = scope$college,
+                    data_edges = tables$edges)))
 }
 
 # tables    the Graduation page's tables (GRADUATION_TABLES).
@@ -161,29 +163,40 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
       if (nrow(t) == 0L) return(nothing("No program has enough of these students to list."))
       m <- p$meta
       recent <- p$graduates$meta$recent_terms
+      # Graduates first, the program whose middle graduate finished with the
+      # most credits at the top (the payload's order). With no degree plan on
+      # file for any listed program, the two columns that read one are left out.
+      # Twelve number columns: each narrow enough for the three groups to sit
+      # side by side on a desktop window, its heading on two or three lines.
+      w <- 84
+      credits <- function(name, show = TRUE) reactable::colDef(
+        name = name, align = "right", na = "—", show = show, minWidth = w, format = reactable::colFormat(digits = 0))
+      has_totals <- m$n_with_total > 0L
       table(as.data.frame(t), defaultPageSize = 15, searchable = TRUE, columns = list(
-        label = reactable::colDef(name = "Program", minWidth = 210),
-        code = reactable::colDef(name = "Code", minWidth = 70),
-        n_past = cedar_count_coldef(paste("Past", m$line)),
-        past_share = cedar_percent_coldef(paste("Of its students past", m$near)),
-        n_ceiling = cedar_count_coldef(paste("Also past", m$ceiling, "attempted")),
-        n_then = cedar_count_coldef("Students"),
-        degree_share = cedar_percent_coldef("Awarded a degree"),
-        enrolled_share = cedar_percent_coldef("Still enrolled"),
-        gone_share = cedar_percent_coldef("Not enrolled"),
-        n_graduates = cedar_count_coldef("Graduates"),
-        median_credits = reactable::colDef(name = "Middle graduate's credits", align = "right", na = "—",
-                                           format = reactable::colFormat(digits = 0)),
-        past_30_share = cedar_percent_coldef(paste(max(p$graduates$meta$breaks), "credits or more"))),
+        label = reactable::colDef(name = "Program", minWidth = 190),
+        code = reactable::colDef(name = "Code", minWidth = 64),
+        n_graduates = cedar_count_coldef("Graduates", minWidth = w),
+        median_credits = credits("Middle graduate's credits"),
+        asks_for = reactable::colDef(name = "The degree asks for", align = "right", na = "—", show = has_totals,
+                                     minWidth = w),
+        beyond = credits("Credits past that", show = has_totals),
+        past_30_share = cedar_percent_coldef(paste(max(p$graduates$meta$breaks), "credits or more"), minWidth = w),
+        n_past = cedar_count_coldef(paste("Past", m$line), minWidth = w),
+        past_share = cedar_percent_coldef(paste("Of its students past", m$near), minWidth = w),
+        n_ceiling = cedar_count_coldef(paste("Also past", m$ceiling, "attempted"), minWidth = w),
+        n_then = cedar_count_coldef("Students", minWidth = w),
+        degree_share = cedar_percent_coldef("Awarded a degree", minWidth = w),
+        enrolled_share = cedar_percent_coldef("Still enrolled", minWidth = w),
+        gone_share = cedar_percent_coldef("Not enrolled", minWidth = w)),
         columnGroups = list(
+          reactable::colGroup(name = if (length(recent) == 0L) "Graduates" else
+                                paste0("Graduates, ", fmt_term(recent[[1]]), " to ", fmt_term(recent[[length(recent)]])),
+                              columns = c("n_graduates", "median_credits", "asks_for", "beyond", "past_30_share")),
           reactable::colGroup(name = paste("Enrolled in", fmt_term(m$latest_term)),
                               columns = c("n_past", "past_share", "n_ceiling")),
           reactable::colGroup(name = if (is.null(m$followed_term)) "A year later" else
                                 paste0("A year later (past ", m$line, " in ", fmt_term(m$followed_term), ")"),
-                              columns = c("n_then", "degree_share", "enrolled_share", "gone_share")),
-          reactable::colGroup(name = if (length(recent) == 0L) "Graduates" else
-                                paste0("Graduates, ", fmt_term(recent[[1]]), " to ", fmt_term(recent[[length(recent)]])),
-                              columns = c("n_graduates", "median_credits", "past_30_share"))))
+                              columns = c("n_then", "degree_share", "enrolled_share", "gone_share"))))
     })
 
     output$later_status <- renderUI({
@@ -283,8 +296,8 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
                        "term, which can be done only for students whose whole record is in them. The graduates ",
                        "are read from the total on the degree record, which is there for every graduate.")),
         tags$li(paste0(m$line, " credits is what a bachelor's degree asks for in general. A program may ask for ",
-                       "more, and no table here holds each program's own total, so a program whose graduates ",
-                       "finish well past ", m$line, " may simply require it.")),
+                       "more: By Program shows a program's own total beside its graduates' credits where its ",
+                       "degree plan is on file, and a dash where it is not.")),
         tags$li(paste0("The Home campus and College boxes above apply here; the Far along means box does not. ",
                        "A student is counted at their home campus and their primary major's college in the term ",
                        "in question.")))
@@ -324,10 +337,27 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
           "A year later reads the program's students who began ", fmt_term(m$followed_term), " past ", m$line,
           ": the latest fall whose next fall is settled with its degrees posted. It needs ", m$min_n,
           " students to show.")),
+        tags$li(paste0("The table opens with the program whose middle graduate finished with the most credits; ",
+                       "any column sorts it. Ranked by students it would list the largest programs.")),
         tags$li(paste0("Graduates are those awarded a bachelor's degree in the program in the latest ",
                        length(g$recent_terms), " degree terms, by the total credits on their degree record. The ",
                        "middle graduate is the median: half finished with more. A graduate with two majors is ",
-                       "counted under each.")),
+                       "counted under each. A program needs ", m$min_list, " graduates for its middle to show.")),
+        tags$li(if (m$n_with_total == 0L) "No listed program has a degree plan on file, so none shows what its degree asks for." else paste0(
+          "The degree asks for is the total credits in the current catalog, from the program's degree plan in ",
+          "Degree Explorer, which cites the catalog page it was read from. ", n(m$n_with_total), " of the ",
+          n(nrow(p$programs)), " programs listed have a plan on file; the rest show a dash, and their graduates ",
+          "may simply be asked for more than ", m$line, ". ",
+          if (m$n_total_draft > 0L) paste0("For ", n(m$n_total_draft), " of them the plan is a draft read from ",
+                                           "the catalog and not yet reviewed. "),
+          "It is today's total, not the one a graduate entered under.")),
+        tags$li(paste0("Credits past that is the middle graduate's credits less that total. ",
+                       if (m$n_two_totals > 0L) paste0(
+                         n(m$n_two_totals), if (m$n_two_totals == 1L) " program has" else " programs have",
+                         " two degrees that ask for different totals (a B.A. and a B.S.): both are shown, and no ",
+                         "difference, because the table does not separate their graduates. "),
+                       "It is not a count of wasted credits: credit brought from elsewhere, a second major or ",
+                       "a minor, and a change of major are all in it.")),
         tags$li(paste0("Listed: a program with ", m$min_list, " students past ", m$line, " or ", m$min_list,
                        " graduates. ", n(m$n_majors_unlisted), " more programs hold ", n(m$n_past_unlisted),
                        " of the students past ", m$line, ".")))

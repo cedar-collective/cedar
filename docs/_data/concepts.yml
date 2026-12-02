@@ -132,12 +132,15 @@ concepts:
     financial aid generally stops paying; nearly all of them are also past
     120 earned.
   graduation.past-120-programs: >-
-    Each row is a program. It shows how many of its students are enrolled
-    past 120 credits and how usual that is among its students near the end,
-    where its students past 120 were a year later, and how many credits its
-    recent graduates finished with. A program near the top with graduates
-    close to 120 has students who stay on after they have the credits; one
-    whose graduates finish near 150 is a program that takes that many.
+    Each row is a program, and the table opens with the one whose graduates
+    finished with the most credits. Beside the middle graduate's credits is
+    what the program's degree asks for, where its degree plan is on file,
+    and the difference between the two. A large difference means graduates
+    carry many credits the degree did not ask for: credit from elsewhere
+    that did not count toward it, a second major or a minor, or a change of
+    major. The rest of the row is the program's students enrolled
+    past 120 credits now, how usual that is among its students near the end,
+    and where its students past 120 were a year later.
   graduation.past-120-later: >-
     This takes every student who began a fall with no degree, sorts them by
     the credits they had earned, and shows where each group was the next
