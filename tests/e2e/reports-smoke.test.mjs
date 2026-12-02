@@ -430,9 +430,24 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         const before = await ownRows();
         if (!(before > 0)) throw new Error('The full course list holds none of the department\'s own courses');
         await setShinyInput(page, 'dept_trends-mcu_list_taught_by', 'outside');
-        await waitForIdle(page, { timeout: 30000 });
-        const after = await ownRows();
-        if (after !== 0) throw new Error(`"Other departments" still lists ${after} of the department's own courses`);
+        // Wait for the list itself, not for an idle page: an idle page cannot
+        // tell a server that has finished from one that has not started
+        // (ISSUES I96). On a timeout, say what the list holds and what the
+        // control shows: a control back on "all" is the page resetting the
+        // choice, a control still on "outside" a server that never answered.
+        const emptied = await waitForCondition(page, (id) => {
+          const state = window.Reactable?.getState?.(id);
+          return !(state?.data || []).some((row) => / \(this department\)$/.test(row.taught_by));
+        }, { timeout: 30000, args: ['dept_trends-mcu_all_courses_table'] });
+        if (!emptied) {
+          const after = await ownRows();
+          const control = await page.evaluate(() => ({
+            sent: window.Shiny?.shinyapp?.$inputValues?.['dept_trends-mcu_list_taught_by'],
+            checked: document.querySelector('#dept_trends-mcu_list_taught_by input:checked')?.value,
+          }));
+          throw new Error(`"Other departments" still lists ${after} of the department's own courses after 30 s ` +
+            `(the value the page last sent: ${control.sent}; the control shows: ${control.checked})`);
+        }
         await setShinyInput(page, 'dept_trends-mcu_list_taught_by', 'all');
       } else if (!/No course has \d+ or more of these majors in any term/.test(coursesTaken.text)) {
         throw new Error('Courses Taken has neither its full course list nor the reason');

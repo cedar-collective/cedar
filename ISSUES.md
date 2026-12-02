@@ -830,6 +830,26 @@ changes Graduation's Past 120 Credits and nothing Dept Trends reads), on the
 first run against a just-started synthetic stack, with the first message
 word for word. The R suite before it passed.
 
+And again that day on branch `holds/band-by-band` (Holds only), the same
+message, on the first run against a just-started synthetic stack after a
+passing R suite: three failures at this place in eight local runs over two
+days.
+
+### Changed 2026-12-02: the step waits for the list
+
+The first item under "What a fix requires" is done. After setting "Other
+departments" the step polls the table for up to 30 seconds until it holds
+none of the department's own rows, where it read once after
+`waitForIdle()`. On a timeout its message gives the rows left, the value
+the page last sent and the value the control shows, which tells the two
+candidates apart: the control back on "all" is candidate 2, a page
+resetting the choice. Checked that the step still fails, with that message,
+when the value set does not filter the list.
+
+Still open: the cause is not settled (a pass now means only that the list
+emptied within 30 seconds), and the click on Degrees after a department
+change is unchanged.
+
 ### Probable cause
 
 Not settled. There are two candidates, and both are test faults until shown
@@ -856,12 +876,13 @@ it failed 2 of 3 runs on 2026-11-26.
 
 Wait for what the step checks, not for idle:
 
-- After setting the value, poll the table's state until it holds none of
-  the department's own rows.
-- On timeout, report what the table holds and the input's value as the
-  server last rendered it. A timeout then tells the two candidates apart:
-  a list that never changes means candidate 2.
-- Confirm the step still fails when the filter does nothing.
+- Done 2026-12-02: after setting the value, poll the table's state until
+  it holds none of the department's own rows.
+- Done 2026-12-02: on timeout, report what the table holds and the input's
+  value as the page last sent and shows it. A timeout then tells the two
+  candidates apart: a control back on "all" means candidate 2.
+- Done 2026-12-02: confirm the step still fails when the filter does
+  nothing.
 - After the department is changed, wait for the open tab to be drawn for the
   new department before clicking the next tab.
 
