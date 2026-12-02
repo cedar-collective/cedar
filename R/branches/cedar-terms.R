@@ -255,6 +255,52 @@ validate_cedar_terms <- function(terms) {
 }
 
 
+#' The term the pages that follow registration open on
+#'
+#' Registration for the next term opens part-way through the current one
+#' (early November for a Spring, early April for a Summer and a Fall), and
+#' from then on Regstats, Open Seats, Waitlists, Low Enrollment and
+#' Cancellations are read for the term students are registering for, not the
+#' one in session. That term is the newest one after `current_term` with a
+#' schedule and a class list. A class list has rows from the day the first
+#' students register (priority registration, about a week before the general
+#' opening), and the app reads the tables again at each morning's refresh, so
+#' the pages move on the next start. Summer and Fall open together, so the
+#' pages go from a Spring to the Fall; Summer stays in every picker.
+#'
+#' With no such term the pages open on `default_term`, like every other page:
+#' the term in session is the newest one registered for.
+#'
+#' Not an edge and not a bound: it only chooses what a picker opens on.
+#'
+#' @param terms `cedar_terms`.
+#' @param current_term `cedar_current_term`: the term the institution is in.
+#' @param default_term The term every other picker opens on (the resolved
+#'   `cedar_default_term`).
+#' @return Integer term code.
+cedar_registration_term <- function(terms, current_term, default_term) {
+  missing <- setdiff(c("term", "is_enrolled", "section_rows"), names(terms))
+  if (length(missing) > 0L) {
+    stop("[cedar-terms.R] cedar_registration_term() needs cedar_terms column(s): ",
+         paste(missing, collapse = ", "), call. = FALSE)
+  }
+  one_term <- function(x, what) {
+    code <- suppressWarnings(as.integer(x))
+    if (length(code) != 1L || is.na(code)) {
+      stop("[cedar-terms.R] cedar_registration_term() needs a single ", what, ".", call. = FALSE)
+    }
+    code
+  }
+  current_term <- one_term(current_term, "current_term")
+  default_term <- one_term(default_term, "default_term")
+  ahead <- terms[terms$term > current_term & terms$is_enrolled & terms$section_rows > 0L, ]
+  if (nrow(ahead) == 0L) return(default_term)
+  # MAX-TERM-OK: the newest term registration has begun for is the term a
+  # picker opens on, never the bound of an analysis.
+  as.integer(max(ahead$term))
+}
+
+
 #' Move term codes forward a number of terms
 #'
 #' The last term of a follow-up window: retention's term T+n, the later-course

@@ -24,10 +24,16 @@ cedar_output_dir <- file.path(cedar_base_dir, "output")
 # flagging every empty section. Enrollment's trend charts also stop here.
 cedar_current_term <- 202680
 
-# The term every term picker opens on (Enrollment, Open Seats, Waitlists,
-# Cancellations, Regstats, Dept Dashboard), and the term the Dept Dashboard
-# cache warmer uses. Setting it to a term with no registrations yet opens those
-# tabs on a term whose enrollment counts are all still zero.
+# The term a term picker opens on (Enrollment, Dept Dashboard, Gen Ed), and the
+# term the Dept Dashboard cache warmer uses. Setting it to a term with no
+# registrations yet opens those tabs on a term whose enrollment counts are all
+# still zero.
+#
+# The pages that follow registration (Regstats, Open Seats, Waitlists, Low
+# Enrollment, Cancellations) need no setting: they open on the newest term
+# after cedar_current_term that students have begun registering for, read from
+# the data at each start, and on this term when there is none
+# (cedar_registration_term()).
 cedar_default_term <- 202680
 
 # Oldest term loaded into the app. Data before this term is dropped at startup

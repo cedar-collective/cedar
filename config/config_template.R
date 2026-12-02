@@ -33,7 +33,10 @@ cedar_data_archive_dir <- NULL
 cedar_current_term <- 202680
 
 # App-wide default for term inputs. Keep explicit when the preferred landing
-# term differs from calendar/current-term logic.
+# term differs from calendar/current-term logic. The pages that follow
+# registration (Regstats, Open Seats, Waitlists, Low Enrollment, Cancellations)
+# open on a later term on their own once students have begun registering for
+# it (cedar_registration_term()).
 cedar_default_term <- 202680
 
 # First term shown in department and course history views. There is no end

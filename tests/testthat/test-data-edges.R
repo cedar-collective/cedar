@@ -400,6 +400,45 @@ test_that("a term with a schedule and no class list after the last enrolled term
   expect_false(d$is_upcoming[d$term == 201910L])
 })
 
+test_that("registration pages open on the newest term after the current one that students are registering for", {
+  # The fixture terms: Spring 2019 (a schedule only), Spring, Summer and Fall
+  # 2020, Spring 2021 (each with a schedule and a class list).
+  d <- build_cedar_terms(test_students, sections = test_sections, degrees = test_degrees)
+  # In Fall 2020, Spring 2021 has students registered: the pages move to it.
+  expect_identical(cedar_registration_term(d, 202080L, 202080L), 202110L)
+  # Several terms ahead have a class list (Summer and Fall open together): the newest.
+  expect_identical(cedar_registration_term(d, 202010L, 202010L), 202110L)
+  # In Spring 2021 nothing later is registered for: the default term, as set.
+  expect_identical(cedar_registration_term(d, 202110L, 202110L), 202110L)
+  expect_identical(cedar_registration_term(d, 202110L, 202080L), 202080L)
+  # Settings arrive as numbers or text.
+  expect_identical(cedar_registration_term(d, "202080", 202080), 202110L)
+})
+
+test_that("a term ahead with a schedule and no class list, or a class list and no schedule, does not move the pages", {
+  ahead <- test_sections %>%
+    dplyr::filter(term == 202110L) %>%
+    dplyr::mutate(term = 202180L, start_date = start_date + 210L, census1 = census1 + 210L)
+  scheduled <- build_cedar_terms(test_students, sections = dplyr::bind_rows(test_sections, ahead),
+                                 degrees = test_degrees)
+  # Fall 2021 is scheduled and nobody has registered: Spring 2021 stays.
+  expect_identical(cedar_registration_term(scheduled, 202080L, 202080L), 202110L)
+  expect_identical(cedar_registration_term(scheduled, 202110L, 202110L), 202110L)
+  # Spring 2021's class list with no Spring 2021 schedule: no picker lists the term.
+  unscheduled <- build_cedar_terms(test_students, sections = dplyr::filter(test_sections, term != 202110L),
+                                   degrees = test_degrees)
+  expect_identical(cedar_registration_term(unscheduled, 202080L, 202080L), 202080L)
+})
+
+test_that("the registration term fails loudly on a dimension without its columns or a setting that is not one term", {
+  d <- build_cedar_terms(test_students, sections = test_sections, degrees = test_degrees)
+  expect_error(cedar_registration_term(dplyr::select(d, -is_enrolled), 202080L, 202080L), "is_enrolled")
+  expect_error(cedar_registration_term(dplyr::select(d, -section_rows), 202080L, 202080L), "section_rows")
+  expect_error(cedar_registration_term(d, NULL, 202080L), "current_term")
+  expect_error(cedar_registration_term(d, 202080L, NA), "default_term")
+  expect_error(cedar_registration_term(d, c(202080L, 202110L), 202080L), "current_term")
+})
+
 test_that("a Fall or Spring with no class list inside the enrolled run is a row with zero enrollment, reported", {
   # Drop Fall 2020 from every table: Spring 2020 and Spring 2021 remain, so
   # Fall 2020 is a gap, which the synthetic institution has by design and a

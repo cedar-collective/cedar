@@ -172,7 +172,7 @@ The classifier is **`classify_enrollment_outcomes()`** (`R/trunk/utils.R`); `cla
 - **A row with no posted grade is unknown, never a failure.** Filter to `last_graded` before classifying; no catch-all `TRUE ~ "failed"`.
 - **An A→B analysis needs an opportunity edge:** drop A rows whose follow-up term is past `last_enrolled_complete`, report how many, and keep that separate from B's outcome edge.
 - Distinguish strictly earlier (`term_y < term_x`) from same-term completion; never call a concurrent course "before".
-- `cedar_current_term` and `cedar_default_term` (`config/shiny_config.R`) are settings, not edges.
+- `cedar_current_term` and `cedar_default_term` (`config/shiny_config.R`) are settings, not edges. A page that follows registration opens on `cedar_default_reg_term`, which moves to the next term on its own once students register for it (`cedar_registration_term()`).
 
 Details and the failures behind each: [right-edge-policy.md](docs/developers/right-edge-policy.md).
 
