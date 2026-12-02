@@ -13,7 +13,7 @@
 // them, each term's groups adding to its students, the term-type switch, every
 // term read in one of the two term types, each group's return counts out of
 // the At Registration counts, the groups adding to the bar's students and to
-// those read apart, and every method slot filled. Reads institutional data:
+// those counted separately, and every method slot filled. Reads institutional data:
 // the synthetic institution has no holds report.
 //
 //   node tests/e2e/holds.test.mjs
@@ -119,7 +119,7 @@ try {
                           `${L}delay_table`, `${L}office_counts`, `${L}method_registration`, `${L}method_opening`,
                           `${L}method_clearing`, `${L}method_office_counts`]);
   const bar = await readChips(page);
-  ok(['Students', 'Terms read', 'Terms not read', 'Could come back', 'Read apart', 'Left out', 'Returns through']
+  ok(['Students', 'Terms read', 'Terms not read', 'Could come back', 'Counted separately', 'Left out', 'Returns through']
        .every((k) => bar[k]), `the bar gives the tabs' scope (${Object.keys(bar)})`);
   const nRead = num((bar['Terms read'] || '').split(',')[0]);
 
@@ -166,7 +166,8 @@ try {
 
   // ── Holds and Leaving ──
   await openSubTab(page, 'Holds and Leaving', { timeout: 120000 });
-  await requireIds(page, [`${L}alike_cards`, `${L}overall_meters`, `${L}return_type`, `${L}return_plot`, `${L}trend_table`,
+  await requireIds(page, [`${L}alike_cards`, `${L}band_plot`, `${L}band_table`, `${L}method_bands`,
+                          `${L}overall_meters`, `${L}return_type`, `${L}return_plot`, `${L}trend_table`,
                           `${L}return_table`, `${L}codes_back`, `${L}office_back`, `${L}withdrew_table`,
                           `${L}method_leaving`, `${L}method_alike`, `${L}method_terms`, `${L}method_codes_back`,
                           `${L}method_office_back`, `${L}method_withdrew`]);
@@ -186,7 +187,39 @@ try {
   ok(alike.every((c) => /^came back (less often than|more often than|as often as) students with no hold alike in GPA and credits$/.test(c.reading)),
      `each gap says what it is a gap in (${alike[0]?.reading})`);
 
-  // Each group's students add to the bar's; those read apart to its Read apart.
+  // Band by Band: the cells behind the first card, a row each. Its held
+  // students add to the card's (compared and not), each gap is the two rates
+  // beside it, and the chart writes one gap for each row that has both.
+  const bands = await readReactable(page, `${L}band_table`);
+  const bandCols = bands.headers.map((h) => h.toLowerCase());
+  const nthCol = (name, k) => bandCols.map((h, i) => (h === name ? i : -1)).filter((i) => i >= 0)[k];
+  const [noneN, heldN] = [nthCol('students', 0), nthCol('students', 1)];
+  const [noneBack, heldBack] = [nthCol('came back', 0), nthCol('came back', 1)];
+  const heldGap = nthCol('gap, points', 0);
+  ok(bands.rows?.length > 0 && colIndex(bands.headers, 'GPA entering the term') === 0 && heldGap > 0,
+     `Band by Band lists the cells (${bands.rows?.length})`);
+  const cardText = await page.$eval(`#${L}alike_cards .finding-card`, (c) => c.innerText);
+  const compared = num(cardText.match(/([0-9,]+) students? in [0-9,]+ cells?/)?.[1] ?? 0);
+  const notCompared = num(cardText.match(/([0-9,]+) more (?:was|were) in cells/)?.[1] ?? 0);
+  const heldTotal = (bands.rows || []).reduce((a, r) => a + num(r[heldN]), 0);
+  ok(heldTotal === compared + notCompared,
+     `the cells' held students add to the card's (${heldTotal} and ${compared} + ${notCompared})`);
+  const gapRows = (bands.rows || []).filter((r) => r[heldGap] !== '\u2014');
+  const gapOff = gapRows.filter((r) => Math.abs(parseFloat(r[heldGap]) - (parseFloat(r[heldBack]) - parseFloat(r[noneBack]))) > 0.11);
+  ok(gapRows.length > 0 && gapOff.length === 0,
+     `each cell's gap is the held students' rate less the rate with no hold (${gapRows.length} cells, ${gapOff.length} off)`);
+  ok((bands.rows || []).every((r) => (r[heldGap] !== '\u2014') === (r[heldBack] !== '\u2014' && r[noneBack] !== '\u2014')),
+     'a cell shows a gap only where both groups have a rate');
+  const drawn = await page.$eval(`#${L}band_plot`, (el) => ({
+    names: (el.data || []).map((t) => t.name).filter(Boolean),
+    gaps: (el.layout?.annotations || []).map((a) => a.text).filter((t) => /^[+\u2212][0-9.]+$/.test(t)).length,
+  }));
+  ok(drawn.names.includes('No hold') && drawn.names.includes('Stops registering'),
+     `the chart draws a mark a group (${drawn.names.join(', ')})`);
+  ok(drawn.gaps === gapRows.length, `the chart writes a gap for each cell that has one (${drawn.gaps} and ${gapRows.length})`);
+
+  // Each group's students add to the bar's; those who withdrew from every
+  // course to its Counted separately.
   const meters = await page.$eval(`#${L}overall_meters`, (el) => el.innerText);
   const backOf = [...meters.matchAll(/([0-9,]+) of ([0-9,]+) came back/g)];
   ok(backOf.length === GROUPS.length, `a meter a group (${backOf.length})`);
@@ -195,7 +228,9 @@ try {
   const withdrew = await readReactable(page, `${L}withdrew_table`);
   const wCol = colIndex(withdrew.headers, 'Withdrew from every course');
   const apart = (withdrew.rows || []).reduce((a, r) => a + num(r[wCol]), 0);
-  ok(apart === num(bar['Read apart']), `those who withdrew from every course add to Read apart (${apart} and ${bar['Read apart']})`);
+  ok(apart === num(bar['Counted separately']),
+     `those who withdrew from every course add to Counted separately (${apart} and ${bar['Counted separately']})`);
+  ok(/in no other number here/.test(bar['Counted separately'] || ''), 'the bar says they are in no other number on the tab');
 
   // Each term's return counts are out of the At Registration counts.
   for (const type of ['fall', 'spring']) {

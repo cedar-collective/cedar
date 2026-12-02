@@ -71,6 +71,13 @@ holdsLeavingTab <- function(id) {
       method = uiOutput(ns("method_alike")), concept = "holds.alike",
       uiOutput(ns("alike_cards")),
       dashboard_subsection(
+        "Band by Band",
+        "Is the gap the same for students at every GPA and number of credits, or wider for some?",
+        method = uiOutput(ns("method_bands")), concept = "holds.band-by-band",
+        uiOutput(ns("band_plot_ui")),
+        cedar_data_panel(reactable::reactableOutput(ns("band_table")),
+                         description = "Each row's students and how many came back, group by group.")),
+      dashboard_subsection(
         "Every Student Who Could Come Back",
         "How often each group came back, before any comparison.",
         uiOutput(ns("overall_meters")))),
@@ -95,7 +102,7 @@ holdsLeavingTab <- function(id) {
       reactable::reactableOutput(ns("office_back"))),
     dashboard_section(
       "Who Withdrew From Every Course",
-      "Students who withdrew from every course that term, read apart, by what was in force on the opening day.",
+      "Students who withdrew from every course that term, who are in no other section of this tab, by what was in force on the opening day.",
       method = uiOutput(ns("method_withdrew")),
       reactable::reactableOutput(ns("withdrew_table"))))
 }
@@ -134,9 +141,9 @@ holdsLeavingServer <- function(id, tables, active) {
     pct <- function(x) ifelse(is.na(x), "—", sprintf("%.1f%%", x))
     group_short <- function(g) unname(CEDAR_HOLD_GROUP_SHORT[as.character(g)])
     group_label <- function(g) unname(CEDAR_HOLD_GROUP_LABELS[as.character(g)])
-    table <- function(df, columns, page = 30) {
+    table <- function(df, columns, page = 30, ...) {
       reactable::reactable(df, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE,
-                           defaultPageSize = page, columns = columns)
+                           defaultPageSize = page, columns = columns, ...)
     }
     group_cols <- function(groups = CEDAR_HOLD_GROUPS) {
       stats::setNames(lapply(groups, function(g) reactable::colDef(name = group_short(g), align = "right",
@@ -227,6 +234,45 @@ holdsLeavingServer <- function(id, tables, active) {
               lead_text(paste("This is how far apart the groups are among students alike in GPA and credits, not what a",
                               "hold does: students with a hold differ from others in ways GPA and credits do not show.")))
     })
+    # The cells behind the cards, a row each: tall enough for the rows drawn.
+    band_rows <- reactive({ p <- payload(); req(p); holds_band_rows(p) })
+    output$band_plot_ui <- renderUI({
+      rows <- band_rows()
+      if (!any(rows$drawn)) {
+        return(empty_state(paste0("No cell has ", attr(rows, "min_n"), " students of one group, so no rate is drawn.")))
+      }
+      plotly::plotlyOutput(session$ns("band_plot"), height = paste0(130L + 30L * sum(rows$drawn), "px"))
+    })
+    output$band_plot <- plotly::renderPlotly({
+      rows <- band_rows(); req(any(rows$drawn))
+      plot_holds_bands(rows)
+    })
+    output$band_table <- reactable::renderReactable({
+      rows <- band_rows()
+      held <- function(g) stats::setNames(
+        list(cedar_count_coldef("Students"), reactable::colDef(name = "Came back", align = "right"),
+             cedar_points_coldef("Gap, points")),
+        paste0(g, c("_n", "_shown", "_gap")))
+      shown <- data.frame(
+        gpa = ifelse(as.character(rows$gpa_band) == HOLDS_NO_GPA_BAND, "No GPA yet", as.character(rows$gpa_band)),
+        credits = as.character(rows$credit_band),
+        none_n = rows$none_n, none_shown = pct(rows$none_pct),
+        blocking_n = rows$blocking_n, blocking_shown = pct(rows$blocking_pct), blocking_gap = rows$blocking_gap,
+        not_blocking_n = rows$not_blocking_n, not_blocking_shown = pct(rows$not_blocking_pct),
+        not_blocking_gap = rows$not_blocking_gap, stringsAsFactors = FALSE)
+      table(shown, c(
+        list(gpa = reactable::colDef(name = "GPA entering the term", minWidth = 150),
+             credits = reactable::colDef(name = "Credits entering", minWidth = 120),
+             none_n = cedar_count_coldef("Students"),
+             none_shown = reactable::colDef(name = "Came back", align = "right")),
+        held("blocking"), held("not_blocking")),
+        columnGroups = list(
+          reactable::colGroup(name = group_label("none"), columns = c("none_n", "none_shown")),
+          reactable::colGroup(name = group_label("blocking"),
+                              columns = paste0("blocking", c("_n", "_shown", "_gap"))),
+          reactable::colGroup(name = group_label("not_blocking"),
+                              columns = paste0("not_blocking", c("_n", "_shown", "_gap")))))
+    })
     output$overall_meters <- renderUI({
       p <- payload(); req(p)
       o <- p$return$overall[p$return$overall$students > 0L, , drop = FALSE]
@@ -314,8 +360,10 @@ holds_leaving_methods <- function(output, payload) {
     tagList(
       li("Every ", tolower(unname(CEDAR_STUDENT_LEVEL_LABELS[p$level])), " student enrolled in a fall or spring ",
          "(registered, or withdrawn after census), counted once for each term: ", n(pop$n_counted),
-         " student-terms. A student who withdrew from every course that term is read apart (",
-         n(pop$n_withdrew_all), ")."),
+         " student-terms. A student who withdrew from every course that term (", n(pop$n_withdrew_all),
+         ") is in none of them: they are left out of every section here but Who Withdrew From Every Course, ",
+         "which counts only them. They were already leaving, and a hold placed then can follow from the ",
+         "withdrawal (a refund owed back)."),
       tags$li("Left out, under the first reason that applies:",
               tags$ul(lapply(seq_len(nrow(left)), function(i) tags$li(paste0(n(left$n[[i]]), ": ", left$label[[i]]))))),
       li("The opening day is the first day before classes on which at least half as many students first ",
@@ -368,6 +416,23 @@ holds_leaving_methods <- function(output, payload) {
          "from the records."),
       li("A hold that does not stop registering marks much the same students as one that does (mostly money ",
          "owed), so its comparison shows how much of the gap comes with owing money rather than being stopped."))
+  })
+  output$method_bands <- opened(function(p) {
+    rows <- holds_band_rows(p)
+    floor_n <- attr(rows, "min_n")
+    tags$ul(
+      li("Each row is a cell of the comparison above: the students who entered the term with that GPA and those ",
+         "credits, every term read together. A mark is the share of a group's students in the cell who came back ",
+         "the next regular term."),
+      li("A group's mark needs ", floor_n, " of its students in the cell. ", n(sum(rows$drawn)), " of ",
+         n(nrow(rows)), " cells have one; every cell's counts are in the data behind the chart."),
+      li("The pale band behind a mark is how far chance alone could move it, given how many students it counts ",
+         "(a 95% range). A gap is beyond chance where the two bands do not reach each other."),
+      li("The line between the marks and the figure at the right are the gap between students with a hold that ",
+         "stops registering and students with no hold. The first card's gap is these gaps weighed by how many ",
+         "held students are in each cell, and it also counts cells with fewer than ", floor_n, " held students."),
+      li("Students whose only holds stop nothing are not drawn: ", n(sum(rows$not_blocking_n)), " in all, too few ",
+         "in a cell for a mark to mean much. Their counts and rates are in the data behind the chart."))
   })
   output$method_terms <- opened(function(p) tags$ul(
     li("Each point is a group's students who came back the next regular term, of the group's students that ",

@@ -573,7 +573,7 @@ dashboard_section <- function(title, description = NULL, ..., method = NULL, cla
 }
 
 dashboard_subsection <- function(title, description = NULL, ..., method = NULL,
-                                 class = NULL, tone = NULL) {
+                                 class = NULL, tone = NULL, concept = NULL) {
   description_tag <- NULL
   if (!is.null(description)) {
     description_tag <- if (inherits(description, "shiny.tag") ||
@@ -587,7 +587,7 @@ dashboard_subsection <- function(title, description = NULL, ..., method = NULL,
   div(
     class = paste(c("cedar-dashboard-subsection", class), collapse = " "),
     tags$h3(class = paste(c("cedar-dashboard-subsection-title", tone), collapse = " "), title),
-    cedar_section_lede(description_tag, cedar_method_panel(method)),
+    cedar_section_lede(description_tag, cedar_method_panel(method, concept = concept)),
     ...
   )
 }

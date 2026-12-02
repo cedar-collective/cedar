@@ -531,6 +531,32 @@ standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
   )
 }
 
+#' How far chance alone could move a rate counted from `n` students
+#'
+#' The 95% range of a share of `n_events` in `n` (Wilson's interval: it stays
+#' inside 0 to 100 and keeps a width at 0 and at 100%, where the plain normal
+#' range collapses to nothing). It says how much of a gap between two groups
+#' a small group's rate could give by itself.
+#'
+#' @param n_events,n Counts, the same length; an `n` of 0 gives NA.
+#' @return A list of `lo` and `hi`, each 0-100.
+rate_chance_range <- function(n_events, n) {
+  if (length(n_events) != length(n)) {
+    stop("[comparison.R] rate_chance_range() needs one count of events for each count of students.", call. = FALSE)
+  }
+  if (any(n_events > n | n_events < 0, na.rm = TRUE)) {
+    stop("[comparison.R] rate_chance_range(): events must be between 0 and the students counted.", call. = FALSE)
+  }
+  z <- stats::qnorm(0.975)
+  share <- n_events / n
+  scale <- 1 + z^2 / n
+  centre <- (share + z^2 / (2 * n)) / scale
+  half <- z * sqrt(share * (1 - share) / n + z^2 / (4 * n^2)) / scale
+  some <- !is.na(n) & n > 0
+  list(lo = ifelse(some, 100 * pmax(centre - half, 0), NA_real_),
+       hi = ifelse(some, 100 * pmin(centre + half, 1), NA_real_))
+}
+
 #' One high-school GPA per student, off the applicants table
 #'
 #' The first row per student, as build_comparison() reads it, with the same
