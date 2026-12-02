@@ -810,6 +810,21 @@ own courses`.
   0.4 seconds, three times out of three. The session went busy 66 to 92 ms
   after the input was set.
 
+### Seen again, 2026-12-01 and 12-02
+
+Four runs of the demo suite on branch `catalog/readings-built-ahead`, which
+changes nothing Dept Trends reads; two passed all 22 steps and two failed in
+this step:
+
+- once as above (`"Other departments" still lists 1 of the department's own
+  courses`), on the second run against one process;
+- once a few lines later in the same step, `timed out waiting for Dept
+  Trends Degrees tab (LING)`. The screenshot shows Course Demand still open,
+  drawn for Linguistics: the click on Degrees, made right after the
+  department was changed and `waitForIdle()` returned, did not take. That is
+  candidate 1 again, at a second place: the step acts on a page the server
+  has not started redrawing.
+
 ### Probable cause
 
 Not settled. There are two candidates, and both are test faults until shown
@@ -842,6 +857,8 @@ Wait for what the step checks, not for idle:
   server last rendered it. A timeout then tells the two candidates apart:
   a list that never changes means candidate 2.
 - Confirm the step still fails when the filter does nothing.
+- After the department is changed, wait for the open tab to be drawn for the
+  new department before clicking the next tab.
 
 ## I95 — Retention looks dead for most of a minute on its first visit after a start
 
@@ -6835,9 +6852,16 @@ not read; and a three-term line's scatter is read (`resid_sd` is NA under four
 terms, so such a line stays "no clear trend").
 
 **M86 — The first opening of Draft interpretations after a restart holds
-every page for up to a minute.** Open; what I102 left. Staging runs once per
-process now, behind an overlay, but that one run still answers nobody else
-while it works. Most of it is `load_catalog_normalization_program()`
+every page for up to a minute.** Open, and smaller since 2026-12-01: the
+staging is the last job of the start-up queue
+(`catalog_review_preload_jobs()`, `catalog_normalization_staging_job()`), so
+a reader who opens the tab once the queue is done waits for nothing (41 s
+before, 1 s after, on the development machine). What is left: the job is one
+piece, so a click made while it runs waits for it, as for any long job in the
+queue, and a reader who opens the tab before the queue reaches it (about
+eleven minutes on production) stages it themselves. What I102 left: staging
+runs once per process, behind an overlay, but that one run still answers
+nobody else while it works. Most of it is `load_catalog_normalization_program()`
 (`R/features/catalog-normalization.R`) writing each of the store's packets
 back out as JSON to hash it: 20 of the 28 seconds for 21 packets, and it
 grows with every program read. The manifest already holds a hash of the

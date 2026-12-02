@@ -35,8 +35,22 @@ catalog_review_source_view <- function(value) {
   div(class = "cedar-body", lapply(xml2::xml_contents(root), render))
 }
 
+# Where the readings' store sits, beside the scans' (`root`,
+# <data>/catalog-scans/<institution>): <data>/catalog-normalizations/<institution>.
+catalog_review_store <- function(root) {
+  file.path(dirname(dirname(root)), "catalog-normalizations", basename(root))
+}
+
+# What the preload builds for Catalog Readings: the staging Draft
+# interpretations waits for, the page's one slow result. Its other two tabs
+# read what the app loaded and open as fast as any page. Made in its turn,
+# since its key reads every reading's and packet's file.
+catalog_review_preload_jobs <- function(root, review_root = catalog_review_store(root)) {
+  list(function() catalog_normalization_staging_job(review_root, root))
+}
+
 catalogReviewServer <- function(id, root, active, catalog, roadmaps,
-    review_root = file.path(dirname(dirname(root)), "catalog-normalizations", basename(root)), shared = NULL,
+    review_root = catalog_review_store(root), shared = NULL,
     drafts = NULL, boards = NULL) {
   moduleServer(id, function(input, output, session) {
     degreePlanRulesServer("rules", catalog, roadmaps, shared)
