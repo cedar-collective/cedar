@@ -61,7 +61,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M87 | Improvement | See [Improvements](#improvements) |
+| M1–M88 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -69,6 +69,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I111](#i111--three-course-dynamics-browser-suites-have-failed-since-the-page-changes-of-2026-11-30) | Defect | Resolved 2026-12-02: the `course-dynamics-deeplink`, `course-topics` and `course-impact-covariates` browser suites had failed since 2026-11-30, when two page changes folded the tables two of them read and removed a sentence the third asked for; each reads the page as it is now |
 | [I95](#i95--retention-looks-dead-for-most-of-a-minute-on-its-first-visit-after-a-start) | Defect | Resolved 2026-12-01: Retention's first visit after a start took most of a minute with nothing saying it was working past the first part; its seven results are built at start for falls and springs, and a view not built ahead builds each part behind the overlay |
 | [I102](#i102--every-refresh-of-draft-interpretations-restages-every-reading-and-the-admin-browser-suite-times-out-waiting) | Defect | Resolved 2026-12-01: opening Draft interpretations, or its Refresh, checked every reading against its catalog pages again, about a minute in the app with nothing on the page, and no other page answered meanwhile. It checks once per process for the files as they stand, behind a loading notice |
 | [I109](#i109--the-middle-enrolled-students-credits-sit-on-15-a-term-for-every-class) | Not a defect | Retention's "Credits earned, term by term" draws every entering class on the four-year pace through its sixth term. The line is the middle *enrolled* student on a spike at 15 credits a term: 30 to 40% of enrolled students are below it at every step, the students who left are not in it, and it bends after the sixth term because students finishing that term leave the median |
@@ -137,6 +138,64 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I111 — Three Course Dynamics browser suites have failed since the page changes of 2026-11-30
+
+**Status:** resolved 2026-12-02: each suite reads the page as it is now.
+**Found:** 2026-12-02, running the Course Dynamics suites for Overview's
+Grading Across Sections (branch `overview/section-spread`).
+**Severity:** low for readers: the pages work. But three suites for one page
+were red for two days and nobody knew, because a suite that reads
+institutional data runs only when someone names it.
+**Affects:** `tests/e2e/course-dynamics-deeplink.test.mjs`,
+`tests/e2e/course-topics.test.mjs`,
+`tests/e2e/course-impact-covariates.test.mjs`.
+
+### What was seen
+
+Against the local app on the institutional data:
+
+- `course-dynamics-deeplink`: `selector "#cr_outcomes_dfw_trend .rt-tbody
+  .rt-tr" did not appear within 120000ms`, on the DFW tab. The tab itself
+  drew, chart and all.
+- `course-topics`: `section "Topic by Term" is on the page` and `every term
+  row is a Fall or Spring term` failed; its other 18 checks passed.
+- `course-impact-covariates`: `the result opens with both groups' rates and
+  their counts` failed; its other 27 checks passed.
+
+### Cause
+
+Two commits of 2026-11-30 changed the page, and the suites were not changed
+with them:
+
+- 05f20ca7 ("Under a chart, only the chart shows") moved the DFW tab's term
+  table and the Topics tab's term table into closed "Data behind the chart"
+  folds, and the Topics tab's "Topic by Term" heading became that fold. A
+  folded table is in the page with its rows, but they are not shown: a wait
+  for a visible row times out, and a row's text reads empty.
+- 8178e6a3 ("No sentence reads a chart") dropped the sentence that gave the
+  two groups' rates over the Passed It First bars. The bars carry each rate
+  and its counts. The commit changed another check in the same suite and
+  left this one.
+
+Not the branch's: it touches none of these tabs. The suites were not run on
+`origin/main` to show it; the commits and the dates are the evidence.
+
+### Fixed
+
+- The deep-link and Topics suites open the fold before reading the table.
+- The deep-link suite opens it once the term chart is drawn, and again
+  until a row shows: the DFW tab is drawn a second time while it settles,
+  which closes a fold opened too soon.
+- The Topics suite no longer asks for the "Topic by Term" heading.
+- The course-impact suite reads each bar's rate and counts.
+- Against the local app: `course-dynamics-deeplink` 3 of 3, `course-topics`
+  19 of 19, `course-impact-covariates` 28 of 28.
+
+### What let it through
+
+Nothing runs these suites unasked: a change to `server.R` selects
+`reports-smoke` alone under `./run-tests.sh --changed`. That is M88.
 
 ## I110 — The pull request's Synthetic checks rebuild their image from nothing once the build cache is full
 
@@ -5894,7 +5953,7 @@ this table says which entries are one piece of work, and of what kind.
 | Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77, M86 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
-| Tests, one at a time | M7, M8, M20, M42, M79, M83 | Discrete. |
+| Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
 | Stand-alone | M6 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
@@ -6052,6 +6111,18 @@ conversion kept every UNM group's codes exactly; the audit now reports
 program's name, a pre-major with no `leads_to`), and found none.
 
 ### Testing and pipeline safety
+
+**M88 — A page change does not name the page's own browser suites.** Open.
+`./run-tests.sh --changed` picks a browser suite only when the suite's own
+file is in the diff. A change to `server.R`, `ui.R` or a module is a
+"rendered surface" and selects `reports-smoke` alone
+(`plan_from_changes()`), and nothing else maps a page to the suites that read
+it. Two commits of 2026-11-30 changed Course Dynamics and left three of its
+suites failing for two days (I111); the R gate, `reports-smoke` and the
+synthetic run all passed.
+*Done when:* a change to a page's file names that page's suites (a list of
+suites per module file and per `server.R` tab, read by `--changed`), or the
+institutional suites run on a schedule and say when one goes red.
 
 **M57 — The fixture's major codes carry the degree.** The shared fixture's
 program and degree rows put a made-up, degree-specific code in `major_code`

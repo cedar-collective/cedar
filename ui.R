@@ -1067,7 +1067,7 @@ nav_panel(
         # table now sit here, under the same Term type control.
         subtab_header(
           "Course Overview",
-          "How many students this course draws each term, how many it loses to drops, and how many sections it runs.",
+          "How many students this course draws each term, how many it loses to drops, how many sections it runs, and whether those sections grade alike.",
           method = tagList(
             lapply(c("first-day-enrollment", "census-enrollment", "registered"), cedar_definition_note),
             tags$p(
@@ -1139,7 +1139,10 @@ nav_panel(
           )
         ),
         cedar_data_panel(reactable::reactableOutput("cr_enrollment_table"), title = "Data behind the charts",
-                         description = "Each term's counts, with each term type's average.")
+                         description = "Each term's counts, with each term type's average."),
+        # Do the course's sections grade alike? Its own chart and table, under
+        # the same Term type control (R/modules/course-section-spread.R).
+        courseSectionSpreadUI("cr_sections")
       ),
 
       # Shown only for a course whose sections carry two or more topics in a

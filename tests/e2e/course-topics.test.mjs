@@ -3,8 +3,8 @@
 //
 // Asserts the tab is shown for a course that offers topics and hidden for one
 // that does not; that it opens on Fall and Spring with a chart, the pooled
-// table led by every topic together on each campus, the term table and the
-// titles behind each topic; and that, with the instructor gate closed, the gate
+// table led by every topic together on each campus, the term table (folded
+// under the chart's sections, opened here) and the titles behind each topic; and that, with the instructor gate closed, the gate
 // is on the page and no topic's rates are drawn where they are withheld.
 //
 //   node tests/e2e/course-topics.test.mjs
@@ -57,8 +57,7 @@ try {
                           'cr_topics-term_table', 'cr_topics-titles']);
 
   const body = await page.evaluate(() => document.getElementById('cr_topics-body').innerText);
-  for (const heading of ['Topics by Term', 'Topics Side by Side', 'Topic by Term',
-                         'Titles Behind Each Topic']) {
+  for (const heading of ['Topics by Term', 'Topics Side by Side', 'Titles Behind Each Topic']) {
     ok(new RegExp(heading, 'i').test(body), `section "${heading}" is on the page`);
   }
   ok(/Terms run through/.test(body), 'the scope note names the edges');
@@ -82,6 +81,14 @@ try {
      `each campus's rows open with All topics (${[...firsts].map(([c, t]) => `${c}: ${t}`).join('; ')})`);
   ok(summary.rows.length > firsts.size, `topics follow the totals (${summary.rows.length} rows)`);
 
+  // The term table is the folded "Data behind the chart" panel since
+  // 2026-11-30, and a folded row is not shown, so its text reads empty: open
+  // the fold before reading it (ISSUES I111).
+  await page.evaluate(() => {
+    const fold = document.getElementById('cr_topics-term_table')?.closest('details');
+    if (fold) fold.open = true;
+  });
+  await waitForSelector(page, '#cr_topics-term_table .rt-tbody .rt-tr', { timeout: 120000 });
   const terms = await readReactable(page, 'cr_topics-term_table', { limit: 25 });
   const termCol = colIndex(terms.headers, 'Term');
   const termTopicCol = colIndex(terms.headers, 'Topic');

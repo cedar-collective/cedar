@@ -80,15 +80,19 @@ try {
 
   ok(definition?.version === '3.0.0',
      'Course Sequence uses definition v2');
-  // The result opens with the two rates and their counts, then the balance verdict.
-  ok(/did not pass .* of the time \(\d[\d,]* of \d[\d,]*\)/.test(body),
-     'the result opens with both groups\' rates and their counts');
-  ok(/things measured|measured beforehand|known about the students beforehand/i.test(body),
-     'the opening sentence carries the balance verdict');
-  // The answer is drawn: both groups' DFW rates as bars, with their counts.
+  // The answer is drawn: both groups' DFW rates as bars, each with its rate
+  // and its counts. The sentence that used to say the two rates went on
+  // 2026-11-30 (no sentence reads a chart; ISSUES I111); the one under the
+  // bars says how alike the groups were beforehand.
   ok(await page.evaluate(() => document.querySelectorAll(
        '#cr_impact_sequence_results .compare-bars .meter-bar').length === 2),
      'the two rates are drawn as a pair of bars');
+  const figures = await page.$$eval('#cr_impact_sequence_results .compare-bars .meter-list-figure',
+    (els) => els.map((el) => el.textContent.trim()));
+  ok(figures.length === 2 && figures.every((t) => /^\d+\.\d% \(\d[\d,]* of \d[\d,]*\)$/.test(t)),
+     `each bar gives its group's rate and its counts (${figures.length} figures)`);
+  ok(/things measured|measured beforehand|known about the students beforehand/i.test(body),
+     'the sentence under the bars carries the balance verdict');
   // Downstream's order: the answer, Over Time, the breakdowns, How Far to Trust It.
   const order = ['First, Against Not', 'Over Time', 'Who Is in the Comparison Group', 'How Far to Trust It']
     .map((h) => body.indexOf(h));
