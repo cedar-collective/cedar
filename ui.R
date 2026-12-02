@@ -456,6 +456,7 @@ ui <- page_navbar(
     tags$script(src = "cedar-theme.js"),
     tags$script(src = "cedar-method-dialog.js"),  # "How this is counted" opens as a dialog
     tags$script(src = "cedar-navigation.js"),
+    tags$script(src = "cedar-session-scope.js"),  # the College chosen on one page, preselected on the next
     # Switch to the URL-requested tab immediately at DOM-ready, before the Shiny
     # WebSocket connects. This prevents the homepage from showing for 5-7 seconds
     # while Shiny initializes. The server observer still runs later to set filter
@@ -1464,20 +1465,27 @@ nav_panel(
       cedar_section_scope_inputs(
         identity, "enrl", cedar_sections, .dept_choices, cedar_default_term,
         fields = c("campus", "college", "dept", "term", "pt"), widths = c(dept = 3)),
+      # A subject or course picked here is the narrower scope: the session's
+      # college is not put beside one (cedar_carried_input()), since a college
+      # rewrites these pickers' choices.
       column(1,
-             selectizeInput(
-               inputId = "enrl_subj",
-               label = "Subject",
-               multiple = TRUE,
-               choices = sort(unique(cedar_sections$subject))),
+             cedar_carried_input(
+               selectizeInput(
+                 inputId = "enrl_subj",
+                 label = "Subject",
+                 multiple = TRUE,
+                 choices = sort(unique(cedar_sections$subject))),
+               "college", role = "narrower"),
       ),
 
       column(2,
-             selectizeInput(
-               inputId = "enrl_course",
-               label = "Course",
-               multiple = TRUE,
-               choices = NULL),
+             cedar_carried_input(
+               selectizeInput(
+                 inputId = "enrl_course",
+                 label = "Course",
+                 multiple = TRUE,
+                 choices = NULL),
+               "college", role = "narrower"),
       ),
 
     ), # end fluidRow
@@ -1711,7 +1719,7 @@ nav_panel(
     nav_panel(
       title = "Headcount",
       icon = icon("users"),
-      headcountUI("headcount")
+      headcountUI("headcount", college_names = college_code_names(cedar_dims))
     ), # end headcount nav_panel
 
     nav_panel(
