@@ -668,6 +668,42 @@ filter_actions <- function(..., class = NULL) {
   div(class = classes, ...)
 }
 
+# ── A choice that follows the reader to the next page ────────────────────────
+# The College a reader picks on one page is preselected on the next page they
+# open that has a College control, for as long as the session lasts
+# (www/cedar-session-scope.js). It is a default and behaves like one:
+#   - preselected only: nothing runs until the reader presses that page's
+#     button, and a line under the controls says where the choice came from;
+#   - never over a College the reader set on that page themselves;
+#   - it gives way to a Department picked on that page, the narrower scope, so
+#     a default cannot empty a page by disagreeing with a department.
+# The choice is shared as college codes from the mapping files, which is what
+# every College control holds but Headcount's: that one holds college names,
+# and says which name is which code (`values`). A page that does not offer a
+# college leaves it out.
+#   input   the control's tag (a multiple selectizeInput()).
+#   what    the choice it shares: "college".
+#   role    "carries": the control that shares the choice. "narrower": a
+#           control in the same filter bar whose own choice drops a carried one.
+#   values  for a control that does not hold the shared codes: its own values,
+#           named by the code each stands for.
+cedar_carried_input <- function(input, what = "college", role = c("carries", "narrower"), values = NULL) {
+  role <- match.arg(role)
+  if (identical(role, "narrower")) {
+    if (!is.null(values)) stop("cedar_carried_input(): only a control that carries the choice has values.")
+    return(htmltools::tagAppendAttributes(input, `data-cedar-carry-narrower` = what))
+  }
+  if (is.null(values)) return(htmltools::tagAppendAttributes(input, `data-cedar-carry` = what))
+  values <- values[!is.na(values)]
+  if (!is.character(values) || is.null(names(values)) || any(!nzchar(names(values))) ||
+      anyDuplicated(names(values)) > 0 || anyDuplicated(unname(values)) > 0) {
+    stop("cedar_carried_input(): values are the control's own values, each named by one shared code, none twice.")
+  }
+  htmltools::tagAppendAttributes(
+    input, `data-cedar-carry` = what,
+    `data-cedar-carry-values` = as.character(jsonlite::toJSON(as.list(values), auto_unbox = TRUE)))
+}
+
 # ── The scope inputs of a page that lists sections ───────────────────────────
 # Campus, College, Term, Part of term, Department, Method and Level are the
 # same seven questions on Regstats, Open Seats, Waitlists, Low Enrollment,
@@ -741,7 +777,13 @@ cedar_section_scope_inputs <- function(ns, prefix, sections, dept_choices,
       term   = if (!is.null(default_term)) as.character(default_term),
       level  = level_selected,
       NULL)
-    selectizeInput(id, col_label(field), multiple = TRUE, choices = choices, selected = selected)
+    control <- selectizeInput(id, col_label(field), multiple = TRUE, choices = choices, selected = selected)
+    # The session's college (cedar_carried_input()), which a department picked
+    # here replaces.
+    switch(field,
+      college = cedar_carried_input(control, "college"),
+      dept = cedar_carried_input(control, "college", role = "narrower"),
+      control)
   }
   lapply(fields, function(field) column(col_width(field), input_for(field)))
 }
@@ -815,8 +857,10 @@ cedar_rate_scope_inputs <- function(ns, prefix, fields, choices, selected = list
       campus = selectizeInput(id, if (campus == "home") "Home campus" else "Campus", multiple = TRUE,
                               choices = choices$campus, selected = opens_on("campus"),
                               options = list(placeholder = if (campus == "home") "Every home campus" else "Every campus")),
-      college = selectizeInput(id, "College", multiple = TRUE, choices = choices$college,
-                               selected = opens_on("college"), options = list(placeholder = "Every college")),
+      college = cedar_carried_input(
+        selectizeInput(id, "College", multiple = TRUE, choices = choices$college,
+                       selected = opens_on("college"), options = list(placeholder = "Every college")),
+        "college"),
       level = selectInput(id, "Student level", choices = choices$level, selected = opens_on("level")),
       from_term = selectizeInput(id, "From term", choices = choices$from_term, selected = opens_on("from_term")),
       to_term = selectizeInput(id, "To term", choices = choices$to_term, selected = opens_on("to_term")),

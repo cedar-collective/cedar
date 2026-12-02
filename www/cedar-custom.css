@@ -1685,6 +1685,13 @@ details.cedar-scope-details .cedar-scope-details-hint {
   font-size: 0.82em;
 }
 details.cedar-scope-details[open] > summary { margin-bottom: 4px; }
+/* The session's college, preselected on this page and not used here yet
+   (cedar_carried_input(), www/cedar-session-scope.js). */
+.cedar-carry-note {
+  margin: 2px 0 6px;
+  color: var(--text-secondary);
+  font-size: 0.82em;
+}
 .enrl-scope-bar strong { color: var(--text-heading); }
 .enrl-scope-bar code {
   background: rgba(0, 0, 0, 0.07);

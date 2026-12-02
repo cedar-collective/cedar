@@ -129,6 +129,35 @@ test_that("a rate page's scope inputs are the ones its shared link restores", {
   }
 })
 
+test_that("the College control shares the session's college, and a Department beside it is the narrower scope", {
+  # www/cedar-session-scope.js reads these marks: the control that carries the
+  # choice, and the one whose own choice replaces a carried one.
+  marks <- function(tags) {
+    html <- htmltools::renderTags(htmltools::tagList(tags))$html
+    found <- regmatches(html, gregexpr('data-cedar-carry[a-z-]*="[^"]*">\\s*<label[^>]* for="[^"]*"', html, perl = TRUE))[[1]]
+    stats::setNames(sub('">.*', "", found), sub('.* for="([^"]*)"$', "\\1", found))
+  }
+  section <- marks(cedar_section_scope_inputs(identity, "x", test_sections, c(History = "HIST")))
+  expect_equal(section, c(x_college = 'data-cedar-carry="college', x_dept = 'data-cedar-carry-narrower="college'))
+  rate <- marks(cedar_rate_scope_inputs(identity, "r", c("campus", "college", "level"),
+                                        choices = list(campus = sort(unique(test_sections$campus)),
+                                                       college = sort(unique(test_sections$college)))))
+  expect_equal(rate, c(r_college = 'data-cedar-carry="college'))
+  expect_error(cedar_carried_input(shiny::selectizeInput("a", "A", choices = "x"), role = "other"), "should be one of")
+
+  # A control that holds its own values says which is which code; a code with
+  # no value of its own is left out, and two codes cannot share one value.
+  named <- htmltools::renderTags(cedar_carried_input(
+    shiny::selectizeInput("h", "College", choices = NULL), "college",
+    values = c(ARTS = "College of Arts", BUS = "School of Business", SOSC = NA)))$html
+  expect_equal(jsonlite::fromJSON(gsub("&quot;", '"', sub(".*data-cedar-carry-values=\"([^\"]*)\".*", "\\1", named))),
+               list(ARTS = "College of Arts", BUS = "School of Business"))
+  expect_error(cedar_carried_input(shiny::selectizeInput("h", "College", choices = NULL), "college",
+                                   values = c(ARTS = "Arts", BUS = "Arts")), "none twice")
+  expect_error(cedar_carried_input(shiny::selectizeInput("d", "Department", choices = NULL), "college",
+                                   role = "narrower", values = c(ARTS = "Arts")), "only a control that carries")
+})
+
 test_that("the rate scope inputs come in the one filter-bar order, whatever order a page names them in", {
   cols <- cedar_rate_scope_inputs(identity, "x", c("term_type", "to_term", "campus"),
                                   choices = list(campus = "ABQ", to_term = 202080L, term_type = c(Fall = "fall")))

@@ -4,12 +4,15 @@
 # major → minor → concentration filters.
 #
 # Exported functions:
-#   headcountUI(id)
+#   headcountUI(id, college_names)
 #   headcountServer(id, programs, dims, in_progress_terms)
 #   headcount_choices_job(programs, dims, scope)   a scope's program choices, as a shared result
 #   headcount_preload_jobs(programs, dims)         the choices every session opens on, for the preload
 
-headcountUI <- function(id) {
+# college_names  college_code_names(dims): this page's College control holds
+#                college names (programs' student_college), and the session's
+#                college is shared as codes (cedar_carried_input()).
+headcountUI <- function(id, college_names) {
   ns <- NS(id)
   tagList(
     filter_bar(
@@ -21,21 +24,31 @@ headcountUI <- function(id) {
                          options = list(placeholder = "Every home campus"))
         ),
         column(4,
-          selectizeInput(ns("college"), "College", multiple = TRUE, choices = NULL)
+          # The session's college is preselected here (cedar_carried_input()).
+          # Its departments and programs narrow to it, as for a college picked here.
+          cedar_carried_input(selectizeInput(ns("college"), "College", multiple = TRUE, choices = NULL), "college",
+                              values = college_names)
         ),
+        # A department or program picked here is the narrower scope: the
+        # session's college is not put beside one, since the college narrows
+        # these pickers and would drop what the reader chose.
         column(4,
-          selectizeInput(ns("dept"), "Department", multiple = TRUE, choices = NULL)
+          cedar_carried_input(selectizeInput(ns("dept"), "Department", multiple = TRUE, choices = NULL),
+                              "college", role = "narrower")
         )
       ),
       fluidRow(
         column(3,
-          selectizeInput(ns("major"), "Major", multiple = TRUE, choices = NULL)
+          cedar_carried_input(selectizeInput(ns("major"), "Major", multiple = TRUE, choices = NULL),
+                              "college", role = "narrower")
         ),
         column(3,
-          selectizeInput(ns("minor"), "Minor", multiple = TRUE, choices = NULL)
+          cedar_carried_input(selectizeInput(ns("minor"), "Minor", multiple = TRUE, choices = NULL),
+                              "college", role = "narrower")
         ),
         column(3,
-          selectizeInput(ns("concentration"), "Concentration", multiple = TRUE, choices = NULL)
+          cedar_carried_input(selectizeInput(ns("concentration"), "Concentration", multiple = TRUE, choices = NULL),
+                              "college", role = "narrower")
         ),
         column(3,
           filter_actions(
@@ -187,9 +200,10 @@ headcountServer <- function(id, programs, dims, in_progress_terms, error_handler
     observeEvent(input$minor, update_program_choices("concentration"),
                  ignoreInit = TRUE, ignoreNULL = FALSE)
 
+    # A dozen colleges: the browser holds the list, so the session's college
+    # can be preselected from it (www/cedar-session-scope.js).
     updateSelectizeInput(session, "college",
-                         choices = sort(unique(programs$student_college[!is.na(programs$student_college) & programs$student_college != ""])),
-                         server = TRUE)
+                         choices = sort(unique(programs$student_college[!is.na(programs$student_college) & programs$student_college != ""])))
     updateSelectizeInput(session, "dept",
                          choices = .dept_choices,
                          server = TRUE)
@@ -213,13 +227,11 @@ headcountServer <- function(id, programs, dims, in_progress_terms, error_handler
                    "Set filters and click Update Headcount to see the current scope."))
       }
 
-      # What the run counted, in words -- read off the result, not the inputs.
+      # What the run counted, in words, and what was picked for it -- both read
+      # off the result, not the inputs: a control changed since (or a college
+      # preselected from another page) is not part of what is on show.
       described <- describe_headcount_scope(result$scope, in_progress_terms)
-      labels <- isolate(program_labels())
-      picked <- c(input$major, input$minor)
-      selected <- c(input$college, input$dept,
-                    ifelse(picked %in% names(labels), labels[picked], picked),
-                    input$concentration)
+      selected <- result$selected
 
       # The codes behind each department the run counted, by name, from the
       # mapping files: the same block Dept Trends and the Dept Dashboard show.
@@ -309,6 +321,12 @@ headcountServer <- function(id, programs, dims, in_progress_terms, error_handler
         # Build plots here too, so the timer/overlay covers the actual slow part
         # (per-program subplot generation), not just the data filter/summarize step.
         hc_result$plots <- make_headcount_plots_by_level(hc_result)
+        # What was picked for this run, named as the pickers named it.
+        labels <- program_labels()
+        picked <- c(input$major, input$minor)
+        hc_result$selected <- c(input$college, input$dept,
+                                ifelse(picked %in% names(labels), labels[picked], picked),
+                                input$concentration)
         hc_result
       }, error = function(e) {
         if (is.function(error_handler)) {

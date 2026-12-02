@@ -135,6 +135,8 @@ changelog:
       - kind: easier
         text: "Admin's two usage tabs are one Usage tab with one date range, and the Degree Map opens on College Algebra."
       - kind: easier
+        text: "The college you choose on one page is already chosen on the next page you open, on Regstats, Open Seats, Waitlists, Low Enrollment, Cancellations, Enrollment, Gen Ed, Graduation and Headcount. Nothing runs until you press the page's button, and a line under the controls says where the college came from. A college or department you pick on a page stays that page's own."
+      - kind: easier
         text: "Catalog Review is now Catalog Readings, in the Pathways menu beside Degree Explorer, whose draft maps are checked there. Admin's Usage and Cache are one page that anyone can read; its buttons that clear a cache or reset the timing history wait for an admin password, so nobody slows everyone's pages by accident."
       - kind: easier
         text: "Every Bird's Eye page asks its questions in one order: campus, college and department, student level, the terms, then the page's own. Retention and Graduation can be shared by link, and Enrollment's link keeps the part of term. DFW Rates, Retention and Graduation still open ready to read; after that they change when you press Show, as the other pages do, so setting campus, level and terms is one wait instead of one for each."

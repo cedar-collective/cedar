@@ -553,6 +553,45 @@ term, department, method, level.
   bar, run button that waits for a term, overlay, scope bar of facts, one
   section with its method, link copy and restore.
 
+### The session's college
+
+The College a reader picks on one page is preselected on the next page they
+open that has a College control, for as long as the page stays loaded. It is
+browser-side only (`www/cedar-session-scope.js`); the server never sets it.
+
+- **A College control is wrapped in `cedar_carried_input(input, "college")`**
+  (`ui-helpers.R`). The two filter-bar builders do it
+  (`cedar_section_scope_inputs()`, `cedar_rate_scope_inputs()`); Headcount
+  wraps its own. The choice is shared as college codes from the mapping files.
+  A control that holds something else says which of its values is which code
+  (`values =`: Headcount holds college names and passes
+  `college_code_names(dims)`). A college a page does not offer is left out.
+- **It is a preselection, never a run.** It is put in when the page is shown,
+  a moment after (`AFTER_SHOWN_MS`), so a page built ahead has already opened
+  on its ready result (`cedar_shown_scope()`). A line under the controls says
+  where it came from and which button uses it; the line goes when the reader
+  presses that button or changes the control.
+- **A page's own choice wins.** A control the reader set, a page they ran with
+  a carried college, and a college a link restored are that page's own and
+  are not changed. The latest of them is what the next page opens with;
+  clearing it clears it.
+- **A narrower choice on the page wins too.** A picker wrapped with
+  `role = "narrower"` (the builders' Department; Enrollment's Subject and
+  Course; Headcount's Department, Major, Minor and Concentration) replaces a
+  carried college when the reader picks in it, and a bar that already holds
+  one is not given a college. Mark any picker whose choices a college
+  rewrites: an unmarked one can lose what the reader chose.
+- **A page reads its College control only on its run** (a run observer, or
+  the scope `cedar_shown_scope()` holds). A reactive that reads the control
+  directly would turn the preselection into a run, and a scope bar that reads
+  it would state a college the result does not have: Headcount's "Selected"
+  fact is stored with the run for that reason.
+- Not carried: Degree Explorer's college (it narrows a list of degrees) and
+  the "Their college" option on a course's entering-students comparison (an
+  option of that analysis, with its own computed default).
+- Checked in the browser by `tests/e2e/run-buttons.test.mjs`; the marks
+  themselves in `test-scope-bar.R`.
+
 ### Headings
 
 - **A subtab opens with `subtab_header()`, never with a section bar.** The
