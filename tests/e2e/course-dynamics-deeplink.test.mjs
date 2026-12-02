@@ -83,9 +83,18 @@ const SEARCH = [
     const dfwErrors = await page.$$eval('#cr_dfw_tab_content .shiny-output-error',
       (els) => els.map((el) => `${el.id || '(no id)'}: ${el.innerText.trim().slice(0, 160)}`));
     if (dfwErrors.length > 0) throw new Error(`DFW tab sections failed: ${dfwErrors.join(' | ')}`);
-    await waitForSelector(page, '#cr_outcomes_dfw_trend .rt-tbody .rt-tr', { timeout: 120000 });
     await waitForSelector(page,
       '#dfw_by_term_plot.js-plotly-plot, #dfw_by_term_plot .js-plotly-plot', { timeout: 120000 });
+    // The DFW by Term table is in the folded "Data behind the chart" panel
+    // under the term chart since 2026-11-30, and a folded row is not shown:
+    // open the fold (ISSUES I111). The tab is drawn again while it settles,
+    // which closes the fold, so it is opened until a row shows.
+    const tableShown = await waitFor(page, () => {
+      const fold = document.getElementById('cr_dfw_trend_ui')?.closest('details');
+      if (fold && !fold.open) fold.open = true;
+      return !!document.querySelector('#cr_outcomes_dfw_trend .rt-tbody .rt-tr')?.checkVisibility();
+    }, { timeout: 120000, interval: 250 });
+    if (!tableShown) throw new Error('the DFW by Term table did not show once its fold was opened');
     console.log(`PASS  Course Dynamics DFW tab renders every section: ${COURSE}`);
 
     // Term types under the term chart: Fall and Spring to begin with, so the
