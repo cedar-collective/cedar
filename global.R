@@ -503,9 +503,21 @@ cedar_default_term_label <- if (!is.null(cedar_default_term)) {
   NULL
 }
 
-# Shared default term for registration-facing tabs. This intentionally follows
-# cedar_default_term so every term picker opens on the same configured term.
-cedar_default_reg_term <- as.character(cedar_default_term)
+# The term the pages that follow registration open on (Regstats, Open Seats,
+# Waitlists, Low Enrollment, Cancellations): the term students are registering
+# for once its registration has begun, read from the tables at each start, and
+# cedar_default_term until then (cedar_registration_term()). Nobody edits a
+# setting in November or April for it.
+.registration_term <- cedar_registration_term(data_objects[["cedar_terms"]], cedar_current_term,
+                                              cedar_default_term)
+cedar_default_reg_term <- as.character(.registration_term)
+message("[global.R] Registration pages open on ", fmt_term(.registration_term),
+        if (.registration_term == as.integer(cedar_default_term)) {
+          ": the default term (no later term has students registered)"
+        } else {
+          paste0(": its registration has begun (the default term is ",
+                 fmt_term(as.integer(cedar_default_term)), ")")
+        })
 
 # Pathways population selectors use small choice lists derived from the large
 # cedar_programs table. Build them once at startup so each browser session does
