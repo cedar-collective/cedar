@@ -1255,6 +1255,42 @@ course_sequence_rates <- function(result) {
   }))
 }
 
+#' What the two groups differed on beforehand
+#'
+#' The characteristics `compute_balance()` could compare, and those it bands
+#' `review` (a standardized difference of 0.10 to 0.25) or `substantial`
+#' (above 0.25), each with the two groups' values as a page shows them: a
+#' share to one decimal, an average to two.
+#'
+#' @param result `get_course_sequence_effect()` output.
+#' @return A list: `measured` (how many characteristics could be compared)
+#'   and `rows`, one per characteristic the groups differed on, the largest
+#'   difference first: `covariate`, `label`, `band`, and `treatment` and
+#'   `control` (each group's value, formatted).
+course_sequence_differences <- function(result) {
+  smd <- result$balance$smd_table
+  if (is.null(smd) || nrow(smd) == 0L) {
+    return(list(measured = 0L, rows = tibble::tibble(
+      covariate = character(), label = character(), band = character(),
+      treatment = character(), control = character())))
+  }
+  missing <- setdiff(c("covariate", "type", "value_treatment", "value_control", "smd", "balance_band"), names(smd))
+  if (length(missing) > 0) {
+    stop("[course-report.R] course_sequence_differences: the balance table lacks ",
+         paste(missing, collapse = ", "), call. = FALSE)
+  }
+  flagged <- smd[smd$balance_band %in% c("substantial", "review"), , drop = FALSE]
+  flagged <- flagged[order(-abs(flagged$smd)), , drop = FALSE]
+  label <- unname(CEDAR_COVARIATE_LABELS[flagged$covariate])
+  label[is.na(label)] <- gsub("_", " ", flagged$covariate[is.na(label)])
+  value <- function(v) as.character(ifelse(flagged$type == "binary", sprintf("%.1f%%", v), sprintf("%.2f", v)))
+  list(
+    measured = sum(!smd$balance_band %in% "unavailable"),
+    rows = tibble::tibble(covariate = flagged$covariate, label = label, band = flagged$balance_band,
+                          treatment = value(flagged$value_treatment), control = value(flagged$value_control))
+  )
+}
+
 #' The Course Sequence result as two or three sentences
 #'
 #' @param result `get_course_sequence_effect()` output.
@@ -1290,25 +1326,23 @@ course_sequence_headline <- function(result) {
     if (direction == "the same rate") "." else paste0(", by ", sprintf("%.1f", abs(gap)), " points.")
   )
 
-  smd <- result$balance$smd_table
-  measured <- if (is.null(smd)) 0L else sum(!smd$balance_band %in% "unavailable")
+  differed <- course_sequence_differences(result)
+  measured <- differed$measured
   if (measured == 0L) {
     verdict <- "Nothing known about the students beforehand could be compared, so nothing says how alike the two groups were."
   } else {
-    flagged <- smd[smd$balance_band %in% "substantial", , drop = FALSE]
+    flagged <- differed$rows[differed$rows$band == "substantial", , drop = FALSE]
     if (nrow(flagged) == 0L) {
       verdict <- paste0(
         "On the ", measured, " things measured beforehand the groups were not far apart; ",
         "the gap still describes two paths students chose, not what ", result$course_x, " did."
       )
     } else {
-      top <- flagged[which.max(abs(flagged$smd)), , drop = FALSE]
-      label <- CEDAR_COVARIATE_LABELS[top$covariate]
-      if (is.na(label)) label <- gsub("_", " ", top$covariate)
-      value <- function(v) if (top$type == "binary") sprintf("%.1f%%", v) else sprintf("%.2f", v)
+      # The rows run from the largest difference down.
+      top <- flagged[1L, , drop = FALSE]
       verdict <- paste0(
         "The groups were far apart beforehand on ", nrow(flagged), " of the ", measured, " things measured, ",
-        "most on ", label, " (", value(top$value_treatment), " against ", value(top$value_control),
+        "most on ", top$label, " (", top$treatment, " against ", top$control,
         "), so the gap describes who took each path before it describes ", result$course_x, "."
       )
     }

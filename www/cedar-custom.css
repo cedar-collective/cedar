@@ -2462,6 +2462,25 @@ h4.cedar-section-heading {
 /* A group beside what was expected of it (cedar_compare_bars()). */
 .compare-bars .meter-bar-fill--reference { fill: #a9afab; }
 
+/* What two compared groups differed on beforehand (cedar_difference_table()),
+   under the bars that compare them: a characteristic a row, a group a column. */
+.difference-table {
+  border-top: 1px solid var(--surface-card-border);
+  font-size: 0.87rem;
+  margin: var(--space-2) 0 0;
+}
+.difference-table th,
+.difference-table td {
+  padding: var(--space-1) var(--space-3) 0 0;
+  text-align: left;
+  vertical-align: baseline;
+}
+.difference-table thead th { color: var(--text-secondary); font-weight: 400; }
+.difference-table thead th:first-child { color: inherit; font-weight: 600; }
+.difference-table tbody th { font-weight: 400; }
+.difference-table tbody th::first-letter { text-transform: uppercase; }
+.difference-table tbody td { font-variant-numeric: tabular-nums; font-weight: 600; }
+
 /* How alike two compared groups were (cedar_alike_block()), inside a
    Downstream view's "How Far to Trust It" section. */
 .cedar-alike-block { margin-top: 1rem; }
@@ -2474,7 +2493,7 @@ h4.cedar-section-heading {
   max-width: 760px;
   margin-bottom: var(--space-3);
 }
-.downstream-glance-sentence { margin: 0.25rem 0 0.5rem; }
+.downstream-glance-measure { margin: 0.25rem 0 0.5rem; }
 .downstream-glance-step--pending,
 .downstream-glance-step--none { opacity: 0.75; }
 .downstream-glance-open { display: inline-block; margin-top: 0.35rem; font-weight: 600; }

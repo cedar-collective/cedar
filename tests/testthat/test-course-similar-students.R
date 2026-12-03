@@ -273,6 +273,8 @@ test_that("each outcome's finding says better, worse or the same against chance,
                                            ss_opt(course = "HIST 101", min_term_n = 1L))
   f <- course_similar_students_findings(payload)
   expect_equal(f$outcome, c("return", "other_dfw", "next_gpa"))
+  # Who each outcome reads, for a card that shows no sentence.
+  expect_equal(f$counted, paste(f$n, c("students", "students", "who came back")))
   # Return 60% against 10%: +50 points beyond chance (2 x 12.2).
   expect_equal(f$taker[1], 60)
   expect_equal(f$similar[1], 10)

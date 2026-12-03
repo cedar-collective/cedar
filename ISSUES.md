@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I112](#i112--a-refresh-run-in-the-evening-finds-no-file-from-today-and-stops-after-the-fetch) | Defect | `update-data.sh` looks for exports named with the server's date (UTC) while MyReports names them with its own (Mountain time), so a refresh started between 00:00 and 07:00 UTC downloads every report, finds "no file from today" and parses nothing. The daily 10:05 UTC run is outside those hours |
 | [I110](#i110--the-pull-requests-synthetic-checks-rebuild-their-image-from-nothing-once-the-build-cache-is-full) | Defect | "Synthetic checks" on a pull request spent 28 minutes in "Build test image" and never finished (the whole check used to take 10): the repository's Actions cache is at its 10 GB limit, and each deploy's cache pushes the pull-request scope's layers out |
 | [I107](#i107--credit-earned-with-a-c--to-d--grade-is-not-counted-as-earned) | Defect | Resolved 2026-11-30: `completed_unm_credits` counted only A+ through C and CR, so every earned-credit position (pace, credit bands, the earned timeline) left out credit UNM grants for C- to D- grades; 44% of readable leavers had some |
 | [I108](#i108--a-leavers-credit-total-can-count-their-last-term-twice) | Defect | Resolved 2026-11-30: `get_exit_credits()` added the last term to a stamp taken before the next term began, though grades posted before the stamp, counting a spring term twice for some leavers |
@@ -138,6 +139,68 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I112 — A refresh run in the evening finds no file from today and stops after the fetch
+
+**Status:** open.
+**Found:** 2026-12-03 03:41 UTC (2026-12-02 20:41 Mountain), re-downloading
+the Fall 2019 to Spring 2021 class lists on production.
+**Severity:** low while refreshes run only at 10:05 UTC, when both dates
+agree. A refresh run by hand in the evening spends its whole fetch and
+changes nothing, and reports the fetch as failed when it did not fail.
+**Affects:** `scripts/update-data.sh` (`TODAY`, `report_file_glob()`,
+`has_todays_file()`, and the check after the fetch that a requested report
+has a file from today).
+
+### What was seen
+
+`update-data.sh -s 201980 -e 202110 cl`, started 03:24 UTC. mrgather
+finished in 984 seconds: "REQUESTED: 5 report and term pair(s), all fetched",
+"Failed: 0", each file verified. The refresh then said:
+
+```
+✗ Fetch failed: no file from today for: cl
+⚠ Skipping parse: no requested report has a file from today.
+⚠ Skipping transform because an earlier step failed; existing CEDAR tables were not republished.
+```
+
+The five exports were in the data folder, written 03:29 to 03:40 UTC and
+named `S_Class_List_Guided_Adhoc_20261202_08....xlsx`.
+
+### Cause
+
+MyReports puts its own date in an export's name, and its clock is Mountain
+time: 20261202 until 07:00 UTC. The refresh builds the name it looks for from
+`TODAY=$(date +%Y%m%d)` on the server, whose clock is UTC: 20261203 from
+00:00 UTC. For those seven hours the two disagree, and both checks that read
+`TODAY` miss: the one before the fetch (are today's files already here?) and
+the one after it (did each requested report arrive?).
+
+The first check failing the other way round matters too: in those hours a
+file fetched earlier the same Mountain day is not seen, so a second run
+fetches again instead of reusing it.
+
+### Reproduce
+
+On a host whose clock is UTC, between 00:00 and 07:00 UTC:
+`scripts/update-data.sh -s <term> cl`. The fetch completes and the run ends
+"Finished with Errors" with no parse.
+
+### Worked around
+
+The same command with the date read in Mountain time finds the files and
+goes on to parse and transform, with no second fetch:
+`TZ=America/Denver scripts/update-data.sh -s 201980 -e 202110 cl`.
+
+### Fix
+
+Judge arrival by what the fetch wrote, not by a date in a name: a report
+arrived when a file with its signature is newer than the start of the fetch
+(a marker file and `find -newer`). For the check before the fetch, either the
+same test against the start of the source's day, with the source's timezone a
+setting beside the report registry, or drop the date from the glob and read
+the file's own modification day. `test-data-update-pipeline.R` holds the
+script's checks and should gain a case with the two dates apart.
 
 ## I111 — Three Course Dynamics browser suites have failed since the page changes of 2026-11-30
 
@@ -5956,7 +6019,7 @@ this table says which entries are one piece of work, and of what kind.
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -6123,6 +6186,34 @@ synthetic run all passed.
 *Done when:* a change to a page's file names that page's suites (a list of
 suites per module file and per `server.R` tab, read by `--changed`), or the
 institutional suites run on a schedule and say when one goes red.
+
+**M89 — Did Passing It First Help? measures its two groups at different
+points.** Open; found 2026-12-02 listing what the two groups differed on for
+At a Glance. `get_course_sequence_effect()` reads the first group's credits
+and GPA entering the term they took the first course and the comparison
+group's entering the term they took the later one (`covariate_terms`,
+`R/cones/course-sequence-effect.R`). For a course taken in the first
+semester, students who passed it first enter with almost no credits and the
+rest with a semester's or more, so credits entering is the largest difference
+between the groups by construction, and the gap matched on credits sets each
+student who passed the first course beside students who took the later one
+that early. The page and the card say where each group is read; neither says
+the difference follows from it.
+*Reproduce:* Course Dynamics, a first-semester course, Downstream > At a
+Glance: the last card's first row under "Differed beforehand".
+*Done when:* it is decided whether both groups are read entering the later
+course, the term whose result is compared, and the cone, its matching and the
+page follow the decision.
+
+**M90 — A first letter is capitalised by hand in seven places.** Open; found
+2026-12-02. `paste0(toupper(substr(x, 1, 1)), substring(x, 2))` is written in
+`population-course-pressure.R`, `dfw-dashboard-view.R`,
+`course-section-spread.R`, `holds-leaving-view.R`,
+`enrollment-projection-plan.R`, `enrollment-projection-view.R` and
+`ui-helpers.R` (`cedar_balance_measure_label()`).
+*Done when:* one helper in trunk does it (not in `R/trunk/utils.R`, which is
+projection model source, unless a rebuild is planned; the two projection
+files are model source too and change with one).
 
 **M57 — The fixture's major codes carry the degree.** The shared fixture's
 program and degree rows put a made-up, degree-specific code in `major_code`
