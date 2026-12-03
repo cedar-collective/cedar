@@ -335,8 +335,17 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
           majorsFar: sum(rows.map((r) => r.querySelectorAll('.rt-td')[2]?.innerText.replace(/,/g, ''))),
           crossing: !!plot('dept_trends-graduation-crossing_plot')?.data?.length ||
             (document.getElementById('dept_trends-graduation-crossing_status')?.innerText.trim().length ?? 0) > 0,
+          // The heading of the section the crossing chart sits in.
+          crossingHeading: document.getElementById('dept_trends-graduation-crossing_plot')
+            ?.closest('.cedar-dashboard-subsection')?.querySelector('.cedar-dashboard-subsection-title')
+            ?.innerText.trim() ?? null,
         };
       });
+      // The majors followed are those who reached the credits a degree asks
+      // for, not the far-along line the charts above colour.
+      if (!/120 earned credits/i.test(leaving.crossingHeading || '')) {
+        throw new Error(`Leaving Without a Degree follows majors from "${leaving.crossingHeading}", not 120 earned credits`);
+      }
       if (leaving.drawn) {
         // The coloured part of the bands, the term bars and the major table
         // count the same far-along students. A department may have none (the

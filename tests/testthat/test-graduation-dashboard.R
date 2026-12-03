@@ -88,6 +88,10 @@ test_that("XC01: a department's summary is the payload for its majors", {
   # Who reached the line is counted in the same scope.
   expect_equal(p$crossings$meta$scope$dept_code, "HIST")
   expect_equal(p$crossings$meta$scope$student_level, opt$student_level)
+  # Far along is 90 earned credits; the majors followed are those who reached
+  # the credits a degree asks for.
+  expect_equal(c(p$meta$line, p$crossings$meta$line), c(90, DEGREE_CREDITS))
+  expect_equal(c(p$meta$basis, p$crossings$meta$basis), c("earned", "earned"))
   # Who left under the whole page's scope is not this scope's.
   whole <- graduation_scope_parts(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms,
                                   graduation_page_opt(graduation_page_scope("UG", line = 90), xc01$opt$data_edges))
@@ -129,6 +133,14 @@ test_that("XC01: a credit line built over the scope's shared parts is the payloa
   parts <- graduation_scope_parts(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, opt(90))
   # Who left is counted once; every line reads it.
   for (line in GRADUATION_LINES$line) expect_identical(build(line, parts), build(line))
+  # The students followed are those who reached the page's own line unless
+  # another is named; either way the far-along students are the line's, and
+  # the parts are the same scope's.
+  own <- build(90, parts)
+  other <- build(90, parts, crossing_line = 160)
+  expect_equal(c(own$crossings$meta$line, own$crossings$meta$basis), c("90", "earned"))
+  expect_equal(c(other$crossings$meta$line, other$crossings$meta$basis), c("160", "attempted"))
+  expect_identical(other[setdiff(names(other), "crossings")], own[setdiff(names(own), "crossings")])
   # The payload is counted from the parts it is handed, not counted again:
   # with nobody in them, nobody was far along.
   nobody <- parts
@@ -145,7 +157,13 @@ test_that("XC01: a credit line built over the scope's shared parts is the payloa
 test_that("the Graduation page's scope has one form, and the page opens on a scope it can ask for", {
   scope <- graduation_page_scope("UG", c("EA", "ABQ"), "105")
   expect_identical(scope, list(level = "UG", campus = c("ABQ", "EA"), college = NULL, dept_code = NULL, line = 105,
-                               basis = "earned"))
+                               basis = "earned", crossing_line = 105))
+  # The line students are followed from is the page's own unless another of
+  # its lines is named.
+  expect_identical(graduation_page_scope("UG", line = 90, crossing_line = "120")[c("line", "crossing_line")],
+                   list(line = 90, crossing_line = 120))
+  expect_error(graduation_page_scope("UG", line = 90, crossing_line = 100), "not one of the page's credit lines")
+  expect_error(graduation_page_scope("UG", line = 90, crossing_line = "later"), "one credit line")
   # The same campuses in another order, or named twice, are the same scope.
   expect_identical(graduation_page_scope("UG", c("ABQ", "EA", "ABQ"), 105), scope)
   # No campus picked is every campus, however the browser says it.
@@ -159,10 +177,12 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
                    list(college = c("AS", "FA"), basis = "attempted"))
   expect_null(graduation_page_scope("UG", college = character(0))$college)
   # A department's summary (Dept Trends): its undergraduates on every home
-  # campus, at the department line.
+  # campus, far along at the department line and followed from the credits a
+  # degree asks for.
   expect_identical(graduation_dept_scope("HIST"),
                    list(level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, college = NULL,
-                        dept_code = "HIST", line = GRADUATION_DEPT_LINE, basis = "earned"))
+                        dept_code = "HIST", line = GRADUATION_DEPT_LINE, basis = "earned",
+                        crossing_line = DEGREE_CREDITS))
   expect_error(graduation_dept_scope(c("HIST", "ANTH")), "one department code")
   expect_error(graduation_dept_scope(""), "one department code")
 
@@ -174,7 +194,8 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
   opt <- graduation_page_opt(graduation_page_scope(opens_on$level, opens_on$campus, opens_on$lines[[1]]),
                              xc01$opt$data_edges)
   expect_identical(opt, list(student_level = opens_on$level, campus = sort(CEDAR_CAMPUS_MAIN), college = NULL,
-                             dept_code = NULL, line = GRADUATION_LINES$line[[1]], basis = "earned", data_edges = xc01$opt$data_edges,
+                             dept_code = NULL, line = GRADUATION_LINES$line[[1]], basis = "earned",
+                             crossing_line = GRADUATION_LINES$line[[1]], data_edges = xc01$opt$data_edges,
                              class_pace = FALSE))
 })
 

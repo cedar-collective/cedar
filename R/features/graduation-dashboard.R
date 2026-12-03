@@ -133,6 +133,9 @@ graduation_college_choices <- function(student_terms, dims) {
 #' level, the home campuses, colleges and departments sorted (none means every
 #' one) and the credit line as a number, with the credits it counts. The same
 #' campuses picked in another order are one scope, so they share one result.
+#' The line students are followed from (`crossing_line`) is the page's own
+#' line unless the caller names another: a department's summary does
+#' ([graduation_dept_scope()]).
 #'
 #' @param level A student level code.
 #' @param campus Home campus codes; NULL or empty for every campus.
@@ -141,35 +144,46 @@ graduation_college_choices <- function(student_terms, dims) {
 #' @param dept_code Department (unit) codes (the primary major's); NULL or
 #'   empty for every department. The page has no department box: Dept Trends
 #'   reads a department's scope ([graduation_dept_scope()]).
+#' @param crossing_line One of `GRADUATION_LINES$line`: the line the students
+#'   who reached it are followed from. Default `line`.
 #' @return list(`level`, `campus`, `college`, `dept_code` (character, or NULL
-#'   for every one), `line`, `basis`).
+#'   for every one), `line`, `basis`, `crossing_line`).
 graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES$line[[1]], college = NULL,
-                                  dept_code = NULL) {
+                                  dept_code = NULL, crossing_line = line) {
   level <- as.character(level)
   line <- suppressWarnings(as.numeric(line))
+  crossing_line <- suppressWarnings(as.numeric(crossing_line))
   if (length(level) != 1L || is.na(level) || !nzchar(level)) {
     stop("[graduation-dashboard.R] The Graduation page takes one student level.", call. = FALSE)
   }
-  if (length(line) != 1L || !is.finite(line)) {
+  if (length(line) != 1L || !is.finite(line) || length(crossing_line) != 1L || !is.finite(crossing_line)) {
     stop("[graduation-dashboard.R] The Graduation page takes one credit line, a number.", call. = FALSE)
   }
+  # Named for its basis: a number that is not one of the page's lines stops here.
+  graduation_line_basis(crossing_line)
   one_form <- function(codes) {
     codes <- sort(unique(as.character(codes)))
     if (length(codes) > 0L) codes else NULL
   }
   list(level = level, campus = one_form(campus), college = one_form(college), dept_code = one_form(dept_code),
-       line = line, basis = graduation_line_basis(line))
+       line = line, basis = graduation_line_basis(line), crossing_line = crossing_line)
 }
 
-# The line a department's summary reads: the Graduation page's opening line.
+# The line a department's summary counts as far along: the Graduation page's
+# opening line.
 GRADUATION_DEPT_LINE <- GRADUATION_LINES$line[[1]]
+# The line its majors are followed from: the credits a bachelor's degree asks
+# for. A major at that line with no degree is one who should have finished;
+# one at the far-along line still has a year of the degree to go.
+GRADUATION_DEPT_CROSSING_LINE <- DEGREE_CREDITS
 
 #' The scope of a department's Graduation summary (Dept Trends)
 #'
 #' The department's undergraduate majors on every home campus, as Headcount
-#' counts them, at `GRADUATION_DEPT_LINE`. A student is the
-#' department's when their primary major's department is, in the term in
-#' question (the last term, or the term they reached the line).
+#' counts them: far along at `GRADUATION_DEPT_LINE`, and followed from
+#' `GRADUATION_DEPT_CROSSING_LINE`. A student is the department's when their
+#' primary major's department is, in the term in question (the last term, or
+#' the term they reached the line they are followed from).
 #'
 #' @param dept_code One department (unit) code.
 #' @return [graduation_page_scope()] for it.
@@ -179,7 +193,7 @@ graduation_dept_scope <- function(dept_code) {
     stop("[graduation-dashboard.R] A department's summary takes one department code.", call. = FALSE)
   }
   graduation_page_scope(names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, line = GRADUATION_DEPT_LINE,
-                        dept_code = dept_code)
+                        dept_code = dept_code, crossing_line = GRADUATION_DEPT_CROSSING_LINE)
 }
 
 #' The options the Graduation page builds a scope under
@@ -190,13 +204,14 @@ graduation_dept_scope <- function(dept_code) {
 #'   [graduation_scope_parts()] take.
 graduation_page_opt <- function(scope, edges) {
   list(student_level = scope$level, campus = scope$campus, college = scope$college, dept_code = scope$dept_code,
-       line = scope$line, basis = scope$basis, data_edges = edges, class_pace = FALSE)
+       line = scope$line, basis = scope$basis, crossing_line = scope$crossing_line, data_edges = edges,
+       class_pace = FALSE)
 }
 
 # The options the line-independent parts are built under: every option but the
-# credit line and what is laid over it.
+# credit lines and what is laid over them.
 .graduation_scope_opt <- function(opt) {
-  opt[sort(setdiff(names(opt), c("line", "basis", "min_list", "class_pace")))]
+  opt[sort(setdiff(names(opt), c("line", "basis", "crossing_line", "min_list", "class_pace")))]
 }
 
 #' The part of the Graduation payload the credit line does not change
@@ -227,9 +242,11 @@ graduation_scope_parts <- function(student_terms, programs, degrees, terms, opt 
 #'   `dept_code` (the primary major's department; needs `primary_dept_code`),
 #'   `first_exit_term`, `line` (credits that count as far along; default 90),
 #'   `basis` (the credits the line counts, "earned" or "attempted"; default
-#'   the line's in `GRADUATION_LINES`), `min_list` (fewest students for a
-#'   major to be listed by name; default 10), `min_n`, `class_pace` (FALSE
-#'   leaves `pace` and `transfer` NULL).
+#'   the line's in `GRADUATION_LINES`), `crossing_line` (the line the
+#'   students who reached it are followed from, one of `GRADUATION_LINES`;
+#'   default `line`), `min_list` (fewest students for a major to be listed by
+#'   name; default 10), `min_n`, `class_pace` (FALSE leaves `pace` and
+#'   `transfer` NULL).
 #' @param parts Optional: [graduation_scope_parts()] already built for this
 #'   scope, to build another credit line without counting who left again.
 #'   Parts built under another scope are refused.
@@ -246,7 +263,8 @@ graduation_scope_parts <- function(student_terms, programs, degrees, terms, opt 
 #'   six years: `get_entering_class_retention()` with
 #'   `DEGREE_PACE_TERM_CREDITS`), `transfer` (the same table for each fall's
 #'   new transfer students, one per band of credits brought, named by band),
-#'   `crossings` (`get_credit_crossings()` at the line, for the scope), `meta`).
+#'   `crossings` (`get_credit_crossings()` at `crossing_line`, for the scope;
+#'   its `meta` names the line it read), `meta`).
 build_graduation_dashboard <- function(student_terms, programs, degrees, terms, dims, opt = list(),
                                        attempts = NULL, boards = NULL, parts = NULL) {
   if (!"primary_college_code" %in% names(student_terms)) {
@@ -261,6 +279,7 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
     stop("[graduation-dashboard.R] the ", line, " line counts ", graduation_line_basis(line), " credits, not ",
          basis, ".", call. = FALSE)
   }
+  crossing_line <- as.numeric(opt$crossing_line %||% line)
   min_list <- as.integer(opt$min_list %||% 10L)
   if (is.null(parts)) parts <- graduation_scope_parts(student_terms, programs, degrees, terms, opt)
   if (!identical(parts$scope, .graduation_scope_opt(opt))) {
@@ -360,11 +379,11 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
     summarize(n_far = sum(line_credits >= line, na.rm = TRUE), .groups = "drop")
   bands <- exit$bands %>% left_join(band_far, by = "band", relationship = "one-to-one")
 
-  # Of the students who reached the line, what happened: the running
-  # timeline, for the students it can read.
+  # Of the students who reached the line they are followed from, what
+  # happened: the running timeline, for the students it can read.
   crossings <- get_credit_crossings(student_terms, programs, degrees, list(
-    line = line, basis = basis, student_level = opt$student_level, campus = opt$campus, college = opt$college,
-    dept_code = opt$dept_code, data_edges = opt$data_edges))
+    line = crossing_line, basis = graduation_line_basis(crossing_line), student_level = opt$student_level,
+    campus = opt$campus, college = opt$college, dept_code = opt$dept_code, data_edges = opt$data_edges))
 
   list(
     bands = bands, past_ceiling = exit$past_ceiling, series = series, colleges = colleges, majors = majors,
