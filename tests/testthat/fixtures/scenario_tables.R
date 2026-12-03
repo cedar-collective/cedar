@@ -2720,7 +2720,7 @@ xc01 <- local({
                     program = if (id %in% c("X-K", "X-B")) "BA-HIST-AS" else if (id == "X-J") "BA-ANTH-AS"
                               else "BA-FANT-AS") tibble::tibble(
     student_id = id, term = term, student_population = "Continuing",
-    program_code = program,
+    program_code = program, program_type = "Major", dept_code = if (program == "BA-HIST-AS") "HIST" else "ANTH",
     # X-A brought 60 credits from elsewhere; everyone else earned all of theirs here.
     inst_credits_earned = if (id == "X-A") earned - 60 else earned, overall_credits_earned = earned,
     overall_credits_attempted = attempted, inst_credits_attempted = attempted, inst_gpa = gpa, pell_eligible = pell,
@@ -2753,7 +2753,9 @@ xc01 <- local({
       "X-A",       202080L, "ABQ",   "HIST 101",      "HIST 101",   "pass",
       "X-J",       202010L, "ABQ",   "ANTH 101",      "ANTH 101",   NA,
       "X-C",       202080L, "ABQ",   "ANTH 101",      "ANTH 101",   "pass",
-      "X-F",       202280L, "ABQ",   "HIST 900",      "HIST 900",   "pass"),
+      "X-F",       202280L, "ABQ",   "HIST 900",      "HIST 900",   "pass") %>%
+      # Each course's department and level, as cedar_attempts carries them.
+      dplyr::mutate(department = sub(" .*", "", subject_course), level = "lower"),
     boards = list(
       catalog = list(
         catalogs = tibble::tibble(catalog_id = c("hist-ba", "anth-ba"),
@@ -3372,4 +3374,82 @@ pc01 <- local({
                                         dc01$student_terms %>% dplyr::mutate(primary_major_code = primary_dept_code)),
        programs = cs01$programs, degrees = degrees, attempts = cs01$attempts, boards = boards,
        opt = c(cs01$opt[c("student_level", "campus", "data_edges")], list(min_list = 1L, min_n = 1L)))
+})
+
+# CD01: what the students who finished still passed after a starting term
+# (test-coursework-to-degree.R). Settled and graded through Fall 2023, degrees
+# posted through Spring 2023, so a start is followed when its fourth regular
+# term on is Spring 2023 or earlier. History majors unless said; every
+# attempt is a pass on ABQ unless said.
+#   D-A  starts Fall 2020. A minor in ANTH from Spring 2021. Degree Spring
+#        2022. After the start: Spring 2021 HIST 300, ANTH 310, ENGL 1120 (on
+#        the Gen Ed list); Summer 2021 XTRA 101; Fall 2021 HIST 491, HIST 1110
+#        (on the Gen Ed list, and in the major: the major is tried first) and
+#        HIST 400 with a DFW; Spring 2022 HIST 492, PHIL 350 and HIST 400,
+#        passed on ABQ and on EA in one term (one course). Nine courses, three
+#        regular terms, 36 credits. HIST 201 in the starting term is behind.
+#   D-B  starts Spring 2021 with a second major in POLS. Degree Fall 2022.
+#        Fall 2021 POLS 300, HIST 300; Spring 2022 HIST 492; Fall 2022 HIST
+#        491. Four courses, three regular terms, 30 credits. HIST 499 the
+#        spring after the degree is not read.
+#   D-C  starts Fall 2020, degree Spring 2023: a term past the window.
+#   D-D  starts Fall 2020, no degree.
+#   D-E  starts Fall 2022: the window runs past the edge (too recent), though
+#        a degree came in Spring 2023.
+#   D-F  starts Fall 2020 and is awarded a degree that term: nothing after.
+#   D-G  an Anthropology major. Starts Fall 2020, degree Fall 2021. A minor
+#        whose program has no unit, from Spring 2021. Spring 2021 HIST 300
+#        (another department's, for them) and MSST 407 (a subject with no
+#        unit); Fall 2021 ANTH 499. Three courses, two regular terms, 15
+#        credits.
+#   D-H  starts Fall 2020, degree Spring 2021. A minor in ANTH declared only
+#        before the start: ANTH 310 in Spring 2021 is another department's.
+#        One course, one regular term, 15 credits.
+# Eight starts: one too recent, seven followed, five finished (D-A, D-B,
+# D-F, D-G, D-H). Seventeen courses: 8 upper-division in the major, 1
+# lower-division in the major, 2 in a second field, 1 on the Gen Ed list, 4
+# other upper-division, 1 other lower-division.
+cd01 <- local({
+  term_row <- function(id, term, credits, dept = "HIST") tibble::tibble(
+    student_id = id, term = term, enrolled = TRUE, primary_dept_code = dept, completed_unm_credits = credits)
+  student_terms <- dplyr::bind_rows(
+    term_row("D-A", 202080L, 15), term_row("D-A", 202110L, 12), term_row("D-A", 202160L, 3),
+    term_row("D-A", 202180L, 12), term_row("D-A", 202210L, 9),
+    term_row("D-B", 202110L, 12), term_row("D-B", 202180L, 12), term_row("D-B", 202210L, 12),
+    term_row("D-B", 202280L, 6),
+    term_row("D-C", 202080L, 12), term_row("D-C", 202210L, 12), term_row("D-D", 202080L, 12),
+    term_row("D-E", 202280L, 12), term_row("D-E", 202310L, 12), term_row("D-F", 202080L, 12),
+    term_row("D-G", 202080L, 12, "ANTH"), term_row("D-G", 202110L, 9, "ANTH"), term_row("D-G", 202180L, 6, "ANTH"),
+    term_row("D-H", 202080L, 12), term_row("D-H", 202110L, 15))
+  pass <- function(id, term, course, level = "upper", campus = "ABQ", outcome = "pass",
+                   dept = sub(" .*", "", course)) tibble::tibble(
+    student_id = id, term = term, campus = campus, subject_course = course, listed_code = course,
+    department = dept, level = level, outcome = outcome)
+  attempts <- dplyr::bind_rows(
+    pass("D-A", 202080L, "HIST 201", "lower"),
+    pass("D-A", 202110L, "HIST 300"), pass("D-A", 202110L, "ANTH 310"), pass("D-A", 202110L, "ENGL 1120", "lower"),
+    pass("D-A", 202160L, "XTRA 101", "lower"),
+    pass("D-A", 202180L, "HIST 491"), pass("D-A", 202180L, "HIST 1110", "lower"),
+    pass("D-A", 202180L, "HIST 400", outcome = "dfw"),
+    pass("D-A", 202210L, "HIST 492"), pass("D-A", 202210L, "PHIL 350"),
+    pass("D-A", 202210L, "HIST 400"), pass("D-A", 202210L, "HIST 400", campus = "EA"),
+    pass("D-B", 202180L, "POLS 300"), pass("D-B", 202180L, "HIST 300"), pass("D-B", 202210L, "HIST 492"),
+    pass("D-B", 202280L, "HIST 491"), pass("D-B", 202310L, "HIST 499"),
+    pass("D-C", 202210L, "HIST 492"), pass("D-E", 202310L, "HIST 492"),
+    pass("D-G", 202110L, "HIST 300"), pass("D-G", 202110L, "MSST 407", dept = NA_character_),
+    pass("D-G", 202180L, "ANTH 499"),
+    pass("D-H", 202110L, "ANTH 310"))
+  declared <- function(id, term, type, dept) tibble::tibble(student_id = id, term = term, program_type = type,
+                                                            dept_code = dept)
+  programs <- dplyr::bind_rows(
+    declared("D-A", 202080L, "Major", "HIST"), declared("D-A", 202110L, "First Minor", "ANTH"),
+    declared("D-A", 202180L, "First Minor", "ANTH"), declared("D-B", 202110L, "Second Major", "POLS"),
+    declared("D-G", 202110L, "First Minor", NA_character_), declared("D-H", 202010L, "First Minor", "ANTH"))
+  list(starts = tibble::tibble(student_id = paste0("D-", LETTERS[1:8]),
+                               term = c(202080L, 202110L, 202080L, 202080L, 202280L, 202080L, 202080L, 202080L)),
+       student_terms = student_terms, programs = programs, attempts = attempts,
+       degrees = tibble::tibble(student_id = c("D-A", "D-B", "D-C", "D-E", "D-F", "D-G", "D-H"),
+                                term = c(202210L, 202280L, 202310L, 202310L, 202080L, 202180L, 202110L)),
+       opt = list(min_n = 2L, data_edges = list(last_enrolled_complete = 202380L, last_graded = 202380L,
+                                                last_degree = 202310L)))
 })

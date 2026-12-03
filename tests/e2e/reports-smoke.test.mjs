@@ -339,6 +339,12 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
           crossingHeading: document.getElementById('dept_trends-graduation-crossing_plot')
             ?.closest('.cedar-dashboard-subsection')?.querySelector('.cedar-dashboard-subsection-title')
             ?.innerText.trim() ?? null,
+          // What was left at the far-along line: each card's parts added up,
+          // or the line saying why there are none.
+          leftCards: [...(document.getElementById('dept_trends-graduation-left_cards')
+            ?.querySelectorAll('.finding-card') || [])].map((card) =>
+            sum([...card.querySelectorAll('.segment-legend-count')].map((c) => c.innerText.replace(/,/g, '')))),
+          leftStatus: document.getElementById('dept_trends-graduation-left_status')?.innerText.trim() ?? '',
         };
       });
       // The majors followed are those who reached the credits a degree asks
@@ -355,6 +361,14 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
           throw new Error(`Leaving Without a Degree counts disagree: ${JSON.stringify(leaving)}`);
         }
         if (!leaving.crossing) throw new Error('Leaving Without a Degree: no chart or line after reaching the line');
+        // What was left: three cards over the same majors (the second and
+        // third split those who finished two ways, so their parts add to one
+        // number), or a line saying why nothing is described, never both.
+        const [, byTerms, byField] = leaving.leftCards;
+        const described = leaving.leftCards.length === 3 && byTerms > 0 && byTerms === byField;
+        if (described === leaving.leftStatus.length > 0 || (!described && leaving.leftCards.length > 0)) {
+          throw new Error(`Leaving Without a Degree: what was left is not coherent: ${JSON.stringify(leaving)}`);
+        }
       }
       const hiddenChartsRendered = await page.evaluate(() => [
         'dept_trends-degree_summary_faceted_by_major_plot',

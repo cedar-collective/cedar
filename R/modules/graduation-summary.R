@@ -1,13 +1,15 @@
 # Dept Trends > Headcount: Leaving Without a Degree
 #
 # How many of a department's undergraduate majors leave without a degree, how
-# far along they were, and what happens to those who reach the credits a
-# degree asks for. It is the Graduation page's payload
-# (build_graduation_dashboard()) for one department (graduation_dept_scope():
-# its undergraduate majors on every home campus, far along at the page's
-# opening line and followed from GRADUATION_DEPT_CROSSING_LINE), built by the
-# same job (graduation_payload_job(), R/modules/graduation.R) and shared by
-# every session.
+# far along they were, what the majors that far along still had to pass, and
+# what happens to those who reach the credits a degree asks for. It is the
+# Graduation page's payload (build_graduation_dashboard()) for one department
+# (graduation_dept_scope(): its undergraduate majors on every home campus, far
+# along at the page's opening line, with what was left at it
+# (features/coursework-left.R), and followed from
+# GRADUATION_DEPT_CROSSING_LINE), built by the same job
+# (graduation_payload_job(), R/modules/graduation.R) and shared by every
+# session.
 #
 # The module only lays the payload out. Dept Trends builds it behind its own
 # loading overlay, while the department loads, and hands it in; the charts are
@@ -16,7 +18,7 @@
 #
 # Exported functions:
 #   graduationSummaryUI(id)
-#   graduationSummaryServer(id, payload)
+#   graduationSummaryServer(id, payload, courses, course_codes)
 #   graduation_summary_payload(tables, dept_code)   the payload, for Dept Trends' load
 
 # One department's payload: the Graduation page's shared job for
@@ -27,7 +29,7 @@ graduation_summary_payload <- function(tables, dept_code) {
   tryCatch({
     scope <- graduation_dept_scope(dept_code)
     job <- graduation_payload_job(tables, scope$level, scope$campus, scope$line, scope$college, scope$dept_code,
-                                  scope$crossing_line)
+                                  scope$crossing_line, scope$coursework_left)
     cedar_shared_result(job$key, job$build)
   }, error = function(e) {
     showNotification(paste("Leaving Without a Degree:", conditionMessage(e)), type = "error", duration = 10)
@@ -38,9 +40,11 @@ graduation_summary_payload <- function(tables, dept_code) {
 graduationSummaryUI <- function(id) {
   ns <- NS(id)
   line_words <- graduation_line_words(GRADUATION_DEPT_CROSSING_LINE)
+  far_words <- graduation_line_words(GRADUATION_DEPT_LINE)
   dashboard_section(
     "Leaving Without a Degree",
-    "How many of this department's undergraduate majors leave without a degree, and how far along were they?",
+    paste("How many of this department's undergraduate majors leave without a degree, how far along were they,",
+          "and what do majors that far along still have to pass?"),
     method = uiOutput(ns("method")), concept = "dept-trends.leaving-without-a-degree",
     uiOutput(ns("status")),
     # Full width and stacked: at half width the term chart's newest bars,
@@ -51,6 +55,13 @@ graduationSummaryUI <- function(id) {
     dashboard_subsection(
       "Term by Term", "The far-along students, by the last term they were enrolled.",
       plotly::plotlyOutput(ns("series_plot"), height = "320px")),
+    dashboard_subsection(
+      paste("What Was Left at", tools::toTitleCase(far_words)),
+      paste("What did the majors who reached it and went on to a degree still pass here before they finished:",
+            "how many courses, of which kinds, and which ones?"),
+      uiOutput(ns("left_status")),
+      uiOutput(ns("left_cards")),
+      reactable::reactableOutput(ns("left_courses"))),
     uiOutput(ns("crossing_status")),
     dashboard_subsection(
       paste("After Reaching", tools::toTitleCase(line_words)),
@@ -65,9 +76,11 @@ graduationSummaryUI <- function(id) {
 
 # payload   reactive: a build_graduation_dashboard() result for one department
 #           (NULL when its build failed: the notification says why).
-graduationSummaryServer <- function(id, payload) {
+# courses, course_codes   the course dimension, for titles.
+graduationSummaryServer <- function(id, payload, courses, course_codes) {
   moduleServer(id, function(input, output, session) {
     n <- fmt_count
+    has_left <- function(p) !is.null(p) && coursework_left_ready(p$left)
     has_rows <- function(p) !is.null(p) && p$meta$n_left > 0L
     words <- function(p) graduation_line_words(p$meta$line, p$meta$basis)
     followed_from <- function(p) graduation_line_words(p$crossings$meta$line, p$crossings$meta$basis)
@@ -79,6 +92,58 @@ graduationSummaryServer <- function(id, payload) {
     })
     output$bands_plot <- plotly::renderPlotly({ p <- payload(); req(has_rows(p)); plot_exit_bands(p) })
     output$series_plot <- plotly::renderPlotly({ p <- payload(); req(has_rows(p)); plot_exit_series(p) })
+
+    output$left_status <- renderUI({
+      p <- payload(); req(p)
+      why <- coursework_left_status(p$left)
+      if (!is.null(why)) empty_state(why)
+    })
+    output$left_cards <- renderUI({
+      p <- payload(); req(has_left(p))
+      left <- p$left
+      m <- left$meta
+      f <- coursework_left_facts(left)
+      reached <- graduation_line_words(m$line, m$basis)
+      who <- paste("the", n(f$n_finished), "majors who finished")
+      # The middle student's count is whole or a half: shown as it is.
+      middle <- function(x) format(x, big.mark = ",")
+      div(class = "finding-card-row",
+          cedar_finding_card(
+            "Courses still to pass", scope = who, headline = middle(f$median_courses),
+            caption = paste0("more courses for the middle student, and ", middle(f$median_credits), " credits"),
+            cedar_segment_figure(coursework_left_kind_parts(left), shares = TRUE, description = paste(
+              "The", n(m$n_courses), "courses these majors passed here after reaching", reached, "by kind."))),
+          cedar_finding_card(
+            "Terms still to go", scope = who, headline = middle(f$median_terms),
+            caption = "more regular terms for the middle student",
+            cedar_segment_figure(coursework_left_term_parts(left), shares = TRUE, description = paste(
+              "These majors by the regular terms they enrolled in after reaching", reached, "to the degree."))),
+          cedar_finding_card(
+            "A minor or a second major", scope = who, headline = sprintf("%.1f%%", f$field_pct),
+            caption = "had one on record between reaching it and the degree",
+            cedar_segment_figure(coursework_left_field_parts(left), shares = TRUE, description = paste(
+              n(f$n_with_field), "of these", n(f$n_finished), "majors had a minor or a second major."))))
+    })
+    output$left_courses <- reactable::renderReactable({
+      p <- payload(); req(has_left(p))
+      listed <- coursework_left_course_rows(p$left)
+      if (nrow(listed) == 0L) {
+        return(reactable::reactable(data.frame(Message = "No course was passed by enough of these majors to list."),
+                                    theme = cedar_tbl_theme, compact = TRUE))
+      }
+      titles <- describe_courses(listed$subject_course, courses, course_codes)
+      shown <- data.frame(course = listed$subject_course,
+                          title = titles$title[match(listed$subject_course, titles$subject_course)],
+                          n = listed$n_students, share = listed$share_pct / 100, field = listed$n_for_field,
+                          stringsAsFactors = FALSE)
+      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, defaultPageSize = 10,
+        columns = list(
+          course = reactable::colDef(name = "Course", minWidth = 110),
+          title = reactable::colDef(name = "Title", minWidth = 220, na = "\u2014"),
+          n = cedar_count_coldef("Majors who still passed it"),
+          share = cedar_percent_coldef("Of the majors who finished"),
+          field = cedar_count_coldef("Of them, in their minor's or second major's department")))
+    })
 
     output$crossing_status <- renderUI({
       p <- payload(); req(p)
@@ -114,6 +179,25 @@ graduationSummaryServer <- function(id, payload) {
                        "test credit included (", n(m$n_not_recorded), " have none on record). The coloured part is ",
                        "the students with ", words(p), " or more. The newest last terms are marked not final: ",
                        "some of those students come back.")),
+        if (!is.null(p$left)) {
+          l <- p$left$meta
+          reached <- graduation_line_words(l$line, l$basis)
+          tags$li(paste0(
+            "What was left starts from the department's majors who reached ", reached, " with no degree yet, ",
+            "counted term by term from the class lists as the chart under it counts its students (", n(l$n_starts),
+            " can be read, ", n(l$n_not_readable), " cannot). The ", n(l$n_followed), " who reached it early ",
+            "enough to have had ", l$follow_terms, " regular terms to finish are followed, and the ",
+            n(l$n_finished), " awarded a degree in that time are the majors described. The ", n(l$n_not_finished),
+            " who took longer or left are not described, and neither are the ", n(l$n_too_recent),
+            " who reached it more recently. A course is one passed here in a term after the term they reached ",
+            reached, ", to the term of the degree, counted once. It is sorted by its department: the major's ",
+            "first, then the department of a minor or a second major the student had on record in those terms, then ",
+            "the Gen Ed list. A minor may ask for another department's course, which counts under anything ",
+            "else, so this is what they passed, not an audit of what each still owed. Credit earned somewhere ",
+            "else in those terms has no course on record. The middle student is the one with as many of ",
+            "these majors above as below, on each count. A course is listed when ", l$min_n, " or more of ",
+            "them passed it; the last column is blank for the major's own courses."))
+        },
         tags$li(paste0("After reaching the line starts from every one of the department's majors who reached ",
                        followed_from(p), " with no degree yet (", n(x$n_passed), " students), counted under their ",
                        "major in that term, and follows them. ", DEGREE_CREDITS, " credits is what a bachelor's ",

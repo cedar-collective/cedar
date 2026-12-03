@@ -133,7 +133,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
       ), session$token)
     }
 
-    graduationSummaryServer("graduation", payload = grad_data)
+    graduationSummaryServer("graduation", payload = grad_data, courses = data_objects[["cedar_courses"]],
+                            course_codes = data_objects[["cedar_course_codes"]])
 
     deptProfileGenEdServer("gen_ed",
       students = students,

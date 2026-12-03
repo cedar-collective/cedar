@@ -45,6 +45,50 @@
 
 CREDIT_CROSSING_BASES <- c("earned", "attempted")
 
+#' The running credit totals the crossings are read from
+#'
+#' Every enrolled student-term to the settled edge, whatever the scope (a
+#' student is placed by the term they reach a line, so the totals behind it
+#' are everyone's). One build therefore serves every line on a basis: a caller
+#' reading two lines builds it once and hands it to each
+#' [get_credit_crossings()] call, which otherwise builds its own.
+#'
+#' @param student_terms `cedar_student_terms`.
+#' @param programs `cedar_programs`, for the credit brought from elsewhere.
+#' @param opt `data_edges` (required) and `basis`, as [get_credit_crossings()]
+#'   takes them.
+#' @return One row per enrolled student-term: `student_id`, `term`,
+#'   `timeline_valid`, `unm_credits_after`, `entering`, `after`, `elsewhere`,
+#'   `elsewhere_known`, with the basis and the settled edge it was built under
+#'   as attributes (`basis`, `settled`).
+credit_crossing_timeline <- function(student_terms, programs, opt = list()) {
+  basis <- opt$basis %||% "attempted"
+  if (length(basis) != 1L || !basis %in% CREDIT_CROSSING_BASES) {
+    stop("[credit-crossings.R] opt$basis is one of ", paste(CREDIT_CROSSING_BASES, collapse = ", "), ".",
+         call. = FALSE)
+  }
+  settled <- cedar_longitudinal_edge(opt$data_edges)
+  if (is.null(settled)) stop("[credit-crossings.R] opt$data_edges needs the settled edge.", call. = FALSE)
+  earned <- identical(basis, "earned")
+  enrolled <- student_terms %>% filter(enrolled, term <= settled) %>% mutate(term = as.integer(term))
+  # The basis's running total entering and after each term, whether its
+  # credit from elsewhere is on record, and that part.
+  timeline <- build_credit_timeline(enrolled, programs, list(earned = earned)) %>%
+    mutate(term = as.integer(term))
+  timeline <- if (earned) {
+    timeline %>% transmute(student_id, term, timeline_valid, unm_credits_after,
+                           entering = total_earned_entering, after = total_earned_after,
+                           elsewhere = transfer_earned, elsewhere_known = transfer_earned_known)
+  } else {
+    timeline %>% transmute(student_id, term, timeline_valid, unm_credits_after,
+                           entering = total_credits_entering, after = total_credits_after,
+                           elsewhere = transfer_credits, elsewhere_known = transfer_credits_known)
+  }
+  attr(timeline, "basis") <- basis
+  attr(timeline, "settled") <- as.integer(settled)
+  timeline
+}
+
 #' Students reaching a credit line without a degree
 #'
 #' @param student_terms `cedar_student_terms`, with `primary_college_code`
@@ -57,6 +101,10 @@ CREDIT_CROSSING_BASES <- c("earned", "attempted")
 #'   (of the reaching term; the department needs `primary_dept_code`; NULL
 #'   keeps all), `n_terms` (regular terms followed after
 #'   reaching it; default 4).
+#' @param timeline [credit_crossing_timeline()] for these tables, on this
+#'   basis and settled edge, when the caller has built it for another line;
+#'   NULL (the default) builds it here. One built under another basis or edge
+#'   is refused.
 #' @return list(`students` one row per student who reached it: `student_id`,
 #'   `term`, `primary_major_code`, `college` (`primary_college_code` that
 #'   term), `student_campus`, `total`, `elsewhere`, `completed_here`,
@@ -64,7 +112,7 @@ CREDIT_CROSSING_BASES <- c("earned", "attempted")
 #'   step 0..`n_terms`: `step`, `n_observed`, `n_degree`, `n_enrolled`,
 #'   `n_gone`; `meta` with `line`, `basis` and `scope`: the level, campus,
 #'   college and department it was counted in).
-get_credit_crossings <- function(student_terms, programs, degrees, opt = list()) {
+get_credit_crossings <- function(student_terms, programs, degrees, opt = list(), timeline = NULL) {
   basis <- opt$basis %||% "attempted"
   if (length(basis) != 1L || !basis %in% CREDIT_CROSSING_BASES) {
     stop("[credit-crossings.R] opt$basis is one of ", paste(CREDIT_CROSSING_BASES, collapse = ", "), ".",
@@ -94,18 +142,12 @@ get_credit_crossings <- function(student_terms, programs, degrees, opt = list())
   n_terms <- as.integer(opt$n_terms %||% 4L)
 
   enrolled <- student_terms %>% filter(enrolled, term <= settled) %>% mutate(term = as.integer(term))
-  # The basis's running total entering and after each term, whether its
-  # credit from elsewhere is on record, and that part.
-  timeline <- build_credit_timeline(enrolled, programs, list(earned = earned)) %>%
-    mutate(term = as.integer(term))
-  timeline <- if (earned) {
-    timeline %>% transmute(student_id, term, timeline_valid, unm_credits_after,
-                           entering = total_earned_entering, after = total_earned_after,
-                           elsewhere = transfer_earned, elsewhere_known = transfer_earned_known)
-  } else {
-    timeline %>% transmute(student_id, term, timeline_valid, unm_credits_after,
-                           entering = total_credits_entering, after = total_credits_after,
-                           elsewhere = transfer_credits, elsewhere_known = transfer_credits_known)
+  if (is.null(timeline)) {
+    timeline <- credit_crossing_timeline(student_terms, programs, opt)
+  } else if (!identical(attr(timeline, "basis"), basis) || !identical(attr(timeline, "settled"), as.integer(settled))) {
+    stop("[credit-crossings.R] the timeline given was built for another basis or settled edge (",
+         attr(timeline, "basis") %||% "none", ", ", attr(timeline, "settled") %||% "none", "), not ", basis, ", ",
+         settled, ".", call. = FALSE)
   }
   # Each student's first enrolled term at or past the line.
   first_past <- enrolled %>%
