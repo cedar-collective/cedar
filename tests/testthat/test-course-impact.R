@@ -587,6 +587,54 @@ test_that("course_sequence_headline says the two rates, their counts and the bal
   expect_match(headline[1], "a higher rate, by 33.3 points", fixed = TRUE)
 })
 
+test_that("the differences are the balance table's flagged rows, largest first, as a page shows them", {
+  result <- suppressMessages(get_course_sequence_effect(
+    test_students_mc, .impact_attempts, test_programs_mc, NULL,
+    opt = list(course_x = "SPAN 101", course_y = "SPAN 201", campus = "ABQ", min_n = 1L),
+    student_terms = test_student_terms_mc, data_edges = .impact_edges
+  ))
+  smd <- result$balance$smd_table
+  differed <- course_sequence_differences(result)
+  expect_equal(differed$measured, sum(smd$balance_band != "unavailable"))
+  flagged <- smd[smd$balance_band %in% c("review", "substantial"), ]
+  flagged <- flagged[order(-abs(flagged$smd)), ]
+  expect_equal(differed$rows$covariate, flagged$covariate)
+  expect_equal(differed$rows$band, flagged$balance_band)
+  # Pell: 1 of the 3 who passed SPAN 101 first, the 1 who had not.
+  pell <- differed$rows[differed$rows$covariate == "pell_eligible", ]
+  expect_equal(c(pell$label, pell$treatment, pell$control), c("Pell eligibility", "33.3%", "100.0%"))
+
+  # The order is the function's, whatever order the balance table arrives in.
+  reversed <- result
+  reversed$balance$smd_table <- smd[rev(seq_len(nrow(smd))), ]
+  expect_equal(course_sequence_differences(reversed)$rows$covariate, flagged$covariate)
+  expect_gt(abs(flagged$smd[[1]]), abs(flagged$smd[[2]]))
+
+  # A characteristic banded small is measured and is not a difference.
+  small <- result
+  small$balance$smd_table$balance_band[small$balance$smd_table$covariate == "pell_eligible"] <- "small"
+  expect_false("pell_eligible" %in% course_sequence_differences(small)$rows$covariate)
+  expect_equal(course_sequence_differences(small)$measured, differed$measured)
+
+  # One to review is a difference, listed after the substantial one; the
+  # headline counts only the substantial, so it reads as if that row were small.
+  band_first_gen <- function(band) {
+    out <- result
+    out$balance$smd_table$balance_band[out$balance$smd_table$covariate == "first_gen"] <- band
+    out
+  }
+  expect_equal(course_sequence_differences(band_first_gen("review"))$rows$band, c("substantial", "review"))
+  expect_equal(course_sequence_headline(band_first_gen("review")), course_sequence_headline(band_first_gen("small")))
+  # No balance table is nothing measured, not an error.
+  none <- result
+  none$balance <- list(smd_table = NULL)
+  expect_equal(course_sequence_differences(none)$measured, 0L)
+  expect_equal(nrow(course_sequence_differences(none)$rows), 0L)
+  broken <- result
+  broken$balance$smd_table$smd <- NULL
+  expect_error(course_sequence_differences(broken), "lacks smd")
+})
+
 test_that("course_sequence_headline stops on a payload without its tables", {
   expect_error(course_sequence_headline(list(course_x = "A", course_y = "B")), "lacks")
 })

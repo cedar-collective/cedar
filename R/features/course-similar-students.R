@@ -172,18 +172,21 @@ build_course_similar_students <- function(student_terms, attempts, applicants, o
 #'
 #' @param payload `build_course_similar_students()` output.
 #' @return A tibble: `outcome` (`return`, `other_dfw`, `next_gpa`), `title`,
-#'   `n` (the takers the outcome reads), `taker`, `similar`, `gap`, `chance`,
-#'   `unit` (`pct` or `gpa`), `verdict`, `gap_label` (the gap in words, for a
-#'   card's headline) and `sentence`. No rows when the focal course has none.
+#'   `n` (the takers the outcome reads), `counted` (them in words, for a card
+#'   that shows no sentence: "1,447 students", or "1,247 who came back" for
+#'   the GPA), `taker`, `similar`, `gap`, `chance`, `unit` (`pct` or `gpa`),
+#'   `verdict`, `gap_label` (the gap in words, for a card's headline) and
+#'   `sentence`. No rows when the focal course has none.
 course_similar_students_findings <- function(payload) {
   if (!inherits(payload, "course_similar_students")) {
     stop("[course-similar-students.R] payload must come from build_course_similar_students().", call. = FALSE)
   }
   f <- payload$focal
   course <- payload$meta$course
-  empty <- tibble::tibble(outcome = character(), title = character(), n = integer(), taker = numeric(),
-                          similar = numeric(), gap = numeric(), chance = numeric(), unit = character(),
-                          verdict = character(), gap_label = character(), sentence = character())
+  empty <- tibble::tibble(outcome = character(), title = character(), n = integer(), counted = character(),
+                          taker = numeric(), similar = numeric(), gap = numeric(), chance = numeric(),
+                          unit = character(), verdict = character(), gap_label = character(),
+                          sentence = character())
   if (is.null(f)) return(empty)
   fmt_n <- fmt_count
   pct <- function(p) sprintf("%.1f%%", p)
@@ -205,6 +208,11 @@ course_similar_students_findings <- function(payload) {
       good = if_else(higher_is_better, gap, -gap),
       verdict = case_when(chance <= 0 ~ "unclear", good > chance ~ "better", good < -chance ~ "worse",
                           TRUE ~ "same"),
+      counted = case_when(
+        outcome == "next_gpa" ~ paste(fmt_n(n), "who came back"),
+        n == 1L ~ "1 student",
+        TRUE ~ paste(fmt_n(n), "students")
+      ),
       gap_label = case_when(
         outcome == "return" ~ sprintf("%+.1f points", gap),
         outcome == "other_dfw" ~ sprintf("%+.1f points", gap),
@@ -222,7 +230,7 @@ course_similar_students_findings <- function(payload) {
           gpa(similar), " for similar students.")
       )
     ) %>%
-    select(outcome, title, n, taker, similar, gap, chance, unit, verdict, gap_label, sentence)
+    select(outcome, title, n, counted, taker, similar, gap, chance, unit, verdict, gap_label, sentence)
 }
 
 #' The matching cells in a reader's words

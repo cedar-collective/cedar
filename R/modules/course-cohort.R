@@ -438,6 +438,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
       scale <- if (row$unit == "pct") 100 else 4
       cedar_finding_card(
         row$title,
+        scope = row$counted,
         headline = row$gap_label, caption = "against similar students",
         tags$p(class = verdict$class, verdict$text,
                span(class = "text-note", paste0(" (chance alone: \u00b1", if (row$unit == "pct") sprintf("%.1f", row$chance) else sprintf("%.2f", row$chance), ")"))),
@@ -445,8 +446,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
           label = c(paste0("Took ", course), "Similar students"),
           share = c(row$taker, row$similar) / scale,
           text = c(fmt(row$taker), fmt(row$similar)),
-          reference = c(FALSE, TRUE))),
-        tags$p(class = "text-note", row$sentence)
+          reference = c(FALSE, TRUE)))
       )
     }
 

@@ -302,6 +302,36 @@ cedar_compare_bars <- function(bars) {
   )
 }
 
+# What two compared groups differed on before the comparison, under the bars
+# that compare them: one measured characteristic a row, each group's value in
+# its own column, the groups named as the bars name them. `differences` has
+# `measure`, `first` and `second` (the two values, formatted); `note` is one
+# line under the table saying who or what the rows cover (under it and not in
+# it, so a long note does not spread the columns apart). With no row there is
+# nothing to list and the note stands alone.
+cedar_difference_table <- function(differences, group_labels, note = NULL, title = "Differed beforehand") {
+  required <- c("measure", "first", "second")
+  if (!all(required %in% names(differences))) {
+    stop("cedar_difference_table(): differences needs ", paste(required, collapse = ", "), ".", call. = FALSE)
+  }
+  if (length(group_labels) != 2L) stop("cedar_difference_table(): group_labels names two groups.", call. = FALSE)
+  note <- if (!is.null(note) && !is.na(note)) tags$p(class = "stat-compare", note)
+  if (nrow(differences) == 0L) return(note)
+  table <- tags$table(
+    class = "difference-table",
+    tags$thead(tags$tr(
+      tags$th(scope = "col", title),
+      tags$th(scope = "col", group_labels[[1]]),
+      tags$th(scope = "col", group_labels[[2]])
+    )),
+    tags$tbody(lapply(seq_len(nrow(differences)), function(i) {
+      tags$tr(tags$th(scope = "row", differences$measure[[i]]),
+              tags$td(differences$first[[i]]), tags$td(differences$second[[i]]))
+    }))
+  )
+  tagList(table, note)
+}
+
 # Compact current-term snapshot: grouped measure rows, the current term as the
 # anchor column, and earlier comparison terms beside it. The current column may
 # split into sub-columns (e.g. All plus each crosslisted code); a row whose

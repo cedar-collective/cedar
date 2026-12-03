@@ -4,7 +4,9 @@
 //
 // Asserts Downstream opens on At a Glance, its five cards arrive in story
 // order and each settles (ready, or saying why not) without a click, a ready
-// card draws its figure and names its campus, opening a subtab At a Glance
+// card draws its figure under a caption and names its campus, a card that
+// lists what its two groups differed on beforehand gives both groups' value
+// under the bars' own labels, opening a subtab At a Glance
 // already ran does not run it again, a card's link opens its subtab, which
 // runs once, and a second session reads the first one's results without
 // building them again (they are shared: cedar_shared_result()).
@@ -111,6 +113,31 @@ try {
     ok(!!c.scope, `${c.title} names the campus it reads (${c.scope})`);
   }
   ok(cards.every((c) => /\S/.test(c.text)), 'every step says something, ready or not');
+
+  // A ready step is its figure: a caption says what the bars measure and
+  // states no number (the bars do). A step that compares two groups never
+  // calls the comparison unfair: it lists what the groups differed on
+  // beforehand, each group's value under the label its bar carries.
+  const figures = await page.evaluate(() =>
+    [...document.querySelectorAll('#cr_downstream_glance_ui .downstream-glance-step--ready')].map((c) => ({
+      title: c.querySelector('.finding-card-title span')?.textContent.trim(),
+      measure: c.querySelector('.downstream-glance-measure')?.textContent.trim() || '',
+      barLabels: [...c.querySelectorAll('.compare-bars dt')].map((dt) => dt.textContent.trim()),
+      groups: [...c.querySelectorAll('.difference-table thead th')].slice(1).map((th) => th.textContent.trim()),
+      differences: [...c.querySelectorAll('.difference-table tbody tr')].map((tr) =>
+        [...tr.children].map((cell) => cell.textContent.trim())),
+      text: c.innerText,
+    })));
+  for (const c of figures) {
+    ok(c.measure.length > 0 && !/%/.test(c.measure), `${c.title} captions its bars and leaves the numbers to them (${c.measure})`);
+    ok(!/like-for-like/i.test(c.text), `${c.title} does not call its comparison unfair`);
+    if (c.differences.length > 0) {
+      ok(c.groups.join('|') === c.barLabels.join('|'),
+         `${c.title} lists what differed under its bars' labels (${c.groups.join(' | ')})`);
+      ok(c.differences.every((r) => r.length === 3 && r.every((v) => v.length > 0)),
+         `${c.title} gives both groups' value for each of its ${c.differences.length} difference(s)`);
+    }
+  }
 
   // At a Glance ran Against Non-Takers, Next Courses and Prepared for It on
   // their defaults; opening their subtabs shows those results, never a second

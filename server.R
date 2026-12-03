@@ -5173,7 +5173,6 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     failed <- NULL
     rows <- tryCatch(
       downstream_glance(
-        course,
         dfw_by_term = cr_dfw_by_term_reactive(),
         persistence = tryCatch(cr_persistence_reactive(), error = function(e) {
           if (inherits(e, "shiny.silent.error")) NULL else stop(e)
@@ -5196,6 +5195,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         paste0("What happens to ", course, "'s students, step by step: in the course, coming back, against students who skipped it, in the next course, and whether it prepared them."),
         method = tagList(
           tags$p("Each step is read off the view named on it, on that view's defaults, and opens it: there the same numbers come with their change over time, their breakdowns and how far to trust them. A step reads the one campus with the most students, named on it, so its numbers are never a blend of campuses."),
+          tags$p("A step that compares two groups lists what was measured about them beforehand and differed, each group's value in its own column, the largest difference first and three at most. Against Non-Takers checks ACT scores, which its matching does not use and the course cannot have changed, among takers with a score on file; Did Passing It First Help? checks everything known about the students beforehand, read as each group entered the course it is compared from: this course for those who passed it first, the later course for the rest. Differed means a standardized difference of 0.10 or more: the gap between the two groups' values in units of their pooled standard deviation. A gap between groups that differed is partly who was in each group, so it takes no colour on Against Non-Takers."),
           tags$p("The first two steps follow this course's own students; Against Non-Takers sets them beside similar students who did not take it. The last two steps read one later course, the one Next Courses shows; both are on that subtab. The In the Course step uses the DFW tab's grade rule and Coming Back its own; every other step the standard rule.")
         )
       ),
@@ -5207,7 +5207,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   .downstream_glance_targets <- c(in_course = "DFW", coming_back = "coming_back", non_takers = "non_takers",
                                   next_courses = "next_courses", prepared = "next_courses")
 
+  # A ready step is its figure: what the bars measure, the bars, the verdict
+  # they do not show, and what the two groups differed on beforehand.
   .downstream_glance_card <- function(i, row) {
+    ready <- row$status == "ready"
     open_label <- if (row$step == "in_course") "Open the DFW tab \u2192"
                   else if (row$step == "prepared") "Open Next Courses \u2192"
                   else paste0("Open ", row$title, " \u2192")
@@ -5215,11 +5218,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       paste0(i, ". ", row$title),
       scope = row$scope,
       class = paste0("downstream-glance-step downstream-glance-step--", row$status),
-      tags$p(class = if (row$status == "ready") "downstream-glance-sentence" else "text-note", row$sentence),
-      if (row$status == "ready" && !is.null(row$bars)) cedar_compare_bars(row$bars),
-      if (row$status == "ready" && !is.na(row$verdict)) tags$p(
+      if (ready) tags$p(class = "downstream-glance-measure", row$measure) else tags$p(class = "text-note", row$note),
+      if (ready && !is.null(row$bars)) cedar_compare_bars(row$bars),
+      if (ready && !is.na(row$verdict)) tags$p(
         class = paste(c("stat-compare", if (!is.na(row$tone)) paste0("stat-compare--", row$tone)), collapse = " "),
         row$verdict),
+      if (ready && !is.null(row$before)) cedar_difference_table(row$before$rows, row$before$groups, note = row$before$note),
       actionLink(paste0("cr_glance_go_", row$step), open_label, class = "downstream-glance-open")
     )
   }
