@@ -5,7 +5,8 @@
 # and with each student in one of them or in none: close to a degree (90 to
 # 119 earned credits), has the credits (120 earned or more), and past the aid
 # limit (160 attempted or more, whatever they earned). It opens with the three
-# side by side, then gives each a tab with the same sections
+# side by side (modules/graduation-three-groups.R, which Dept Trends shares),
+# then gives each a tab with the same sections
 # (modules/graduation-group.R, a nested module mounted once a group); the
 # middle tab adds what is particular to students past 120 credits
 # (modules/graduation-past.R). A last tab reads the spring students who
@@ -25,8 +26,8 @@
 #   graduationServer(id, student_terms, programs, degrees, terms, dims, edges, active, attempts, boards,
 #                    courses, course_codes)
 #   graduation_payload_job(), graduation_standing_job(), graduation_groups_job(), graduation_summer_job()
-#                                                       a shared result's key and build
-#                                                       (the payload job also builds Dept Trends' summary)
+#                                                       a shared result's key and build (the payload
+#                                                       and groups jobs also build Dept Trends' summary)
 #   graduation_preload_jobs(tables, campuses)           the opening scope's, for the preload
 #   graduation_group_table()                            a college, department or major table
 
@@ -55,24 +56,11 @@ graduationUI <- function(id, campuses, colleges) {
     ),
     cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332",
                           loading_label = "Reading who is far along…",
-    dashboard_section(
-      "The Three Groups",
-      "Who is close to a degree, who has the credits for one, and who is past the aid limit?",
-      method = uiOutput(ns("method_groups")), concept = "graduation.three-groups",
-      uiOutput(ns("groups_status")),
-      reactable::reactableOutput(ns("groups_table")),
-      dashboard_subsection(
-        "A Year Later",
-        "A year after beginning a fall in each group, how many students had a degree, were still enrolled, or were not enrolled?",
-        method = uiOutput(ns("method_later")), concept = "graduation.groups-year-later",
-        # The section's own control: it acts at once.
-        radioButtons(ns("measure"), "Show", choices = c("Students" = "count", "Share of each group" = "share"),
-                     selected = "count", inline = TRUE),
-        uiOutput(ns("later_status")),
-        plotly::plotlyOutput(ns("later_plot"), height = "300px"),
-        cedar_data_panel(reactable::reactableOutput(ns("later_table")),
-                         description = "Each group: how many students were followed, and where they were a year later."))
-    ),
+    # The three groups side by side (modules/graduation-three-groups.R, shared
+    # with Dept Trends).
+    graduationThreeGroupsUI(
+      ns("groups"), "Who is close to a degree, who has the credits for one, and who is past the aid limit?",
+      concept = "graduation.three-groups", later_concept = "graduation.groups-year-later"),
     navset_tab(
       id = ns("view"),
       group_panel("close", concept = "graduation.group-close"),
@@ -174,9 +162,9 @@ GRADUATION_TABLES <- c("student_terms", "programs", "degrees", "terms", "dims", 
 # The payload for one level, home campuses, colleges and departments, and one
 # group (a tab of the page) or one credit line. The page has no department
 # box and passes a group; Dept Trends' summary is the same job for one
-# department (graduation_dept_scope()), which reads everyone at a line,
+# department (graduation_dept_scope()), which reads all three groups at once,
 # follows its majors from a line of its own (crossing_line) and reads what
-# the majors at the line still had to pass (coursework_left).
+# the majors at the first group's line still had to pass (coursework_left).
 graduation_payload_job <- function(tables, level, campus, line = GRADUATION_LINES$line[[1]], college = NULL,
                                    dept_code = NULL, crossing_line = line, coursework_left = FALSE, group = NULL) {
   .graduation_check_tables(tables)
@@ -193,24 +181,26 @@ graduation_payload_job <- function(tables, level, campus, line = GRADUATION_LINE
 # with (get_credit_standing()), for one level, home campuses and colleges: the
 # enrolled side of the three-group view and of the middle tab's past-120
 # sections, built once for both.
-graduation_standing_job <- function(tables, level, campus, college = NULL) {
+graduation_standing_job <- function(tables, level, campus, college = NULL, dept_code = NULL) {
   .graduation_check_tables(tables)
-  scope <- graduation_page_scope(level, campus, college = college)
-  list(key = list("graduation_standing", scope$level, scope$campus, scope$college),
+  scope <- graduation_page_scope(level, campus, college = college, dept_code = dept_code)
+  list(key = list("graduation_standing", scope$level, scope$campus, scope$college, scope$dept_code),
        build = function() get_credit_standing(
          tables$student_terms, tables$programs, tables$degrees, tables$attempts,
          list(data_edges = tables$edges, student_level = scope$level, campus = scope$campus,
-              college = scope$college, min_n = 10L)))
+              college = scope$college, dept_code = scope$dept_code, min_n = 10L)))
 }
 
 # The three groups side by side. The enrolled side is read at the level a
-# bachelor's degree is earned at: the groups are that degree's credits.
-graduation_groups_job <- function(tables, level, campus, college = NULL) {
+# bachelor's degree is earned at: the groups are that degree's credits. The
+# page has no department box; Dept Trends reads one department's
+# (graduation_summary_payload()).
+graduation_groups_job <- function(tables, level, campus, college = NULL, dept_code = NULL) {
   .graduation_check_tables(tables)
-  scope <- graduation_page_scope(level, campus, college = college)
+  scope <- graduation_page_scope(level, campus, college = college, dept_code = dept_code)
   opt <- graduation_page_opt(scope, tables$edges)
-  standing <- graduation_standing_job(tables, level, campus, college)
-  list(key = list("graduation_groups", scope$level, scope$campus, scope$college),
+  standing <- graduation_standing_job(tables, level, campus, college, dept_code)
+  list(key = list("graduation_groups", scope$level, scope$campus, scope$college, scope$dept_code),
        build = function() build_graduation_groups(
          .graduation_parts(tables, scope, opt)$exit,
          if (identical(scope$level, credits_past_degree_level())) cedar_shared_result(standing$key, standing$build)))
@@ -284,123 +274,13 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     })
     graduationPastServer("past", tables, shown, active = open_tab("credits"), overlay = overlay,
                          courses = courses, course_codes = course_codes)
+    graduationThreeGroupsServer("groups", groups)
 
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Graduation",
                             values_fn = function() list(campus = input$campus, college = input$college,
                                                         level = input$level))
 
-    n <- fmt_count
-    pct <- function(name, ...) cedar_percent_coldef(name, ...)
     output$scope <- renderUI({ g <- groups(); req(g); headcount_scope_bar(describe_graduation_groups(g)) })
-
-    # A status output says only why the figures are missing.
-    output$groups_status <- renderUI({
-      if (is.null(groups())) empty_state("The figures could not be built; the notification says why.")
-    })
-    output$groups_table <- reactable::renderReactable({
-      g <- groups(); req(g)
-      t <- graduation_groups_table(g)
-      m <- g$meta
-      shown <- data.frame(label = t$label, who = t$who, n_enrolled = t$n_enrolled, degree = t$degree_pct / 100,
-                          enrolled = t$enrolled_pct / 100, gone = t$gone_pct / 100, n_left = t$n_left,
-                          pell = t$pell_pct / 100, gpa = t$gpa_below_pct / 100, stringsAsFactors = FALSE)
-      # The enrolled side is read at the bachelor's level only (the status
-      # under the chart below says so): its columns are left out elsewhere.
-      enrolled <- m$has_enrolled
-      later <- enrolled && !is.null(m$followed_term)
-      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, sortable = FALSE, columns = list(
-        label = reactable::colDef(name = "Group", minWidth = 150),
-        who = reactable::colDef(name = "Who is in it", minWidth = 250),
-        n_enrolled = cedar_count_coldef("Students", show = enrolled),
-        degree = pct("Awarded a degree", show = later), enrolled = pct("Still enrolled", show = later),
-        gone = pct("Not enrolled", show = later),
-        n_left = cedar_count_coldef("Students"),
-        pell = pct("Ever Pell-eligible"), gpa = pct(paste0("GPA under ", format(m$gpa_floor, nsmall = 1)))),
-        columnGroups = c(
-          if (enrolled) list(reactable::colGroup(name = paste("Enrolled in", fmt_term(m$latest_term)), columns = "n_enrolled")),
-          if (later) list(reactable::colGroup(name = paste0("A year later (in the group in ", fmt_term(m$followed_term), ")"),
-                                              columns = c("degree", "enrolled", "gone"))),
-          list(reactable::colGroup(name = paste0("Left without a degree, ", fmt_term(m$first_exit_term), " to ",
-                                                 fmt_term(m$last_exit_term)),
-                                   columns = c("n_left", "pell", "gpa")))))
-    })
-    output$method_groups <- renderUI({
-      g <- groups(); req(g)
-      m <- g$meta
-      tags$ul(
-        tags$li(paste0("A student is in one group or in none. Anyone at ", m$credit_ceiling, " attempted credits or ",
-                       "more is in the third group whatever they earned, and is not in the first two. Attempted ",
-                       "credits count every credit attempted, here and elsewhere, passed or not. ", m$credit_ceiling,
-                       " is a general standard for aid, computed here: the data holds no record of anyone's aid, ",
-                       "so this is who would no longer meet the standard, not who lost aid.")),
-        if (m$has_enrolled) {
-          tags$li(paste0("Enrolled: students enrolled in ", fmt_term(m$latest_term), " with no degree, placed by the ",
-                         "credits they began it with, counted term by term from the class lists with the credit ",
-                         "brought from elsewhere added. ", n(m$n_not_readable), " more students' credits cannot be ",
-                         "read (a record that began before the class lists, or credit from elsewhere not on record ",
-                         "yet), so each count is a floor. ", n(m$n_prior_degree), " who already held a degree are left out."))
-        },
-        tags$li(paste0("Left without a degree: students whose last enrolled term was followed by two regular terms ",
-                       "with no enrollment and who hold no degree, placed by the registrar's totals when they ",
-                       "stopped. ", n(m$n_left - m$n_left_in_groups), " of the ", n(m$n_left),
-                       " who left are in none of the three groups: they had under ",
-                       GRADUATION_GROUPS$line[[1]], " earned credits, or no total on record. They are on the Retention page.")),
-        tags$li(paste0("The enrolled and the left are different counts and are not added or divided: one reads the ",
-                       "class lists, the other the registrar's total, which holds credit from before the class lists begin.")),
-        tags$li(paste0("Ever Pell-eligible means in any term on record. GPA is the registrar's when the student ",
-                       "stopped. Each share is of the students the figure is known for, and needs ", m$exit_min_n,
-                       " of them to show.")))
-    })
-
-    has_later <- function(g) !is.null(g) && any(graduation_group_outcome_rows(g)$n_followed >= g$meta$min_n)
-    output$later_status <- renderUI({
-      g <- groups(); req(g)
-      if (!g$meta$has_enrolled) {
-        return(empty_state(paste0("The three groups are read against a bachelor's degree's credits: choose ",
-                                  CEDAR_STUDENT_LEVEL_LABELS[[credits_past_degree_level()]],
-                                  " as the student level to see the students enrolled.")))
-      }
-      if (!has_later(g)) empty_state("No fall in this scope can be followed for a year yet.")
-    })
-    output$later_plot <- plotly::renderPlotly({
-      g <- groups(); req(has_later(g)); plot_group_outcomes(g, input$measure %||% "count")
-    })
-    output$later_table <- reactable::renderReactable({
-      g <- groups(); req(has_later(g))
-      o <- graduation_group_outcome_rows(g)
-      shown <- data.frame(group = o$label, n = o$n_followed, n_degree = o$n_degree, degree = o$degree_pct / 100,
-                          n_enrolled = o$n_enrolled, enrolled = o$enrolled_pct / 100, n_gone = o$n_gone,
-                          gone = o$gone_pct / 100, stringsAsFactors = FALSE)
-      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, sortable = FALSE, columns = list(
-        group = reactable::colDef(name = paste("Group entering", fmt_term(g$meta$followed_term)), minWidth = 190),
-        n = cedar_count_coldef("Students followed"),
-        n_degree = cedar_count_coldef("Students"), degree = pct("Share"),
-        n_enrolled = cedar_count_coldef("Students"), enrolled = pct("Share"),
-        n_gone = cedar_count_coldef("Students"), gone = pct("Share")),
-        columnGroups = list(
-          reactable::colGroup(name = GRADUATION_OUTCOMES[["degree"]], columns = c("n_degree", "degree")),
-          reactable::colGroup(name = GRADUATION_OUTCOMES[["enrolled"]], columns = c("n_enrolled", "enrolled")),
-          reactable::colGroup(name = GRADUATION_OUTCOMES[["gone"]], columns = c("n_gone", "gone"))))
-    })
-    output$method_later <- renderUI({
-      g <- groups(); req(has_later(g))
-      m <- g$meta
-      tags$ul(
-        tags$li(paste0("Every student who began ", fmt_term(m$followed_term), " in a group with no degree, and where ",
-                       "they were the next fall: awarded a degree by then, enrolled that fall at this university ",
-                       "at any level, or neither.")),
-        tags$li("A student who finished at another institution is not known to have, and counts as not enrolled."),
-        tags$li(paste0("This is the latest fall that can be followed: the fall after it is settled and its degrees ",
-                       "are posted (through ", fmt_term(m$degree_edge), "). A group with fewer than ", m$min_n,
-                       " students is not drawn.")),
-        tags$li(paste0("Of that fall's students with no degree, ", n(m$n_followed_placed), " could be placed by their ",
-                       "credits and ", n(m$n_followed_not_readable), " could not (a record that began before the class ",
-                       "lists, or credit from elsewhere not on record). Those students are not in the bars.")),
-        tags$li(paste0("Earlier falls are not drawn beside it. A record that began before the class lists cannot be ",
-                       "read, so in the early falls the only students this far along whose credits can be read had ",
-                       "just arrived with most of their credit. A line of falls would move because more records can ",
-                       "be read, not because more students finished.")))
-    })
 
     # Spring students who finish in the summer: built when its tab is opened.
     summer_open <- open_tab("summer")

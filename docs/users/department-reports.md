@@ -34,6 +34,27 @@ These are counts for each observed program term, not just counts of new entrants
 For course registrations, see [Enrollment](enrollment-tab); the dashboard's
 headline headcounts also use program records.
 
+### Far along with no degree
+
+Under the program charts, the department's undergraduate majors who are far
+along and have no degree, in the three groups
+[Graduation](graduation) follows: **Close to a Degree** (90 to 119 earned
+credits), **Has the Credits** (120 earned credits or more) and **Past the Aid
+Limit** (160 attempted credits or more, whatever they earned). A student
+counts under their primary major in the term counted, on every home campus;
+the Campus box does not apply here.
+
+- **The Three Groups.** How many of the department's majors are enrolled in
+  each group this fall, where the majors in each group in the latest fall that
+  can be followed were a year later, and how many have left in each. A small
+  department has few students in a group, so a share needs 10 students behind
+  it; the counts are always shown.
+- **Leaving Without a Degree.** The majors in the three groups who left, term
+  by term and by major, set against the majors who finished. Its counts add up
+  to the table above. It also shows what majors who reached 90 credits and
+  went on to a degree still passed here, and what happened to every major who
+  reached 120 credits with no degree.
+
 ---
 
 ## Course Demand

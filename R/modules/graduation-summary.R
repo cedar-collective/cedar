@@ -1,59 +1,82 @@
-# Dept Trends > Headcount: Leaving Without a Degree
+# Dept Trends > Headcount: The Three Groups, and Leaving Without a Degree
 #
-# How many of a department's undergraduate majors leave without a degree, how
-# far along they were, what the majors that far along still had to pass, and
-# what happens to those who reach the credits a degree asks for. It is the
-# Graduation page's payload (build_graduation_dashboard()) for one department
+# A department's undergraduate majors who are far along with no degree, in the
+# three groups the Graduation page follows (GRADUATION_GROUPS,
+# lists/aid_progress.R): how many are enrolled in each now, where the latest
+# fall that can be followed had them a year later, and how many left; then the
+# ones who left, term by term and by major, what the majors that far along
+# still had to pass, and what happens to those who reach the credits a degree
+# asks for.
+#
+# Both are the Graduation page's results for one department
 # (graduation_dept_scope(): its undergraduate majors on every home campus, far
-# along at the page's opening line, with what was left at it
-# (features/coursework-left.R), and followed from
-# GRADUATION_DEPT_CROSSING_LINE), built by the same job
-# (graduation_payload_job(), R/modules/graduation.R) and shared by every
-# session.
+# along when in any of the three groups, with what was left at the first
+# group's line (features/coursework-left.R), and followed from
+# GRADUATION_DEPT_CROSSING_LINE), built by the same jobs
+# (graduation_groups_job() and graduation_payload_job(), R/modules/graduation.R)
+# and shared by every session. The three groups are laid out by the module
+# Bird's Eye > Graduation opens with (modules/graduation-three-groups.R), so
+# the two pages draw one department's students alike.
 #
-# The module only lays the payload out. Dept Trends builds it behind its own
-# loading overlay, while the department loads, and hands it in; the charts are
-# the Graduation page's (features/graduation-dashboard.R), so the two pages
-# draw one department's students alike.
+# The module only lays the payloads out. Dept Trends builds them behind its
+# own loading overlay, while the department loads, and hands them in.
 #
 # Exported functions:
 #   graduationSummaryUI(id)
 #   graduationSummaryServer(id, payload, courses, course_codes)
-#   graduation_summary_payload(tables, dept_code)   the payload, for Dept Trends' load
+#   graduation_summary_payload(tables, dept_code)   both payloads, for Dept Trends' load
 
-# One department's payload: the Graduation page's shared job for
+# One department's two results: the three groups (`groups`) and the
+# Graduation page's payload (`summary`), each the page's shared job for
 # graduation_dept_scope(), built once for every session (tables as
 # graduation_payload_job() takes them). Called inside a reactive context. A
-# failure is shown and gives NULL, so the rest of Dept Trends still loads.
+# failure is shown and gives NULL for that part, so the rest of Dept Trends
+# still loads.
 graduation_summary_payload <- function(tables, dept_code) {
-  tryCatch({
-    scope <- graduation_dept_scope(dept_code)
-    job <- graduation_payload_job(tables, scope$level, scope$campus, scope$line, scope$college, scope$dept_code,
-                                  scope$crossing_line, scope$coursework_left)
-    cedar_shared_result(job$key, job$build)
-  }, error = function(e) {
-    showNotification(paste("Leaving Without a Degree:", conditionMessage(e)), type = "error", duration = 10)
+  shared <- function(what, job) {
+    tryCatch({
+      j <- job()
+      cedar_shared_result(j$key, j$build)
+    }, error = function(e) {
+      showNotification(paste0(what, ": ", conditionMessage(e)), type = "error", duration = 10)
+      NULL
+    })
+  }
+  scope <- tryCatch(graduation_dept_scope(dept_code), error = function(e) {
+    showNotification(paste("Far along with no degree:", conditionMessage(e)), type = "error", duration = 10)
     NULL
   })
+  if (is.null(scope)) return(list(groups = NULL, summary = NULL))
+  list(
+    groups = shared("The Three Groups", function() {
+      graduation_groups_job(tables, scope$level, scope$campus, scope$college, scope$dept_code)
+    }),
+    summary = shared("Leaving Without a Degree", function() {
+      graduation_payload_job(tables, scope$level, scope$campus, scope$line, scope$college, scope$dept_code,
+                             scope$crossing_line, scope$coursework_left, scope$group)
+    }))
 }
 
 graduationSummaryUI <- function(id) {
   ns <- NS(id)
   line_words <- graduation_line_words(GRADUATION_DEPT_CROSSING_LINE)
-  far_words <- graduation_line_words(GRADUATION_DEPT_LINE)
+  far_words <- graduation_line_words(GRADUATION_GROUPS$line[[1]])
+  tagList(
+  graduationThreeGroupsUI(
+    ns("groups"),
+    paste("Of this department's undergraduate majors who are far along with no degree, how many are close to a",
+          "degree, how many have the credits for one, and how many are past the aid limit?"),
+    concept = "dept-trends.three-groups", later_concept = "dept-trends.groups-year-later"),
   dashboard_section(
     "Leaving Without a Degree",
-    paste("How many of this department's undergraduate majors leave without a degree, how far along were they,",
+    paste("How many of this department's majors in the three groups leave without a degree, from which majors,",
           "and what do majors that far along still have to pass?"),
     method = uiOutput(ns("method")), concept = "dept-trends.leaving-without-a-degree",
     uiOutput(ns("status")),
-    # Full width and stacked: at half width the term chart's newest bars,
-    # each marked not final, run their marks together.
+    # Full width: at half width the term chart's newest bars, each marked not
+    # final, run their marks together.
     dashboard_subsection(
-      "How Far Along They Were", "Credits earned when they stopped.",
-      plotly::plotlyOutput(ns("bands_plot"), height = "320px")),
-    dashboard_subsection(
-      "Term by Term", "The far-along students, by the last term they were enrolled.",
+      "Term by Term", "The department's majors in the three groups who left, by the last term they were enrolled.",
       plotly::plotlyOutput(ns("series_plot"), height = "320px")),
     dashboard_subsection(
       paste("What Was Left at", tools::toTitleCase(far_words)),
@@ -69,37 +92,46 @@ graduationSummaryUI <- function(id) {
             "a degree, were still enrolled, or were not enrolled, term by term?"),
       plotly::plotlyOutput(ns("crossing_plot"), height = "340px")),
     dashboard_subsection(
-      "By Major", "The far-along students who left, by their major in their last term, beside the majors who finished.",
+      "By Major", "The students in the three groups who left, by their major in their last term, beside the majors who finished.",
       reactable::reactableOutput(ns("major_table")))
-  )
+  ))
 }
 
-# payload   reactive: a build_graduation_dashboard() result for one department
-#           (NULL when its build failed: the notification says why).
+# payload   reactive: graduation_summary_payload() for one department, or
+#           NULL before one is loaded. Each part is NULL when its build failed
+#           (the notification says why).
 # courses, course_codes   the course dimension, for titles.
 graduationSummaryServer <- function(id, payload, courses, course_codes) {
   moduleServer(id, function(input, output, session) {
+    graduationThreeGroupsServer("groups", reactive({ req(payload()); payload()$groups }), who = paste0(
+      "The department's undergraduate majors: a student's primary major in the term counted (the fall enrolled, ",
+      "the last term for those who left) is one of the department's, whose department the mapping files give it, ",
+      "on every home campus. A student with two majors counts under the first. The Campus box above does not ",
+      "apply here: it is the campus that teaches the department's courses."))
+    # The summary payload alone, from here on.
+    summary <- reactive({ req(payload()); payload()$summary })
     n <- fmt_count
     has_left <- function(p) !is.null(p) && coursework_left_ready(p$left)
     has_rows <- function(p) !is.null(p) && p$meta$n_left > 0L
-    words <- function(p) graduation_line_words(p$meta$line, p$meta$basis)
+    # Some of those who left were in one of the three groups.
+    has_far <- function(p) has_rows(p) && p$meta$n_far > 0L
     followed_from <- function(p) graduation_line_words(p$crossings$meta$line, p$crossings$meta$basis)
 
     output$status <- renderUI({
-      p <- payload()
+      p <- summary()
       if (is.null(p)) return(empty_state("The figures could not be built; the notification says why."))
       if (!has_rows(p)) empty_state("No undergraduate in this department's majors has a last term that can be judged yet.")
+      else if (p$meta$n_far == 0L) empty_state("None of this department's majors who left was in one of the three groups.")
     })
-    output$bands_plot <- plotly::renderPlotly({ p <- payload(); req(has_rows(p)); plot_exit_bands(p) })
-    output$series_plot <- plotly::renderPlotly({ p <- payload(); req(has_rows(p)); plot_exit_series(p) })
+    output$series_plot <- plotly::renderPlotly({ p <- summary(); req(has_far(p)); plot_exit_series(p) })
 
     output$left_status <- renderUI({
-      p <- payload(); req(p)
+      p <- summary(); req(p)
       why <- coursework_left_status(p$left)
       if (!is.null(why)) empty_state(why)
     })
     output$left_cards <- renderUI({
-      p <- payload(); req(has_left(p))
+      p <- summary(); req(has_left(p))
       left <- p$left
       m <- left$meta
       f <- coursework_left_facts(left)
@@ -125,7 +157,7 @@ graduationSummaryServer <- function(id, payload, courses, course_codes) {
               n(f$n_with_field), "of these", n(f$n_finished), "majors had a minor or a second major."))))
     })
     output$left_courses <- reactable::renderReactable({
-      p <- payload(); req(has_left(p))
+      p <- summary(); req(has_left(p))
       listed <- coursework_left_course_rows(p$left)
       if (nrow(listed) == 0L) {
         return(reactable::reactable(data.frame(Message = "No course was passed by enough of these majors to list."),
@@ -146,23 +178,24 @@ graduationSummaryServer <- function(id, payload, courses, course_codes) {
     })
 
     output$crossing_status <- renderUI({
-      p <- payload(); req(p)
+      p <- summary(); req(p)
       if (p$crossings$meta$n_passed == 0L) return(empty_state(graduation_crossing_lead(p$crossings)))
       if (nrow(graduation_crossing_outcomes(p$crossings)) == 0L) {
         empty_state(graduation_crossing_outcome_note(p$crossings))
       }
     })
     output$crossing_plot <- plotly::renderPlotly({
-      p <- payload(); req(p, nrow(graduation_crossing_outcomes(p$crossings)) > 0L)
+      p <- summary(); req(p, nrow(graduation_crossing_outcomes(p$crossings)) > 0L)
       plot_crossing_outcomes(p$crossings)
     })
 
     output$major_table <- reactable::renderReactable({
-      p <- payload(); req(has_rows(p)); graduation_group_table(p$majors, p$meta$done_at, "Major", show_code = TRUE)
+      p <- summary(); req(has_far(p))
+      graduation_group_table(p$majors, p$meta$done_at, "Major", show_code = TRUE, gpa_floor = p$meta$gpa_floor)
     })
 
     output$method <- renderUI({
-      p <- payload(); req(p)
+      p <- summary(); req(p)
       m <- p$meta
       x <- p$crossings$meta
       tags$ul(
@@ -175,10 +208,11 @@ graduationSummaryServer <- function(id, payload, courses, course_codes) {
                        fmt_term(m$edge), " and degrees are posted through ", fmt_term(m$degree_edge), "; ",
                        n(m$n_not_judged), " of the department's majors have a last term too recent to judge, ",
                        "everyone still enrolled among them.")),
-        tags$li(paste0("How far along is the registrar's total of earned credits when they stopped, transfer and ",
-                       "test credit included (", n(m$n_not_recorded), " have none on record). The coloured part is ",
-                       "the students with ", words(p), " or more. The newest last terms are marked not final: ",
-                       "some of those students come back.")),
+        tags$li(paste0("The group a student who left was in is read from the registrar's totals when they ",
+                       "stopped, transfer and test credit included (", n(m$n_not_recorded), " have no earned total ",
+                       "on record): ", n(m$n_far), " of the ", n(m$n_left), " who left had ", graduation_far_words(m),
+                       ". The rest are on the Retention page. The newest last terms are marked not final: some of ",
+                       "those students come back.")),
         if (!is.null(p$left)) {
           l <- p$left$meta
           reached <- graduation_line_words(l$line, l$basis)
