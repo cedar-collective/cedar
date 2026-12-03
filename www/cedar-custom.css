@@ -1330,6 +1330,17 @@ a.cedar-whatsnew-chip:hover {
 .btn-outline-secondary:active {
   box-shadow: var(--focus-ring) !important;
 }
+/* The chosen side of a switch (Degree Explorer's Condensed / Detailed) is
+   filled, so the current choice shows before anything is clicked: the
+   transparent background above would otherwise leave it looking like the other
+   side until a click gave it focus. After the hover and focus rules, so the
+   chosen side stays filled under the pointer. White on bark is 5.5:1; the dark
+   values are 6.5:1. */
+.btn-outline-secondary.active {
+  background-color: var(--trunk-bark) !important;
+  border-color: var(--trunk-bark) !important;
+  color: var(--page-bg) !important;
+}
 
 /* ── Links ────────────────────────────────────────────────────────────────── */
 a       { color: var(--link-color); }
