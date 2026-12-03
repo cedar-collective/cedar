@@ -249,9 +249,23 @@ concepts:
   holds.leaving: >-
     Whether the students who had a hold that stops registering, on the day
     the next term's registration opened, came back less often than students
-    with none. Students who withdrew from every course that term are in none
-    of these numbers and have a section of their own: they were already
-    leaving, and a hold can follow from that.
+    with none. Came back means enrolled in the very next fall or spring: a
+    student who sat that term out and returned later counts as not coming
+    back. Students who withdrew from every course that term are kept out of
+    all of these numbers and counted only in the last section, Who Withdrew
+    From Every Course, which says why.
+  holds.withdrew-all: >-
+    Students who withdrew from every course that term are counted here and
+    nowhere else on this tab or At Registration: not in a return rate, a
+    comparison, a chart, or the tables by code and by office. (Hold Codes
+    counts holds, whoever has them.) They left during the term, for reasons
+    the records do not give, and a hold on them can be a result of
+    withdrawing, such as money owed back, as well as something that was there
+    first. This page does not tell which came first, so it cannot say whether
+    a hold had a part in the withdrawal. Put with everyone else, they would
+    add students who left for other reasons to both sides of every
+    comparison, so how often they came back is shown here instead, by the
+    same groups.
   holds.alike: >-
     Students with a hold are compared with students with no hold who entered
     the term with about the same GPA and credits. The gap left is how far

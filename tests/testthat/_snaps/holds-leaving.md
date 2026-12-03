@@ -5,14 +5,14 @@
     Output
       # Holds and coming back: Undergraduate students
       Terms read: Fall 2025.
-      Terms not read: Fall 2024 (no registration opening day for the next term: its class list has no status dates); Spring 2026 (no holds pull for the term dated on or after that opening day).
+      Terms not read: Fall 2024 (the term after has no registration dates); Spring 2026 (no holds pull on or after the opening day).
       The next term's registration opened: Spring 2026 on 2025-11-03.
       Counted: 16 student-terms that could come back the next term.
-      Counted separately, in no other number here: 1 who withdrew from every course that term.
+      Kept out of every other number, and counted on their own below: 1 who withdrew from every course that term.
       Left out:
                 1  Awarded a degree that term
                 1  Next term not yet settled, or has no class list
-                1  No registration opening day for the next term: its class list has no status dates
+                1  The day the next term's registration opened is unknown: its class list has no registration dates
                 1  No holds pull for the term dated on or after that opening day
       
       ## Came back the next term, by what stood in the way on the opening day
@@ -89,25 +89,36 @@
       
       Not a cause: students with a hold differ from students without one in ways GPA and credits do not capture, so these differences do not say that lifting a hold would bring a student back.
 
+# terms not read are listed together under the reason they share
+
+    Code
+      cat(holds_terms_not_read_text(not_read), "\n")
+    Output
+      Fall 2024 (the term after has no registration dates); Spring 2026 (no holds pull on or after the opening day) 
+    Code
+      cat(holds_terms_not_read_text(shared), "\n")
+    Output
+      Fall 2019, Fall 2024 (the term after has no registration dates); Spring 2026 (no holds pull on or after the opening day) 
+
 # the two tabs' words: the scope and the comparison's arithmetic
 
     Code
       print(describe_holds_leaving_scope(holds_leaving_hr01))
     Output
-                                                         Students 
-                                                  "Undergraduate" 
-                                                       Terms read 
-                                                      "Fall 2025" 
-                                                   Terms not read 
-                                         "Fall 2024, Spring 2026" 
-                                                  Could come back 
-                                                             "16" 
-                                               Counted separately 
-      "1 who withdrew from every course, in no other number here" 
-                                                         Left out 
-                                                              "4" 
-                                                  Returns through 
-                                                              "—" 
+                                                                                                             Students 
+                                                                                                      "Undergraduate" 
+                                                                                                           Terms read 
+                                                                                                          "Fall 2025" 
+                                                                                                       Terms not read 
+      "Fall 2024 (the term after has no registration dates); Spring 2026 (no holds pull on or after the opening day)" 
+                                                                                                      Could come back 
+                                                                                                                 "16" 
+                                                                                           Withdrew from every course 
+                                                             "1, kept out of every number here but their own section" 
+                                                                                                             Left out 
+                                                                                                                  "4" 
+                                                                                                      Returns through 
+                                                                                                                  "—" 
     Code
       cat(holds_band_finding(holds_leaving_hr01$return$bands$blocking)$arithmetic,
       "\n")

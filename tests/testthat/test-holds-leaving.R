@@ -306,6 +306,24 @@ test_that("the charts draw one series per group present, in its colour", {
   expect_error(plot_holds_bands(cells[setdiff(names(cells), "blocking_lo")]), "rows lack blocking_lo")
 })
 
+test_that("terms not read are listed together under the reason they share", {
+  testthat::local_edition(3)
+  not_read <- holds_leaving_hr01$return$population$terms_not_read
+  # As the fixture has them, Fall 2024 and Spring 2026 each have a reason of
+  # their own. The change: Fall 2019 is not read either, for Fall 2024's
+  # reason. The two are listed together, oldest first, the reason given once.
+  shared <- dplyr::add_row(not_read, term = 201980L, reason = "no_opening")
+  expect_identical(lengths(strsplit(holds_terms_not_read_text(not_read), "; ", fixed = TRUE)), 2L)
+  expect_identical(lengths(strsplit(holds_terms_not_read_text(shared), "; ", fixed = TRUE)), 2L)
+  expect_snapshot({
+    cat(holds_terms_not_read_text(not_read), "\n")
+    cat(holds_terms_not_read_text(shared), "\n")
+  })
+  # Every reason a student-term is left out for has its words for a term.
+  expect_identical(names(CEDAR_HOLDS_TERM_NOT_READ), names(CEDAR_HOLDS_LEFT_OUT))
+  expect_error(holds_terms_not_read_text(dplyr::mutate(not_read, reason = "other")), "no words for reason")
+})
+
 test_that("the two tabs' words: the scope and the comparison's arithmetic", {
   testthat::local_edition(3)
   expect_snapshot({
