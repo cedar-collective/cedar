@@ -159,6 +159,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/exit-credits.R")  # students who left without a degree, by credits at their last term
   source_file("cones/exit-requirements.R")  # of those students, who passed each course their plan requires
   source_file("cones/credit-crossings.R")  # students reaching a credit line with no degree: where from, what next
+  source_file("cones/coursework-to-degree.R")  # of those who then finished, what they still passed here, by kind
   source_file("cones/credit-standing.R")  # enrolled students with no degree by credits earned: a year later, what they took
   source_file("cones/degree-credits.R")  # credits bachelor's graduates had earned when they finished
   source_file("cones/major-tenure.R")  # students passing the attempted-credit ceiling: where from, what next
@@ -222,6 +223,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/retention-dashboard.R")  # Bird's Eye > Retention payload
   source_file("features/summer-sections.R")     # Retention's two summer questions
   source_file("features/graduation-dashboard.R")  # Bird's Eye > Graduation payload
+  source_file("features/coursework-left.R")  # Dept Trends: what the majors at the far-along line still had to pass
   source_file("features/credits-past-degree.R")  # Graduation > Past 120 Credits payload
   source_file("features/holds-page.R")            # Bird's Eye > Holds: the hold codes and what the pulls cover
   source_file("features/holds-leaving.R")        # holds and coming back: the payload and its text preview

@@ -185,11 +185,12 @@ GRADUATION_TABLES <- c("student_terms", "programs", "degrees", "terms", "dims", 
 # own, built once for the scope and read by each line. The page has no
 # department box; Dept Trends' summary is the same job for one department
 # (graduation_dept_scope()), which follows its majors from a line of its own
-# (crossing_line; the page follows from the line it shows).
+# (crossing_line; the page follows from the line it shows) and reads what the
+# majors at the line still had to pass (coursework_left; the page does not).
 graduation_payload_job <- function(tables, level, campus, line, college = NULL, dept_code = NULL,
-                                   crossing_line = line) {
+                                   crossing_line = line, coursework_left = FALSE) {
   .graduation_check_tables(tables)
-  scope <- graduation_page_scope(level, campus, line, college, dept_code, crossing_line)
+  scope <- graduation_page_scope(level, campus, line, college, dept_code, crossing_line, coursework_left)
   opt <- graduation_page_opt(scope, tables$edges)
   parts <- function() {
     cedar_shared_result(list("graduation_parts", scope$level, scope$campus, scope$college, scope$dept_code), function() {
@@ -197,7 +198,7 @@ graduation_payload_job <- function(tables, level, campus, line, college = NULL, 
     })
   }
   list(key = list("graduation_dashboard", scope$level, scope$campus, scope$college, scope$dept_code, scope$line,
-                  scope$crossing_line),
+                  scope$crossing_line, scope$coursework_left),
        build = function() build_graduation_dashboard(
          tables$student_terms, tables$programs, tables$degrees, tables$terms, tables$dims, opt,
          attempts = tables$attempts, boards = tables$boards, parts = parts()))

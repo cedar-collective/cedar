@@ -81,7 +81,7 @@ test_that("XC01: the aid line counts the registrar's attempted total; a college 
 test_that("XC01: a department's summary is the payload for its majors", {
   opt <- graduation_page_opt(graduation_dept_scope("HIST"), xc01$opt$data_edges)
   p <- build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
-                                  c(opt, list(min_list = 1L)))
+                                  c(opt, list(min_list = 1L)), attempts = xc01$attempts)
   # History's leavers: X-B (120 earned) and X-K (125), both at 90 or more.
   expect_equal(c(p$meta$n_left, p$meta$n_far), c(2L, 2L))
   expect_equal(p$majors$group, "HIST")
@@ -92,11 +92,18 @@ test_that("XC01: a department's summary is the payload for its majors", {
   # the credits a degree asks for.
   expect_equal(c(p$meta$line, p$crossings$meta$line), c(90, DEGREE_CREDITS))
   expect_equal(c(p$meta$basis, p$crossings$meta$basis), c("earned", "earned"))
+  # What was left is read from the majors who reached the far-along line, not
+  # the line they are followed from, in the same scope, with the listing floor.
+  expect_equal(c(p$left$meta$line, p$left$meta$basis), c("90", "earned"))
+  expect_equal(c(p$left$meta$min_n, p$left$meta$n_starts), c(1L, 0L))
+  # It is read from attempts: without them the scope cannot be built.
+  expect_error(build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+                                          opt), "read from attempts")
   # Who left under the whole page's scope is not this scope's.
   whole <- graduation_scope_parts(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms,
                                   graduation_page_opt(graduation_page_scope("UG", line = 90), xc01$opt$data_edges))
   expect_error(build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
-                                          opt, parts = whole), "another scope")
+                                          opt, attempts = xc01$attempts, parts = whole), "another scope")
 })
 
 test_that("XC01: a last term is not final until the terms after it had time to show a return", {
@@ -141,6 +148,12 @@ test_that("XC01: a credit line built over the scope's shared parts is the payloa
   expect_equal(c(own$crossings$meta$line, own$crossings$meta$basis), c("90", "earned"))
   expect_equal(c(other$crossings$meta$line, other$crossings$meta$basis), c("160", "attempted"))
   expect_identical(other[setdiff(names(other), "crossings")], own[setdiff(names(own), "crossings")])
+  # What was left is read only when asked for, over the same parts, from the
+  # students who reached the line the page shows.
+  expect_null(own$left)
+  asked <- build(90, parts, coursework_left = TRUE)
+  expect_equal(c(asked$left$meta$line, asked$left$meta$basis), c("90", "earned"))
+  expect_identical(asked[setdiff(names(asked), "left")], own[setdiff(names(own), "left")])
   # The payload is counted from the parts it is handed, not counted again:
   # with nobody in them, nobody was far along.
   nobody <- parts
@@ -157,7 +170,7 @@ test_that("XC01: a credit line built over the scope's shared parts is the payloa
 test_that("the Graduation page's scope has one form, and the page opens on a scope it can ask for", {
   scope <- graduation_page_scope("UG", c("EA", "ABQ"), "105")
   expect_identical(scope, list(level = "UG", campus = c("ABQ", "EA"), college = NULL, dept_code = NULL, line = 105,
-                               basis = "earned", crossing_line = 105))
+                               basis = "earned", crossing_line = 105, coursework_left = FALSE))
   # The line students are followed from is the page's own unless another of
   # its lines is named.
   expect_identical(graduation_page_scope("UG", line = 90, crossing_line = "120")[c("line", "crossing_line")],
@@ -182,7 +195,7 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
   expect_identical(graduation_dept_scope("HIST"),
                    list(level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, college = NULL,
                         dept_code = "HIST", line = GRADUATION_DEPT_LINE, basis = "earned",
-                        crossing_line = DEGREE_CREDITS))
+                        crossing_line = DEGREE_CREDITS, coursework_left = TRUE))
   expect_error(graduation_dept_scope(c("HIST", "ANTH")), "one department code")
   expect_error(graduation_dept_scope(""), "one department code")
 
@@ -195,8 +208,8 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
                              xc01$opt$data_edges)
   expect_identical(opt, list(student_level = opens_on$level, campus = sort(CEDAR_CAMPUS_MAIN), college = NULL,
                              dept_code = NULL, line = GRADUATION_LINES$line[[1]], basis = "earned",
-                             crossing_line = GRADUATION_LINES$line[[1]], data_edges = xc01$opt$data_edges,
-                             class_pace = FALSE))
+                             crossing_line = GRADUATION_LINES$line[[1]], coursework_left = FALSE,
+                             data_edges = xc01$opt$data_edges, class_pace = FALSE))
 })
 
 test_that("XC01: the page's words", {

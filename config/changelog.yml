@@ -104,6 +104,8 @@ changelog:
         text: "On Holds > Holds and Leaving, Band by Band shows the gap one kind of student at a time: students who entered the term with about the same GPA and credits, with no hold and with a hold that stops registering, and how often each came back. It tells whether the gap is much the same for everyone or sits mostly with some students. A pale band behind each mark shows how far chance alone could move it."
       - kind: clearer
         text: "Holds says more plainly what it counts. Students who withdrew from every course that term are kept out of every rate and comparison and counted in a section of their own, which now says what that means and why. Every How this is counted box says what coming back means: enrolled the very next fall or spring, so returning later does not count. The terms the page cannot read are listed with the reason for each."
+      - kind: new
+        text: "On Dept Trends, Leaving Without a Degree shows what a major at 90 earned credits still has ahead: of the majors who reached 90 and went on to a degree, how many courses they still passed here and over how many terms, how those courses divide between the major, a minor or second major, the Gen Ed list and anything else, how many of them had a minor or a second major, and the courses most of them still took."
       - kind: clearer
         text: "On Dept Trends, Leaving Without a Degree follows the department's majors from 120 earned credits, what a bachelor's degree asks for, in place of 90: of the majors who had the credits and no degree yet, how many went on to one, how many are still enrolled and how many are gone."
       - kind: clearer

@@ -113,3 +113,26 @@ test_that("CC01: no record of credit brought is not a readable total; a degree o
   expect_equal(h$outcomes$n_degree[2], base$outcomes$n_degree[2] - 1L)
   expect_equal(h$outcomes$n_observed, base$outcomes$n_observed)
 })
+
+test_that("CC01: running totals built once serve every line on their basis, and no other", {
+  earned <- c(cc01$opt, list(basis = "earned"))
+  timeline <- credit_crossing_timeline(cc01$student_terms, cc01$programs, earned)
+  for (line in c(90, 120)) {
+    opt <- c(earned, list(line = line))
+    expect_identical(get_credit_crossings(cc01$student_terms, cc01$programs, cc01$degrees, opt, timeline = timeline),
+                     get_credit_crossings(cc01$student_terms, cc01$programs, cc01$degrees, opt))
+  }
+  # Totals of earned credits are not totals of attempted credits, and totals
+  # read to one settled edge are not totals read to another.
+  expect_error(get_credit_crossings(cc01$student_terms, cc01$programs, cc01$degrees, cc01$opt, timeline = timeline),
+               "another basis or settled edge")
+  earlier <- utils::modifyList(earned, list(data_edges = utils::modifyList(
+    cc01$opt$data_edges, list(last_enrolled_complete = 202110L))))
+  expect_error(get_credit_crossings(cc01$student_terms, cc01$programs, cc01$degrees, earlier, timeline = timeline),
+               "another basis or settled edge")
+  # A table that does not say what it was built under is refused too.
+  unmarked <- timeline
+  attr(unmarked, "basis") <- NULL
+  expect_error(get_credit_crossings(cc01$student_terms, cc01$programs, cc01$degrees, earned, timeline = unmarked),
+               "another basis or settled edge")
+})
