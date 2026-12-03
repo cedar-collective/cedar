@@ -1,10 +1,11 @@
 # XC01 (fixtures/scenario_tables.R) through the Graduation payload. The cone's
 # counts are tested in test-exit-credits.R; here, what the page adds: the
-# far-along students, their terms, colleges and majors, and the page's words.
+# far-along students, their terms, colleges, departments and majors, and the
+# page's words.
 
 testthat::local_edition(3)
 
-test_that("XC01: the far-along students are counted by term, college and major", {
+test_that("XC01: the far-along students are counted by term, college, department and major", {
   p <- build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
                                   c(xc01$opt, list(line = 90, min_list = 2L)))
   # At 90 or more: X-A (100), X-B (120), X-J (118), X-K (125); two at 120 or more.
@@ -27,6 +28,31 @@ test_that("XC01: the far-along students are counted by term, college and major",
   expect_equal(p$majors$left_pct[order(p$majors$group)], c(200 / 3, 100))
   expect_false(any(p$majors$is_pre_major))
   expect_true(p$meta$compares_finished)
+  # By department, the primary major's: History and Anthropology, two each,
+  # named, with the one who finished set against Anthropology's.
+  expect_equal(p$departments$n[order(p$departments$group)], c(2L, 2L))
+  expect_equal(p$departments$label[order(p$departments$group)], c("Anthropology", "History"))
+  expect_equal(p$departments$n_finished[order(p$departments$group)], c(1L, 0L))
+  expect_equal(p$departments$left_pct[order(p$departments$group)], c(200 / 3, 100))
+  expect_equal(p$meta$n_departments_pooled, 0L)
+  # A department is not a major: with Anthropology's majors in the History
+  # department, the department is one row of four and the majors stay two.
+  one_dept <- xc01$student_terms
+  one_dept$primary_dept_code <- "HIST"
+  one <- build_graduation_dashboard(one_dept, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+                                    c(xc01$opt, list(line = 90, min_list = 2L)))
+  expect_equal(c(one$departments$group, one$departments$n, one$departments$n_finished, one$departments$left_pct),
+               c("HIST", "4", "1", "80"))
+  expect_equal(one$majors$n, c(2L, 2L))
+  # Nor a college: a student with no department is counted under none, and
+  # stays in the college's four. That row is not a department and has no share.
+  no_dept <- xc01$student_terms
+  no_dept$primary_dept_code[no_dept$primary_major_code == "ANTH"] <- NA_character_
+  none <- build_graduation_dashboard(no_dept, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+                                     c(xc01$opt, list(line = 90, min_list = 2L)))
+  expect_equal(none$departments$label[is.na(none$departments$group)], "No department on record")
+  expect_equal(none$departments$left_pct[order(none$departments$group, na.last = TRUE)], c(100, NA))
+  expect_equal(c(sum(none$departments$n), none$colleges$n), c(4L, 4L))
   # Under the guard a group keeps its counts and has no share (default 30).
   guarded <- build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
                                         list(student_level = "UG", data_edges = xc01$edges, line = 90, min_list = 2L))
@@ -51,9 +77,16 @@ test_that("XC01: the far-along students are counted by term, college and major",
   expect_true(is.na(top$majors$group))
   # The pooled row is set against everyone who finished in a major not listed.
   expect_equal(c(top$majors$n_finished, top$majors$left_pct), c(1, 200 / 3))
+  # A department under the floor is pooled the same way, in its own row.
+  expect_equal(c(top$departments$label, top$departments$n, top$meta$n_departments_pooled),
+               c("All other departments (1)", "2", "1"))
+  expect_equal(c(top$departments$n_finished, top$departments$left_pct), c(1, 200 / 3))
   expect_error(build_graduation_dashboard(dplyr::select(xc01$student_terms, -primary_college_code), xc01$programs,
                                           xc01$degrees, xc01$terms, test_dims, xc01$opt),
                "lacks primary_college_code")
+  expect_error(build_graduation_dashboard(dplyr::select(xc01$student_terms, -primary_dept_code), xc01$programs,
+                                          xc01$degrees, xc01$terms, test_dims, xc01$opt),
+               "lacks primary_dept_code")
   expect_error(build_graduation_dashboard(dplyr::select(xc01$student_terms, -is_pre_major), xc01$programs,
                                           xc01$degrees, xc01$terms, test_dims, xc01$opt),
                "lacks is_pre_major")

@@ -3,9 +3,9 @@
 # Where do students leave without a degree, and how far along were they? The
 # students whose last enrolled term is behind them and who hold no degree: how
 # many credits they had when they stopped, when they stopped, where they stood
-# against the general standards for aid, and which colleges and majors the
-# far-along ones were in. Then the students who reach the line with no degree,
-# and what happened to them; the spring students who finish in the summer;
+# against the general standards for aid, and which colleges, departments and
+# majors the far-along ones were in. Then the students who reach the line with
+# no degree, and what happened to them; the spring students who finish in the summer;
 # and last, under its own Degree plan box, how many tried each course their
 # program's plan names here and never passed. A second tab, Past 120 Credits
 # (modules/graduation-past.R, a nested module), reads the students with more
@@ -75,11 +75,13 @@ graduationUI <- function(id, campuses, colleges) {
           reactable::reactableOutput(ns("standing_table"))
         ),
         dashboard_section(
-          "By College and Major",
-          "Of the students who got this far in each college and major and then stopped, what share left without a degree?",
+          "By College, Department and Major",
+          "Of the students who got this far in each college, department and major and then stopped, what share left without a degree?",
           method = uiOutput(ns("method_groups")), concept = "graduation.college-major",
           dashboard_subsection("College", "The college of the student's primary major in their last term.",
                                reactable::reactableOutput(ns("college_table"))),
+          dashboard_subsection("Department", "The department of the student's primary major in their last term.",
+                               reactable::reactableOutput(ns("department_table"))),
           dashboard_subsection("Major", "The student's primary major in their last term, with its code: two majors may share a name.",
                                reactable::reactableOutput(ns("major_table")))
         ),
@@ -360,6 +362,9 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     output$college_table <- reactable::renderReactable({
       p <- payload(); req(has_rows(p)); graduation_group_table(p$colleges, p$meta$done_at, "College")
     })
+    output$department_table <- reactable::renderReactable({
+      p <- payload(); req(has_rows(p)); graduation_group_table(p$departments, p$meta$done_at, "Department")
+    })
     output$major_table <- reactable::renderReactable({
       p <- payload(); req(has_rows(p)); graduation_group_table(p$majors, p$meta$done_at, "Major", show_code = TRUE)
     })
@@ -369,11 +374,13 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
       tags$ul(
         tags$li(paste0("The ", n(m$n_far), " students who left with ", graduation_line_words(m$line, m$basis),
                        " or more, by the primary major ",
-                       "on record in their last term and that major's college. No longer met a standard counts the students ",
-                       "below the GPA line or at the credit line above.")),
+                       "on record in their last term, that major's department and its college. A major no department ",
+                       "owns, and a student with no major on record, are under No department on record, which has no ",
+                       "share: it is not a department. No longer met a standard counts the students below the GPA line ",
+                       "or at the credit line above.")),
         if (isTRUE(m$compares_finished)) {
           tags$li(paste0("Finished with a degree: the students whose last term at this student level was in the same ",
-                         "college or major and who hold a degree, over the same terms. Share who left is the ",
+                         "college, department or major and who hold a degree, over the same terms. Share who left is the ",
                          "students who left as a share of both groups, so a large program is not listed first for its ",
                          "size; the tables open with the largest share first. A group needs ", m$min_n, " students in ",
                          "the two for a share, and a pre-major has none: it awards no degree. A graduate who went on ",
@@ -383,8 +390,9 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
                          "CEDAR holds no attempted total for a student who finished. The earned lines do."))
         },
         tags$li("The three columns to the right give a count of the students who left and its share of them."),
-        tags$li(paste0("A major with fewer than ", m$min_list, " such students is not named: ", n(m$n_majors_pooled),
-                       " are counted together as all other majors.")),
+        tags$li(paste0("A department or a major with fewer than ", m$min_list, " such students is not named: ",
+                       n(m$n_departments_pooled), " departments are counted together as all other departments, and ",
+                       n(m$n_majors_pooled), " majors as all other majors.")),
         tags$li("The courses these students' programs require are in the last section of this tab, for the programs with a degree plan on file."))
     })
 
