@@ -232,6 +232,19 @@ try {
   ok(apart === num(keptOut),
      `those who withdrew from every course add to the bar's count of them (${apart} and ${keptOut})`);
   ok(/kept out of every number here but their own section/.test(keptOut), 'the bar says they are kept out of every other number');
+  // When the hold began: a row with a hold has its students before, as and
+  // after the withdrawal, or with no dated withdrawal; the row with no hold
+  // has nothing to set against one.
+  const whenCols = ['Before they withdrew', 'As they withdrew', 'After they withdrew'].map((h) => colIndex(withdrew.headers, h));
+  const undatedCol = colIndex(withdrew.headers, 'Withdrawal not dated');
+  ok(whenCols.every((i) => i >= 0) && undatedCol >= 0, `the table says when the hold began (${withdrew.headers})`);
+  const leading = (cell) => (/^[0-9]/.test(cell) ? num(String(cell).split('\u00b7')[0]) : 0);
+  const heldRows = (withdrew.rows || []).filter((r) => r[undatedCol] !== '\u2014');
+  const notPlaced = heldRows.filter((r) => whenCols.reduce((a, i) => a + leading(r[i]), 0) + num(r[undatedCol]) !== num(r[wCol]));
+  ok(heldRows.length === GROUPS.length - 1 && notPlaced.length === 0,
+     `each held group's students are placed once by when the hold began (${heldRows.length} rows, ${notPlaced.length} off)`);
+  const noHold = (withdrew.rows || []).filter((r) => r[undatedCol] === '\u2014');
+  ok(noHold.length === 1 && whenCols.every((i) => noHold[0][i] === '\u2014'), 'the row with no hold has no hold to set against the withdrawal');
   // Every term not read is listed with why, and a box that gives a return
   // rate says what coming back means.
   ok(bar['Terms not read'] === 'none' || /^[A-Z][a-z]+ \d{4}.*\(.+\)$/.test(bar['Terms not read']),
@@ -242,8 +255,9 @@ try {
   const noMeaning = Object.keys(boxes).filter((id) => !/Came back means enrolled in the very next regular term/.test(boxes[id]));
   ok(noMeaning.length === 0, `every box that gives a return rate says what coming back means (${noMeaning.join(', ') || 'all six'})`);
   ok(/Kept out means they are in no rate, comparison, chart or table/.test(boxes[`${L}method_leaving`]) &&
-     /cannot say whether a hold had a part in it/.test(boxes[`${L}method_withdrew`]),
-     'the boxes say what kept out means, and that the page cannot say whether a hold had a part in the withdrawal');
+     /A hold that began after the student withdrew cannot have caused the withdrawal/.test(boxes[`${L}method_withdrew`]) &&
+     /The withdrawals carry a date in [0-9,]+ of these [0-9,]+ student-terms/.test(boxes[`${L}method_withdrew`]),
+     'the boxes say what kept out means, what the order of hold and withdrawal can show, and how many withdrawals are dated');
 
   // Each term's return counts are out of the At Registration counts.
   for (const type of ['fall', 'spring']) {

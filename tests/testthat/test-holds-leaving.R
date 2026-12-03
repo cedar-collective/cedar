@@ -50,7 +50,7 @@ test_that("each student who could come back gets one group, the first that appli
   # HR-04's hold ended before the day, HR-07's began after it, HR-17's is no
   # longer in the latest pull.
   expect_equal(unname(group[c("HR-04", "HR-07", "HR-08", "HR-17", "HR-23", "HR-24")]), rep("none", 6))
-  expect_equal(p$rows$student_id[p$rows$withdrew_all], "HR-12")
+  expect_equal(p$rows$student_id[p$rows$withdrew_all], c("HR-12", paste0("HR-", 26:30)))
   # A graduate, a Summer term and a student not enrolled are not at issue.
   expect_false(any(c("HR-10", "HR-22", "HR-25") %in% p$rows$student_id))
   expect_equal(setNames(p$left_out$n, p$left_out$reason),
@@ -75,14 +75,76 @@ test_that("the return rates of each group, apart from those who withdrew from ev
   expect_equal(as.character(o$group), CEDAR_HOLD_GROUPS)
   expect_equal(o$students, c(6L, 2L, 1L, 1L, 6L))
   expect_equal(o$returned, c(5L, 2L, 1L, 0L, 5L))
-  expect_equal(r$withdrew_all$students[r$withdrew_all$group == "blocking"], 1L)
-  expect_equal(sum(r$withdrew_all$students), 1L)
-  expect_equal(c(r$population$n_counted, r$population$n_withdrew_all), c(16L, 1L))
+  expect_equal(r$withdrew_all$students, c(3L, 1L, 1L, 0L, 1L))
+  expect_equal(r$withdrew_all$returned, c(1L, 0L, 0L, 0L, 0L))
+  expect_equal(c(r$population$n_counted, r$population$n_withdrew_all), c(16L, 6L))
+  # Without the days they withdrew, nothing is set against a hold.
+  expect_null(r$withdrew_timing)
+  expect_null(r$withdrew_dated)
   expect_equal(nrow(r$by_term), 5L)
   code <- function(x) r$by_code[r$by_code$hold_code == x, ]
   expect_equal(c(code("BP")$students, code("BP")$returned), c(6L, 5L))
   expect_equal(code("ZZ")$status, "not_in_file")
   expect_false(r$transfer_credit)
+})
+
+test_that("the days a student withdrew are their withdrawn rows' first and last, when every one is dated", {
+  w <- withdrawal_dates(registrations_hr01, terms = 202580L)
+  expect_identical(w$student_id, c("HR-12", paste0("HR-", 26:30)))
+  # HR-12's early drop on 2025-09-01 is not a withdrawal. One of HR-28's two
+  # withdrawn rows has no date, so neither of its days is known.
+  expect_identical(w$withdrawals, c(2L, 2L, 2L, 2L, 1L, 2L))
+  expect_equal(w$first_withdrew_on,
+               as.Date(c("2025-10-25", "2025-10-15", "2025-10-15", NA, "2025-10-10", "2025-10-10")))
+  expect_equal(w$last_withdrew_on,
+               as.Date(c("2025-10-27", "2025-10-24", "2025-10-15", NA, "2025-10-10", "2025-10-20")))
+  # Every term: HR-19's late withdrawal is Spring 2026's.
+  every <- withdrawal_dates(registrations_hr01)
+  expect_identical(every$student_id[every$term == 202610L], "HR-19")
+  expect_error(withdrawal_dates(dplyr::select(registrations_hr01, -registration_date)), "registration_date")
+})
+
+test_that("for those who withdrew from every course, their group's first hold is set against the withdrawal", {
+  r <- holds_leaving_hr01$return
+  timing <- function(g) {
+    rows <- r$withdrew_timing[r$withdrew_timing$group == g, ]
+    setNames(rows$students, as.character(rows$when))
+  }
+  # HR-12 before (hold 10-11, first withdrawal 10-25), HR-26 on the first day
+  # of two, HR-27 after: its step, there since September, is not the hold
+  # that stops registering.
+  expect_identical(timing("blocking"), c(before = 1L, during = 1L, after = 1L, undated = 0L))
+  # HR-30's first hold began on the last day it withdrew; the one placed
+  # after that is not the one read.
+  expect_identical(timing("undecided"), c(before = 0L, during = 1L, after = 0L, undated = 0L))
+  expect_identical(timing("step"), c(before = 0L, during = 0L, after = 0L, undated = 1L))
+  expect_identical(timing("not_blocking"), c(before = 0L, during = 0L, after = 0L, undated = 0L))
+  # HR-29 has no hold: nothing to set against the withdrawal, and its
+  # withdrawal is still one of the five dated.
+  expect_false("none" %in% r$withdrew_timing$group)
+  expect_equal(r$withdrew_dated, tibble::tibble(term = 202580L, students = 6L, dated = 5L))
+
+  # The page's rows: students and their share of the group's dated students.
+  rows <- holds_withdrew_rows(holds_leaving_hr01)
+  expect_identical(as.character(rows$group), CEDAR_HOLD_GROUPS)
+  expect_identical(c(rows$students, rows$returned), c(3L, 1L, 1L, 0L, 1L, 1L, 0L, 0L, 0L, 0L))
+  expect_identical(rows$before, c("1 · 33.3%", "0 · 0.0%", "—", "—", "—"))
+  expect_identical(rows$during, c("1 · 33.3%", "1 · 100.0%", "—", "—", "—"))
+  expect_identical(rows$after, c("1 · 33.3%", "0 · 0.0%", "—", "—", "—"))
+  expect_identical(rows$undated, c(0L, 0L, 1L, 0L, NA))
+
+  # The change: the class list given lacks HR-29's withdrawn row, so it is
+  # not the one the student-terms were built on.
+  days <- withdrawal_dates(registrations_hr01)
+  args <- list(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
+               opt = list(level = "UG", min_band_n = 2L))
+  expect_error(do.call(get_holds_return, c(args, list(withdrew_on = days[days$student_id != "HR-29", ]))),
+               "no withdrawn row")
+  expect_error(do.call(get_holds_return, c(args, list(withdrew_on = dplyr::select(days, student_id, term)))),
+               "first_withdrew_on")
+  no_timing <- holds_leaving_hr01
+  no_timing$return$withdrew_timing <- NULL
+  expect_error(holds_withdrew_rows(no_timing), "no withdrew_timing")
 })
 
 test_that("within GPA and credit cells, held students are read against students with no hold", {

@@ -2358,9 +2358,25 @@ attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
 #   HR-23  B     none                                 none          yes   2025-11-03
 #   HR-24  B     none                                 none          yes   2025-11-07
 #   HR-25        not enrolled                         not counted
+#   HR-26 to HR-30  withdrew from every course        (read apart, below)
 #
 # Counted 16 (not withdrawn): blocking 6 (5 back), undecided 2 (2), step 1
-# (1), not_blocking 1 (0), none 6 (5). Withdrew from every course: 1, HR-12.
+# (1), not_blocking 1 (0), none 6 (5).
+#
+# Withdrew from every course: 6, of whom HR-27 came back. The hold set
+# against the withdrawal is the earliest of the holds of the student's group:
+#
+#   id     holds in force on 2025-11-03   group      withdrew (Fall 2025 rows)      the hold began
+#   HR-12  BP from 2025-10-11             blocking   DW 10-25, DG 10-27 (DR 09-01)  before (the early drop is no withdrawal)
+#   HR-26  BP from 2025-10-15             blocking   DW 10-15, DW 10-24             as they withdrew (on the first day)
+#   HR-27  BP from 2025-10-30, AV 09-01   blocking   DW 10-15, DW 10-15             after (the step is not its group's hold)
+#   HR-28  AV from 2025-09-01             step       DW 10-20, DW with no date      not dated (one row has no date)
+#   HR-29  none                           none       DG 10-10                       nothing to set against it
+#   HR-30  CV from 2025-10-20, ZZ 11-01   undecided  DW 10-10, DW 10-20             as they withdrew (on the last day; the
+#                                                                                   earlier of its group's two holds is read)
+#
+# Blocking 3 (before 1, as they withdrew 1, after 1), undecided 1 (as they
+# withdrew), step 1 (not dated), none 1; withdrawals dated for 5 of the 6.
 # Left out: one each. Bands at min_band_n 2: blocking covers 5 (cells A and
 # B; HR-19's cell C has no one without a hold), 80% back against 86.7%
 # expected (A: 3 of 3 against 2 of 2; B: 1 of 2 against 2 of 3); not_blocking
@@ -2424,7 +2440,12 @@ student_terms_hr01 <- local({
     "HR-22",     202660L, 202680L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        2L,                  "A",   TRUE,
     "HR-23",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "B",   TRUE,
     "HR-24",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        4L,                  "B",   TRUE,
-    "HR-25",     202580L, 202610L,            "UG",           FALSE,     FALSE,           TRUE,               FALSE,                       0L,                  "A",   TRUE)
+    "HR-25",     202580L, 202610L,            "UG",           FALSE,     FALSE,           TRUE,               FALSE,                       0L,                  "A",   TRUE,
+    "HR-26",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       0L,                  "A",   TRUE,
+    "HR-27",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               TRUE,                        0L,                  "A",   TRUE,
+    "HR-28",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       0L,                  "B",   TRUE,
+    "HR-29",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       0L,                  "B",   TRUE,
+    "HR-30",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       0L,                  "A",   TRUE)
   values <- do.call(rbind, lapply(rows$cell, cell))
   dplyr::bind_cols(dplyr::select(rows, -cell), tibble::as_tibble(values)) %>%
     dplyr::mutate(cumulative_attempted_unm_credits = unm_credits_entering + 15)
@@ -2447,7 +2468,13 @@ cedar_holds_hr01 <- tibble::tribble(
   "HR-15",     "BP",       "2025-10-11",    "2025-11-03",  202580L,    "2026-11-20", TRUE,
   "HR-16",     "BP",       "2025-10-11",    "2025-11-12",  202580L,    "2026-11-20", TRUE,
   "HR-17",     "AV",       "2025-09-01",    "2099-12-31",  202480L,    "2026-11-20", FALSE,
-  "HR-19",     "BP",       "2025-10-11",    "2025-11-07",  202580L,    "2026-11-20", TRUE
+  "HR-19",     "BP",       "2025-10-11",    "2025-11-07",  202580L,    "2026-11-20", TRUE,
+  "HR-26",     "BP",       "2025-10-15",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-27",     "BP",       "2025-10-30",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-27",     "AV",       "2025-09-01",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-28",     "AV",       "2025-09-01",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-30",     "CV",       "2025-10-20",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
+  "HR-30",     "ZZ",       "2025-11-01",    "2099-12-31",  202580L,    "2026-11-20", TRUE
 ) %>%
   dplyr::mutate(dplyr::across(c(hold_from_date, hold_to_date, as_of_date), as.Date),
                 open_ended = hold_to_date == as.Date("2099-12-31"), .after = hold_to_date) %>%
@@ -2457,9 +2484,20 @@ cedar_holds_hr01 <- tibble::tribble(
                 .after = hold_code)
 attr(cedar_holds_hr01, "pulls") <- tibble::tibble(
   pull_term = c(202480L, 202580L, 202610L), as_of_date = as.Date(c("2026-11-20", "2026-11-20", "2026-03-01")),
-  students = c(1L, 14L, 0L), rows = c(1L, 15L, 0L))
+  students = c(1L, 18L, 0L), rows = c(1L, 21L, 0L))
 
 registrations_hr01 <- local({
+  # Fall 2025, the term read: the rows of the six who withdrew from every
+  # course (the table above).
+  withdrew <- tibble::tribble(
+    ~student_id, ~registration_status_code, ~registration_date,
+    "HR-12", "DR", "2025-09-01",  "HR-12", "DW", "2025-10-25",  "HR-12", "DG", "2025-10-27",
+    "HR-26", "DW", "2025-10-15",  "HR-26", "DW", "2025-10-24",
+    "HR-27", "DW", "2025-10-15",  "HR-27", "DW", "2025-10-15",
+    "HR-28", "DW", "2025-10-20",  "HR-28", "DW", NA,
+    "HR-29", "DG", "2025-10-10",
+    "HR-30", "DW", "2025-10-10",  "HR-30", "DW", "2025-10-20") %>%
+    dplyr::mutate(term = 202580L)
   spring <- tibble::tribble(
     ~student_id, ~registration_status_code, ~registration_date,
     "HR-01", "RE", "2025-11-21",  "HR-01", "RE", "2025-12-01",  "HR-03", "RE", "2025-11-14",
@@ -2477,7 +2515,7 @@ registrations_hr01 <- local({
     dplyr::mutate(term = 202680L)
   undated <- tibble::tibble(student_id = c("S-01", "S-02"), registration_status_code = "RE",
                             registration_date = NA_character_, term = 202510L)
-  dplyr::bind_rows(spring, fall, undated) %>%
+  dplyr::bind_rows(withdrew, spring, fall, undated) %>%
     dplyr::mutate(registration_date = as.Date(registration_date)) %>%
     dplyr::select(student_id, term, registration_status_code, registration_date)
 })

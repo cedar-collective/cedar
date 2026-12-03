@@ -261,9 +261,11 @@ concepts:
     counts holds, whoever has them.) They left during the term, for reasons
     the records do not give, and a hold on them can be a result of
     withdrawing, such as money owed back, as well as something that was there
-    first. This page does not tell which came first, so it cannot say whether
-    a hold had a part in the withdrawal. Put with everyone else, they would
-    add students who left for other reasons to both sides of every
+    first. The table says which: for each student with a hold, whether it
+    began before they withdrew, as they withdrew, or after. A hold that began
+    after cannot have caused the withdrawal; one that began before can have
+    had a part in it, or can simply have been there. Put with everyone else,
+    they would add students who left for other reasons to both sides of every
     comparison, so how often they came back is shown here instead, by the
     same groups.
   holds.alike: >-

@@ -1,13 +1,15 @@
-# registration-dates.R — when each term's registration opened, and when each
-# student first registered for a term, read off the class list's status dates
+# registration-dates.R — when each term's registration opened, when each
+# student first registered for a term, and the days each withdrew from
+# courses in it, read off the class list's status dates
 #
 # The class list keeps one date per row: the date of its latest status
 # (Registration Status Date). For a row still registered that is the day the
 # student registered for the section, unless its status changed later (a
 # swap re-dates the row), so a student's earliest registered row in a term is
-# the day they first registered for it, near enough. Banner keeps no earlier
-# date. A pull exported without the column has no date on any row, and its
-# term has neither an opening day nor a registration day here
+# the day they first registered for it, near enough. For a withdrawn row it
+# is the day of the withdrawal. Banner keeps no earlier date. A pull exported
+# without the column has no date on any row, and its term has neither an
+# opening day nor a registration or withdrawal day here
 # (class_list_status_date_coverage() in enrl.R reports which terms).
 #
 # The opening day is the first day on which at least
@@ -23,7 +25,7 @@
 # Each function reads three columns of the class list as vectors and never
 # copies the table: the app runs this at load, over the whole class list.
 #
-# Depends on: STATUS_REGISTERED (lists/status_codes.R)
+# Depends on: STATUS_REGISTERED, STATUS_DROP_LATE (lists/status_codes.R)
 
 # A day opens registration when at least this share of the term's busiest
 # day's students first registered on it.
@@ -61,6 +63,33 @@ first_registration_dates <- function(students, terms = NULL) {
   first <- o[!duplicated(paste(term[o], student_id[o]))]
   first <- first[order(term[first])]
   tibble::tibble(student_id = student_id[first], term = term[first], first_registered_on = day[first])
+}
+
+#' The days each student withdrew from courses in each term
+#'
+#' A withdrawal is a late drop (STATUS_DROP_LATE); an early drop is not one.
+#' A student leaving a term may withdraw from every course on one day or
+#' over several, so the first and the last day are both kept.
+#'
+#' @param students `cedar_registrations`.
+#' @param terms Integer term codes to keep, or NULL for every term.
+#' @return Tibble with `student_id`, `term`, `withdrawals` (the student's
+#'   withdrawn rows that term), `first_withdrew_on` and `last_withdrew_on`
+#'   (their earliest and latest status date), one row per student-term with a
+#'   withdrawn row, by term. Both days are NA when any of those rows has no
+#'   date: a day read from some of a student's withdrawals is not the day
+#'   they began or finished withdrawing.
+withdrawal_dates <- function(students, terms = NULL) {
+  .registration_dates_need(students, "withdrawal_dates")
+  keep <- students$registration_status_code %in% STATUS_DROP_LATE
+  if (!is.null(terms)) keep <- keep & as.integer(students$term) %in% as.integer(terms)
+  idx <- which(keep)
+  tibble::tibble(student_id = as.character(students$student_id[idx]), term = as.integer(students$term[idx]),
+                 day = as.Date(students$registration_date[idx])) %>%
+    # min() and max() of days with one missing are missing: the rule above.
+    dplyr::summarize(withdrawals = dplyr::n(), first_withdrew_on = min(day), last_withdrew_on = max(day),
+                     .by = c(student_id, term)) %>%
+    dplyr::arrange(term, student_id)
 }
 
 #' The day each term's registration opened
