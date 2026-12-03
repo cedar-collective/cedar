@@ -190,24 +190,17 @@
     Output
       
        No student in this scope has a last term that can be judged yet. 
+
+# XC01: a tab's payload is the students who left in its group, each student in one tab
+
     Code
-      describe_graduation_scope(p)
+      cat(graduation_headline(close), "\n")
     Output
-           Left without a degree                 Last terms 
-                             "7" "Fall 2020 to Spring 2021" 
-             Too recent to judge Enrollment settled through 
-                    "2 students"                "Fall 2022" 
-                 Degrees through 
-                     "Fall 2022" 
+      Of the 8 students whose last term was between Fall 2020 and Spring 2021, 1 holds a degree and 7 left without one. 2 of those who left had 90 to 119 earned credits and under 160 attempted. 
     Code
-      describe_graduation_scope(none)
+      cat(graduation_headline(limit), "\n")
     Output
-           Left without a degree                 Last terms 
-                             "0"                     "none" 
-             Too recent to judge Enrollment settled through 
-                    "0 students"                "Fall 2022" 
-                 Degrees through 
-                     "Fall 2022" 
+      Of the 8 students whose last term was between Fall 2020 and Spring 2021, 1 holds a degree and 7 left without one. 1 of those who left had 160 attempted credits or more, whatever they earned. 
 
 # EC01: the entering classes' pace, as the page shows it
 

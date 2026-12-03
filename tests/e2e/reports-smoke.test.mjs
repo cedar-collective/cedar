@@ -252,7 +252,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
     // that "not ready" for everyone stays blank here (ISSUES I75).
     await withStep(page, ['smoke'], 'Pages that share results build after a start on another page', async () => {
       for (const [nav, slug, ns, outputs] of [
-        ['Graduation', 'graduation', 'graduation-', ['bands_status', 'bands_plot']],
+        ['Graduation', 'graduation', 'graduation-', ['groups_table', 'later_plot']],
         ['Retention', 'retention', 'retention_dashboard-', ['overall_status', 'overall_plot']],
       ]) {
         await openReport(page, nav, slug);

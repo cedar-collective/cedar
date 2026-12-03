@@ -7,59 +7,109 @@ nav_order: 17
 # Graduation
 {: .fs-9 }
 
-**Where do students leave without a degree, and how far along were they?**
+**Of the students who are far along with no degree, who finishes and who leaves?**
 {: .fs-6 .fw-300 }
 
 ---
 
-Graduation is the institution-wide view of the students who stopped enrolling
-and hold no degree. It lives under **Bird's Eye > Graduation** and opens ready
-to read. Choose a student level, the students' home campuses, and how many
-credits count as far along (90, 105 or 120), then press **Show Graduation**:
-nothing changes until you do.
+Graduation is the institution-wide view of the students who are most of the
+way to a degree and do not have one. It lives under **Bird's Eye > Graduation**
+and opens ready to read. Choose a student level, the students' home campuses
+and their colleges, then press **Show Graduation**: nothing changes until you
+do.
 
-## Who is counted
+## The three groups
 
-- **Last term.** The last term a student was enrolled at the university, at
-  any level. The level and home campus in scope are that term's.
-- **Left.** The two regular terms after the last term passed with no
-  enrollment (summer is not a step), and the student holds no degree of any
-  kind. A last term too recent to see two terms past is not judged; everyone
-  still enrolled is in that group, and the page says how many there are.
-- **Not known.** A student who finished at another institution counts here as
-  having left.
+The page follows three groups. A student is in one of them or in none.
 
-## How Far Along They Were
+| Group | Who is in it |
+|---|---|
+| **Close to a Degree** | 90 to 119 earned credits and under 160 attempted: about a year of courses short |
+| **Has the Credits** | 120 earned credits or more, the number a bachelor's degree asks for, and under 160 attempted |
+| **Past the Aid Limit** | 160 attempted credits or more, whatever they earned |
 
-One bar for each credit band, from under 30 to 120 or more. Credits are the
-total on the registrar's record when the student stopped, with transfer and
-test credit. Where that record was taken before the next term began, the
-credits completed in the last term are added; the section's method says for
-how many students.
+- **Earned and attempted.** Earned credits are courses passed, with transfer
+  and test credit. Attempted credits also count courses failed, withdrawn from
+  and repeated, so a student can pass 160 attempted well short of 160 earned.
+- **Why the third group is on attempted credits.** 160 attempted credits is a
+  general standard for financial aid: it is where aid generally stops paying.
+  CEDAR holds no record of anyone's aid, so the group is who would no longer
+  meet the standard, not who lost aid. Anyone past it is in the third group
+  and not in the first two.
+- **Under 90 credits.** Students with fewer than 90 earned credits are on the
+  Retention page.
 
-## Term by Term
+The table at the top sets the groups side by side: how many students are
+enrolled in each this fall, where the students who began an earlier fall in
+each were a year later (a degree, still enrolled, not enrolled), and how many
+have left, with the share ever Pell-eligible and the share with a GPA under
+2.0. The chart under it draws the year later for the three groups, by students
+or by share. It draws the latest fall that can be followed and no line of
+falls. The class lists begin in 2019, so in the early falls the only students
+this far along whose credits can be read had just arrived with most of their
+credit. A line would move because more records can be read, not because more
+students finished.
 
-The far-along students by the term they stopped after. More students stop
-after a spring than a fall, so compare a term with the same term a year
-earlier.
+Two counts, never divided by each other:
 
-## Where They Stood
+- **Enrolled.** Students enrolled in a fall with no degree, placed by the
+  credits they began it with, counted term by term from the class lists. A
+  student whose record began before the class lists cannot be placed, so each
+  enrolled count is a floor.
+- **Left.** The last term a student was enrolled at the university, at any
+  level, was followed by two regular terms with no enrollment (summer is not a
+  step), and the student holds no degree of any kind. They are placed by the
+  registrar's totals when they stopped. A last term too recent to see two
+  terms past is not judged. A student who finished at another institution
+  counts here as having left.
 
-For each credit band: the share ever Pell-eligible, and the share who no
-longer met two general standards for aid, a cumulative GPA under 2.0 and 160
-attempted credits or more. CEDAR holds no record of anyone's aid. These columns
-say who would no longer have met the standard, not who lost aid.
+The three groups are a bachelor's degree's credits, so the enrolled side is
+read at the bachelor's level; at another level the page shows the students
+who left.
 
-## By College, Department and Major
+## A tab for each group
 
-The far-along students by their primary major in their last term, that major's
-department and its college. A department with fewer than 10 such students is
-counted with all other departments, and a major with all other majors.
+Each group has a tab with the same sections.
 
-## The Courses Their Program Requires
+### Term by Term
 
-For the far-along students in a program with a degree plan on file, choose a
-plan to see each course it names and how many of those students:
+The students who left in the group, by the term they stopped after. More
+students stop after a spring than a fall, so compare a term with the same term
+a year earlier. The newest terms are marked not final: some of those students
+will enroll again.
+
+### By College, Department and Major
+
+The group's students who left, by their primary major in their last term, that
+major's department and its college. In the first two tabs each is set against
+the students who finished a degree there: the share who left of the two, so a
+large program is not listed first for its size. The group past the aid limit
+is counted only, because no attempted total is held for a student who
+finished. A department with fewer than 10 such students is counted with all
+other departments, and a major with all other majors.
+
+### After Reaching 90 Earned, 120 Earned or 160 Attempted Credits
+
+Every student who reached the credits the group begins at with no degree yet,
+not only those who left.
+
+- **Where the credits came from.** One bar for the average student at that
+  point: credits brought from elsewhere and credits completed here; at 160
+  attempted, also credits attempted here and not completed (failed, withdrawn,
+  incomplete or repeated).
+- **What happened next.** For the term they reached it and each regular term
+  after: the share with a degree, still enrolled, and not enrolled. Each bar
+  counts only the students who can be followed that far.
+
+A student whose record began before the class lists, or who was already past
+the line in their first term on record, cannot be placed and is counted in the
+section's method. For the same reason the number reaching it each term is not
+shown as a trend.
+
+### The Courses Their Program Requires
+
+For the group's students who left from a program with a degree plan on file,
+choose a plan to see each course it names and how many of those students:
 
 - **tried it here and never passed**: a grade or a late withdrawal, and no
   passing grade. This is the count to read. It says a student met the course
@@ -67,8 +117,8 @@ plan to see each course it names and how many of those students:
   is how many of the leavers had failed the course, not how many of the
   course's students went on to leave, and not a claim that the course is why;
 - **passed it here**;
-- **have no attempt here**. This is not the same as still required. Most
-  students who leave far along earned most of their credits somewhere else, and
+- **have no attempt here**. This is not the same as still required. Many
+  students who leave far along earned much of their credit somewhere else, and
   the class lists begin in 2019, so the course may have been met by transfer or
   test credit, or in an earlier term. The section says how many credits these
   students earned here.
@@ -78,27 +128,28 @@ Choices, elective space, general education and the math and English starting
 courses are not read. A course no one had taken under the plan's number by
 then shows a dash. A plan with fewer than 10 such students is not listed.
 
-## At 160 Attempted Credits
+## Has the Credits: past 120
 
-The students whose attempted credits passed 160 with no degree yet. 160
-attempted credits is a general standard for aid; CEDAR holds no record of
-anyone's aid, so this is who would no longer have met the standard.
+The middle tab adds four sections about students past the credits a degree
+asks for.
 
-- **Where the credits came from.** One bar for the average student at that
-  point: credits brought from elsewhere, credits completed here, and credits
-  attempted here and not completed (failed, withdrawn, incomplete or repeated).
-- **What happened next.** For the term they passed it and each regular term
-  after: the share with a degree, still enrolled, and not enrolled. Each bar
-  counts only the students who can be followed that far.
-
-A student whose record began before the class lists, or who was already past
-160 in their first term on record, cannot be placed and is counted in the
-section's method. For the same reason the number passing each term is not
-shown as a trend.
+- **How Far Past 120.** This fall's students in the group by how far past 120
+  they are, and how many of those credits they brought from elsewhere.
+- **By Program.** Each program's graduates by the credits they finished with,
+  beside what the program's degree asks for where its degree plan is on file,
+  then the program's students in the group now and where they were a year
+  later. A program whose own degree asks for more than 120 will show more
+  credits for that reason alone.
+- **What They Took.** The courses the group's students took most in the
+  latest fall with grades, and how much of what they took was in their own
+  major's department and upper-division, beside the same for students close
+  to a degree.
+- **Credits at Graduation.** Each spring's bachelor's graduates by the total
+  credits on their degree record.
 
 ## Finishing in the Summer
 
-The spring students who were awarded a degree that summer, a bar a year, split
+The last tab. The spring students who were awarded a degree that summer, a bar a year, split
 by the credits they took here that summer, the courses they took most, and
 the majors they were in. A major most of whose summer finishers carried 7
 credits or more is a program that ends in summer; one whose finishers took a

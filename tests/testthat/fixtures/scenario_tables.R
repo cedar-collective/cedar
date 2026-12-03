@@ -3325,7 +3325,7 @@ dc01 <- local({
        opt = list(student_level = "UG", min_n = 1L, data_edges = list(last_degree = 202210L)))
 })
 
-# PC01: the Past 120 Credits payload (test-credits-past-degree.R). CS01's
+# PC01: the past-120 payload (test-credits-past-degree.R). CS01's
 # students and DC01's graduates in one set of tables, with every edge at Fall
 # 2022. CS01's three degrees become bachelor's degrees in History with a
 # total on record: C-A 150, C-C 162, C-G 150 (C-G enrolled again afterwards,
@@ -3375,6 +3375,23 @@ pc01 <- local({
        programs = cs01$programs, degrees = degrees, attempts = cs01$attempts, boards = boards,
        opt = c(cs01$opt[c("student_level", "campus", "data_edges")], list(min_list = 1L, min_n = 1L)))
 })
+
+# GG01: the Graduation page's three groups side by side
+# (test-graduation-groups.R). Two scenarios above, each read by its own cone:
+# XC01's students who left (get_exit_credits()) and CS01's students enrolled
+# each fall (get_credit_standing()). The payload sets the two beside each
+# other and never joins them, so they need not be the same students.
+#   Left          close 2 (X-A 100 earned, X-J 118), has the credits 1 (X-K
+#                 125), past the limit 1 (X-B: 120 earned, 162 attempted);
+#                 X-C, X-H and X-I are in no group.
+#   Enrolled      Fall 2022: close 0, has the credits 1 (C-I), past the limit
+#                 2 (C-B, C-K).
+#   A year later  Fall 2021's students: close 1 (C-A, a degree), has the
+#                 credits 2 (C-B enrolled, C-C a degree), past the limit 1
+#                 (C-E, not enrolled).
+gg01 <- list(
+  exit = get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, xc01$opt),
+  standing = get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, cs01$opt))
 
 # CD01: what the students who finished still passed after a starting term
 # (test-coursework-to-degree.R). Settled and graded through Fall 2023, degrees

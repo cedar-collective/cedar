@@ -41,3 +41,68 @@ exit_credit_band_labels <- function(breaks = EXIT_CREDIT_BREAKS) {
     if (length(breaks) > 1L) paste(breaks[-length(breaks)], "to", breaks[-1] - 1),
     paste(breaks[length(breaks)], "or more"))
 }
+
+# ── The three groups the Graduation views follow ─────────────────────────────
+#
+# A student with no degree who is close to one, or past it, is in exactly one
+# group. The first two are read on EARNED credits. The third is read on
+# ATTEMPTED credits (the credit ceiling above, a general standard for aid),
+# whatever the student has earned, and takes a student out of the other two:
+# half the students past the ceiling have not earned that many, and the
+# ceiling separates who goes on to finish where an earned line at the same
+# number does not. A student under NEAR_DEGREE_CREDITS earned and under the
+# ceiling is in none of them.
+#
+#   close     NEAR_DEGREE_CREDITS to under DEGREE_CREDITS earned, under the ceiling
+#   credits   DEGREE_CREDITS earned or more, under the ceiling
+#   limit     EXIT_CREDIT_CEILING attempted or more
+#
+# `line` and `basis` are the credits a student reaches to enter the group,
+# which is where a student is followed from.
+GRADUATION_GROUPS <- data.frame(
+  group = c("close", "credits", "limit"),
+  label = c("Close to a Degree", "Has the Credits", "Past the Aid Limit"),
+  line = c(NEAR_DEGREE_CREDITS, DEGREE_CREDITS, EXIT_CREDIT_CEILING),
+  basis = c("earned", "earned", "attempted"),
+  stringsAsFactors = FALSE
+)
+
+#' The group each student's credits put them in
+#'
+#' The one place a student is put in a group: the students who left are placed
+#' by the registrar's totals when they stopped, and the students enrolled by
+#' their running totals entering a term.
+#'
+#' @param earned Earned credits.
+#' @param past_ceiling TRUE at `EXIT_CREDIT_CEILING` attempted credits or
+#'   more. FALSE or NA (attempted credits not on record) is not past it: such a
+#'   student is placed by the credits earned.
+#' @param near,line The earned credits the first two groups begin at.
+#' @return One of `GRADUATION_GROUPS$group` for each student, NA for a student
+#'   in none of them.
+graduation_group <- function(earned, past_ceiling, near = NEAR_DEGREE_CREDITS, line = DEGREE_CREDITS) {
+  if (length(earned) != length(past_ceiling)) {
+    stop("[aid_progress.R] graduation_group(): earned and past_ceiling differ in length.", call. = FALSE)
+  }
+  group <- rep(NA_character_, length(earned))
+  group[!is.na(earned) & earned >= near] <- "close"
+  group[!is.na(earned) & earned >= line] <- "credits"
+  group[past_ceiling %in% TRUE] <- "limit"
+  group
+}
+
+#' Who a group is, in words
+#'
+#' @param group One or more of `GRADUATION_GROUPS$group`.
+#' @return e.g. "90 to 119 earned credits and under 160 attempted".
+graduation_group_words <- function(group) {
+  unknown <- setdiff(group, GRADUATION_GROUPS$group)
+  if (length(unknown) > 0L) {
+    stop("[aid_progress.R] not a Graduation group: ", paste(unknown, collapse = ", "), call. = FALSE)
+  }
+  under <- paste("under", EXIT_CREDIT_CEILING, "attempted")
+  words <- c(close = paste(NEAR_DEGREE_CREDITS, "to", DEGREE_CREDITS - 1, "earned credits and", under),
+             credits = paste(DEGREE_CREDITS, "earned credits or more and", under),
+             limit = paste(EXIT_CREDIT_CEILING, "attempted credits or more, whatever they earned"))
+  unname(words[group])
+}

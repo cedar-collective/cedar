@@ -201,9 +201,9 @@ test_that("XC01: a credit line built over the scope's shared parts is the payloa
 })
 
 test_that("the Graduation page's scope has one form, and the page opens on a scope it can ask for", {
-  scope <- graduation_page_scope("UG", c("EA", "ABQ"), "105")
-  expect_identical(scope, list(level = "UG", campus = c("ABQ", "EA"), college = NULL, dept_code = NULL, line = 105,
-                               basis = "earned", crossing_line = 105, coursework_left = FALSE))
+  scope <- graduation_page_scope("UG", c("EA", "ABQ"), "120")
+  expect_identical(scope, list(level = "UG", campus = c("ABQ", "EA"), college = NULL, dept_code = NULL, line = 120,
+                               basis = "earned", crossing_line = 120, coursework_left = FALSE, group = NULL))
   # The line students are followed from is the page's own unless another of
   # its lines is named.
   expect_identical(graduation_page_scope("UG", line = 90, crossing_line = "120")[c("line", "crossing_line")],
@@ -211,13 +211,23 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
   expect_error(graduation_page_scope("UG", line = 90, crossing_line = 100), "not one of the page's credit lines")
   expect_error(graduation_page_scope("UG", line = 90, crossing_line = "later"), "one credit line")
   # The same campuses in another order, or named twice, are the same scope.
-  expect_identical(graduation_page_scope("UG", c("ABQ", "EA", "ABQ"), 105), scope)
+  expect_identical(graduation_page_scope("UG", c("ABQ", "EA", "ABQ"), 120), scope)
   # No campus picked is every campus, however the browser says it.
   expect_null(graduation_page_scope("UG", character(0))$campus)
   expect_null(graduation_page_scope("UG", NULL)$campus)
   expect_error(graduation_page_scope(c("UG", "GR")), "one student level")
   expect_error(graduation_page_scope("UG", line = "most"), "one credit line")
   expect_error(graduation_page_scope("UG", line = 100), "not one of the page's credit lines")
+  # The lines are the ones the three groups begin at: 105 is not one of them.
+  expect_equal(GRADUATION_LINES$line, GRADUATION_GROUPS$line)
+  expect_error(graduation_page_scope("UG", line = 105), "not one of the page's credit lines")
+  # A tab of the page names a group: its students are far along, whatever line
+  # was passed, and they are followed from the line the group begins at.
+  expect_identical(graduation_page_scope("UG", line = 90, crossing_line = 90, group = "limit")[
+                     c("line", "basis", "crossing_line", "group")],
+                   list(line = 160, basis = "attempted", crossing_line = 160, group = "limit"))
+  expect_error(graduation_page_scope("UG", group = "far"), "not one of the page's groups")
+  expect_error(graduation_page_scope("UG", group = c("close", "limit")), "not one of the page's groups")
   # Colleges take one form as campuses do; the aid line counts attempted credits.
   expect_identical(graduation_page_scope("UG", "ABQ", 160, c("FA", "AS", "FA"))[c("college", "basis")],
                    list(college = c("AS", "FA"), basis = "attempted"))
@@ -228,21 +238,21 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
   expect_identical(graduation_dept_scope("HIST"),
                    list(level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, college = NULL,
                         dept_code = "HIST", line = GRADUATION_DEPT_LINE, basis = "earned",
-                        crossing_line = DEGREE_CREDITS, coursework_left = TRUE))
+                        crossing_line = DEGREE_CREDITS, coursework_left = TRUE, group = NULL))
   expect_error(graduation_dept_scope(c("HIST", "ANTH")), "one department code")
   expect_error(graduation_dept_scope(""), "one department code")
 
-  # It opens on the first level, the main campuses it offers and the first line.
+  # It opens on the first level, the main campuses it offers and the three groups.
   opens_on <- graduation_default_scope(c("ZZ", CEDAR_CAMPUS_MAIN))
   expect_identical(opens_on, list(level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = CEDAR_CAMPUS_MAIN,
-                                  college = NULL, lines = GRADUATION_LINES$line))
+                                  college = NULL, groups = GRADUATION_GROUPS$group))
   expect_identical(graduation_default_scope("ZZ")$campus, character(0))
-  opt <- graduation_page_opt(graduation_page_scope(opens_on$level, opens_on$campus, opens_on$lines[[1]]),
+  opt <- graduation_page_opt(graduation_page_scope(opens_on$level, opens_on$campus, group = opens_on$groups[[1]]),
                              xc01$opt$data_edges)
   expect_identical(opt, list(student_level = opens_on$level, campus = sort(CEDAR_CAMPUS_MAIN), college = NULL,
                              dept_code = NULL, line = GRADUATION_LINES$line[[1]], basis = "earned",
                              crossing_line = GRADUATION_LINES$line[[1]], coursework_left = FALSE,
-                             data_edges = xc01$opt$data_edges, class_pace = FALSE))
+                             group = "close", data_edges = xc01$opt$data_edges, class_pace = FALSE))
 })
 
 test_that("XC01: the page's words", {
@@ -253,20 +263,64 @@ test_that("XC01: the page's words", {
   expect_snapshot({
     cat(format_graduation_dashboard(p), sep = "\n")
     cat("\n", graduation_headline(none), "\n")
-    describe_graduation_scope(p)
-    describe_graduation_scope(none)
   })
   expect_equal(graduation_band_table(p)$n, c(1L, 0L, 1L, 1L, 1L, 2L, 1L))
-  # The page's table: the bands, then the students past the attempted-credit
-  # ceiling as a last row of their own (B, in the top band as well).
-  standing <- graduation_standing_rows(p)
-  expect_equal(standing$n, c(1L, 0L, 1L, 1L, 1L, 2L, 1L, 1L))
-  expect_equal(standing$past_ceiling, c(rep(FALSE, 7), TRUE))
-  expect_equal(standing$band[[8]], "160 or more attempted, whatever they earned")
-  expect_equal(names(standing), c("band", "n", "share_pct", "pell_pct", "gpa_below_pct", "past_ceiling"))
-  old <- p
-  old$past_ceiling <- NULL
-  expect_error(graduation_standing_rows(old), "lacks its past_ceiling row")
+})
+
+test_that("XC01: a tab's payload is the students who left in its group, each student in one tab", {
+  build <- function(group, ...) {
+    scope <- graduation_page_scope("UG", group = group)
+    build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+                               c(xc01$opt, list(group = group, line = scope$line, min_list = 1L, ...)))
+  }
+  close <- build("close")
+  credits <- build("credits")
+  limit <- build("limit")
+  # A (100 earned) and J (118) are close; K (125) has the credits; B has 120
+  # earned and 162 attempted: past the ceiling, so in the third tab and not
+  # the second. C and I (under 90) and H (no total) are in no tab.
+  expect_equal(c(close$meta$n_far, credits$meta$n_far, limit$meta$n_far), c(2L, 1L, 1L))
+  expect_equal(c(close$meta$group, credits$meta$group, limit$meta$group), GRADUATION_GROUPS$group)
+  expect_equal(close$meta$n_far + credits$meta$n_far + limit$meta$n_far, sum(close$groups$n))
+  expect_equal(close$groups, limit$groups)
+  # By last term: all four stopped after Spring 2021.
+  expect_equal(close$series$n_far, c(0L, 2L))
+  expect_equal(limit$series$n_far, c(0L, 1L))
+  expect_equal(c(sum(close$bands$n_far), sum(credits$bands$n_far), sum(limit$bands$n_far)), c(2L, 1L, 1L))
+  # Each earned group is set against the students who finished in the same
+  # department (D, in Anthropology); the group past the ceiling is not, as on
+  # the attempted line.
+  expect_equal(close$departments$label, "Anthropology")
+  expect_equal(c(close$departments$n, close$departments$n_finished), c(2L, 1L))
+  expect_equal(close$departments$left_pct, 200 / 3)
+  expect_equal(credits$departments$label, "History")
+  expect_equal(c(credits$departments$n, credits$departments$n_finished, credits$departments$left_pct), c(1, 0, 100))
+  expect_true(close$meta$compares_finished && credits$meta$compares_finished)
+  expect_false(limit$meta$compares_finished)
+  expect_true(is.na(limit$departments$n_finished) && is.na(limit$departments$left_pct))
+  # X-B (GPA 1.8, past the ceiling) is the one student under the GPA floor.
+  # A tab's table shows the GPA count: everyone past the ceiling no longer
+  # meets a standard, whatever their GPA, so that count cannot tell them apart.
+  expect_equal(c(close$departments$n_gpa_below, credits$departments$n_gpa_below, limit$departments$n_gpa_below), c(0L, 0L, 1L))
+  low_floor <- build("limit", gpa_floor = 1.5)
+  expect_equal(c(low_floor$departments$n_flagged, low_floor$departments$n_gpa_below), c(1L, 0L))
+  # A group is followed from the line it begins at.
+  expect_equal(c(close$crossings$meta$line, credits$crossings$meta$line, limit$crossings$meta$line), c(90, 120, 160))
+  expect_equal(limit$crossings$meta$basis, "attempted")
+  # A group and a line that is not its own are refused, never read as either.
+  expect_error(build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+                                          c(xc01$opt, list(group = "credits", line = 90))),
+               "does not begin at the 90 line")
+  # The page names a group's students in the group's words; a line's, as the line or more.
+  expect_equal(graduation_far_words(close$meta), "90 to 119 earned credits and under 160 attempted")
+  expect_equal(graduation_far_words(list(line = 90, basis = "earned")), "90 earned credits or more")
+  expect_snapshot({
+    cat(graduation_headline(close), "\n")
+    cat(graduation_headline(limit), "\n")
+  })
+  fig <- plotly::plotly_build(plot_exit_series(limit))
+  expect_equal(as.numeric(fig$x$data[[1]]$y), c(0, 1))
+  expect_equal(fig$x$layout$yaxis$title, "Left in this group")
 })
 
 test_that("EC01: the entering classes' pace, as the page shows it", {

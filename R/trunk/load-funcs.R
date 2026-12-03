@@ -224,7 +224,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/summer-sections.R")     # Retention's two summer questions
   source_file("features/graduation-dashboard.R")  # Bird's Eye > Graduation payload
   source_file("features/coursework-left.R")  # Dept Trends: what the majors at the far-along line still had to pass
-  source_file("features/credits-past-degree.R")  # Graduation > Past 120 Credits payload
+  source_file("features/credits-past-degree.R")  # Graduation > Has the Credits: its past-120 sections' payload
+  source_file("features/graduation-groups.R")  # Graduation's three groups side by side
   source_file("features/holds-page.R")            # Bird's Eye > Holds: the hold codes and what the pulls cover
   source_file("features/holds-leaving.R")        # holds and coming back: the payload and its text preview
   source_file("features/holds-leaving-view.R")   # holds and coming back: what its two tabs show
@@ -253,7 +254,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/dfw-rates.R")       # Bird's Eye > DFW Rates
     source_file("modules/retention-dashboard.R")  # Bird's Eye > Retention
     source_file("modules/retention-entering-classes.R")  # Retention's entering-class sections (was the First Year page)
-    source_file("modules/graduation-past.R")  # Graduation > Past 120 Credits (nested in graduation.R)
+    source_file("modules/graduation-past.R")  # Graduation > Has the Credits: its past-120 sections (nested in graduation.R)
+    source_file("modules/graduation-group.R")  # Graduation: one group's tab (nested in graduation.R, once a group)
     source_file("modules/graduation.R")  # Bird's Eye > Graduation
     source_file("modules/graduation-summary.R")  # Dept Trends > Headcount: Leaving Without a Degree
     source_file("modules/holds-leaving.R")  # Bird's Eye > Holds: At Registration, Holds and Leaving

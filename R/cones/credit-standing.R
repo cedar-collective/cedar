@@ -27,16 +27,24 @@
 #                 entering the term (EXIT_CREDIT_CEILING, a general standard
 #                 for aid, not a record of anyone's aid). NA where the
 #                 attempted credit from elsewhere is not on record.
+#   Group         `group`: the one of the three groups the Graduation views
+#                 follow that the student's credits put them in
+#                 (graduation_group(), lists/aid_progress.R): close to a
+#                 degree, has the credits, or past the ceiling whatever they
+#                 earned. NA for a student in none, who is under the near line.
 #   A year later  `opt$follow_terms` regular terms on (2: the next fall):
 #                 awarded a degree by then, enrolled then, or neither
 #                 (follow_students()). NA where that term is past the settled
 #                 enrollment edge or the degree edge, so the latest terms
 #                 have no outcome and each band says how many were followed.
-#   Courses       what the students at or past `opt$line` took in the latest
-#                 anchor term with posted grades: graded attempts and late
+#   Courses       what the students with the credits (at or past `opt$line`
+#                 earned and under the ceiling) took in the latest anchor
+#                 term with posted grades: graded attempts and late
 #                 withdrawals (an early drop is not a course taken), by
 #                 course and the campus that taught it, and how many of them
-#                 were in the department of the student's own major.
+#                 were in the department of the student's own major. Beside
+#                 them, the students close to a degree. A student past the
+#                 ceiling is in neither.
 #
 # A sibling of get_credit_crossings(), not an extension: that one places a
 # student once, in the term they reach one line, and follows them from it.
@@ -49,7 +57,8 @@
 #             awarded_degrees(), follow_students() (branches/retention-context.R)
 #             cedar_longitudinal_edge() (branches/data-edges.R)
 #             DEGREE_CREDITS, PAST_DEGREE_CREDIT_BREAKS, EXIT_CREDIT_BREAKS,
-#             EXIT_CREDIT_CEILING, exit_credit_band_labels() (lists/aid_progress.R)
+#             EXIT_CREDIT_CEILING, exit_credit_band_labels(), GRADUATION_GROUPS,
+#             graduation_group() (lists/aid_progress.R)
 
 # Lower edges of the bands a student is placed in: the exit bands, then the
 # bands past a degree's credits.
@@ -72,9 +81,11 @@ CREDIT_STANDING_OUTCOMES <- c("degree", "enrolled", "gone")
 #' @return list(`students` one row per readable student and anchor term:
 #'   `student_id`, `term`, `primary_major_code`, `college`, `dept_code`,
 #'   `student_campus`, `earned`, `band`, `elsewhere`, `earned_here`,
-#'   `past_ceiling`, `term_credits`, `outcome` ("degree", "enrolled", "gone"
+#'   `past_ceiling`, `group` (one of `GRADUATION_GROUPS$group`, or NA),
+#'   `term_credits`, `outcome` ("degree", "enrolled", "gone"
 #'   or NA); `by_term` (`term`, `band`, `n`, `n_followed`, `n_degree`,
-#'   `n_enrolled`, `n_gone`); `terms` (`term`, `n_enrolled`,
+#'   `n_enrolled`, `n_gone`); `by_group` (the same counts by `term` and
+#'   `group`, every group a row in every term); `terms` (`term`, `n_enrolled`,
 #'   `n_prior_degree`, `n_not_readable`, `n_placed`, `followed`); `courses`
 #'   (`subject_course`, `campus`, `n_students`, `n_own_dept`, `share_pct` of
 #'   `meta$n_course_students`); `course_mix` (`group` "past" or "near",
@@ -98,6 +109,7 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
   labels <- exit_credit_band_labels(breaks)
   line <- as.numeric(opt$line %||% DEGREE_CREDITS)
   ceiling <- as.numeric(opt$ceiling %||% EXIT_CREDIT_CEILING)
+  near <- as.numeric(opt$near %||% NEAR_DEGREE_CREDITS)
   follow_terms <- as.integer(opt$follow_terms %||% 2L)
   term_type <- opt$term_type %||% "fall"
 
@@ -137,11 +149,14 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
     left_join(followed, by = c("student_id", "term"), relationship = "one-to-one") %>%
     transmute(student_id, term, primary_major_code, college = primary_college_code, dept_code = primary_dept_code,
               student_campus, earned, band = factor(labels[findInterval(earned, breaks) + 1L], levels = labels),
-              elsewhere, earned_here, past_ceiling, term_credits = as.numeric(attempted_unm_credits), outcome)
-  by_term <- students %>%
-    group_by(term, band, .drop = FALSE) %>%
-    summarize(n = n(), n_followed = sum(!is.na(outcome)), n_degree = sum(outcome %in% "degree"),
-              n_enrolled = sum(outcome %in% "enrolled"), n_gone = sum(outcome %in% "gone"), .groups = "drop")
+              elsewhere, earned_here, past_ceiling, group = graduation_group(earned, past_ceiling, near, line),
+              term_credits = as.numeric(attempted_unm_credits), outcome)
+  count_outcomes <- function(rows) {
+    rows %>%
+      summarize(n = n(), n_followed = sum(!is.na(outcome)), n_degree = sum(outcome %in% "degree"),
+                n_enrolled = sum(outcome %in% "enrolled"), n_gone = sum(outcome %in% "gone"), .groups = "drop")
+  }
+  by_term <- students %>% group_by(term, band, .drop = FALSE) %>% count_outcomes()
   terms <- placed %>%
     group_by(term) %>%
     summarize(n_enrolled = n(), n_prior_degree = sum(prior_degree),
@@ -149,11 +164,18 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
               .groups = "drop") %>%
     mutate(followed = term %in% followed$term) %>%
     arrange(term)
+  # Every group a row in every anchor term: a group with no student that term
+  # is a row of zeros, not a missing row.
+  by_group <- tibble::tibble(term = rep(terms$term, each = nrow(GRADUATION_GROUPS)),
+                             group = rep(GRADUATION_GROUPS$group, times = nrow(terms))) %>%
+    left_join(students %>% filter(!is.na(group)) %>% group_by(term, group) %>% count_outcomes(),
+              by = c("term", "group"), relationship = "one-to-one") %>%
+    mutate(across(c(n, n_followed, n_degree, n_enrolled, n_gone), ~ dplyr::coalesce(.x, 0L)))
 
-  near <- as.numeric(opt$near %||% NEAR_DEGREE_CREDITS)
-  took <- .credit_standing_courses(students, attempts, graded, line, near, as.integer(opt$min_n %||% 10L))
+  took <- .credit_standing_courses(students, attempts, graded, as.integer(opt$min_n %||% 10L))
   followed_terms <- terms$term[terms$followed]
-  list(students = students, by_term = by_term, terms = terms, courses = took$courses, course_mix = took$mix,
+  list(students = students, by_term = by_term, by_group = by_group, terms = terms, courses = took$courses,
+       course_mix = took$mix,
        meta = list(term_type = term_type, latest_term = if (nrow(terms) > 0L) terms$term[[nrow(terms)]],
                    followed_term = if (length(followed_terms) > 0L) followed_terms[[length(followed_terms)]], line = line, near = near, ceiling = ceiling, breaks = breaks, bands = labels,
                    follow_terms = follow_terms, settled_edge = settled, graded_edge = graded,
@@ -163,10 +185,11 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
                                 dept_code = opt$dept_code)))
 }
 
-# What the students past the line took in the latest anchor term with grades,
-# beside the students from `near_from` credits up to it ("near"), who are the
-# comparison.
-.credit_standing_courses <- function(students, attempts, graded, line, near_from, min_n) {
+# What the students with the credits ("past": past the line, under the
+# ceiling) took in the latest anchor term with grades, beside the students
+# close to a degree ("near"), who are the comparison. A student past the
+# ceiling is in neither.
+.credit_standing_courses <- function(students, attempts, graded, min_n) {
   need <- c("student_id", "term", "subject_course", "campus", "department", "level", "outcome_category")
   missing <- setdiff(need, names(attempts))
   if (length(missing) > 0L) stop("[credit-standing.R] attempts lacks ", paste(missing, collapse = ", "), call. = FALSE)
@@ -179,8 +202,8 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
   if (length(graded_terms) == 0L) return(empty)
   course_term <- max(graded_terms)  # MAX-TERM-OK: the latest anchor term at or before last_graded, not an edge of its own
   who <- students %>%
-    filter(term == course_term, earned >= near_from) %>%
-    transmute(student_id, dept_code, group = ifelse(earned >= line, "past", "near"))
+    filter(term == course_term, group %in% c("credits", "close")) %>%
+    transmute(student_id, dept_code, group = ifelse(group == "credits", "past", "near"))
   rows <- attempts %>%
     filter(as.integer(term) == course_term, outcome_category != "early_drop") %>%
     inner_join(who, by = "student_id", relationship = "many-to-one") %>%

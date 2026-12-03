@@ -17,7 +17,7 @@
 questions:
   - question: "Where are students piling up credits past the 120 a degree asks for?"
     tab: "graduation"
-    where: "Bird's Eye > Graduation > Past 120 Credits"
+    where: "Bird's Eye > Graduation > Has the Credits"
 
   - question: "Who leaves without a degree, and how close were they to finishing?"
     tab: "graduation"
