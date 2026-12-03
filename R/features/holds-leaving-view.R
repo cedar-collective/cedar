@@ -65,10 +65,10 @@ describe_holds_leaving_scope <- function(payload) {
     `Terms read` = if (length(terms) > 1L) {
       paste0(fmt_count(length(terms)), ", ", fmt_term(min(terms)), " to ", fmt_term(max(terms)))
     } else if (length(terms) == 1L) fmt_term(terms) else "none",
-    `Terms not read` = if (nrow(pop$terms_not_read) > 0L) paste(fmt_term(pop$terms_not_read$term), collapse = ", ") else "none",
+    `Terms not read` = if (nrow(pop$terms_not_read) > 0L) holds_terms_not_read_text(pop$terms_not_read) else "none",
     `Could come back` = fmt_count(pop$n_counted),
-    `Counted separately` = paste(fmt_count(pop$n_withdrew_all),
-                                 "who withdrew from every course, in no other number here"),
+    `Withdrew from every course` = paste0(fmt_count(pop$n_withdrew_all),
+                                          ", kept out of every number here but their own section"),
     `Left out` = fmt_count(sum(pop$left_out$n)),
     `Returns through` = if (is.null(r$edge)) "—" else fmt_term(r$edge))
 }

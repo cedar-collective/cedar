@@ -104,9 +104,27 @@ is not a step.
   registering, **Registered while it was on** counts the students who
   registered with the hold still in force: a high share suggests the file's
   answer, or the hold's dates, need a second look.
-- **Who Withdrew From Every Course** is read apart. A student who withdrew from
-  every course may owe a refund back, so the hold can follow from leaving
-  rather than stand in the way of returning.
+- **Who Withdrew From Every Course** counts the students who withdrew from
+  every course that term, who are kept out of every other number on At
+  Registration and Holds and Leaving: no return rate, comparison, chart or
+  table by code or office includes them. They left during the term for reasons
+  the records do not give, and a hold on them can be a result of withdrawing
+  (money owed back) as well as something that was there first. The page does
+  not tell which came first, so it cannot say whether a hold had a part in the
+  withdrawal; it shows how often they came back, by the same groups.
+
+**Came back** always means enrolled in the very next fall or spring (the
+spring after a fall, the fall after a spring), on any campus. A student who
+sat that term out and returned later counts as not coming back, and summer
+does not count either way.
+
+**Terms not read** in the bar are terms none of whose students could be
+counted, each with its reason. A term's students are read against the day the
+next term's registration opened, which CEDAR finds from the dates on that
+term's class list. A class list downloaded without those dates gives no
+opening day, so the term before it is not read until that class list is
+downloaded again. The newest term is not read until the term after it has
+settled.
 
 ## Deciding a code
 

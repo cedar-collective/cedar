@@ -103,7 +103,7 @@ changelog:
       - kind: deeper
         text: "On Holds > Holds and Leaving, Band by Band shows the gap one kind of student at a time: students who entered the term with about the same GPA and credits, with no hold and with a hold that stops registering, and how often each came back. It tells whether the gap is much the same for everyone or sits mostly with some students. A pale band behind each mark shows how far chance alone could move it."
       - kind: clearer
-        text: "Holds and Leaving says plainly that students who withdrew from every course that term are counted in a section of their own and in no other number on the tab, where it said only that they were read apart."
+        text: "Holds says more plainly what it counts. Students who withdrew from every course that term are kept out of every rate and comparison and counted in a section of their own, which now says what that means and why. Every How this is counted box says what coming back means: enrolled the very next fall or spring, so returning later does not count. The terms the page cannot read are listed with the reason for each."
       - kind: deeper
         text: "On Graduation > Past 120 Credits, By Program opens with the program whose graduates finished with the most credits, where it used to list the programs with the most students. Beside the middle graduate's credits it shows what the program's degree asks for, from its degree plan, and how far past that the middle graduate finished."
       - kind: deeper

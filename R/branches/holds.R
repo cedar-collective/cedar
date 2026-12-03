@@ -150,8 +150,17 @@ holds_coverage <- function(holds) {
 CEDAR_HOLDS_LEFT_OUT <- c(
   degree = "Awarded a degree that term",
   not_observable = "Next term not yet settled, or has no class list",
-  no_opening = "No registration opening day for the next term: its class list has no status dates",
+  no_opening = "The day the next term's registration opened is unknown: its class list has no registration dates",
   not_pulled = "No holds pull for the term dated on or after that opening day")
+
+# Why a whole term is not read, in a few words: the reason that left out most
+# of its students (holds_next_term_population()'s `terms_not_read`), as a
+# scope bar and a method note give it after the terms it applies to.
+CEDAR_HOLDS_TERM_NOT_READ <- c(
+  degree = "every student was awarded a degree",
+  not_observable = "the term after is not yet settled, or has no class list",
+  no_opening = "the term after has no registration dates",
+  not_pulled = "no holds pull on or after the opening day")
 
 #' Each hold's own group: the first of CEDAR_HOLD_GROUPS (other than none)
 #' it meets

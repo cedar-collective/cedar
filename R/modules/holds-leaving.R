@@ -67,7 +67,7 @@ holdsLeavingTab <- function(id) {
       uiOutput(ns("leaving_status"))),
     dashboard_section(
       "Among Students Alike in GPA and Credits",
-      "How often students with a hold came back, against students with no hold who entered the term with the same GPA and credits.",
+      "How often students with a hold came back the next term, against students with no hold who entered the term with the same GPA and credits.",
       method = uiOutput(ns("method_alike")), concept = "holds.alike",
       uiOutput(ns("alike_cards")),
       dashboard_subsection(
@@ -79,7 +79,7 @@ holdsLeavingTab <- function(id) {
                          description = "Each row's students and how many came back, group by group.")),
       dashboard_subsection(
         "Every Student Who Could Come Back",
-        "How often each group came back, before any comparison.",
+        "How often each group came back the next term, before any comparison.",
         uiOutput(ns("overall_meters")))),
     dashboard_section(
       "Term by Term",
@@ -92,18 +92,18 @@ holdsLeavingTab <- function(id) {
                        description = "How many in each group came back, term by term, and each line's fitted trend.")),
     dashboard_section(
       "By Code",
-      "How often the students each code was in force on came back, and for a code that stops registering, how many registered before it ended.",
+      "How often the students each code was in force on came back the next term, and for a code that stops registering, how many registered before it ended.",
       method = uiOutput(ns("method_codes_back")),
       reactable::reactableOutput(ns("codes_back"))),
     dashboard_section(
       "By Office",
-      "How often the students each office's holds were in force on came back.",
+      "How often the students each office's holds were in force on came back the next term.",
       method = uiOutput(ns("method_office_back")),
       reactable::reactableOutput(ns("office_back"))),
     dashboard_section(
       "Who Withdrew From Every Course",
-      "Students who withdrew from every course that term, who are in no other section of this tab, by what was in force on the opening day.",
-      method = uiOutput(ns("method_withdrew")),
+      "How often students who withdrew from every course that term came back the next term. They are counted here and in no other number on this tab or At Registration.",
+      method = uiOutput(ns("method_withdrew")), concept = "holds.withdrew-all",
       reactable::reactableOutput(ns("withdrew_table"))))
 }
 
@@ -354,23 +354,34 @@ holdsLeavingServer <- function(id, tables, active) {
 holds_leaving_methods <- function(output, payload) {
   n <- fmt_count
   li <- function(...) tags$li(paste0(...))
+  # What coming back means, in the same words in every box that gives a
+  # return rate.
+  back <- li("Came back means enrolled in the very next regular term (the spring after a fall, the fall after a ",
+             "spring), on any campus: registered, or withdrawn after census. Summer is not a step either way, and ",
+             "a student who sat that term out and returned in a later one counts as not coming back.")
   who <- function(p) {
     pop <- p$return$population
     left <- pop$left_out
+    not_read <- pop$terms_not_read
     tagList(
       li("Every ", tolower(unname(CEDAR_STUDENT_LEVEL_LABELS[p$level])), " student enrolled in a fall or spring ",
          "(registered, or withdrawn after census), counted once for each term: ", n(pop$n_counted),
-         " student-terms. A student who withdrew from every course that term (", n(pop$n_withdrew_all),
-         ") is in none of them: they are left out of every section here but Who Withdrew From Every Course, ",
-         "which counts only them. They were already leaving, and a hold placed then can follow from the ",
-         "withdrawal (a refund owed back)."),
+         " student-terms."),
+      li("Kept out of that count: ", n(pop$n_withdrew_all), " student-terms in which the student withdrew from ",
+         "every course (enrolled that term, with no course still registered at its end). Kept out means they are ",
+         "in no rate, comparison, chart or table on At Registration or Holds and Leaving, except Who Withdrew ",
+         "From Every Course at the foot of Holds and Leaving, which counts only them and says why."),
       tags$li("Left out, under the first reason that applies:",
               tags$ul(lapply(seq_len(nrow(left)), function(i) tags$li(paste0(n(left$n[[i]]), ": ", left$label[[i]]))))),
       li("The opening day is the first day before classes on which at least half as many students first ",
-         "registered as on the busiest day, read from the class list's status dates. Terms read: ",
+         "registered as on the busiest day, read from the dates on the class list's registrations. Terms read: ",
          paste(fmt_term(pop$opens$term), collapse = ", "), "."),
-      if (nrow(pop$terms_not_read) > 0L) li("Terms not read, because none of their students could be counted: ",
-                                            holds_terms_not_read_text(pop$terms_not_read), "."),
+      if (nrow(not_read) > 0L) li(
+        "Terms not read, because none of their students could be counted: ", holds_terms_not_read_text(not_read), ".",
+        if ("no_opening" %in% not_read$reason) paste0(
+          " A term's students are read against the day the next term's registration opened, and a class list ",
+          "downloaded without its registration dates gives no such day. Downloading that term's class list ",
+          "again fills it in.")),
       li("A hold was in force on the opening day when it had begun by that day and had not ended before it, ",
          "as the student's latest holds pull lists it. What a code stops is what the hold-code file says."))
   }
@@ -378,9 +389,9 @@ holds_leaving_methods <- function(output, payload) {
 
   output$method_registration <- opened(function(p) tags$ul(who(p)))
   output$method_leaving <- opened(function(p) tags$ul(
+    back,
     who(p),
-    li("Came back means enrolled the next regular term, on any campus: summer is not a step. Returns are ",
-       "read through ", if (is.null(p$return$edge)) "the last settled term" else fmt_term(p$return$edge),
+    li("Returns are read through ", if (is.null(p$return$edge)) "the last settled term" else fmt_term(p$return$edge),
        ", the last settled term.")))
   output$method_opening <- opened(function(p) tags$ul(
     li("A term is the term the students were enrolled in; the opening day is the next term's. Each student is ",
@@ -401,10 +412,12 @@ holds_leaving_methods <- function(output, payload) {
     li("Every term read together, students who withdrew from every course left out. A hold placed with no ",
        "office recorded is under No office recorded."))
   output$method_office_counts <- opened(function(p) tags$ul(office(p)))
-  output$method_office_back <- opened(function(p) tags$ul(office(p), li("Each cell: how many came back, of how many.")))
+  output$method_office_back <- opened(function(p) tags$ul(
+    back, office(p), li("Each cell: how many came back, of how many.")))
   output$method_alike <- opened(function(p) {
     b <- p$return$bands
     tags$ul(
+      back,
       li("Each student-term is placed in a cell by the GPA they entered the term with (from grades before it) ",
          "and the credits they entered it with",
          if (isTRUE(p$return$transfer_credit)) " (attempted here, plus transfer credit)" else " (attempted here)",
@@ -423,7 +436,7 @@ holds_leaving_methods <- function(output, payload) {
     tags$ul(
       li("Each row is a cell of the comparison above: the students who entered the term with that GPA and those ",
          "credits, every term read together. A mark is the share of a group's students in the cell who came back ",
-         "the next regular term."),
+         "the next regular term (a student who returned only in a later term did not)."),
       li("A group's mark needs ", floor_n, " of its students in the cell. ", n(sum(rows$drawn)), " of ",
          n(nrow(rows)), " cells have one; every cell's counts are in the data behind the chart."),
       li("The pale band behind a mark is how far chance alone could move it, given how many students it counts ",
@@ -437,6 +450,7 @@ holds_leaving_methods <- function(output, payload) {
   output$method_terms <- opened(function(p) tags$ul(
     li("Each point is a group's students who came back the next regular term, of the group's students that ",
        "term. A group with no student in a term has no point."),
+    back,
     li("The trend is a line fitted through a group's terms of the chosen type, in points a year. It is ",
        "rising or falling when its slope is beyond both chance and the ordinary term-to-term swings; it needs ",
        "three terms."),
@@ -445,12 +459,22 @@ holds_leaving_methods <- function(output, payload) {
        "of three has no clear trend. A group with few students in a term swings by chance alone: each term's ",
        "counts are in the data behind the chart.")))
   output$method_codes_back <- opened(function(p) tags$ul(
+    back,
     li("A student is under every code in force on the opening day, so a student with two holds is under both. ",
        "Students who withdrew from every course are left out."),
     li("Registered while it was on: of the students who came back with a registration date, the share whose ",
        "first registration came before the code's hold ended. It is a floor, since a row's date can only move ",
        "later. Shown for codes the file says stop registering.")))
   output$method_withdrew <- opened(function(p) tags$ul(
-    li("Enrolled that term with every course a late withdrawal. They were already leaving, and a hold placed ",
-       "then (money owed back on a refund) can follow from leaving, so they are not in the comparisons above.")))
+    li("Withdrew from every course means enrolled that term (registered, or withdrawn after census) with no ",
+       "course still registered at its end. A student who dropped every course before census was not enrolled ",
+       "that term and is on neither tab."),
+    li("They are counted in this table only: ", fmt_count(p$return$population$n_withdrew_all), " student-terms. ",
+       "Every other rate, comparison, chart and table on At Registration and Holds and Leaving leaves them out."),
+    li("Why: they left during the term, for reasons the records do not give, and a hold on them can be a result ",
+       "of withdrawing (money owed back) as well as something that was there first. The page does not set the ",
+       "day a hold began against the day of the withdrawal, so it cannot say whether a hold had a part in it."),
+    li("Each row is what was in force on the day the next term's registration opened, the first group that ",
+       "applies, as in the sections above."),
+    back))
 }

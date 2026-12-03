@@ -119,7 +119,7 @@ try {
                           `${L}delay_table`, `${L}office_counts`, `${L}method_registration`, `${L}method_opening`,
                           `${L}method_clearing`, `${L}method_office_counts`]);
   const bar = await readChips(page);
-  ok(['Students', 'Terms read', 'Terms not read', 'Could come back', 'Counted separately', 'Left out', 'Returns through']
+  ok(['Students', 'Terms read', 'Terms not read', 'Could come back', 'Withdrew from every course', 'Left out', 'Returns through']
        .every((k) => bar[k]), `the bar gives the tabs' scope (${Object.keys(bar)})`);
   const nRead = num((bar['Terms read'] || '').split(',')[0]);
 
@@ -219,7 +219,7 @@ try {
   ok(drawn.gaps === gapRows.length, `the chart writes a gap for each cell that has one (${drawn.gaps} and ${gapRows.length})`);
 
   // Each group's students add to the bar's; those who withdrew from every
-  // course to its Counted separately.
+  // course to the bar's count of them.
   const meters = await page.$eval(`#${L}overall_meters`, (el) => el.innerText);
   const backOf = [...meters.matchAll(/([0-9,]+) of ([0-9,]+) came back/g)];
   ok(backOf.length === GROUPS.length, `a meter a group (${backOf.length})`);
@@ -228,9 +228,22 @@ try {
   const withdrew = await readReactable(page, `${L}withdrew_table`);
   const wCol = colIndex(withdrew.headers, 'Withdrew from every course');
   const apart = (withdrew.rows || []).reduce((a, r) => a + num(r[wCol]), 0);
-  ok(apart === num(bar['Counted separately']),
-     `those who withdrew from every course add to Counted separately (${apart} and ${bar['Counted separately']})`);
-  ok(/in no other number here/.test(bar['Counted separately'] || ''), 'the bar says they are in no other number on the tab');
+  const keptOut = bar['Withdrew from every course'] || '';
+  ok(apart === num(keptOut),
+     `those who withdrew from every course add to the bar's count of them (${apart} and ${keptOut})`);
+  ok(/kept out of every number here but their own section/.test(keptOut), 'the bar says they are kept out of every other number');
+  // Every term not read is listed with why, and a box that gives a return
+  // rate says what coming back means.
+  ok(bar['Terms not read'] === 'none' || /^[A-Z][a-z]+ \d{4}.*\(.+\)$/.test(bar['Terms not read']),
+     `the bar gives each term not read with its reason (${bar['Terms not read']})`);
+  const boxes = await page.evaluate((ids) => Object.fromEntries(ids.map((id) =>
+    [id, document.getElementById(id)?.textContent.replace(/\s+/g, ' ') || ''])),
+    ['method_leaving', 'method_alike', 'method_terms', 'method_codes_back', 'method_office_back', 'method_withdrew'].map((m) => `${L}${m}`));
+  const noMeaning = Object.keys(boxes).filter((id) => !/Came back means enrolled in the very next regular term/.test(boxes[id]));
+  ok(noMeaning.length === 0, `every box that gives a return rate says what coming back means (${noMeaning.join(', ') || 'all six'})`);
+  ok(/Kept out means they are in no rate, comparison, chart or table/.test(boxes[`${L}method_leaving`]) &&
+     /cannot say whether a hold had a part in it/.test(boxes[`${L}method_withdrew`]),
+     'the boxes say what kept out means, and that the page cannot say whether a hold had a part in the withdrawal');
 
   // Each term's return counts are out of the At Registration counts.
   for (const type of ['fall', 'spring']) {

@@ -46,14 +46,26 @@ build_holds_leaving <- function(student_terms, holds, codes, terms, registration
        names = tibble::tibble(hold_code = codes$hold_code, hold = codes$hold))
 }
 
-#' The terms not read, each with why, as one phrase
+#' The terms not read, set together by why, as one phrase
+#'
+#' Terms that share a reason are listed together and the reason given once,
+#' so five terms with one cause read as one cause, not five.
 #'
 #' @param terms_not_read holds_next_term_population()'s `terms_not_read`.
-#' @return "Fall 2024 (no registration opening day ...); ...".
+#' @return "Fall 2023, Fall 2024 (the term after has no registration dates);
+#'   Fall 2026 (...)", the reasons in the order of their first term.
 holds_terms_not_read_text <- function(terms_not_read) {
-  why <- unname(CEDAR_HOLDS_LEFT_OUT[terms_not_read$reason])
-  why <- paste0(tolower(substr(why, 1, 1)), substring(why, 2))
-  paste0(fmt_term(terms_not_read$term), " (", why, ")", collapse = "; ")
+  unknown <- setdiff(terms_not_read$reason, names(CEDAR_HOLDS_TERM_NOT_READ))
+  if (length(unknown) > 0L) {
+    stop("[holds-leaving.R] holds_terms_not_read_text(): no words for reason(s): ",
+         paste(unknown, collapse = ", "), call. = FALSE)
+  }
+  terms_not_read <- terms_not_read[order(terms_not_read$term), , drop = FALSE]
+  reasons <- unique(terms_not_read$reason)
+  paste0(vapply(reasons, function(reason) {
+    paste0(paste(fmt_term(terms_not_read$term[terms_not_read$reason == reason]), collapse = ", "),
+           " (", CEDAR_HOLDS_TERM_NOT_READ[[reason]], ")")
+  }, character(1)), collapse = "; ")
 }
 
 #' The holds-and-coming-back payload as text
@@ -113,7 +125,7 @@ format_holds_leaving <- function(payload) {
     paste0("The next term's registration opened: ",
            paste0(fmt_term(opens$next_term), " on ", format(opens$opens, "%Y-%m-%d"), collapse = "; "), "."),
     paste0("Counted: ", fmt_count(pop$n_counted), " student-terms that could come back the next term."),
-    paste0("Counted separately, in no other number here: ", fmt_count(pop$n_withdrew_all),
+    paste0("Kept out of every other number, and counted on their own below: ", fmt_count(pop$n_withdrew_all),
            " who withdrew from every course that term."),
     "Left out:",
     paste0("  ", stringr::str_pad(fmt_count(left$n), 9), "  ", left$label),
