@@ -197,6 +197,14 @@ const checkDegreeExplorer = async () => {
     await page.$$eval('.cedar-roadmap-course .cedar-roadmap-prereq-count, .cedar-roadmap-course .cedar-roadmap-chain-badge',
       els => els.length > 0 && els.every(el => getComputedStyle(el).display === 'none')),
     `the board opens with condensed cards (tallest ${Math.round(Math.max(...condensedHeights))}px), detail hidden`);
+  // Read before anything on the board is clicked: a click gives its button
+  // focus, and the focus colour once passed for the chosen side.
+  const viewFill = () => page.$$eval('[data-roadmap-view]', els => Object.fromEntries(els.map(el =>
+    [el.dataset.roadmapView, { fill: getComputedStyle(el).backgroundColor, pressed: el.getAttribute('aria-pressed') }])));
+  const opened = await viewFill();
+  check(opened.condensed.pressed === 'true' && opened.detailed.pressed === 'false' &&
+    opened.condensed.fill !== opened.detailed.fill && opened.detailed.fill === 'rgba(0, 0, 0, 0)',
+    `the card switch opens with Condensed filled (${opened.condensed.fill}) and Detailed clear`);
   check(await soundRows() && await alignedHeaders() &&
     await page.$$eval('.cedar-roadmap-course', els => els.every(el => {
       const tile = el.getBoundingClientRect(), term = el.closest('.cedar-roadmap-semester').getBoundingClientRect();
@@ -226,6 +234,14 @@ const checkDegreeExplorer = async () => {
     getComputedStyle(document.querySelector('.cedar-roadmap-course .cedar-roadmap-prereq-count')).display !== 'none') &&
     Math.max(...await tileHeights()) > Math.max(...condensedHeights),
     'Detailed restores every line of each card');
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => document.activeElement.blur());
+  // Polled: the button's colour changes over 150 ms.
+  check(await waitFor(page, (filled, clear) => {
+    const fill = view => getComputedStyle(document.querySelector(`[data-roadmap-view="${view}"]`)).backgroundColor;
+    return fill('detailed') === filled && fill('condensed') === clear;
+  }, { args: [opened.condensed.fill, opened.detailed.fill] }),
+    'the fill moves to Detailed and stays there once the pointer and focus have left');
   check(await page.$$eval('.cedar-roadmap-semester', els => els.length === 8),
     'one degree starts with an eight-semester visual roadmap');
   check(await page.$$eval('.cedar-roadmap-semester', els => els.every(el => Number(el.dataset.plannedCredits) <= 16)),

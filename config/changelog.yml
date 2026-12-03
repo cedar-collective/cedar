@@ -174,6 +174,8 @@ changelog:
         text: "The facts under a page's controls, what it counted and through which term, sit on one line where they used to take a line each, so the page's first chart starts higher."
       - kind: easier
         text: "Regstats, Open Seats, Waitlists, Low Enrollment and Cancellations open on the term students are registering for. When registration for the next term begins, they move to it on their own the next morning; they used to stay on the term in session until a setting was changed."
+      - kind: easier
+        text: "On the Degree Map, the Condensed / Detailed switch shows which of the two is on as the map opens. Before, neither side was filled in until one was clicked."
       - kind: clearer
         text: "On Retention, How Often Students Come Back draws one group at a time, students who started in a fall or in a spring, and says how to read its lines: each is a point in students' time here, not one class followed over time. Each Entering Class, which does follow a class, now sits right under it, with By College next. The chart of the middle student's credits, term by term, came off the page, and Courses Where a DFW Costs the Most opens with the widest gap first."
       - kind: clearer
