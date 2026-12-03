@@ -4,6 +4,11 @@
       cat(format_graduation_dashboard(p)[-(1:25)], sep = "\n")
     Output
       
+      ## By department
+                                                   Left Finished  Left %     120+  Standards   Pell
+        Anthropology                                  2        1   66.7%        0          0      2
+        History                                       2        0  100.0%        2          1      1
+      
       ## By major
                                                    Left Finished  Left %     120+  Standards   Pell
         Anthropology                                  2        1   66.7%        0          0      2
@@ -114,6 +119,11 @@
       ## By college
                                                    Left Finished  Left %     120+  Standards   Pell
         College of Arts and Sciences                  4        1   80.0%        2          1      3
+      
+      ## By department
+                                                   Left Finished  Left %     120+  Standards   Pell
+        Anthropology                                  2        1   66.7%        0          0      2
+        History                                       2        0  100.0%        2          1      1
       
       ## By major
                                                    Left Finished  Left %     120+  Standards   Pell

@@ -3,7 +3,7 @@
 # Where do students leave without a degree, and how far along were they?
 # get_exit_credits() (cones/exit-credits.R) answers it; this file scopes it
 # for the page, picks out the students who were far along (`opt$line`
-# credits or more), counts them by last term, college and major, and holds
+# credits or more), counts them by last term, college, department and major, and holds
 # the page's sentences, tables and charts. One text rendering,
 # format_graduation_dashboard(), is the only place a number is rounded.
 #
@@ -237,9 +237,10 @@ graduation_scope_parts <- function(student_terms, programs, degrees, terms, opt 
 #' The payload for Bird's Eye > Graduation
 #'
 #' @param student_terms,programs,degrees,terms As `get_exit_credits()` takes
-#'   them; `student_terms` also carries `primary_college_code`, the
-#'   college of the student's primary major that term.
-#' @param dims The dimension tables, to name majors and colleges.
+#'   them; `student_terms` also carries `primary_college_code` and
+#'   `primary_dept_code`, the college and the department of the student's
+#'   primary major that term.
+#' @param dims The dimension tables, to name majors, departments and colleges.
 #' @param attempts,boards Optional: `cedar_attempts` and the degree boards
 #'   (`publish_degree_drafts()`: `catalog`, `roadmaps`). With both, the
 #'   payload holds `required`: the far-along students by what they did in each
@@ -252,21 +253,23 @@ graduation_scope_parts <- function(student_terms, programs, degrees, terms, opt 
 #'   students who reached it are followed from, one of `GRADUATION_LINES`;
 #'   default `line`), `coursework_left` (TRUE reads what the students who
 #'   reached `line` and went on to a degree still passed; needs `attempts`),
-#'   `min_list` (fewest students for a major, or a course still to pass, to
-#'   be listed by name; default 10), `min_n`, `class_pace` (FALSE leaves
+#'   `min_list` (fewest students for a major, a department, or a course still
+#'   to pass, to be listed by name; default 10), `min_n`, `class_pace` (FALSE leaves
 #'   `pace` and `transfer` NULL).
 #' @param parts Optional: [graduation_scope_parts()] already built for this
 #'   scope, to build another credit line without counting who left again.
 #'   Parts built under another scope are refused.
 #' @return list(`bands` (the cone's, with `n_far`: each band's students at the
 #'   line or past it on its basis), `series` (one row per last term: `n_left`,
-#'   `n_far`, `n_done`: at 120 earned or more), `colleges`, `majors`
-#'   (far-along students by group: `n`, `n_done`, `n_flagged`, `n_pell`;
+#'   `n_far`, `n_done`: at 120 earned or more), `colleges`, `departments`,
+#'   `majors` (far-along students by group: `n`, `n_done`, `n_flagged`, `n_pell`;
 #'   `n_finished`, the students who stopped in the group holding a degree,
 #'   and `left_pct`, the far-along leavers as a share of the two, NA under
 #'   `min_n` of them and for a pre-major (`is_pre_major`, majors only), and
 #'   both NA on the attempted line (`meta$compares_finished` FALSE);
-#'   majors under `min_list` pooled), `required` (NULL without `attempts` and
+#'   a department is the primary major's; departments and majors under
+#'   `min_list` are pooled, each into one row), `required` (NULL without
+#'   `attempts` and
 #'   `boards`), `pace` (each fall's first-time class at each regular term for
 #'   six years: `get_entering_class_retention()` with
 #'   `DEGREE_PACE_TERM_CREDITS`), `transfer` (the same table for each fall's
@@ -280,6 +283,9 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
                                        attempts = NULL, boards = NULL, parts = NULL) {
   if (!"primary_college_code" %in% names(student_terms)) {
     stop("[graduation-dashboard.R] student_terms lacks primary_college_code (the loader attaches it).", call. = FALSE)
+  }
+  if (!"primary_dept_code" %in% names(student_terms)) {
+    stop("[graduation-dashboard.R] student_terms lacks primary_dept_code (the loader attaches it).", call. = FALSE)
   }
   if (!"is_pre_major" %in% names(student_terms)) {
     stop("[graduation-dashboard.R] student_terms lacks is_pre_major.", call. = FALSE)
@@ -299,10 +305,13 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
   exit <- parts$exit
   done_at <- max(exit$meta$breaks)
   # The registrar's total the line reads: earned, or attempted for the aid line.
+  # Where each student was in the last term: the primary major's college
+  # and department.
+  placed <- student_terms %>%
+    transmute(student_id, exit_term = as.integer(term), college = primary_college_code, dept = primary_dept_code,
+              is_pre_major)
   students <- exit$students %>%
-    left_join(student_terms %>% transmute(student_id, exit_term = as.integer(term), college = primary_college_code,
-                                          is_pre_major),
-              by = c("student_id", "exit_term"), relationship = "one-to-one") %>%
+    left_join(placed, by = c("student_id", "exit_term"), relationship = "one-to-one") %>%
     mutate(line_credits = if (identical(basis, "attempted")) attempted else credits)
   far <- students %>% filter(!is.na(line_credits), line_credits >= line)
 
@@ -320,8 +329,7 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
   # them, so the attempted line has no one to be set against.
   compares <- !identical(basis, "attempted")
   finished <- exit$finished %>%
-    left_join(student_terms %>% transmute(student_id, exit_term = as.integer(term), college = primary_college_code),
-              by = c("student_id", "exit_term"), relationship = "one-to-one")
+    left_join(placed %>% select(-is_pre_major), by = c("student_id", "exit_term"), relationship = "one-to-one")
   rate_min <- exit$meta$min_n
   left_share <- function(n, n_finished) if_else(n + n_finished >= rate_min, 100 * n / (n + n_finished), NA_real_)
   with_finished <- function(groups, col) {
@@ -332,9 +340,33 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
     if (!compares) groups <- groups %>% mutate(n_finished = NA_integer_, left_pct = NA_real_)
     groups
   }
+  # A group with few such students is not listed by name: pooled, counted,
+  # and set against everyone who finished in a group not listed.
+  pool_small <- function(groups, what) {
+    small <- groups$n < min_list
+    if (!any(small)) return(list(groups = groups, n_pooled = 0L))
+    finished_listed <- sum(groups$n_finished[!small])
+    pooled <- groups[small, ] %>%
+      summarize(group = NA_character_, n = sum(n), n_done = sum(n_done), n_flagged = sum(n_flagged),
+                n_pell = sum(n_pell), label = paste0("All other ", what, " (", sum(small), ")")) %>%
+      mutate(n_finished = if (compares) nrow(finished) - finished_listed else NA_integer_,
+             left_pct = left_share(n, n_finished))
+    list(groups = dplyr::bind_rows(groups[!small, ], pooled), n_pooled = sum(small))
+  }
   colleges <- with_finished(count_group(far, "college"), "college")
   college_names <- college_code_names(dims)
   colleges$label <- dplyr::coalesce(unname(college_names[colleges$group]), colleges$group, "No college on record")
+
+  # The department is the primary major's, as the college is: a major no
+  # department owns, and a student with no major, have none.
+  departments <- with_finished(count_group(far, "dept"), "dept")
+  units <- unit_names(dims)
+  departments$label <- dplyr::coalesce(units$dept_name[match(departments$group, units$dept_code)], departments$group,
+                                       "No department on record")
+  # That row is not a department: students finish in a major some department
+  # owns, so its share would read as the worst department's. It has none.
+  departments$left_pct[is.na(departments$group)] <- NA_real_
+  departments <- pool_small(departments, "departments")
 
   majors <- with_finished(count_group(far, "primary_major_code"), "primary_major_code")
   # `group` is the major code, which the page shows beside the name: two
@@ -344,19 +376,8 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
   # A pre-major awards no degree, so nobody finishes in one: it has no share.
   majors$is_pre_major <- majors$group %in% unique(far$primary_major_code[far$is_pre_major %in% TRUE])
   majors$left_pct[majors$is_pre_major] <- NA_real_
-  # A major with few such students is not listed by name: pooled, counted,
-  # and set against everyone who finished in a major not listed.
-  small <- majors$n < min_list
-  n_pooled <- sum(small)
-  if (any(small)) {
-    finished_listed <- sum(majors$n_finished[!small])
-    pooled <- majors[small, ] %>%
-      summarize(group = NA_character_, n = sum(n), n_done = sum(n_done), n_flagged = sum(n_flagged),
-                n_pell = sum(n_pell), label = paste0("All other majors (", n_pooled, ")")) %>%
-      mutate(n_finished = if (compares) nrow(finished) - finished_listed else NA_integer_,
-             left_pct = left_share(n, n_finished), is_pre_major = FALSE)
-    majors <- dplyr::bind_rows(majors[!small, ], pooled)
-  }
+  majors <- pool_small(majors, "majors")
+  majors$groups$is_pre_major <- majors$groups$is_pre_major %in% TRUE
 
   required <- NULL
   if (!is.null(attempts) && !is.null(boards)) {
@@ -427,8 +448,8 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
   }
 
   list(
-    bands = bands, past_ceiling = exit$past_ceiling, series = series, colleges = colleges, majors = majors,
-    required = required,
+    bands = bands, past_ceiling = exit$past_ceiling, series = series, colleges = colleges,
+    departments = departments$groups, majors = majors$groups, required = required,
     pace = class_pace$pace, transfer = class_pace$transfer, crossings = crossings, left = left,
     meta = c(exit$meta, list(line = line, basis = basis, done_at = done_at, n_far = nrow(far),
                              n_done = sum(far$credits >= done_at, na.rm = TRUE),
@@ -440,7 +461,8 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
                              median_credits = stats::median(both$credits),
                              median_credits_here = stats::median(both$credits_here),
                              n_far_mostly_elsewhere = sum(both$credits_here < both$credits / 2),
-                             min_list = min_list, n_majors_pooled = n_pooled, compares_finished = compares))
+                             min_list = min_list, n_majors_pooled = majors$n_pooled,
+                             n_departments_pooled = departments$n_pooled, compares_finished = compares))
   )
 }
 
@@ -1063,6 +1085,7 @@ format_graduation_dashboard <- function(payload) {
             fmt_count(payload$series$n_far), fmt_count(payload$series$n_done),
             fmt_count(payload$series$n_left)),
     "", "## By college", group_head, group_lines(payload$colleges),
+    "", "## By department", group_head, group_lines(payload$departments),
     "", "## By major", group_head, group_lines(payload$majors),
     if (!is.null(payload$required)) .format_graduation_required(payload),
     if (!is.null(payload$pace)) format_graduation_pace(payload$pace),

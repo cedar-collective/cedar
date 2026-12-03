@@ -121,12 +121,17 @@ try {
 
   const colleges = await readReactable(page, `${NS}college_table`, { limit: 5 });
   ok(colleges.rows?.length > 0 && colleges.rows.every((r) => r[0].length > 3), `colleges are named, not coded (${colleges.rows?.map((r) => r[0]).slice(0, 3)})`);
+  const departments = await readReactable(page, `${NS}department_table`, { limit: 15 });
+  ok(departments.rows?.length > 1 && colIndex(departments.headers, 'Department') === 0 &&
+     departments.rows.every((r) => r[0].length > 3 && r[0] !== r[0].toUpperCase()),
+     `departments are named, not coded, between the colleges and the majors (${departments.rows?.map((r) => r[0]).slice(0, 3)})`);
   const majors = await readReactable(page, `${NS}major_table`, { limit: 15 });
   ok(majors.rows?.length > 0 && majors.rows.every((r) => r.length === 8), `the major table lists majors with their codes (${majors.rows?.length})`);
-  // A count of who left lists the largest programs. Each college and major is
-  // set against its students who stopped holding a degree: the share who left
-  // of the two, widest first, with each count's share of those who left.
-  for (const [what, t] of [['college', colleges], ['major', majors]]) {
+  // A count of who left lists the largest programs. Each college, department
+  // and major is set against its students who stopped holding a degree: the
+  // share who left of the two, widest first, with each count's share of those
+  // who left.
+  for (const [what, t] of [['college', colleges], ['department', departments], ['major', majors]]) {
     const at = (h) => colIndex(t.headers, h);
     const shares = (t.rows || []).map((r) => ({ left: num(r[at('Left')]), finished: num(r[at('Finished with a degree')]),
                                                  share: r[at('Share who left')] }));

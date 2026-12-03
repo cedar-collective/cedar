@@ -50,11 +50,11 @@ longer met two general standards for aid, a cumulative GPA under 2.0 and 160
 attempted credits or more. CEDAR holds no record of anyone's aid. These columns
 say who would no longer have met the standard, not who lost aid.
 
-## By College and Major
+## By College, Department and Major
 
-The far-along students by their primary major in their last term, and that
-major's college. A major with fewer than 10 such students is counted with all
-other majors.
+The far-along students by their primary major in their last term, that major's
+department and its college. A department with fewer than 10 such students is
+counted with all other departments, and a major with all other majors.
 
 ## The Courses Their Program Requires
 
