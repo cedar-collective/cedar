@@ -205,8 +205,9 @@ hold_group_each <- function(blocks, kind, status) {
 #' whose code the file has not decided or does not list; a step that stops
 #' registering (advisement, orientation); holds the file says do not stop
 #' registering; none. `withdrew_all` marks a term whose every course was a
-#' late withdrawal: such a student was already leaving, and a hold placed
-#' then (a refund owed back) can follow from it, so readers keep them apart.
+#' late withdrawal: such a student left during the term, and a hold on them
+#' can follow from the withdrawal (money owed back) as well as come before
+#' it, so readers keep them apart.
 #'
 #' @param student_terms `cedar_student_terms`.
 #' @param holds cedar_holds (thin_cedar_holds() is enough), with its pulls.

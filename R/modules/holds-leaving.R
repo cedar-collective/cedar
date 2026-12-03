@@ -102,7 +102,7 @@ holdsLeavingTab <- function(id) {
       reactable::reactableOutput(ns("office_back"))),
     dashboard_section(
       "Who Withdrew From Every Course",
-      "How often students who withdrew from every course that term came back the next term. They are counted here and in no other number on this tab or At Registration.",
+      "How often students who withdrew from every course that term came back the next term, and whether a hold on them began before they withdrew or after. They are counted here and in no other number on this tab or At Registration.",
       method = uiOutput(ns("method_withdrew")), concept = "holds.withdrew-all",
       reactable::reactableOutput(ns("withdrew_table"))))
 }
@@ -335,13 +335,20 @@ holdsLeavingServer <- function(id, tables, active) {
     })
     output$withdrew_table <- reactable::renderReactable({
       p <- payload(); req(p)
-      w <- p$return$withdrew_all
+      w <- holds_withdrew_rows(p)
+      when <- CEDAR_HOLD_WITHDRAWAL_TIMING
+      timed <- function(key) reactable::colDef(name = when[[key]], align = "right", minWidth = 120)
       table(data.frame(group = group_label(w$group), students = w$students, returned = w$returned,
-                       rate = pct(w$return_pct)),
-            list(group = reactable::colDef(name = "On the opening day", minWidth = 220),
+                       rate = pct(w$return_pct), before = w$before, during = w$during, after = w$after,
+                       undated = w$undated, stringsAsFactors = FALSE),
+            list(group = reactable::colDef(name = "On the opening day", minWidth = 200),
                  students = cedar_count_coldef("Withdrew from every course"),
                  returned = cedar_count_coldef("Came back"),
-                 rate = reactable::colDef(name = "Share who came back", align = "right")))
+                 rate = reactable::colDef(name = "Share who came back", align = "right"),
+                 before = timed("before"), during = timed("during"), after = timed("after"),
+                 undated = cedar_count_coldef(when[["undated"]], minWidth = 120)),
+            columnGroups = list(reactable::colGroup(name = "When the hold began",
+                                                    columns = names(when))))
     })
 
     holds_leaving_methods(output, payload)
@@ -465,16 +472,35 @@ holds_leaving_methods <- function(output, payload) {
     li("Registered while it was on: of the students who came back with a registration date, the share whose ",
        "first registration came before the code's hold ended. It is a floor, since a row's date can only move ",
        "later. Shown for codes the file says stop registering.")))
-  output$method_withdrew <- opened(function(p) tags$ul(
-    li("Withdrew from every course means enrolled that term (registered, or withdrawn after census) with no ",
-       "course still registered at its end. A student who dropped every course before census was not enrolled ",
-       "that term and is on neither tab."),
-    li("They are counted in this table only: ", fmt_count(p$return$population$n_withdrew_all), " student-terms. ",
-       "Every other rate, comparison, chart and table on At Registration and Holds and Leaving leaves them out."),
-    li("Why: they left during the term, for reasons the records do not give, and a hold on them can be a result ",
-       "of withdrawing (money owed back) as well as something that was there first. The page does not set the ",
-       "day a hold began against the day of the withdrawal, so it cannot say whether a hold had a part in it."),
-    li("Each row is what was in force on the day the next term's registration opened, the first group that ",
-       "applies, as in the sections above."),
-    back))
+  output$method_withdrew <- opened(function(p) {
+    dated <- p$return$withdrew_dated
+    none_dated <- dated$term[dated$dated == 0L]
+    tags$ul(
+      li("Withdrew from every course means enrolled that term (registered, or withdrawn after census) with no ",
+         "course still registered at its end. A student who dropped every course before census was not enrolled ",
+         "that term and is on neither tab."),
+      li("They are counted in this table only: ", n(p$return$population$n_withdrew_all), " student-terms. ",
+         "Every other rate, comparison, chart and table on At Registration and Holds and Leaving leaves them out."),
+      li("Why: they left during the term, for reasons the records do not give, and a hold on them can be a ",
+         "result of withdrawing (money owed back) as well as something that was there first. When the hold ",
+         "began says which."),
+      li("Each row is what was in force on the day the next term's registration opened, the first group that ",
+         "applies, as in the sections above."),
+      li("When the hold began sets the day the row's kind of hold began against the days the student withdrew ",
+         "that term, read from the dates on the class list's withdrawals. Before they withdrew: such a hold had ",
+         "begun before the first withdrawal. After they withdrew: every such hold began after the last. As they ",
+         "withdrew: on a day of withdrawal, or between the first and the last. Each cell is the students and ",
+         "their share of the row's students with a dated withdrawal."),
+      li("A hold that began after the student withdrew cannot have caused the withdrawal. One that began before ",
+         "can have had a part in it, or can have been there for another reason: which came first does not say ",
+         "why the student left."),
+      li("Only holds in force on the opening day are read, as on the rest of the page: one that began and ended ",
+         "earlier in the term is not seen, and neither is one that began after the opening day."),
+      li("The withdrawals carry a date in ", n(sum(dated$dated)), " of these ", n(sum(dated$students)),
+         " student-terms.",
+         if (length(none_dated) > 0L) paste0(
+           " None do in ", paste(fmt_term(none_dated), collapse = ", "), ": a class list downloaded without ",
+           "its dates gives no day of withdrawal, and downloading it again fills them in.")),
+      back)
+  })
 }

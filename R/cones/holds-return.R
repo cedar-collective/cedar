@@ -7,9 +7,12 @@
 # to the settled edge), and the next term's opening day known. Each has one
 # group: a hold that stops registering, a hold not yet decided, only a step
 # (advisement, orientation), only holds that do not stop registering, or none.
-# A student who withdrew from every course that term was already leaving, and
-# a hold placed then can follow from it (a refund owed back), so they are
-# counted apart (`withdrew_all`), never in the comparison.
+# A student who withdrew from every course that term left during it, for
+# reasons the records do not give, and a hold on them can follow from the
+# withdrawal (money owed back) as well as come before it, so they are counted
+# apart (`withdrew_all`), never in the comparison. Given the days they
+# withdrew (withdrawal_dates(), branches/registration-dates.R),
+# `withdrew_timing` says which came first: the hold or the withdrawal.
 #
 # Four readings of the one question:
 #   overall / by_term  the return rate of each group, pooled and term by term,
@@ -43,8 +46,18 @@
 #               (branches/comparison.R)
 #             build_gpa_timeline() (branches/gpa-timeline.R)
 #             build_credit_timeline() (branches/credit-timeline.R)
+#             withdrawal_dates() (branches/registration-dates.R), for its output
 
 HOLDS_NO_GPA_BAND <- "no GPA entering the term"
+
+# When the hold began, set against the days the student withdrew from every
+# course: before the first, on a day of withdrawal or between the first and
+# the last, after the last; or the withdrawals carry no date.
+CEDAR_HOLD_WITHDRAWAL_TIMING <- c(
+  before = "Before they withdrew",
+  during = "As they withdrew",
+  after = "After they withdrew",
+  undated = "Withdrawal not dated")
 
 # Students, returned and the return rate (0 to 100, unrounded) of each group
 # of `rows` by `by`, with every hold group present.
@@ -63,6 +76,59 @@ HOLDS_NO_GPA_BAND <- "no GPA entering the term"
     dplyr::arrange(dplyr::across(dplyr::all_of(by)), group)
 }
 
+# For the students who withdrew from every course (`apart`, the population's
+# rows): which came first, the hold or the withdrawal. The hold is the
+# earliest of the holds that put the student in their group (`in_force`, the
+# population's), so "before" is any such hold begun before the first
+# withdrawal and "after" is every one begun after the last. A hold of
+# another group is not read: a step that was there all term says nothing of
+# when the hold that stops registering came. Returns `timing` (each held
+# group by each name of CEDAR_HOLD_WITHDRAWAL_TIMING, `students`) and `dated`
+# (each term's students who withdrew from every course, and how many of them
+# have dated withdrawals, whatever their group).
+.holds_withdrew_timing <- function(apart, in_force, withdrew_on) {
+  missing <- setdiff(c("student_id", "term", "first_withdrew_on", "last_withdrew_on"), names(withdrew_on))
+  if (length(missing)) {
+    stop("[holds-return.R] withdrew_on needs column(s): ", paste(missing, collapse = ", "),
+         ". Build it with withdrawal_dates().", call. = FALSE)
+  }
+  days <- dplyr::transmute(withdrew_on, student_id, term = as.integer(term), first_withdrew_on, last_withdrew_on,
+                           withdrawn_rows = TRUE)
+  placed <- apart %>%
+    dplyr::mutate(group = as.character(group)) %>%
+    dplyr::left_join(days, by = c("student_id", "term"))
+  # Enrolled with no course still registered means a withdrawn row: without
+  # one, the class list given is not the one the student-terms were built on.
+  if (anyNA(placed$withdrawn_rows)) {
+    stop("[holds-return.R] ", sum(is.na(placed$withdrawn_rows)), " student-term(s) withdrew from every course ",
+         "and have no withdrawn row in withdrew_on; it must be withdrawal_dates() of the class list ",
+         "cedar_student_terms was built on, with these terms.", call. = FALSE)
+  }
+  began <- in_force %>%
+    dplyr::inner_join(dplyr::select(placed, student_id, term, group), by = c("student_id", "term")) %>%
+    dplyr::filter(hold_group == group) %>%
+    dplyr::summarize(hold_began = min(hold_from_date), .by = c(student_id, term))
+  held <- placed %>%
+    dplyr::filter(group != "none") %>%
+    dplyr::inner_join(began, by = c("student_id", "term")) %>%
+    dplyr::mutate(when = dplyr::case_when(
+      is.na(first_withdrew_on) ~ "undated",
+      hold_began < first_withdrew_on ~ "before",
+      hold_began <= last_withdrew_on ~ "during",
+      TRUE ~ "after"))
+  held_groups <- setdiff(CEDAR_HOLD_GROUPS, "none")
+  timing <- tidyr::crossing(group = held_groups, when = names(CEDAR_HOLD_WITHDRAWAL_TIMING)) %>%
+    dplyr::left_join(dplyr::count(held, group, when, name = "students"), by = c("group", "when")) %>%
+    dplyr::mutate(students = dplyr::coalesce(students, 0L),
+                  group = factor(group, levels = CEDAR_HOLD_GROUPS),
+                  when = factor(when, levels = names(CEDAR_HOLD_WITHDRAWAL_TIMING))) %>%
+    dplyr::arrange(group, when)
+  list(timing = timing,
+       dated = placed %>%
+         dplyr::summarize(students = dplyr::n(), dated = sum(!is.na(first_withdrew_on)), .by = term) %>%
+         dplyr::arrange(term))
+}
+
 #' Do students with a registration-stopping hold come back less often?
 #'
 #' @param student_terms `cedar_student_terms`.
@@ -72,6 +138,11 @@ HOLDS_NO_GPA_BAND <- "no GPA entering the term"
 #' @param programs `cedar_programs` or NULL: the transfer credit in each
 #'   student's credits entering (build_credit_timeline()); NULL counts credits
 #'   attempted here only, and the result says so.
+#' @param withdrew_on withdrawal_dates() of the class list the student-terms
+#'   were built on (`student_id`, `term`, `first_withdrew_on`,
+#'   `last_withdrew_on`), or NULL: the days each student withdrew, which a
+#'   hold's first day is set against for those who withdrew from every
+#'   course. NULL leaves `withdrew_timing` and `withdrew_dated` out.
 #' @param opt `level` (required, a student level code); `terms` (the terms to
 #'   read; default every one that qualifies); `min_band_n` (the fewest
 #'   students with no hold a GPA × credit cell needs to supply a rate, default
@@ -80,7 +151,13 @@ HOLDS_NO_GPA_BAND <- "no GPA entering the term"
 #'   `return_pct`, by term and with its `term_type` for `by_term`); `trend`
 #'   (compute_rate_trend() of each group's return rate within each term
 #'   type, over the terms it has students); `withdrew_all` (the same as
-#'   `overall` for the students who withdrew from every course); `by_code`
+#'   `overall` for the students who withdrew from every course);
+#'   `withdrew_timing` (for those students with a hold: `group`, `when`, a
+#'   name of CEDAR_HOLD_WITHDRAWAL_TIMING, and `students`, every pair
+#'   present; the hold is the earliest of those that put the student in the
+#'   group) and `withdrew_dated` (`term`, `students` who withdrew from every
+#'   course, `dated`, those whose withdrawals all carry a date), both NULL
+#'   without `withdrew_on`; `by_code`
 #'   (`hold_code`, `blocks_registration`, `kind`, `status`, `students`,
 #'   `returned`, `return_pct`); `by_office` (`origin_office_code`,
 #'   `origin_office`, NA for a hold placed with no office recorded; `group`,
@@ -93,11 +170,13 @@ HOLDS_NO_GPA_BAND <- "no GPA entering the term"
 #'   `level`, and `n_counted`, `n_withdrew_all`); `transfer_credit` (whether
 #'   credits include transfer); `edge` (the settled edge returns are judged
 #'   to, when `data_edges` was given).
-get_holds_return <- function(student_terms, holds, codes, terms, programs = NULL, opt = list()) {
+get_holds_return <- function(student_terms, holds, codes, terms, programs = NULL, withdrew_on = NULL,
+                             opt = list()) {
   min_band_n <- opt$min_band_n %||% 20L
   pop <- holds_next_term_population(student_terms, holds, codes, terms, opt)
   main <- dplyr::filter(pop$rows, !withdrew_all)
   apart <- dplyr::filter(pop$rows, withdrew_all)
+  withdrew <- if (!is.null(withdrew_on)) .holds_withdrew_timing(apart, pop$in_force, withdrew_on)
 
   by_code <- pop$in_force %>%
     dplyr::semi_join(main, by = c("student_id", "term")) %>%
@@ -166,6 +245,8 @@ get_holds_return <- function(student_terms, holds, codes, terms, programs = NULL
     by_term = by_term,
     trend = trend,
     withdrew_all = .holds_return_rates(apart),
+    withdrew_timing = withdrew$timing,
+    withdrew_dated = withdrew$dated,
     by_code = by_code,
     by_office = by_office,
     bands = list(cells = cells,

@@ -200,7 +200,8 @@ worth a page is who does not pass a course, which is the return watch.
   tabs over it, by originating office, built ahead at start. Settled on the data: end dates are real
   clearings for the codes that stop registering (batch endings are the
   repayment agreements'); a student who withdrew from every course is read
-  apart, since a hold can follow from leaving; dual-credit students are at
+  apart, since a hold can follow from leaving (their table says which came
+  first, from the class list's withdrawal dates); dual-credit students are at
   another level. Next: take the codes the clearing check flags (students who
   registered with the hold in force) to their offices, and re-pull the Fall
   2024 and Spring 2025 class lists with their status dates, so Spring 2024 and

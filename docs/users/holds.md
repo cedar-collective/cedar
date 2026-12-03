@@ -109,9 +109,14 @@ is not a step.
   Registration and Holds and Leaving: no return rate, comparison, chart or
   table by code or office includes them. They left during the term for reasons
   the records do not give, and a hold on them can be a result of withdrawing
-  (money owed back) as well as something that was there first. The page does
-  not tell which came first, so it cannot say whether a hold had a part in the
-  withdrawal; it shows how often they came back, by the same groups.
+  (money owed back) as well as something that was there first. The table
+  shows how often they came back, by the same groups, and under **When the
+  hold began** whether the hold began before the student withdrew, as they
+  withdrew (on a day of withdrawal, or between the first and the last) or
+  after. A hold that began after cannot have caused the withdrawal; one that
+  began before can have had a part in it, or can have been there for another
+  reason. A term whose class list was downloaded without its dates has no day
+  of withdrawal, and its students are under **Withdrawal not dated**.
 
 **Came back** always means enrolled in the very next fall or spring (the
 spring after a fall, the fall after a spring), on any campus. A student who

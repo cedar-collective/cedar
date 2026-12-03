@@ -4,8 +4,9 @@
 # its text preview: get_holds_return() (cones/holds-return.R) and
 # get_hold_clearing() (cones/holds-clearing.R) over the one population
 # holds_next_term_population() defines (branches/holds.R), with each
-# student's first registration day read off the class list
-# (first_registration_dates(), branches/registration-dates.R).
+# student's first registration day and the days they withdrew read off the
+# class list (first_registration_dates(), withdrawal_dates(),
+# branches/registration-dates.R).
 #
 # The question is whether students with a hold that stops registering, in
 # force on the day the next term's registration opened, come back less often,
@@ -25,7 +26,7 @@
 #' @param codes The hold-code file as validate_hold_codes() returns it.
 #' @param terms `cedar_terms`, with `registration_opens`.
 #' @param registrations `cedar_registrations`: each student's first
-#'   registration day for the next term.
+#'   registration day for the next term, and the days they withdrew.
 #' @param programs `cedar_programs` or NULL (transfer credit in the bands).
 #' @param opt `level` (default the first level of student_levels.csv);
 #'   `terms`, `min_band_n` and `data_edges`, as get_holds_return().
@@ -39,9 +40,11 @@ build_holds_leaving <- function(student_terms, holds, codes, terms, registration
          call. = FALSE)
   }
   opt$level <- opt$level %||% names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
-  registered_on <- first_registration_dates(registrations, terms = terms$term[terms$is_regular %in% TRUE])
+  regular <- terms$term[terms$is_regular %in% TRUE]
+  registered_on <- first_registration_dates(registrations, terms = regular)
   list(level = opt$level,
-       return = get_holds_return(student_terms, holds, codes, terms, programs, opt),
+       return = get_holds_return(student_terms, holds, codes, terms, programs,
+                                 withdrew_on = withdrawal_dates(registrations, terms = regular), opt = opt),
        clearing = get_hold_clearing(student_terms, holds, codes, terms, registered_on, opt),
        names = tibble::tibble(hold_code = codes$hold_code, hold = codes$hold))
 }
@@ -115,6 +118,16 @@ format_holds_leaving <- function(payload) {
     ifelse(status == "not_in_file", "not in file", ifelse(is.na(blocks), "undecided", ifelse(blocks, "yes", "no")))
   }
   kind <- function(k) ifelse(is.na(k), dash, k)
+  # holds_withdrew_rows(): each held group's students by when the hold began.
+  withdrew_lines <- function(w, dated) {
+    w <- w[as.character(w$group) != "none", , drop = FALSE]
+    labels <- unname(CEDAR_HOLD_WITHDRAWAL_TIMING)
+    widths <- c(42, 22, 18, 21, 22)
+    c(paste0("  Withdrawals dated: ", fmt_count(sum(dated$dated)), " of ", fmt_count(sum(dated$students)),
+             " student-terms. Shares are of the group's students with a dated withdrawal."),
+      row("", labels[[1]], labels[[2]], labels[[3]], labels[[4]], widths = widths),
+      row(group_label(w$group), w$before, w$during, w$after, fmt_count(w$undated), widths = widths))
+  }
   opens <- pop$opens
   left <- pop$left_out
   timing <- cl$timing
@@ -145,6 +158,9 @@ format_holds_leaving <- function(payload) {
     "",
     "## Who withdrew from every course",
     rates(r$withdrew_all),
+    "",
+    "## Of those, when the hold began against the days they withdrew",
+    withdrew_lines(holds_withdrew_rows(payload), r$withdrew_dated),
     "",
     "## Each group's trend, by term type",
     if (nrow(r$trend) == 0L) "  No group has a term to read." else c(

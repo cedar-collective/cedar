@@ -8,7 +8,7 @@
       Terms not read: Fall 2024 (the term after has no registration dates); Spring 2026 (no holds pull on or after the opening day).
       The next term's registration opened: Spring 2026 on 2025-11-03.
       Counted: 16 student-terms that could come back the next term.
-      Kept out of every other number, and counted on their own below: 1 who withdrew from every course that term.
+      Kept out of every other number, and counted on their own below: 6 who withdrew from every course that term.
       Left out:
                 1  Awarded a degree that term
                 1  Next term not yet settled, or has no class list
@@ -37,11 +37,19 @@
       
       ## Who withdrew from every course
                                                     Students     Back
-        A hold that stops registering                      1     0.0%
-        A hold not yet decided                             0        —
-        Only a step everyone takes                         0        —
+        A hold that stops registering                      3    33.3%
+        A hold not yet decided                             1     0.0%
+        Only a step everyone takes                         1     0.0%
         Only holds that do not stop registering            0        —
-        No hold                                            0        —
+        No hold                                            1     0.0%
+      
+      ## Of those, when the hold began against the days they withdrew
+        Withdrawals dated: 5 of 6 student-terms. Shares are of the group's students with a dated withdrawal.
+                                                     Before they withdrew   As they withdrew   After they withdrew   Withdrawal not dated
+        A hold that stops registering                           1 · 33.3%          1 · 33.3%             1 · 33.3%                      0
+        A hold not yet decided                                   0 · 0.0%         1 · 100.0%              0 · 0.0%                      0
+        Only a step everyone takes                                      —                  —                     —                      1
+        Only holds that do not stop registering                         —                  —                     —                      0
       
       ## Each group's trend, by term type
                                                                     Terms  Points a year                    Trend
@@ -114,7 +122,7 @@
                                                                                                       Could come back 
                                                                                                                  "16" 
                                                                                            Withdrew from every course 
-                                                             "1, kept out of every number here but their own section" 
+                                                             "6, kept out of every number here but their own section" 
                                                                                                              Left out 
                                                                                                                   "4" 
                                                                                                       Returns through 

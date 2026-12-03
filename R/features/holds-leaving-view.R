@@ -19,6 +19,7 @@
 #   holds_trend_rows(payload, term_type)
 #   holds_office_table(payload, measure)
 #   holds_code_rows(payload)
+#   holds_withdrew_rows(payload)             who withdrew from every course
 #   holds_band_finding(band)
 #   holds_band_rows(payload)                 one row per GPA and credit cell
 #   holds_clearing_parts(payload, group)
@@ -29,7 +30,8 @@
 # Depends on: CEDAR_HOLD_GROUPS, CEDAR_HOLD_GROUP_SHORT (lists/hold_codes.R)
 #             hold_decision_label() (features/holds-page.R)
 #             CEDAR_HOLD_CLEARING_BANDS (cones/holds-clearing.R)
-#             HOLDS_NO_GPA_BAND (cones/holds-return.R)
+#             HOLDS_NO_GPA_BAND, CEDAR_HOLD_WITHDRAWAL_TIMING
+#             (cones/holds-return.R)
 #             rate_chance_range() (branches/comparison.R)
 #             CEDAR_SEMANTIC_COLORS, fmt_term(), fmt_count() (trunk/utils.R)
 #             trend_verdict(), trend_legend_name(), CEDAR_TREND_WORDS
@@ -206,6 +208,38 @@ holds_code_rows <- function(payload) {
                      by = "hold_code") %>%
     dplyr::select(hold_code, hold, stops, kind, students, returned, return_pct, registered, while_in_force_pct) %>%
     dplyr::arrange(dplyr::desc(students), hold_code)
+}
+
+#' Who withdrew from every course: a row per group, and when its hold began
+#'
+#' @param payload build_holds_leaving() output.
+#' @return Data frame, one row per group: `group`, `students`, `returned`,
+#'   `return_pct`, then when the hold began against the days the student
+#'   withdrew: `before`, `during` and `after`, each the students and their
+#'   share of the group's students with a dated withdrawal as one cell, and
+#'   `undated`, the students whose withdrawals carry no date. A dash where
+#'   there is nothing to set against a withdrawal: the row with no hold, and
+#'   a group none of whose students has a dated withdrawal.
+holds_withdrew_rows <- function(payload) {
+  timing <- payload$return$withdrew_timing
+  if (is.null(timing)) {
+    stop("[holds-leaving-view.R] holds_withdrew_rows(): the payload has no withdrew_timing; ",
+         "get_holds_return() was not given the withdrawal days.", call. = FALSE)
+  }
+  n <- tidyr::pivot_wider(dplyr::mutate(timing, group = as.character(group)), names_from = when,
+                          values_from = students)
+  dated <- n$before + n$during + n$after
+  cell <- function(x) ifelse(dated > 0L, paste0(fmt_count(x), " · ", .holds_pct(100 * x / dated)), "—")
+  cells <- data.frame(group = n$group, before = cell(n$before), during = cell(n$during), after = cell(n$after),
+                      undated = n$undated, stringsAsFactors = FALSE)
+  w <- payload$return$withdrew_all
+  out <- dplyr::left_join(data.frame(group = as.character(w$group), students = w$students, returned = w$returned,
+                                     return_pct = w$return_pct, stringsAsFactors = FALSE),
+                          cells, by = "group")
+  timed <- c("before", "during", "after")
+  out[timed] <- lapply(out[timed], function(x) dplyr::coalesce(x, "—"))
+  out$group <- factor(out$group, levels = CEDAR_HOLD_GROUPS)
+  out
 }
 
 #' A within-cell comparison as a finding: its two rates and their arithmetic
