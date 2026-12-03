@@ -1,11 +1,13 @@
 # Dept Trends > Headcount: Leaving Without a Degree
 #
 # How many of a department's undergraduate majors leave without a degree, how
-# far along they were, and what happens to those who reach the line. It is the
-# Graduation page's payload (build_graduation_dashboard()) for one department
-# (graduation_dept_scope(): its undergraduate majors on every home campus, at
-# the page's opening line), built by the same job (graduation_payload_job(),
-# R/modules/graduation.R) and shared by every session.
+# far along they were, and what happens to those who reach the credits a
+# degree asks for. It is the Graduation page's payload
+# (build_graduation_dashboard()) for one department (graduation_dept_scope():
+# its undergraduate majors on every home campus, far along at the page's
+# opening line and followed from GRADUATION_DEPT_CROSSING_LINE), built by the
+# same job (graduation_payload_job(), R/modules/graduation.R) and shared by
+# every session.
 #
 # The module only lays the payload out. Dept Trends builds it behind its own
 # loading overlay, while the department loads, and hands it in; the charts are
@@ -24,7 +26,8 @@
 graduation_summary_payload <- function(tables, dept_code) {
   tryCatch({
     scope <- graduation_dept_scope(dept_code)
-    job <- graduation_payload_job(tables, scope$level, scope$campus, scope$line, scope$college, scope$dept_code)
+    job <- graduation_payload_job(tables, scope$level, scope$campus, scope$line, scope$college, scope$dept_code,
+                                  scope$crossing_line)
     cedar_shared_result(job$key, job$build)
   }, error = function(e) {
     showNotification(paste("Leaving Without a Degree:", conditionMessage(e)), type = "error", duration = 10)
@@ -34,7 +37,7 @@ graduation_summary_payload <- function(tables, dept_code) {
 
 graduationSummaryUI <- function(id) {
   ns <- NS(id)
-  line_words <- graduation_line_words(GRADUATION_DEPT_LINE)
+  line_words <- graduation_line_words(GRADUATION_DEPT_CROSSING_LINE)
   dashboard_section(
     "Leaving Without a Degree",
     "How many of this department's undergraduate majors leave without a degree, and how far along were they?",
@@ -51,7 +54,8 @@ graduationSummaryUI <- function(id) {
     uiOutput(ns("crossing_status")),
     dashboard_subsection(
       paste("After Reaching", tools::toTitleCase(line_words)),
-      "Of the majors who reached it with no degree yet, how many had a degree, were still enrolled, or were not enrolled, term by term?",
+      paste("Of the majors who reached the credits a bachelor's degree asks for with no degree yet, how many had",
+            "a degree, were still enrolled, or were not enrolled, term by term?"),
       plotly::plotlyOutput(ns("crossing_plot"), height = "340px")),
     dashboard_subsection(
       "By Major", "The far-along students who left, by their major in their last term, beside the majors who finished.",
@@ -66,6 +70,7 @@ graduationSummaryServer <- function(id, payload) {
     n <- fmt_count
     has_rows <- function(p) !is.null(p) && p$meta$n_left > 0L
     words <- function(p) graduation_line_words(p$meta$line, p$meta$basis)
+    followed_from <- function(p) graduation_line_words(p$crossings$meta$line, p$crossings$meta$basis)
 
     output$status <- renderUI({
       p <- payload()
@@ -110,8 +115,10 @@ graduationSummaryServer <- function(id, payload) {
                        "the students with ", words(p), " or more. The newest last terms are marked not final: ",
                        "some of those students come back.")),
         tags$li(paste0("After reaching the line starts from every one of the department's majors who reached ",
-                       words(p), " with no degree yet (", n(x$n_passed), " students), counted under their major in ",
-                       "that term, and follows them. Earned credits are counted term by term from the class lists, ",
+                       followed_from(p), " with no degree yet (", n(x$n_passed), " students), counted under their ",
+                       "major in that term, and follows them. ", DEGREE_CREDITS, " credits is what a bachelor's ",
+                       "degree asks for, so these are the majors who had the credits and not the degree; a program ",
+                       "may ask for more. Earned credits are counted term by term from the class lists, ",
                        "so only students whose whole record is there can be followed (", n(x$n_not_readable),
                        " cannot). A bar with fewer than ", GRADUATION_CROSSING_MIN_N, " students is not drawn.")),
         tags$li(paste0("By Major names a major with ", m$min_list, " or more such students; the rest are counted ",

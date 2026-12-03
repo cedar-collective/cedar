@@ -105,6 +105,8 @@ changelog:
       - kind: clearer
         text: "Holds says more plainly what it counts. Students who withdrew from every course that term are kept out of every rate and comparison and counted in a section of their own, which now says what that means and why. Every How this is counted box says what coming back means: enrolled the very next fall or spring, so returning later does not count. The terms the page cannot read are listed with the reason for each."
       - kind: clearer
+        text: "On Dept Trends, Leaving Without a Degree follows the department's majors from 120 earned credits, what a bachelor's degree asks for, in place of 90: of the majors who had the credits and no degree yet, how many went on to one, how many are still enrolled and how many are gone."
+      - kind: clearer
         text: "On Course Dynamics > Downstream, At a Glance shows what two compared groups differed on before the course, with each group's value, where it used to say only that the comparison was not like for like: the ACT scores of a course's takers and of the similar students beside them, and up to three things known about students who passed the course first and those who had not. Each card is now its figure under a short caption, without the sentence that repeated the bars, and Against Non-Takers' cards say how many students each counts beside their titles."
       - kind: deeper
         text: "On Holds > Holds and Leaving, Who Withdrew From Every Course shows whether the hold on a student began before they withdrew, as they withdrew or after. A hold that began after a student withdrew cannot have caused it, so the table tells the holds that could have had a part in a withdrawal from those that followed one."
