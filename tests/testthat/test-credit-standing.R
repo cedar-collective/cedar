@@ -16,6 +16,21 @@ test_that("CS01: each fall's students by credits earned entering it, and where t
   # and C-K arrived with 165 attempted of which 100 were earned.
   expect_setequal(paste(s$student_id, s$term)[s$past_ceiling], c("C-E 202180", "C-B 202280", "C-K 202280"))
   expect_equal(at("C-K", 202280L)$earned, 100)
+  # The one of the three groups each student's credits put them in: under 90
+  # earned is none; past the ceiling is the third whatever was earned (C-K, at
+  # 100 earned, is not close to a degree; C-B and C-E are not counted as
+  # having the credits).
+  expect_equal(s$group[order(s$term, s$student_id)],
+               c(NA, NA, NA, NA, "close", "credits", "credits", "limit", "limit", "credits", "limit"))
+  # Each fall's students in each group, every group a row in every fall.
+  g <- r$by_group
+  expect_equal(g$term, rep(c(202080L, 202180L, 202280L), each = 3L))
+  expect_equal(g$group, rep(c("close", "credits", "limit"), times = 3L))
+  expect_equal(g$n, c(0L, 0L, 0L, 1L, 2L, 1L, 0L, 1L, 2L))
+  expect_equal(g$n_followed, c(0L, 0L, 0L, 1L, 2L, 1L, 0L, 0L, 0L))
+  expect_equal(g$n_degree, c(0L, 0L, 0L, 1L, 1L, 0L, 0L, 0L, 0L))
+  expect_equal(g$n_enrolled, c(0L, 0L, 0L, 0L, 1L, 0L, 0L, 0L, 0L))
+  expect_equal(g$n_gone, c(0L, 0L, 0L, 0L, 0L, 1L, 0L, 0L, 0L))
   # A year later. Fall 2022's next fall is past the edge: no outcome, never "gone".
   expect_equal(s$outcome[order(s$term, s$student_id)],
                c("enrolled", "enrolled", "degree", "gone", "degree", "enrolled", "degree", "gone", NA, NA, NA))
@@ -32,10 +47,21 @@ test_that("CS01: each fall's students by credits earned entering it, and where t
   expect_equal(r$terms$followed, c(TRUE, TRUE, FALSE))
 })
 
-test_that("CS01: what the students past the line took, by course and campus, beside those near it", {
+test_that("CS01: what the students with the credits took, by course and campus, beside those close to a degree", {
+  # As the scenario stands, C-B and C-K are past the ceiling in Fall 2022 and
+  # are in neither set: C-I alone has the credits, and no one is close.
   r <- get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, cs01$opt)
+  expect_equal(c(r$meta$course_term, r$meta$n_course_students), c(202280, 1))
+  expect_equal(r$courses$subject_course, c("HIST 301", "HIST 499"))
+  expect_equal(r$courses$n_students, c(1L, 1L))
+  expect_equal(r$course_mix$group, "past")
+  expect_equal(c(r$course_mix$n_students, r$course_mix$n_courses), c(1L, 2L))
+  # With the ceiling out of reach no one is past it, so the two sets are read
+  # on earned credits alone: C-B and C-I have the credits, C-K is close.
+  high <- utils::modifyList(cs01$opt, list(ceiling = 200))
+  r <- get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, high)
   expect_equal(c(r$meta$course_term, r$meta$n_course_students), c(202280, 2))
-  # C-B's early drop is not a course taken; C-K is near the line, not past it.
+  # C-B's early drop is not a course taken; C-K is close, not past the line.
   expect_equal(r$courses$subject_course, c("HIST 301", "HIST 499", "MATH 101"))
   expect_equal(r$courses$campus, c("ABQ", "EA", "ABQ"))
   expect_equal(r$courses$n_students, c(2L, 1L, 1L))
@@ -47,7 +73,7 @@ test_that("CS01: what the students past the line took, by course and campus, bes
   expect_equal(r$course_mix$n_own_dept, c(3L, 1L))
   expect_equal(r$course_mix$n_upper, c(3L, 1L))
   expect_equal(get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts,
-                                   utils::modifyList(cs01$opt, list(min_n = 2L)))$courses$subject_course, "HIST 301")
+                                   utils::modifyList(high, list(min_n = 2L)))$courses$subject_course, "HIST 301")
 })
 
 test_that("CS01: a fall is read only when every term before it has its grades", {
@@ -62,7 +88,8 @@ test_that("CS01: a fall is read only when every term before it has its grades", 
   # groups are still counted, with no course.
   expect_equal(r$meta$course_term, 202180L)
   expect_equal(nrow(r$courses), 0L)
-  expect_equal(r$course_mix$n_students, c(3L, 1L))
+  # C-B and C-C have the credits and C-A is close; C-E, past the ceiling, is in neither.
+  expect_equal(r$course_mix$n_students, c(2L, 1L))
   expect_equal(r$course_mix$n_courses, c(0L, 0L))
 })
 

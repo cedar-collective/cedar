@@ -176,8 +176,8 @@ list of jobs in the background once the app is running. A job is
 
 Graduation is the pattern (`R/modules/graduation.R`):
 
-- `graduation_payload_job()` and `graduation_summer_job()` make a result's key
-  and build for a scope. The server's reactives call them, and so does
+- `graduation_payload_job()`, `graduation_groups_job()` and their siblings make
+  a result's key and build for a scope. The server's reactives call them, and so does
   `graduation_preload_jobs()` for the opening scope. **One function makes the
   job for both**, so the result built ahead is the one the page asks for; a
   key written twice drifts, and the preload then builds something nobody reads.
@@ -187,12 +187,16 @@ Graduation is the pattern (`R/modules/graduation.R`):
   values also read. The scope is put in one form before it becomes a key
   (`graduation_page_scope()`: campuses sorted, the line a number), so the same
   campuses picked in another order share one result.
-- What does not depend on a control is its own shared result. Who left and who
-  passed the credit ceiling are 85% of the build and do not depend on the
-  credit line, so they are built once for a level and its campuses
-  (`graduation_scope_parts()`), and each line is built over them
-  (`build_graduation_dashboard(parts =)`, which refuses parts counted under
-  another scope). Changing the line then costs the remainder.
+- What several results read is its own shared result. Who left and who passed
+  the credit ceiling are 85% of a tab's build and do not depend on the tab's
+  group, so they are built once for a level and its campuses
+  (`graduation_scope_parts()`), and each group's tab and the three-group view
+  are built over them (`build_graduation_dashboard(parts =)`, which refuses
+  parts counted under another scope). The students enrolled each fall are
+  shared the same way (`graduation_standing_job()`), by the three-group view
+  and the middle tab's past-120 sections.
+- A tab builds its result when it is the open one (its `active` reactive), so
+  a scope run on one tab does not build the others for no reader.
 
 How the runner behaves, and why:
 

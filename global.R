@@ -572,8 +572,8 @@ cedar_course_dynamics_campuses <- intersect(
 # Graduation opens on the same view for everyone, and building it is the
 # longest wait in the app (about 25 seconds on production, during which R
 # answers no one). It is built here instead, in the background once the app is
-# running, so the page opens at once: the opening scope under each credit line
-# and its summer finishers. Any other scope is built when first asked for.
+# running, so the page opens at once: the opening scope's three groups side by
+# side, each group's tab and the summer finishers. Any other scope is built when first asked for.
 # Nothing is saved to disk: the results live in this process, like the tables
 # they are counted from (cedar_preload_shared_results(), R/modules/ui-helpers.R).
 # DFW Rates opens on one view too (12 seconds on production), and is built

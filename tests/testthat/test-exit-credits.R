@@ -68,6 +68,16 @@ test_that("XC01: the floor, the ceiling and Pell are counted over the students e
   expect_equal(c(top$n_gpa_below, top$gpa_below_pct, top$n_over_ceiling, top$flagged_pct), c(1, 50, 1, 50))
   # The students past the ceiling as one set, whatever band they earned into:
   # B alone (162 attempted), GPA under the floor, never Pell, 1 of the 7 who left.
+  # The three groups the Graduation views follow. A (100 earned) and J (118)
+  # are close to a degree and K (125) has the credits. B has 120 earned and
+  # 162 attempted: past the ceiling, so in the third group and not the second.
+  # C and I (under 90) and H (no total on record) are in none.
+  expect_equal(r$students$group[order(r$students$student_id)], c("close", "limit", NA, NA, NA, "close", "credits"))
+  expect_equal(r$groups$group, GRADUATION_GROUPS$group)
+  expect_equal(r$groups$n, c(2L, 1L, 1L))
+  expect_equal(r$groups$share_pct, 100 * c(2, 1, 1) / 7)
+  expect_equal(r$groups$pell_pct, c(100, 100, 0))
+  expect_equal(r$groups$gpa_below_pct, c(0, 0, 100))
   expect_equal(nrow(r$past_ceiling), 1L)
   expect_equal(c(r$past_ceiling$n, r$past_ceiling$n_gpa_below, r$past_ceiling$n_pell, r$past_ceiling$n_pell_known),
                c(1, 1, 0, 1))

@@ -266,11 +266,11 @@ test_that("a page a link opened waits for the link's scope instead of showing it
   domain <- shiny::MockShinySession$new()
   domain$userData$cedar_link_run <- shiny::reactiveVal(NULL)
   domain$userData$cedar_link_state <- shiny::reactiveVal(NULL)
-  inputs <- shiny::reactiveValues(campus = "ABQ", level = "UG", line = "90", button = 0)
+  inputs <- shiny::reactiveValues(campus = "ABQ", college = NULL, level = "UG", button = 0)
   active <- shiny::reactiveVal(TRUE)
   shown <- shiny::withReactiveDomain(domain, {
     run <- cedar_run_trigger(inputs, domain, "button", "Graduation")
-    cedar_shown_scope(inputs, domain, run, active, c("campus", "level", "line"), "Graduation")
+    cedar_shown_scope(inputs, domain, run, active, c("campus", "college", "level"), "Graduation")
   })
   domain$userData$cedar_link_state(cedar_parse_link_state("?tab=graduation&autorun=true&level=GR"))
   domain$flushReact()
@@ -285,7 +285,7 @@ test_that("a page a link opened waits for the link's scope instead of showing it
   for (search in c("?tab=graduation&level=GR", "?tab=retention&autorun=true")) {
     domain$userData$cedar_link_state <- shiny::reactiveVal(NULL)
     opened <- shiny::withReactiveDomain(domain, {
-      cedar_shown_scope(inputs, domain, function() NULL, active, c("campus", "level", "line"), "Graduation")
+      cedar_shown_scope(inputs, domain, function() NULL, active, c("campus", "college", "level"), "Graduation")
     })
     domain$userData$cedar_link_state(cedar_parse_link_state(search))
     domain$flushReact()

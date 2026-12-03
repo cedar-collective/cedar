@@ -102,13 +102,18 @@
 #'   `exit_term`, `primary_major_code`, `student_campus`, `credits`,
 #'   `credits_here` (the part earned at this institution),
 #'   `credits_basis`, `band`, `gpa`, `gpa_below`, `attempted`, `over_ceiling`,
-#'   `flagged` (either line), `ever_pell`, `applied_to_graduate` (a pending
+#'   `flagged` (either line), `group` (the one of the three groups the
+#'   Graduation views follow that the student left in, `graduation_group()`;
+#'   NA for a student in none), `ever_pell`, `applied_to_graduate` (a pending
 #'   graduation application for a term after the last one); `bands` one row per band, in order,
 #'   then "Not recorded": `n`, `share_pct`, and for Pell, the floor, the
 #'   ceiling and either a count, the number known and a rate, NA under
 #'   `min_n`; `past_ceiling` one row, the students with `credit_ceiling`
 #'   attempted credits or more whatever they earned: `n`, `share_pct` (of
-#'   everyone who left) and the same for Pell and the floor; `finished` one
+#'   everyone who left) and the same for Pell and the floor; `groups` one row
+#'   per group of `GRADUATION_GROUPS`, in its order, the students who left in
+#'   it: `group`, `n`, `share_pct` and the same for Pell and the floor;
+#'   `finished` one
 #'   row per student who stopped at the level holding a degree, at the last
 #'   term at the level (so a graduate who went on to another level is in it,
 #'   and `meta$n_with_degree` counts fewer): `student_id`, `exit_term`,
@@ -229,7 +234,8 @@ get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list
                           TRUE ~ FALSE)
     ) %>%
     transmute(student_id, exit_term = term, primary_major_code, student_campus, credits, credits_here,
-              credits_basis, band, gpa, gpa_below, attempted, over_ceiling, flagged, ever_pell,
+              credits_basis, band, gpa, gpa_below, attempted, over_ceiling, flagged,
+              group = graduation_group(credits, over_ceiling), ever_pell,
               applied_to_graduate = student_id %in% applied)
 
   rate <- function(hit, known) if_else(known >= min_n, 100 * hit / known, NA_real_)
@@ -266,10 +272,21 @@ get_exit_credits <- function(student_terms, programs, degrees, terms, opt = list
     count_standing() %>%
     select(n, share_pct, n_pell, n_pell_known, pell_pct, n_gpa_below, n_gpa_known, gpa_below_pct)
 
+  # The three groups the Graduation views follow: a student is in one or in
+  # none, so unlike the ceiling's row these add to no more than everyone.
+  groups <- students %>%
+    filter(!is.na(group)) %>%
+    mutate(group = factor(group, levels = GRADUATION_GROUPS$group)) %>%
+    group_by(group, .drop = FALSE) %>%
+    count_standing() %>%
+    transmute(group = as.character(group), n, share_pct, n_pell, n_pell_known, pell_pct, n_gpa_below, n_gpa_known,
+              gpa_below_pct)
+
   list(
     students = students,
     bands = bands,
     past_ceiling = past_ceiling,
+    groups = groups,
     finished = finished,
     by_term = students %>% count(exit_term, band, name = "n") %>% arrange(exit_term, band),
     meta = list(
