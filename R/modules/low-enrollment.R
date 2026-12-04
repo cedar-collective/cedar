@@ -18,12 +18,40 @@ LOW_ENROLLMENT_THRESHOLD_LABELS <- c(
   lower = "Lower division", upper = "Upper division", split = "Split-level",
   grad = "Graduate", min_enrl = "Smallest section listed")
 
+# What each box accepts, as whole numbers of students. The spinner bounds and
+# the run's check both read these: a browser treats min and max as hints for
+# its arrows alone, so a typed 9999 or 0 reaches the server, and a threshold
+# under 1 then stops build_low_enrollment_page() with an error a reader cannot
+# act on (ISSUES I113). The run says which box to fix instead.
+LOW_ENROLLMENT_THRESHOLD_RANGES <- list(
+  lower = c(1, 100), upper = c(1, 100), split = c(1, 100), grad = c(1, 100),
+  min_enrl = c(0, 1000))
+
+# The boxes a run cannot use, and what each of them takes, for its warning.
+low_enrollment_threshold_range_notes <- function(keys) {
+  vapply(keys, function(key) {
+    range <- LOW_ENROLLMENT_THRESHOLD_RANGES[[key]]
+    paste0(LOW_ENROLLMENT_THRESHOLD_LABELS[[key]], " takes a whole number from ",
+           format(range[[1]], trim = TRUE), " to ", format(range[[2]], trim = TRUE))
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# Which of the values a run was given its box cannot accept.
+low_enrollment_thresholds_out_of_range <- function(asked) {
+  names(asked)[vapply(names(asked), function(key) {
+    range <- LOW_ENROLLMENT_THRESHOLD_RANGES[[key]]
+    value <- asked[[key]]
+    value < range[[1]] || value > range[[2]] || value != round(value)
+  }, logical(1))]
+}
+
 lowEnrollmentUI <- function(id, sections, default_term, dept_choices) {
   ns <- NS(id)
   standard <- default_low_enrollment_thresholds()
   threshold_input <- function(key) {
+    range <- LOW_ENROLLMENT_THRESHOLD_RANGES[[key]]
     column(2, numericInput(ns(paste0("le_threshold_", key)), LOW_ENROLLMENT_THRESHOLD_LABELS[[key]],
-                           value = standard[[key]], min = 1, max = 100, step = 1))
+                           value = standard[[key]], min = range[[1]], max = range[[2]], step = 1))
   }
   tagList(
     filter_bar(
@@ -46,7 +74,9 @@ lowEnrollmentUI <- function(id, sections, default_term, dept_choices) {
           cedar_threshold_fold(ns("le_threshold_state"),
             lapply(names(standard), threshold_input),
             column(2, numericInput(ns("le_min_enrl"), LOW_ENROLLMENT_THRESHOLD_LABELS[["min_enrl"]],
-                                   value = 1, min = 0, max = 1000, step = 1))
+                                   value = 1,
+                                   min = LOW_ENROLLMENT_THRESHOLD_RANGES$min_enrl[[1]],
+                                   max = LOW_ENROLLMENT_THRESHOLD_RANGES$min_enrl[[2]], step = 1))
           )
         )
       ),
@@ -257,6 +287,14 @@ lowEnrollmentServer <- function(id, sections, current_term, min_days_after_start
         showNotification(
           paste0("Give a number for: ",
                  paste(LOW_ENROLLMENT_THRESHOLD_LABELS[blank], collapse = ", "), "."),
+          type = "warning", duration = 8)
+        return()
+      }
+      out_of_range <- low_enrollment_thresholds_out_of_range(asked)
+      if (length(out_of_range) > 0) {
+        showNotification(
+          paste0(paste(low_enrollment_threshold_range_notes(out_of_range),
+                       collapse = "; "), "."),
           type = "warning", duration = 8)
         return()
       }

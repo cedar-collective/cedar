@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I113](#i113--low-enrollment-stopped-with-an-error-when-a-threshold-box-was-typed-past-its-range) | Defect | Courses > Low Enrollment's threshold boxes advertised 1 to 100 but accepted any typed number: a graduate threshold of 0 stopped the run with an error naming no box, and 9999 ran. Found 2026-12-01; a run now names the box and what it takes |
 | [I112](#i112--a-refresh-run-in-the-evening-finds-no-file-from-today-and-stops-after-the-fetch) | Defect | `update-data.sh` looks for exports named with the server's date (UTC) while MyReports names them with its own (Mountain time), so a refresh started between 00:00 and 07:00 UTC downloads every report, finds "no file from today" and parses nothing. The daily 10:05 UTC run is outside those hours |
 | [I110](#i110--the-pull-requests-synthetic-checks-rebuild-their-image-from-nothing-once-the-build-cache-is-full) | Defect | "Synthetic checks" on a pull request spent 28 minutes in "Build test image" and never finished (the whole check used to take 10): the repository's Actions cache is at its 10 GB limit, and each deploy's cache pushes the pull-request scope's layers out |
 | [I107](#i107--credit-earned-with-a-c--to-d--grade-is-not-counted-as-earned) | Defect | Resolved 2026-11-30: `completed_unm_credits` counted only A+ through C and CR, so every earned-credit position (pace, credit bands, the earned timeline) left out credit UNM grants for C- to D- grades; 44% of readable leavers had some |
@@ -139,6 +140,39 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I113 — Low Enrollment stopped with an error when a threshold box was typed past its range
+
+**Status:** resolved 2026-12-03 (branch `courses/low-enrollment-threshold-range`).
+**Found:** 2026-12-01, typing values into the page's "Adjust thresholds" boxes.
+**Severity:** low. No number was wrong; a reader got an error they could not
+act on, or a list run on a threshold the boxes said they could not hold.
+**Affects:** Courses > Low Enrollment (`R/modules/low-enrollment.R`).
+
+### What was wrong
+
+The four level boxes said `min = 1, max = 100`, and Smallest section listed
+`min = 0, max = 1000`, but a browser applies those to its arrows only: a typed
+value reaches the server as typed. The run checked for a blank box and nothing
+else. `build_low_enrollment_page()` refuses a threshold under 1, so a graduate
+threshold of 0 stopped the run, and the page showed that error ("Every
+threshold is a number of students, 1 or more. Got: …"), which names no box.
+A level at 9999, or a fraction of a student, ran.
+
+### Reproduce (before the fix)
+
+On Courses > Low Enrollment, open Adjust thresholds, type 9999 into Lower,
+Upper and Split-level division and 0 into Graduate, and press the run button.
+
+### Fix
+
+One table of ranges (`LOW_ENROLLMENT_THRESHOLD_RANGES`) sets each box's bounds
+and the run's check. A value outside its box's range, or not a whole number,
+stops the run before the feature with a warning naming the box and what it
+takes ("Graduate takes a whole number from 1 to 100").
+`test-low-enrollment-module.R` holds it.
+
+---
 
 ## I112 — A refresh run in the evening finds no file from today and stops after the fetch
 
