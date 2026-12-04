@@ -183,10 +183,26 @@ concepts:
     shows where they were the next fall: graduated, still enrolled, or gone.
     Only the latest fall is drawn: in earlier falls too few of these students'
     credits can be read to compare one fall with another.
+  dept-trends.courses-not-passed: >-
+    These are the department's own courses that its majors in the three groups
+    have tried and not yet passed: they took the course, got a grade below C or
+    withdrew after the drop deadline, and have not passed it since. The first
+    card says how many of the majors in the groups this fall carry at least one
+    such course. The second takes the majors in the groups a year earlier and
+    compares how often those carrying one, and those carrying none, were no
+    longer enrolled the next fall: it shows how far apart the two were, not
+    what a course does to a student. The table lists each course with how many
+    majors carry it now, what share of the majors who took it that is, and how
+    many of the majors who left without a degree were carrying it when they
+    stopped. Courses taken before the class lists begin are not on record, so
+    every count here is the least it could be.
   dept-trends.leaving-without-a-degree: >-
     These are the department's majors in the three groups who stopped
     enrolling and have no degree. The first chart shows how many stopped after
-    each term. Then comes what a major that far along still has ahead: of the
+    each term. Their Last Term shows how many of them passed no course in the
+    last term they were enrolled, so the ones who stopped partway through a
+    term stand apart from the ones who finished a term and did not come back.
+    Then comes what a major that far along still has ahead: of the
     majors who reached 90 earned credits and went on to a degree within two
     years, the courses they still passed here, sorted into the major's own, a
     minor's or second major's department, the Gen Ed list and anything else,
