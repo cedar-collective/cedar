@@ -3393,6 +3393,127 @@ gg01 <- list(
   exit = get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, xc01$opt),
   standing = get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, cs01$opt))
 
+# NP01: courses tried and not passed entering a term (test-courses-not-passed.R).
+# Graded through Fall 2022, so a student is read at Spring 2023 or earlier.
+# History courses unless said; every attempt on ABQ unless said.
+#   N-A  read at Spring 2022 and at Fall 2022. Fall 2021: HIST 301 F, HIST 302
+#        F. Spring 2022: HIST 301 withdrawn late on EA, HIST 302 B, HIST 303
+#        C-, MATH 101 F, ANTH 101 dropped early. Fall 2022: HIST 304 F, HIST
+#        305 B. Entering Spring 2022 HIST 301 and 302 are not passed; entering
+#        Fall 2022 HIST 301 (last tried on EA, twice) and HIST 303 are not,
+#        HIST 302 is, and MATH 101 is another department's.
+#   N-B  read at Fall 2022. HIST 301 passed on EA in Fall 2020 and failed on
+#        ABQ in Fall 2021: passed, under ABQ. Fall 2022: HIST 306 F, MATH 102
+#        withdrawn late: passed none.
+#   N-C  read at Fall 2022: HIST 307 F and HIST 308 with no grade. Unknown.
+#   N-D  read at Fall 2022: HIST 309 dropped early. No course tried.
+#   N-E  read at Spring 2023, the term after the graded edge: HIST 301 F in
+#        Fall 2022 is not passed; the term itself has no grades yet.
+#   N-F  read at Fall 2023: a term before it is not graded. Not read.
+np01 <- local({
+  took <- tibble::tribble(
+    ~student_id, ~term, ~subject_course, ~campus, ~department, ~outcome_category, ~final_grade,
+    "N-A", 202180L, "HIST 301", "ABQ", "HIST", "f", "F",
+    "N-A", 202180L, "HIST 302", "ABQ", "HIST", "f", "F",
+    "N-A", 202210L, "HIST 301", "EA", "HIST", "w_late_withdrawal", "W",
+    "N-A", 202210L, "HIST 302", "ABQ", "HIST", "pass", "B",
+    "N-A", 202210L, "HIST 303", "ABQ", "HIST", "c_minus", "C-",
+    "N-A", 202210L, "MATH 101", "ABQ", "MATH", "f", "F",
+    "N-A", 202210L, "ANTH 101", "ABQ", "ANTH", "early_drop", NA,
+    "N-A", 202280L, "HIST 304", "ABQ", "HIST", "f", "F",
+    "N-A", 202280L, "HIST 305", "ABQ", "HIST", "pass", "B",
+    "N-B", 202080L, "HIST 301", "EA", "HIST", "pass", "A",
+    "N-B", 202180L, "HIST 301", "ABQ", "HIST", "f", "F",
+    "N-B", 202280L, "HIST 306", "ABQ", "HIST", "f", "F",
+    "N-B", 202280L, "MATH 102", "ABQ", "MATH", "w_late_withdrawal", "W",
+    "N-C", 202280L, "HIST 307", "ABQ", "HIST", "f", "F",
+    "N-C", 202280L, "HIST 308", "ABQ", "HIST", "missing", NA,
+    "N-D", 202280L, "HIST 309", "ABQ", "HIST", "early_drop", NA,
+    "N-E", 202280L, "HIST 301", "ABQ", "HIST", "f", "F")
+  attempts <- test_attempts[rep(1L, nrow(took)), ] %>%
+    dplyr::mutate(student_id = took$student_id, term = took$term, subject_course = took$subject_course,
+                  campus = took$campus, department = took$department, outcome_category = took$outcome_category,
+                  final_grade = took$final_grade,
+                  outcome = dplyr::case_when(took$outcome_category == "pass" ~ "pass",
+                                             took$outcome_category %in% c("early_drop", "missing") ~ NA_character_,
+                                             .default = "dfw"))
+  students <- tibble::tribble(
+    ~student_id, ~term, ~group,
+    "N-A", 202210L, "close",
+    "N-A", 202280L, "close",
+    "N-B", 202280L, "credits",
+    "N-C", 202280L, "close",
+    "N-D", 202280L, "limit",
+    "N-E", 202310L, "credits",
+    "N-F", 202380L, "close")
+  list(attempts = attempts, students = students,
+       opt = list(data_edges = list(last_graded = 202280L), course_dept_code = "HIST"))
+})
+
+# DN01: a department's courses its majors in the three groups have not
+# passed (test-dept-courses-not-passed.R). GG01's two sides: CS01's students
+# enrolled each fall and XC01's students who left, all read as one
+# department's majors, with attempts of their own. Graded through Fall 2022.
+# History courses unless said, on ABQ unless said.
+#   Now, Fall 2022 (has the credits C-I; past the limit C-B, C-K):
+#     C-I  HIST 301 F on EA, Spring 2022; ANTH 101 F (another department's).
+#     C-B  HIST 301 F Fall 2021, passed Spring 2022; HIST 310 withdrawn late
+#          Spring 2022; HIST 340 F Spring 2021, passed Spring 2022.
+#     C-K  HIST 301 passed Spring 2022.
+#     Carrying one: C-I (HIST 301 on EA) and C-B (HIST 310). HIST 301 on ABQ
+#     was taken by C-B and C-K, both passed: carried by none.
+#   A year later, Fall 2021 (C-A close, a degree; C-B and C-C has the
+#   credits, enrolled and a degree; C-E past the limit, not enrolled):
+#     C-E  HIST 320 F Spring 2021: carrying one, and not enrolled.
+#     C-A  HIST 320 passed Spring 2021, HIST 330 passed Fall 2021.
+#     C-B  HIST 340 F Spring 2021: carrying one entering Fall 2021 (passed
+#          by Fall 2022), and still enrolled. HIST 301 F is in Fall 2021
+#          itself.
+#     In Fall 2021 itself: C-A passed some, C-B passed none, C-C and C-E
+#     tried no course.
+#   Left, last term Spring 2021 (X-A, X-J close; X-K has the credits; X-B
+#   past the limit):
+#     X-B  HIST 201L F Fall 2020; Spring 2021 HIST 401 F and ANTH 101
+#          withdrawn late: passed none.
+#     X-K  HIST 1101 F Fall 2020; Spring 2021 HIST 402 B: passed some.
+#     X-A  HIST 201L F Fall 2020; Spring 2021 HIST 403 with no grade and
+#          ANTH 102 F: unknown.
+#     X-J  Spring 2021 HIST 201L F, in the last term itself: carrying none
+#          into it, passed none in it.
+dn01 <- local({
+  took <- tibble::tribble(
+    ~student_id, ~term, ~subject_course, ~campus, ~department, ~outcome_category, ~final_grade,
+    "C-I", 202210L, "HIST 301", "EA", "HIST", "f", "F",
+    "C-I", 202210L, "ANTH 101", "ABQ", "ANTH", "f", "F",
+    "C-B", 202180L, "HIST 301", "ABQ", "HIST", "f", "F",
+    "C-B", 202210L, "HIST 301", "ABQ", "HIST", "pass", "B",
+    "C-B", 202210L, "HIST 310", "ABQ", "HIST", "w_late_withdrawal", "W",
+    "C-B", 202110L, "HIST 340", "ABQ", "HIST", "f", "F",
+    "C-B", 202210L, "HIST 340", "ABQ", "HIST", "pass", "C",
+    "C-K", 202210L, "HIST 301", "ABQ", "HIST", "pass", "A",
+    "C-E", 202110L, "HIST 320", "ABQ", "HIST", "f", "F",
+    "C-A", 202110L, "HIST 320", "ABQ", "HIST", "pass", "B",
+    "C-A", 202180L, "HIST 330", "ABQ", "HIST", "pass", "A",
+    "X-B", 202080L, "HIST 201L", "ABQ", "HIST", "f", "F",
+    "X-B", 202110L, "HIST 401", "ABQ", "HIST", "f", "F",
+    "X-B", 202110L, "ANTH 101", "ABQ", "ANTH", "w_late_withdrawal", "W",
+    "X-K", 202080L, "HIST 1101", "ABQ", "HIST", "f", "F",
+    "X-K", 202110L, "HIST 402", "ABQ", "HIST", "pass", "B",
+    "X-A", 202080L, "HIST 201L", "ABQ", "HIST", "f", "F",
+    "X-A", 202110L, "HIST 403", "ABQ", "HIST", "missing", NA,
+    "X-A", 202110L, "ANTH 102", "ABQ", "ANTH", "f", "F",
+    "X-J", 202110L, "HIST 201L", "ABQ", "HIST", "f", "F")
+  attempts <- test_attempts[rep(1L, nrow(took)), ] %>%
+    dplyr::mutate(student_id = took$student_id, term = took$term, subject_course = took$subject_course,
+                  campus = took$campus, department = took$department, outcome_category = took$outcome_category,
+                  final_grade = took$final_grade,
+                  outcome = dplyr::case_when(took$outcome_category == "pass" ~ "pass",
+                                             took$outcome_category %in% c("early_drop", "missing") ~ NA_character_,
+                                             .default = "dfw"))
+  list(standing = gg01$standing, exit = gg01$exit, attempts = attempts,
+       opt = list(dept_code = "HIST", data_edges = list(last_graded = 202280L)))
+})
+
 # CD01: what the students who finished still passed after a starting term
 # (test-coursework-to-degree.R). Settled and graded through Fall 2023, degrees
 # posted through Spring 2023, so a start is followed when its fourth regular

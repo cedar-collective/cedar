@@ -384,6 +384,25 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
           throw new Error(`Leaving Without a Degree: what was left is not coherent: ${JSON.stringify(leaving)}`);
         }
       }
+      // Between them, the department's own courses those majors have not
+      // passed (R/features/dept-courses-not-passed.R): two cards over the
+      // course table, or a line saying why not, never both; and under
+      // Leaving, the last term's card or its line.
+      await waitForOutput(page, 'Dept Trends Courses Not Yet Passed', [
+        { type: 'reactable', id: 'dept_trends-graduation-courses_table' },
+        { type: 'text', id: 'dept_trends-graduation-courses_status' },
+      ]);
+      const notPassed = await page.evaluate(() => ({
+        cards: document.getElementById('dept_trends-graduation-courses_cards')?.querySelectorAll('.finding-card').length ?? 0,
+        status: document.getElementById('dept_trends-graduation-courses_status')?.innerText.trim() ?? '',
+        lastTerm: document.getElementById('dept_trends-graduation-last_term_card')?.innerText.trim() ?? '',
+      }));
+      if ((notPassed.cards === 2) === (notPassed.status.length > 0)) {
+        throw new Error(`Courses Not Yet Passed: two cards or a line saying why not: ${JSON.stringify(notPassed)}`);
+      }
+      if (notPassed.cards === 2 && notPassed.lastTerm.length === 0) {
+        throw new Error('Their Last Term: neither a card nor a line saying why not');
+      }
       const hiddenChartsRendered = await page.evaluate(() => [
         'dept_trends-degree_summary_faceted_by_major_plot',
         'dept_trends-pt_plot',

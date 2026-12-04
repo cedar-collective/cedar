@@ -25,9 +25,10 @@
 #   graduationUI(id, campuses, colleges)
 #   graduationServer(id, student_terms, programs, degrees, terms, dims, edges, active, attempts, boards,
 #                    courses, course_codes)
-#   graduation_payload_job(), graduation_standing_job(), graduation_groups_job(), graduation_summer_job()
-#                                                       a shared result's key and build (the payload
-#                                                       and groups jobs also build Dept Trends' summary)
+#   graduation_payload_job(), graduation_standing_job(), graduation_groups_job(), graduation_summer_job(),
+#   graduation_courses_not_passed_job()                 a shared result's key and build (the payload
+#                                                       and groups jobs also build Dept Trends' summary;
+#                                                       the courses job is Dept Trends' alone)
 #   graduation_preload_jobs(tables, campuses)           the opening scope's, for the preload
 #   graduation_group_table()                            a college, department or major table
 
@@ -204,6 +205,21 @@ graduation_groups_job <- function(tables, level, campus, college = NULL, dept_co
        build = function() build_graduation_groups(
          .graduation_parts(tables, scope, opt)$exit,
          if (identical(scope$level, credits_past_degree_level())) cedar_shared_result(standing$key, standing$build)))
+}
+
+# One department's courses its majors in the three groups have tried and not
+# passed (build_dept_courses_not_passed()), for Dept Trends: the enrolled side
+# and the students who left are the shared results the groups job reads, so
+# the majors counted are the ones its table counts.
+graduation_courses_not_passed_job <- function(tables, level, campus, college = NULL, dept_code) {
+  .graduation_check_tables(tables)
+  scope <- graduation_page_scope(level, campus, college = college, dept_code = dept_code)
+  opt <- graduation_page_opt(scope, tables$edges)
+  standing <- graduation_standing_job(tables, level, campus, college, dept_code)
+  list(key = list("graduation_courses_not_passed", scope$level, scope$campus, scope$college, scope$dept_code),
+       build = function() build_dept_courses_not_passed(
+         cedar_shared_result(standing$key, standing$build), .graduation_parts(tables, scope, opt)$exit,
+         tables$attempts, list(dept_code = scope$dept_code, data_edges = tables$edges)))
 }
 
 # The spring students who finish in the summer, for one level, home campuses

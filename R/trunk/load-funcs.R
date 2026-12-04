@@ -161,6 +161,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/credit-crossings.R")  # students reaching a credit line with no degree: where from, what next
   source_file("cones/coursework-to-degree.R")  # of those who then finished, what they still passed here, by kind
   source_file("cones/credit-standing.R")  # enrolled students with no degree by credits earned: a year later, what they took
+  source_file("cones/courses-not-passed.R")  # courses tried and not passed entering a term, and whether the term passed any
   source_file("cones/degree-credits.R")  # credits bachelor's graduates had earned when they finished
   source_file("cones/major-tenure.R")  # students passing the attempted-credit ceiling: where from, what next
   source_file("cones/course-outcomes.R")
@@ -226,6 +227,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/coursework-left.R")  # Dept Trends: what the majors at the far-along line still had to pass
   source_file("features/credits-past-degree.R")  # Graduation > Has the Credits: its past-120 sections' payload
   source_file("features/graduation-groups.R")  # Graduation's three groups side by side
+  source_file("features/dept-courses-not-passed.R")  # Dept Trends: the department's courses its far-along majors have not passed
   source_file("features/holds-page.R")            # Bird's Eye > Holds: the hold codes and what the pulls cover
   source_file("features/holds-leaving.R")        # holds and coming back: the payload and its text preview
   source_file("features/holds-leaving-view.R")   # holds and coming back: what its two tabs show
