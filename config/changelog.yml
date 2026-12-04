@@ -84,6 +84,8 @@ changelog:
         text: "On Graduation, the courses a program requires moved to the bottom of the page, and its Degree plan box says it applies to that section only."
       - kind: new
         text: "Low Enrollment became its own page, and the pages looked up by course or section became one Courses menu: Course Dynamics, Regstats, Open Seats, Waitlists, Projections, Cancellations and Low Enrollment."
+      - kind: easier
+        text: "On Low Enrollment, a threshold typed outside what its box takes no longer stops the page with an error: the run says which box to change and what numbers it takes."
       - kind: new
         text: "Degree Explorer gives a map to a program with no hand-built one, compiled from CEDAR's reading of its catalog record and labelled a draft until reviewed. The online Business Administration and Psychology programs share their main programs' maps, so their students are on a map too."
       - kind: new
