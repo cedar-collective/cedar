@@ -115,14 +115,15 @@ test_that("XC01: a department's summary is the payload for its majors", {
   opt <- graduation_page_opt(graduation_dept_scope("HIST"), xc01$opt$data_edges)
   p <- build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
                                   c(opt, list(min_list = 1L)), attempts = xc01$attempts)
-  # History's leavers: X-B (120 earned) and X-K (125), both at 90 or more.
+  # History's leavers: X-B (past the aid limit) and X-K (has the credits), both in a group.
   expect_equal(c(p$meta$n_left, p$meta$n_far), c(2L, 2L))
+  expect_equal(p$meta$group, GRADUATION_GROUPS$group)
   expect_equal(p$majors$group, "HIST")
   # Who reached the line is counted in the same scope.
   expect_equal(p$crossings$meta$scope$dept_code, "HIST")
   expect_equal(p$crossings$meta$scope$student_level, opt$student_level)
-  # Far along is 90 earned credits; the majors followed are those who reached
-  # the credits a degree asks for.
+  # Far along begins at 90 earned credits; the majors followed are those who
+  # reached the credits a degree asks for.
   expect_equal(c(p$meta$line, p$crossings$meta$line), c(90, DEGREE_CREDITS))
   expect_equal(c(p$meta$basis, p$crossings$meta$basis), c("earned", "earned"))
   # What was left is read from the majors who reached the far-along line, not
@@ -137,6 +138,34 @@ test_that("XC01: a department's summary is the payload for its majors", {
                                   graduation_page_opt(graduation_page_scope("UG", line = 90), xc01$opt$data_edges))
   expect_error(build_graduation_dashboard(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
                                           opt, attempts = xc01$attempts, parts = whole), "another scope")
+})
+
+test_that("XC01: a department's summary counts its majors in any of the three groups, not a line", {
+  # X-I (Anthropology, 65 earned) restamped at 165 attempted: past the aid
+  # limit with under 90 earned, so in the third group and not at the line.
+  programs <- xc01$programs
+  programs$overall_credits_attempted[programs$student_id == "X-I"] <- 165
+  programs$inst_credits_attempted[programs$student_id == "X-I"] <- 165
+  opt <- graduation_page_opt(graduation_dept_scope("ANTH"), xc01$opt$data_edges)
+  p <- build_graduation_dashboard(xc01$student_terms, programs, xc01$degrees, xc01$terms, test_dims,
+                                  c(opt, list(min_list = 1L)), attempts = xc01$attempts)
+  # Anthropology's majors in a group who left: X-A and X-J close, X-I past the limit.
+  expect_equal(p$meta$n_far, 3L)
+  expect_equal(sum(p$series$n_far), 3L)
+  expect_equal(sum(p$majors$n), 3L)
+  expect_equal(graduation_far_words(p$meta),
+               paste(NEAR_DEGREE_CREDITS, "earned credits or more, or", EXIT_CREDIT_CEILING, "attempted credits or more"))
+  # The term chart says whose students these are.
+  fig <- plotly::plotly_build(plot_exit_series(p))
+  expect_equal(fig$x$layout$yaxis$title, "Left in one of the three groups")
+  # Three students: the axis steps by whole students.
+  expect_equal(fig$x$layout$yaxis$dtick, 1)
+  # Asked for one line instead, the same majors count two.
+  line <- graduation_page_opt(graduation_page_scope("UG", line = 90, dept_code = "ANTH", crossing_line = 120,
+                                                    coursework_left = TRUE), xc01$opt$data_edges)
+  at_line <- build_graduation_dashboard(xc01$student_terms, programs, xc01$degrees, xc01$terms, test_dims,
+                                        c(line, list(min_list = 1L)), attempts = xc01$attempts)
+  expect_equal(at_line$meta$n_far, 2L)
 })
 
 test_that("XC01: a last term is not final until the terms after it had time to show a return", {
@@ -228,17 +257,23 @@ test_that("the Graduation page's scope has one form, and the page opens on a sco
                    list(line = 160, basis = "attempted", crossing_line = 160, group = "limit"))
   expect_error(graduation_page_scope("UG", group = "far"), "not one of the page's groups")
   expect_error(graduation_page_scope("UG", group = c("close", "limit")), "not one of the page's groups")
+  expect_error(graduation_page_scope("UG", group = c("close", "close", "credits", "limit")), "not one of the page's groups")
+  # All three at once (a department's summary), named in any order: far along
+  # from the first group's line, followed from the line asked for.
+  expect_identical(graduation_page_scope("UG", line = 160, crossing_line = 120, group = rev(GRADUATION_GROUPS$group))[
+                     c("line", "basis", "crossing_line", "group")],
+                   list(line = 90, basis = "earned", crossing_line = 120, group = GRADUATION_GROUPS$group))
   # Colleges take one form as campuses do; the aid line counts attempted credits.
   expect_identical(graduation_page_scope("UG", "ABQ", 160, c("FA", "AS", "FA"))[c("college", "basis")],
                    list(college = c("AS", "FA"), basis = "attempted"))
   expect_null(graduation_page_scope("UG", college = character(0))$college)
   # A department's summary (Dept Trends): its undergraduates on every home
-  # campus, far along at the department line and followed from the credits a
-  # degree asks for.
+  # campus, far along in any of the three groups and followed from the
+  # credits a degree asks for.
   expect_identical(graduation_dept_scope("HIST"),
                    list(level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, college = NULL,
-                        dept_code = "HIST", line = GRADUATION_DEPT_LINE, basis = "earned",
-                        crossing_line = DEGREE_CREDITS, coursework_left = TRUE, group = NULL))
+                        dept_code = "HIST", line = GRADUATION_GROUPS$line[[1]], basis = "earned",
+                        crossing_line = DEGREE_CREDITS, coursework_left = TRUE, group = GRADUATION_GROUPS$group))
   expect_error(graduation_dept_scope(c("HIST", "ANTH")), "one department code")
   expect_error(graduation_dept_scope(""), "one department code")
 

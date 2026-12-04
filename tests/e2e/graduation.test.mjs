@@ -49,7 +49,7 @@ const chip = (key) => page.evaluate((ns, k) => [...document.querySelectorAll(`#$
 
 // The three groups side by side, then the open tab's own result.
 const waitOverview = async () => {
-  await waitFor(page, () => document.querySelectorAll('#graduation-groups_table .rt-tbody .rt-tr').length === 3,
+  await waitFor(page, () => document.querySelectorAll('#graduation-groups-table .rt-tbody .rt-tr').length === 3,
                 { timeout: 300000 });
   await waitForSelector(page, `#${NS}scope .scope-chip`, { timeout: 120000 });
 };
@@ -58,13 +58,13 @@ const waitTab = async (group) => {
   await waitForIdle(page, { timeout: 300000 });
   await waitFor(page, (id) => !!document.querySelector(`#${id} .rt-tbody`), { timeout: 300000, args: [`${NS}${group}-major_table`] });
 };
-const overviewRows = async () => (await readReactable(page, `${NS}groups_table`, { limit: 5 })).rows;
+const overviewRows = async () => (await readReactable(page, `${NS}groups-table`, { limit: 5 })).rows;
 
 try {
   await connect(page, { tab: 'graduation', expect: 'Graduation' });
   await waitOverview();
   await waitTab('close');
-  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}college`, `${NS}groups_table`, `${NS}later_plot`,
+  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}college`, `${NS}groups-table`, `${NS}groups-later_plot`,
                           ...GROUPS.flatMap(([g]) => [`${NS}${g}-series_plot`, `${NS}${g}-college_table`,
                                                       `${NS}${g}-department_table`, `${NS}${g}-major_table`])]);
   const level = await page.$eval(`#${NS}level`, (el) => el.value);
@@ -96,24 +96,24 @@ try {
   ok(['Left without a degree', 'Enrolled, credits readable', 'A year later read for', 'Enrollment settled through', 'Degrees through']
        .every((k) => scopeKeys.includes(k)), `the scope bar names who left, who is enrolled and the edges (${scopeKeys})`);
 
-  await waitFor(page, plotTraces, { timeout: 300000, args: [`${NS}later_plot`] });
-  const later = await page.evaluate(plotTraces, `${NS}later_plot`);
+  await waitFor(page, plotTraces, { timeout: 300000, args: [`${NS}groups-later_plot`] });
+  const later = await page.evaluate(plotTraces, `${NS}groups-later_plot`);
   ok(later?.length === 3 && later[0] === 'Awarded a degree' && later[2] === 'Not enrolled, no degree',
      `a year later is drawn in three parts (${later})`);
   const laterAxis = () => page.evaluate(withPlot((id) => {
     const p = plot(id);
     return { title: p?.layout?.xaxis?.title?.text || '', groups: p?.data?.[0]?.y || [],
              ends: (p?.layout?.annotations || []).map((a) => a.text) };
-  }), `${NS}later_plot`);
+  }), `${NS}groups-later_plot`);
   const byCount = await laterAxis();
   ok(byCount.title === 'Students' && byCount.groups.join() === GROUPS.map(([, label]) => label).join() &&
      byCount.ends.length === 3 && byCount.ends.every((t) => /not enrolled/.test(t)),
      `one bar a group, each naming the students not enrolled (${byCount.groups})`);
-  await setInput(page, `${NS}measure`, 'share');
+  await setInput(page, `${NS}groups-measure`, 'share');
   const byShare = await waitFor(page, withPlot((id) => /Share/.test(plot(id)?.layout?.xaxis?.title?.text || '')),
-                                { timeout: 60000, args: [`${NS}later_plot`] });
+                                { timeout: 60000, args: [`${NS}groups-later_plot`] });
   ok(byShare, 'the switch redraws the chart as shares of each group');
-  const overviewMethods = await page.evaluate((ns) => ['method_groups', 'method_later']
+  const overviewMethods = await page.evaluate((ns) => ['groups-method', 'groups-method_later']
     .map((id) => document.getElementById(ns + id)?.textContent.trim().length || 0), NS);
   ok(overviewMethods.every((n) => n > 80), `the overview's methods are filled (${overviewMethods})`);
 

@@ -28,7 +28,7 @@
 #   graduation_required_table()    each plan's required courses, counted
 #   graduation_credit_source_note(), graduation_required_lead(), graduation_plan_note()
 #   graduation_crossing_parts(), graduation_crossing_outcomes(), graduation_crossing_lead()
-#   plot_exit_bands(), plot_exit_series(), plot_exit_required(),
+#   plot_exit_series(), plot_exit_required(),
 #   plot_crossing_parts(), plot_crossing_outcomes()
 #   format_graduation_dashboard()  the text preview
 
@@ -58,10 +58,15 @@ graduation_line_words <- function(line, basis = graduation_line_basis(line)) pas
 #'
 #' @param meta A [build_graduation_dashboard()] payload's `meta`.
 #' @return The group's own words for a payload built for a group
-#'   ([graduation_group_words()]); "90 earned credits or more" for one built
-#'   for a line.
+#'   ([graduation_group_words()]); the three groups' together for one built
+#'   for all of them (a department's summary); "90 earned credits or more"
+#'   for one built for a line.
 graduation_far_words <- function(meta) {
-  if (!is.null(meta[["group"]])) return(graduation_group_words(meta[["group"]]))
+  group <- meta[["group"]]
+  if (length(group) == 1L) return(graduation_group_words(group))
+  if (length(group) > 1L) {
+    return(paste(NEAR_DEGREE_CREDITS, "earned credits or more, or", EXIT_CREDIT_CEILING, "attempted credits or more"))
+  }
   paste(graduation_line_words(meta$line, meta$basis), "or more")
 }
 
@@ -162,9 +167,11 @@ graduation_college_choices <- function(student_terms, dims) {
 #' @param coursework_left TRUE to read what the students who reached `line`
 #'   and went on to a degree still passed here ([get_coursework_to_degree()]).
 #' @param group One of `GRADUATION_GROUPS$group`, for a tab of the Graduation
-#'   page: the far-along students are the group's, and `line` is the line the
-#'   group begins at, whatever was passed. NULL (a department's summary) reads
-#'   everyone at `line` or past it.
+#'   page: the far-along students are the group's, and `line` and
+#'   `crossing_line` are the line the group begins at, whatever was passed.
+#'   Every group (a department's summary): the far-along students are those in
+#'   any of the three, `line` is the first group's and `crossing_line` is as
+#'   passed. NULL reads everyone at `line` or past it.
 #' @return list(`level`, `campus`, `college`, `dept_code` (character, or NULL
 #'   for every one), `line`, `basis`, `crossing_line`, `coursework_left`,
 #'   `group`).
@@ -173,13 +180,20 @@ graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES$
   level <- as.character(level)
   if (!is.null(group)) {
     group <- as.character(group)
-    if (length(group) != 1L || !group %in% GRADUATION_GROUPS$group) {
-      stop("[graduation-dashboard.R] ", paste(group, collapse = ", "), " is not one of the page's groups (",
-           paste(GRADUATION_GROUPS$group, collapse = ", "), ").", call. = FALSE)
+    every <- setequal(group, GRADUATION_GROUPS$group) && !anyDuplicated(group)
+    if (!(length(group) == 1L && group %in% GRADUATION_GROUPS$group) && !every) {
+      stop("[graduation-dashboard.R] ", paste(group, collapse = ", "), " is not one of the page's groups, nor ",
+           "all of them (", paste(GRADUATION_GROUPS$group, collapse = ", "), ").", call. = FALSE)
     }
-    # A group is followed from the line it begins at.
-    line <- GRADUATION_GROUPS$line[GRADUATION_GROUPS$group == group]
-    crossing_line <- line
+    if (every) {
+      # All three, in their order: far along from the first group's line.
+      group <- GRADUATION_GROUPS$group
+      line <- GRADUATION_GROUPS$line[[1]]
+    } else {
+      # A group is followed from the line it begins at.
+      line <- GRADUATION_GROUPS$line[GRADUATION_GROUPS$group == group]
+      crossing_line <- line
+    }
   }
   line <- suppressWarnings(as.numeric(line))
   crossing_line <- suppressWarnings(as.numeric(crossing_line))
@@ -200,9 +214,6 @@ graduation_page_scope <- function(level, campus = NULL, line = GRADUATION_LINES$
        coursework_left = isTRUE(coursework_left), group = group)
 }
 
-# The line a department's summary counts as far along: the Graduation page's
-# opening line.
-GRADUATION_DEPT_LINE <- GRADUATION_LINES$line[[1]]
 # The line its majors are followed from: the credits a bachelor's degree asks
 # for. A major at that line with no degree is one who should have finished;
 # one at the far-along line still has a year of the degree to go.
@@ -211,9 +222,9 @@ GRADUATION_DEPT_CROSSING_LINE <- DEGREE_CREDITS
 #' The scope of a department's Graduation summary (Dept Trends)
 #'
 #' The department's undergraduate majors on every home campus, as Headcount
-#' counts them: far along at `GRADUATION_DEPT_LINE`, with what the majors who
-#' reached it still had to pass, and followed from
-#' `GRADUATION_DEPT_CROSSING_LINE`. A student is the department's when their
+#' counts them: far along when in any of the three groups (from the first
+#' group's line), with what the majors who reached that line still had to
+#' pass, and followed from `GRADUATION_DEPT_CROSSING_LINE`. A student is the department's when their
 #' primary major's department is, in the term in question (the last term, or
 #' the term they reached a line).
 #'
@@ -224,9 +235,9 @@ graduation_dept_scope <- function(dept_code) {
   if (length(dept_code) != 1L || is.na(dept_code) || !nzchar(dept_code)) {
     stop("[graduation-dashboard.R] A department's summary takes one department code.", call. = FALSE)
   }
-  graduation_page_scope(names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, line = GRADUATION_DEPT_LINE,
-                        dept_code = dept_code, crossing_line = GRADUATION_DEPT_CROSSING_LINE,
-                        coursework_left = TRUE)
+  graduation_page_scope(names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], campus = NULL, dept_code = dept_code,
+                        crossing_line = GRADUATION_DEPT_CROSSING_LINE, coursework_left = TRUE,
+                        group = GRADUATION_GROUPS$group)
 }
 
 #' The options the Graduation page builds a scope under
@@ -331,9 +342,9 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
          basis, ".", call. = FALSE)
   }
   # A tab of the page reads one group's students; a department's summary
-  # reads everyone at the line or past it.
+  # reads the three groups', from the first group's line.
   group <- opt[["group"]]
-  if (!is.null(group) && !identical(line, GRADUATION_GROUPS$line[match(group, GRADUATION_GROUPS$group)])) {
+  if (!is.null(group) && !identical(line, GRADUATION_GROUPS$line[match(group[[1]], GRADUATION_GROUPS$group)])) {
     stop("[graduation-dashboard.R] the group ", paste(group, collapse = ", "), " does not begin at the ", line,
          " line.", call. = FALSE)
   }
@@ -576,7 +587,7 @@ graduation_headline <- function(payload) {
     fmt_count(m$n_with_degree), if (m$n_with_degree == 1L) " holds" else " hold",
     " a degree and ", fmt_count(m$n_left),
     " left without one. ", fmt_count(m$n_far), " of those who left had ", graduation_far_words(m),
-    if (!is.null(m[["group"]])) ""
+    if (length(m[["group"]]) == 1L) ""
     else if (identical(m$basis, "attempted")) paste0(", ", fmt_count(m$n_done), " of them ", m$done_at, " earned or more")
     else if (m$line < m$done_at) paste0(", ", fmt_count(m$n_done), " of them ", m$done_at, " or more") else "",
     "."
@@ -595,40 +606,6 @@ graduation_band_table <- function(payload) {
 }
 
 # ── Plots ────────────────────────────────────────────────────────────────────
-
-#' Students who left, by credits earned at their last term
-#'
-#' One bar a band, labelled with its count. The students at the page's line
-#' or past it are the page's subject and take the accent colour: whole bands
-#' on an earned line, the part of each band with 160 attempted on the aid line.
-plot_exit_bands <- function(payload) {
-  b <- payload$bands
-  m <- payload$meta
-  labels <- as.character(b$band)
-  far <- graduation_far_words(m)
-  # Everyone else: under the line, or (a group's payload) in no group or another.
-  rest <- if (is.null(m[["group"]])) paste("under", graduation_line_words(m$line, m$basis)) else "everyone else who left"
-  hover <- function(count, what) {
-    paste0(labels, " earned credits<br>", fmt_count(count), " ", what, "<br>", fmt_count(b$n), " in all (",
-           sprintf("%.1f%%", b$share_pct), " of those who left)")
-  }
-  sentence_case <- function(x) paste0(toupper(substr(x, 1, 1)), substring(x, 2))
-  plotly::plot_ly() %>%
-    plotly::add_trace(x = labels, y = b$n_far, type = "bar", name = far,
-                      marker = list(color = CEDAR_PALETTE[[2]]),
-                      hovertext = hover(b$n_far, paste("with", far)), hoverinfo = "text") %>%
-    plotly::add_trace(x = labels, y = b$n - b$n_far, type = "bar", name = sentence_case(rest),
-                      marker = list(color = CEDAR_SEMANTIC_COLORS[["reference"]]),
-                      hovertext = hover(b$n - b$n_far, rest), hoverinfo = "text") %>%
-    plotly::add_annotations(x = labels, y = b$n, text = fmt_count(b$n), showarrow = FALSE, yanchor = "bottom") %>%
-    plotly::layout(
-      barmode = "stack",
-      xaxis = list(title = "Credits earned when they stopped", type = "category",
-                   categoryorder = "array", categoryarray = labels),
-      yaxis = list(title = "Students who left without a degree", range = c(0, 1.15 * max(c(b$n, 1)))),
-      legend = list(orientation = "h", y = 1.02, yanchor = "bottom", traceorder = "normal"),
-      margin = list(t = 40))
-}
 
 #' Each plan's required courses with their counts, for display
 #'
@@ -1038,8 +1015,9 @@ plot_exit_series <- function(payload) {
   open <- s$exit_term %in% graduation_open_terms(payload)
   far <- graduation_far_words(m)
   # A group's students are all on one side of the degree's credits, or (past
-  # the ceiling) counted whatever they earned: only a line's hover splits them.
-  done <- if (is.null(m[["group"]])) paste0(fmt_count(s$n_done), " with ", m$done_at, " earned or more<br>") else ""
+  # the ceiling) counted whatever they earned: only a line's hover, or the
+  # three groups', splits them.
+  done <- if (length(m[["group"]]) != 1L) paste0(fmt_count(s$n_done), " with ", m$done_at, " earned or more<br>") else ""
   p <- plotly::plot_ly(
     x = labels, y = s$n_far, type = "bar", text = fmt_count(s$n_far), textposition = "outside", cliponaxis = FALSE,
     marker = list(color = CEDAR_PALETTE[[2]], opacity = ifelse(open, 0.55, 1),
@@ -1053,8 +1031,12 @@ plot_exit_series <- function(payload) {
       xaxis = list(title = "Last enrolled term", type = "category", categoryorder = "array",
                    categoryarray = labels),
       # Headroom, so a tall bar's count clears the "Not final" label above it.
-      yaxis = list(title = if (is.null(m[["group"]])) paste("Left with", far) else "Left in this group",
-                   range = c(0, 1.2 * max(c(s$n_far, 1), na.rm = TRUE))),
+      # Students are whole: a small scope's axis steps by one, never a half.
+      yaxis = c(list(title = if (is.null(m[["group"]])) paste("Left with", far)
+                             else if (length(m[["group"]]) == 1L) "Left in this group"
+                             else "Left in one of the three groups",
+                     range = c(0, 1.2 * max(c(s$n_far, 1), na.rm = TRUE)), tickformat = ",d"),
+                if (max(c(s$n_far, 1), na.rm = TRUE) <= 5) list(dtick = 1)),
       margin = list(t = 40))
   mark_plotly_terms(p, labels[open], text = "Not final")
 }

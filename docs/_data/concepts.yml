@@ -166,25 +166,40 @@ concepts:
     blue part finished close to 120; the parts above it finished 15 or 30
     credits past it. The numbers come from the degree record, so every
     graduate is in them.
+  dept-trends.three-groups: >-
+    These are the department's undergraduate majors who are far along and have
+    no degree, in the three groups the Graduation page follows. Close to a
+    degree: 90 to 119 earned credits, about a year of courses short. Has the
+    credits: 120 earned credits or more, the number a bachelor's degree asks
+    for. Past the aid limit: 160 attempted credits or more, whatever they
+    earned, which is where financial aid generally stops paying. A student is
+    in one group only. The table sets the groups side by side: how many of the
+    department's majors are enrolled in each now, where the majors in each a
+    year earlier were by this fall, and how many have left. A small department
+    has few students in each group, so a share is shown only where enough
+    students are behind it.
+  dept-trends.groups-year-later: >-
+    This takes the department's majors who began a fall in each group and
+    shows where they were the next fall: graduated, still enrolled, or gone.
+    Only the latest fall is drawn: in earlier falls too few of these students'
+    credits can be read to compare one fall with another.
   dept-trends.leaving-without-a-degree: >-
-    These are the department's undergraduate majors who stopped enrolling and
-    have no degree. The first chart sorts them by how many credits they had
-    earned when they stopped; the coloured part had most of a degree and left
-    without it. The second shows how many of those far-along students stopped
-    after each term. Then comes what a major that far along still has ahead:
-    of the majors who reached 90 earned credits and went on to a degree within
-    two years, the courses they still passed here, sorted into the major's own,
-    a minor's or second major's department, the Gen Ed list and anything else,
+    These are the department's majors in the three groups who stopped
+    enrolling and have no degree. The first chart shows how many stopped after
+    each term. Then comes what a major that far along still has ahead: of the
+    majors who reached 90 earned credits and went on to a degree within two
+    years, the courses they still passed here, sorted into the major's own, a
+    minor's or second major's department, the Gen Ed list and anything else,
     with the courses most of them took. It describes the students who
     finished, so it is what finishing took, not what those who left were
     missing, and it is the courses they passed, not a check of each one's
-    requirements. The last chart starts from every major who reached 120
+    requirements. The next chart starts from every major who reached 120
     earned credits, what a bachelor's degree asks for, with no degree yet,
     whether or not they left, and follows them: how many graduated, how many
-    are still enrolled and how many are gone. A student
-    counts under the major they held at the time, so one who changed majors
-    can appear in another department. Nothing here can say whether a student
-    finished somewhere else.
+    are still enrolled and how many are gone. The last table lists the majors
+    the students who left were in. A student counts under the major they held
+    at the time, so one who changed majors can appear in another department.
+    Nothing here can say whether a student finished somewhere else.
   low-enrollment.sections: >-
     Each row is a section meeting this term with few students in it, set
     against the size your college expects of a class at its level. A
