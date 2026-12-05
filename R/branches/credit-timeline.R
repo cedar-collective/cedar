@@ -281,6 +281,25 @@ credit_timeline_validity <- function(rows, opt = list()) {
 }
 
 
+#' Credit Each Student Earned Elsewhere
+#'
+#' The earned block brought from elsewhere, as [build_credit_timeline()]
+#' reads it for the earned position (`transfer_earned`), for students read
+#' without a timeline: a graduate's, say, whose running total is not needed.
+#'
+#' @param programs `cedar_programs`, with `student_id`,
+#'   `inst_credits_earned` and `overall_credits_earned`.
+#' @param student_ids The students to read.
+#' @return Tibble of `student_id` and `brought`, one row per student with the
+#'   pair on record; a student without it has no row (not on record, never 0).
+credit_brought_from_elsewhere <- function(programs, student_ids) {
+  if (is.null(programs)) stop("[credit-timeline.R] programs is required to read credit brought from elsewhere.", call. = FALSE)
+  .credit_timeline_transfer_block(programs, unique(student_ids), inst = "inst_credits_earned",
+                                  overall = "overall_credits_earned") %>%
+    dplyr::rename(brought = transfer_credits)
+}
+
+
 #' Attach a Credit Position to Rows Keyed by Student and Term
 #'
 #' Join helper for the common case: a table of events (a major change, a course

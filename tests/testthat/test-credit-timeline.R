@@ -277,3 +277,11 @@ test_that("the credit position moves across a student's terms on both axes", {
     expect_gt(dplyr::n_distinct(timing$relative_term), 1)
   }
 })
+
+test_that("credit brought from elsewhere: the earned pair's gap, a row only where it is on record", {
+  # CS01: C-A brought 60 and C-K 100; DC01's graduates have no program record.
+  b <- credit_brought_from_elsewhere(cs01$programs, c("C-K", "C-A", "C-A", "D-A"))
+  expect_equal(b$student_id, c("C-A", "C-K"))
+  expect_equal(b$brought, c(60, 100))
+  expect_error(credit_brought_from_elsewhere(NULL, "C-A"), "programs is required")
+})

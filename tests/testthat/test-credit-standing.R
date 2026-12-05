@@ -16,6 +16,13 @@ test_that("CS01: each fall's students by credits earned entering it, and where t
   # and C-K arrived with 165 attempted of which 100 were earned.
   expect_setequal(paste(s$student_id, s$term)[s$past_ceiling], c("C-E 202180", "C-B 202280", "C-K 202280"))
   expect_equal(at("C-K", 202280L)$earned, 100)
+  # Attempted entering the fall, here and elsewhere: what the ceiling reads.
+  # C-B had attempted 180 here and earned 165; C-K attempted 165 elsewhere and earned 100.
+  expect_equal(c(at("C-B", 202280L)$attempted, at("C-K", 202280L)$attempted, at("C-E", 202180L)$attempted),
+               c(180, 165, 170))
+  expect_equal(c(at("C-B", 202280L)$attempted - at("C-B", 202280L)$earned,
+                 at("C-K", 202280L)$attempted - at("C-K", 202280L)$earned), c(15, 65))
+  expect_true(all(s$attempted >= s$earned))
   # The one of the three groups each student's credits put them in: under 90
   # earned is none; past the ceiling is the third whatever was earned (C-K, at
   # 100 earned, is not close to a degree; C-B and C-E are not counted as
@@ -74,6 +81,35 @@ test_that("CS01: what the students with the credits took, by course and campus, 
   expect_equal(r$course_mix$n_upper, c(3L, 1L))
   expect_equal(get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts,
                                    utils::modifyList(high, list(min_n = 2L)))$courses$subject_course, "HIST 301")
+})
+
+test_that("CS01: what the students with the credits took, major by major", {
+  # With the ceiling out of reach C-B and C-I have the credits and C-K is
+  # close, all History majors as the scenario stands. Here C-I is filed under
+  # Anthropology in Fall 2022, so each major has one student past the line.
+  st <- cs01$student_terms
+  st$primary_major_code[st$student_id == "C-I" & st$term == 202280L] <- "ANTH"
+  opt <- utils::modifyList(cs01$opt, list(ceiling = 200, min_major_n = 1L))
+  r <- get_credit_standing(st, cs01$programs, cs01$degrees, cs01$attempts, opt)
+  # The pooled list is the same as before: two students, HIST 301 twice.
+  expect_equal(r$courses$n_students, c(2L, 1L, 1L))
+  by <- r$courses_by_major
+  expect_equal(by$primary_major_code, c("ANTH", "ANTH", "HIST", "HIST"))
+  expect_equal(by$subject_course, c("HIST 301", "HIST 499", "HIST 301", "MATH 101"))
+  expect_equal(by$campus, c("ABQ", "EA", "ABQ", "ABQ"))
+  expect_equal(by$n_students, c(1L, 1L, 1L, 1L))
+  # A share is of the major's own students past the line.
+  expect_equal(by$share_pct, c(100, 100, 100, 100))
+  mix <- r$course_mix_by_major
+  expect_equal(paste(mix$primary_major_code, mix$group), c("ANTH past", "HIST past", "HIST near"))
+  expect_equal(mix$n_students, c(1L, 1L, 1L))
+  # C-B's early drop is not a course taken; C-K (close) took two.
+  expect_equal(mix$n_courses, c(2L, 2L, 2L))
+  expect_equal(r$meta$min_major_n, 1L)
+  # A course is listed under a major at min_major_n of its students: none at two.
+  two <- get_credit_standing(st, cs01$programs, cs01$degrees, cs01$attempts, utils::modifyList(opt, list(min_major_n = 2L)))
+  expect_equal(nrow(two$courses_by_major), 0L)
+  expect_equal(nrow(two$course_mix_by_major), 3L)
 })
 
 test_that("CS01: a fall is read only when every term before it has its grades", {
