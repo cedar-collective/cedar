@@ -40,7 +40,9 @@ degree_draft_one_line <- function(df) {
 #' @param questions Every latest reading's open items, board or not
 #'   (`degree_reading_question_rows()` with the `degree_reading_questions`
 #'   columns), written to `degree_reading_questions.csv`.
-write_degree_drafts <- function(boards, manifest, dir, authored_evidence, questions) {
+#' @param quotes The catalog's words behind each issue (`degree_reading_quote_rows()`
+#'   with the `degree_reading_quotes` columns), written to `degree_reading_quotes.csv`.
+write_degree_drafts <- function(boards, manifest, dir, authored_evidence, questions, quotes) {
   if (!setequal(names(boards), manifest$catalog_id) || anyDuplicated(manifest$catalog_id)) {
     stop("[degree-drafts.R] One manifest row per compiled board")
   }
@@ -63,6 +65,8 @@ write_degree_drafts <- function(boards, manifest, dir, authored_evidence, questi
                    file.path(dir, "degree_drafts.csv"), row.names = FALSE, na = "")
   utils::write.csv(degree_draft_one_line(as.data.frame(questions)[CEDAR_CONFIG_FILE_SPECS$degree_reading_questions]),
                    file.path(dir, "degree_reading_questions.csv"), row.names = FALSE, na = "")
+  utils::write.csv(degree_draft_one_line(as.data.frame(quotes)[CEDAR_CONFIG_FILE_SPECS$degree_reading_quotes]),
+                   file.path(dir, "degree_reading_quotes.csv"), row.names = FALSE, na = "")
   invisible(dir)
 }
 
@@ -88,7 +92,8 @@ degree_reading_proposal_key <- function(root, program, reading) {
 #'   program codes are checked against (degree_catalog_program_codes()).
 #' @return NULL when the institution has no drafts folder; otherwise a list of
 #'   the draft tables (named as in `DEGREE_DRAFT_TABLES`), `manifest`,
-#'   `program_codes`, `questions` (`degree_reading_questions`) and
+#'   `program_codes`, `questions` (`degree_reading_questions`), `quotes`
+#'   (`degree_reading_quotes`) and
 #'   `questions_stale`: the readings, by path, edited or removed since the
 #'   questions were compiled (the folder sits in the institution's directory,
 #'   and each `reading` is a path from there).
@@ -103,6 +108,22 @@ read_degree_drafts <- function(dir, programs) {
   drafts$questions <- read_institution_file("degree_reading_questions", dir)
   if (!all(drafts$questions$settled_by %in% c("", names(CATALOG_QUESTION_SETTLERS)))) {
     stop("[degree-drafts.R] ", dir, ": degree_reading_questions.csv has an unknown settled_by")
+  }
+  if (!all(drafts$questions$problem %in% c("", names(CATALOG_PROBLEM_KINDS)))) {
+    stop("[degree-drafts.R] ", dir, ": degree_reading_questions.csv has an unknown problem")
+  }
+  # Each issue is led by one of its own items, and the catalog's words behind
+  # it are listed: an issue with none would open on nothing.
+  q <- drafts$questions
+  issue_key <- paste(q$program_id, q$reading, q$issue, sep = "\r")
+  leads <- paste(q$program_id, q$reading, q$item, sep = "\r")[q$item == q$issue]
+  if (!all(issue_key %in% leads) || anyDuplicated(leads)) {
+    stop("[degree-drafts.R] ", dir, ": degree_reading_questions.csv has an issue none of its items leads, or two that lead one")
+  }
+  drafts$quotes <- read_institution_file("degree_reading_quotes", dir)
+  quoted <- paste(drafts$quotes$program_id, drafts$quotes$reading, drafts$quotes$issue, sep = "\r")
+  if (!setequal(quoted, issue_key)) {
+    stop("[degree-drafts.R] ", dir, ": degree_reading_quotes.csv must quote every issue in degree_reading_questions.csv, and no other")
   }
   # The catalog scan's own items name no reading (catalog_total_conflict_questions()).
   compiled <- unique(drafts$questions[nzchar(drafts$questions$reading), c("reading", "reading_file_sha256")])

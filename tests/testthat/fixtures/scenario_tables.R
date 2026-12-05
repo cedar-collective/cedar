@@ -1083,7 +1083,30 @@ catalog_questions_designed <- data.frame(
                     "in the term after it is received. Students who are not admitted may apply again the following term",
                     "after completing additional coursework; the department may ask for an interview."),
               "Earned at least 12 credits from HIST 300 - 499."),
-  settled_by = c("catalog", "", "reading"))
+  settled_by = c("catalog", "", "reading"),
+  # Each item leads its own issue; the unsorted question has no write-up.
+  issue = c("rule:combined-scope", "question:1", "passage:b-hist-pool"),
+  headline = c("Does Combined Biology replace both Biology I and its lab?", "", "CEDAR read the credit line as the elective pool"),
+  problem = c("wording", "", ""),
+  ask = c("The list offers BIOL 200 beside Biology I and its lab. Does Combined Biology replace both?", "",
+          "Is the credit line the elective requirement restated?"),
+  why = c("A student can't tell whether one course or two meets the requirement.", "", "The map plans the electives on this reading."),
+  on_map = c("", "", "The map plans 12 elective credits."))
+
+# The catalog's words behind each issue in catalog_questions_designed, as the
+# compile script writes them (degree_reading_quote_rows()): the rule's cited
+# quote, and the whole passage of the question and of the passage item.
+catalog_quotes_designed <- data.frame(program_id = c("biology", "biology", "history"),
+  reading = catalog_questions_designed$reading, issue = catalog_questions_designed$issue,
+  block_id = catalog_questions_designed$block_id, section = catalog_questions_designed$section,
+  quote = c("Combined Biology (4)", catalog_questions_designed$passage[2:3]))
+
+# The designed reading's one rule (Combined Biology against the pair), written
+# up in its triage as an issue for the catalog (degree_reading_triage()).
+catalog_triage_entry_designed <- list(item = "rule:combined-scope", settled_by = "catalog",
+  headline = "Does Combined Biology replace both Biology I and its lab?", problem = "wording",
+  ask = "The list offers BIOL 200 beside Biology I and its lab. Does Combined Biology replace both?",
+  why = "A student can't tell whether one course or two meets the requirement.")
 
 # One degree total the catalog states two ways, as the compile script adds it
 # from the catalog scan (catalog_total_conflict_questions()): it names no
@@ -1092,7 +1115,10 @@ catalog_total_question_designed <- data.frame(reading = "", reading_file_sha256 
   program_title = "Bachelor of Science in Biology", catalog_url = "https://catalog.example.invalid/#/programs/biology",
   catalog_id = "", item = "total", kind = "total", label = "Degree total",
   question = "The catalog gives this degree two totals. Which is right?", block_id = "", section = "Total credits",
-  passage = "Degree Hours field: 120; Grand Total Credits: 130", settled_by = "catalog")
+  passage = "Degree Hours field: 120; Grand Total Credits: 130", settled_by = "catalog", issue = "total",
+  headline = "The catalog gives this degree two totals", problem = "numbers",
+  ask = "The catalog gives this degree two totals. Which is right?",
+  why = "Students can't tell how many credits the degree takes.", on_map = "")
 
 # ── test-enrollment-projection-scenario.R, test-projection-inputs.R, ─────────────
 # ── test-projection-model.R, test-projection-view.R ─────────────────────────────

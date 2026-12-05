@@ -1351,6 +1351,6 @@
     "questions": []
   },
   "triage": [
-    {"item": "rule:east-missing", "settled_by": "catalog"}
+    {"item": "rule:east-missing", "settled_by": "catalog", "headline": "The Eastern civilization series is missing its first course", "problem": "courses", "ask": "The description names the HIST 2255/2256 survey series, but the 6-credit series lists only HIST 2256. Is HIST 2255 part of it, and under what number?", "why": "A student choosing the Eastern series can’t complete it from the list."}
   ]
 }

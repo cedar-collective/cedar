@@ -48,12 +48,49 @@ catalog_total_conflict_questions <- function(issues, landing_url) {
   totals <- gsub(" \\(/[^)]*\\)", "", sub(paste0(pattern, ".*$"), "\\1", rows$detail, perl = TRUE))
   totals <- gsub("(structured field)", "field", totals, fixed = TRUE)
   pid <- sub("^programs:", "", rows$entity)
+  question <- "The catalog gives this degree two totals. Which is right?"
   data.frame(reading = rep("", nrow(rows)), reading_file_sha256 = "", program_id = pid, program_title = rows$title,
     catalog_url = paste0(sub("#.*$", "", landing_url), "#/programs/", pid), catalog_id = "",
-    item = "total", kind = "total", label = "Degree total",
-    question = "The catalog gives this degree two totals. Which is right?", block_id = "",
-    section = "Total credits", passage = totals, settled_by = "catalog", stringsAsFactors = FALSE)[
+    item = "total", kind = "total", label = "Degree total", question = question, block_id = "",
+    section = "Total credits", passage = totals, settled_by = "catalog", issue = "total",
+    headline = "The catalog gives this degree two totals", problem = "numbers", ask = question,
+    why = "Students can't tell how many credits the degree takes.", on_map = "", stringsAsFactors = FALSE)[
       CEDAR_CONFIG_FILE_SPECS$degree_reading_questions]
+}
+
+#' The catalog scan's degree totals, joined to the readings that ask about them
+#'
+#' A reading may already ask about the two totals the scan flags for its
+#' program: its triage marks that issue `scan_total`. The scan's row then
+#' joins the issue (its reading, its lead, no write-up of its own) rather than
+#' standing as a second card for the same problem. Every scan row's totals are
+#' quoted under its issue.
+#'
+#' @param questions Every reading's items, the compile's rows
+#'   (`degree_reading_question_rows()` with the reading's columns), with `scan_total`.
+#' @param totals `catalog_total_conflict_questions()` output.
+#' @return List: `questions` (the readings' items, then the scan's rows, the
+#'   `degree_reading_questions` columns) and `quotes` (the scan's rows'
+#'   `degree_reading_quotes`). A reading that marks the scan's total for a
+#'   program the scan does not flag stops.
+join_catalog_total_conflicts <- function(questions, totals) {
+  marked <- questions[questions$scan_total, , drop = FALSE]
+  unflagged <- setdiff(marked$program_id, totals$program_id)
+  if (length(unflagged)) {
+    stop("[catalog-questions.R] A reading marks the catalog scan's degree total, but the scan flags no total for: ",
+         paste(marked$reading[marked$program_id %in% unflagged], collapse = ", "))
+  }
+  at <- match(totals$program_id, marked$program_id)
+  joined <- !is.na(at)
+  totals$reading[joined] <- marked$reading[at[joined]]
+  totals$reading_file_sha256[joined] <- marked$reading_file_sha256[at[joined]]
+  totals$catalog_id[joined] <- marked$catalog_id[at[joined]]
+  totals$issue[joined] <- marked$item[at[joined]]
+  totals[joined, c("headline", "problem", "ask", "why", "on_map")] <- ""
+  spec <- CEDAR_CONFIG_FILE_SPECS$degree_reading_questions
+  list(questions = rbind(as.data.frame(questions)[spec], totals[spec]),
+       quotes = data.frame(program_id = totals$program_id, reading = totals$reading, issue = totals$issue,
+                           block_id = "", section = totals$section, quote = totals$passage))
 }
 
 #' The "Who can settle it" picker: every settler and "Not sorted yet", each with its count

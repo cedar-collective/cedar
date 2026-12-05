@@ -17,8 +17,10 @@
 #                staged in REVIEW_ROOT (scripts/normalize-degree-catalog.R stage).
 #                Every latest reading's open questions, board or not, are
 #                written beside the boards (degree_reading_questions.csv) with
-#                their passages and who can settle each (the reading's triage):
-#                Pathways > Catalog Readings > Catalog questions.
+#                their passages, who can settle each and the write-up of each
+#                issue (the reading's triage), and the catalog's words behind
+#                each issue (degree_reading_quotes.csv): Pathways > Catalog
+#                Readings > Catalog questions.
 args <- commandArgs(trailingOnly = TRUE)
 usage <- "Usage: Rscript --vanilla scripts/compile-degree-interpretations.R --root REVIEW_ROOT [--analysis DIR [--write]] [--institution ID]"
 if (!length(args) || args[1] %in% c("--help", "-h")) { cat(usage, "\n"); quit(status = 0) }
@@ -70,7 +72,7 @@ reading_catalogs <- if (file.exists(file.path(cedar_institution_dir(), "degree_r
 }
 both <- intersect(reading_catalogs$catalog_id, CEDAR_DEGREE_CATALOG$catalogs$catalog_id)
 if (length(both)) stop("degree_reading_catalogs.csv repeats a hand-built board's catalog id: ", paste(both, collapse = ", "))
-boards <- list(); manifest <- list(); questions <- list()
+boards <- list(); manifest <- list(); questions <- list(); quotes <- list()
 if (!length(readings)) stop("No catalog interpretations under ", file.path(cedar_institution_dir(), "catalog_interpretations"))
 # Earlier versions are kept for the record; each program compiles from its latest.
 versions <- do.call(rbind, lapply(readings, function(path) {
@@ -97,9 +99,11 @@ for (path in readings) {
         paste(open$item[!nzchar(open$settled_by)], collapse = ", "), "\n\n")
   }
   if (nrow(open)) {
-    questions[[path]] <- data.frame(reading = sub(paste0("^", normalizePath(cedar_institution_dir()), "/"), "", normalizePath(path)),
+    relative <- sub(paste0("^", normalizePath(cedar_institution_dir()), "/"), "", normalizePath(path))
+    questions[[path]] <- data.frame(reading = relative,
       reading_file_sha256 = degree_reading_file_sha256(path), program_id = reading$program_id, program_title = trimws(packet$title),
       catalog_url = degree_packet_program_record(packet)$catalog_url, catalog_id = c(board, listed, "")[1], open)
+    quotes[[path]] <- data.frame(program_id = reading$program_id, reading = relative, degree_reading_quote_rows(reading, packet, open))
   }
   if (write && length(board) + length(listed) == 0L) {
     cat("Not written:", packet$title, "has no hand-built board and no row in degree_reading_catalogs.csv.\n\n")
@@ -147,8 +151,13 @@ if (write) {
   issues <- utils::read.csv(file.path(analysis_dir, "source-issues.csv"), colClasses = "character", check.names = FALSE)
   landing <- catalog_capture_manifest(dirname(analysis_dir), verify_sources = FALSE)$settings$source$landing_url
   totals <- catalog_total_conflict_questions(issues, landing)
-  open <- rbind(open, totals)
-  write_degree_drafts(boards, do.call(rbind, manifest), dir, CEDAR_DEGREE_CATALOG$evidence, open)
-  cat("Wrote", length(boards), "compiled boards and", nrow(open) - nrow(totals), "open questions from", length(questions),
+  # A reading that already asks about the scan's two totals takes its row into that issue.
+  joined <- join_catalog_total_conflicts(open, totals)
+  write_degree_drafts(boards, do.call(rbind, manifest), dir, CEDAR_DEGREE_CATALOG$evidence, joined$questions,
+                      rbind(do.call(rbind, quotes), joined$quotes))
+  issues_n <- length(unique(paste(joined$questions$program_id, joined$questions$issue)))
+  cat("Wrote", length(boards), "compiled boards and", nrow(open), "open questions from", length(questions),
       "readings, and", nrow(totals), "degree totals the catalog states two ways, to", dir, "\n")
+  cat("Together they are", issues_n, "issues:", sum(nzchar(joined$questions$reading) & joined$questions$item == "total"),
+      "of the scan's totals are asked in a reading too.\n")
 }
