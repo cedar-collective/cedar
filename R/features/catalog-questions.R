@@ -95,10 +95,12 @@ CATALOG_ISSUE_ANSWERERS <- c(
   capture = "CEDAR: the catalog says it on a page CEDAR's copy did not keep",
   reading = "CEDAR: a reviewer confirms or changes CEDAR's reading")
 
-# A catalog section as a reader names it: a record field is the program
-# record, and the scan's totals say where they come from.
+# A catalog section as a reader names it: a record field is the program's
+# record, or its concentration's (degree_reading_quote_rows() names the
+# concentration), and the scan's totals say where they come from.
 catalog_issue_section_label <- function(section) {
   out <- ifelse(startsWith(section, "Record field:"), "Program record", section)
+  out <- sub(" \u00b7 Record field: .*$", " record", out)
   out <- ifelse(out == "Total credits", "Degree total, as CEDAR's catalog scan reads it", out)
   ifelse(out == "Program Description", "Description", out)
 }

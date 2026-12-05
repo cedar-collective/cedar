@@ -85,6 +85,27 @@ test_that("each issue quotes its rule's citations, then the passages no citation
   expect_equal(quotes$section[2], admission$section)
 })
 
+test_that("a concentration's words are captioned with the concentration, whose page is the program's", {
+  f <- normalization_fixture(withr::local_tempdir())
+  # Change: one question on the program's admission passage, one on the
+  # concentration's requirements.
+  proposal <- compiler_biology_proposal
+  proposal$questions <- list(list(block_id = "b-c83ed948337af5e15eada1e2", question = "Is department permission required?"),
+                             list(block_id = "b-d0c4bcb6e7a2da072eaa9347", question = "Which courses complete the concentration?"))
+  reading <- list(program_id = f$program$packet$program_id, unit_key = f$unit$key, proposal = proposal,
+    triage = list(catalog_triage_entry_designed))
+  quotes <- degree_reading_quote_rows(reading, f$program$packet)
+  blocks <- f$unit$request$source_blocks
+  block <- function(id) blocks[[match(id, catalog_normalization_ids(blocks))]]
+  admission <- block("b-c83ed948337af5e15eada1e2"); concentration <- block("b-d0c4bcb6e7a2da072eaa9347")
+  expect_equal(quotes$section[quotes$issue == "question:1"], admission$section)
+  expect_equal(quotes$section[quotes$issue == "question:2"], paste(concentration$title, "\u00b7", concentration$section))
+  expect_false(identical(concentration$title, f$program$packet$title))
+  # A record field of the concentration is its record, as the program's is the program's.
+  expect_equal(catalog_issue_section_label(c("Record field: degreeHours", paste(concentration$title, "\u00b7 Record field: title"))),
+               c("Program record", paste(concentration$title, "record")))
+})
+
 test_that("the catalog scan's degree total joins the reading that asks about it", {
   q <- catalog_questions_designed
   q$scan_total <- q$item == "rule:combined-scope"

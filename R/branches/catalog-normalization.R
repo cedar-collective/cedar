@@ -371,8 +371,13 @@ degree_reading_quote_rows <- function(reading, packet, items = degree_reading_qu
   quotes <- quotes[!duplicated(quotes[c("issue", "block_id", "quote")]), ]
   at <- match(quotes$block_id, catalog_normalization_ids(blocks))
   if (anyNA(at)) stop("[catalog-normalization.R] ", packet$title, ": a rule cites a passage the packet does not hold")
-  tibble::tibble(issue = quotes$issue, block_id = quotes$block_id,
-                 section = vapply(blocks[at], function(b) b$section, ""), quote = quotes$quote)
+  # A concentration's passage is named by its concentration: its page is the
+  # program's, and a reader looking for the words there must know which
+  # concentration to open.
+  section <- vapply(blocks[at], function(b) {
+    if (identical(b$entity_id, paste0("programs:", reading$program_id))) b$section else paste(trimws(b$title), "\u00b7", b$section)
+  }, "")
+  tibble::tibble(issue = quotes$issue, block_id = quotes$block_id, section = section, quote = quotes$quote)
 }
 
 # The reviewer signs off the complete interpretation once. Mechanical coverage
