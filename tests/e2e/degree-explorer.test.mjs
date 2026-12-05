@@ -141,8 +141,8 @@ const checkAnthropologyCoverage = async () => {
   await choose('degree_explorer-dx_math_start', prior.math);
 };
 const checkCatalogReadingsSharedRules = async () => {
-  await connect(page, { tab: 'catalog-readings', expect: 'Catalog Readings' });
-  await openSubTab(page, 'Visualization rules');   // the page opens on Catalog questions
+  await connect(page, { tab: 'catalog-issues', expect: 'Catalog Issues' });
+  await openSubTab(page, 'Visualization rules');   // the page opens on Issues
   await waitForSelector(page, '#catalog_review-rules-table .rt-table');
   await page.$eval('#catalog_review-rules-catalog', el => el.selectize.setValue('anthropology-ba-2026'));
   await waitForIdle(page);

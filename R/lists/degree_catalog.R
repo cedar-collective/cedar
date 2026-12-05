@@ -29,6 +29,20 @@ CEDAR_DEGREE_OPERATORS <- c("all", "choose_n", "course", "credits", "condition",
 CATALOG_QUESTION_SETTLERS <- c(catalog = "The catalog", capture = "CEDAR's copy of the catalog",
                                reading = "CEDAR's reading")
 
+# What kind of problem in the catalog an issue is, for a reader who has never
+# seen one: each issue the catalog must settle names one in its triage's
+# `problem` (degree_reading_triage()).
+CATALOG_PROBLEM_KINDS <- c(numbers = "Numbers that disagree", courses = "Courses it doesn't name",
+                           wording = "Wording that reads two ways", elsewhere = "Rules stated elsewhere, or not at all")
+
+# The fields of a triage entry. An item that leads an issue is written up for
+# a reader new to the catalog: `headline` (the problem in a line), `ask` (the
+# question to send, whole), `why` (what it changes for a student), `problem`
+# (for an issue the catalog must settle), and optionally `on_map` (what
+# CEDAR's map does about it) and `scan_total` (the catalog scan flags the same
+# two degree totals). An item that repeats another names it in `same_as`.
+CATALOG_TRIAGE_FIELDS <- c("item", "settled_by", "same_as", "headline", "problem", "ask", "why", "on_map", "scan_total")
+
 .DEGREE_COURSE_CODE_PATTERN <- "^[A-Z]+ [0-9]+[A-Z]*$"
 .DEGREE_ID_PATTERN <- "^[a-z][a-z0-9_]*$"
 .DEGREE_PROGRAM_CODE_PATTERN <- "^[A-Z]+-[A-Z0-9]+-[A-Z]+$"

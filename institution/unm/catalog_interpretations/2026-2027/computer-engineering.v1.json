@@ -2049,9 +2049,9 @@
     ]
   },
   "triage": [
-    {"item": "rule:pending-list", "settled_by": "catalog"},
-    {"item": "question:1", "settled_by": "catalog"},
-    {"item": "question:2", "settled_by": "catalog"},
-    {"item": "question:3", "settled_by": "capture"}
+    {"item": "rule:pending-list", "settled_by": "catalog", "headline": "3 credits are “pending curricular update”", "problem": "courses", "ask": "The requirement list says additional courses are required, pending a curricular update, and sends students to their advisor. Which courses meet these 3 credits?", "why": "Students can’t plan these credits from the catalog."},
+    {"item": "question:1", "settled_by": "catalog", "same_as": "rule:pending-list"},
+    {"item": "question:2", "settled_by": "catalog", "headline": "3 credits “from 400 - 499” name no subject", "problem": "wording", "ask": "Are the 3 credits “from 400 - 499” ECE technical electives, or any course numbered 400–499?", "why": "Under one reading any senior-level course counts; under the other only ECE courses do."},
+    {"item": "question:3", "settled_by": "capture", "headline": "The School of Engineering’s admission courses aren’t in CEDAR’s copy", "ask": "Which courses make up the 18 credits of freshman-year technical subjects the School of Engineering requires for admission, beyond MATH 1512 and MATH 1522?", "why": "The map can’t show which first-year courses admission depends on."}
   ]
 }

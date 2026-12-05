@@ -39,6 +39,7 @@ fix each needs, and which of them are one piece of work, are under
 | ID | Kind | Summary |
 |---|---|---|
 | [I119](#i119--a-compiled-board-plans-past-eight-semesters-when-a-chain-of-upper-division-courses-starts-in-semester-5) | Defect | A compiled degree board starts every 300-level course in semester 5 or later, so a program whose requisites chain five upper-division courses (Nutrition and Dietetics B.S.: CHEM 301 → NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428) is planned over 9 semesters. Found 2026-12-05 |
+| [I116](#i116--the-catalog-store-copy-fails-partway-and-a-failed-copy-reads-as-nothing-to-copy) | Defect | Resolved 2026-12-05: `sync-catalog-store.sh` opened six ssh connections, so production's firewall refused one partway, and a failed copy still printed "0 to copy". Every step now uses one connection, and a failed copy stops the script |
 | [I115](#i115--a-reading-that-requires-two-shared-math-courses-stops-the-compile) | Defect | Resolved 2026-12-05: a reading that requires two of the shared math courses (MATH 1220 and MATH 1350) stopped the degree compile; the routes now lead to College Algebra and Statistics is the program's own tile, and Nutrition/Dietetics B.S. and Physical Education B.S.Ed. have boards. Found 2026-12-04 |
 | [I114](#i114--a-choice-between-whole-tracks-is-drawn-as-one-choice-of-every-course) | Defect | A degree that is a choice between whole tracks (Dental Hygiene's Track I or II, Emergency Medical Services' Option 1 or 2) is drawn as one choice holding every course of both, 44 and 39 tiles. The degree totals are right. Found 2026-12-04 |
 | [I113](#i113--low-enrollment-stopped-with-an-error-when-a-threshold-box-was-typed-past-its-range) | Defect | Courses > Low Enrollment's threshold boxes advertised 1 to 100 but accepted any typed number: a graduate threshold of 0 stopped the run with an error naming no box, and 9999 ran. Found 2026-12-01; a run now names the box and what it takes |
@@ -184,6 +185,53 @@ Needs a decision: let a course whose requisites are all met start before the
 upper-level boundary (the boundary then applies only to elective slots and
 courses with no requisite), or keep the boundary and accept a ninth semester
 where a program's own chain is that long.
+
+## I116 — The catalog store copy fails partway, and a failed copy reads as nothing to copy
+
+**Status:** resolved 2026-12-05 (branch `scripts/sync-one-connection`).
+**Found:** 2026-12-05, copying the packets for the readings in
+`degree-maps/graduation-top-programs` to production before merging them.
+**Severity:** low. Nothing wrong reaches production: the deploy's
+`check-catalog-store.R` stops a reading whose files are missing. Before
+that, the copy fails, and its output says there was nothing to do.
+**Affects:** `scripts/sync-catalog-store.sh`.
+
+### What was seen
+
+`sync-catalog-store.sh --dry-run` printed `archive files to copy: 0`,
+`ssh: connect to host … port 22: Connection refused`, and
+`packet files to copy: 0`. Three runs in a row failed the same way. An ssh
+command run by hand between them connected. Through one shared connection,
+the same dry run listed 18 packet files to copy.
+
+### Cause
+
+- **Too many connections.** Production's firewall rate-limits port 22
+  (`ufw status`: `22/tcp LIMIT`), so it refuses a sixth new connection from
+  one address within 30 seconds. The script opened a connection for each
+  step: three remote commands, two `rsync` copies, and a sixth for `chown`
+  on a real run. Any other connection made just before uses up the
+  allowance sooner.
+- **A failed copy still printed a count.** `copy()` piped `rsync` into the
+  `awk` that counts files, so `awk` printed its count even when `rsync`
+  failed. `set -o pipefail` stopped the script, but only after the line
+  `… files to copy: 0`.
+
+### Reproduce
+
+On a checkout before the fix, run
+`bash scripts/sync-catalog-store.sh --dry-run` three times within a
+minute. For the count, run a dry run on a data directory holding a file
+that cannot be read: the old script prints `archive files to copy: 0`, and
+the fixed one stops with rsync's error (exit 23).
+
+### Fix
+
+- Every step goes through one ssh connection (`ControlMaster`). Its socket
+  sits under a short `/tmp/cedar-sync.*` path, because macOS's `TMPDIR` is
+  too long for one. The connection is closed on exit.
+- `rsync` runs to the end before anything is counted, so a failed copy
+  stops the script with no count printed. Three dry runs in a row now pass.
 
 ## I115 — A reading that requires two shared math courses stops the compile
 

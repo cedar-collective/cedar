@@ -148,7 +148,7 @@ degreePlanRulesUI <- function(id, catalog, roadmaps) {
   if (!nrow(catalog$catalogs)) return(empty_state("No degree visualization prototypes are configured."))
   english <- roadmaps$starts[roadmaps$starts$track == "english", ]
   choices <- degree_catalog_choices(catalog)
-  tagList(subtab_header("Visualization rules", "The readable rules behind each hand-built Degree Explorer board, generated from its saved course lists, choices and graph. Compare catalog requirements with their source; CEDAR planning preferences are labeled separately. Boards compiled from a catalog reading are listed under Catalog questions."),
+  tagList(subtab_header("Visualization rules", "The readable rules behind each hand-built Degree Explorer board, generated from its saved course lists, choices and graph. Compare catalog requirements with their source; CEDAR planning preferences are labeled separately. Maps compiled from a catalog reading are listed under Catalog Issues."),
     fluidRow(column(5, selectInput(ns("catalog"), "Program", choices, width = "100%")),
       column(3, selectInput(ns("math"), "Math starting point", degree_math_start_choices(roadmaps, choices[[1]]),
                             selected = degree_start_default(roadmaps, "math"), width = "100%")),

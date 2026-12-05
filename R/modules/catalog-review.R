@@ -1,4 +1,4 @@
-# Pathways > Catalog Readings. Sources and decisions remain files.
+# Pathways > Catalog Issues (Catalog Readings until 2026-12). Sources and decisions remain files.
 # Its Extraction diagnostics tab (the older parser's flags) was retired on
 # 2026-11-27: the readings replaced it, and the one flag still worth reading,
 # a degree total the catalog states two ways, is a catalog question now
@@ -6,12 +6,18 @@
 # filter_catalog_review() and catalog_review_detail() remain for inspecting an
 # analysis from the console and for the tests of the parser.
 
-catalogReviewUI <- function(id, catalog, roadmaps, drafts = NULL) {
+# One row per open issue, for the Issues tab (NULL with no compiled readings).
+catalog_review_issues <- function(drafts, boards) {
+  if (is.null(drafts)) return(NULL)
+  catalog_issue_rows(drafts$questions, drafts$quotes, boards$status)
+}
+
+catalogReviewUI <- function(id, catalog, roadmaps, drafts = NULL, boards = NULL) {
   ns <- NS(id)
-  # The open questions first: the list most readers come for, and it reads
+  # The open issues first: the list most readers come for, and it reads
   # from memory. Then the readings behind them, then the rules a board draws.
-  navset_tab(id = ns("mode"), selected = "questions",
-    nav_panel("Catalog questions", value = "questions", catalogQuestionsUI(ns("questions"), drafts)),
+  navset_tab(id = ns("mode"), selected = "issues",
+    nav_panel("Issues", value = "issues", catalogIssuesUI(ns("issues"), drafts, catalog_review_issues(drafts, boards))),
     nav_panel("Draft interpretations", value = "program", catalogNormalizationUI(ns("normalization"))),
     nav_panel("Visualization rules", value = "rules", degreePlanRulesUI(ns("rules"), catalog, roadmaps)))
 }
@@ -41,7 +47,7 @@ catalog_review_store <- function(root) {
   file.path(dirname(dirname(root)), "catalog-normalizations", basename(root))
 }
 
-# What the preload builds for Catalog Readings: the staging Draft
+# What the preload builds for Catalog Issues: the staging Draft
 # interpretations waits for, the page's one slow result. Its other two tabs
 # read what the app loaded and open as fast as any page. Made in its turn,
 # since its key reads every reading's and packet's file.
@@ -54,7 +60,7 @@ catalogReviewServer <- function(id, root, active, catalog, roadmaps,
     drafts = NULL, boards = NULL) {
   moduleServer(id, function(input, output, session) {
     degreePlanRulesServer("rules", catalog, roadmaps, shared)
-    catalogQuestionsServer("questions", drafts, boards)
+    catalogIssuesServer("issues", drafts, catalog_review_issues(drafts, boards), boards)
     catalogNormalizationServer("normalization", root = review_root, capture_root = root,
       active = reactive(isTRUE(active()) && identical(input$mode, "program")))
   })
