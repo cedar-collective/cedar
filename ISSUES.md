@@ -39,7 +39,7 @@ fix each needs, and which of them are one piece of work, are under
 | ID | Kind | Summary |
 |---|---|---|
 | [I118](#i118--a-completion-programs-credit-from-elsewhere-is-drawn-as-elective-tiles-across-eight-semesters) | Defect | The R.N. to B.S.N. board draws the 55 credits a licensed nurse brings from an associate degree as 18 elective tiles. A one-year completion program then reads as an eight-semester plan. Found 2026-12-05 |
-| [I117](#i117--fnap-the-rn-to-bsn-pre-major-leads-to-the-pre-licensure-major) | Defect | `programs.csv` gives FNAP (pre-major, `BSN-FNAP-NU`) `leads_to = NURS`, the pre-licensure B.S.N. Its students take the R.N. to B.S.N. courses, so a Nursing population picks up FNAP pre-majors and a NUAP population misses them. Found 2026-12-05 |
+| [I117](#i117--fnap-the-rn-to-bsn-pre-major-leads-to-the-pre-licensure-major) | Defect | Resolved 2026-12-05: `programs.csv` gave FNAP (pre-major, `BSN-FNAP-NU`) `leads_to = NURS`, the pre-licensure B.S.N., though its students take the R.N. to B.S.N. courses, so a Nursing population picked up FNAP pre-majors and a NUAP population missed them. FNAP now leads to NUAP. Found 2026-12-05 |
 | [I115](#i115--a-reading-that-requires-two-shared-math-courses-stops-the-compile) | Defect | A reading that requires two of the shared math courses (MATH 1220 and MATH 1350) stops the degree compile, so Nutrition/Dietetics B.S. and Physical Education B.S.Ed. have checked readings but no board and no degree total. Found 2026-12-04 |
 | [I114](#i114--a-choice-between-whole-tracks-is-drawn-as-one-choice-of-every-course) | Defect | A degree that is a choice between whole tracks (Dental Hygiene's Track I or II, Emergency Medical Services' Option 1 or 2) is drawn as one choice holding every course of both, 44 and 39 tiles. The degree totals are right. Found 2026-12-04 |
 | [I113](#i113--low-enrollment-stopped-with-an-error-when-a-threshold-box-was-typed-past-its-range) | Defect | Courses > Low Enrollment's threshold boxes advertised 1 to 100 but accepted any typed number: a graduate threshold of 0 stopped the run with an error naming no box, and 9999 ran. Found 2026-12-01; a run now names the box and what it takes |
@@ -182,7 +182,10 @@ The reading would mark such a pool, as `gen_ed_pools` marks a Gen Ed pool.
 
 ## I117 — FNAP, the R.N. to B.S.N. pre-major, leads to the pre-licensure major
 
-**Status:** open.
+**Status:** resolved 2026-12-05. With the user's word, FNAP's `leads_to` is
+NUAP in `programs.csv`, with the course evidence below in its notes; a
+population that joins a pre-major through `leads_to` now reads FNAP students
+as R.N. to B.S.N. students.
 **Found:** 2026-12-05, deciding the R.N. to B.S.N. board's program codes.
 **Severity:** moderate, wrong numbers. Every population that joins a
 pre-major through `leads_to` reads FNAP students as pre-licensure Nursing
