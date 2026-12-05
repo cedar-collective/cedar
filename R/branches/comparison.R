@@ -447,6 +447,21 @@ hs_gpa_band <- function(gpa) {
   factor(if_else(is.na(gpa), "not on file", band), levels = CEDAR_HS_GPA_BANDS)
 }
 
+# ── ACT bands ────────────────────────────────────────────────────────────────
+# The ACT composite in bands of about three points, for matching like with
+# like where a score is on file; a student with none is a band of their own.
+CEDAR_ACT_BREAKS <- c(18, 21, 24, 27)
+CEDAR_ACT_BANDS  <- c("17 or lower", "18 to 20", "21 to 23", "24 to 26", "27 or higher", "not on file")
+
+#' The ACT band of each composite score
+#'
+#' @param score Numeric ACT composite, 1 to 36; NA is "not on file".
+#' @return A factor over `CEDAR_ACT_BANDS`.
+act_score_band <- function(score) {
+  band <- CEDAR_ACT_BANDS[findInterval(score, CEDAR_ACT_BREAKS) + 1L]
+  factor(if_else(is.na(score), "not on file", band), levels = CEDAR_ACT_BANDS)
+}
+
 # ── Entering-GPA bands ────────────────────────────────────────────────────────
 # A continuing student's GPA entering a term (build_gpa_timeline()'s
 # gpa_entering), for comparisons within like students. No "not on file" band:
@@ -485,6 +500,11 @@ entering_credit_band <- function(credits) {
 }
 
 # ── Rates within like students ────────────────────────────────────────────────
+
+# The share of the first group a matched reading must keep to be the closest
+# comparison: a match that keeps fewer describes a different group of
+# students from the one the page counts.
+CEDAR_CLOSENESS_MIN_COVERED <- 0.5
 
 #' One group's rate against another's, cell by cell (direct standardization)
 #'
@@ -529,6 +549,132 @@ standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
       100 * sum(usable$n_focal * usable$n_events_reference / usable$n_reference) / n_covered
     } else NA_real_
   )
+}
+
+#' How close a comparison gets as its groups are matched on more
+#'
+#' One group against another, matched step by step on more of what is known
+#' about the students beforehand: how close the comparison can get, and what
+#' that costs in students. At each step the students are put in cells by that
+#' step's keys and the rate is [standardize_rate()]'s: a cell whose reference
+#' group has fewer than `min_band_n` students supplies nothing, and its focal
+#' students are left out of both sides and counted. In the cells used, each
+#' reference student counts for their cell's focal students over its
+#' reference students, so the reference group takes the focal group's mix;
+#' read that way, measure by measure, it says what the reference group looks
+#' like once matched. How far apart the two still are on a measure is the
+#' difference over that measure's spread across both groups as they are (the
+#' scale compute_balance() uses, so the first step's difference is
+#' compute_balance()'s), and classify_smd_balance() bands it. A measure not on
+#' record for a student is left out of that measure only, on both sides.
+#'
+#' A measure on file for only some students can be matched on only among
+#' them: `among` names, for such a step, a logical column, and only the
+#' students it marks are matched there; the rest of the focal group counts as
+#' not kept. (Matching the students with no value with each other instead
+#' would keep them while leaving out the ones the step is about.)
+#'
+#' The closest step is the last one that still covers `min_covered` of the
+#' focal group: a match that keeps fewer describes a different group.
+#'
+#' @param rows One row a student: `group`, `event` (logical: what the rate
+#'   counts), every key the steps name (a value not on record is its own
+#'   cell, never NA) and every measure (numeric, or logical for a share).
+#' @param steps A named list of key vectors, in order, each the one before it
+#'   and more; `character(0)` is the groups as they are.
+#' @param measures A named character vector, column to "mean" or "share".
+#' @param min_band_n The fewest reference students a cell needs.
+#' @param min_covered The share of the focal group a step must keep to be the
+#'   closest.
+#' @param among A named list, a step's name to a logical column of `rows`:
+#'   the students matched at that step. A step not named matches everyone.
+#' @param focal,reference The two values of `group` compared.
+#' @return A list: `ladder` (one row a step: `step`, `n_focal`, `n_covered`,
+#'   `n_reference_used`, `actual_pct`, `expected_pct`, `gap` the focal rate
+#'   less the matched reference rate, NA with no focal student covered),
+#'   `balance` (one row a step and measure: `step`, `measure`, `kind`,
+#'   `n_focal_with`, `n_reference_with`, `focal_value`, `reference_value`,
+#'   `difference` on the measure's spread, `band`), `closest` (a step's
+#'   name), `min_band_n` and `min_covered`.
+comparison_closeness <- function(rows, steps, measures, min_band_n, min_covered = CEDAR_CLOSENESS_MIN_COVERED,
+                                 among = list(), focal = "treatment", reference = "control") {
+  keys_all <- unique(unlist(steps, use.names = FALSE))
+  missing <- setdiff(c("group", "event", keys_all, names(measures), unlist(among, use.names = FALSE)), names(rows))
+  if (length(missing) > 0L) {
+    stop("[comparison.R] comparison_closeness() needs column(s): ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  if (length(steps) == 0L || is.null(names(steps)) || any(!nzchar(names(steps)))) {
+    stop("[comparison.R] comparison_closeness(): every step needs a name.", call. = FALSE)
+  }
+  if (is.null(names(measures)) || !all(measures %in% c("mean", "share"))) {
+    stop("[comparison.R] comparison_closeness(): measures name columns as \"mean\" or \"share\".", call. = FALSE)
+  }
+  if (length(keys_all) > 0L && anyNA(rows[keys_all])) {
+    stop("[comparison.R] comparison_closeness(): a key not on record is its own cell, never NA.", call. = FALSE)
+  }
+  if (length(setdiff(names(among), names(steps))) > 0L ||
+      !all(vapply(among, function(col) is.logical(rows[[col]]) && !anyNA(rows[[col]]), logical(1)))) {
+    stop("[comparison.R] comparison_closeness(): `among` names steps, each a TRUE or FALSE column.", call. = FALSE)
+  }
+  if (!is.logical(rows$event) || anyNA(rows$event)) {
+    stop("[comparison.R] comparison_closeness(): every student needs a TRUE or FALSE event.", call. = FALSE)
+  }
+  rows <- rows[rows$group %in% c(focal, reference), , drop = FALSE]
+  rows$.all <- "all"
+  f <- rows$group == focal
+  values <- lapply(names(measures), function(m) as.numeric(rows[[m]]))
+  names(values) <- names(measures)
+  # Each measure's spread across both groups as they are: every step reads
+  # its difference on this one scale.
+  spread <- vapply(names(measures), function(m) {
+    x <- values[[m]]
+    if (measures[[m]] == "share") {
+      p <- (mean(x[f], na.rm = TRUE) + mean(x[!f], na.rm = TRUE)) / 2
+      sqrt(p * (1 - p))
+    } else {
+      sqrt((dplyr::coalesce(stats::var(x[f], na.rm = TRUE), 0) +
+              dplyr::coalesce(stats::var(x[!f], na.rm = TRUE), 0)) / 2)
+    }
+  }, numeric(1))
+
+  per_step <- lapply(names(steps), function(step) {
+    keys <- if (length(steps[[step]]) == 0L) ".all" else steps[[step]]
+    inside <- if (is.null(among[[step]])) rep(TRUE, nrow(rows)) else rows[[among[[step]]]]
+    cell <- do.call(paste, c(lapply(keys, function(k) as.character(rows[[k]])), sep = " \u00b7 "))
+    cells <- rows[inside, , drop = FALSE] %>%
+      group_by(across(all_of(c(keys, "group")))) %>%
+      summarize(n = n(), n_events = sum(event), .groups = "drop")
+    rate <- standardize_rate(cells, keys, focal = focal, reference = reference, min_band_n = min_band_n)
+    used <- inside & cell %in% rate$bands_used
+    covered <- f & used
+    matched <- !f & used
+    # A reference student counts for their cell's focal students over its reference students.
+    n_f <- tapply(f[inside], cell[inside], sum)
+    n_r <- tapply(!f[inside], cell[inside], sum)
+    w <- ifelse(matched, n_f[cell] / n_r[cell], 0)
+    w[is.na(w)] <- 0
+    balance <- dplyr::bind_rows(lapply(names(measures), function(m) {
+      x <- values[[m]]
+      fx <- covered & !is.na(x)
+      rx <- matched & !is.na(x)
+      fv <- if (any(fx)) mean(x[fx]) else NA_real_
+      rv <- if (any(rx)) sum(w[rx] * x[rx]) / sum(w[rx]) else NA_real_
+      d <- if (!is.na(spread[[m]]) && spread[[m]] > 0) (fv - rv) / spread[[m]] else NA_real_
+      tibble::tibble(step = step, measure = m, kind = measures[[m]], n_focal_with = sum(fx),
+                     n_reference_with = sum(rx), focal_value = fv, reference_value = rv, difference = d,
+                     band = classify_smd_balance(d))
+    }))
+    list(ladder = tibble::tibble(step = step, n_focal = sum(f), n_covered = rate$n_focal_covered,
+                                 n_reference_used = sum(matched), actual_pct = rate$actual_pct,
+                                 expected_pct = rate$expected_pct, gap = rate$actual_pct - rate$expected_pct),
+         balance = balance)
+  })
+  ladder <- dplyr::bind_rows(lapply(per_step, `[[`, "ladder"))
+  keeps <- ladder$n_covered > 0L & ladder$n_covered >= min_covered * ladder$n_focal
+  list(ladder = ladder,
+       balance = dplyr::bind_rows(lapply(per_step, `[[`, "balance")),
+       closest = if (any(keeps)) ladder$step[[max(which(keeps))]] else NA_character_,
+       min_band_n = min_band_n, min_covered = min_covered)
 }
 
 #' How far chance alone could move a rate counted from `n` students

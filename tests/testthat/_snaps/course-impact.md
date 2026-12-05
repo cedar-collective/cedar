@@ -1,20 +1,42 @@
-# outcomes are compared inside HS GPA bands and standardized to the treatment mix
+# outcomes are compared inside HS GPA bands and matched step by step
+
+    Code
+      cat(course_sequence_closeness_verdict(aid))
+    Output
+      Matched on high-school GPA, credits already taken, and Pell and first-generation status, 2 of the 2 who passed SEQ 101 first have like students on the other path: the closest match that keeps at least half of them. There the groups were still apart on ACT score. Matching on ACT score too keeps 1: ACT is on file for 1 of the 2.
+
+---
 
     Code
       cat(course_sequence_headline(result), sep = "\n")
     Output
       Students who passed SEQ 101 before SEQ 201 did not pass SEQ 201 100.0% of the time (2 of 2); students who took SEQ 201 without a prior pass in SEQ 101, 25.0% (1 of 4): a higher rate, by 75.0 points.
       The groups were far apart beforehand on 1 of the 2 things measured, most on ACT score (20.00 against 19.00), so the gap describes who took each path before it describes SEQ 101.
-      Matched on high-school GPA and on credits already taken, students without the prior pass did not pass 16.7% of the time against 100.0% for the 2 who passed SEQ 101 first: a gap of 83.3 points, where matching on high-school GPA alone gives a gap of 83.3 points.
-      2 had no credits on record and are compared with others whose credits are not on record.
 
-# passing X first is compared within the same GPA band and the same credits taken
+# how close the comparison gets as the groups are matched on more
 
     Code
-      cat(course_sequence_headline(result)[-(1:2)], sep = "\n")
+      cat(format_course_sequence_closeness(result), sep = "\n")
     Output
-      Matched on high-school GPA and on credits already taken, students without the prior pass did not pass 25.0% of the time against 25.0% for the 4 who passed SEQ 101 first: no gap, where matching on high-school GPA alone gives a gap of 26.7 points.
-      1 who passed SEQ 101 first had fewer than 1 students with the same GPA band and credits on the other path, and is left out; 1 had no credits on record and is compared with others whose credits are not on record.
+      As they are: 5 of 5 matched; DFW 40.0% against 14.3%, gap +25.7; still apart on total credits entering, Pell eligibility and high-school GPA
+      Same high-school GPA: 5 of 5 matched; DFW 40.0% against 13.3%, gap +26.7; still apart on total credits entering and Pell eligibility
+      + same credits already taken: 4 of 5 matched; DFW 25.0% against 25.0%, gap +0.0; still apart on Pell eligibility
+      + same Pell and first-generation status (closest): 3 of 5 matched; DFW 33.3% against 33.3%, gap +0.0; still apart on nothing measured
+      Matched on high-school GPA, credits already taken, and Pell and first-generation status, 3 of the 5 who passed SEQ 101 first have like students on the other path: the closest match that keeps at least half of them. There the groups were close on everything measured.
+
+---
+
+    Code
+      cat(course_sequence_closeness_verdict(first))
+    Output
+      Matching on high-school GPA alone keeps 2 of the 5 who passed SEQ 101 first, under half of them, so no matched reading speaks for them; as they are, the groups were still apart on total credits entering, Pell eligibility and high-school GPA.
+
+---
+
+    Code
+      cat(course_sequence_closeness_verdict(none))
+    Output
+      No reading, even with the groups as they are, keeps half of those who passed SEQ 101 first.
 
 # several later-course codes are one course: each student once, at the earliest attempt
 

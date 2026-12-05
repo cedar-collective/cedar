@@ -388,7 +388,7 @@ test_that("the sequence over time is one row per term, never per calendar year",
   expect_equal(result$n_min_term, 1L)
 })
 
-test_that("outcomes are compared inside HS GPA bands and standardized to the treatment mix", {
+test_that("outcomes are compared inside HS GPA bands and matched step by step", {
   fixture <- .sequence_band_fixture
   result <- .run_sequence_bands(fixture, course_y = "SEQ 201", min_band_n = 1L)
   bands <- result$by_hs_gpa_band
@@ -397,87 +397,153 @@ test_that("outcomes are compared inside HS GPA bands and standardized to the tre
   expect_equal(bands$n, c(1L, 3L, 1L, 1L))
   expect_equal(bands$n_dfw, c(1L, 1L, 1L, 0L))
   # No cedar_student_terms here, so no one's credits are on record: matched on
-  # GPA and credits, every cell is "not on record" and the reading is the GPA
-  # band's, with every covered student counted as having no credits.
-  std <- result$standardized
-  expect_equal(std$matched_on, c("band", "credit_band"))
-  expect_equal(std$n_treatment_covered, 2L)
-  expect_equal(std$n_treatment_left_out, 0L)
-  expect_equal(std$n_treatment_credits_unknown, 2L)
-  expect_equal(std$actual_dfw_pct, 100)
+  # credits too, every cell is "not on record" and the reading is the GPA band's.
+  ladder <- result$closeness$ladder
+  expect_equal(ladder$step, c("as_is", "hs_gpa", "credits", "aid", "act"))
+  # The first step is the two groups as they are: the page's two rates.
+  expect_equal(c(ladder$actual_pct[[1]], ladder$expected_pct[[1]]), course_sequence_rates(result)$pct)
+  expect_equal(ladder$n_covered[2:3], c(2L, 2L))
+  expect_equal(ladder$actual_pct[2:3], c(100, 100))
   # (1 x 1/3 + 1 x 0/1) / 2
-  expect_equal(std$expected_dfw_pct, 100 / 6)
-  expect_equal(result$standardized_hs_gpa[c("actual_dfw_pct", "expected_dfw_pct")],
-               std[c("actual_dfw_pct", "expected_dfw_pct")])
+  expect_equal(ladder$expected_pct[2:3], c(100 / 6, 100 / 6))
   expect_equal(as.character(unique(result$by_hs_gpa_credit_band$credit_band)), "not on record")
+  # ACT is matched on only among students with a score: SEQ_T1 (20) beside
+  # SEQ_F1 (19, did not pass); SEQ_T2 has none and is not kept at that step,
+  # though every earlier step kept them.
+  expect_equal(ladder$n_covered[[5]], 1L)
+  expect_equal(ladder$n_focal[[5]], 2L)
+  expect_equal(ladder$n_reference_used[[5]], 1L)
+  expect_equal(ladder$expected_pct[[5]], 100)
+  # One of two is half: the ACT step is still the closest.
+  expect_equal(result$closeness$closest, "act")
+  # Say the match on Pell were the closest: the verdict says what matching on
+  # ACT too would keep, and how many have a score.
+  aid <- modifyList(result, list(closeness = modifyList(result$closeness, list(closest = "aid"))))
+  testthat::local_edition(3)
+  expect_snapshot(cat(course_sequence_closeness_verdict(aid)))
+  act <- dplyr::filter(result$closeness$balance, step == "as_is", measure == "unm_act_combined_score")
+  expect_equal(c(act$n_focal_with, act$n_reference_with), c(1L, 3L))
 
-  # A band whose control group is under the guard supplies no rate, and its
-  # treatment students leave both sides.
-  guarded <- .run_sequence_bands(fixture, course_y = "SEQ 201", min_band_n = 2L)
-  expect_equal(guarded$standardized$bands_used, "2.76 to 3.25 \u00b7 not on record")
-  expect_equal(guarded$standardized_hs_gpa$bands_used, "2.76 to 3.25")
-  expect_equal(guarded$standardized$n_treatment_covered, 1L)
-  expect_equal(guarded$standardized$n_treatment_left_out, 1L)
-  expect_equal(guarded$standardized$expected_dfw_pct, 100 / 3)
+  # A cell whose comparison students are under the guard supplies no rate,
+  # and its students who passed first leave both sides: SEQ_T2 at two.
+  guarded <- .run_sequence_bands(fixture, course_y = "SEQ 201", min_band_n = 2L)$closeness$ladder
+  expect_equal(guarded$n_covered[2:3], c(1L, 1L))
+  expect_equal(guarded$expected_pct[2:3], c(100 / 3, 100 / 3))
 
-  # No applicants table: no bands, and no sentence about them.
+  # No applicants table: no bands and no matched reading.
   no_app <- fixture; no_app["applicants"] <- list(NULL)
   bare <- .run_sequence_bands(no_app, course_y = "SEQ 201")
   expect_null(bare$by_hs_gpa_band)
   expect_null(bare$by_hs_gpa_credit_band)
-  expect_null(bare$standardized)
-  expect_null(bare$standardized_hs_gpa)
+  expect_null(bare$closeness)
+  expect_null(course_sequence_closeness(bare))
+  expect_identical(format_course_sequence_closeness(bare), character(0))
 
   testthat::local_edition(3)
   expect_snapshot(cat(course_sequence_headline(result), sep = "\n"))
 })
 
-test_that("passing X first is compared within the same GPA band and the same credits taken", {
+test_that("how close the comparison gets as the groups are matched on more", {
   # The fixed frame's treatment students had taken fewer credits than the
-  # control students of their GPA band (scenario_tables.R): matched on the GPA
-  # band alone they fail 40% against 13.3%; matched on credits too, 25%
-  # against 25%.
-  cells <- .sequence_band_comparison(.sequence_cell_groups, .sequence_cell_outcomes, 1L)
-  gpa <- cells$standardized_hs_gpa
-  expect_equal(gpa$matched_on, "band")
-  expect_equal(gpa$n_treatment_covered, 5L)
-  expect_equal(gpa$actual_dfw_pct, 40)
-  expect_equal(gpa$expected_dfw_pct, 100 * (4 * 1 / 6 + 1 * 0) / 5)
-  both <- cells$standardized
-  expect_equal(both$bands_used, c("2.76 to 3.25 \u00b7 Under 30", "2.76 to 3.25 \u00b7 30 to 59",
-                                  "2.76 to 3.25 \u00b7 not on record"))
-  expect_equal(both$n_treatment_covered, 4L)
-  # SC_T4 (60 to 89 credits) has no one on the other path with its GPA band
-  # and credits: left out of both sides, and counted.
-  expect_equal(both$n_treatment_left_out, 1L)
-  expect_equal(both$actual_dfw_pct, 25)
-  # (2 x 1/2 + 1 x 0/3 + 1 x 0/1) / 4
-  expect_equal(both$expected_dfw_pct, 25)
-  # SC_T5 is matched with SC_C6, neither with credits on record.
-  expect_equal(both$n_treatment_credits_unknown, 1L)
+  # control students of their GPA band (scenario_tables.R).
+  close <- .sequence_closeness(.sequence_cell_groups, .sequence_cell_outcomes, 1L)
+  ladder <- close$ladder
+  # No ACT column: the ACT step is not taken.
+  expect_equal(ladder$step, c("as_is", "hs_gpa", "credits", "aid"))
+  expect_equal(ladder$n_focal, rep(5L, 4L))
+  # SC_T4 has no one with its GPA band and credits; SC_T5 no one with its Pell status too.
+  expect_equal(ladder$n_covered, c(5L, 5L, 4L, 3L))
+  expect_equal(ladder$actual_pct, c(40, 40, 25, 100 / 3))
+  # As they are, 1 of 7; on the GPA band, (4 x 1/6 + 1 x 0) / 5; on credits
+  # too, (2 x 1/2 + 1 x 0/3 + 1 x 0/1) / 4; on Pell too, (1 x 1 + 1 x 0 + 1 x 0) / 3.
+  expect_equal(ladder$expected_pct, c(100 / 7, 100 * (4 * 1 / 6) / 5, 25, 100 / 3))
+  expect_equal(ladder$gap, ladder$actual_pct - ladder$expected_pct)
+  expect_equal(ladder$n_reference_used, c(7L, 7L, 6L, 3L))
+  # The last step that keeps half the first group: three of five.
+  expect_equal(close$closest, "aid")
+
+  b <- close$balance
+  at <- function(step, measure) b[b$step == step & b$measure == measure, ]
+  # As they are, a measure's difference is the balance table's.
+  smd <- compute_balance(.sequence_cell_groups)$smd_table
+  expect_equal(at("as_is", "high_school_cum_gpa")$difference, smd$smd[smd$covariate == "high_school_cum_gpa"])
+  expect_equal(at("as_is", "pell_eligible")$difference, smd$smd[smd$covariate == "pell_eligible"])
+  # On credits, the comparison students count for their cell's students who
+  # passed first: Pell 1 + 0 + (1 + 0 + 0) / 3 + 1 over 4, against 2 of 4.
+  pell <- at("credits", "pell_eligible")
+  expect_equal(c(pell$focal_value, pell$reference_value), c(0.5, (2 + 1 / 3) / 4))
+  # Read on Pell's spread across both groups as they are (2 of 4 and 4 of 7),
+  # so every step is on one scale.
+  p_bar <- (2 / 4 + 4 / 7) / 2
+  expect_equal(pell$difference, (0.5 - (2 + 1 / 3) / 4) / sqrt(p_bar * (1 - p_bar)))
+  expect_equal(pell$band, "review")
+  # Matched on Pell, the two agree; no one is first-generation, so that measure has no spread.
+  expect_equal(c(at("aid", "pell_eligible")$difference, at("aid", "pell_eligible")$band), c("0", "small"))
+  expect_equal(unique(b$band[b$measure == "first_gen"]), "unavailable")
+  # A value not on record is left out of its measure only: SC_T4's Pell.
+  expect_equal(at("as_is", "pell_eligible")$n_focal_with, 4L)
+
+  # The guard is the comparison students in each cell: at two, SC_T4 leaves
+  # on the GPA band (one at 3.5), SC_T5 on credits (one not on record), and
+  # matched on Pell no cell has two.
+  guarded <- .sequence_closeness(.sequence_cell_groups, .sequence_cell_outcomes, 2L)
+  expect_equal(guarded$ladder$n_covered, c(5L, 4L, 3L, 0L))
+  expect_true(is.na(guarded$ladder$gap[[4]]))
+  expect_equal(guarded$closest, "credits")
+
+  # The closest step is the last that keeps the share asked for: at 70%,
+  # matching on Pell (three of five) keeps too few, and credits (four) is closest.
+  rows <- dplyr::left_join(.sequence_cell_groups, .sequence_cell_outcomes, by = "student_id") %>%
+    dplyr::mutate(event = y_outcome == "dfw", gpa = as.character(hs_gpa_band(high_school_cum_gpa)),
+                  credits = as.character(entering_credit_band(total_credits_entering)),
+                  pell = dplyr::coalesce(as.character(pell_eligible), "not on record"))
+  steps <- list(as_is = character(0), gpa = "gpa", credits = c("gpa", "credits"), pell = c("gpa", "credits", "pell"))
+  expect_equal(comparison_closeness(rows, steps, c(pell_eligible = "share"), 1L)$closest, "pell")
+  expect_equal(comparison_closeness(rows, steps, c(pell_eligible = "share"), 1L, min_covered = 0.7)$closest, "credits")
+  # A step can match only the students a column marks: on credits among
+  # SC_T1, SC_T2, SC_C1 and SC_C2, two of the five are kept, the rest not.
+  rows$marked <- rows$student_id %in% c("SC_T1", "SC_T2", "SC_C1", "SC_C2")
+  marked <- comparison_closeness(rows, steps, c(pell_eligible = "share"), 1L, among = list(credits = "marked"))$ladder
+  expect_equal(marked$n_covered, c(5L, 5L, 2L, 3L))
+  expect_equal(marked$n_reference_used[[3]], 2L)
+  expect_equal(c(marked$actual_pct[[3]], marked$expected_pct[[3]]), c(50, 50))
+  expect_error(comparison_closeness(rows, steps, c(pell_eligible = "share"), 1L, among = list(nope = "marked")), "among")
+
+  expect_error(.sequence_closeness(dplyr::select(.sequence_cell_groups, -pell_eligible), .sequence_cell_outcomes, 1L),
+               "pell_eligible")
+  expect_error(.sequence_band_comparison(dplyr::select(.sequence_cell_groups, -total_credits_entering),
+                                         .sequence_cell_outcomes), "total_credits_entering")
+  rows <- dplyr::mutate(.sequence_cell_groups, event = TRUE, band = NA_character_)
+  expect_error(comparison_closeness(rows, list(as_is = character(0), gpa = "band"), c(first_gen = "share"), 1L),
+               "never NA")
+  expect_error(comparison_closeness(dplyr::mutate(rows, band = "x"), list(character(0)), c(first_gen = "share"), 1L),
+               "needs a name")
+
+  # The cells behind it, by GPA band and credits.
+  cells <- .sequence_band_comparison(.sequence_cell_groups, .sequence_cell_outcomes)
   ug <- dplyr::filter(cells$by_cell, band == "2.76 to 3.25", credit_band == "Under 30")
   expect_equal(ug$group, c("treatment", "control"))
   expect_equal(ug$n, c(2L, 2L))
   expect_equal(ug$dfw_pct, c(50, 50))
 
-  # The guard is the comparison students in each cell: at 2, SC_T5's cell
-  # (one control student) leaves too.
-  guarded <- .sequence_band_comparison(.sequence_cell_groups, .sequence_cell_outcomes, 2L)$standardized
-  expect_equal(guarded$n_treatment_covered, 3L)
-  expect_equal(guarded$n_treatment_left_out, 2L)
-  expect_equal(guarded$n_treatment_credits_unknown, 0L)
-  expect_equal(guarded$expected_dfw_pct, 100 * (2 * 1 / 2) / 3)
-
-  expect_error(.sequence_band_comparison(dplyr::select(.sequence_cell_groups, -total_credits_entering),
-                                         .sequence_cell_outcomes, 1L), "total_credits_entering")
-
-  # The headline says both gaps and who was left out: the band fixture's
-  # result, with this frame's two readings in place of its own.
-  result <- modifyList(.run_sequence_bands(.sequence_band_fixture, course_y = "SEQ 201", min_band_n = 1L),
-                       list(standardized = both, standardized_hs_gpa = gpa))
+  # The page's reading of it: each step, then the verdict.
+  result <- list(course_x = "SEQ 101", closeness = close)
+  view <- course_sequence_closeness(result)
+  expect_equal(view$closest$step, "aid")
+  expect_equal(view$steps$apart[[3]], "Pell eligibility")
+  expect_length(view$steps$apart[[4]], 0L)
   testthat::local_edition(3)
-  expect_snapshot(cat(course_sequence_headline(result)[-(1:2)], sep = "\n"))
-  expect_error(course_sequence_headline(modifyList(result, list(standardized = gpa))), "credit bands")
+  expect_snapshot(cat(format_course_sequence_closeness(result), sep = "\n"))
+  # The verdict when matching on GPA alone keeps under half (say it kept two
+  # of the five), and when nothing does.
+  narrow <- close
+  narrow$ladder$n_covered[[2]] <- 2L
+  narrow$closest <- "as_is"
+  first <- modifyList(result, list(closeness = narrow))
+  expect_snapshot(cat(course_sequence_closeness_verdict(first)))
+  none <- modifyList(result, list(closeness = modifyList(close, list(closest = NA_character_))))
+  expect_null(course_sequence_closeness(none)$closest)
+  expect_snapshot(cat(course_sequence_closeness_verdict(none)))
 })
 
 test_that("an ACT window keeps both groups inside it and reports the students with no score", {

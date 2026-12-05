@@ -1296,12 +1296,9 @@ course_sequence_differences <- function(result) {
 #' @param result `get_course_sequence_effect()` output.
 #' @return Character vector of sentences: the two groups' DFW rates with their
 #'   counts, then the balance verdict (how many measured covariates differ
-#'   substantially, and the one that differs most), then, when a GPA band
-#'   was active, how many students had no HS GPA and were left out. With an
-#'   applicants table, a sentence between them gives the gap among students
-#'   with the same high-school GPA band and the same band of credits taken
-#'   (`result$standardized`), beside the gap on the GPA band alone
-#'   (`result$standardized_hs_gpa`), and one more says who that left out.
+#'   substantially, and the one that differs most), then, when a GPA or ACT
+#'   range was active, how many students had no value and were left out. The
+#'   matched readings are course_sequence_closeness()'s.
 course_sequence_headline <- function(result) {
   required <- c("course_x", "course_y", "outcomes", "balance", "n_treatment", "n_control")
   missing <- setdiff(required, names(result))
@@ -1349,42 +1346,6 @@ course_sequence_headline <- function(result) {
   }
 
   sentences <- c(rates, verdict)
-  # The like-with-like reading: the first group against students of the same
-  # high-school GPA band and the same band of credits already taken who took
-  # the other path, beside the same reading on the GPA band alone.
-  std <- result$standardized
-  if (!is.null(std) && std$n_treatment_covered > 0L) {
-    if (!identical(std$matched_on, c("band", "credit_band")) || is.null(result$standardized_hs_gpa)) {
-      stop("[course-report.R] course_sequence_headline: result$standardized must match on the GPA and credit bands, ",
-           "with result$standardized_hs_gpa beside it.", call. = FALSE)
-    }
-    gap <- function(s) {
-      adj <- s$actual_dfw_pct - s$expected_dfw_pct
-      if (abs(adj) < 0.05) "no gap" else paste0("a gap of ", sprintf("%.1f", abs(adj)), " points")
-    }
-    gpa <- result$standardized_hs_gpa
-    sentences <- c(sentences, paste0(
-      "Matched on high-school GPA and on credits already taken, students without the prior pass did not pass ",
-      fmt_pct(std$expected_dfw_pct), " of the time against ", fmt_pct(std$actual_dfw_pct),
-      " for the ", fmt_n(std$n_treatment_covered), " who passed ", result$course_x, " first: ", gap(std),
-      if (gpa$n_treatment_covered > 0L) paste0(", where matching on high-school GPA alone gives ", gap(gpa)) else "",
-      "."
-    ))
-    is_are <- function(n) if (n == 1L) "is" else "are"
-    caveats <- c(
-      if (std$n_treatment_left_out > 0L) paste0(
-        fmt_n(std$n_treatment_left_out), " who passed ", result$course_x,
-        " first had fewer than ", std$min_band_n,
-        " students with the same GPA band and credits on the other path, and ",
-        is_are(std$n_treatment_left_out), " left out"),
-      if (std$n_treatment_credits_unknown > 0L) paste0(
-        fmt_n(std$n_treatment_credits_unknown), " had no credits on record and ",
-        is_are(std$n_treatment_credits_unknown), " compared with others whose credits are not on record")
-    )
-    if (length(caveats) > 0L) {
-      sentences <- c(sentences, paste0(paste(caveats, collapse = "; "), "."))
-    }
-  }
   if (isTRUE(result$n_missing_act_excluded > 0L)) {
     sentences <- c(sentences, paste0(
       fmt_n(result$n_missing_act_excluded),
@@ -1398,6 +1359,144 @@ course_sequence_headline <- function(result) {
     ))
   }
   sentences
+}
+
+# ── Course Sequence: how close the comparison can get ────────────────────────
+#
+# Downstream > Next Courses > How Close Can We Get reads the cone's
+# `closeness` (comparison_closeness() over the sequence's steps): one row a
+# step of matching, the closest step that keeps half the first group, and
+# each measure's values at every step.
+
+COURSE_SEQUENCE_STEP_LABELS <- c(
+  as_is = "As they are", hs_gpa = "Same high-school GPA", credits = "+ same credits already taken",
+  aid = "+ same Pell and first-generation status", act = "+ same ACT score, among those with one on file"
+)
+
+# What a step adds to the one before it, said in a sentence.
+COURSE_SEQUENCE_STEP_ADDS <- c(
+  hs_gpa = "high-school GPA", credits = "credits already taken",
+  aid = "Pell and first-generation status", act = "ACT score"
+)
+
+# What a step matches on, said in a sentence.
+COURSE_SEQUENCE_STEP_MATCHED <- c(
+  hs_gpa = "high-school GPA", credits = "high-school GPA and credits already taken",
+  aid = "high-school GPA, credits already taken, and Pell and first-generation status",
+  act = "high-school GPA, credits already taken, Pell and first-generation status, and ACT score"
+)
+
+.closeness_and <- function(x) {
+  if (length(x) <= 1L) return(paste(x, collapse = ""))
+  paste0(paste(x[-length(x)], collapse = ", "), " and ", x[[length(x)]])
+}
+
+#' How close the two groups get, step by step, for a page
+#'
+#' @param result `get_course_sequence_effect()` output with `closeness`.
+#' @return NULL without an applicants table (no closeness was read), else a
+#'   list: `steps` (one row a step: `step`, `label`, `n_focal`,
+#'   `n_covered`, `n_reference_used`, `actual_pct`, `expected_pct`, `gap`,
+#'   `apart` (the measures still apart, labelled, largest first; empty when
+#'   none), `closest`), `measures` (one row a measure and step: `measure`,
+#'   `label` (CEDAR_COVARIATE_LABELS', in a sentence's case), `step`, `n_focal_with`, `n_reference_with`, `focal_value`,
+#'   `reference_value`, `difference`, `band`, `kind`), `closest` (one row of
+#'   `steps`, or NULL when no step keeps the share it needs), `min_band_n`
+#'   and `min_covered`.
+course_sequence_closeness <- function(result) {
+  c <- result$closeness
+  if (is.null(c)) return(NULL)
+  missing <- setdiff(c("ladder", "balance", "closest", "min_band_n", "min_covered"), names(c))
+  if (length(missing) > 0L) {
+    stop("[course-report.R] course_sequence_closeness: result$closeness lacks ", paste(missing, collapse = ", "),
+         call. = FALSE)
+  }
+  unknown <- setdiff(c$ladder$step, names(COURSE_SEQUENCE_STEP_LABELS))
+  if (length(unknown) > 0L) {
+    stop("[course-report.R] course_sequence_closeness: no label for step ", paste(unknown, collapse = ", "), call. = FALSE)
+  }
+  label <- unname(CEDAR_COVARIATE_LABELS[c$balance$measure])
+  label[is.na(label)] <- gsub("_", " ", c$balance$measure[is.na(label)])
+  measures <- dplyr::mutate(c$balance, label = label)
+  apart <- measures %>%
+    dplyr::filter(band %in% c("review", "substantial")) %>%
+    dplyr::arrange(step, dplyr::desc(abs(difference))) %>%
+    dplyr::group_by(step) %>%
+    dplyr::summarize(apart = list(label), .groups = "drop")
+  steps <- c$ladder %>%
+    dplyr::mutate(label = unname(COURSE_SEQUENCE_STEP_LABELS[step])) %>%
+    dplyr::left_join(apart, by = "step") %>%
+    dplyr::mutate(apart = lapply(apart, function(a) if (is.null(a)) character(0) else a),
+                  closest = !is.na(c$closest) & step == c$closest) %>%
+    dplyr::select(step, label, n_focal, n_covered, n_reference_used, actual_pct, expected_pct, gap, apart, closest)
+  list(steps = steps, measures = measures,
+       closest = if (any(steps$closest)) steps[steps$closest, , drop = FALSE] else NULL,
+       min_band_n = c$min_band_n, min_covered = c$min_covered)
+}
+
+# A step that matches only the students with a value on file says how many
+# of the first group have one.
+.closeness_on_file <- function(view, step) {
+  if (step != "act") return("")
+  act <- view$measures[view$measures$step == "as_is" & view$measures$measure == "unm_act_combined_score", ]
+  if (nrow(act) != 1L) return("")
+  paste0(": ACT is on file for ", fmt_count(act$n_focal_with), " of the ", fmt_count(view$steps$n_focal[[1]]))
+}
+
+#' The closest reading as one sentence
+#'
+#' @param result `get_course_sequence_effect()` output with `closeness`.
+#' @return One sentence: what the closest step matched on, how many of the
+#'   first group it keeps, and whether the groups were still apart there on
+#'   anything measured; NULL without a closeness reading.
+course_sequence_closeness_verdict <- function(result) {
+  view <- course_sequence_closeness(result)
+  if (is.null(view)) return(NULL)
+  x <- result$course_x
+  first <- view$steps[1L, ]
+  keep <- if (isTRUE(all.equal(view$min_covered, 0.5))) "half" else paste0(round(100 * view$min_covered), "%")
+  if (is.null(view$closest)) {
+    return(paste0("No reading, even with the groups as they are, keeps ", keep, " of those who passed ", x, " first."))
+  }
+  k <- view$closest
+  apart <- k$apart[[1]]
+  there <- if (length(apart) == 0L) "the groups were close on everything measured" else
+    paste0("the groups were still apart on ", .closeness_and(apart))
+  if (k$step == "as_is") {
+    nxt <- view$steps[2L, ]
+    return(paste0(
+      "Matching on high-school GPA alone keeps ", fmt_count(nxt$n_covered), " of the ", fmt_count(nxt$n_focal),
+      " who passed ", x, " first, under ", keep, " of them, so no matched reading speaks for them; as they are, ", there, "."))
+  }
+  after <- view$steps[match(k$step, view$steps$step) + 1L, ]
+  paste0(
+    "Matched on ", COURSE_SEQUENCE_STEP_MATCHED[[k$step]], ", ", fmt_count(k$n_covered), " of the ",
+    fmt_count(k$n_focal), " who passed ", x, " first have like students on the other path: the closest match that ",
+    "keeps at least ", keep, " of them. There ", there, ".",
+    if (!is.na(after$step)) paste0(" Matching on ", COURSE_SEQUENCE_STEP_ADDS[[after$step]], " too keeps ",
+                                   fmt_count(after$n_covered), .closeness_on_file(view, after$step), ".") else ""
+  )
+}
+
+#' How Close Can We Get as text
+#'
+#' @param result `get_course_sequence_effect()` output with `closeness`.
+#' @return Character lines: one a step (who it keeps, the two rates, the gap,
+#'   what is still apart), then the verdict; character(0) without a
+#'   closeness reading.
+format_course_sequence_closeness <- function(result) {
+  view <- course_sequence_closeness(result)
+  if (is.null(view)) return(character(0))
+  pct <- function(v) ifelse(is.na(v), "\u2014", sprintf("%.1f%%", v))
+  gap <- function(v) ifelse(is.na(v), "\u2014", sprintf("%+.1f", v))
+  lines <- vapply(seq_len(nrow(view$steps)), function(i) {
+    r <- view$steps[i, ]
+    paste0(r$label, if (r$closest) " (closest)" else "", ": ", fmt_count(r$n_covered), " of ", fmt_count(r$n_focal),
+           " matched; DFW ", pct(r$actual_pct), " against ", pct(r$expected_pct), ", gap ", gap(r$gap),
+           if (r$n_covered == 0L) "; no one kept" else paste0(
+             "; still apart on ", if (length(r$apart[[1]]) == 0L) "nothing measured" else .closeness_and(r$apart[[1]])))
+  }, character(1))
+  c(lines, course_sequence_closeness_verdict(result))
 }
 
 # ── Course Sequence: the two rates over time ─────────────────────────────────

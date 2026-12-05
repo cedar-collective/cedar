@@ -6742,6 +6742,11 @@ check of its matching (the ACT comparison Against Non-Takers runs). *Done
 when:* one branch function standardizes a group to another over named cells
 and returns the covered count, the expected value and its error; both cones
 call it; and Prepared for It reads the same cells and the same alike check.
+*Progress (2026-12-04):* Prepared for It reads `standardize_rate()` through
+`comparison_closeness()` (`branches/comparison.R`), matched step by step on
+high-school GPA, credits already taken, Pell and first-generation status and
+ACT, with how far apart each measure still is at each step; Against
+Non-Takers still standardizes by hand, with its own errors.
 
 **M61 — Three readers of `student_population` each match its labels.**
 `student_term_entry_type()` and `classify_origin()` (`population.R`),

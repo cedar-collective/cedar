@@ -24,7 +24,16 @@
 #   a same-named function in cones/course-retention.R. Course Dynamics > Retention
 #   is served by get_retention_trend() in that file.)
 #
-# Depends on: build_comparison(), compute_balance(), hs_gpa_band() (branches/comparison.R)
+# How close can the comparison get? The groups are matched step by step on
+# more of what is known beforehand (high-school GPA, then credits already
+# taken, then Pell and first-generation status, then ACT where on file), and
+# each step reports the gap, the students who still have like students on the
+# other path, and how far apart the groups still are on each measure
+# (comparison_closeness()). A reader sees both what matching closes and what
+# it costs in students, instead of one matched number.
+#
+# Depends on: build_comparison(), compute_balance(), comparison_closeness(),
+#             hs_gpa_band(), entering_credit_band(), act_score_band() (branches/comparison.R)
 #             prepare_course_attempts() (branches/course-attempts.R): both
 #               courses' outcomes come off cedar_attempts (ADR-001 step 7)
 #             cedar_longitudinal_edge() (branches/data-edges.R)
@@ -88,11 +97,7 @@
 
 
 
-# The two groups' Y outcomes inside each cell, and the DFW rate the treatment
-# group would have had at the control group's cell rates (direct
-# standardization to the treatment group's mix). A cell whose control group is
-# under `min_band_n` supplies no rate: its treatment students are left out of
-# both sides of the standardized comparison and counted.
+# The two groups' Y outcomes inside each cell.
 .sequence_cell_rates <- function(rows, keys) {
   rows %>%
     group_by(across(all_of(c(keys, "group")))) %>%
@@ -101,31 +106,10 @@
     arrange(across(all_of(keys)), desc(group))
 }
 
-# The arithmetic is standardize_rate() (branches/comparison.R); this names its
-# result as the Course Sequence payload always has.
-.sequence_standardize <- function(cells, keys, min_band_n) {
-  s <- standardize_rate(dplyr::rename(cells, n_events = n_dfw), keys,
-                        focal = "treatment", reference = "control", min_band_n = min_band_n)
-  list(
-    matched_on           = s$matched_on,
-    n_treatment_covered  = s$n_focal_covered,
-    n_treatment_left_out = s$n_focal_left_out,
-    bands_used           = s$bands_used,
-    min_band_n           = s$min_band_n,
-    actual_dfw_pct       = s$actual_pct,
-    expected_dfw_pct     = s$expected_pct
-  )
-}
-
 # Cells are the high-school GPA band and the band of total credits entering
-# (entering_credit_band(), at each student's covariate term): students who
-# passed X first can be at another point in their careers than those who did
-# not, which matching on GPA alone does not see. `standardized`
-# matches on both; `standardized_hs_gpa` on the GPA band alone, so a reader
-# sees how far the narrower match moves the gap. `n_treatment_credits_unknown`
-# counts the covered treatment students whose credits are not on record (they
-# are matched with control students whose credits are not on record either).
-.sequence_band_comparison <- function(groups, y_outcomes, min_band_n) {
+# (entering_credit_band(), at each student's covariate term), each group's
+# rate in each: the table a reader checks the matched readings against.
+.sequence_band_comparison <- function(groups, y_outcomes) {
   if (!"total_credits_entering" %in% names(groups)) {
     stop("[course-sequence-effect.R] groups lack total_credits_entering; build them with build_comparison().",
          call. = FALSE)
@@ -134,15 +118,68 @@
     transmute(student_id, group, band = hs_gpa_band(high_school_cum_gpa),
               credit_band = entering_credit_band(total_credits_entering)) %>%
     inner_join(y_outcomes, by = "student_id")
-  cells <- .sequence_cell_rates(rows, c("band", "credit_band"))
-  standardized <- .sequence_standardize(cells, c("band", "credit_band"), min_band_n)
-  usable <- cells %>%
-    filter(group == "treatment",
-           paste(band, credit_band, sep = " \u00b7 ") %in% standardized$bands_used)
-  standardized$n_treatment_credits_unknown <- sum(usable$n[usable$credit_band == "not on record"])
-  by_band <- .sequence_cell_rates(rows, "band")
-  list(by_band = by_band, by_cell = cells, standardized = standardized,
-       standardized_hs_gpa = .sequence_standardize(by_band, "band", min_band_n))
+  list(by_band = .sequence_cell_rates(rows, "band"),
+       by_cell = .sequence_cell_rates(rows, c("band", "credit_band")))
+}
+
+# What each step of the closeness ladder matches on, in order: the groups as
+# they are, then the same high-school GPA band, then the same band of credits
+# already taken too (students who passed X first can be at another point in
+# their careers than those who did not, which the GPA band does not see), then
+# the same Pell and first-generation status, then, where the applicants table
+# carries ACT, the same ACT band. A value not on file is a cell of its own,
+# so a student with none is matched with others with none, except for ACT:
+# on file for a minority, it is matched on among the students who have a
+# score, and the rest count as not kept at that step.
+SEQUENCE_CLOSENESS_STEPS <- list(
+  as_is   = character(0),
+  hs_gpa  = "hs_gpa_band",
+  credits = c("hs_gpa_band", "credit_band"),
+  aid     = c("hs_gpa_band", "credit_band", "pell_key", "first_gen_key"),
+  act     = c("hs_gpa_band", "credit_band", "pell_key", "first_gen_key", "act_band")
+)
+
+# What the ladder reports at every step: each group's value, and how far
+# apart they still are. College GPA entering is reported and never matched
+# on: a student taking X in their first term has none yet, so matching on it
+# would set aside most of the first group.
+SEQUENCE_CLOSENESS_MEASURES <- c(
+  high_school_cum_gpa = "mean", unm_act_combined_score = "mean", cum_gpa_entering = "mean",
+  total_credits_entering = "mean", pell_eligible = "share", first_gen = "share"
+)
+
+# The like-with-like reading, step by step (comparison_closeness()): how
+# close the two groups get as they are matched on more, the students each
+# step keeps, and the gap at each. With no ACT on the applicants table the
+# ACT step is not taken and not reported as one.
+.sequence_closeness <- function(groups, y_outcomes, min_band_n) {
+  required <- c("high_school_cum_gpa", "total_credits_entering", "pell_eligible", "first_gen")
+  missing <- setdiff(required, names(groups))
+  if (length(missing) > 0L) {
+    stop("[course-sequence-effect.R] groups lack ", paste(missing, collapse = ", "),
+         "; build them with build_comparison() and an applicants table.", call. = FALSE)
+  }
+  has_act <- "unm_act_combined_score" %in% names(groups)
+  steps <- if (has_act) SEQUENCE_CLOSENESS_STEPS else SEQUENCE_CLOSENESS_STEPS[names(SEQUENCE_CLOSENESS_STEPS) != "act"]
+  measures <- SEQUENCE_CLOSENESS_MEASURES[names(SEQUENCE_CLOSENESS_MEASURES) %in% names(groups)]
+  yes_no <- function(x) {
+    x <- as.logical(x)
+    if_else(is.na(x), "not on record", if_else(x, "yes", "no"))
+  }
+  rows <- groups %>%
+    select(student_id, group, all_of(names(measures))) %>%
+    mutate(hs_gpa_band = as.character(hs_gpa_band(high_school_cum_gpa)),
+           credit_band = as.character(entering_credit_band(total_credits_entering)),
+           pell_key = yes_no(pell_eligible), first_gen_key = yes_no(first_gen)) %>%
+    inner_join(y_outcomes, by = "student_id") %>%
+    mutate(event = y_outcome == "dfw")
+  among <- list()
+  if (has_act) {
+    rows$act_band <- as.character(act_score_band(rows$unm_act_combined_score))
+    rows$act_on_file <- !is.na(rows$unm_act_combined_score)
+    among <- list(act = "act_on_file")
+  }
+  comparison_closeness(rows, steps, measures, min_band_n, among = among)
 }
 
 # ── Course Sequence Effect ────────────────────────────────────────────────────
@@ -174,8 +211,8 @@
 #'     \item{hs_gpa_min, hs_gpa_max, act_min, act_max}{Optional windows on
 #'       high-school GPA and ACT composite; a student with no value is left
 #'       out while a window on it is active, and counted.}
-#'     \item{min_band_n}{Smallest control group a high-school GPA band needs
-#'       to supply a rate to the standardized comparison (default 10).}
+#'     \item{min_band_n}{Smallest control group a cell needs to supply a
+#'       rate to a matched reading (default 10).}
 #'   }
 #'
 #' @return Named list:
@@ -197,14 +234,11 @@
 #'     \item{by_hs_gpa_credit_band}{The same per high-school GPA band, band
 #'       of total credits entering (`credit_band`, entering_credit_band()) and
 #'       group; NULL without an applicants table.}
-#'     \item{standardized}{The treatment group's actual DFW rate against the
-#'       rate expected at the control group's rate in each cell of GPA band
-#'       and credit band (`matched_on`, `actual_dfw_pct`, `expected_dfw_pct`,
-#'       `n_treatment_covered`, `n_treatment_left_out`, `bands_used` as
-#'       "GPA band · credit band", `min_band_n`, and
-#'       `n_treatment_credits_unknown`, the covered students with no credits
-#'       on record); NULL without an applicants table.}
-#'     \item{standardized_hs_gpa}{The same matched on the GPA band alone.}
+#'     \item{closeness}{How close the two groups get as they are matched on
+#'       more (comparison_closeness() over SEQUENCE_CLOSENESS_STEPS and
+#'       SEQUENCE_CLOSENESS_MEASURES): each step's DFW rates, the students
+#'       it keeps and the gap; each measure's values and how far apart they
+#'       still are; the closest step. NULL without an applicants table.}
 #'     \item{n_missing_hs_gpa_excluded, n_missing_act_excluded}{Students left
 #'       out by an active window for having no value.}
 #'   }
@@ -402,9 +436,12 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
     summarize(n = n(), n_dfw = sum(y_outcome == "dfw"), .groups = "drop") %>%
     mutate(dfw_pct = 100 * n_dfw / n)
 
-  bands <- if ("high_school_cum_gpa" %in% names(groups)) {
-    .sequence_band_comparison(groups, final %>% select(student_id, y_outcome), min_band_n)
-  } else list(by_band = NULL, by_cell = NULL, standardized = NULL, standardized_hs_gpa = NULL)
+  # With an applicants table, the outcome by high-school GPA and credit band,
+  # and the like-with-like reading step by step.
+  y_final <- final %>% select(student_id, y_outcome)
+  with_hs <- "high_school_cum_gpa" %in% names(groups)
+  bands <- if (with_hs) .sequence_band_comparison(groups, y_final) else list(by_band = NULL, by_cell = NULL)
+  closeness <- if (with_hs) .sequence_closeness(groups, y_final, min_band_n) else NULL
 
   # The same two rates by the term of the Y attempt, for change over time.
   # One row per term, never per calendar year: a Fall holds new students
@@ -443,8 +480,7 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
     n_min_term              = min_n,
     by_hs_gpa_band          = bands$by_band,
     by_hs_gpa_credit_band   = bands$by_cell,
-    standardized            = bands$standardized,
-    standardized_hs_gpa     = bands$standardized_hs_gpa,
+    closeness               = closeness,
     y_attempt_rule          = "earliest classifiable in-scope Y attempt per student",
     term_range_x            = term_range_x,
     term_range_y            = term_range_y,

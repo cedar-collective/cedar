@@ -1,5 +1,6 @@
 // Course Dynamics > Downstream > Prepared for It (Course Sequence in code):
-// reconstructed matching covariates.
+// reconstructed matching covariates, and How Close Can We Get: the groups
+// matched step by step, each step's kept students and rates.
 //
 // build_comparison() used to match treatment and control on `inst_gpa` and the
 // `*_credits_earned/attempted` columns. Those are stamped as of the data pull
@@ -84,25 +85,49 @@ try {
   // and its counts. The sentence that used to say the two rates went on
   // 2026-11-30 (no sentence reads a chart; ISSUES I111); the one under the
   // bars says how alike the groups were beforehand.
-  ok(await page.evaluate(() => document.querySelectorAll(
-       '#cr_impact_sequence_results .compare-bars .meter-bar').length === 2),
+  // The lead section's bars: How Close Can We Get draws a pair of its own.
+  const LEAD = '#cr_impact_sequence_results .cedar-dashboard-subsection';
+  ok(await page.evaluate((sel) => document.querySelector(sel).querySelectorAll('.compare-bars .meter-bar').length === 2, LEAD),
      'the two rates are drawn as a pair of bars');
-  const figures = await page.$$eval('#cr_impact_sequence_results .compare-bars .meter-list-figure',
-    (els) => els.map((el) => el.textContent.trim()));
+  const figures = await page.evaluate((sel) => [...document.querySelector(sel).querySelectorAll('.compare-bars .meter-list-figure')]
+    .map((el) => el.textContent.trim()), LEAD);
   ok(figures.length === 2 && figures.every((t) => /^\d+\.\d% \(\d[\d,]* of \d[\d,]*\)$/.test(t)),
      `each bar gives its group's rate and its counts (${figures.length} figures)`);
   ok(/things measured|measured beforehand|known about the students beforehand/i.test(body),
      'the sentence under the bars carries the balance verdict');
   // Downstream's order: the answer, Over Time, the breakdowns, How Far to Trust It.
-  const order = ['First, Against Not', 'Over Time', 'Who Is in the Comparison Group', 'How Far to Trust It']
+  const order = ['First, Against Not', 'How Close Can We Get', 'Over Time', 'Who Is in the Comparison Group',
+                 'How Far to Trust It']
     .map((h) => body.indexOf(h));
   ok(order.every((i) => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]),
      `the sections run in Downstream's order (${order.join(', ')})`);
-  // The like-with-like reading matches on high-school GPA and on credits
-  // already taken, with the GPA-only gap beside it, and its cells are shown.
-  ok(/Matched on high-school GPA and on credits already taken/.test(body) &&
-     /matching on high-school GPA alone gives/.test(body),
-     'the like-with-like rate is matched on GPA and credits, with the GPA-only gap beside it');
+  // How Close Can We Get: the groups matched step by step, the first step
+  // the two groups as they are (the bars' rates), each step keeping no more
+  // of the first group than the one before, and each measure at each step
+  // behind a fold.
+  const ladder = await page.evaluate(() => {
+    const sec = [...document.querySelectorAll('#cr_impact_sequence_results .cedar-dashboard-subsection')]
+      .find((el) => /How Close Can We Get/.test(el.querySelector('h1,h2,h3,h4,h5,h6')?.textContent || ''));
+    if (!sec) return null;
+    const table = sec.querySelector('.reactable');
+    const rows = [...table.querySelectorAll('.rt-tbody .rt-tr')].map((r) => [...r.querySelectorAll('.rt-td')].map((c) => c.innerText.trim()));
+    return { rows, folds: [...sec.querySelectorAll('details.cedar-info-panel summary')].map((d) => d.innerText.trim()),
+             card: !!sec.querySelector('.finding-card'), note: sec.querySelector('.text-note')?.innerText || '' };
+  });
+  ok(ladder && ladder.rows.length >= 4 && ladder.rows[0][0].startsWith('As they are') &&
+     /^Same high-school GPA/.test(ladder.rows[1][0]),
+     `How Close Can We Get lists the steps of matching, as they are first (${ladder?.rows.map((r) => r[0]).join(' | ')})`);
+  const kept = (ladder?.rows || []).map((r) => (r[1].match(/^([\d,]+) of ([\d,]+)$/) || []).slice(1).map((v) => Number(v.replace(/,/g, ''))));
+  ok(kept.length > 0 && kept.every((k) => k.length === 2 && k[0] <= k[1]) &&
+     kept.every((k, i) => i === 0 || k[0] <= kept[i - 1][0]) && kept[0][0] === kept[0][1],
+     `each step keeps no more of the first group than the one before, all of it as they are (${kept.map((k) => k.join('/')).join(', ')})`);
+  ok(ladder && ladder.rows[0][2] === figures[0].split(' ')[0] && ladder.rows[0][3] === figures[1].split(' ')[0],
+     `the first step's two rates are the bars' (${ladder?.rows[0].slice(2, 4)}; ${figures.map((f) => f.split(' ')[0])})`);
+  ok(ladder && ladder.rows.filter((r) => /\(closest\)$/.test(r[0])).length <= 1 &&
+     /closest match|no matched reading|No reading/.test(ladder.note),
+     `one step at most is the closest, and the section says which (${ladder?.note.slice(0, 100)})`);
+  ok(ladder && ladder.folds.some((f) => /Each measure at each step/.test(f)),
+     'each measure at each step is behind a fold');
   ok(/Within High-School GPA and Credit Bands/.test(body) && /Credits entering/.test(body),
      'the cells are shown by high-school GPA band and credits entering');
 
