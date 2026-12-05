@@ -140,21 +140,23 @@ const checkAnthropologyCoverage = async () => {
   await choose('degree_explorer-dx_start_season', prior.season);
   await choose('degree_explorer-dx_math_start', prior.math);
 };
-const checkCatalogReadingsSharedRules = async () => {
-  await connect(page, { tab: 'catalog-issues', expect: 'Catalog Issues' });
-  await openSubTab(page, 'Visualization rules');   // the page opens on Issues
-  await waitForSelector(page, '#catalog_review-rules-table .rt-table');
-  await page.$eval('#catalog_review-rules-catalog', el => el.selectize.setValue('anthropology-ba-2026'));
-  await waitForIdle(page);
-  await page.evaluate(() => Reactable.setSearch('catalog_review-rules-table', 'Shared Gen Ed allocation'));
-  await waitFor(page, () => document.getElementById('catalog_review-rules-table').innerText.includes('Shared Gen Ed allocation'));
-  const sharedRules = await readReactable(page, 'catalog_review-rules-table');
+// The shared Gen Ed allocation, each rule linked to its source, in the rules
+// box (on Catalog Issues' Visualization rules tab until 2026-12-05).
+const checkSharedGenEdRules = async () => {
+  await connect(page, { search: 'tab=degree-explorer&catalog_id=anthropology-ba-2026' });
+  await waitForSelector(page, '[data-roadmap][data-ready][data-catalog="anthropology-ba-2026"]');
+  await page.click('#degree_explorer-show_rules');
+  await waitForSelector(page, '#degree_explorer-plan_rules .rt-table');
+  await page.evaluate(() => Reactable.setSearch('degree_explorer-plan_rules', 'Shared Gen Ed allocation'));
+  await waitFor(page, () => document.getElementById('degree_explorer-plan_rules').innerText.includes('Shared Gen Ed allocation'));
+  const sharedRules = await readReactable(page, 'degree_explorer-plan_rules');
   check(!sharedRules.error && sharedRules.rows.length === 8 &&
     sharedRules.rows.every(row => row.join(' ').includes('Shared Gen Ed allocation')) &&
-    await page.$eval('#catalog_review-rules-table', el => [...el.querySelectorAll('a')]
+    await page.$eval('#degree_explorer-plan_rules', el => [...el.querySelectorAll('a')]
       .some(link => link.href.includes('/programs/Sk0wRqKHs'))),
-    'Admin exposes the same eight source-linked Gen Ed allocation rules as the degree graph');
-  await page.screenshot({ path: '/tmp/cedar-degree-admin-shared-rules.png', fullPage: false });
+    'the rules box lists the eight source-linked Gen Ed allocation rules');
+  await page.screenshot({ path: '/tmp/cedar-degree-shared-rules.png', fullPage: false });
+  await closePopup();
 };
 const checkDegreeExplorer = async () => {
   await connect(page, { tab: 'degree-explorer' });
@@ -765,7 +767,7 @@ const checkDegreeExplorer = async () => {
   check(await semester('math1350') === 1 && await semester('engl2') === 3 &&
     await page.$eval('[data-roadmap]', el => el.dataset.englishStart === 'stretch' && el.dataset.mathStart === 'algebra'),
     'a new-program deep link restores its statistics route and the English stretch sequence');
-  await checkCatalogReadingsSharedRules();
+  await checkSharedGenEdRules();
 };
 try {
   if (process.argv.includes('--shared-requirements-only')) {
@@ -790,7 +792,7 @@ try {
         sum + Number(card.dataset.credits), 0) === Number(term.dataset.plannedCredits))),
       'shared requirement cards preserve every semester credit and the 16-credit cap');
     await (await page.$('[data-node="antharch"]')).screenshot({ path: '/tmp/cedar-degree-anthropology-overlap-card.png' });
-    await checkCatalogReadingsSharedRules();
+    await checkSharedGenEdRules();
     check(jsErrors.length === 0, 'no uncaught JavaScript errors');
   } else {
   if (!process.argv.includes('--course-paths-only')) await checkDegreeExplorer();
