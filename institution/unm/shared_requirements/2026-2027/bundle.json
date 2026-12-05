@@ -345,6 +345,56 @@
         "unm-education-human-sciences"
       ],
       "status": "illustrative_planning"
+    },
+    {
+      "catalog_id": "dental-hygiene-bs-2026",
+      "college_code": "ME",
+      "rule_set_ids": [
+        "unm-university",
+        "unm-general-education",
+        "unm-medicine"
+      ],
+      "status": "illustrative_planning"
+    },
+    {
+      "catalog_id": "emergency-medical-services-bs-2026",
+      "college_code": "ME",
+      "rule_set_ids": [
+        "unm-university",
+        "unm-general-education",
+        "unm-medicine"
+      ],
+      "status": "illustrative_planning"
+    },
+    {
+      "catalog_id": "construction-management-bs-2026",
+      "college_code": "EN",
+      "rule_set_ids": [
+        "unm-university",
+        "unm-general-education",
+        "unm-engineering"
+      ],
+      "status": "illustrative_planning"
+    },
+    {
+      "catalog_id": "special-education-bsed-2026",
+      "college_code": "EH",
+      "rule_set_ids": [
+        "unm-university",
+        "unm-general-education",
+        "unm-education-human-sciences"
+      ],
+      "status": "illustrative_planning"
+    },
+    {
+      "catalog_id": "nuclear-engineering-bs-2026",
+      "college_code": "EN",
+      "rule_set_ids": [
+        "unm-university",
+        "unm-general-education",
+        "unm-engineering"
+      ],
+      "status": "illustrative_planning"
     }
   ],
   "composition_policy": [

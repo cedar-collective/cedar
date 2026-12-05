@@ -1,0 +1,3317 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "catalog_id": "68a34618094c97cf857f1ec1",
+  "program_id": "HJwikdji5",
+  "unit_key": "6ac177c53f131cf0ccfadd89ff92e775a8646dc995215a4a89bdbd5dca548864",
+  "producer": "Claude (Opus 5.5); source interpretation in the CEDAR development session, 2026-12-04; no API call.",
+  "scope": "Program and embedded concentrations only. Linked course prerequisite units are not yet interpreted. Draft; no human academic approval.",
+  "proposal": {
+    "schema_version": "1.1.0",
+    "nodes": [
+      {
+        "id": "admit-unm-application",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Apply for admission to UNM, unless already a degree-seeking Main Campus student",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "UNM Main Campus students presently enrolled in a degree-seeking status need not reapply to UNM; all others submit an application for admission to UNM, and branch campus students apply for transfer to Main Campus",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6a6a7fd23a83549d8080dfcf",
+            "quote": "UNM Main Campus students presently enrolled in a degree-seeking status need not reapply to UNM. All others must submit an application for admission to UNM."
+          }
+        ]
+      },
+      {
+        "id": "admit-dhcas",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Apply to the Division of Dental Hygiene through ADEA DHCAS",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Application to the Division of Dental Hygiene, submitted through the ADEA Dental Hygiene Centralized Application Service (DHCAS)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-51d4163f3b431520b56bf03a",
+            "quote": "Application to the Division of Dental Hygiene: Forms are available through the American Dental Education Association (ADEA) and must be submitted through the ADEA Dental Hygiene Centralized Application Service (DHCAS)."
+          }
+        ]
+      },
+      {
+        "id": "admit-fee",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Pay the Division's application fee",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Application fee, payable on the Division of Dental Hygiene website",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d227eddca975ee2540d305cc",
+            "quote": "Application fee, payable on the Division of Dental Hygiene website"
+          }
+        ]
+      },
+      {
+        "id": "admit-credentials",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Submit transcripts and courses in progress with the DHCAS application",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Academic credentials submitted with the ADEA DHCAS application: official transcripts from all previous institutions of higher education and an official listing of courses in progress",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7344fe2ae091c8674912a4d5",
+            "quote": "Academic Credentials: Must be submitted with the ADEA DHCAS application."
+          },
+          {
+            "block_id": "b-256a60875ec143b29c95278d",
+            "quote": "Official transcripts from all previous institutions of higher education."
+          },
+          {
+            "block_id": "b-299cd0f52541b13e3a7c913d",
+            "quote": "Official listing of courses in progress."
+          }
+        ]
+      },
+      {
+        "id": "admit-unm",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Admissible to UNM",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Admissibility to UNM as described in the Admissions section of the Catalog",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6996edb2f650e58338a7e2de",
+            "quote": "Admissibility to UNM as described in Admissions section of this Catalog."
+          }
+        ]
+      },
+      {
+        "id": "admit-preprofessional",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Complete the pre-professional curriculum",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Completion of the pre-professional curriculum; courses in progress and those to be completed by January of the year of application are considered, with proof of completion sent to the UNM Office of Admissions and ADEA DHCAS each semester",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-cd5439e96ef540c66cb5be83",
+            "quote": "Completion of pre-professional curriculum. Courses in progress and those to be completed by January of the year in which the application is made are considered."
+          }
+        ]
+      },
+      {
+        "id": "admit-gpa",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "gpa",
+        "label": "Overall grade point average of at least 2.40, for Track I applicants",
+        "minimum": 2.4,
+        "maximum": null,
+        "unit": "gpa",
+        "comparison": "at_least",
+        "value": "Overall grade point average, for admission to Track I",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c12f13d07b6a6077b70b7665",
+            "quote": "Minimum overall grade point average of 2.40 on a 4.0 scale is considered."
+          }
+        ]
+      },
+      {
+        "id": "admit-letter-grades",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Program prerequisite courses taken for a letter grade; CR/NC grades not considered",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Courses with grades of CR/NC (credit/no credit) are not considered for fulfillment of the requirements; all program prerequisite courses must be taken for a letter grade",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c12f13d07b6a6077b70b7665",
+            "quote": "All program prerequisite courses must be taken for a letter grade."
+          }
+        ]
+      },
+      {
+        "id": "admit-deadline",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Applications and credentials due by the first Friday of the Fall semester",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Both applications (UNM and Dental Hygiene) and credentials are due no later than the first Friday of the Fall semester; a specific date is set in January of the application year",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9ac2a226baf6cf4628cd7dde",
+            "quote": "Both applications (UNM and Dental Hygiene) and credentials are due no later than the first Friday of Fall semester"
+          }
+        ]
+      },
+      {
+        "id": "admit-term",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Track I admits for the spring semester only; degree completion admits fall, spring or summer",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students for the B.S.D.H. degree program are accepted for matriculation only in the spring semester; degree completion students may be accepted for the fall, spring or summer sessions",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7fd901e95679039fef925742",
+            "quote": "Students for the Bachelor of Science in Dental Hygiene degree are accepted for matriculation only in the spring semester."
+          },
+          {
+            "block_id": "b-9ac2a226baf6cf4628cd7dde",
+            "quote": "Admission is for the Spring semester only."
+          }
+        ]
+      },
+      {
+        "id": "admit-advisement",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Attend a required advisement session",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Advisement sessions at the Division of Dental Hygiene are required; they are held each month",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-be72e5c1a9019656894b1804",
+            "quote": "Advisement sessions are required and are available each month at the Division of Dental Hygiene."
+          }
+        ]
+      },
+      {
+        "id": "completion-unm-application",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Apply to UNM, for the degree completion program",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Application to UNM, for admission to the degree completion program",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f710adfa52a23d7eda027a56",
+            "quote": "Application to UNM."
+          }
+        ]
+      },
+      {
+        "id": "completion-credential",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "An accredited dental hygiene certificate or associate degree, for the degree completion program",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Completion of a certificate or associate degree program in dental hygiene accredited by the Commission on Dental Accreditation and a regional accreditation agency, or a letter from the director of a CODA and regionally accredited New Mexico community college program",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4bdc291a7c72fb06863409d7",
+            "quote": "Completion of a certificate or associate degree program in dental hygiene that has been accredited by the Commission on Dental Accreditation and a regional accreditation agency"
+          },
+          {
+            "block_id": "b-bdba9c1b18d90b74067def30",
+            "quote": "This program is available to selected students who have received an Associate Degree or a Certificate in Dental Hygiene from a school accredited by the Commission on Dental Accreditation and a regional accreditation agency."
+          }
+        ]
+      },
+      {
+        "id": "completion-gpa",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "gpa",
+        "label": "Academic grade point average of at least 2.5, for the degree completion program",
+        "minimum": 2.5,
+        "maximum": null,
+        "unit": "gpa",
+        "comparison": "at_least",
+        "value": "Academic GPA, for admission to the degree completion program",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-90b1489920a28954bbcf60e5",
+            "quote": "A satisfactory academic GPA of at least 2.5 on a 4.0 scale."
+          }
+        ]
+      },
+      {
+        "id": "completion-application",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Apply to the B.S.D.H. degree completion program",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Application to the B.S.D.H. degree completion program",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f29273e962f82800c7e37359",
+            "quote": "Application to the B.S.D.H. degree completion program"
+          }
+        ]
+      },
+      {
+        "id": "completion-transcripts",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Submit transcripts of all prior college courses, for the degree completion program",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "A copy of official transcripts of all prior college courses undertaken",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5c36e0581453f1b9e84a58c8",
+            "quote": "A copy of official transcripts of all prior college courses undertaken."
+          }
+        ]
+      },
+      {
+        "id": "completion-fee",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Pay the Division's application fee, for the degree completion program",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Application fee, payable on the Division of Dental Hygiene website",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-39f1e08c0e13f0eb467cb478",
+            "quote": "Application fee, payable on the Division of Dental Hygiene website"
+          }
+        ]
+      },
+      {
+        "id": "completion-board-score",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Submit the National Board Dental Hygiene Examination score",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "A copy of the National Board Dental Hygiene Examination score, for the degree completion program",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-cd0fe73f42806afbb5110408",
+            "quote": "A copy of the National Board Dental Hygiene Examination score."
+          }
+        ]
+      },
+      {
+        "id": "completion-license",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Hold a current, active dental hygiene license in a U.S. state",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "A copy of a current and active license in any state of the United States of America, for the degree completion program",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-350f414ce815491b288f00a4",
+            "quote": "A copy of a current and active license in any state of the United States of America."
+          }
+        ]
+      },
+      {
+        "id": "completion-interview",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Interview with the Program Director, for the degree completion program",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Interview with the Program Director",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6bbd5174c1d22428951768c1",
+            "quote": "Interview with Program Director."
+          }
+        ]
+      },
+      {
+        "id": "core-400",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 12 credits of 400-level Dental Hygiene core courses",
+        "minimum": 12,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "400-level Dental Hygiene core courses",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1db53b84d4c544d54ddf7265",
+            "quote": "Satisfactory completion of 12 credit hours of 400-level Dental Hygiene core courses."
+          },
+          {
+            "block_id": "b-aedc7ef7bef9a16bd78e6651",
+            "quote": "This program requires the successful completion of 12 credit hours of core 400-level upper-division courses"
+          }
+        ],
+        "minimum_course_number": 400
+      },
+      {
+        "id": "degree-total",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 128 degree credits",
+        "minimum": 128,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e00b2a52bdc664f4d93ba12f",
+            "quote": "Satisfactory completion of a minimum of 128 total credit hours including the above."
+          },
+          {
+            "block_id": "b-9e662bca38d969f604d6d84c",
+            "quote": "\"128\""
+          }
+        ]
+      },
+      {
+        "id": "residency",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 30 credit hours completed at UNM, exclusive of extension courses",
+        "minimum": 30,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "At UNM, exclusive of extension courses",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e00b2a52bdc664f4d93ba12f",
+            "quote": "Thirty of these credit hours must be completed at UNM, exclusive of extension courses."
+          },
+          {
+            "block_id": "b-aedc7ef7bef9a16bd78e6651",
+            "quote": "with a total of at least 30 credit hours taken at the University of New Mexico"
+          }
+        ]
+      },
+      {
+        "id": "residency-final",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 15 of those UNM credit hours after 92 credit hours have been earned",
+        "minimum": 15,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Of the 30 UNM credit hours, completed after 92 credit hours have been earned",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e00b2a52bdc664f4d93ba12f",
+            "quote": "Fifteen of these credit hours must be completed after 92 credit hours have been earned."
+          }
+        ]
+      },
+      {
+        "id": "gpa-unm",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "gpa",
+        "label": "Grade point average of at least 2.00 in all credit hours attempted at UNM",
+        "minimum": 2,
+        "maximum": null,
+        "unit": "gpa",
+        "comparison": "at_least",
+        "value": "All credit hours attempted at UNM",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b73ee6f4c074b967da30a542",
+            "quote": "At least a 2.00 GPA in all credit hours attempted at UNM"
+          }
+        ]
+      },
+      {
+        "id": "gpa-dental-hygiene",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "gpa",
+        "label": "Grade point average of at least 2.50 in all dental hygiene courses",
+        "minimum": 2.5,
+        "maximum": null,
+        "unit": "gpa",
+        "comparison": "at_least",
+        "value": "All dental hygiene courses",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b73ee6f4c074b967da30a542",
+            "quote": "at least a 2.50 GPA in all dental hygiene courses"
+          }
+        ]
+      },
+      {
+        "id": "general-education",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Complete the University's General Education and U.S. and Global Diversity and Inclusion requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Completion of all University General Education and U.S. and Global Diversity and Inclusion requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-07dc9d369d87a6c3b9dd1ac3",
+            "quote": "Completion of all University General Education and U.S. and Global Diversity and Inclusion requirements."
+          }
+        ]
+      },
+      {
+        "id": "intent-to-graduate",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Submit a Notification of Intent to Graduate the semester before graduating",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Completed Notification of Intent to Graduate, submitted to the Division academic advisor during the semester prior to the expected graduation date",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f5c3fa6c88ccc60cb97df68e",
+            "quote": "Completed Notification of Intent to Graduate to be submitted to Division academic advisor during the semester prior to expected graduation date."
+          }
+        ]
+      },
+      {
+        "id": "faculty-recommendation",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "permission",
+        "label": "Unanimous recommendation for graduation by the Division's full-time faculty",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Unanimous recommendation for graduation by the full-time faculty of the Division of Dental Hygiene",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-81fa426f3dd65b942af1f32f",
+            "quote": "Unanimous recommendation for graduation by the full-time faculty of the Division."
+          }
+        ]
+      },
+      {
+        "id": "tracks",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Track I or Track II, by whether the student holds an Associate of Science in Dental Hygiene",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-46d93da28a2b9193a43711da",
+            "quote": "Complete 1 of the following"
+          },
+          {
+            "block_id": "b-5a5bc6acaae5803789172211",
+            "quote": "The Division of Dental Hygiene currently offers the Bachelor of Science in Dental Hygiene (B.S.D.H.) in two tracks:"
+          }
+        ]
+      },
+      {
+        "id": "track-1",
+        "parent_id": "tracks",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Track I: Bachelor of Science in Dental Hygiene, for students without an Associate of Science in Dental Hygiene",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students who have not earned an Associate of Science in Dental Hygiene",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-aee96377e99955e608211b4e",
+            "quote": "Track I: Bachelor of Science in Dental Hygiene"
+          },
+          {
+            "block_id": "b-d6b6c0f76ff5334a400d2a0f",
+            "quote": "Complete all of the following"
+          },
+          {
+            "block_id": "b-b75bffd1d6e737dc662009a6",
+            "quote": "Students who have not earned an Associate of Science in Dental Hygiene complete Track I."
+          }
+        ]
+      },
+      {
+        "id": "t1-courses",
+        "parent_id": "track-1",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Track I: every listed course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-25c9548c97a736b811a6b035",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "t1-biol1140",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140 - Biology for Health Sciences (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyZzoq45sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f683548ef1821af84c36747e",
+            "quote": "BIOL1140 - Biology for Health Sciences (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-biol1140l",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140L - Biology for Health Sciences Lab (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy4dvq4qo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ef7994f659629cb021916d4b",
+            "quote": "BIOL1140L - Biology for Health Sciences Lab (1)"
+          }
+        ]
+      },
+      {
+        "id": "t1-biol2210",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210 - Human Anatomy and Physiology I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lJksVqiq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e7136c36e0e9b29d3ce41979",
+            "quote": "BIOL2210 - Human Anatomy and Physiology I (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-biol2210l",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BklaZjVcj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4daa02402b1ad4b03555e19e",
+            "quote": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "t1-biol2225",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225 - Human Anatomy and Physiology II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Bk0WqEqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0a8394b93c300010ed6b5f40",
+            "quote": "BIOL2225 - Human Anatomy and Physiology II (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-biol2225l",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1MPU9Vqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-69660ac3a79b01ca3d4c6ff5",
+            "quote": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "t1-biol2305",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2305 - Microbiology for Health Sciences (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HydOqE9oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bb8996a60a9ffc43dca7cae9",
+            "quote": "BIOL2305 - Microbiology for Health Sciences (4)"
+          }
+        ]
+      },
+      {
+        "id": "t1-chem1120c",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1120C - Introduction to Chemistry Lecture and Laboratory for Non-Majors (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJfrZ5Ncsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4b80f85e50cfdcd4bd6f5fa7",
+            "quote": "CHEM1120C - Introduction to Chemistry Lecture and Laboratory for Non-Majors (4)"
+          }
+        ]
+      },
+      {
+        "id": "t1-chem2120",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM2120 - Integrated Organic Chemistry and Biochemistry (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Byk8cE9sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-933db4d852794fde11331625",
+            "quote": "CHEM2120 - Integrated Organic Chemistry and Biochemistry (4)"
+          }
+        ]
+      },
+      {
+        "id": "t1-comm2120",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "COMM2120 - Interpersonal Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJS4RqV9i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8852f45e65d0bef5aa1fea20",
+            "quote": "COMM2120 - Interpersonal Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-engl1120",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1120 - Composition II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1fVV5N5sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6536f34fb4241eeeedacc4ca",
+            "quote": "ENGL1120 - Composition II (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-math1350",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1350 - Introduction to Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lnL9Eco5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f19f6c31ad14b1b28e44a7eb",
+            "quote": "MATH1350 - Introduction to Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-nutr2110",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR2110 - Human Nutrition (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1CC5N5j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8906d5a3da60fe6911402fe9",
+            "quote": "NUTR2110 - Human Nutrition (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-psyc1110",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PSYC1110 - Introduction to Psychology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SygnljEci5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1f5caa1a6e8101839501ce0d",
+            "quote": "PSYC1110 - Introduction to Psychology (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-soci1110",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SOCI1110 - Introduction to Sociology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkvxM9E5s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-55c12a7a2010a043e42f6255",
+            "quote": "SOCI1110 - Introduction to Sociology (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-course-not-found",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "A listed course the catalog shows as \"Course Not Found\"",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Track I's course list includes an entry the catalog's own page prints as \"Course Not Found\", with no course code, title or credits",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5e642212ef9bbff77c1efa34",
+            "quote": "Course Not Found"
+          }
+        ]
+      },
+      {
+        "id": "t1-dhyg2205",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DHYG2205 - Introduction to Dental Hygiene (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SkkiHUrrZg"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-914bb0676f187c57a5bbe5f0",
+            "quote": "DHYG2205 - Introduction to Dental Hygiene (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dhyg2213",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DHYG2213 - Oral Histology and Embryology (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJj_5uBHZe"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b6295edfacdcd79d7e0d56f9",
+            "quote": "DHYG2213 - Oral Histology and Embryology (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dhyg2214",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DHYG2214 - Head and Neck Anatomy (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkIsHwBBZg"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-95aaa051348bf5bcf1cbccc6",
+            "quote": "DHYG2214 - Head and Neck Anatomy (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy301",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY301 - Clinical Dental Hygiene Lecture I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ry3y949sc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-da29d860e3847fde0d11749f",
+            "quote": "DEHY301 - Clinical Dental Hygiene Lecture I (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy302",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY302 - Clinical Dental Hygiene I (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJ-6Jo45iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-17882ec55fab9e209aca049a",
+            "quote": "DEHY302 - Clinical Dental Hygiene I (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy303",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY303 - Clinical Dental Hygiene Lecture II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1SAF45sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-89715977451d6a96928ef0a2",
+            "quote": "DEHY303 - Clinical Dental Hygiene Lecture II (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy304",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY304 - Clinical Dental Hygiene II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkzayiNqs5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bbeec17be04b522cc3aa5d41",
+            "quote": "DEHY304 - Clinical Dental Hygiene II (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy312",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY312 - Dental Radiology-Lab (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1zzjE5i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-28bb0d550ca52d0e089c0eed",
+            "quote": "DEHY312 - Dental Radiology-Lab (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy320",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY320 - Dental Bio-Materials (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyWbitE5sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3425ebbbe301187f31cea2fc",
+            "quote": "DEHY320 - Dental Bio-Materials (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy330",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY330 - Dental Health Education I (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryb6kjV5i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5959299c7975cb89b8336181",
+            "quote": "DEHY330 - Dental Health Education I (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy335",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY335 - Dental Office Emergencies (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Sk7lxcE9oq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d3a198c92d7cc97c485599b7",
+            "quote": "DEHY335 - Dental Office Emergencies (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy340",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY340 - General and Oral Pathology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1l1i5N5i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-622dc9dfddb73d9ab27636fe",
+            "quote": "DEHY340 - General and Oral Pathology (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy360",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY360 - Pharmacology for the Dental Hygienist (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkxFA5Eqs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f0de4126b4c9f9a70bd9aa1f",
+            "quote": "DEHY360 - Pharmacology for the Dental Hygienist (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy370",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY370 - Special Care in Dental Hygiene (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1gL6c45ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e2822434d380bd82babcd4ee",
+            "quote": "DEHY370 - Special Care in Dental Hygiene (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy400",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY400 - Current Issues in Dental Hygiene (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJ43zqV9j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-841e957181bc00fb65731a00",
+            "quote": "DEHY400 - Current Issues in Dental Hygiene (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy401",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY401 - Clinical Dental Hygiene Lecture III (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJzpkoEci5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9c7cb00152f6b9a72d1b1cbd",
+            "quote": "DEHY401 - Clinical Dental Hygiene Lecture III (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy402",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY402 - Clinical Dental Hygiene III (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r17MD5E5o9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-32305a7536fd8673514a89ad",
+            "quote": "DEHY402 - Clinical Dental Hygiene III (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy403",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY403 - Clinical Dental Hygiene Lecture IV (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1lxl5V5iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-59b9f7f97314bff781a04fa7",
+            "quote": "DEHY403 - Clinical Dental Hygiene Lecture IV (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy404",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY404 - Clinical Dental Hygiene IV (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1zqf549j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-de7603dc627e1184a56b4c99",
+            "quote": "DEHY404 - Clinical Dental Hygiene IV (4)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy410",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY410 - Dental Hygiene Research Methodology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hk9z9Nqjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4ffe0f99c088c9b63efad4ec",
+            "quote": "DEHY410 - Dental Hygiene Research Methodology (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy422",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY422 - Dental Public Health I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJbRq94cs5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d84fa0f761edb04f30c45d01",
+            "quote": "DEHY422 - Dental Public Health I (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy423",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY423 - Dental Public Health II (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1zT1oV9sc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bfbebddc46db5a6fba307668",
+            "quote": "DEHY423 - Dental Public Health II (1)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy442",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY442 - Principles of Practice (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByV6yjE5ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-263e28557fec113e1ccb428f",
+            "quote": "DEHY442 - Principles of Practice (2)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy470",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY470 - Periodontology I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkepkjNqs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c3c8ff0b90257d6f4f5dbe5f",
+            "quote": "DEHY470 - Periodontology I (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy480",
+        "parent_id": "t1-courses",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY480 - Local Anesthesia and Pain Control (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy-Ia9Nqsc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8f47997d5b84e5dab02dd276",
+            "quote": "DEHY480 - Local Anesthesia and Pain Control (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-extramural",
+        "parent_id": "track-1",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Track I: at least 6 credits of DEHY440 Extramural Experience",
+        "minimum": 6,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "DEHY 440 Extramural Experience, a 1 to 6 credit course",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-eafbfa9612fb808d760eea8d",
+            "quote": "Earn at least 6 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "t1-dehy440",
+        "parent_id": "t1-extramural",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY440 - Extramural Experience (1 - 6)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyrU6qE9sc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d0f071b6accfc324afb981fe",
+            "quote": "DEHY440 - Extramural Experience (1 - 6)"
+          }
+        ]
+      },
+      {
+        "id": "t1-composition",
+        "parent_id": "track-1",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Track I: one of ENGL1110, ENGL1110Y or ENGL1110Z",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1ab2ea23b0c13a416312a215",
+            "quote": "Complete at least 1 of the following:"
+          }
+        ]
+      },
+      {
+        "id": "t1-engl1110",
+        "parent_id": "t1-composition",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110 - Composition I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByePcqV5ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4b2670c92ca0984df780f4fa",
+            "quote": "ENGL1110 - Composition I (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-engl1110y",
+        "parent_id": "t1-composition",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Y - Composition I: Stretch II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkzE4cVcs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e838979d6a196687fa18e892",
+            "quote": "ENGL1110Y - Composition I: Stretch II (3)"
+          }
+        ]
+      },
+      {
+        "id": "t1-engl1110z",
+        "parent_id": "t1-composition",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Z - Enhanced Composition (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJZ1Gi49i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1c453d38c2db0d87fe2771c9",
+            "quote": "ENGL1110Z - Enhanced Composition (4)"
+          }
+        ]
+      },
+      {
+        "id": "t1-gened",
+        "parent_id": "track-1",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Track I: at least 12 credits of General Education",
+        "minimum": 12,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "General Education: 3 credit hours each in Arts and Design, Humanities and Second Language, and 3 more from any General Education area",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4a996b4891a57c2ee2ceec74",
+            "quote": "Earn at least 12 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-eb739130ebd69f5f2697f7e1",
+            "quote": "General education."
+          }
+        ]
+      },
+      {
+        "id": "t1-gened-arts",
+        "parent_id": "t1-gened",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Track I: at least 3 credits of General Education Arts and Design",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "General Education area: Arts and Design",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-eb739130ebd69f5f2697f7e1",
+            "quote": "Students must take 3 credit hours per area from courses in General Education Areas: Arts & Design, Humanities, and Second Language."
+          }
+        ]
+      },
+      {
+        "id": "t1-gened-humanities",
+        "parent_id": "t1-gened",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Track I: at least 3 credits of General Education Humanities",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "General Education area: Humanities",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-eb739130ebd69f5f2697f7e1",
+            "quote": "Students must take 3 credit hours per area from courses in General Education Areas: Arts & Design, Humanities, and Second Language."
+          }
+        ]
+      },
+      {
+        "id": "t1-gened-language",
+        "parent_id": "t1-gened",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Track I: at least 3 credits of General Education Second Language",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "General Education area: Second Language",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-eb739130ebd69f5f2697f7e1",
+            "quote": "Students must take 3 credit hours per area from courses in General Education Areas: Arts & Design, Humanities, and Second Language."
+          }
+        ]
+      },
+      {
+        "id": "t1-gened-any",
+        "parent_id": "t1-gened",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Track I: at least 3 more credits from any General Education area",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Any General Education area",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-eb739130ebd69f5f2697f7e1",
+            "quote": "Students choose 3 additional credit hours from any General Education Area."
+          }
+        ]
+      },
+      {
+        "id": "track-2",
+        "parent_id": "tracks",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Track II: Post Associates, the online degree completion program, for students with an Associate of Science in Dental Hygiene",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students who have earned an Associate of Science in Dental Hygiene; the record offers this track online",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c7cc1a9964ea42c158d9e2cb",
+            "quote": "Track II: Post Associates"
+          },
+          {
+            "block_id": "b-3ee75278fe5e979bd82978c1",
+            "quote": "Complete all of the following"
+          },
+          {
+            "block_id": "b-990cb97115ae65c865a55182",
+            "quote": "Students who have earned an Associate of Science in Dental Hygiene complete Track II."
+          },
+          {
+            "block_id": "b-7652cedb81ef3b92d340763b",
+            "quote": "B.S.D.H. degree completion program (online) for students who have already completed an Associate of Science in Dental Hygiene."
+          }
+        ]
+      },
+      {
+        "id": "t2-core",
+        "parent_id": "track-2",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Track II: DEHY400, DEHY410, DEHY441 and DEHY443",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-45c1cc092f4a90709c167b05",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "t2-dehy400",
+        "parent_id": "t2-core",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY400 - Current Issues in Dental Hygiene (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJ43zqV9j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-60251fe88881af62cf394ef3",
+            "quote": "DEHY400 - Current Issues in Dental Hygiene (3)"
+          }
+        ]
+      },
+      {
+        "id": "t2-dehy410",
+        "parent_id": "t2-core",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY410 - Dental Hygiene Research Methodology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hk9z9Nqjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b1153621d6adbc871488c185",
+            "quote": "DEHY410 - Dental Hygiene Research Methodology (3)"
+          }
+        ]
+      },
+      {
+        "id": "t2-dehy441",
+        "parent_id": "t2-core",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY441 - Dental Hygiene Business Principles (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkQMi5V9iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-61b3572771291fef40c377e8",
+            "quote": "DEHY441 - Dental Hygiene Business Principles (3)"
+          }
+        ]
+      },
+      {
+        "id": "t2-dehy443",
+        "parent_id": "t2-core",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "DEHY443 - Dental Hygiene Teaching Strategies (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByZ3zqVcs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1a85bafd92d215380b03838b",
+            "quote": "DEHY443 - Dental Hygiene Teaching Strategies (3)"
+          }
+        ]
+      },
+      {
+        "id": "t2-more",
+        "parent_id": "track-2",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Track II: at least 31 credits of General Education and Dental Hygiene electives",
+        "minimum": 31,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "General Education and U.S. and Global Diversity and Inclusion courses, and Dental Hygiene electives, which include DEHY 405, DEHY 415, DEHY 420 and DEHY 422",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0d6d09df5cdc2f75ba52cd92",
+            "quote": "Earn at least 31 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-f1406ee08561a46e8c04615c",
+            "quote": "General education. Students must complete all General Education and US & Global Diversity and Inclusion requirements."
+          },
+          {
+            "block_id": "b-df23f4be4d43afd86ec9d3d0",
+            "quote": "Dental Hygiene Electives include: DEHY 405 - DH Clinical Instruction; DEHY 415 - Advocacy and Leadership; DEHY 420 - DH Program Planning; DEHY 422 - Dental Public Health"
+          }
+        ]
+      },
+      {
+        "id": "completion-electives",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "How many of Track II's 31 credits are Dental Hygiene electives?",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The description gives the degree completion program 12 to 24 credit hours of electives beside its 12 credit hours of 400-level core; Track II lists at least 31 credits of General Education and Dental Hygiene electives together, without saying how many are electives",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-aedc7ef7bef9a16bd78e6651",
+            "quote": "12 to 24 credit hours of electives"
+          },
+          {
+            "block_id": "b-0d6d09df5cdc2f75ba52cd92",
+            "quote": "Earn at least 31 credits from the following types of courses:"
+          }
+        ]
+      },
+      {
+        "id": "grand-total",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "The requirement list's 43 to 127 credits, against 128 degree hours",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The requirement list closes with 43 to 127 credits, while the degree hours and the graduation requirements give 128. Track I's listed courses come to 126 or 127 credits (ENGL 1110 is 3 or 4) before the course the catalog cannot find; Track II lists 43 credits.",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f6a51cf8568ad8ba6d923207",
+            "quote": "Grand Total Credits: 43 - 127"
+          }
+        ]
+      },
+      {
+        "id": "major-hours",
+        "parent_id": "",
+        "entity_id": "programs:HJwikdji5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 12 hours in the major, as the record states them",
+        "minimum": 12,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Minimum hours in the major, as the record's field states them",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8cf9956388c6f0fad4422ec0",
+            "quote": "\"12\""
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "block_id": "b-0044ad63ce31de90cf37b96c",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The degree's name."
+      },
+      {
+        "block_id": "b-5a5bc6acaae5803789172211",
+        "disposition": "requirements",
+        "node_ids": [
+          "tracks"
+        ],
+        "explanation": "Read as: Track I or Track II, by whether the student holds an Associate of Science in Dental Hygiene."
+      },
+      {
+        "block_id": "b-99b74178e77690bfb84169f3",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Describes Track I's length (pre-professional and professional years); its courses are in the requirement list."
+      },
+      {
+        "block_id": "b-7652cedb81ef3b92d340763b",
+        "disposition": "requirements",
+        "node_ids": [
+          "track-2"
+        ],
+        "explanation": "Read as: Track II: Post Associates, the online degree completion program, for students with an Associate of Science in Dental Hygiene."
+      },
+      {
+        "block_id": "b-8664ed758f52227506da8154",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Describes the profession; licensure by examination is for practice, not a condition of the degree."
+      },
+      {
+        "block_id": "b-7fd901e95679039fef925742",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-term"
+        ],
+        "explanation": "Read as: Track I admits for the spring semester only; degree completion admits fall, spring or summer."
+      },
+      {
+        "block_id": "b-82a038770f70f4e651676f1f",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Describes Track I's schedule, class size and fees; its courses are in the requirement list and its spring start is read with admission."
+      },
+      {
+        "block_id": "b-bdba9c1b18d90b74067def30",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-credential"
+        ],
+        "explanation": "Read as: An accredited dental hygiene certificate or associate degree, for the degree completion program."
+      },
+      {
+        "block_id": "b-aedc7ef7bef9a16bd78e6651",
+        "disposition": "unresolved",
+        "node_ids": [
+          "core-400",
+          "residency",
+          "completion-electives"
+        ],
+        "explanation": "The degree completion program's core, electives and UNM credits; the electives' range is unresolved against Track II's list."
+      },
+      {
+        "block_id": "b-b9d2a4c940d4d70dc8f3af1b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Heading of admission to Track I, the four-year B.S.D.H.; each condition is read below."
+      },
+      {
+        "block_id": "b-f1f39cbf2891403d94db24cd",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Heading of the application and credentials conditions, each read below."
+      },
+      {
+        "block_id": "b-6a6a7fd23a83549d8080dfcf",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-unm-application"
+        ],
+        "explanation": "Read as: Apply for admission to UNM, unless already a degree-seeking Main Campus student."
+      },
+      {
+        "block_id": "b-51d4163f3b431520b56bf03a",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-dhcas"
+        ],
+        "explanation": "Read as: Apply to the Division of Dental Hygiene through ADEA DHCAS."
+      },
+      {
+        "block_id": "b-d227eddca975ee2540d305cc",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-fee"
+        ],
+        "explanation": "Read as: Pay the Division's application fee."
+      },
+      {
+        "block_id": "b-7344fe2ae091c8674912a4d5",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-credentials"
+        ],
+        "explanation": "Read as: Submit transcripts and courses in progress with the DHCAS application."
+      },
+      {
+        "block_id": "b-256a60875ec143b29c95278d",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-credentials"
+        ],
+        "explanation": "Read as: Submit transcripts and courses in progress with the DHCAS application."
+      },
+      {
+        "block_id": "b-299cd0f52541b13e3a7c913d",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-credentials"
+        ],
+        "explanation": "Read as: Submit transcripts and courses in progress with the DHCAS application."
+      },
+      {
+        "block_id": "b-6996edb2f650e58338a7e2de",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-unm"
+        ],
+        "explanation": "Read as: Admissible to UNM."
+      },
+      {
+        "block_id": "b-cd5439e96ef540c66cb5be83",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-preprofessional"
+        ],
+        "explanation": "Read as: Complete the pre-professional curriculum."
+      },
+      {
+        "block_id": "b-c12f13d07b6a6077b70b7665",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-gpa",
+          "admit-letter-grades"
+        ],
+        "explanation": "Read as: Overall grade point average of at least 2.40, for Track I applicants; Program prerequisite courses taken for a letter grade; CR/NC grades not considered."
+      },
+      {
+        "block_id": "b-9ac2a226baf6cf4628cd7dde",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-deadline",
+          "admit-term"
+        ],
+        "explanation": "Read as: Applications and credentials due by the first Friday of the Fall semester; Track I admits for the spring semester only; degree completion admits fall, spring or summer."
+      },
+      {
+        "block_id": "b-756e865ee771dc83f36c3ea1",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Notification of admission status and the equal-opportunity statement; no condition on the applicant."
+      },
+      {
+        "block_id": "b-be72e5c1a9019656894b1804",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-advisement"
+        ],
+        "explanation": "Read as: Attend a required advisement session."
+      },
+      {
+        "block_id": "b-90893cb4ef961cf5b2bcc17c",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Heading of admission to the degree completion program; each condition is read below."
+      },
+      {
+        "block_id": "b-f710adfa52a23d7eda027a56",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-unm-application"
+        ],
+        "explanation": "Read as: Apply to UNM, for the degree completion program."
+      },
+      {
+        "block_id": "b-4bdc291a7c72fb06863409d7",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-credential"
+        ],
+        "explanation": "Read as: An accredited dental hygiene certificate or associate degree, for the degree completion program."
+      },
+      {
+        "block_id": "b-90b1489920a28954bbcf60e5",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-gpa"
+        ],
+        "explanation": "Read as: Academic grade point average of at least 2.5, for the degree completion program."
+      },
+      {
+        "block_id": "b-f29273e962f82800c7e37359",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-application"
+        ],
+        "explanation": "Read as: Apply to the B.S.D.H. degree completion program."
+      },
+      {
+        "block_id": "b-5c36e0581453f1b9e84a58c8",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-transcripts"
+        ],
+        "explanation": "Read as: Submit transcripts of all prior college courses, for the degree completion program."
+      },
+      {
+        "block_id": "b-39f1e08c0e13f0eb467cb478",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-fee"
+        ],
+        "explanation": "Read as: Pay the Division's application fee, for the degree completion program."
+      },
+      {
+        "block_id": "b-cd0fe73f42806afbb5110408",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-board-score"
+        ],
+        "explanation": "Read as: Submit the National Board Dental Hygiene Examination score."
+      },
+      {
+        "block_id": "b-350f414ce815491b288f00a4",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-license"
+        ],
+        "explanation": "Read as: Hold a current, active dental hygiene license in a U.S. state."
+      },
+      {
+        "block_id": "b-6bbd5174c1d22428951768c1",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion-interview"
+        ],
+        "explanation": "Read as: Interview with the Program Director, for the degree completion program."
+      },
+      {
+        "block_id": "b-1db53b84d4c544d54ddf7265",
+        "disposition": "requirements",
+        "node_ids": [
+          "core-400"
+        ],
+        "explanation": "Read as: At least 12 credits of 400-level Dental Hygiene core courses."
+      },
+      {
+        "block_id": "b-e00b2a52bdc664f4d93ba12f",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total",
+          "residency",
+          "residency-final"
+        ],
+        "explanation": "Read as: At least 128 degree credits; At least 30 credit hours completed at UNM, exclusive of extension courses; At least 15 of those UNM credit hours after 92 credit hours have been earned."
+      },
+      {
+        "block_id": "b-b73ee6f4c074b967da30a542",
+        "disposition": "requirements",
+        "node_ids": [
+          "gpa-unm",
+          "gpa-dental-hygiene"
+        ],
+        "explanation": "Read as: Grade point average of at least 2.00 in all credit hours attempted at UNM; Grade point average of at least 2.50 in all dental hygiene courses."
+      },
+      {
+        "block_id": "b-07dc9d369d87a6c3b9dd1ac3",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "Read as: Complete the University's General Education and U.S. and Global Diversity and Inclusion requirements."
+      },
+      {
+        "block_id": "b-f5c3fa6c88ccc60cb97df68e",
+        "disposition": "requirements",
+        "node_ids": [
+          "intent-to-graduate"
+        ],
+        "explanation": "Read as: Submit a Notification of Intent to Graduate the semester before graduating."
+      },
+      {
+        "block_id": "b-81fa426f3dd65b942af1f32f",
+        "disposition": "requirements",
+        "node_ids": [
+          "faculty-recommendation"
+        ],
+        "explanation": "Read as: Unanimous recommendation for graduation by the Division's full-time faculty."
+      },
+      {
+        "block_id": "b-8515ac7b7e1e208918185c0b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Says each student's curriculum is planned individually, for practising hygienists part-time or full-time; it states no requirement a rule can hold."
+      },
+      {
+        "block_id": "b-0382f33129da37bed20dee2d",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Points to the Undergraduate Program section for the courses that meet General Education; no condition of its own."
+      },
+      {
+        "block_id": "b-46d93da28a2b9193a43711da",
+        "disposition": "requirements",
+        "node_ids": [
+          "tracks"
+        ],
+        "explanation": "Read as: Track I or Track II, by whether the student holds an Associate of Science in Dental Hygiene."
+      },
+      {
+        "block_id": "b-aee96377e99955e608211b4e",
+        "disposition": "requirements",
+        "node_ids": [
+          "track-1"
+        ],
+        "explanation": "Read as: Track I: Bachelor of Science in Dental Hygiene, for students without an Associate of Science in Dental Hygiene."
+      },
+      {
+        "block_id": "b-d6b6c0f76ff5334a400d2a0f",
+        "disposition": "requirements",
+        "node_ids": [
+          "track-1"
+        ],
+        "explanation": "Read as: Track I: Bachelor of Science in Dental Hygiene, for students without an Associate of Science in Dental Hygiene."
+      },
+      {
+        "block_id": "b-b75bffd1d6e737dc662009a6",
+        "disposition": "requirements",
+        "node_ids": [
+          "track-1"
+        ],
+        "explanation": "Read as: Track I: Bachelor of Science in Dental Hygiene, for students without an Associate of Science in Dental Hygiene."
+      },
+      {
+        "block_id": "b-25c9548c97a736b811a6b035",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-courses"
+        ],
+        "explanation": "Read as: Track I: every listed course."
+      },
+      {
+        "block_id": "b-f683548ef1821af84c36747e",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-biol1140"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ef7994f659629cb021916d4b",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-biol1140l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e7136c36e0e9b29d3ce41979",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-biol2210"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-4daa02402b1ad4b03555e19e",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-biol2210l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0a8394b93c300010ed6b5f40",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-biol2225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-69660ac3a79b01ca3d4c6ff5",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-biol2225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-bb8996a60a9ffc43dca7cae9",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-biol2305"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-4b80f85e50cfdcd4bd6f5fa7",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-chem1120c"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-933db4d852794fde11331625",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-chem2120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8852f45e65d0bef5aa1fea20",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-comm2120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-6536f34fb4241eeeedacc4ca",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-engl1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f19f6c31ad14b1b28e44a7eb",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-math1350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8906d5a3da60fe6911402fe9",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-nutr2110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1f5caa1a6e8101839501ce0d",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-psyc1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-55c12a7a2010a043e42f6255",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-soci1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5e642212ef9bbff77c1efa34",
+        "disposition": "unresolved",
+        "node_ids": [
+          "t1-course-not-found"
+        ],
+        "explanation": "Read as: A listed course the catalog shows as \"Course Not Found\"."
+      },
+      {
+        "block_id": "b-914bb0676f187c57a5bbe5f0",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dhyg2205"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b6295edfacdcd79d7e0d56f9",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dhyg2213"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-95aaa051348bf5bcf1cbccc6",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dhyg2214"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-da29d860e3847fde0d11749f",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy301"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-17882ec55fab9e209aca049a",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy302"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-89715977451d6a96928ef0a2",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy303"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-bbeec17be04b522cc3aa5d41",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy304"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-28bb0d550ca52d0e089c0eed",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy312"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3425ebbbe301187f31cea2fc",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy320"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5959299c7975cb89b8336181",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy330"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d3a198c92d7cc97c485599b7",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy335"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-622dc9dfddb73d9ab27636fe",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy340"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f0de4126b4c9f9a70bd9aa1f",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy360"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e2822434d380bd82babcd4ee",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy370"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-841e957181bc00fb65731a00",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy400"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-9c7cb00152f6b9a72d1b1cbd",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy401"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-32305a7536fd8673514a89ad",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy402"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-59b9f7f97314bff781a04fa7",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy403"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-de7603dc627e1184a56b4c99",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy404"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-4ffe0f99c088c9b63efad4ec",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy410"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d84fa0f761edb04f30c45d01",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy422"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-bfbebddc46db5a6fba307668",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy423"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-263e28557fec113e1ccb428f",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy442"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-c3c8ff0b90257d6f4f5dbe5f",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy470"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8f47997d5b84e5dab02dd276",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy480"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-eafbfa9612fb808d760eea8d",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-extramural"
+        ],
+        "explanation": "Read as: Track I: at least 6 credits of DEHY440 Extramural Experience."
+      },
+      {
+        "block_id": "b-d0f071b6accfc324afb981fe",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-dehy440"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1ab2ea23b0c13a416312a215",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-composition"
+        ],
+        "explanation": "Read as: Track I: one of ENGL1110, ENGL1110Y or ENGL1110Z."
+      },
+      {
+        "block_id": "b-4b2670c92ca0984df780f4fa",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-engl1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e838979d6a196687fa18e892",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-engl1110y"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1c453d38c2db0d87fe2771c9",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-engl1110z"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-4a996b4891a57c2ee2ceec74",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-gened"
+        ],
+        "explanation": "Read as: Track I: at least 12 credits of General Education."
+      },
+      {
+        "block_id": "b-eb739130ebd69f5f2697f7e1",
+        "disposition": "requirements",
+        "node_ids": [
+          "t1-gened",
+          "t1-gened-arts",
+          "t1-gened-humanities",
+          "t1-gened-language",
+          "t1-gened-any"
+        ],
+        "explanation": "Track I's General Education: three areas named and three more credits from any area."
+      },
+      {
+        "block_id": "b-c7cc1a9964ea42c158d9e2cb",
+        "disposition": "requirements",
+        "node_ids": [
+          "track-2"
+        ],
+        "explanation": "Read as: Track II: Post Associates, the online degree completion program, for students with an Associate of Science in Dental Hygiene."
+      },
+      {
+        "block_id": "b-3ee75278fe5e979bd82978c1",
+        "disposition": "requirements",
+        "node_ids": [
+          "track-2"
+        ],
+        "explanation": "Read as: Track II: Post Associates, the online degree completion program, for students with an Associate of Science in Dental Hygiene."
+      },
+      {
+        "block_id": "b-990cb97115ae65c865a55182",
+        "disposition": "requirements",
+        "node_ids": [
+          "track-2"
+        ],
+        "explanation": "Read as: Track II: Post Associates, the online degree completion program, for students with an Associate of Science in Dental Hygiene."
+      },
+      {
+        "block_id": "b-45c1cc092f4a90709c167b05",
+        "disposition": "requirements",
+        "node_ids": [
+          "t2-core"
+        ],
+        "explanation": "Read as: Track II: DEHY400, DEHY410, DEHY441 and DEHY443."
+      },
+      {
+        "block_id": "b-60251fe88881af62cf394ef3",
+        "disposition": "requirements",
+        "node_ids": [
+          "t2-dehy400"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b1153621d6adbc871488c185",
+        "disposition": "requirements",
+        "node_ids": [
+          "t2-dehy410"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-61b3572771291fef40c377e8",
+        "disposition": "requirements",
+        "node_ids": [
+          "t2-dehy441"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1a85bafd92d215380b03838b",
+        "disposition": "requirements",
+        "node_ids": [
+          "t2-dehy443"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0d6d09df5cdc2f75ba52cd92",
+        "disposition": "unresolved",
+        "node_ids": [
+          "t2-more",
+          "completion-electives"
+        ],
+        "explanation": "Track II's General Education and elective credits."
+      },
+      {
+        "block_id": "b-f1406ee08561a46e8c04615c",
+        "disposition": "requirements",
+        "node_ids": [
+          "t2-more"
+        ],
+        "explanation": "Read as: Track II: at least 31 credits of General Education and Dental Hygiene electives."
+      },
+      {
+        "block_id": "b-df23f4be4d43afd86ec9d3d0",
+        "disposition": "requirements",
+        "node_ids": [
+          "t2-more"
+        ],
+        "explanation": "Read as: Track II: at least 31 credits of General Education and Dental Hygiene electives."
+      },
+      {
+        "block_id": "b-f6a51cf8568ad8ba6d923207",
+        "disposition": "unresolved",
+        "node_ids": [
+          "grand-total"
+        ],
+        "explanation": "Read as: The requirement list's 43 to 127 credits, against 128 degree hours."
+      },
+      {
+        "block_id": "b-d7ba603bb5acd5d84f33e631",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-651ea3109a9c43ee875bd80e",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-f2d1a39ac0626adf60095d82",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-25406c170239fe7ca3942175",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-67637276b4ce5494aaafef57",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program is also offered online: the record's Track II, the degree completion program, is described as online."
+      },
+      {
+        "block_id": "b-33489d2f7bfb8aa2e0a3a06d",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-d3efdcd437542d31ec68135b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-9331cbf49fe4532017c317e3",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-8cf9956388c6f0fad4422ec0",
+        "disposition": "requirements",
+        "node_ids": [
+          "major-hours"
+        ],
+        "explanation": "Read as: At least 12 hours in the major, as the record states them."
+      },
+      {
+        "block_id": "b-9e662bca38d969f604d6d84c",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 128 degree credits."
+      },
+      {
+        "block_id": "b-6c30aa7e0d493871389f7183",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-a7a5cbb0132a24e18d4333dd",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-f215804c84503431be6ea77a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-75c7ddf3a49a6851e9528c24",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "No concentration is required."
+      },
+      {
+        "block_id": "b-43d501d579670212da2eba14",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      }
+    ],
+    "questions": [
+      {
+        "block_id": "b-cd5439e96ef540c66cb5be83",
+        "question": "Admission to Track I asks for the pre-professional curriculum to be complete, and the description gives Track I three pre-professional semesters, but the requirement list does not say which of its courses are pre-professional. Which are they?"
+      },
+      {
+        "block_id": "b-5e642212ef9bbff77c1efa34",
+        "question": "Track I's course list includes an entry the catalog's page prints as \"Course Not Found\". Which course is it, and how many credits does it carry?"
+      },
+      {
+        "block_id": "b-f6a51cf8568ad8ba6d923207",
+        "question": "The requirement list closes with \"Grand Total Credits: 43 - 127\", while the degree hours and the graduation requirements give 128. Track I's listed courses come to 126 or 127 credits before the missing course, and Track II lists 43 credits at UNM. What total does each track meet, and does the missing course make up Track I's difference?"
+      },
+      {
+        "block_id": "b-aedc7ef7bef9a16bd78e6651",
+        "question": "The description gives the degree completion program 12 to 24 credit hours of electives; Track II asks for at least 31 credits of General Education and Dental Hygiene electives together. How many of the 31 are Dental Hygiene electives, and which courses count beyond the four the record names (DEHY 405, 415, 420 and 422)?"
+      },
+      {
+        "block_id": "b-1db53b84d4c544d54ddf7265",
+        "question": "Do the graduation requirements apply to both tracks? The section names 12 credit hours of 400-level core courses and an individual curriculum for the practising hygienist, which describe the degree completion program."
+      }
+    ]
+  },
+  "triage": [
+    {"item": "rule:t1-course-not-found", "settled_by": "catalog"},
+    {"item": "rule:completion-electives", "settled_by": "catalog"},
+    {"item": "rule:grand-total", "settled_by": "catalog"},
+    {"item": "question:1", "settled_by": "catalog"},
+    {"item": "question:2", "settled_by": "catalog"},
+    {"item": "question:3", "settled_by": "catalog"},
+    {"item": "question:4", "settled_by": "catalog"},
+    {"item": "question:5", "settled_by": "catalog"}
+  ]
+}

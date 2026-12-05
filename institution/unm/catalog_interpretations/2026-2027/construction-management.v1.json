@@ -1,0 +1,1787 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "catalog_id": "68a34618094c97cf857f1ec1",
+  "program_id": "ryTmgQqs5",
+  "unit_key": "fcd5bda2c76b6661a372863a262e835539ad02bad74b6fb6b13ffaa24de939bc",
+  "producer": "Claude (Opus 5.5); source interpretation in the CEDAR development session, 2026-12-04; no API call.",
+  "scope": "Program and embedded concentrations only. Linked course prerequisite units are not yet interpreted. Draft; no human academic approval.",
+  "proposal": {
+    "schema_version": "1.1.0",
+    "nodes": [
+      {
+        "id": "program",
+        "parent_id": "",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Complete every requirement of the Construction Management B.S.",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-cefd4b328c95e902e9fcb307",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "courses",
+        "parent_id": "program",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Every required course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f2d164bd881ccb41fa9c329f",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "ce130",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE130 - Construction Detailing (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkZc4cVcjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-dc17a6a57412f54d742d792e",
+            "quote": "CE130 - Construction Detailing (3)"
+          }
+        ]
+      },
+      {
+        "id": "geol1110",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "GEOL1110 - Physical Geology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryM7Gq45s9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-dadcc2227d378cf9a732243a",
+            "quote": "GEOL1110 - Physical Geology (3)"
+          }
+        ]
+      },
+      {
+        "id": "geol1110l",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "GEOL1110L - Physical Geology Lab (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HylDV9Vqi5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3de220448f595fa533fd79df",
+            "quote": "GEOL1110L - Physical Geology Lab (1)"
+          }
+        ]
+      },
+      {
+        "id": "math1230",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1230 - Trigonometry (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyXfocNcsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-506b92a16924d91218da5653",
+            "quote": "MATH1230 - Trigonometry (3)"
+          }
+        ]
+      },
+      {
+        "id": "bcis1110",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BCIS1110 - Fundamentals of Information Literacy and Systems (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJ-VV549sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5a7f9456841ba6496720706b",
+            "quote": "BCIS1110 - Fundamentals of Information Literacy and Systems (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce160l",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE160L - Civil Engineering Design (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJeAUcN5i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a2287f5b579c639593fc738c",
+            "quote": "CE160L - Civil Engineering Design (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce171",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE171 - Construction Materials and Techniques (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJWOMqVqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b1cf72ba160260749b20f2a8",
+            "quote": "CE171 - Construction Materials and Techniques (3)"
+          }
+        ]
+      },
+      {
+        "id": "engl1120",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1120 - Composition II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1fVV5N5sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8f133fc6200f44699ae07fd4",
+            "quote": "ENGL1120 - Composition II (3)"
+          }
+        ]
+      },
+      {
+        "id": "math1430",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1430 - Applications of Calculus I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ry7rqEqi9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ecb5193be9a463f0ea162a6d",
+            "quote": "MATH1430 - Applications of Calculus I (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce376",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE376 - Cost Estimating (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1NG5Nqo5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-312e72c3081b28eda023d322",
+            "quote": "CE376 - Cost Estimating (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1215",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215 - General Chemistry I for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyFq5N9i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f30fd9c834e1f73af7ea4ba0",
+            "quote": "CHEM1215 - General Chemistry I for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1215l",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJxj7cVqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0c40f552be180de591150ba9",
+            "quote": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "math1350",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1350 - Introduction to Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lnL9Eco5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f0818af0ba8c450fce108a8b",
+            "quote": "MATH1350 - Introduction to Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "phys1230",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1230 - Algebra-Based Physics I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:By5V5E9jq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2a830b15d8b1c81372db733b",
+            "quote": "PHYS1230 - Algebra-Based Physics I (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce283",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE283 - Surveying and Geomatics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BygiCqVqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1ca98581b75e06b9e96a1890",
+            "quote": "CE283 - Surveying and Geomatics (3)"
+          }
+        ]
+      },
+      {
+        "id": "acct2120",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ACCT2120 - Principles of Accounting II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HycJqVciq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ce337b984b06eb443f177b2c",
+            "quote": "ACCT2120 - Principles of Accounting II (3)"
+          }
+        ]
+      },
+      {
+        "id": "econ2120",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ECON2120 - Microeconomic Principles (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryfhgiEqsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-677806cff6ea4c9a1d5ac984",
+            "quote": "ECON2120 - Microeconomic Principles (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce370",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE370 - Construction Methods and Equipment (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkW_M94qi9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0f4d184e5c4bf9cb0411d52f",
+            "quote": "CE370 - Construction Methods and Equipment (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce305",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE305 - Infrastructure Materials Science (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1xu1sVcjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-526d598576e4b0d10bb17c18",
+            "quote": "CE305 - Infrastructure Materials Science (4)"
+          }
+        ]
+      },
+      {
+        "id": "ce452",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE452 - Building Information Modelling (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HybSysN9j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-cb8c41d49818e69ac08c8a67",
+            "quote": "CE452 - Building Information Modelling (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce474",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE474 - Principles of Written Construction Documents (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rybfC94qjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fe711ce29f415dfc1a2ea365",
+            "quote": "CE474 - Principles of Written Construction Documents (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce477",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE477 - Project Controls (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJ-h-c49sc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1c753ab2b8b096fc08785556",
+            "quote": "CE477 - Project Controls (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce455",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE455 - Engineering Project Management (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByxWQqVcs5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-62bef31f47a0a6f54d1d1fee",
+            "quote": "CE455 - Engineering Project Management (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce473",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE473 - Construction Law (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1G1-cV5oq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d2716b40f029f3585ae2d4c1",
+            "quote": "CE473 - Construction Law (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce475",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE475 - Construction Safety (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJxMPcEcjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9078266e4f97d6b05dd21cab",
+            "quote": "CE475 - Construction Safety (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce497l",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE497L - Design Construction Integration (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1Z5loVco9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b62105dd7c97409f4d4952bc",
+            "quote": "CE497L - Design Construction Integration (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce377",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE377 - Construction Scheduling (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryQ4zj4qo5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d91ab4d875ad3b871593db01",
+            "quote": "CE377 - Construction Scheduling (3)"
+          }
+        ]
+      },
+      {
+        "id": "acct2110",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ACCT2110 - Principles of Accounting I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1z694cjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ccd79c2fb8b5bfb1f5b5d026",
+            "quote": "ACCT2110 - Principles of Accounting I (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce350",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE350 - Engineering Economy (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryZEyjEcsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-800af2f62d4b413916ebf5e0",
+            "quote": "CE350 - Engineering Economy (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce371",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE371 - Structures for Construction (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HycJqVqi9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b81adb14f336bb65470876d6",
+            "quote": "CE371 - Structures for Construction (3)"
+          }
+        ]
+      },
+      {
+        "id": "ce478",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CE478 - Temporary Structures in Construction (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJGM0c45o5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a16dd493e62f7f1491626695",
+            "quote": "CE478 - Temporary Structures in Construction (3)"
+          }
+        ]
+      },
+      {
+        "id": "engl2210",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL2210 - Professional and Technical Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByliloVqjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b358b67ceede0bce4d89582b",
+            "quote": "ENGL2210 - Professional and Technical Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "arch2333",
+        "parent_id": "courses",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ARCH2333 - Sustainability I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJewHcNqjq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-241a4b8b74682796c07f5db7",
+            "quote": "ARCH2333 - Sustainability I (3)"
+          }
+        ]
+      },
+      {
+        "id": "management",
+        "parent_id": "program",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 9 credits of department-approved management electives",
+        "minimum": 9,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Department-approved management electives",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c5f1cbb348a7a13550dca63e",
+            "quote": "Earn at least 9 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-9aa411ed70c2c1b8a5e48d56",
+            "quote": "Department approved management electives."
+          }
+        ]
+      },
+      {
+        "id": "construction",
+        "parent_id": "program",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of department-approved construction electives",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Department-approved construction electives",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6fa048dcebadbf07bad3e048",
+            "quote": "Earn at least 3 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-19a84f7678dddf9f61807998",
+            "quote": "Department approved construction electives."
+          }
+        ]
+      },
+      {
+        "id": "communication",
+        "parent_id": "program",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "One of COMM1130, COMM1150, COMM2120 or COMM2140",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-dd6345841bc286cd89774766",
+            "quote": "Complete at least 1 of the following:"
+          }
+        ]
+      },
+      {
+        "id": "comm1130",
+        "parent_id": "communication",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "COMM1130 - Public Speaking (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1VCqNqsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0e8894210d61c2dbef8eb00e",
+            "quote": "COMM1130 - Public Speaking (3)"
+          }
+        ]
+      },
+      {
+        "id": "comm1150",
+        "parent_id": "communication",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "COMM1150 - Introduction to Mass Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkmAFNcoc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-78a33a06784bd56ba4b0b7d9",
+            "quote": "COMM1150 - Introduction to Mass Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "comm2120",
+        "parent_id": "communication",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "COMM2120 - Interpersonal Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJS4RqV9i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fd329590c5683b90f74104ef",
+            "quote": "COMM2120 - Interpersonal Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "comm2140",
+        "parent_id": "communication",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "COMM2140 - Small Group Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkXBCKV9s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bab055c1818dabbc77edad4b",
+            "quote": "COMM2140 - Small Group Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "composition",
+        "parent_id": "program",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "One of ENGL1110, ENGL1110Y or ENGL1110Z",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-38176991c043e76b41da67fa",
+            "quote": "Complete at least 1 of the following:"
+          }
+        ]
+      },
+      {
+        "id": "engl1110",
+        "parent_id": "composition",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110 - Composition I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByePcqV5ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d81ae669fad819f81b9897f0",
+            "quote": "ENGL1110 - Composition I (3)"
+          }
+        ]
+      },
+      {
+        "id": "engl1110y",
+        "parent_id": "composition",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Y - Composition I: Stretch II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkzE4cVcs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-15e5dc806e80c88e19301fe2",
+            "quote": "ENGL1110Y - Composition I: Stretch II (3)"
+          }
+        ]
+      },
+      {
+        "id": "engl1110z",
+        "parent_id": "composition",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Z - Enhanced Composition (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJZ1Gi49i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f081bb65d8665b1cbc6553e6",
+            "quote": "ENGL1110Z - Enhanced Composition (4)"
+          }
+        ]
+      },
+      {
+        "id": "additional-gened",
+        "parent_id": "program",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 9 credits toward UNM's General Education and other degree requirements",
+        "minimum": 9,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Courses that fulfill UNM's General Education Program requirements and other general undergraduate degree requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6ee0be4c56fea374625f4bd5",
+            "quote": "Earn at least 9 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-de0e14e3b483e6bb89ace517",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "general-education",
+        "parent_id": "",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Complete UNM's General Education and other general undergraduate degree requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "All undergraduate students fulfill UNM's General Education Program requirements and other general undergraduate degree requirements to earn a minimum of 120 credits; some courses in a program's requirements may also fulfill General Education.",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-de0e14e3b483e6bb89ace517",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "degree-total",
+        "parent_id": "",
+        "entity_id": "programs:ryTmgQqs5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 123 degree credits (124 with ENGL1110Z)",
+        "minimum": 123,
+        "maximum": 124,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-de86fd680618492dede78f92",
+            "quote": "Grand Total Credits: 123 - 124"
+          },
+          {
+            "block_id": "b-7f1fa8badfaf6cbd70bec3e1",
+            "quote": "\"123\""
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "block_id": "b-8c5c1994ea1317117ff16113",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The degree's name."
+      },
+      {
+        "block_id": "b-66788d91343465f2c9148af9",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Accreditation, and that well-chosen management electives can also earn a minor in Management; the minor is optional."
+      },
+      {
+        "block_id": "b-bf28d338b59966e9ba0f7497",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program educational objectives; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-435e3ea6bbd33fc32a60f414",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program educational objectives; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-960c8a92d11a67071e5755ec",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program educational objectives; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-cefd4b328c95e902e9fcb307",
+        "disposition": "requirements",
+        "node_ids": [
+          "program"
+        ],
+        "explanation": "Read as: Complete every requirement of the Construction Management B.S.."
+      },
+      {
+        "block_id": "b-f2d164bd881ccb41fa9c329f",
+        "disposition": "requirements",
+        "node_ids": [
+          "courses"
+        ],
+        "explanation": "Read as: Every required course."
+      },
+      {
+        "block_id": "b-dc17a6a57412f54d742d792e",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce130"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-dadcc2227d378cf9a732243a",
+        "disposition": "requirements",
+        "node_ids": [
+          "geol1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3de220448f595fa533fd79df",
+        "disposition": "requirements",
+        "node_ids": [
+          "geol1110l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-506b92a16924d91218da5653",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1230"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5a7f9456841ba6496720706b",
+        "disposition": "requirements",
+        "node_ids": [
+          "bcis1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a2287f5b579c639593fc738c",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce160l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b1cf72ba160260749b20f2a8",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce171"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8f133fc6200f44699ae07fd4",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ecb5193be9a463f0ea162a6d",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1430"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-312e72c3081b28eda023d322",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce376"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f30fd9c834e1f73af7ea4ba0",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1215"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0c40f552be180de591150ba9",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1215l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f0818af0ba8c450fce108a8b",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2a830b15d8b1c81372db733b",
+        "disposition": "requirements",
+        "node_ids": [
+          "phys1230"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1ca98581b75e06b9e96a1890",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce283"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ce337b984b06eb443f177b2c",
+        "disposition": "requirements",
+        "node_ids": [
+          "acct2120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-677806cff6ea4c9a1d5ac984",
+        "disposition": "requirements",
+        "node_ids": [
+          "econ2120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0f4d184e5c4bf9cb0411d52f",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce370"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-526d598576e4b0d10bb17c18",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce305"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-cb8c41d49818e69ac08c8a67",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce452"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-fe711ce29f415dfc1a2ea365",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce474"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1c753ab2b8b096fc08785556",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce477"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-62bef31f47a0a6f54d1d1fee",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce455"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d2716b40f029f3585ae2d4c1",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce473"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-9078266e4f97d6b05dd21cab",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce475"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b62105dd7c97409f4d4952bc",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce497l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d91ab4d875ad3b871593db01",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce377"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ccd79c2fb8b5bfb1f5b5d026",
+        "disposition": "requirements",
+        "node_ids": [
+          "acct2110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-800af2f62d4b413916ebf5e0",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b81adb14f336bb65470876d6",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce371"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a16dd493e62f7f1491626695",
+        "disposition": "requirements",
+        "node_ids": [
+          "ce478"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b358b67ceede0bce4d89582b",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl2210"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-241a4b8b74682796c07f5db7",
+        "disposition": "requirements",
+        "node_ids": [
+          "arch2333"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-c5f1cbb348a7a13550dca63e",
+        "disposition": "requirements",
+        "node_ids": [
+          "management"
+        ],
+        "explanation": "Read as: At least 9 credits of department-approved management electives."
+      },
+      {
+        "block_id": "b-9aa411ed70c2c1b8a5e48d56",
+        "disposition": "requirements",
+        "node_ids": [
+          "management"
+        ],
+        "explanation": "Read as: At least 9 credits of department-approved management electives."
+      },
+      {
+        "block_id": "b-6fa048dcebadbf07bad3e048",
+        "disposition": "requirements",
+        "node_ids": [
+          "construction"
+        ],
+        "explanation": "Read as: At least 3 credits of department-approved construction electives."
+      },
+      {
+        "block_id": "b-19a84f7678dddf9f61807998",
+        "disposition": "requirements",
+        "node_ids": [
+          "construction"
+        ],
+        "explanation": "Read as: At least 3 credits of department-approved construction electives."
+      },
+      {
+        "block_id": "b-dd6345841bc286cd89774766",
+        "disposition": "requirements",
+        "node_ids": [
+          "communication"
+        ],
+        "explanation": "Read as: One of COMM1130, COMM1150, COMM2120 or COMM2140."
+      },
+      {
+        "block_id": "b-0e8894210d61c2dbef8eb00e",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm1130"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-78a33a06784bd56ba4b0b7d9",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm1150"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-fd329590c5683b90f74104ef",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm2120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-bab055c1818dabbc77edad4b",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm2140"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-38176991c043e76b41da67fa",
+        "disposition": "requirements",
+        "node_ids": [
+          "composition"
+        ],
+        "explanation": "Read as: One of ENGL1110, ENGL1110Y or ENGL1110Z."
+      },
+      {
+        "block_id": "b-d81ae669fad819f81b9897f0",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-15e5dc806e80c88e19301fe2",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1110y"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f081bb65d8665b1cbc6553e6",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1110z"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-6ee0be4c56fea374625f4bd5",
+        "disposition": "requirements",
+        "node_ids": [
+          "additional-gened"
+        ],
+        "explanation": "Read as: At least 9 credits toward UNM's General Education and other degree requirements."
+      },
+      {
+        "block_id": "b-de0e14e3b483e6bb89ace517",
+        "disposition": "requirements",
+        "node_ids": [
+          "additional-gened",
+          "general-education"
+        ],
+        "explanation": "The General Education credits, and the University's General Education requirement."
+      },
+      {
+        "block_id": "b-de86fd680618492dede78f92",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 123 degree credits (124 with ENGL1110Z)."
+      },
+      {
+        "block_id": "b-0908b4b27ee488d851441422",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-89d0c3a081dafbcce1b9d61a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-8c9e1123295d1a1d24ad47f3",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-c95c795d1d50554f956a5017",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-68882d835df30d192e245c3f",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-045db16524c47b1bab1d8bc7",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-6384697b2101b38246f99675",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-6c31d6492b8b8c8c9eae2204",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-e26006e9eb9633cc7bc4fd40",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The record's graduation requirements field is empty; the record has no admission field."
+      },
+      {
+        "block_id": "b-7f1fa8badfaf6cbd70bec3e1",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 123 degree credits (124 with ENGL1110Z)."
+      },
+      {
+        "block_id": "b-e179de9ceac242832d10e0db",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-67857a04e02037f345458c39",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-e0e25f16fe4b3bb6bf6e6aa2",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-8adae26dec320cc4c0f9ddba",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "No concentration is required."
+      },
+      {
+        "block_id": "b-e307e24d4f2995f61408f33e",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      }
+    ],
+    "questions": [
+      {
+        "block_id": "b-e26006e9eb9633cc7bc4fd40",
+        "question": "The record's graduation requirements field is empty and it has no admission field. Are there School of Engineering or departmental admission or graduation requirements for the B.S.C.M. that a board should show?"
+      },
+      {
+        "block_id": "b-9aa411ed70c2c1b8a5e48d56",
+        "question": "Which courses are department-approved management electives, and which construction electives? The record lists none."
+      }
+    ]
+  },
+  "triage": [
+    {"item": "question:1", "settled_by": "capture"},
+    {"item": "question:2", "settled_by": "catalog"}
+  ],
+  "gen_ed_pools": [
+    {"rule": "additional-gened", "area": ""}
+  ]
+}

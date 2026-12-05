@@ -54,6 +54,17 @@ Kuali renders the tree as fixed phrases. The readings read them this way:
 | `Grand Total Credits: 120` | the total of the tree it closes: `degree-total` at the top, `<concentration>-total` in a concentration |
 | `Grand Total Credits: 55 - 56` | `minimum` 55 and `maximum` 56 |
 | `Earned a minimum grade of C in each of the following:`; "with a grade of C or higher in each course" | `minimum_grade` on the group it scopes |
+| A listed line the catalog prints as `Course Not Found` | an `unresolved` rule in its group, settled by the catalog (Dental Hygiene) |
+
+A record that holds two complete programs, chosen by the student's
+background (Dental Hygiene's Track I and Track II, Emergency Medical
+Services' Option 1 and Option 2), is a top-level `choose_n` of 1 over one
+`all` group per track. Where each track states its own total and they agree
+(EMS's two "123 Total Credits"), `degree-total` cites them with the degree
+hours. A "Grand Total Credits" line that adds both tracks
+together (EMS's 246; Dental Hygiene's "43 - 127") is an `unresolved` rule
+against the degree hours, not the degree total. The compiler draws such a
+choice as one choice of every course (ISSUES I114).
 
 ## Course numbers
 
@@ -80,7 +91,12 @@ Kuali renders the tree as fixed phrases. The readings read them this way:
   "31 core credits" over eleven 3-credit courses) or two totals (Business's 44
   and 41) is an `unresolved` rule with a question for the catalog; never pick
   the convenient one. The compile also adds a question for the catalog for
-  every program whose record gives its total two ways, read or not.
+  every program whose record gives its total two ways, read or not. A
+  description's hours that disagree with the list (Physical Education's 57
+  and 76 against 120) are the same.
+- A record whose totals disagree at every level, with no one total for the
+  degree, is not read for a board (Health, Medicine and Human Values: degree
+  hours 120-124, the list 124-140, its options 124-138 and 140-143).
 - Other top-level totals keep their own ids: `gened-total`, `residency`,
   `admit-credits`, `upper-division`.
 

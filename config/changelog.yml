@@ -88,6 +88,8 @@ changelog:
         text: "On Low Enrollment, a threshold typed outside what its box takes no longer stops the page with an error: the run says which box to change and what numbers it takes."
       - kind: new
         text: "Degree Explorer gives a map to a program with no hand-built one, compiled from CEDAR's reading of its catalog record and labelled a draft until reviewed. The online Business Administration and Psychology programs share their main programs' maps, so their students are on a map too."
+      - kind: deeper
+        text: "Degree Explorer has draft maps for Dental Hygiene, Emergency Medical Services, Construction Management, Nuclear Engineering and Special Education (the dual license with Elementary Education), so Graduation's By Program table shows what each of these degrees asks for."
       - kind: new
         text: "Catalog Readings gained a Catalog questions list: every question the readings of the catalog leave open, the passage it is about, and who can settle it. It replaces the scanner's Extraction diagnostics."
       - kind: new

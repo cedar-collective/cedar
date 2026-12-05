@@ -1,0 +1,2497 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "catalog_id": "68a34618094c97cf857f1ec1",
+  "program_id": "ry_iydso9",
+  "unit_key": "c6621bb9b564d20d3b987f7115898a3165c2c71ec99cea4f635e5f12bf076691",
+  "producer": "Claude (Opus 5.5); source interpretation in the CEDAR development session, 2026-12-04; no API call.",
+  "scope": "Program and embedded concentrations only. Linked course prerequisite units are not yet interpreted. Draft; no human academic approval.",
+  "proposal": {
+    "schema_version": "1.1.0",
+    "nodes": [
+      {
+        "id": "admit-credits",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "admission",
+        "kind": "credits",
+        "label": "At least 26 credit hours before admission",
+        "minimum": 26,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f7af6d5ba60fe16d1d3fb596",
+            "quote": "Complete 26 credit hours"
+          }
+        ]
+      },
+      {
+        "id": "admit-courses",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "admission",
+        "kind": "all",
+        "label": "SPED 2210 and SPED 2220, each with B or better, before admission",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "B",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fcf24815c6be0a2a9626730b",
+            "quote": "Pass SPED 2210/SPED 2220 with a B or better"
+          }
+        ]
+      },
+      {
+        "id": "admit-sped2210",
+        "parent_id": "admit-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "admission",
+        "kind": "course",
+        "label": "SPED 2210",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJgga5Vqjq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fcf24815c6be0a2a9626730b",
+            "quote": "SPED 2210"
+          }
+        ]
+      },
+      {
+        "id": "admit-sped2220",
+        "parent_id": "admit-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "admission",
+        "kind": "course",
+        "label": "SPED 2220",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJlcr9E5s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fcf24815c6be0a2a9626730b",
+            "quote": "SPED 2220"
+          }
+        ]
+      },
+      {
+        "id": "admit-gpa",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "admission",
+        "kind": "gpa",
+        "label": "Grade point average of at least 2.75 for admission",
+        "minimum": 2.75,
+        "maximum": null,
+        "unit": "gpa",
+        "comparison": "at_least",
+        "value": "Grade point average for admission; the record does not say which grade point",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-54281f296c9ae3880c63738f",
+            "quote": "2.75 GPA"
+          }
+        ]
+      },
+      {
+        "id": "admit-materials",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Submit the application materials: resume, letter of intent, three letters of recommendation and unofficial transcripts",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Application materials: a resume, a letter of intent, the Letter of Recommendation Form with three letters of recommendation, and unofficial transcripts from every institution attended",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4e81327e237f557594840448",
+            "quote": "Application materials:"
+          },
+          {
+            "block_id": "b-da39e198a73b4c59026fe3ac",
+            "quote": "Resume"
+          },
+          {
+            "block_id": "b-a73854fd52fb05f4e6ed9437",
+            "quote": "Letter of intent"
+          },
+          {
+            "block_id": "b-6bc23b465ec624cb4d3e1866",
+            "quote": "Letter of Recommendation Form (3 letters of recommendation required)"
+          },
+          {
+            "block_id": "b-d832749fb31f70413f345d36",
+            "quote": "Unofficial transcripts from every institution attended"
+          }
+        ]
+      },
+      {
+        "id": "b-grades",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "B (not B-) or better in the named EDUC, SPCD and SPED courses",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Grades of B (not B-) or higher in EDUC 321L, 330L, 331L, 333L, 353L and 361L; SPCD 303, 313, 319, 464 and 486; and SPED 2210 and 2220",
+        "minimum_grade": "B",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-03c1c290683af95cc9420eff",
+            "quote": "To complete requirements for the B.S.Ed. double major program, students are required to earn grades of \"B\" (not \"B-\") or higher in the following courses: EDUC 321L, 330L, 331L, 333L, 353L, 361L; SPCD 303, 313, 319, 464, 486; SPED 2210 and 2220."
+          }
+        ]
+      },
+      {
+        "id": "program-coursework",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Pass the program's coursework and requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Successfully pass program coursework and requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-03c1c290683af95cc9420eff",
+            "quote": "Successfully pass program coursework and requirements."
+          }
+        ]
+      },
+      {
+        "id": "program",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Complete every requirement of the dual license B.S.Ed.",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7897c1c5845b805facf1f016",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "requirements",
+        "parent_id": "program",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-eaf999a0120f20ea8dcc2662",
+            "quote": "Requirements"
+          },
+          {
+            "block_id": "b-6d9d40bc11a9f0c5a9e7c2c7",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "gened-program",
+        "parent_id": "requirements",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 48 credits of General Education and additional program hours",
+        "minimum": 48,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "31 credits of General Education requirements and 16 credits of additional program hours for the Special Education Program",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e2e195bf714391e9d556e5cf",
+            "quote": "Earn at least 48 credits from the following types of courses:"
+          }
+        ]
+      },
+      {
+        "id": "gened",
+        "parent_id": "gened-program",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 31 credits of General Education requirements",
+        "minimum": 31,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "UNM General Education requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-de46d3540f98538160bf61ac",
+            "quote": "31 credits of General Education requirements from gened.unm.edu"
+          }
+        ]
+      },
+      {
+        "id": "program-hours",
+        "parent_id": "gened-program",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "16 credits of additional program hours: MATH1118, EDPY310, a history course, a laboratory science and an Arts and Design course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Additional program hours required for the Special Education Program, in addition to UNM General Education requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3ebfca0f9c07c057f109749b",
+            "quote": "16 credits of additional program hours required for Special Education Program (in addition to UNM general education requirements )."
+          }
+        ]
+      },
+      {
+        "id": "program-courses",
+        "parent_id": "program-hours",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "MATH1118 and EDPY310",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3563947b6468a3a66683c901",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "math1118",
+        "parent_id": "program-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1118 - Mathematics for Elementary and Middle School Teachers I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Skggf9N5o5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d56f80c63704b4c3ad0b9a10",
+            "quote": "MATH1118 - Mathematics for Elementary and Middle School Teachers I (3)"
+          }
+        ]
+      },
+      {
+        "id": "edpy310",
+        "parent_id": "program-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDPY310 - Learning and the Classroom (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyGxJsE9iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-630b3b7db7a8121a678a21bf",
+            "quote": "EDPY310 - Learning and the Classroom (3)"
+          }
+        ]
+      },
+      {
+        "id": "history",
+        "parent_id": "program-hours",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "One of HIST1110, HIST1120, HIST1170 or HIST1180",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5d444b9fb9eb91443fa4b98e",
+            "quote": "Complete at least 1 of the following:"
+          }
+        ]
+      },
+      {
+        "id": "hist1110",
+        "parent_id": "history",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HIST1110 - United States History I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1mSq4cic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2085343240583d184b1bea36",
+            "quote": "HIST1110 - United States History I (3)"
+          }
+        ]
+      },
+      {
+        "id": "hist1120",
+        "parent_id": "history",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HIST1120 - United States History II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkQuv5Vcic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e6eb4ee8d8d0bdeebb7dfc0f",
+            "quote": "HIST1120 - United States History II (3)"
+          }
+        ]
+      },
+      {
+        "id": "hist1170",
+        "parent_id": "history",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HIST1170 - Survey of Early Latin America (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1b9a94qj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2022f986e582682842809e3b",
+            "quote": "HIST1170 - Survey of Early Latin America (3)"
+          }
+        ]
+      },
+      {
+        "id": "hist1180",
+        "parent_id": "history",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HIST1180 - Survey of Modern Latin America (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S19TtE9jq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-cde6a36757955780df798dd2",
+            "quote": "HIST1180 - Survey of Modern Latin America (3)"
+          }
+        ]
+      },
+      {
+        "id": "science",
+        "parent_id": "program-hours",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course_pool",
+        "label": "One additional Physical and Natural Sciences course with a lab (4 credits)",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "One additional Physical & Natural Science course with a lab (4 credits total), chosen from the General Education Physical & Natural Sciences list",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-aa66b1d5607a0965ef0f2e7a",
+            "quote": "Complete at least 1 courses of the following types:"
+          },
+          {
+            "block_id": "b-877e2c75c38fc492d338d26d",
+            "quote": "One additional Physical & Natural Science course with a lab (4cr total): Choose from Physical & Natural Sciences (gened.unm.edu)"
+          }
+        ]
+      },
+      {
+        "id": "arts",
+        "parent_id": "program-hours",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course_pool",
+        "label": "One additional Arts and Design course (3 credits)",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "One additional Art and Design course (3 credits), chosen from the General Education Art and Design list",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-abd8308ec491f234eb015a1e",
+            "quote": "Complete at least 1 courses of the following types:"
+          },
+          {
+            "block_id": "b-e7a767b91378ffe9502a9722",
+            "quote": "One additional Art and Design (3cr): Choose from Art and Design (gened.unm.edu)"
+          }
+        ]
+      },
+      {
+        "id": "gened-program-count",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "31 General Education credits and 16 program hours make 47, against 48",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The 48-credit requirement names 31 credits of General Education and 16 of additional program hours, which make 47; the listed program courses (MATH 1118, EDPY 310, a history course, a 4-credit laboratory science and an Arts and Design course) make 16",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-de46d3540f98538160bf61ac",
+            "quote": "31 credits of General Education requirements"
+          },
+          {
+            "block_id": "b-3ebfca0f9c07c057f109749b",
+            "quote": "16 credits of additional program hours"
+          }
+        ]
+      },
+      {
+        "id": "prerequisites",
+        "parent_id": "requirements",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Prerequisites: SPED2210 and SPED2220",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4aead27f92ca5470f350f008",
+            "quote": "Prerequisites"
+          },
+          {
+            "block_id": "b-7709e1e3cc855e354226949f",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "sped2210",
+        "parent_id": "prerequisites",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPED2210 - Education of the Exceptional Person (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJgga5Vqjq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-04241d6576c7df67973adbca",
+            "quote": "SPED2210 - Education of the Exceptional Person (3)"
+          }
+        ]
+      },
+      {
+        "id": "sped2220",
+        "parent_id": "prerequisites",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPED2220 - Exploring Disability, Diversity, and Practice Across Learning Environments (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJlcr9E5s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-596557e3179d90a2d47ece6c",
+            "quote": "SPED2220 - Exploring Disability, Diversity, and Practice Across Learning Environments (2)"
+          }
+        ]
+      },
+      {
+        "id": "preprofessional",
+        "parent_id": "requirements",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Pre-Professional Coursework",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-acbc337971b76e30edb9c477",
+            "quote": "Pre-Professional Coursework"
+          },
+          {
+            "block_id": "b-9a8a705a55e70eebd2a32c87",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "preprofessional-courses",
+        "parent_id": "preprofessional",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Pre-Professional Coursework: every listed course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4f0d803b4b87a16269c1a780",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "educ330l",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDUC330L - Teaching of Reading to Culturally and Linguistically Diverse Students I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy-xt9V5j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7362a14e6a9b7f6fc35e93fe",
+            "quote": "EDUC330L - Teaching of Reading to Culturally and Linguistically Diverse Students I (3)"
+          }
+        ]
+      },
+      {
+        "id": "educ353l",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDUC353L - Teaching Science K-8 (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJbQEcVqi5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7edf439fea12782e00abf386",
+            "quote": "EDUC353L - Teaching Science K-8 (3)"
+          }
+        ]
+      },
+      {
+        "id": "educ361l",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDUC361L - Teaching Mathematics K-8 (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJG49E5s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ee2ab6cc30045e55d037799c",
+            "quote": "EDUC361L - Teaching Mathematics K-8 (3)"
+          }
+        ]
+      },
+      {
+        "id": "mset365",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MSET365 - Technology Integration for Effective Instruction (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1Wby549jc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a81ab7ecb167404cf32177b3",
+            "quote": "MSET365 - Technology Integration for Effective Instruction (3)"
+          }
+        ]
+      },
+      {
+        "id": "spcd420",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD420 - Introduction to Intellectual Disability (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJxPIcN5oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-982ec521448d3341ca9fe188",
+            "quote": "SPCD420 - Introduction to Intellectual Disability (3)"
+          }
+        ]
+      },
+      {
+        "id": "spcd303",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD303 - Methods and Materials for Students with Mild Disabilities (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkZP9cEqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a6d4d16dba373a5b454b06b9",
+            "quote": "SPCD303 - Methods and Materials for Students with Mild Disabilities (3)"
+          }
+        ]
+      },
+      {
+        "id": "educ331l",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDUC331L - Teaching of Reading to Culturally and Linguistically Diverse Students II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Syt8949iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-967a4a6c3d9bb4b8b4188f9b",
+            "quote": "EDUC331L - Teaching of Reading to Culturally and Linguistically Diverse Students II (3)"
+          }
+        ]
+      },
+      {
+        "id": "educ333l",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDUC333L - Teaching Language Arts K-8 (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1zki45sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-01bd589e60565841197c40f1",
+            "quote": "EDUC333L - Teaching Language Arts K-8 (3)"
+          }
+        ]
+      },
+      {
+        "id": "edpy303",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDPY303 - Human Growth and Development (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkbCWoNqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5d8d50f2994bcfc1c7ceb8b0",
+            "quote": "EDPY303 - Human Growth and Development (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss443",
+        "parent_id": "preprofessional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS443 - Children's Literature (Literatura Infantil) (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1ZSLcV9s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bd177577b567277a238e7571",
+            "quote": "LLSS443 - Children's Literature (Literatura Infantil) (3)"
+          }
+        ]
+      },
+      {
+        "id": "practicum",
+        "parent_id": "preprofessional",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of SPCD304 Practicum",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8c6631585b7470cbe5c33864",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "spcd304",
+        "parent_id": "practicum",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD304 - Practicum (1 - 4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJLvIq4cjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-305a590d2ae21a7988450ffe",
+            "quote": "SPCD304 - Practicum (1 - 4)"
+          }
+        ]
+      },
+      {
+        "id": "professional",
+        "parent_id": "requirements",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Professional Coursework",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-642f4aa92750864b8bf6168a",
+            "quote": "Professional Coursework"
+          },
+          {
+            "block_id": "b-8fea14de81707f898c34b5cb",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "professional-courses",
+        "parent_id": "professional",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Professional Coursework: every listed course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5ce482d151b7ca9cec2b557b",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "spcd319",
+        "parent_id": "professional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD319 - Classroom Organization and Management (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hygki49sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7756525b7ec5e14ef990b747",
+            "quote": "SPCD319 - Classroom Organization and Management (3)"
+          }
+        ]
+      },
+      {
+        "id": "spcd486",
+        "parent_id": "professional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD486 - Differentiating Reading Instruction in Inclusive Settings for Students with ID (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hyt5cVcj5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-84331333d8b1ef6136fb5aca",
+            "quote": "SPCD486 - Differentiating Reading Instruction in Inclusive Settings for Students with ID (3)"
+          }
+        ]
+      },
+      {
+        "id": "educ321l",
+        "parent_id": "professional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDUC321L - Teaching Social Studies K-8 (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1fkGj49iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bf44fb4cc65d475aeb968743",
+            "quote": "EDUC321L - Teaching Social Studies K-8 (3)"
+          }
+        ]
+      },
+      {
+        "id": "spcd313",
+        "parent_id": "professional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD313 - Curriculum for Learners with Disabilities (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkZYDcEcj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c1c2e1aa55713c4e61a3abbf",
+            "quote": "SPCD313 - Curriculum for Learners with Disabilities (2)"
+          }
+        ]
+      },
+      {
+        "id": "spcd464",
+        "parent_id": "professional-courses",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD464 - Classroom Assessment and Program Planning (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1xS1jNqjq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-071790b409a6c90937b3f703",
+            "quote": "SPCD464 - Classroom Assessment and Program Planning (3)"
+          }
+        ]
+      },
+      {
+        "id": "elementary-student-teaching",
+        "parent_id": "professional",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 6 credits of EDUC400 Student Teaching in the Elementary School",
+        "minimum": 6,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-67a847354bbcddbb8ec54f34",
+            "quote": "Earn at least 6 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "educ400",
+        "parent_id": "elementary-student-teaching",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDUC400 - Student Teaching in the Elementary School (1 - 15)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkglM5E9o5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1941cda5a04a17c0b9a003ab",
+            "quote": "EDUC400 - Student Teaching in the Elementary School (1 - 15)"
+          }
+        ]
+      },
+      {
+        "id": "special-student-teaching",
+        "parent_id": "professional",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 6 credits of SPCD462 Student Teaching in Special Education",
+        "minimum": 6,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-244f346b03b01a9c15363b58",
+            "quote": "Earn at least 6 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "spcd462",
+        "parent_id": "special-student-teaching",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD462 - Student Teaching in Special Education (1 - 7)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByWu5qEqi5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-715f77720bbbd6c4da71fd32",
+            "quote": "SPCD462 - Student Teaching in Special Education (1 - 7)"
+          }
+        ]
+      },
+      {
+        "id": "language-culture",
+        "parent_id": "professional",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 6 credits from the listed language, culture and bilingual education courses",
+        "minimum": 6,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-df0fe095a5f22656fe763c84",
+            "quote": "Earn at least 6 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "llss1110",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS1110 - Foundations of American Indian Education (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJsZ5Nqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-30d51b16703ee6de845ec212",
+            "quote": "LLSS1110 - Foundations of American Indian Education (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss449",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS449 - Teaching the Native Language to the Native Speaker (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJHncV9ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8610c83588aa40886d76cfc4",
+            "quote": "LLSS449 - Teaching the Native Language to the Native Speaker (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss456",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS456 - First and Second Language Development within Cultural Contexts (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SkZKbjE5oq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ca951f56c8b599be81438cf4",
+            "quote": "LLSS456 - First and Second Language Development within Cultural Contexts (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss457",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS457 - Language, Culture, and Mathematics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1ma_545sc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-61e0d4a352092f26a85bfc89",
+            "quote": "LLSS457 - Language, Culture, and Mathematics (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss458",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS458 - Literacy Across Cultures (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkltboE9i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b3e22fadacaef35877884a69",
+            "quote": "LLSS458 - Literacy Across Cultures (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss459",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS459 - Second Language Literacy (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SkMa0tN5jq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1b23a1b1e576a1336f915a9a",
+            "quote": "LLSS459 - Second Language Literacy (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss469",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS469 - ESL Across the Content Areas (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkgT0qEciq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3924a3e3de2e853f571d7657",
+            "quote": "LLSS469 - ESL Across the Content Areas (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss482",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS482 - Teaching English as a Second Language (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hkx2-5E5j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f7795c646bbb91c126ea98f3",
+            "quote": "LLSS482 - Teaching English as a Second Language (3)"
+          }
+        ]
+      },
+      {
+        "id": "spcd459",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD459 - Teaching Bilingual-Multicultural Special Education (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy_99Vcjq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e933e0a3a0039596e3ed7155",
+            "quote": "SPCD459 - Teaching Bilingual-Multicultural Special Education (3)"
+          }
+        ]
+      },
+      {
+        "id": "spcd460",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "SPCD460 - Introduction to Bilingual-Multicultural Special Education (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJRZ5Eqs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7addc6e291a380ab6070be0c",
+            "quote": "SPCD460 - Introduction to Bilingual-Multicultural Special Education (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss315",
+        "parent_id": "language-culture",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS315 - Educating Linguistically and Culturally Diverse Students (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Ski-9Vqic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2bdeffd84afcc1aec7f76202",
+            "quote": "LLSS315 - Educating Linguistically and Culturally Diverse Students (3)"
+          }
+        ]
+      },
+      {
+        "id": "teaching-field",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "A 24-credit teaching field: Language Arts, Mathematics, Science or Social Studies",
+        "minimum": 24,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "A teaching field of Language Arts, Mathematics, Science or Social Studies, developed with advisor approval; courses from General Education and program requirements may count toward it with advisor approval, so the number of hours varies",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f5cd9e68b1102e65e7949578",
+            "quote": "Teaching Field"
+          },
+          {
+            "block_id": "b-e0e521c349f6f16989ed812b",
+            "quote": "24 credits in a Teaching Field."
+          },
+          {
+            "block_id": "b-e0e521c349f6f16989ed812b",
+            "quote": "Select from: Language Arts, Mathematics, Science, or Social Studies."
+          }
+        ]
+      },
+      {
+        "id": "teaching-field-approval",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "permission",
+        "label": "The teaching field is developed with advisor approval",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Teaching fields are developed with advisor approval, and courses from General Education and program requirements count toward the teaching field only with advisor approval",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e0e521c349f6f16989ed812b",
+            "quote": "Teaching fields are developed with advisor approval. Courses from general education and program requirements can be used to count toward the teaching field with advisor approval so the number of hours varies by the teaching field."
+          }
+        ]
+      },
+      {
+        "id": "teaching-field-grades",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "C (not C-) or better in the teaching field",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Grades of C (not C-) or higher must be earned in the teaching field",
+        "minimum_grade": "C",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e0e521c349f6f16989ed812b",
+            "quote": "Grades of \"C\" (not \"C-\") or higher must be earned."
+          }
+        ]
+      },
+      {
+        "id": "general-education",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Complete every program, General Education and teaching field requirement",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students fulfill all program-specific requirements, all of UNM's General Education Program requirements and all teaching field requirements; some courses may also fulfill a General Education or teaching field requirement, and students may need additional elective credits to meet degree requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1a6f92dee8557f49a20e330f",
+            "quote": "Students must fulfill all program-specific requirements, all of UNM"
+          },
+          {
+            "block_id": "b-1a6f92dee8557f49a20e330f",
+            "quote": "In addition, students may need additional elective credits to meet degree requirements."
+          }
+        ]
+      },
+      {
+        "id": "degree-total",
+        "parent_id": "",
+        "entity_id": "programs:ry_iydso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 127 degree credits",
+        "minimum": 127,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b9ccd4c7fa7a4632aa797bd1",
+            "quote": "Grand Total Credits: 127"
+          },
+          {
+            "block_id": "b-5e0924e6a117625b25791f29",
+            "quote": "\"127\""
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "block_id": "b-beb5ea7080710e46df144775",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program's purpose and what it provides; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-61c48cf1fa1f123ba4e3b505",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program's purpose and what it provides; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-9a360dd4c25524c4642be1a1",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program's purpose and what it provides; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-ad98cba933f3979d3bd92cc4",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program's purpose and what it provides; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-8da11016edaf923defdd1072",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program's purpose and what it provides; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-8561065f2c67b10e4dafcc95",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program's purpose and what it provides; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-8c8df440f11f1c907f707ea3",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Describes the two-year dual major and the licenses it leads to; its courses are in the requirement list."
+      },
+      {
+        "block_id": "b-f7af6d5ba60fe16d1d3fb596",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-credits"
+        ],
+        "explanation": "Read as: At least 26 credit hours before admission."
+      },
+      {
+        "block_id": "b-fcf24815c6be0a2a9626730b",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-courses",
+          "admit-sped2210",
+          "admit-sped2220"
+        ],
+        "explanation": "Read as: SPED 2210 and SPED 2220, each with B or better, before admission; SPED 2210; SPED 2220."
+      },
+      {
+        "block_id": "b-54281f296c9ae3880c63738f",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-gpa"
+        ],
+        "explanation": "Read as: Grade point average of at least 2.75 for admission."
+      },
+      {
+        "block_id": "b-4e81327e237f557594840448",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-materials"
+        ],
+        "explanation": "Read as: Submit the application materials: resume, letter of intent, three letters of recommendation and unofficial transcripts."
+      },
+      {
+        "block_id": "b-da39e198a73b4c59026fe3ac",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-materials"
+        ],
+        "explanation": "Read as: Submit the application materials: resume, letter of intent, three letters of recommendation and unofficial transcripts."
+      },
+      {
+        "block_id": "b-a73854fd52fb05f4e6ed9437",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-materials"
+        ],
+        "explanation": "Read as: Submit the application materials: resume, letter of intent, three letters of recommendation and unofficial transcripts."
+      },
+      {
+        "block_id": "b-6bc23b465ec624cb4d3e1866",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-materials"
+        ],
+        "explanation": "Read as: Submit the application materials: resume, letter of intent, three letters of recommendation and unofficial transcripts."
+      },
+      {
+        "block_id": "b-d832749fb31f70413f345d36",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-materials"
+        ],
+        "explanation": "Read as: Submit the application materials: resume, letter of intent, three letters of recommendation and unofficial transcripts."
+      },
+      {
+        "block_id": "b-03c1c290683af95cc9420eff",
+        "disposition": "requirements",
+        "node_ids": [
+          "b-grades",
+          "program-coursework"
+        ],
+        "explanation": "Passing the program's coursework, and its B grades in named courses."
+      },
+      {
+        "block_id": "b-7897c1c5845b805facf1f016",
+        "disposition": "requirements",
+        "node_ids": [
+          "program"
+        ],
+        "explanation": "Read as: Complete every requirement of the dual license B.S.Ed.."
+      },
+      {
+        "block_id": "b-eaf999a0120f20ea8dcc2662",
+        "disposition": "requirements",
+        "node_ids": [
+          "requirements"
+        ],
+        "explanation": "Read as: Requirements."
+      },
+      {
+        "block_id": "b-6d9d40bc11a9f0c5a9e7c2c7",
+        "disposition": "requirements",
+        "node_ids": [
+          "requirements"
+        ],
+        "explanation": "Read as: Requirements."
+      },
+      {
+        "block_id": "b-e2e195bf714391e9d556e5cf",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened-program"
+        ],
+        "explanation": "Read as: At least 48 credits of General Education and additional program hours."
+      },
+      {
+        "block_id": "b-1a6f92dee8557f49a20e330f",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "Read as: Complete every program, General Education and teaching field requirement."
+      },
+      {
+        "block_id": "b-de46d3540f98538160bf61ac",
+        "disposition": "unresolved",
+        "node_ids": [
+          "gened",
+          "gened-program-count"
+        ],
+        "explanation": "The General Education credits within the 48; their sum with the program hours is unresolved."
+      },
+      {
+        "block_id": "b-3ebfca0f9c07c057f109749b",
+        "disposition": "unresolved",
+        "node_ids": [
+          "program-hours",
+          "gened-program-count"
+        ],
+        "explanation": "The program hours within the 48: the listed courses that follow make 16 credits."
+      },
+      {
+        "block_id": "b-3563947b6468a3a66683c901",
+        "disposition": "requirements",
+        "node_ids": [
+          "program-courses"
+        ],
+        "explanation": "Read as: MATH1118 and EDPY310."
+      },
+      {
+        "block_id": "b-d56f80c63704b4c3ad0b9a10",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1118"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-630b3b7db7a8121a678a21bf",
+        "disposition": "requirements",
+        "node_ids": [
+          "edpy310"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5d444b9fb9eb91443fa4b98e",
+        "disposition": "requirements",
+        "node_ids": [
+          "history"
+        ],
+        "explanation": "Read as: One of HIST1110, HIST1120, HIST1170 or HIST1180."
+      },
+      {
+        "block_id": "b-2085343240583d184b1bea36",
+        "disposition": "requirements",
+        "node_ids": [
+          "hist1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e6eb4ee8d8d0bdeebb7dfc0f",
+        "disposition": "requirements",
+        "node_ids": [
+          "hist1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2022f986e582682842809e3b",
+        "disposition": "requirements",
+        "node_ids": [
+          "hist1170"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-cde6a36757955780df798dd2",
+        "disposition": "requirements",
+        "node_ids": [
+          "hist1180"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-aa66b1d5607a0965ef0f2e7a",
+        "disposition": "requirements",
+        "node_ids": [
+          "science"
+        ],
+        "explanation": "Read as: One additional Physical and Natural Sciences course with a lab (4 credits)."
+      },
+      {
+        "block_id": "b-877e2c75c38fc492d338d26d",
+        "disposition": "requirements",
+        "node_ids": [
+          "science"
+        ],
+        "explanation": "Read as: One additional Physical and Natural Sciences course with a lab (4 credits)."
+      },
+      {
+        "block_id": "b-abd8308ec491f234eb015a1e",
+        "disposition": "requirements",
+        "node_ids": [
+          "arts"
+        ],
+        "explanation": "Read as: One additional Arts and Design course (3 credits)."
+      },
+      {
+        "block_id": "b-e7a767b91378ffe9502a9722",
+        "disposition": "requirements",
+        "node_ids": [
+          "arts"
+        ],
+        "explanation": "Read as: One additional Arts and Design course (3 credits)."
+      },
+      {
+        "block_id": "b-f5cd9e68b1102e65e7949578",
+        "disposition": "requirements",
+        "node_ids": [
+          "teaching-field"
+        ],
+        "explanation": "Read as: A 24-credit teaching field: Language Arts, Mathematics, Science or Social Studies."
+      },
+      {
+        "block_id": "b-e0e521c349f6f16989ed812b",
+        "disposition": "requirements",
+        "node_ids": [
+          "teaching-field",
+          "teaching-field-approval",
+          "teaching-field-grades"
+        ],
+        "explanation": "The teaching field: its credits, approval, grade and the four fields."
+      },
+      {
+        "block_id": "b-4aead27f92ca5470f350f008",
+        "disposition": "requirements",
+        "node_ids": [
+          "prerequisites"
+        ],
+        "explanation": "Read as: Prerequisites: SPED2210 and SPED2220."
+      },
+      {
+        "block_id": "b-7709e1e3cc855e354226949f",
+        "disposition": "requirements",
+        "node_ids": [
+          "prerequisites"
+        ],
+        "explanation": "Read as: Prerequisites: SPED2210 and SPED2220."
+      },
+      {
+        "block_id": "b-04241d6576c7df67973adbca",
+        "disposition": "requirements",
+        "node_ids": [
+          "sped2210"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-596557e3179d90a2d47ece6c",
+        "disposition": "requirements",
+        "node_ids": [
+          "sped2220"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-acbc337971b76e30edb9c477",
+        "disposition": "requirements",
+        "node_ids": [
+          "preprofessional"
+        ],
+        "explanation": "Read as: Pre-Professional Coursework."
+      },
+      {
+        "block_id": "b-9a8a705a55e70eebd2a32c87",
+        "disposition": "requirements",
+        "node_ids": [
+          "preprofessional"
+        ],
+        "explanation": "Read as: Pre-Professional Coursework."
+      },
+      {
+        "block_id": "b-4f0d803b4b87a16269c1a780",
+        "disposition": "requirements",
+        "node_ids": [
+          "preprofessional-courses"
+        ],
+        "explanation": "Read as: Pre-Professional Coursework: every listed course."
+      },
+      {
+        "block_id": "b-7362a14e6a9b7f6fc35e93fe",
+        "disposition": "requirements",
+        "node_ids": [
+          "educ330l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-7edf439fea12782e00abf386",
+        "disposition": "requirements",
+        "node_ids": [
+          "educ353l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ee2ab6cc30045e55d037799c",
+        "disposition": "requirements",
+        "node_ids": [
+          "educ361l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a81ab7ecb167404cf32177b3",
+        "disposition": "requirements",
+        "node_ids": [
+          "mset365"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-982ec521448d3341ca9fe188",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd420"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a6d4d16dba373a5b454b06b9",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd303"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-967a4a6c3d9bb4b8b4188f9b",
+        "disposition": "requirements",
+        "node_ids": [
+          "educ331l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-01bd589e60565841197c40f1",
+        "disposition": "requirements",
+        "node_ids": [
+          "educ333l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5d8d50f2994bcfc1c7ceb8b0",
+        "disposition": "requirements",
+        "node_ids": [
+          "edpy303"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-bd177577b567277a238e7571",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss443"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8c6631585b7470cbe5c33864",
+        "disposition": "requirements",
+        "node_ids": [
+          "practicum"
+        ],
+        "explanation": "Read as: At least 3 credits of SPCD304 Practicum."
+      },
+      {
+        "block_id": "b-305a590d2ae21a7988450ffe",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd304"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-642f4aa92750864b8bf6168a",
+        "disposition": "requirements",
+        "node_ids": [
+          "professional"
+        ],
+        "explanation": "Read as: Professional Coursework."
+      },
+      {
+        "block_id": "b-8fea14de81707f898c34b5cb",
+        "disposition": "requirements",
+        "node_ids": [
+          "professional"
+        ],
+        "explanation": "Read as: Professional Coursework."
+      },
+      {
+        "block_id": "b-5ce482d151b7ca9cec2b557b",
+        "disposition": "requirements",
+        "node_ids": [
+          "professional-courses"
+        ],
+        "explanation": "Read as: Professional Coursework: every listed course."
+      },
+      {
+        "block_id": "b-7756525b7ec5e14ef990b747",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd319"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-84331333d8b1ef6136fb5aca",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd486"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-bf44fb4cc65d475aeb968743",
+        "disposition": "requirements",
+        "node_ids": [
+          "educ321l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-c1c2e1aa55713c4e61a3abbf",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd313"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-071790b409a6c90937b3f703",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd464"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-67a847354bbcddbb8ec54f34",
+        "disposition": "requirements",
+        "node_ids": [
+          "elementary-student-teaching"
+        ],
+        "explanation": "Read as: At least 6 credits of EDUC400 Student Teaching in the Elementary School."
+      },
+      {
+        "block_id": "b-1941cda5a04a17c0b9a003ab",
+        "disposition": "requirements",
+        "node_ids": [
+          "educ400"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-244f346b03b01a9c15363b58",
+        "disposition": "requirements",
+        "node_ids": [
+          "special-student-teaching"
+        ],
+        "explanation": "Read as: At least 6 credits of SPCD462 Student Teaching in Special Education."
+      },
+      {
+        "block_id": "b-715f77720bbbd6c4da71fd32",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd462"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-df0fe095a5f22656fe763c84",
+        "disposition": "requirements",
+        "node_ids": [
+          "language-culture"
+        ],
+        "explanation": "Read as: At least 6 credits from the listed language, culture and bilingual education courses."
+      },
+      {
+        "block_id": "b-30d51b16703ee6de845ec212",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8610c83588aa40886d76cfc4",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss449"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ca951f56c8b599be81438cf4",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss456"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-61e0d4a352092f26a85bfc89",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss457"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b3e22fadacaef35877884a69",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss458"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1b23a1b1e576a1336f915a9a",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss459"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3924a3e3de2e853f571d7657",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss469"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f7795c646bbb91c126ea98f3",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss482"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e933e0a3a0039596e3ed7155",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd459"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-7addc6e291a380ab6070be0c",
+        "disposition": "requirements",
+        "node_ids": [
+          "spcd460"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2bdeffd84afcc1aec7f76202",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss315"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b9ccd4c7fa7a4632aa797bd1",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 127 degree credits."
+      },
+      {
+        "block_id": "b-d7f77350cabf7bb557bed736",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-d402777c6afadd98b3a54cfb",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-bf564712a3f24092e81151e0",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-5ac9d293f60835a9312ed918",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-ea8496bac3518d517a32a609",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program is also offered online; the record states no separate online requirements."
+      },
+      {
+        "block_id": "b-7e6109105331b445f5fd660f",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-4c0ced283cba8faf417377c6",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-199e8ef323ea42db743ba40a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-73334e7ba0ee0d44ab00c4a2",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The record states no minimum major hours."
+      },
+      {
+        "block_id": "b-5e0924e6a117625b25791f29",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 127 degree credits."
+      },
+      {
+        "block_id": "b-14e27a6c1c70fe14ba267aea",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-d3360931900266b96b080b58",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-428bd80f7d5adfaa010940d1",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-e4e4ca2ba81ddd790d51ac0b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "No concentration is required."
+      },
+      {
+        "block_id": "b-f00d92c6d4df5492bb982d46",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      }
+    ],
+    "questions": [
+      {
+        "block_id": "b-e2e195bf714391e9d556e5cf",
+        "question": "The 48-credit requirement names 31 credits of General Education and 16 credits of additional program hours, which make 47. The program courses listed after it (MATH 1118, EDPY 310, a history course, a 4-credit laboratory science and an Arts and Design course) make 16. Which makes the 48th credit?"
+      },
+      {
+        "block_id": "b-e0e521c349f6f16989ed812b",
+        "question": "How do the 24 credits of the teaching field count against the 127? Courses from General Education and program requirements may count toward it with advisor approval, so the record leaves the field's own share of the degree open."
+      },
+      {
+        "block_id": "b-54281f296c9ae3880c63738f",
+        "question": "Which grade point average must be at least 2.75 for admission: cumulative, UNM or another?"
+      }
+    ]
+  },
+  "triage": [
+    {"item": "rule:gened-program-count", "settled_by": "catalog"},
+    {"item": "question:1", "settled_by": "catalog"},
+    {"item": "question:2", "settled_by": "catalog"},
+    {"item": "question:3", "settled_by": "catalog"}
+  ],
+  "gen_ed_pools": [
+    {"rule": "gened", "area": ""}
+  ]
+}

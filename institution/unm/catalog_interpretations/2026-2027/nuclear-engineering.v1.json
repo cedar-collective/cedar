@@ -1,0 +1,1939 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "catalog_id": "68a34618094c97cf857f1ec1",
+  "program_id": "r1MaXgXcoq",
+  "unit_key": "3d1566c860891d7ba8548fc8482c475c4124ea95e33ddc94963a771a70e452de",
+  "producer": "Claude (Opus 5.5); source interpretation in the CEDAR development session, 2026-12-04; no API call.",
+  "scope": "Program and embedded concentrations only. Linked course prerequisite units are not yet interpreted. Draft; no human academic approval.",
+  "proposal": {
+    "schema_version": "1.1.0",
+    "nodes": [
+      {
+        "id": "major-grades",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "C- or better in major courses; C or better in General Education and outside prerequisites",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Courses required for major study must be completed with a grade of C- or better; courses used to fulfill the UNM General Education curriculum or prerequisites outside of the major require a grade of C or better",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a7fb5462bc42a60b9d121b31",
+            "quote": "Courses that are required for major study must be completed with a grade of \"C-\" or better."
+          },
+          {
+            "block_id": "b-a7fb5462bc42a60b9d121b31",
+            "quote": "Courses used to fulfill the UNM General Education curriculum or prerequisites outside of the major require a grade of \"C\" or better."
+          }
+        ]
+      },
+      {
+        "id": "no-d-grades",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "No course with a highest grade of D+ or less applies to the degree",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students admitted or readmitted to the Nuclear Engineering degree program may not apply a course toward the B.S.N.E. if the highest grade earned in the course is a D+ or less, regardless of where that grade was earned",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-003d23f337dc89f761c92f35",
+            "quote": "Students admitted or readmitted to the Nuclear Engineering degree program may not apply a course toward the Bachelor of Science in Nuclear Engineering degree if the highest grade earned in the course is a \"D+\" or less, regardless of where that grade was earned."
+          }
+        ]
+      },
+      {
+        "id": "admit-school",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Meet the School of Engineering's minimum admission requirements for pre-major and major study",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The minimum requirements for admission to the School of Engineering for pre-major and major study, described under \"Admission to the School of Engineering\" in the School of Engineering section of the Catalog",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c2952e7d9d13bc049277e0ce",
+            "quote": "Minimum requirements for admission to the School of Engineering for pre-major and major study in the Nuclear Engineering department are described under"
+          }
+        ]
+      },
+      {
+        "id": "admit-credits",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "admission",
+        "kind": "credits",
+        "label": "At least 26 credit hours acceptable toward a School of Engineering degree, for major status",
+        "minimum": 26,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Credit hours of acceptable credit for a degree in the School of Engineering",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c2952e7d9d13bc049277e0ce",
+            "quote": "Additional requirements for major status admission to Nuclear Engineering are as follows:"
+          },
+          {
+            "block_id": "b-b1fd895f689d866da16508c4",
+            "quote": "Completion of 26 credit hours of acceptable credit for a degree in the School of Engineering."
+          }
+        ]
+      },
+      {
+        "id": "admit-first-year",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "admission",
+        "kind": "credits",
+        "label": "At least 19 of those credit hours from the first-year curriculum's required courses",
+        "minimum": 19,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Courses required in the first year curricula, excluding English, humanities, social and behavioral sciences, fine arts and foreign languages",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b1fd895f689d866da16508c4",
+            "quote": "Of these 26 credit hours, at least 19 must be from the courses required in the first year curricula, excluding English, humanities, social and behavioral sciences, fine arts and foreign languages."
+          }
+        ]
+      },
+      {
+        "id": "admit-gpa",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "admission",
+        "kind": "gpa",
+        "label": "Grade point average of at least 2.30 in the credit hours presented for admission",
+        "minimum": 2.3,
+        "maximum": null,
+        "unit": "gpa",
+        "comparison": "at_least",
+        "value": "The credit hours presented for admission",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0086ee60fd2008efef7c442b",
+            "quote": "In addition to requiring a 2.30 grade point average for the above credit hours presented"
+          }
+        ]
+      },
+      {
+        "id": "admit-first-year-gpa",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "admission",
+        "kind": "gpa",
+        "label": "Grade point average of at least 2.50 in the 19 first-year credit hours",
+        "minimum": 2.5,
+        "maximum": null,
+        "unit": "gpa",
+        "comparison": "at_least",
+        "value": "The 19 credit hours from the first-year curriculum's required courses",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0086ee60fd2008efef7c442b",
+            "quote": "it is required that the 19 credit hours also yield at least a 2.50 grade point average"
+          }
+        ]
+      },
+      {
+        "id": "admit-first-year-grades",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "No grade below C in the 19 first-year credit hours",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "No grades below C in the 19 credit hours from the first-year curriculum's required courses",
+        "minimum_grade": "C",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0086ee60fd2008efef7c442b",
+            "quote": "with no grades below \"C\" for the courses."
+          }
+        ]
+      },
+      {
+        "id": "admit-engl1110",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "ENGL 1110 or the equivalent before admission to major study",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "All applicants must have completed ENGL 1110 or the equivalent before admission to major study; ENGL 1110 is not in this capture's course registry",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f55e8824a4d312c69d57af59",
+            "quote": "All applicants must have completed ENGL 1110 or the equivalent before admission to major study."
+          }
+        ]
+      },
+      {
+        "id": "admit-preadmission",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Complete the Nuclear Engineering pre-admission requirements before admission to major study",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students must successfully complete Nuclear Engineering pre-admission requirements in order to be admitted for major study in Nuclear Engineering",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ab281041940ad30365518274",
+            "quote": "Students must successfully complete Nuclear Engineering pre-admission requirements in order to be admitted for major study in Nuclear Engineering."
+          }
+        ]
+      },
+      {
+        "id": "program",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Complete every requirement of the Nuclear Engineering B.S.",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-863fa2a300ec905b888698a8",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "courses",
+        "parent_id": "program",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Every required course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2034a6e8aa803a3983c8a52f",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "chem1215",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215 - General Chemistry I for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyFq5N9i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-eff365f22c4aa16b505532aa",
+            "quote": "CHEM1215 - General Chemistry I for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1215l",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJxj7cVqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d04d703aeab19dbd0776e00d",
+            "quote": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "engl1120",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1120 - Composition II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1fVV5N5sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-32e6088903ee5d3e398c7b0a",
+            "quote": "ENGL1120 - Composition II (3)"
+          }
+        ]
+      },
+      {
+        "id": "math1512",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1512 - Calculus I (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hkf4V545s9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-cc29de257dc6e7495612f858",
+            "quote": "MATH1512 - Calculus I (4)"
+          }
+        ]
+      },
+      {
+        "id": "chem1225",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225 - General Chemistry II for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJLYX5N9j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e76de7e86678113015878665",
+            "quote": "CHEM1225 - General Chemistry II for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1225l",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1yh54qs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6b937d799b7088d9280fece3",
+            "quote": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "math1522",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1522 - Calculus II (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyyUq45s9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-48f9d57692a9814ca9b49923",
+            "quote": "MATH1522 - Calculus II (4)"
+          }
+        ]
+      },
+      {
+        "id": "phys1310",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1310 - Calculus-Based Physics I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJws9N9oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e935429b78c129353e67f6e0",
+            "quote": "PHYS1310 - Calculus-Based Physics I (3)"
+          }
+        ]
+      },
+      {
+        "id": "eng130l",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENG130L - Introduction to Engineering Computing (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkXP-5N9j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-745b5ebc61f43c6a0f2fb516",
+            "quote": "ENG130L - Introduction to Engineering Computing (3)"
+          }
+        ]
+      },
+      {
+        "id": "econ2110",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ECON2110 - Macroeconomic Principles (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Byg-R9V5s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4629791d913b4bd16c84755b",
+            "quote": "ECON2110 - Macroeconomic Principles (3)"
+          }
+        ]
+      },
+      {
+        "id": "math2531",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH2531 - Calculus III (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SybO_545oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4fdaa562f0d89364ad31c1f1",
+            "quote": "MATH2531 - Calculus III (4)"
+          }
+        ]
+      },
+      {
+        "id": "ne314",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE314 - Thermodynamics and Nuclear Systems (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rklJZcN5jc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-37fc3e099cf0a4118545f588",
+            "quote": "NE314 - Thermodynamics and Nuclear Systems (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne371",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE371 - Nuclear Materials Engineering (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJApFV9j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bb34614746153cfd158e74c3",
+            "quote": "NE371 - Nuclear Materials Engineering (3)"
+          }
+        ]
+      },
+      {
+        "id": "math316",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH316 - Applied Ordinary Differential Equations (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy-iMcV9s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-46b124d2f261e91057f16f3c",
+            "quote": "MATH316 - Applied Ordinary Differential Equations (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne311",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE311 - Introduction to Transport Phenomena (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1bKgqVqsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f1ba95485a46a9745d4910c4",
+            "quote": "NE311 - Introduction to Transport Phenomena (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne315",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE315 - Nuclear Engineering Analysis and Calculations (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hk3h5E9s9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d66e29ec357dfc2395879151",
+            "quote": "NE315 - Nuclear Engineering Analysis and Calculations (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne323l",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE323L - Radiation Detection and Measurement (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1jH9Nqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-61eace16d28ebdf3afc329c2",
+            "quote": "NE323L - Radiation Detection and Measurement (4)"
+          }
+        ]
+      },
+      {
+        "id": "stat345",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "STAT345 - Elements of Mathematical Statistics and Probability Theory (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkgPvcV5sc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ce99f5f4a1788485d65d200a",
+            "quote": "STAT345 - Elements of Mathematical Statistics and Probability Theory (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne312",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE312 - Unit Operations (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HygwboV9j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c09957bbb79f23b9a0d0b38f",
+            "quote": "NE312 - Unit Operations (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne313l",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE313L - Introduction to Laboratory Techniques for Nuclear Engineering (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyXQ_5Nqs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e75947fb9473eba220391d3b",
+            "quote": "NE313L - Introduction to Laboratory Techniques for Nuclear Engineering (4)"
+          }
+        ]
+      },
+      {
+        "id": "ne330",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE330 - Nuclear Engineering Science (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkff29V9jc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-28a79d8598c8e876327fe914",
+            "quote": "NE330 - Nuclear Engineering Science (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne410",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE410 - Nuclear Reactor Theory (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1kXcVco5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a7f64fae03a474099d99cf62",
+            "quote": "NE410 - Nuclear Reactor Theory (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne462",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE462 - Monte Carlo Techniques for Nuclear Systems (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1ZApqN5oq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a7ad53c98b3c0a6bb5e2afe4",
+            "quote": "NE462 - Monte Carlo Techniques for Nuclear Systems (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne464",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE464 - Thermal-Hydraulics of Nuclear Systems (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1VxXcE9j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-336d9fbf4feb0260b509349a",
+            "quote": "NE464 - Thermal-Hydraulics of Nuclear Systems (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne498l",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE498L - Nuclear Engineering Design (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1VSS5Nqi5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b64171befb2ed9cbbd0c551e",
+            "quote": "NE498L - Nuclear Engineering Design (3)"
+          }
+        ]
+      },
+      {
+        "id": "phys1320",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1320 - Calculus-Based Physics II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SkAa545oq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e279a0249ce659c539425cdf",
+            "quote": "PHYS1320 - Calculus-Based Physics II (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne497l",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE497L - Nuclear Engineering Computational Methods (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkQQAtVqjq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9566c91da14ff5f302f27be5",
+            "quote": "NE497L - Nuclear Engineering Computational Methods (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne413l",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE413L - Nuclear Engineering Laboratory I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJAaK45j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-50b425ac138d02ad3f38aca7",
+            "quote": "NE413L - Nuclear Engineering Laboratory I (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne470",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE470 - Nuclear Fuel Cycle and Materials (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJmtv5Ncoc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-373caf6831d3079636997f16",
+            "quote": "NE470 - Nuclear Fuel Cycle and Materials (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne452",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NE452 - Senior Seminar (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1xxLcN9o5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-72612e76826e7c731a80860b",
+            "quote": "NE452 - Senior Seminar (1)"
+          }
+        ]
+      },
+      {
+        "id": "nuce1110",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUCE1110 - Introduction to Nuclear Engineering (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1Ay-t--Je"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4520a90fcc56c1094fc64a87",
+            "quote": "NUCE1110 - Introduction to Nuclear Engineering (1)"
+          }
+        ]
+      },
+      {
+        "id": "nuce2220",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUCE2220 - Principles of Radiation Protection (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkPVFz0BA"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1d7fb7440451707a918b17f0",
+            "quote": "NUCE2220 - Principles of Radiation Protection (3)"
+          }
+        ]
+      },
+      {
+        "id": "nuce2213",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUCE2213 - Laboratory Electronics for Nuclear, Chemical and Biological Engineers (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SkX71fRrR"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0b6356d354099cbd1bed09f2",
+            "quote": "NUCE2213 - Laboratory Electronics for Nuclear, Chemical and Biological Engineers (3)"
+          }
+        ]
+      },
+      {
+        "id": "nuce2230",
+        "parent_id": "courses",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUCE2230 - Principles of Nuclear Engineering (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJWVkXRBR"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-353a3470377a08f43d4bd7ce",
+            "quote": "NUCE2230 - Principles of Nuclear Engineering (3)"
+          }
+        ]
+      },
+      {
+        "id": "ne-electives",
+        "parent_id": "program",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 6 credits of Nuclear Engineering technical electives",
+        "minimum": 6,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Nuclear Engineering technical electives",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-07ecb950d659ab4319903947",
+            "quote": "Earn at least 6 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-f36ddba0902fc119e279d28d",
+            "quote": "Nuclear Engineering Technical Electives"
+          }
+        ]
+      },
+      {
+        "id": "technical-elective",
+        "parent_id": "program",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of a technical elective",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Technical elective",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-91f54838405aa3a9130197c8",
+            "quote": "Earn at least 3 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-5d4ffac8e2d6476ae9c11fd6",
+            "quote": "Technical Elective"
+          }
+        ]
+      },
+      {
+        "id": "additional-gened",
+        "parent_id": "program",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 12 credits of additional course work toward the remaining University requirements",
+        "minimum": 12,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Additional coursework to meet remaining University requirements, including UNM General Education",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-86f9a7608e7394efb1a9540f",
+            "quote": "Earn at least 12 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-19d4805f37c9b031dbeae5b4",
+            "quote": "Additional coursework to meet remaining University requirements."
+          }
+        ]
+      },
+      {
+        "id": "general-education",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Complete UNM's General Education and other general undergraduate degree requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "All undergraduate students fulfill UNM's General Education Program requirements and other general undergraduate degree requirements to earn a minimum of 120 credits; some courses in a program's requirements may also fulfill General Education.",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-19d4805f37c9b031dbeae5b4",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "degree-total",
+        "parent_id": "",
+        "entity_id": "programs:r1MaXgXcoq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 120 degree credits",
+        "minimum": 120,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-471fb005a425e3d9a087c5d5",
+            "quote": "Grand Total Credits: 120"
+          },
+          {
+            "block_id": "b-9a0736318e44dc9ed8ab1dac",
+            "quote": "\"120\""
+          },
+          {
+            "block_id": "b-6b877c10925498530d1e7cec",
+            "quote": "Credit hours required for graduation: 120."
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "block_id": "b-cde1d3ea88df013c23592145",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-76b83ff761acf09aa4c540a3",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-942bbf41fc2a3910fae381a5",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-82a9f219c3c78dc063aa3e79",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-189df59757965dee7cbae33a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-edb416a2726710bf1bc579fc",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-5f771afbcb4f569f19667b7b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-eafba462b1adad9687dd7c0d",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-eded0ee8ec5d4277658129ff",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-30c83ee24121311110bcbca4",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-eb67edee94be9688038e6fc0",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-2456691f3fd1e02e3f916fc5",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-8d4aeac4916ffd971fc41e63",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-fc635c3d80956ee06d8f3d34",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Program mission, introduction, educational objectives and design philosophy; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-6d821abfde2986a330f0a68c",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Heading of the degree overview; each statement is read below."
+      },
+      {
+        "block_id": "b-6b877c10925498530d1e7cec",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 120 degree credits."
+      },
+      {
+        "block_id": "b-20659759620bf1179bdf65df",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Points to the Undergraduate Program section for General Education courses and says they may be taken whenever convenient; no condition of its own."
+      },
+      {
+        "block_id": "b-a7fb5462bc42a60b9d121b31",
+        "disposition": "requirements",
+        "node_ids": [
+          "major-grades"
+        ],
+        "explanation": "Read as: C- or better in major courses; C or better in General Education and outside prerequisites."
+      },
+      {
+        "block_id": "b-26c6da2d63c7865e51d92961",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Heading of the policy on D grades, read below."
+      },
+      {
+        "block_id": "b-003d23f337dc89f761c92f35",
+        "disposition": "requirements",
+        "node_ids": [
+          "no-d-grades"
+        ],
+        "explanation": "Read as: No course with a highest grade of D+ or less applies to the degree."
+      },
+      {
+        "block_id": "b-8cafc11e4f172d4e2d989485",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The optional shared-credit undergraduate/graduate program; no requirement of the B.S.N.E."
+      },
+      {
+        "block_id": "b-90039dc70c0e06d93093c99c",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The optional shared-credit undergraduate/graduate program; no requirement of the B.S.N.E."
+      },
+      {
+        "block_id": "b-0b26007d9273e6f050651332",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Departmental and baccalaureate honors are optional."
+      },
+      {
+        "block_id": "b-d256bcf5e8ccd2b4d10f85bd",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Departmental and baccalaureate honors are optional."
+      },
+      {
+        "block_id": "b-b9553048bf6db974f2e9ca4a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Cooperative education and internships are optional."
+      },
+      {
+        "block_id": "b-c67c50185732e3f1bc38b7c9",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Cooperative education and internships are optional."
+      },
+      {
+        "block_id": "b-c2952e7d9d13bc049277e0ce",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-school",
+          "admit-credits"
+        ],
+        "explanation": "Read as: Meet the School of Engineering's minimum admission requirements for pre-major and major study; At least 26 credit hours acceptable toward a School of Engineering degree, for major status."
+      },
+      {
+        "block_id": "b-b1fd895f689d866da16508c4",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-credits",
+          "admit-first-year"
+        ],
+        "explanation": "Read as: At least 26 credit hours acceptable toward a School of Engineering degree, for major status; At least 19 of those credit hours from the first-year curriculum's required courses."
+      },
+      {
+        "block_id": "b-0086ee60fd2008efef7c442b",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-gpa",
+          "admit-first-year-gpa",
+          "admit-first-year-grades"
+        ],
+        "explanation": "Read as: Grade point average of at least 2.30 in the credit hours presented for admission; Grade point average of at least 2.50 in the 19 first-year credit hours; No grade below C in the 19 first-year credit hours."
+      },
+      {
+        "block_id": "b-f55e8824a4d312c69d57af59",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-engl1110"
+        ],
+        "explanation": "Read as: ENGL 1110 or the equivalent before admission to major study."
+      },
+      {
+        "block_id": "b-ab281041940ad30365518274",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-preadmission"
+        ],
+        "explanation": "Read as: Complete the Nuclear Engineering pre-admission requirements before admission to major study."
+      },
+      {
+        "block_id": "b-863fa2a300ec905b888698a8",
+        "disposition": "requirements",
+        "node_ids": [
+          "program"
+        ],
+        "explanation": "Read as: Complete every requirement of the Nuclear Engineering B.S.."
+      },
+      {
+        "block_id": "b-2034a6e8aa803a3983c8a52f",
+        "disposition": "requirements",
+        "node_ids": [
+          "courses"
+        ],
+        "explanation": "Read as: Every required course."
+      },
+      {
+        "block_id": "b-eff365f22c4aa16b505532aa",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1215"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d04d703aeab19dbd0776e00d",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1215l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-32e6088903ee5d3e398c7b0a",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-cc29de257dc6e7495612f858",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1512"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e76de7e86678113015878665",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-6b937d799b7088d9280fece3",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-48f9d57692a9814ca9b49923",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1522"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e935429b78c129353e67f6e0",
+        "disposition": "requirements",
+        "node_ids": [
+          "phys1310"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-745b5ebc61f43c6a0f2fb516",
+        "disposition": "requirements",
+        "node_ids": [
+          "eng130l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-4629791d913b4bd16c84755b",
+        "disposition": "requirements",
+        "node_ids": [
+          "econ2110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-4fdaa562f0d89364ad31c1f1",
+        "disposition": "requirements",
+        "node_ids": [
+          "math2531"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-37fc3e099cf0a4118545f588",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne314"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-bb34614746153cfd158e74c3",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne371"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-46b124d2f261e91057f16f3c",
+        "disposition": "requirements",
+        "node_ids": [
+          "math316"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f1ba95485a46a9745d4910c4",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne311"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d66e29ec357dfc2395879151",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne315"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-61eace16d28ebdf3afc329c2",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne323l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ce99f5f4a1788485d65d200a",
+        "disposition": "requirements",
+        "node_ids": [
+          "stat345"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-c09957bbb79f23b9a0d0b38f",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne312"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e75947fb9473eba220391d3b",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne313l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-28a79d8598c8e876327fe914",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne330"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a7f64fae03a474099d99cf62",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne410"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a7ad53c98b3c0a6bb5e2afe4",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne462"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-336d9fbf4feb0260b509349a",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne464"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b64171befb2ed9cbbd0c551e",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne498l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e279a0249ce659c539425cdf",
+        "disposition": "requirements",
+        "node_ids": [
+          "phys1320"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-9566c91da14ff5f302f27be5",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne497l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-50b425ac138d02ad3f38aca7",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne413l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-373caf6831d3079636997f16",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne470"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-72612e76826e7c731a80860b",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne452"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-4520a90fcc56c1094fc64a87",
+        "disposition": "requirements",
+        "node_ids": [
+          "nuce1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1d7fb7440451707a918b17f0",
+        "disposition": "requirements",
+        "node_ids": [
+          "nuce2220"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0b6356d354099cbd1bed09f2",
+        "disposition": "requirements",
+        "node_ids": [
+          "nuce2213"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-353a3470377a08f43d4bd7ce",
+        "disposition": "requirements",
+        "node_ids": [
+          "nuce2230"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-07ecb950d659ab4319903947",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne-electives"
+        ],
+        "explanation": "Read as: At least 6 credits of Nuclear Engineering technical electives."
+      },
+      {
+        "block_id": "b-f36ddba0902fc119e279d28d",
+        "disposition": "requirements",
+        "node_ids": [
+          "ne-electives"
+        ],
+        "explanation": "Read as: At least 6 credits of Nuclear Engineering technical electives."
+      },
+      {
+        "block_id": "b-91f54838405aa3a9130197c8",
+        "disposition": "requirements",
+        "node_ids": [
+          "technical-elective"
+        ],
+        "explanation": "Read as: At least 3 credits of a technical elective."
+      },
+      {
+        "block_id": "b-5d4ffac8e2d6476ae9c11fd6",
+        "disposition": "requirements",
+        "node_ids": [
+          "technical-elective"
+        ],
+        "explanation": "Read as: At least 3 credits of a technical elective."
+      },
+      {
+        "block_id": "b-86f9a7608e7394efb1a9540f",
+        "disposition": "requirements",
+        "node_ids": [
+          "additional-gened"
+        ],
+        "explanation": "Read as: At least 12 credits of additional course work toward the remaining University requirements."
+      },
+      {
+        "block_id": "b-19d4805f37c9b031dbeae5b4",
+        "disposition": "requirements",
+        "node_ids": [
+          "additional-gened",
+          "general-education"
+        ],
+        "explanation": "The additional credits toward the University's requirements, and its General Education requirement."
+      },
+      {
+        "block_id": "b-471fb005a425e3d9a087c5d5",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 120 degree credits."
+      },
+      {
+        "block_id": "b-3b2071df5ff65abb7b539b22",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-a72784332c5973fb08257a8c",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-9c5d7e6d4cca25a3f8f1e2b8",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-45e311efccd4587893b2f98c",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-0a85bcc4e702f88a300ff588",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-6e850a9a9786af6c910497c4",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-7526fff4ba99b4e320eff517",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-4fefdf82892eed471049dfef",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The record's graduation requirements field is empty; the degree's graduation statements are in its description."
+      },
+      {
+        "block_id": "b-9a0736318e44dc9ed8ab1dac",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 120 degree credits."
+      },
+      {
+        "block_id": "b-de6f3ca07a32ae18794edae5",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-7b4f26fc1988a71b1d081dca",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-fc332fc0ab547d458a19605f",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-ea6558943b5274ce56b7915a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "No concentration is required."
+      },
+      {
+        "block_id": "b-a0dc2f28f1762d726b46adb2",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      }
+    ],
+    "questions": [
+      {
+        "block_id": "b-c2952e7d9d13bc049277e0ce",
+        "question": "Admission refers to \"Admission to the School of Engineering\" in the School of Engineering section of the Catalog for the minimum requirements for pre-major and major study, which CEDAR's copy of the catalog does not hold. What are they?"
+      },
+      {
+        "block_id": "b-f36ddba0902fc119e279d28d",
+        "question": "Which courses count as Nuclear Engineering technical electives (6 credits), and which as the 3-credit technical elective? The record lists none."
+      }
+    ]
+  },
+  "triage": [
+    {"item": "question:1", "settled_by": "capture"},
+    {"item": "question:2", "settled_by": "catalog"}
+  ],
+  "gen_ed_pools": [
+    {"rule": "additional-gened", "area": ""}
+  ]
+}
