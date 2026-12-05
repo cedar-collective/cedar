@@ -39,6 +39,8 @@ fix each needs, and which of them are one piece of work, are under
 | ID | Kind | Summary |
 |---|---|---|
 | [I119](#i119--a-compiled-board-plans-past-eight-semesters-when-a-chain-of-upper-division-courses-starts-in-semester-5) | Defect | A compiled degree board starts every 300-level course in semester 5 or later, so a program whose requisites chain five upper-division courses (Nutrition and Dietetics B.S.: CHEM 301 → NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428) is planned over 9 semesters. Found 2026-12-05 |
+| [I118](#i118--a-completion-programs-credit-from-elsewhere-is-drawn-as-elective-tiles-across-eight-semesters) | Defect | The R.N. to B.S.N. board draws the 55 credits a licensed nurse brings from an associate degree as 18 elective tiles. A one-year completion program then reads as an eight-semester plan. Found 2026-12-05 |
+| [I117](#i117--fnap-the-rn-to-bsn-pre-major-leads-to-the-pre-licensure-major) | Defect | Resolved 2026-12-05: `programs.csv` gave FNAP (pre-major, `BSN-FNAP-NU`) `leads_to = NURS`, the pre-licensure B.S.N., though its students take the R.N. to B.S.N. courses, so a Nursing population picked up FNAP pre-majors and a NUAP population missed them. FNAP now leads to NUAP. Found 2026-12-05 |
 | [I116](#i116--the-catalog-store-copy-fails-partway-and-a-failed-copy-reads-as-nothing-to-copy) | Defect | Resolved 2026-12-05: `sync-catalog-store.sh` opened six ssh connections, so production's firewall refused one partway, and a failed copy still printed "0 to copy". Every step now uses one connection, and a failed copy stops the script |
 | [I115](#i115--a-reading-that-requires-two-shared-math-courses-stops-the-compile) | Defect | Resolved 2026-12-05: a reading that requires two of the shared math courses (MATH 1220 and MATH 1350) stopped the degree compile; the routes now lead to College Algebra and Statistics is the program's own tile, and Nutrition/Dietetics B.S. and Physical Education B.S.Ed. have boards. Found 2026-12-04 |
 | [I114](#i114--a-choice-between-whole-tracks-is-drawn-as-one-choice-of-every-course) | Defect | Resolved 2026-12-05: a degree that is a choice between whole tracks (Dental Hygiene's Track I or II, EMS's Option 1 or 2) was drawn as one choice holding every course of both. The board now draws the first track, and the catalog note says where the other is |
@@ -185,6 +187,78 @@ Needs a decision: let a course whose requisites are all met start before the
 upper-level boundary (the boundary then applies only to elective slots and
 courses with no requisite), or keep the boundary and accept a ninth semester
 where a program's own chain is that long.
+
+## I118 — A completion program's credit from elsewhere is drawn as elective tiles across eight semesters
+
+**Status:** open.
+**Found:** 2026-12-05, compiling the Nursing R.N. to B.S.N. reading (branch
+`degree-maps/nuap-hmhv`).
+**Severity:** moderate, Degree Explorer only. The totals are right (120), but
+the plan a reader sees is not the program. A licensed nurse completes the
+R.N. to B.S.N. in about a year. The board shows eight semesters, most of
+them elective tiles standing for an associate degree already earned.
+**Affects:** `compile_degree_interpretation()` and
+`assemble_compiled_degree_board()` (`R/branches/degree-compiler*.R`). The
+compiler has no idea of credit a student arrives with.
+
+### What is wrong
+
+The record grants 55 credits for the associate degree and RN license. The
+reading reads it as a credit pool, and the compiler draws an unlisted pool
+inside the tree as elective tiles (18 of them), planned from semester 1. Until
+I114, EMS's Option 2 (47 credits of paramedic transfer work) was another
+case. It is no longer drawn.
+
+### Reproduce
+
+Run `scripts/compile-degree-interpretations.R` with `--analysis` and read
+the "Board tiles" of `nursing-rn-bsn-2026`: 18 elective tiles for the 55
+credits. Open the board in Degree Explorer, which plans eight semesters.
+
+### Fix
+
+Needs a decision on how a board shows credit a student brings:
+- completed at the start, the way a hand-built board's "completed credits" work;
+- or one labelled tile, outside the semesters.
+
+The reading would mark such a pool, as `gen_ed_pools` marks a Gen Ed pool.
+
+## I117 — FNAP, the R.N. to B.S.N. pre-major, leads to the pre-licensure major
+
+**Status:** resolved 2026-12-05. With the user's word, FNAP's `leads_to` is
+NUAP in `programs.csv`, with the course evidence below in its notes; a
+population that joins a pre-major through `leads_to` now reads FNAP students
+as R.N. to B.S.N. students.
+**Found:** 2026-12-05, deciding the R.N. to B.S.N. board's program codes.
+**Severity:** moderate, wrong numbers. Every population that joins a
+pre-major through `leads_to` reads FNAP students as pre-licensure Nursing
+(NURS) and leaves them out of NUAP.
+**Affects:** `institution/unm/programs.csv`, the FNAP row (`is_pre_major =
+TRUE`, `leads_to = NURS`); `build_population()`, through `leads_to`.
+
+### Evidence
+
+NUAP is the R.N. to B.S.N. major. Its students take the completion courses
+(NURS 241, 301, 302, 404–410) and none of the pre-licensure NMNC courses.
+NURS students take the NMNC courses.
+
+FNAP students take ENGL 1120 and the R.N. to B.S.N.'s first courses (NURS
+241, 301, 302), and no NMNC course. Nearly every FNAP student who later
+holds a B.S.N. code holds NUAP. FNRS, the other Nursing pre-major, takes the
+pre-licensure prerequisites (BIOL 1140, CHEM 1120C, PSYC 1110), as `leads_to
+= NURS` says.
+
+### Reproduce
+
+For students whose primary major is FNAP, count registered courses in
+`cedar_registrations` joined to `cedar_student_terms`. Then do the same for
+FNRS. Then, in `cedar_programs`, find the major code each FNAP student next
+holds.
+
+### Fix
+
+Set FNAP's `leads_to` to NUAP in `programs.csv`, through a PR, as a mapping
+decision. Its evidence column gets the course evidence above.
 
 ## I116 — The catalog store copy fails partway, and a failed copy reads as nothing to copy
 

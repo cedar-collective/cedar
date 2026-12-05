@@ -1,0 +1,5235 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "catalog_id": "68a34618094c97cf857f1ec1",
+  "program_id": "SkZsXemqj9",
+  "unit_key": "2180d4c2f5f23031be52fda4a85152771b744574eeb5dca70df1ec2e7fca9429",
+  "producer": "Claude (Opus 5.5); source interpretation in the CEDAR development session, 2026-12-04; no API call.",
+  "scope": "Program and embedded concentrations only. Linked course prerequisite units are not yet interpreted. Draft; no human academic approval.",
+  "proposal": {
+    "schema_version": "1.1.0",
+    "nodes": [
+      {
+        "id": "admit-cohort",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Admission as one of a select group of qualified freshmen, 28 each Fall, to the Combined B.A./M.D. Degree Program",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The program, the undergraduate component of UNM's Combined B.A./M.D. Degree Program, is for a select group of qualified freshmen who wish to become physicians in New Mexico, and is open to 28 students each Fall; the record states no admission criteria",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-75cb48d0f544498c7950fe8a",
+            "quote": "presents a unique opportunity for a select group of qualified freshmen who wish to become physicians in New Mexico"
+          },
+          {
+            "block_id": "b-75cb48d0f544498c7950fe8a",
+            "quote": "The Program is open to 28 students each Fall."
+          }
+        ]
+      },
+      {
+        "id": "good-standing",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "policy",
+        "kind": "restriction",
+        "label": "Maintain the standards of the BA/MD Program Handbook to stay in good standing",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "To remain in good standing in the undergraduate portion of the program and be eligible to matriculate to the UNM School of Medicine portion, students maintain the standards described in the BA/MD Program Handbook; students who do not meet continuing eligibility requirements are subject to probation as recommended by the Committee on Curriculum and Student Progress (CCSP)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-70788cdc303033de7cfb9385",
+            "quote": "students must maintain the standards described in the BA/MD Program Handbook"
+          },
+          {
+            "block_id": "b-70788cdc303033de7cfb9385",
+            "quote": "Students who do not meet continuing eligibility requirements are subject to probation as recommended by the Committee on Curriculum and Student Progress (CCSP)."
+          }
+        ]
+      },
+      {
+        "id": "no-minor",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "The HMHV major requires no minor",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The Health, Medicine and Human Values major does not require students to elect a minor",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f51fa08f3d403bf8205eab26",
+            "quote": "The Health, Medicine and Human Values major does not require students to elect a minor."
+          }
+        ]
+      },
+      {
+        "id": "grades",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "All coursework with a standard letter grade of C or better",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "All coursework must be completed with a standard letter grade of C or better",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e3ba1dbc19cf329720f6dea1",
+            "quote": "All coursework must be completed with a standard letter grade of “C” or better."
+          },
+          {
+            "block_id": "b-fb9330e053de80f017465332",
+            "quote": "All coursework must be completed with a standard letter grade of \"C\" or better."
+          },
+          {
+            "block_id": "b-ba040d2b137561fb404c89ab",
+            "quote": "All coursework must be completed with a standard letter grade of \"C\" or better."
+          }
+        ]
+      },
+      {
+        "id": "double-counting",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Coursework may count toward General Education, the Pre-Medical Science core and an Option I major or minor, but not toward an Option II or III concentration",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Coursework may satisfy multiple requirements within UNM General Education, the BA/MD Pre-Medical Science core, and an Option I departmental major or supplemental minor; it may not apply toward Option II or III concentration requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fb9330e053de80f017465332",
+            "quote": "Coursework may satisfy multiple requirements within UNM General Education, BA/MD Pre-Medical Science core, and Option I departmental major or supplemental minor (may not apply toward Option II or III concentration requirements)."
+          },
+          {
+            "block_id": "b-ba040d2b137561fb404c89ab",
+            "quote": "Coursework may satisfy multiple requirements within UNM General Education, BA/MD Pre-Medical Science core and Option I departmental major or supplemental minor (may not apply toward Option II or III concentration requirements)."
+          }
+        ]
+      },
+      {
+        "id": "general-education",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Complete UNM's General Education curriculum",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students in the B.A./M.D. program fulfill the UNM General Education curriculum, which the graduation requirements give by area under each option: Communications 6, Mathematics 3, Physical and Natural Science 4, Social and Behavioral Science 3, Humanities 3, Second Language 3, Arts and Design 3, Student Choice 6; some courses in the program's requirements may also fulfill a General Education requirement",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fb9330e053de80f017465332",
+            "quote": "Students in the B.A./M.D. program must fulfill the (1) UNM General Education curriculum"
+          },
+          {
+            "block_id": "b-1c8eedbe2069b5e411256320",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          },
+          {
+            "block_id": "b-709afad4d186e78c88da938a",
+            "quote": "UNM General Education requirements"
+          },
+          {
+            "block_id": "b-11e2c37f5ca008032ce0dd27",
+            "quote": "Area One: Communications 6"
+          },
+          {
+            "block_id": "b-0dedb5e62dd0f126b9f6016b",
+            "quote": "Area Two: Mathematics 3"
+          },
+          {
+            "block_id": "b-300062595ddb3128c99d690a",
+            "quote": "Area Three: Physical & Natural Science 4"
+          },
+          {
+            "block_id": "b-c1f0f3b9732e6fa6f9b1acc6",
+            "quote": "Area Four: Social & Behavioral Science 3"
+          },
+          {
+            "block_id": "b-b7d9b1903e744d1b4e2d9153",
+            "quote": "Area Five: Humanities 3"
+          },
+          {
+            "block_id": "b-a5b4f63accc6f3ab34f83f06",
+            "quote": "Area Six: Second Language 3"
+          },
+          {
+            "block_id": "b-be1bdc9fd9cea307a2db424d",
+            "quote": "Area Seven: Arts & Design 3"
+          },
+          {
+            "block_id": "b-0bad671162aecaa4268b1438",
+            "quote": "Area Eight: Student Choice 6"
+          },
+          {
+            "block_id": "b-f869a66cfac025ba12c2b213",
+            "quote": "UNM General Education requirements"
+          },
+          {
+            "block_id": "b-ffa85b3fa2bdd5a9d48dea1b",
+            "quote": "Area One: Communications 6"
+          },
+          {
+            "block_id": "b-1358dcce9ebc723c1261f3a9",
+            "quote": "Area Two: Mathematics 3"
+          },
+          {
+            "block_id": "b-c1c5e8e7b8e8da658aa8a1d6",
+            "quote": "Area Three: Physical & Natural Science 4"
+          },
+          {
+            "block_id": "b-b8b71e8f27f6d596ab79bddd",
+            "quote": "Area Four: Social & Behavioral Science 3"
+          },
+          {
+            "block_id": "b-9b2f0ad3dae643b894ae9637",
+            "quote": "Area Five: Humanities 3"
+          },
+          {
+            "block_id": "b-0b7cd130c16d65000e10b653",
+            "quote": "Area Six: Second Language 3"
+          },
+          {
+            "block_id": "b-eca83f077860c02832d4790c",
+            "quote": "Area Seven: Arts & Design 3"
+          },
+          {
+            "block_id": "b-fbabf4791d9db0d34be5e7f1",
+            "quote": "Area Eight: Student Choice 6"
+          },
+          {
+            "block_id": "b-4abad24f3484f34f0cce4213",
+            "quote": "UNM General Education requirements"
+          },
+          {
+            "block_id": "b-2bbdde779bbaaa8268011ceb",
+            "quote": "Area One: Communications 6"
+          },
+          {
+            "block_id": "b-9502df509c84037d82705f93",
+            "quote": "Area Two: Mathematics 3"
+          },
+          {
+            "block_id": "b-26066467ce5a3d1928fb7ce6",
+            "quote": "Area Three: Physical & Natural Science 4"
+          },
+          {
+            "block_id": "b-1cf4be3dbe99b0f8f4eae634",
+            "quote": "Area Four: Social & Behavioral Science 3"
+          },
+          {
+            "block_id": "b-5bc318a80098963f3cae4d4e",
+            "quote": "Area Five: Humanities 3"
+          },
+          {
+            "block_id": "b-8f54e1e626f91b071b64b666",
+            "quote": "Area Six: Second Language 3"
+          },
+          {
+            "block_id": "b-b2d281e0fe798dffcf23294c",
+            "quote": "Area Seven: Arts & Design 3"
+          },
+          {
+            "block_id": "b-1f7e151328650b856f215e78",
+            "quote": "Area Eight: Student Choice 6"
+          }
+        ]
+      },
+      {
+        "id": "program",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Complete every requirement of the Health, Medicine and Human Values B.A.",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3474d48f4dca69dc6e8d88b9",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "hmhv",
+        "parent_id": "program",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Health, Medicine and Human Values curriculum: 28 credits of seminars, workshops and Community Health Practica",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The HMHV curriculum consists of 28 credit hours of special seminars and Community Health Practica; the graduation requirements give the seminars and workshops 20 and the practica 8",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fb9330e053de80f017465332",
+            "quote": "The HMHV curriculum consists of 28 credit hours of special seminars and Community Health Practica"
+          },
+          {
+            "block_id": "b-ea62e9df620df7076776c855",
+            "quote": "Subtotal 20"
+          },
+          {
+            "block_id": "b-629d9701530e4d5ea41bb5db",
+            "quote": "Subtotal 8"
+          },
+          {
+            "block_id": "b-f3e8338b026ef1baaaa0ff9f",
+            "quote": "Total 28"
+          },
+          {
+            "block_id": "b-35ae7a58a2345ed00c518881",
+            "quote": "(See \"Joint Requirements\" above)"
+          },
+          {
+            "block_id": "b-274f39a4598f23fe1c2eed08",
+            "quote": "Subtotal 28"
+          },
+          {
+            "block_id": "b-9a3c467b7b53f650c31c8714",
+            "quote": "(See \"Joint Requirements\" above)"
+          },
+          {
+            "block_id": "b-1e467ca4293170fed0fd7e0c",
+            "quote": "Subtotal 28"
+          },
+          {
+            "block_id": "b-d924e5f8205a91f07179332e",
+            "quote": "(See \"Joint Requirements\" above)"
+          },
+          {
+            "block_id": "b-9b401368789b76d4d1c0d3df",
+            "quote": "Subtotal 28"
+          }
+        ]
+      },
+      {
+        "id": "seminars",
+        "parent_id": "hmhv",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Health, Medicine and Human Values Seminars: HMHV1110, HMHV2110, HMHV301, HMHV310, HMHV401 and HMHV498",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-52e28d866c91eacd32d79e9f",
+            "quote": "Health, Medicine and Human Values Seminars"
+          },
+          {
+            "block_id": "b-abd0c46a8502bec5413ada7c",
+            "quote": "Complete the following:"
+          },
+          {
+            "block_id": "b-5efd6bd11bb3e115b38ed1e5",
+            "quote": "Health, Medicine and Human Values Seminars and Workshops"
+          },
+          {
+            "block_id": "b-dad190271031e1d604dadb59",
+            "quote": "Health, Medicine and Human Values Seminars and Workshops"
+          },
+          {
+            "block_id": "b-467109c35b0d2464c70e32b0",
+            "quote": "Health, Medicine and Human Values Seminars and Workshops"
+          },
+          {
+            "block_id": "b-4d50210c244d13e768cc2f18",
+            "quote": "Health, Medicine and Human Values Seminars and Workshops"
+          }
+        ]
+      },
+      {
+        "id": "hmhv1110",
+        "parent_id": "seminars",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV1110 - Social Contours of Health (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByWoWqEco9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6a8de57e1bc271aea6d735d3",
+            "quote": "HMHV1110 - Social Contours of Health (3)"
+          },
+          {
+            "block_id": "b-3513b06a178e15c4066e7809",
+            "quote": "HMHV 1110 Social Contours of Health 3"
+          }
+        ]
+      },
+      {
+        "id": "hmhv2110",
+        "parent_id": "seminars",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV2110 - Literature, Fine Arts, and Medicine (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryfyw5Eciq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f8ac6828d5067391170d4ca5",
+            "quote": "HMHV2110 - Literature, Fine Arts, and Medicine (3)"
+          },
+          {
+            "block_id": "b-0063544bbb2d2c4d086344a5",
+            "quote": "HMHV 2110 Literature, Fine Arts, and Medicine 3"
+          }
+        ]
+      },
+      {
+        "id": "hmhv301",
+        "parent_id": "seminars",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV301 - Health Economics, Politics, and Policy (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJlJZsNqoc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fe8755146359fe9779ee0ced",
+            "quote": "HMHV301 - Health Economics, Politics, and Policy (3)"
+          },
+          {
+            "block_id": "b-ebc0652e98c832b988c40cdf",
+            "quote": "HMHV 301 Health Economics, Politics, and Policy 3"
+          }
+        ]
+      },
+      {
+        "id": "hmhv310",
+        "parent_id": "seminars",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV310 - Health and Cultural Diversity (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJfH0KNci9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-69e1dcab5dd5aca16566e33b",
+            "quote": "HMHV310 - Health and Cultural Diversity (3)"
+          },
+          {
+            "block_id": "b-244b21437299499a9e301619",
+            "quote": "HMHV 310 Health and Cultural Diversity 3"
+          }
+        ]
+      },
+      {
+        "id": "hmhv401",
+        "parent_id": "seminars",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV401 - Ethics, Medicine, and Health (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJE05N9jc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8f3974cc92c00d732f974e56",
+            "quote": "HMHV401 - Ethics, Medicine, and Health (3)"
+          },
+          {
+            "block_id": "b-8f5a9620afe7bc6f5171a0ce",
+            "quote": "HMHV 401 Ethics, Medicine, and Health 3"
+          }
+        ]
+      },
+      {
+        "id": "hmhv498",
+        "parent_id": "seminars",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV498 - Special Topics in Health, Medicine and Human Values (1 - 3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Byl8fcE9j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2ce51d2fbb97f7aa12066f8c",
+            "quote": "HMHV498 - Special Topics in Health, Medicine and Human Values (1 - 3)"
+          },
+          {
+            "block_id": "b-d0a5039ce1838a2296db4708",
+            "quote": "HMHV 498 School of Medicine Transition preparation 3"
+          }
+        ]
+      },
+      {
+        "id": "practica",
+        "parent_id": "hmhv",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Community Health Practica: HMHV2993, HMHV398, HMHV350 and HMHV450",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a340abbf2ea4b72076fddd94",
+            "quote": "Community Health Practica"
+          },
+          {
+            "block_id": "b-b453e7e3503dcda6ed11996d",
+            "quote": "Community Health Practica"
+          },
+          {
+            "block_id": "b-d0c5c4902eabbf8650eb8ab4",
+            "quote": "Community Health Practica"
+          },
+          {
+            "block_id": "b-1a56da329b98c4525c005003",
+            "quote": "Community Health Practica"
+          },
+          {
+            "block_id": "b-f147124543add551601a7095",
+            "quote": "3. Community Health Practica"
+          }
+        ]
+      },
+      {
+        "id": "workshop-2993",
+        "parent_id": "practica",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 4 credits of HMHV2993",
+        "minimum": 4,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d8e3f9d1fa748ad8c90e4e5f",
+            "quote": "Earn at least 4 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "hmhv2993",
+        "parent_id": "workshop-2993",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV2993 - Transition Workshop (1 - 3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1bCC9Ecoc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-632785897bc45326b9b45b85",
+            "quote": "HMHV2993 - Transition Workshop (1 - 3)"
+          },
+          {
+            "block_id": "b-cd57c2099019a6db71bca842",
+            "quote": "HMHV 2993 First year program immersion workshop 2"
+          }
+        ]
+      },
+      {
+        "id": "workshop-398",
+        "parent_id": "practica",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 2 credits of HMHV398",
+        "minimum": 2,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f9e6ce81388d8ff79d5e357d",
+            "quote": "Earn at least 2 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "hmhv398",
+        "parent_id": "workshop-398",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV398 - Community Service-Public Health Workshop (1 - 3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkbq9cN9sc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-46c2c0571a3040a7ce3ce4f0",
+            "quote": "HMHV398 - Community Service-Public Health Workshop (1 - 3)"
+          },
+          {
+            "block_id": "b-7988dd3ee44b4ee85abdaa75",
+            "quote": "HMHV 398 Community Service-Public Health Workshop 2"
+          }
+        ]
+      },
+      {
+        "id": "practicum-courses",
+        "parent_id": "practica",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "HMHV350 and HMHV450",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-807022416d32627e7cc8c4db",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "hmhv350",
+        "parent_id": "practicum-courses",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV350 - Community Health Practicum I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJX4A54qjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1c2db47829ce3615f5f2a204",
+            "quote": "HMHV350 - Community Health Practicum I (3)"
+          },
+          {
+            "block_id": "b-5775e6c5238d07f30f201342",
+            "quote": "HMHV 350 Community Health Practicum I 3"
+          }
+        ]
+      },
+      {
+        "id": "hmhv450",
+        "parent_id": "practicum-courses",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HMHV450 - Community Health Practicum II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJ6IqNcic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0e665f5776504c5c8cfcd34b",
+            "quote": "HMHV450 - Community Health Practicum II (3)"
+          },
+          {
+            "block_id": "b-c635aa3ffc4b263c54b92d32",
+            "quote": "HMHV 450 Community Health Practicum II 3"
+          }
+        ]
+      },
+      {
+        "id": "hmhv2993-credits",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "HMHV2993: at least 4 credits, or 2?",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The requirement list asks for at least 4 credits of HMHV 2993 (1 to 3 credits a term) under Community Health Practica; the graduation requirements list it at 2 credits among the Seminars and Workshops, taken in the fall and spring of the first year",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d8e3f9d1fa748ad8c90e4e5f",
+            "quote": "Earn at least 4 credits from the following:"
+          },
+          {
+            "block_id": "b-cd57c2099019a6db71bca842",
+            "quote": "HMHV 2993 First year program immersion workshop 2"
+          }
+        ]
+      },
+      {
+        "id": "hmhv398-grade",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "HMHV398 with a standard letter grade of C or better before HMHV350 and HMHV450",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students complete HMHV 398 with a standard letter grade of C or better to be eligible to enroll in the Community Health Practica, HMHV 350 and 450",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1c539bb83b0318051ca12d0d",
+            "quote": "Students must complete this course with a standard letter grade of \"C\" or better to be eligible to enroll in the Community Health Practica, HMHV 350 and 450."
+          }
+        ]
+      },
+      {
+        "id": "practica-clearances",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Immunizations, HIPAA and Blood Borne Pathogens certification, and the clinical site's requirements, to complete HMHV398",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Completion of HMHV 398 requires proof of required immunizations, HIPAA and Blood Borne Pathogens certification, and all other requirements of the assigned clinical shadowing location (drug screening, background check, additional paperwork)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1c539bb83b0318051ca12d0d",
+            "quote": "Completion requires proof of required immunizations, HIPAA and Blood Borne Pathogens certification, and all other requirements of the assigned clinical shadowing location"
+          }
+        ]
+      },
+      {
+        "id": "pmsc",
+        "parent_id": "program",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Pre-Medical Science Core (45 to 46 credits): required supportive coursework, not part of the HMHV major",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Supportive coursework required for every option; not a direct requirement of the Health, Medicine and Human Values major",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-858772691ee051c358a31f73",
+            "quote": "Pre-Medical Science Core: The following required courses are considered supportive in nature and are not considered part of the HMHV major."
+          },
+          {
+            "block_id": "b-8b6724227b3c62ecc7a58d85",
+            "quote": "Complete the following:"
+          },
+          {
+            "block_id": "b-e3ba1dbc19cf329720f6dea1",
+            "quote": "The Pre-Medical Science Core is required supportive coursework for all curriculum options and is not a direct requirement of the Health, Medicine and Human Values major itself."
+          },
+          {
+            "block_id": "b-fb9330e053de80f017465332",
+            "quote": "(3) the Pre-Medical Science core requirements"
+          },
+          {
+            "block_id": "b-2a30ba4723f7dff1ba40013b",
+            "quote": "Pre-Medical Science Core"
+          },
+          {
+            "block_id": "b-ba040d2b137561fb404c89ab",
+            "quote": "The Pre-Medical Science core is required supportive coursework for all curriculum options"
+          },
+          {
+            "block_id": "b-f20899f007207b1f41dfd098",
+            "quote": "Mathematics: MATH 1350 and MATH 1430 or 1512 6-7"
+          },
+          {
+            "block_id": "b-e64b6452bd1a0edc818973ee",
+            "quote": "Biology: BIOL 2103L, 301C, 302C, and 440 12"
+          },
+          {
+            "block_id": "b-0c5369ed6f30f5ed5fada74e",
+            "quote": "General Chemistry: CHEM 1215/1215L and 1225/1225L 8"
+          },
+          {
+            "block_id": "b-694e5fbd9ec700c1d1fed264",
+            "quote": "Organic Chemistry: CHEM 301/303L and 302/304L 8"
+          },
+          {
+            "block_id": "b-93e2faa4a3554c942f4a6dd4",
+            "quote": "Physics: PHYS 1230/1230L and 1240/1240L 8"
+          },
+          {
+            "block_id": "b-1574f7f27b30b20494688051",
+            "quote": "Biochemistry: BIOC 423 3"
+          },
+          {
+            "block_id": "b-f2fa549ac4e56dd20be8e18c",
+            "quote": "Total 45-46"
+          },
+          {
+            "block_id": "b-0afde5fb7e98a197250df2d2",
+            "quote": "Pre-Medical Science Core"
+          },
+          {
+            "block_id": "b-e36f5df255aa990c244cd3f6",
+            "quote": "(See \"Joint Requirements\" above)"
+          },
+          {
+            "block_id": "b-0c3a0502377d0c4964f205b2",
+            "quote": "Subtotal 45-46"
+          },
+          {
+            "block_id": "b-09b822734057a326718091a6",
+            "quote": "Pre-Medical Science Core"
+          },
+          {
+            "block_id": "b-0e61845836c5f7e19de46bcd",
+            "quote": "(See \"Joint Requirements\" above)"
+          },
+          {
+            "block_id": "b-f1ea14628d4a4cd9106b8fac",
+            "quote": "Subtotal 45-46"
+          },
+          {
+            "block_id": "b-9fe01835d9001d6cbc9b0294",
+            "quote": "4. Pre-Medical Science Core"
+          },
+          {
+            "block_id": "b-ae6e901555111eb751f92d3a",
+            "quote": "(See \"Joint Requirements\" above)"
+          },
+          {
+            "block_id": "b-c36fa75d25e5448aec671f76",
+            "quote": "Subtotal 45-46"
+          }
+        ]
+      },
+      {
+        "id": "math1350",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1350 - Introduction to Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lnL9Eco5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-dcd8cd445dcc472063d9a0cd",
+            "quote": "MATH1350 - Introduction to Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1215",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215 - General Chemistry I for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyFq5N9i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-66e63adc6738405ace26aaa8",
+            "quote": "CHEM1215 - General Chemistry I for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1215l",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJxj7cVqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8b3dc50beb84963c1b8ef6b6",
+            "quote": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "chem1225",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225 - General Chemistry II for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJLYX5N9j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-781a8eec9e0b6e2ac381d975",
+            "quote": "CHEM1225 - General Chemistry II for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1225l",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1yh54qs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-74191f7155c580538d211a1c",
+            "quote": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "chem301",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM301 - Organic Chemistry (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B12N9E9jq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f8319d66153d0c680c18f1ec",
+            "quote": "CHEM301 - Organic Chemistry (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem303l",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM303L - Organic Chemistry Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkrNmqNcs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-986b6d46dfa69cbc996c7d0e",
+            "quote": "CHEM303L - Organic Chemistry Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "chem302",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM302 - Organic Chemistry (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1U-6949o5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2c4b001940ba41f9ffd231c8",
+            "quote": "CHEM302 - Organic Chemistry (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem304l",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM304L - Organic Chemistry Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1Tl9V9iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-267bddccb2c14f54486ea014",
+            "quote": "CHEM304L - Organic Chemistry Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "bioc423",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOC423 - Introductory Biochemistry (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Skdz94co9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f0f7519a84f8fa4a36b5c8c1",
+            "quote": "BIOC423 - Introductory Biochemistry (3)"
+          }
+        ]
+      },
+      {
+        "id": "biol2103l",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2103L - Principles of Biology: Introductory Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJ5cydt4o"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-709e08f161ff0401f40e01cb",
+            "quote": "BIOL2103L - Principles of Biology: Introductory Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "biol301c",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL301C - Molecular and Cellular Biology (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyVs7RpQj"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-30f34b315d40c5180b90564c",
+            "quote": "BIOL301C - Molecular and Cellular Biology (4)"
+          }
+        ]
+      },
+      {
+        "id": "biol302c",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL302C - Genes to Genomes: Lecture and Laboratory (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r13H3OLHi"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7269306745572a215b77c5bf",
+            "quote": "BIOL302C - Genes to Genomes: Lecture and Laboratory (4)"
+          }
+        ]
+      },
+      {
+        "id": "biol440",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL440 - Medical Physiology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkcG7WAh0"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-053b5b46d2137109994ca76c",
+            "quote": "BIOL440 - Medical Physiology (3)"
+          }
+        ]
+      },
+      {
+        "id": "calculus",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "MATH1430 or MATH1512",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a84eed90e8e3c78f6ba4572c",
+            "quote": "Complete at least 1 of the following:"
+          }
+        ]
+      },
+      {
+        "id": "math1430",
+        "parent_id": "calculus",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1430 - Applications of Calculus I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ry7rqEqi9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8d11cc04eb31cfc78cba16d0",
+            "quote": "MATH1430 - Applications of Calculus I (3)"
+          }
+        ]
+      },
+      {
+        "id": "math1512",
+        "parent_id": "calculus",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1512 - Calculus I (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hkf4V545s9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c6ebdbacf198fbbc7ff5800e",
+            "quote": "MATH1512 - Calculus I (4)"
+          }
+        ]
+      },
+      {
+        "id": "physics-1",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Physics I with its laboratory: PHYS1230 and PHYS1230L, or PHYS1310 and PHYS1310L",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-67f851dfa7e505f331a33a1f",
+            "quote": "Complete at least 1 of the following:"
+          },
+          {
+            "block_id": "b-bf8eed29dea16e507f775058",
+            "quote": "Complete at least 1 of the following:"
+          }
+        ]
+      },
+      {
+        "id": "physics-1-algebra",
+        "parent_id": "physics-1",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "PHYS1230 and PHYS1230L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3591531a1861a597db9f4399",
+            "quote": "PHYS1230 - Algebra-Based Physics I (3)"
+          },
+          {
+            "block_id": "b-a8d7cb6c5f4a2a9b2c6ab4f0",
+            "quote": "PHYS1230L - Algebra-Based Physics I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "phys1230",
+        "parent_id": "physics-1-algebra",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1230 - Algebra-Based Physics I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:By5V5E9jq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3591531a1861a597db9f4399",
+            "quote": "PHYS1230 - Algebra-Based Physics I (3)"
+          }
+        ]
+      },
+      {
+        "id": "phys1230l",
+        "parent_id": "physics-1-algebra",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1230L - Algebra-Based Physics I Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Bygwo9Ncjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a8d7cb6c5f4a2a9b2c6ab4f0",
+            "quote": "PHYS1230L - Algebra-Based Physics I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "physics-1-calculus",
+        "parent_id": "physics-1",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "PHYS1310 and PHYS1310L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1d54670f8dd920a6f0a2363e",
+            "quote": "PHYS1310 - Calculus-Based Physics I (3)"
+          },
+          {
+            "block_id": "b-26aff6e7485411c2881686a4",
+            "quote": "PHYS1310L - Calculus-Based Physics I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "phys1310",
+        "parent_id": "physics-1-calculus",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1310 - Calculus-Based Physics I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJws9N9oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1d54670f8dd920a6f0a2363e",
+            "quote": "PHYS1310 - Calculus-Based Physics I (3)"
+          }
+        ]
+      },
+      {
+        "id": "phys1310l",
+        "parent_id": "physics-1-calculus",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1310L - Calculus-Based Physics I Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJfCTKVqi9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-26aff6e7485411c2881686a4",
+            "quote": "PHYS1310L - Calculus-Based Physics I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "physics-2",
+        "parent_id": "pmsc",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Physics II with its laboratory: PHYS1240 and PHYS1240L, or PHYS1320 and PHYS1320L",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1939d5aad4f0253d6ca15afa",
+            "quote": "Complete at least 1 of the following:"
+          },
+          {
+            "block_id": "b-44c1ef60290569b61146f135",
+            "quote": "Complete at least 1 of the following:"
+          }
+        ]
+      },
+      {
+        "id": "physics-2-algebra",
+        "parent_id": "physics-2",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "PHYS1240 and PHYS1240L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a223ca85e1183daeb17d05a9",
+            "quote": "PHYS1240 - Algebra-Based Physics II (3)"
+          },
+          {
+            "block_id": "b-ab4ec9e4abeb72daa8bad540",
+            "quote": "PHYS1240L - Algebra-Based Physics II Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "phys1240",
+        "parent_id": "physics-2-algebra",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1240 - Algebra-Based Physics II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HybPS9V5oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a223ca85e1183daeb17d05a9",
+            "quote": "PHYS1240 - Algebra-Based Physics II (3)"
+          }
+        ]
+      },
+      {
+        "id": "phys1240l",
+        "parent_id": "physics-2-algebra",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1240L - Algebra-Based Physics II Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkZ-75Vcsc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ab4ec9e4abeb72daa8bad540",
+            "quote": "PHYS1240L - Algebra-Based Physics II Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "physics-2-calculus",
+        "parent_id": "physics-2",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "PHYS1320 and PHYS1320L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-310f613924fdd98366b441f5",
+            "quote": "PHYS1320 - Calculus-Based Physics II (3)"
+          },
+          {
+            "block_id": "b-80c8d7d091b2d77874f9c89f",
+            "quote": "PHYS1320L - Calculus-Based Physics II Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "phys1320",
+        "parent_id": "physics-2-calculus",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1320 - Calculus-Based Physics II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SkAa545oq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-310f613924fdd98366b441f5",
+            "quote": "PHYS1320 - Calculus-Based Physics II (3)"
+          }
+        ]
+      },
+      {
+        "id": "phys1320l",
+        "parent_id": "physics-2-calculus",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PHYS1320L - Calculus-Based Physics II Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJPScE9j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-80c8d7d091b2d77874f9c89f",
+            "quote": "PHYS1320L - Calculus-Based Physics II Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "gened",
+        "parent_id": "program",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "18 to 31 credits toward UNM General Education, after overlap with the Pre-Medical Science core",
+        "minimum": 18,
+        "maximum": 31,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Courses that fulfill UNM's General Education Program requirements, counted here after their overlap with the Pre-Medical Science core",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a0233df3518df83a0daad313",
+            "quote": "Completed between 18 and 31 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-1c8eedbe2069b5e411256320",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          },
+          {
+            "block_id": "b-dce277596d67ec2401bde32d",
+            "quote": "Subtotal 18-31*"
+          },
+          {
+            "block_id": "b-f303e29232105cf2ede16e9b",
+            "quote": "*(accounting for course overlap with Pre-Medical Science core)"
+          },
+          {
+            "block_id": "b-b60eddeeb3fa29bdfb0f29f4",
+            "quote": "Subtotal 18-31*"
+          },
+          {
+            "block_id": "b-fe8fe56a1e8e625d208740e4",
+            "quote": "*(accounting for course overlap with Pre-Medical Science core)"
+          },
+          {
+            "block_id": "b-3ad65e53d4a7aae4c2dced73",
+            "quote": "Subtotal 18-31*"
+          },
+          {
+            "block_id": "b-7976ffa591d44b448bf39269",
+            "quote": "*(accounting for course overlap with Pre-Medical Science core)"
+          }
+        ]
+      },
+      {
+        "id": "option-credits",
+        "parent_id": "program",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 33 credits in the elected option",
+        "minimum": 33,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Credits in a concentration (Option II or III) or an Arts and Sciences major (Option I)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-54077dd2774bb69f8561b26b",
+            "quote": "Earn at least 33 credits from the following types of courses:"
+          }
+        ]
+      },
+      {
+        "id": "options",
+        "parent_id": "program",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "One option: an Arts and Sciences major (Option I), or the HMHV major with the Health, Humanities and Society (Option II) or Biomedical Sciences (Option III) concentration",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "One option, chosen in consultation with a B.A./M.D. advisor, with all the requirements of the selected major or concentration",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f51fa08f3d403bf8205eab26",
+            "quote": "In consultation with a B.A./M.D. advisor, program participants choose one of the following options"
+          },
+          {
+            "block_id": "b-9f6ca515e30ae73ad22f1285",
+            "quote": "Students elect one concentration (Option II or III) from the list below or an Arts and Sciences major (Option I)."
+          },
+          {
+            "block_id": "b-e76eb6cdd34a8ce1c40db6ec",
+            "quote": "Detailed descriptions of the additional requirements for each option are described below."
+          },
+          {
+            "block_id": "b-fb9330e053de80f017465332",
+            "quote": "(4) all the requirements for their selected major or concentration"
+          }
+        ]
+      },
+      {
+        "id": "college-combination",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Arts and Sciences: a major and a minor, two majors, or a special curriculum requiring no minor",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students within the College of Arts and Sciences also complete a major and a minor, two majors, or one of the special curricula of the College that requires no minor",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9f6ca515e30ae73ad22f1285",
+            "quote": "Students within the College of Arts and Sciences must also complete 1) a major and a minor; or 2) two majors; or 3) one of the special curricula of the College that requires no minor."
+          }
+        ]
+      },
+      {
+        "id": "concentration-required",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "A concentration required, or an Arts and Sciences major instead (Option I)?",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The record requires a concentration, and the description says Option I is for students who wish to receive a B.A. (or B.S.) in a liberal arts field, with a minor in Health, Medicine and Human Values for the HMHV courses; the requirement list lets a student elect an Arts and Sciences major (Option I) instead of a concentration (Option II or III)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0e8757295d5511a2079fa998",
+            "quote": "\"concentrationRequiredYes\""
+          },
+          {
+            "block_id": "b-f51fa08f3d403bf8205eab26",
+            "quote": "Option I is designed for students who wish to receive a B.A. (or B.S.) degree in a liberal arts field"
+          },
+          {
+            "block_id": "b-9f6ca515e30ae73ad22f1285",
+            "quote": "Students elect one concentration (Option II or III) from the list below or an Arts and Sciences major (Option I)."
+          }
+        ]
+      },
+      {
+        "id": "option-1",
+        "parent_id": "options",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option I: an Arts and Sciences major (B.A. or B.S.), with the HMHV curriculum and the Pre-Medical Science core",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "A major from one of the College of Arts and Sciences degree-granting programs, with the HMHV seminars, the Community Health Practica and the Pre-Medical Science core",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9adee3087b838767c6e89893",
+            "quote": "Option I: Arts and Sciences Major (B.A. or B.S.)"
+          },
+          {
+            "block_id": "b-49d7a47483c40b8aa7a2d878",
+            "quote": "This option enables students to choose a major from one of the College of Arts and Sciences degree-granting programs"
+          },
+          {
+            "block_id": "b-f51fa08f3d403bf8205eab26",
+            "quote": "Option I: an Arts and Sciences major"
+          }
+        ]
+      },
+      {
+        "id": "option-1-major",
+        "parent_id": "option-1",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option I: the selected major's departmental requirements, a minimum subtotal of 32+ credits",
+        "minimum": 32,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "All departmental requirements for the selected College of Arts and Sciences major",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-49d7a47483c40b8aa7a2d878",
+            "quote": "In addition to completing all departmental requirements for the selected major"
+          },
+          {
+            "block_id": "b-6cd8bb32931f90fb2b3f45c9",
+            "quote": "3. Departmental Major Requirements"
+          },
+          {
+            "block_id": "b-0f7701a93dc15f8504c2f1e0",
+            "quote": "Minimum Subtotal 32+"
+          }
+        ]
+      },
+      {
+        "id": "option-2",
+        "parent_id": "options",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option II: the HMHV major with the Health, Humanities and Society concentration (B.A.)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3440959ad33bfd52dff91591",
+            "quote": "Option II: Health, Medicine and Human Values: Health, Humanities and Society Concentration (B.A.)"
+          },
+          {
+            "block_id": "b-fd507e53010608369becea17",
+            "quote": "This option offers students a structured set of distributed requirements emphasizing humanities and the social sciences"
+          },
+          {
+            "block_id": "b-f51fa08f3d403bf8205eab26",
+            "quote": "Option II: the Health, Medicine and Human Values major: Health, Humanities and Society concentration"
+          }
+        ]
+      },
+      {
+        "id": "option-2-distributed",
+        "parent_id": "option-2",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option II: 33 credits of distributed coursework across the arts and sciences",
+        "minimum": 33,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Distributed coursework across the arts and sciences for the Health, Humanities and Society concentration",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fd507e53010608369becea17",
+            "quote": "students must complete 33 credit hours of distributed coursework for the Health, Humanities and Society concentration"
+          },
+          {
+            "block_id": "b-938ecd4fcb94cf1f42aee01f",
+            "quote": "Health, Humanities and Society Concentration Distributed Requirements"
+          },
+          {
+            "block_id": "b-7c486e17183cb3f09a766294",
+            "quote": "The Health, Humanities and Society concentration requires 33 credit hours of distributed coursework across the arts and sciences"
+          },
+          {
+            "block_id": "b-72b041f406145c978d08b52e",
+            "quote": "Subtotal 33"
+          }
+        ]
+      },
+      {
+        "id": "option-2-upper",
+        "parent_id": "option-2",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option II: at least 18 of the 33 credits in upper-division courses (300 to 400 level)",
+        "minimum": 18,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Upper-division courses at the 300 to 400 level, within the 33 credits of distributed coursework",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7c486e17183cb3f09a766294",
+            "quote": "at least 18 of which must be in 300 to 400 level upper-division courses"
+          }
+        ],
+        "minimum_course_number": 300
+      },
+      {
+        "id": "option-2-science",
+        "parent_id": "option-2-distributed",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option II: 9 credits of Mathematics/Physical and Natural Sciences, at least 3 at the 300 level or above",
+        "minimum": 9,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Mathematics/Physical and Natural Sciences, at least 3 credits 300-level or above; selected courses must be above the Pre-Medical Science Core requirements unless in a new Arts and Sciences subject area: no course from the core and no lower-level math or physical science course",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e9420c43b567d4525991f463",
+            "quote": "Mathematics/Physical and Natural Sciences 9"
+          },
+          {
+            "block_id": "b-bc2d143792d4c72b790dc1a1",
+            "quote": "9 credit hours total, at least 3 of which are 300-level or above"
+          },
+          {
+            "block_id": "b-cf1813c8ed35ac2a29959c7b",
+            "quote": "Selected courses must be above the Pre-Medical Science Core requirements unless new A&S subject area (i.e. cannot apply any courses from PMSC or lower-level math or physical science courses)."
+          }
+        ]
+      },
+      {
+        "id": "option-2-humanities",
+        "parent_id": "option-2-distributed",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option II: 9 credits of Humanities/Fine Arts, at least 6 at the 300 level or above",
+        "minimum": 9,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Humanities/Fine Arts, at least 6 credits 300-level or above",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f2d9771e3902be4c7572687c",
+            "quote": "Humanities/Fine Arts 9"
+          },
+          {
+            "block_id": "b-358f492976d58bbe8ac6940b",
+            "quote": "9 credit hours, at least 6 of which are 300-level or above."
+          }
+        ]
+      },
+      {
+        "id": "option-2-social",
+        "parent_id": "option-2-distributed",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option II: 9 credits of Social/Behavioral Sciences, at least 6 at the 300 level or above",
+        "minimum": 9,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Social/Behavioral Sciences, at least 6 credits 300-level or above",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5534b891e3d7b3d68becf109",
+            "quote": "Social/Behavioral Sciences 9"
+          },
+          {
+            "block_id": "b-926ea44aec6aa0e544ffd67e",
+            "quote": "9 credit hours, at least 6 of which are 300-level or above."
+          }
+        ]
+      },
+      {
+        "id": "option-2-electives",
+        "parent_id": "option-2-distributed",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option II: 6 credits of electives, at least 3 at the 300 level or above, none from the Pre-Medical Science Core",
+        "minimum": 6,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Electives, at least 3 credits 300-level or above; no course from the Pre-Medical Science Core",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8dc33f4ab617103e71c92c3e",
+            "quote": "Electives 6"
+          },
+          {
+            "block_id": "b-2ba8e1cbd447deeae0983435",
+            "quote": "6 credit hours, at least 3 of which are 300-level or above."
+          },
+          {
+            "block_id": "b-a75204fb6ba533c5ab7c3215",
+            "quote": "May not apply any courses from Pre-Medical Science Core"
+          }
+        ]
+      },
+      {
+        "id": "option-3",
+        "parent_id": "options",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option III: the HMHV major with the Biomedical Sciences concentration (B.A.)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bf72321de144e1e66597af1c",
+            "quote": "Option III: Health, Medicine and Human Values: Biomedical Sciences Concentration (B.A.)"
+          },
+          {
+            "block_id": "b-0007b94534599dd609c5b36b",
+            "quote": "This option emphasizes intensive study in mathematics and in the physical and natural sciences."
+          },
+          {
+            "block_id": "b-f51fa08f3d403bf8205eab26",
+            "quote": "Option III: the Health, Medicine and Human Values major: Biomedical Sciences concentration"
+          }
+        ]
+      },
+      {
+        "id": "option-3-coursework",
+        "parent_id": "option-3",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option III: distributed coursework and upper-division electives, 36 to 38 credits",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-140b14b38e178665c7232b4d",
+            "quote": "5. Distributed Coursework and Upper Division Electives"
+          },
+          {
+            "block_id": "b-cc756779ee0fc61ebaee4ccb",
+            "quote": "Subtotal 36-38"
+          }
+        ]
+      },
+      {
+        "id": "option-3-distributed",
+        "parent_id": "option-3-coursework",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option III: 19 credits of distributed coursework in mathematics and biology",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0007b94534599dd609c5b36b",
+            "quote": "19 credit hours of distributed coursework"
+          }
+        ]
+      },
+      {
+        "id": "option-3-math",
+        "parent_id": "option-3-distributed",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option III: MATH1440 or MATH1522",
+        "minimum": 3,
+        "maximum": 4,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Mathematics: MATH 1440 or 1522",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJspcVqoq",
+          "courses:HyyUq45s9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3877ddb548f11ef1a94c9505",
+            "quote": "Mathematics: MATH 1440 or 1522 3-4"
+          }
+        ]
+      },
+      {
+        "id": "option-3-biology",
+        "parent_id": "option-3-distributed",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option III: BIOL300C, BIOL310C, BIOL445, BIOL447 or BIOL456",
+        "minimum": 3,
+        "maximum": 4,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Biology: BIOL 300C, 310C, 445, 447 or 456",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJQp9cNqi9",
+          "courses:r1x1Z9Eqj5",
+          "courses:Hk4l0YVcoc",
+          "courses:r1bVjcVqo5",
+          "courses:Hk6JoV5jc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9efbdebd6d4fe272defdcad1",
+            "quote": "Biology: BIOL 300C, 310C, 445, 447 or 456 3-4"
+          }
+        ]
+      },
+      {
+        "id": "option-3-anatomy",
+        "parent_id": "option-3-distributed",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option III: BIOL2210 and BIOL2210L, BIOL2225 and BIOL2225L",
+        "minimum": 8,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Anatomy and Physiology: BIOL 2210/2210L and 2225/2225L",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lJksVqiq",
+          "courses:BklaZjVcj9",
+          "courses:Bk0WqEqj9",
+          "courses:B1MPU9Vqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-31b8420ba2bfae99b80c7a98",
+            "quote": "Anatomy & Physiology: BIOL 2210/2210L and 2225/2225L 8"
+          }
+        ]
+      },
+      {
+        "id": "option-3-micro",
+        "parent_id": "option-3-distributed",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option III: BIOL 2305C, or BIOL351 and BIOL352L",
+        "minimum": 4,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Microbiology: BIOL 2305C or 351/352L; BIOL 2305C is not among the record's courses, whose concentration list names BIOL2305",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rygiJi4cs5",
+          "courses:H1Qpq9Vqi5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-aaa288e9d96af1533f4b3c19",
+            "quote": "Microbiology: BIOL 2305C or 351/352L 4"
+          }
+        ]
+      },
+      {
+        "id": "option-3-upper",
+        "parent_id": "option-3-coursework",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option III: 18 credits of upper-division electives (300 to 400 level) across Arts and Sciences",
+        "minimum": 18,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Upper-division courses at the 300 to 400 level, distributed across College of Arts and Sciences courses",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-01114c226ed375fcf946df61",
+            "quote": "The Biomedical Sciences concentration requires an additional 18 credit hours of coursework in 300- to 400-level upper-division courses distributed across College of Arts and Sciences courses."
+          },
+          {
+            "block_id": "b-ec56f2b9b7821834f50c35c4",
+            "quote": "Upper-Division Electives 18"
+          },
+          {
+            "block_id": "b-0007b94534599dd609c5b36b",
+            "quote": "18 additional credit hours of upper-division electives distributed across College of Arts and Sciences courses"
+          }
+        ],
+        "minimum_course_number": 300
+      },
+      {
+        "id": "degree-total",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "Degree total: 120-124, 124-140, or by option 123-137+, 124-138 or 140-143?",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The record gives no single total for the degree: Degree Hours 120-124; the requirement list's Grand Total Credits 124 - 140; the graduation requirements' Minimum Total 123-137+ for Option I (an Arts and Sciences major), 124-138 for Option II (Health, Humanities and Society) and 140-143 for Option III (Biomedical Sciences)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d598ccbd2e7a0b5e85cdfbae",
+            "quote": "\"120-124\""
+          },
+          {
+            "block_id": "b-7ef2e67a8258863b58e43b00",
+            "quote": "Grand Total Credits: 124 - 140"
+          },
+          {
+            "block_id": "b-0678f8755bef07a41b4d1dac",
+            "quote": "Minimum Total 123-137+"
+          },
+          {
+            "block_id": "b-3edad08a0b1545b079f878b8",
+            "quote": "Minimum Total 124-138"
+          },
+          {
+            "block_id": "b-59683034bf31f0659e8967c0",
+            "quote": "Minimum Total 140-143"
+          }
+        ]
+      },
+      {
+        "id": "major-hours",
+        "parent_id": "",
+        "entity_id": "programs:SkZsXemqj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 33 hours in the major, as the record states them",
+        "minimum": 33,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Minimum hours in the major, as the record's field states them",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c7b3a62ca1527141ec514abf",
+            "quote": "\"33\""
+          }
+        ]
+      },
+      {
+        "id": "bms",
+        "parent_id": "",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Biomedical Sciences concentration",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fbf3bc99da759e211626ec60",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "bms-supportive",
+        "parent_id": "bms",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Supportive coursework added to the Pre-Medical Science Core: anatomy and physiology, MATH1440 or MATH1522, microbiology and a biology course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The concentration extends the supportive coursework designated as the Pre-Medical Science Core",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0c429a204bf4e80545afd8d5",
+            "quote": "The Biomedical Sciences Concentration extends Supportive coursework designated as Pre-Medical Science Core to include the following:"
+          },
+          {
+            "block_id": "b-82c4ad93b5bf8519b826761e",
+            "quote": "Complete all of the following"
+          },
+          {
+            "block_id": "b-71a5dd0b59fa1af0a48ff357",
+            "quote": "19 credit hours of distributed coursework"
+          }
+        ]
+      },
+      {
+        "id": "bms-anatomy",
+        "parent_id": "bms-supportive",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "BIOL2210, BIOL2210L, BIOL2225 and BIOL2225L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-62279b8e887f27ff43585320",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol2210",
+        "parent_id": "bms-anatomy",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210 - Human Anatomy and Physiology I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lJksVqiq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-60a3890129a3be486591d0dc",
+            "quote": "BIOL2210 - Human Anatomy and Physiology I (3)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol2210l",
+        "parent_id": "bms-anatomy",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BklaZjVcj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d7343f1dac60d7e7d84f002d",
+            "quote": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol2225",
+        "parent_id": "bms-anatomy",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225 - Human Anatomy and Physiology II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Bk0WqEqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f56646205085d01694bd9831",
+            "quote": "BIOL2225 - Human Anatomy and Physiology II (3)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol2225l",
+        "parent_id": "bms-anatomy",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1MPU9Vqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7d98e848d89733c7e61e86cc",
+            "quote": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "bms-math",
+        "parent_id": "bms-supportive",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "MATH1440 or MATH1522",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6292d865a90a6c5a3f541f4f",
+            "quote": "Complete at least 1 of the following:"
+          }
+        ]
+      },
+      {
+        "id": "bms-math1440",
+        "parent_id": "bms-math",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1440 - Applications of Calculus II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJspcVqoq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2b854d203b26d37250f8c00d",
+            "quote": "MATH1440 - Applications of Calculus II (3)"
+          }
+        ]
+      },
+      {
+        "id": "bms-math1522",
+        "parent_id": "bms-math",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1522 - Calculus II (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyyUq45s9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-851382eeabcbac0cdb273e0b",
+            "quote": "MATH1522 - Calculus II (4)"
+          }
+        ]
+      },
+      {
+        "id": "bms-micro",
+        "parent_id": "bms-supportive",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 4 credits: BIOL2305, or BIOL351 and BIOL352L",
+        "minimum": 4,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a0ddf7e9249efa913269331d",
+            "quote": "Earn at least 4 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol2305",
+        "parent_id": "bms-micro",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2305 - Microbiology for Health Sciences (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HydOqE9oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-88b46b8c31dec6370dd8599e",
+            "quote": "BIOL2305 - Microbiology for Health Sciences (4)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol351",
+        "parent_id": "bms-micro",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL351 - General Microbiology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rygiJi4cs5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-294baed4515eee0a3164052c",
+            "quote": "BIOL351 - General Microbiology (3)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol352l",
+        "parent_id": "bms-micro",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL352L - General Microbiology Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1Qpq9Vqi5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5d078f0223187592822519d3",
+            "quote": "BIOL352L - General Microbiology Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biology",
+        "parent_id": "bms-supportive",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits: BIOL300C, BIOL310C, BIOL445, BIOL456 or BIOL447",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0a2031396945cadbb9593f8f",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol300c",
+        "parent_id": "bms-biology",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL300C - Evolution (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJQp9cNqi9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-720926c34923b348e9be5784",
+            "quote": "BIOL300C - Evolution (4)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol310c",
+        "parent_id": "bms-biology",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL310C - Principles of Ecology (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1x1Z9Eqj5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7da11deb6540f6c0a48549d5",
+            "quote": "BIOL310C - Principles of Ecology (4)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol445",
+        "parent_id": "bms-biology",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL445 - Biology of Toxins (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hk4l0YVcoc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a8ada2e6e382f1c6a5f4f202",
+            "quote": "BIOL445 - Biology of Toxins (3)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol456",
+        "parent_id": "bms-biology",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL456 - Immunology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hk6JoV5jc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ca5f60ae14c3627f005ac8ff",
+            "quote": "BIOL456 - Immunology (3)"
+          }
+        ]
+      },
+      {
+        "id": "bms-biol447",
+        "parent_id": "bms-biology",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL447 - Pharmacology: Mechanisms of Drug Action (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1bVjcVqo5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a99b5f497443949866c4eea1",
+            "quote": "BIOL447 - Pharmacology: Mechanisms of Drug Action (3)"
+          }
+        ]
+      },
+      {
+        "id": "bms-upper",
+        "parent_id": "bms",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "18 credits of upper-division courses (300 to 400 level) across Arts and Sciences, none from the Pre-Medical Science core",
+        "minimum": 18,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Upper-division courses at the 300 to 400 level distributed across College of Arts and Sciences courses; the BA/MD Pre-Medical Science core coursework may not apply",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1271ee8da212ff93384bc40e",
+            "quote": "Earn at least 18 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-526ae041d184de1341409dcf",
+            "quote": "The Biomedical Sciences concentration requires an additional 18 credit hours of coursework in 300- to 400-level upper-division courses distributed across College of Arts and Sciences courses."
+          },
+          {
+            "block_id": "b-526ae041d184de1341409dcf",
+            "quote": "The BA/MD Pre-Medical Science core coursework may not apply to this specific area."
+          },
+          {
+            "block_id": "b-71a5dd0b59fa1af0a48ff357",
+            "quote": "18 additional credit hours of upper-division electives"
+          }
+        ],
+        "minimum_course_number": 300
+      },
+      {
+        "id": "biomedical-total",
+        "parent_id": "",
+        "entity_id": "specializations:B1zO4Quso9",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "Concentration total: 36 to 37 credits, or the 36 to 38 its courses make?",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The concentration's list closes with 36 - 37 credits, but its groups make 36 to 38 (anatomy and physiology 8, MATH 1440 or 1522 at 3 or 4, microbiology 4, a biology course of 3 or 4, upper-division electives 18), as the graduation requirements' Option III subtotal (36-38) does; the description gives 19 credit hours of distributed coursework and 18 of upper-division electives, 37",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-544acd3090a1f5957ad13b78",
+            "quote": "Grand Total Credits: 36 - 37"
+          },
+          {
+            "block_id": "b-71a5dd0b59fa1af0a48ff357",
+            "quote": "19 credit hours of distributed coursework, and 18 additional credit hours of upper-division electives"
+          }
+        ]
+      },
+      {
+        "id": "hhs",
+        "parent_id": "",
+        "entity_id": "specializations:HkgOVmdjj9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Health, Humanities and Society concentration",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a00cd58dd92eef8e68702299",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "hhs-upper",
+        "parent_id": "hhs",
+        "entity_id": "specializations:HkgOVmdjj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 18 of the 33 credits in upper-division courses (300 to 400 level)",
+        "minimum": 18,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Upper-division courses at the 300 to 400 level, within the 33 credit hours of distributed coursework",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1d4ef85234f301aa482f308d",
+            "quote": "at least 18 of which must be in 300- to 400-level upper-division courses"
+          }
+        ],
+        "minimum_course_number": 300
+      },
+      {
+        "id": "hhs-science",
+        "parent_id": "hhs",
+        "entity_id": "specializations:HkgOVmdjj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Mathematics/Physical and Natural Sciences: 9 credits, at least 3 at the 300 level or above",
+        "minimum": 9,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Mathematics/Physical and Natural Sciences, at least 3 credits 300-level or above, not previously used for the Pre-Medical Science Core; MATH 1220, 1230, 1240, 1250 and 1300 may not apply",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-62ffbc515dacea54c7bf3208",
+            "quote": "Earn at least 9 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-c81d6e786c532c5f9b66cc74",
+            "quote": "Mathematics/Physical and Natural Sciences (9 credit hours, at least 3 of which are 300-level or above not previously used for the Pre-Medical Science Core)."
+          },
+          {
+            "block_id": "b-c81d6e786c532c5f9b66cc74",
+            "quote": "Note: Math 1220, 1230, 1240, 1250 and 1300 may not apply toward this specific area."
+          }
+        ]
+      },
+      {
+        "id": "hhs-humanities",
+        "parent_id": "hhs",
+        "entity_id": "specializations:HkgOVmdjj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Humanities/Fine Arts: 9 credits, at least 6 at the 300 level or above",
+        "minimum": 9,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Humanities/Fine Arts, at least 6 credits 300-level or above",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b00041d48c18b66c9def4668",
+            "quote": "Earn at least 9 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-d0083eb5527e41381a849a6e",
+            "quote": "Humanities/Fine Arts (9 credit hours, at least 6 of which are 300-level or above)."
+          }
+        ]
+      },
+      {
+        "id": "hhs-social",
+        "parent_id": "hhs",
+        "entity_id": "specializations:HkgOVmdjj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Social/Behavioral Sciences: 9 credits, at least 6 at the 300 level or above",
+        "minimum": 9,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Social/Behavioral Sciences, at least 6 credits 300-level or above",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c2b79dbc4e4baf65317a56b8",
+            "quote": "Earn at least 9 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-d911cf6cfe2968180749d86a",
+            "quote": "Social/Behavioral Sciences (9 credit hours, at least 6 of which are 300-level or above)."
+          }
+        ]
+      },
+      {
+        "id": "hhs-electives",
+        "parent_id": "hhs",
+        "entity_id": "specializations:HkgOVmdjj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Electives: 6 credits, at least 3 at the 300 level or above",
+        "minimum": 6,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Electives, at least 3 credits 300-level or above, not previously used for the Pre-Medical Science Core",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-11bff2c9ae1e308c95e8ba02",
+            "quote": "Earn at least 6 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-6acac7610941121c0d8685ed",
+            "quote": "Electives (6 credit hours, at least 3 of which are 300-level or above not previously used for the Pre-Medical Science Core)."
+          }
+        ]
+      },
+      {
+        "id": "hhs-total",
+        "parent_id": "",
+        "entity_id": "specializations:HkgOVmdjj9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 33 credits in the concentration",
+        "minimum": 33,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-98d11987a60d8fa5b9ef1864",
+            "quote": "Grand Total Credits: 33"
+          },
+          {
+            "block_id": "b-1d4ef85234f301aa482f308d",
+            "quote": "The Health, Humanities and Society concentration requires 33 credit hours of distributed coursework across the arts and sciences"
+          },
+          {
+            "block_id": "b-669565638e7f155cb971de61",
+            "quote": "students must complete 33 credit hours of distributed coursework for the Health, Humanities and Society concentration"
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "block_id": "b-75cb48d0f544498c7950fe8a",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-cohort"
+        ],
+        "explanation": "The program's entering students, read as a condition of admission (the criteria are question 6). Its place in the B.A./M.D. program, its curriculum and the medical school seat reserved after the degree are information."
+      },
+      {
+        "block_id": "b-f51fa08f3d403bf8205eab26",
+        "disposition": "unresolved",
+        "node_ids": [
+          "no-minor",
+          "options",
+          "concentration-required",
+          "option-1",
+          "option-2",
+          "option-3"
+        ],
+        "explanation": "The three options and how one is chosen, the major's no-minor rule, and Option I's degree, which the record's required concentration leaves unresolved. What each option is designed for, and the minor Option I students are awarded for the HMHV courses, are information."
+      },
+      {
+        "block_id": "b-e3ba1dbc19cf329720f6dea1",
+        "disposition": "requirements",
+        "node_ids": [
+          "grades",
+          "pmsc"
+        ],
+        "explanation": "The Pre-Medical Science Core's place (supportive, not part of the major) and the grade rule; that every option prepares for medical school is information."
+      },
+      {
+        "block_id": "b-70788cdc303033de7cfb9385",
+        "disposition": "requirements",
+        "node_ids": [
+          "good-standing"
+        ],
+        "explanation": "Continuing eligibility in the B.A./M.D. program, read as a policy; the handbook's standards are question 7. The School of Medicine's review for the medical curriculum comes after the bachelor's degree and is information."
+      },
+      {
+        "block_id": "b-f12075993300f34a6aa074c0",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Heading of the requirements every option shares, each read below."
+      },
+      {
+        "block_id": "b-fb9330e053de80f017465332",
+        "disposition": "requirements",
+        "node_ids": [
+          "grades",
+          "double-counting",
+          "general-education",
+          "hmhv",
+          "pmsc",
+          "options"
+        ],
+        "explanation": "The requirements every option shares: General Education, the HMHV curriculum's 28 credits, the Pre-Medical Science core, the selected major or concentration, what may count twice, and the grade rule."
+      },
+      {
+        "block_id": "b-5efd6bd11bb3e115b38ed1e5",
+        "disposition": "requirements",
+        "node_ids": [
+          "seminars"
+        ],
+        "explanation": "The graduation requirements' heading of the seminars and workshops, read with the seminars."
+      },
+      {
+        "block_id": "b-3db7d950f5cb58389a74e9fe",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Describes HMHV 2993 and the seminars and when they are taken; the courses are listed, and HMHV 2993's credits are unresolved."
+      },
+      {
+        "block_id": "b-3513b06a178e15c4066e7809",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv1110"
+        ],
+        "explanation": "A seminar the graduation requirements list, read with the same course in the requirement list."
+      },
+      {
+        "block_id": "b-0063544bbb2d2c4d086344a5",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv2110"
+        ],
+        "explanation": "A seminar the graduation requirements list, read with the same course in the requirement list."
+      },
+      {
+        "block_id": "b-cd57c2099019a6db71bca842",
+        "disposition": "unresolved",
+        "node_ids": [
+          "hmhv2993",
+          "hmhv2993-credits"
+        ],
+        "explanation": "HMHV 2993 as the graduation requirements list it, at 2 credits among the seminars and workshops (question 2)."
+      },
+      {
+        "block_id": "b-ebc0652e98c832b988c40cdf",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv301"
+        ],
+        "explanation": "A seminar the graduation requirements list, read with the same course in the requirement list."
+      },
+      {
+        "block_id": "b-244b21437299499a9e301619",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv310"
+        ],
+        "explanation": "A seminar the graduation requirements list, read with the same course in the requirement list."
+      },
+      {
+        "block_id": "b-8f5a9620afe7bc6f5171a0ce",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv401"
+        ],
+        "explanation": "A seminar the graduation requirements list, read with the same course in the requirement list."
+      },
+      {
+        "block_id": "b-d0a5039ce1838a2296db4708",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv498"
+        ],
+        "explanation": "HMHV 498 as the graduation requirements list it: 3 credits, titled School of Medicine Transition preparation, where the requirement list gives 1 to 3 credits as Special Topics (question 2)."
+      },
+      {
+        "block_id": "b-ea62e9df620df7076776c855",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv"
+        ],
+        "explanation": "The seminars and workshops' subtotal in the graduation requirements, which counts HMHV 2993 at 2 credits (question 2)."
+      },
+      {
+        "block_id": "b-b453e7e3503dcda6ed11996d",
+        "disposition": "requirements",
+        "node_ids": [
+          "practica"
+        ],
+        "explanation": "The graduation requirements' heading of the practica, read with them."
+      },
+      {
+        "block_id": "b-1c539bb83b0318051ca12d0d",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv398-grade",
+          "practica-clearances"
+        ],
+        "explanation": "HMHV 398's grade for the practica, and the clearances it requires; when it is taken is information."
+      },
+      {
+        "block_id": "b-8cc898b0ea916fb387d9d394",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Describes the Community Health Practica and when they are taken; the courses are listed."
+      },
+      {
+        "block_id": "b-7988dd3ee44b4ee85abdaa75",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv398"
+        ],
+        "explanation": "HMHV 398 as the graduation requirements list it, at 2 credits."
+      },
+      {
+        "block_id": "b-5775e6c5238d07f30f201342",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv350"
+        ],
+        "explanation": "A practicum the graduation requirements list, read with the same course in the requirement list."
+      },
+      {
+        "block_id": "b-c635aa3ffc4b263c54b92d32",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv450"
+        ],
+        "explanation": "A practicum the graduation requirements list, read with the same course in the requirement list."
+      },
+      {
+        "block_id": "b-629d9701530e4d5ea41bb5db",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv"
+        ],
+        "explanation": "The Community Health Practica's subtotal in the graduation requirements."
+      },
+      {
+        "block_id": "b-f3e8338b026ef1baaaa0ff9f",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv"
+        ],
+        "explanation": "The HMHV curriculum's total in the graduation requirements."
+      },
+      {
+        "block_id": "b-2a30ba4723f7dff1ba40013b",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The graduation requirements' heading of the core, read with it."
+      },
+      {
+        "block_id": "b-ba040d2b137561fb404c89ab",
+        "disposition": "requirements",
+        "node_ids": [
+          "grades",
+          "double-counting",
+          "pmsc"
+        ],
+        "explanation": "The Pre-Medical Science core's place, what may count twice, and the grade rule."
+      },
+      {
+        "block_id": "b-f20899f007207b1f41dfd098",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's courses in one subject as the graduation requirements list them, read with the requirement list's courses; the physics differ (question 3)."
+      },
+      {
+        "block_id": "b-e64b6452bd1a0edc818973ee",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's courses in one subject as the graduation requirements list them, read with the requirement list's courses; the physics differ (question 3)."
+      },
+      {
+        "block_id": "b-0c5369ed6f30f5ed5fada74e",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's courses in one subject as the graduation requirements list them, read with the requirement list's courses; the physics differ (question 3)."
+      },
+      {
+        "block_id": "b-694e5fbd9ec700c1d1fed264",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's courses in one subject as the graduation requirements list them, read with the requirement list's courses; the physics differ (question 3)."
+      },
+      {
+        "block_id": "b-93e2faa4a3554c942f4a6dd4",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's courses in one subject as the graduation requirements list them, read with the requirement list's courses; the physics differ (question 3)."
+      },
+      {
+        "block_id": "b-1574f7f27b30b20494688051",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's courses in one subject as the graduation requirements list them, read with the requirement list's courses; the physics differ (question 3)."
+      },
+      {
+        "block_id": "b-f2fa549ac4e56dd20be8e18c",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's total, which its courses make."
+      },
+      {
+        "block_id": "b-e76eb6cdd34a8ce1c40db6ec",
+        "disposition": "requirements",
+        "node_ids": [
+          "options"
+        ],
+        "explanation": "The options' requirements follow in the graduation requirements."
+      },
+      {
+        "block_id": "b-9adee3087b838767c6e89893",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-1"
+        ],
+        "explanation": "Heading of Option I, read as its group."
+      },
+      {
+        "block_id": "b-49d7a47483c40b8aa7a2d878",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-1",
+          "option-1-major"
+        ],
+        "explanation": "Option I's major; the HMHV curriculum and the core it restates are the shared requirements."
+      },
+      {
+        "block_id": "b-709afad4d186e78c88da938a",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "Heading of the General Education areas under each option, read with the University's General Education requirement."
+      },
+      {
+        "block_id": "b-11e2c37f5ca008032ce0dd27",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-0dedb5e62dd0f126b9f6016b",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-300062595ddb3128c99d690a",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-c1f0f3b9732e6fa6f9b1acc6",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-b7d9b1903e744d1b4e2d9153",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-a5b4f63accc6f3ab34f83f06",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-be1bdc9fd9cea307a2db424d",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-0bad671162aecaa4268b1438",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-dce277596d67ec2401bde32d",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened"
+        ],
+        "explanation": "Each option's General Education subtotal, the requirement list's 18 to 31."
+      },
+      {
+        "block_id": "b-f303e29232105cf2ede16e9b",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened"
+        ],
+        "explanation": "Why the General Education credits range: courses shared with the Pre-Medical Science core."
+      },
+      {
+        "block_id": "b-dad190271031e1d604dadb59",
+        "disposition": "requirements",
+        "node_ids": [
+          "seminars"
+        ],
+        "explanation": "The graduation requirements' heading of the seminars and workshops, read with the seminars."
+      },
+      {
+        "block_id": "b-d0c5c4902eabbf8650eb8ab4",
+        "disposition": "requirements",
+        "node_ids": [
+          "practica"
+        ],
+        "explanation": "The graduation requirements' heading of the practica, read with them."
+      },
+      {
+        "block_id": "b-35ae7a58a2345ed00c518881",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv"
+        ],
+        "explanation": "Each option's seminars and practica are the shared HMHV curriculum."
+      },
+      {
+        "block_id": "b-274f39a4598f23fe1c2eed08",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv"
+        ],
+        "explanation": "Each option's HMHV curriculum subtotal."
+      },
+      {
+        "block_id": "b-0afde5fb7e98a197250df2d2",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The graduation requirements' heading of the core, read with it."
+      },
+      {
+        "block_id": "b-e36f5df255aa990c244cd3f6",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "Each option's core is the shared one."
+      },
+      {
+        "block_id": "b-0c3a0502377d0c4964f205b2",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's total, which its courses make."
+      },
+      {
+        "block_id": "b-6cd8bb32931f90fb2b3f45c9",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-1-major"
+        ],
+        "explanation": "Heading of Option I's major requirements."
+      },
+      {
+        "block_id": "b-0f7701a93dc15f8504c2f1e0",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-1-major"
+        ],
+        "explanation": "Option I's major: at least 32 credits."
+      },
+      {
+        "block_id": "b-0678f8755bef07a41b4d1dac",
+        "disposition": "unresolved",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "An option's minimum total in the graduation requirements, one of five totals the record gives (question 1)."
+      },
+      {
+        "block_id": "b-3440959ad33bfd52dff91591",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2"
+        ],
+        "explanation": "Heading of Option II, read as its group."
+      },
+      {
+        "block_id": "b-fd507e53010608369becea17",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2",
+          "option-2-distributed"
+        ],
+        "explanation": "Option II's distributed coursework; the HMHV curriculum and the core it restates are the shared requirements."
+      },
+      {
+        "block_id": "b-f869a66cfac025ba12c2b213",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "Heading of the General Education areas under each option, read with the University's General Education requirement."
+      },
+      {
+        "block_id": "b-ffa85b3fa2bdd5a9d48dea1b",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-1358dcce9ebc723c1261f3a9",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-c1c5e8e7b8e8da658aa8a1d6",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-b8b71e8f27f6d596ab79bddd",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-9b2f0ad3dae643b894ae9637",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-0b7cd130c16d65000e10b653",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-eca83f077860c02832d4790c",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-fbabf4791d9db0d34be5e7f1",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-b60eddeeb3fa29bdfb0f29f4",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened"
+        ],
+        "explanation": "Each option's General Education subtotal, the requirement list's 18 to 31."
+      },
+      {
+        "block_id": "b-fe8fe56a1e8e625d208740e4",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened"
+        ],
+        "explanation": "Why the General Education credits range: courses shared with the Pre-Medical Science core."
+      },
+      {
+        "block_id": "b-467109c35b0d2464c70e32b0",
+        "disposition": "requirements",
+        "node_ids": [
+          "seminars"
+        ],
+        "explanation": "The graduation requirements' heading of the seminars and workshops, read with the seminars."
+      },
+      {
+        "block_id": "b-1a56da329b98c4525c005003",
+        "disposition": "requirements",
+        "node_ids": [
+          "practica"
+        ],
+        "explanation": "The graduation requirements' heading of the practica, read with them."
+      },
+      {
+        "block_id": "b-9a3c467b7b53f650c31c8714",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv"
+        ],
+        "explanation": "Each option's seminars and practica are the shared HMHV curriculum."
+      },
+      {
+        "block_id": "b-1e467ca4293170fed0fd7e0c",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv"
+        ],
+        "explanation": "Each option's HMHV curriculum subtotal."
+      },
+      {
+        "block_id": "b-09b822734057a326718091a6",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The graduation requirements' heading of the core, read with it."
+      },
+      {
+        "block_id": "b-0e61845836c5f7e19de46bcd",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "Each option's core is the shared one."
+      },
+      {
+        "block_id": "b-f1ea14628d4a4cd9106b8fac",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's total, which its courses make."
+      },
+      {
+        "block_id": "b-938ecd4fcb94cf1f42aee01f",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-distributed"
+        ],
+        "explanation": "Heading of Option II's distributed coursework."
+      },
+      {
+        "block_id": "b-7c486e17183cb3f09a766294",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-distributed",
+          "option-2-upper"
+        ],
+        "explanation": "Option II's 33 credits and their 18 upper-division credits; that students may choose courses other than those recommended, with the Program Advisor, and must plan for prerequisites is information."
+      },
+      {
+        "block_id": "b-e9420c43b567d4525991f463",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-science"
+        ],
+        "explanation": "Read as: Option II: 9 credits of Mathematics/Physical and Natural Sciences, at least 3 at the 300 level or above."
+      },
+      {
+        "block_id": "b-bc2d143792d4c72b790dc1a1",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-science"
+        ],
+        "explanation": "Read as: Option II: 9 credits of Mathematics/Physical and Natural Sciences, at least 3 at the 300 level or above."
+      },
+      {
+        "block_id": "b-cf1813c8ed35ac2a29959c7b",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-science"
+        ],
+        "explanation": "Read as: Option II: 9 credits of Mathematics/Physical and Natural Sciences, at least 3 at the 300 level or above."
+      },
+      {
+        "block_id": "b-88e13690ce82af933857a47d",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Courses recommended for a distribution area, which students may replace in consultation with the B.A./M.D. Program Advisor; recommendations, not requirements."
+      },
+      {
+        "block_id": "b-f2d9771e3902be4c7572687c",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-humanities"
+        ],
+        "explanation": "Read as: Option II: 9 credits of Humanities/Fine Arts, at least 6 at the 300 level or above."
+      },
+      {
+        "block_id": "b-358f492976d58bbe8ac6940b",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-humanities"
+        ],
+        "explanation": "Read as: Option II: 9 credits of Humanities/Fine Arts, at least 6 at the 300 level or above."
+      },
+      {
+        "block_id": "b-e580ea4bbf0e1ad8fe96732d",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Courses recommended for a distribution area, which students may replace in consultation with the B.A./M.D. Program Advisor; recommendations, not requirements."
+      },
+      {
+        "block_id": "b-5534b891e3d7b3d68becf109",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-social"
+        ],
+        "explanation": "Read as: Option II: 9 credits of Social/Behavioral Sciences, at least 6 at the 300 level or above."
+      },
+      {
+        "block_id": "b-926ea44aec6aa0e544ffd67e",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-social"
+        ],
+        "explanation": "Read as: Option II: 9 credits of Social/Behavioral Sciences, at least 6 at the 300 level or above."
+      },
+      {
+        "block_id": "b-89eb3b0ee4f5629e36c657ea",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Courses recommended for a distribution area, which students may replace in consultation with the B.A./M.D. Program Advisor; recommendations, not requirements."
+      },
+      {
+        "block_id": "b-8dc33f4ab617103e71c92c3e",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-electives"
+        ],
+        "explanation": "Read as: Option II: 6 credits of electives, at least 3 at the 300 level or above, none from the Pre-Medical Science Core."
+      },
+      {
+        "block_id": "b-2ba8e1cbd447deeae0983435",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-electives"
+        ],
+        "explanation": "Read as: Option II: 6 credits of electives, at least 3 at the 300 level or above, none from the Pre-Medical Science Core."
+      },
+      {
+        "block_id": "b-a75204fb6ba533c5ab7c3215",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-electives"
+        ],
+        "explanation": "Read as: Option II: 6 credits of electives, at least 3 at the 300 level or above, none from the Pre-Medical Science Core."
+      },
+      {
+        "block_id": "b-72b041f406145c978d08b52e",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2-distributed"
+        ],
+        "explanation": "The distributed coursework's total, which its four areas make."
+      },
+      {
+        "block_id": "b-3edad08a0b1545b079f878b8",
+        "disposition": "unresolved",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "An option's minimum total in the graduation requirements, one of five totals the record gives (question 1)."
+      },
+      {
+        "block_id": "b-bf72321de144e1e66597af1c",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3"
+        ],
+        "explanation": "Heading of Option III, read as its group."
+      },
+      {
+        "block_id": "b-0007b94534599dd609c5b36b",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3",
+          "option-3-distributed",
+          "option-3-upper"
+        ],
+        "explanation": "Option III's distributed coursework and upper-division electives; the HMHV curriculum and the core it restates are the shared requirements."
+      },
+      {
+        "block_id": "b-4abad24f3484f34f0cce4213",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "Heading of the General Education areas under each option, read with the University's General Education requirement."
+      },
+      {
+        "block_id": "b-2bbdde779bbaaa8268011ceb",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-9502df509c84037d82705f93",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-26066467ce5a3d1928fb7ce6",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-1cf4be3dbe99b0f8f4eae634",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-5bc318a80098963f3cae4d4e",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-8f54e1e626f91b071b64b666",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-b2d281e0fe798dffcf23294c",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-1f7e151328650b856f215e78",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education"
+        ],
+        "explanation": "A General Education area and its credits, as each option lists them: the University's curriculum."
+      },
+      {
+        "block_id": "b-3ad65e53d4a7aae4c2dced73",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened"
+        ],
+        "explanation": "Each option's General Education subtotal, the requirement list's 18 to 31."
+      },
+      {
+        "block_id": "b-7976ffa591d44b448bf39269",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened"
+        ],
+        "explanation": "Why the General Education credits range: courses shared with the Pre-Medical Science core."
+      },
+      {
+        "block_id": "b-4d50210c244d13e768cc2f18",
+        "disposition": "requirements",
+        "node_ids": [
+          "seminars"
+        ],
+        "explanation": "The graduation requirements' heading of the seminars and workshops, read with the seminars."
+      },
+      {
+        "block_id": "b-f147124543add551601a7095",
+        "disposition": "requirements",
+        "node_ids": [
+          "practica"
+        ],
+        "explanation": "The graduation requirements' heading of the practica, read with them."
+      },
+      {
+        "block_id": "b-d924e5f8205a91f07179332e",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv"
+        ],
+        "explanation": "Each option's seminars and practica are the shared HMHV curriculum."
+      },
+      {
+        "block_id": "b-9b401368789b76d4d1c0d3df",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv"
+        ],
+        "explanation": "Each option's HMHV curriculum subtotal."
+      },
+      {
+        "block_id": "b-9fe01835d9001d6cbc9b0294",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The graduation requirements' heading of the core, read with it."
+      },
+      {
+        "block_id": "b-ae6e901555111eb751f92d3a",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "Each option's core is the shared one."
+      },
+      {
+        "block_id": "b-c36fa75d25e5448aec671f76",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "The core's total, which its courses make."
+      },
+      {
+        "block_id": "b-140b14b38e178665c7232b4d",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3-coursework"
+        ],
+        "explanation": "Heading of Option III's coursework."
+      },
+      {
+        "block_id": "b-01114c226ed375fcf946df61",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3-upper"
+        ],
+        "explanation": "Read as: Option III: 18 credits of upper-division electives (300 to 400 level) across Arts and Sciences."
+      },
+      {
+        "block_id": "b-3877ddb548f11ef1a94c9505",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3-math"
+        ],
+        "explanation": "Read as: Option III: MATH1440 or MATH1522."
+      },
+      {
+        "block_id": "b-9efbdebd6d4fe272defdcad1",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3-biology"
+        ],
+        "explanation": "Read as: Option III: BIOL300C, BIOL310C, BIOL445, BIOL447 or BIOL456."
+      },
+      {
+        "block_id": "b-31b8420ba2bfae99b80c7a98",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3-anatomy"
+        ],
+        "explanation": "Read as: Option III: BIOL2210 and BIOL2210L, BIOL2225 and BIOL2225L."
+      },
+      {
+        "block_id": "b-aaa288e9d96af1533f4b3c19",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3-micro"
+        ],
+        "explanation": "Read as: Option III: BIOL 2305C, or BIOL351 and BIOL352L."
+      },
+      {
+        "block_id": "b-ec56f2b9b7821834f50c35c4",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3-upper"
+        ],
+        "explanation": "Read as: Option III: 18 credits of upper-division electives (300 to 400 level) across Arts and Sciences."
+      },
+      {
+        "block_id": "b-cc756779ee0fc61ebaee4ccb",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-3-coursework"
+        ],
+        "explanation": "Option III's coursework total, which its courses and electives make; the concentration's own list gives 36 to 37 (question 5)."
+      },
+      {
+        "block_id": "b-59683034bf31f0659e8967c0",
+        "disposition": "unresolved",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "An option's minimum total in the graduation requirements, one of five totals the record gives (question 1)."
+      },
+      {
+        "block_id": "b-3474d48f4dca69dc6e8d88b9",
+        "disposition": "requirements",
+        "node_ids": [
+          "program"
+        ],
+        "explanation": "Every group of the requirement list is required."
+      },
+      {
+        "block_id": "b-52e28d866c91eacd32d79e9f",
+        "disposition": "requirements",
+        "node_ids": [
+          "seminars"
+        ],
+        "explanation": "Heading of the seminars, read as their group."
+      },
+      {
+        "block_id": "b-abd0c46a8502bec5413ada7c",
+        "disposition": "requirements",
+        "node_ids": [
+          "seminars"
+        ],
+        "explanation": "Every seminar is required."
+      },
+      {
+        "block_id": "b-6a8de57e1bc271aea6d735d3",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f8ac6828d5067391170d4ca5",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv2110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-fe8755146359fe9779ee0ced",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv301"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-69e1dcab5dd5aca16566e33b",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv310"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8f3974cc92c00d732f974e56",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv401"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2ce51d2fbb97f7aa12066f8c",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv498"
+        ],
+        "explanation": "HMHV 498 as the requirement list gives it: 1 to 3 credits (question 2)."
+      },
+      {
+        "block_id": "b-a340abbf2ea4b72076fddd94",
+        "disposition": "requirements",
+        "node_ids": [
+          "practica"
+        ],
+        "explanation": "Heading of the practica, read as their group."
+      },
+      {
+        "block_id": "b-d8e3f9d1fa748ad8c90e4e5f",
+        "disposition": "unresolved",
+        "node_ids": [
+          "workshop-2993",
+          "hmhv2993-credits"
+        ],
+        "explanation": "HMHV 2993's credits in the requirement list, 4 where the graduation requirements give 2 (question 2)."
+      },
+      {
+        "block_id": "b-632785897bc45326b9b45b85",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv2993"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f9e6ce81388d8ff79d5e357d",
+        "disposition": "requirements",
+        "node_ids": [
+          "workshop-398"
+        ],
+        "explanation": "Read as: At least 2 credits of HMHV398."
+      },
+      {
+        "block_id": "b-46c2c0571a3040a7ce3ce4f0",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv398"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-807022416d32627e7cc8c4db",
+        "disposition": "requirements",
+        "node_ids": [
+          "practicum-courses"
+        ],
+        "explanation": "Read as: HMHV350 and HMHV450."
+      },
+      {
+        "block_id": "b-1c2db47829ce3615f5f2a204",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0e665f5776504c5c8cfcd34b",
+        "disposition": "requirements",
+        "node_ids": [
+          "hmhv450"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-858772691ee051c358a31f73",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "Heading of the core, read as its group: required, supportive, not part of the major."
+      },
+      {
+        "block_id": "b-8b6724227b3c62ecc7a58d85",
+        "disposition": "requirements",
+        "node_ids": [
+          "pmsc"
+        ],
+        "explanation": "Every course listed here is required."
+      },
+      {
+        "block_id": "b-dcd8cd445dcc472063d9a0cd",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-66e63adc6738405ace26aaa8",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1215"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8b3dc50beb84963c1b8ef6b6",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1215l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-781a8eec9e0b6e2ac381d975",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-74191f7155c580538d211a1c",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f8319d66153d0c680c18f1ec",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem301"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-986b6d46dfa69cbc996c7d0e",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem303l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2c4b001940ba41f9ffd231c8",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem302"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-267bddccb2c14f54486ea014",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem304l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f0f7519a84f8fa4a36b5c8c1",
+        "disposition": "requirements",
+        "node_ids": [
+          "bioc423"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-709e08f161ff0401f40e01cb",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol2103l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-30f34b315d40c5180b90564c",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol301c"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-7269306745572a215b77c5bf",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol302c"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-053b5b46d2137109994ca76c",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol440"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a84eed90e8e3c78f6ba4572c",
+        "disposition": "requirements",
+        "node_ids": [
+          "calculus"
+        ],
+        "explanation": "Read as: MATH1430 or MATH1512."
+      },
+      {
+        "block_id": "b-8d11cc04eb31cfc78cba16d0",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1430"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-c6ebdbacf198fbbc7ff5800e",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1512"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-67f851dfa7e505f331a33a1f",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-1"
+        ],
+        "explanation": "The Physics I lecture choice, read with the laboratory choice as one choice of a lecture and its own laboratory (question 3)."
+      },
+      {
+        "block_id": "b-3591531a1861a597db9f4399",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-1-algebra",
+          "phys1230"
+        ],
+        "explanation": "A physics course, and the lecture-and-laboratory option it belongs to."
+      },
+      {
+        "block_id": "b-1d54670f8dd920a6f0a2363e",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-1-calculus",
+          "phys1310"
+        ],
+        "explanation": "A physics course, and the lecture-and-laboratory option it belongs to."
+      },
+      {
+        "block_id": "b-bf8eed29dea16e507f775058",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-1"
+        ],
+        "explanation": "The Physics I laboratory choice, read with the lecture choice as one choice of a lecture and its own laboratory (question 3)."
+      },
+      {
+        "block_id": "b-a8d7cb6c5f4a2a9b2c6ab4f0",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-1-algebra",
+          "phys1230l"
+        ],
+        "explanation": "A physics course, and the lecture-and-laboratory option it belongs to."
+      },
+      {
+        "block_id": "b-26aff6e7485411c2881686a4",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-1-calculus",
+          "phys1310l"
+        ],
+        "explanation": "A physics course, and the lecture-and-laboratory option it belongs to."
+      },
+      {
+        "block_id": "b-1939d5aad4f0253d6ca15afa",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-2"
+        ],
+        "explanation": "The Physics II lecture choice, read with the laboratory choice as one choice of a lecture and its own laboratory (question 3)."
+      },
+      {
+        "block_id": "b-a223ca85e1183daeb17d05a9",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-2-algebra",
+          "phys1240"
+        ],
+        "explanation": "A physics course, and the lecture-and-laboratory option it belongs to."
+      },
+      {
+        "block_id": "b-310f613924fdd98366b441f5",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-2-calculus",
+          "phys1320"
+        ],
+        "explanation": "A physics course, and the lecture-and-laboratory option it belongs to."
+      },
+      {
+        "block_id": "b-44c1ef60290569b61146f135",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-2"
+        ],
+        "explanation": "The Physics II laboratory choice, read with the lecture choice as one choice of a lecture and its own laboratory (question 3)."
+      },
+      {
+        "block_id": "b-ab4ec9e4abeb72daa8bad540",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-2-algebra",
+          "phys1240l"
+        ],
+        "explanation": "A physics course, and the lecture-and-laboratory option it belongs to."
+      },
+      {
+        "block_id": "b-80c8d7d091b2d77874f9c89f",
+        "disposition": "requirements",
+        "node_ids": [
+          "physics-2-calculus",
+          "phys1320l"
+        ],
+        "explanation": "A physics course, and the lecture-and-laboratory option it belongs to."
+      },
+      {
+        "block_id": "b-a0233df3518df83a0daad313",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened"
+        ],
+        "explanation": "The requirement list's credits toward General Education."
+      },
+      {
+        "block_id": "b-1c8eedbe2069b5e411256320",
+        "disposition": "requirements",
+        "node_ids": [
+          "general-education",
+          "gened"
+        ],
+        "explanation": "The University's General Education requirement, and the credits toward it in the requirement list."
+      },
+      {
+        "block_id": "b-54077dd2774bb69f8561b26b",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-credits"
+        ],
+        "explanation": "The requirement list's credits for the elected option."
+      },
+      {
+        "block_id": "b-9f6ca515e30ae73ad22f1285",
+        "disposition": "unresolved",
+        "node_ids": [
+          "options",
+          "college-combination",
+          "concentration-required"
+        ],
+        "explanation": "The College's major-and-minor rule, and the choice of an option, which the record's required concentration leaves unresolved for Option I."
+      },
+      {
+        "block_id": "b-7ef2e67a8258863b58e43b00",
+        "disposition": "unresolved",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "The requirement list's total, one of five totals the record gives (question 1)."
+      },
+      {
+        "block_id": "b-470a2c98370b869010aa9977",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-e88014bdece2132235a4cbeb",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-a048346ac2d41fd4dd845af6",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-1376d3f3422211c3fd773e8d",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-0ef2494f82acf09e591ea43a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program is not offered online."
+      },
+      {
+        "block_id": "b-4c05d8db88003aa5427aaba8",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-58cae4c89d0afc2dcc6ba094",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-21354a68bddf96b97b045c58",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-c7b3a62ca1527141ec514abf",
+        "disposition": "requirements",
+        "node_ids": [
+          "major-hours"
+        ],
+        "explanation": "The record's minimum hours in the major."
+      },
+      {
+        "block_id": "b-d598ccbd2e7a0b5e85cdfbae",
+        "disposition": "unresolved",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "The degree hours, one of five totals the record gives (question 1)."
+      },
+      {
+        "block_id": "b-735fb25bbe0c03718744359d",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-542f47761e2b6213d6ca2ac9",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-cbe72095233049c22fb00e0f",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-0e8757295d5511a2079fa998",
+        "disposition": "unresolved",
+        "node_ids": [
+          "concentration-required"
+        ],
+        "explanation": "The record requires a concentration, which Option I does not have."
+      },
+      {
+        "block_id": "b-9df4f706271a6def6149e349",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-71a5dd0b59fa1af0a48ff357",
+        "disposition": "unresolved",
+        "node_ids": [
+          "bms-supportive",
+          "bms-upper",
+          "biomedical-total"
+        ],
+        "explanation": "The concentration's distributed coursework and upper-division electives, whose 19 and 18 credits are unresolved against its total; the HMHV curriculum and the core it restates are the program's shared requirements."
+      },
+      {
+        "block_id": "b-fbf3bc99da759e211626ec60",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms"
+        ],
+        "explanation": "Every group of the concentration is required."
+      },
+      {
+        "block_id": "b-0c429a204bf4e80545afd8d5",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-supportive"
+        ],
+        "explanation": "The concentration's courses that extend the Pre-Medical Science Core."
+      },
+      {
+        "block_id": "b-82c4ad93b5bf8519b826761e",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-supportive"
+        ],
+        "explanation": "Every group of the supportive coursework is required."
+      },
+      {
+        "block_id": "b-62279b8e887f27ff43585320",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-anatomy"
+        ],
+        "explanation": "Read as: BIOL2210, BIOL2210L, BIOL2225 and BIOL2225L."
+      },
+      {
+        "block_id": "b-60a3890129a3be486591d0dc",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol2210"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d7343f1dac60d7e7d84f002d",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol2210l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f56646205085d01694bd9831",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol2225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-7d98e848d89733c7e61e86cc",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol2225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-6292d865a90a6c5a3f541f4f",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-math"
+        ],
+        "explanation": "Read as: MATH1440 or MATH1522."
+      },
+      {
+        "block_id": "b-2b854d203b26d37250f8c00d",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-math1440"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-851382eeabcbac0cdb273e0b",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-math1522"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a0ddf7e9249efa913269331d",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-micro"
+        ],
+        "explanation": "Read as: At least 4 credits: BIOL2305, or BIOL351 and BIOL352L."
+      },
+      {
+        "block_id": "b-88b46b8c31dec6370dd8599e",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol2305"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-294baed4515eee0a3164052c",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol351"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5d078f0223187592822519d3",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol352l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0a2031396945cadbb9593f8f",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biology"
+        ],
+        "explanation": "Read as: At least 3 credits: BIOL300C, BIOL310C, BIOL445, BIOL456 or BIOL447."
+      },
+      {
+        "block_id": "b-720926c34923b348e9be5784",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol300c"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-7da11deb6540f6c0a48549d5",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol310c"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a8ada2e6e382f1c6a5f4f202",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol445"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ca5f60ae14c3627f005ac8ff",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol456"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a99b5f497443949866c4eea1",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-biol447"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1271ee8da212ff93384bc40e",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-upper"
+        ],
+        "explanation": "The concentration's upper-division electives."
+      },
+      {
+        "block_id": "b-526ae041d184de1341409dcf",
+        "disposition": "requirements",
+        "node_ids": [
+          "bms-upper"
+        ],
+        "explanation": "The upper-division electives: 300 to 400 level, across Arts and Sciences, none from the core."
+      },
+      {
+        "block_id": "b-544acd3090a1f5957ad13b78",
+        "disposition": "unresolved",
+        "node_ids": [
+          "biomedical-total"
+        ],
+        "explanation": "The concentration's total, which its courses do not make (question 5)."
+      },
+      {
+        "block_id": "b-3d536ee492613ce488774c74",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-a31860b977398d568199cbfa",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-4fbd891847bf018882a23b37",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-b95fdc92c20d24227856fcbb",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-144cbce72df98dd4cfb746bf",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-669565638e7f155cb971de61",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-total"
+        ],
+        "explanation": "The concentration's 33 credits; the HMHV curriculum and the core it restates are the program's shared requirements."
+      },
+      {
+        "block_id": "b-a00cd58dd92eef8e68702299",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs"
+        ],
+        "explanation": "Every group of the concentration is required."
+      },
+      {
+        "block_id": "b-1d4ef85234f301aa482f308d",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-upper",
+          "hhs-total"
+        ],
+        "explanation": "The concentration's 33 credits and their 18 upper-division credits; that students may choose courses other than those recommended, with the Program Advisor, and must plan for prerequisites is information."
+      },
+      {
+        "block_id": "b-62ffbc515dacea54c7bf3208",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-science"
+        ],
+        "explanation": "Read as: Mathematics/Physical and Natural Sciences: 9 credits, at least 3 at the 300 level or above."
+      },
+      {
+        "block_id": "b-c81d6e786c532c5f9b66cc74",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-science"
+        ],
+        "explanation": "The area's courses and their limits; its recommended courses are not requirements."
+      },
+      {
+        "block_id": "b-b00041d48c18b66c9def4668",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-humanities"
+        ],
+        "explanation": "Read as: Humanities/Fine Arts: 9 credits, at least 6 at the 300 level or above."
+      },
+      {
+        "block_id": "b-d0083eb5527e41381a849a6e",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-humanities"
+        ],
+        "explanation": "The area's courses and their limit; its recommended courses are not requirements."
+      },
+      {
+        "block_id": "b-c2b79dbc4e4baf65317a56b8",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-social"
+        ],
+        "explanation": "Read as: Social/Behavioral Sciences: 9 credits, at least 6 at the 300 level or above."
+      },
+      {
+        "block_id": "b-d911cf6cfe2968180749d86a",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-social"
+        ],
+        "explanation": "The area's courses and their limit; its recommended courses are not requirements."
+      },
+      {
+        "block_id": "b-11bff2c9ae1e308c95e8ba02",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-electives"
+        ],
+        "explanation": "Read as: Electives: 6 credits, at least 3 at the 300 level or above."
+      },
+      {
+        "block_id": "b-6acac7610941121c0d8685ed",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-electives"
+        ],
+        "explanation": "Read as: Electives: 6 credits, at least 3 at the 300 level or above."
+      },
+      {
+        "block_id": "b-98d11987a60d8fa5b9ef1864",
+        "disposition": "requirements",
+        "node_ids": [
+          "hhs-total"
+        ],
+        "explanation": "The concentration's total, which its four areas make."
+      },
+      {
+        "block_id": "b-d912b2c1e635d27773344a1b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-3554a07fc6930cf43057bbaf",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-0fa6a44f7d5cb96fa408c593",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-c539d08a410712f56c60d368",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-0e9caf92176238d09f13e1df",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, inheritance or publication metadata; no course or eligibility condition is asserted by this record field."
+      }
+    ],
+    "questions": [
+      {
+        "block_id": "b-d598ccbd2e7a0b5e85cdfbae",
+        "question": "The record gives no single total for the B.A.: the degree hours say 120-124; the requirement list's Grand Total Credits say 124 - 140; and the graduation requirements give a Minimum Total of 123-137+ for Option I (an Arts and Sciences major), 124-138 for Option II (Health, Humanities and Society) and 140-143 for Option III (Biomedical Sciences). How many credits does the degree require, and does the total differ by option?"
+      },
+      {
+        "block_id": "b-d8e3f9d1fa748ad8c90e4e5f",
+        "question": "The requirement list asks for at least 4 credits of HMHV 2993 (1 to 3 credits a term), under Community Health Practica; the graduation requirements list HMHV 2993 at 2 credits among the Seminars and Workshops, taken in the fall and spring of the first year, and give the HMHV curriculum 28 credits (seminars and workshops 20, practica 8). They also list HMHV 498 at 3 credits as School of Medicine Transition preparation, where the list gives it 1 to 3 credits as Special Topics. How many credits of HMHV 2993 and of HMHV 498 does the degree require?"
+      },
+      {
+        "block_id": "b-67f851dfa7e505f331a33a1f",
+        "question": "The requirement list lets Physics I and II be algebra-based (PHYS 1230, 1240) or calculus-based (PHYS 1310, 1320), with the lecture and the laboratory chosen separately; the Pre-Medical Science Core in the graduation requirements names only PHYS 1230/1230L and 1240/1240L. Do the calculus-based courses count, and is each lecture taken with its own laboratory, as this reading assumes?"
+      },
+      {
+        "block_id": "b-0e8757295d5511a2079fa998",
+        "question": "The record requires a concentration, and the description says Option I is for students who wish to receive a B.A. or B.S. in a liberal arts field, with a minor in Health, Medicine and Human Values. The requirement list lets a student elect an Arts and Sciences major (Option I) instead of a concentration, and asks for at least 33 credits in the option, where Option I's departmental major has a minimum subtotal of 32+. Is Option I a route to this B.A., or another degree with the HMHV minor?"
+      },
+      {
+        "block_id": "b-544acd3090a1f5957ad13b78",
+        "question": "The Biomedical Sciences concentration's list closes with 36 - 37 credits, but its groups make 36 to 38 (a 3- or 4-credit math course and a 3- or 4-credit biology course), as the graduation requirements' Option III subtotal of 36-38 does, and its description gives 19 credits of distributed coursework and 18 of upper-division electives. What is the concentration's total?"
+      },
+      {
+        "block_id": "b-75cb48d0f544498c7950fe8a",
+        "question": "The program is open to 28 qualified freshmen each Fall, but the record has no admission requirements and does not say how students are selected for the Combined B.A./M.D. Degree Program. What are the admission requirements?"
+      },
+      {
+        "block_id": "b-70788cdc303033de7cfb9385",
+        "question": "To stay in good standing, students maintain the standards described in the BA/MD Program Handbook, which the catalog does not include. What are those standards?"
+      }
+    ]
+  },
+  "triage": [
+    {
+      "item": "rule:hmhv2993-credits",
+      "settled_by": "catalog",
+      "problem": "numbers",
+      "headline": "HMHV 2993: at least 4 credits, or 2? HMHV 498: 3 credits, or 1 to 3?",
+      "ask": "The requirement list asks for at least 4 credits of HMHV 2993 (1 to 3 credits a term) under Community Health Practica; the graduation requirements list it at 2 credits among the Seminars and Workshops, taken in the fall and spring of the first year. They also list HMHV 498 at 3 credits as School of Medicine Transition preparation, where the requirement list gives it 1 to 3 credits as Special Topics. How many credits of HMHV 2993 and of HMHV 498 does the degree require?",
+      "why": "Students can't tell how many credits of the program's own workshops and transition course to plan for."
+    },
+    {
+      "item": "rule:concentration-required",
+      "settled_by": "catalog",
+      "problem": "wording",
+      "headline": "Is Option I a route to this B.A., or another degree with the HMHV minor?",
+      "ask": "The record requires a concentration, and the description says Option I is for students who wish to receive a B.A. or B.S. in a liberal arts field, with a minor in Health, Medicine and Human Values. The requirement list lets a student elect an Arts and Sciences major (Option I) instead of a concentration, and asks for at least 33 credits in the option, where Option I's departmental major has a minimum subtotal of 32+. Is Option I a route to this B.A., or another degree with the HMHV minor?",
+      "why": "A student taking Option I can't tell which degree they will finish with."
+    },
+    {
+      "item": "rule:degree-total",
+      "settled_by": "catalog",
+      "problem": "numbers",
+      "headline": "The degree's total is given five ways",
+      "ask": "The record gives no single total for the B.A.: the degree hours say 120-124; the requirement list's Grand Total Credits say 124 - 140; and the graduation requirements give a Minimum Total of 123-137+ for Option I (an Arts and Sciences major), 124-138 for Option II (Health, Humanities and Society) and 140-143 for Option III (Biomedical Sciences). How many credits does the degree require, and does the total differ by option?",
+      "why": "Students can't tell how many credits the degree takes, or whether their option takes more."
+    },
+    {
+      "item": "rule:biomedical-total",
+      "settled_by": "catalog",
+      "problem": "numbers",
+      "headline": "Biomedical Sciences: 36-37 credits, or the 36-38 its courses make?",
+      "ask": "The Biomedical Sciences concentration's list closes with 36 - 37 credits, but its groups make 36 to 38 (a 3- or 4-credit math course and a 3- or 4-credit biology course), as the graduation requirements' Option III subtotal of 36-38 does, and its description gives 19 credits of distributed coursework and 18 of upper-division electives. What is the concentration's total?",
+      "why": "Students in the concentration can't tell whether choosing the 4-credit courses takes them past its total."
+    },
+    {
+      "item": "question:1",
+      "settled_by": "catalog",
+      "same_as": "rule:degree-total"
+    },
+    {
+      "item": "question:2",
+      "settled_by": "catalog",
+      "same_as": "rule:hmhv2993-credits"
+    },
+    {
+      "item": "question:3",
+      "settled_by": "catalog",
+      "problem": "wording",
+      "headline": "Physics: does the calculus-based sequence count?",
+      "ask": "The requirement list lets Physics I and II be algebra-based (PHYS 1230, 1240) or calculus-based (PHYS 1310, 1320), with the lecture and the laboratory chosen separately; the Pre-Medical Science Core in the graduation requirements names only PHYS 1230/1230L and 1240/1240L. Do the calculus-based courses count, and is each lecture taken with its own laboratory?",
+      "why": "A student who took calculus-based physics can't tell whether it meets the pre-medical core."
+    },
+    {
+      "item": "question:4",
+      "settled_by": "catalog",
+      "same_as": "rule:concentration-required"
+    },
+    {
+      "item": "question:5",
+      "settled_by": "catalog",
+      "same_as": "rule:biomedical-total"
+    },
+    {
+      "item": "question:6",
+      "settled_by": "catalog",
+      "problem": "elsewhere",
+      "headline": "How students are chosen for the B.A./M.D. is not stated",
+      "ask": "The program is open to 28 qualified freshmen each Fall, but the record has no admission requirements and does not say how students are selected for the Combined B.A./M.D. Degree Program. What are the admission requirements?",
+      "why": "Applicants can't tell from the catalog what admission takes."
+    },
+    {
+      "item": "question:7",
+      "settled_by": "catalog",
+      "problem": "elsewhere",
+      "headline": "Good standing is defined in a handbook the catalog doesn't include",
+      "ask": "To stay in good standing, students maintain the standards described in the BA/MD Program Handbook, which the catalog does not include. What are those standards, and can the catalog state them or link to the handbook?",
+      "why": "Students can't tell from the catalog what keeps them in the program."
+    }
+  ],
+  "gen_ed_pools": [
+    {
+      "rule": "gened",
+      "area": ""
+    }
+  ]
+}
