@@ -66,7 +66,7 @@ graduationUI <- function(id, campuses, colleges) {
       id = ns("view"),
       group_panel("close", concept = "graduation.group-close"),
       group_panel("credits", concept = "graduation.group-credits", graduationPastUI(ns("past"))),
-      group_panel("limit", concept = "graduation.group-limit"),
+      group_panel("limit", concept = "graduation.group-limit", graduationLimitSourcesUI(ns("limit_sources"))),
       nav_panel(
         "Finishing in the Summer", value = "summer",
         subtab_header(
@@ -290,6 +290,7 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     })
     graduationPastServer("past", tables, shown, active = open_tab("credits"), overlay = overlay,
                          courses = courses, course_codes = course_codes)
+    graduationLimitSourcesServer("limit_sources", tables, shown, active = open_tab("limit"), overlay = overlay)
     graduationThreeGroupsServer("groups", groups)
 
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Graduation",
