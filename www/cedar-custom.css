@@ -3438,7 +3438,7 @@ details.cedar-method-panel .scope-bar {
 .catalog-issue-facts dd { margin: 0; }
 .catalog-issue-link { font-size: 0.85rem; }
 .catalog-issue-quote .catalog-issue-link { display: inline-block; margin-top: var(--space-1); }
-.catalog-issue-quote .text-hint { margin-top: var(--space-1); }
+.catalog-issue-quote .text-hint { margin: var(--space-1) 0 0; }
 .cedar-copy-buffer { position: fixed; left: -9999px; top: 0; }
 @media (max-width: 600px) {
   .catalog-issue-summary { flex-wrap: wrap; gap: var(--space-1); }
