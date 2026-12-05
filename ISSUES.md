@@ -38,6 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I115](#i115--a-reading-that-requires-two-shared-math-courses-stops-the-compile) | Defect | A reading that requires two of the shared math courses (MATH 1220 and MATH 1350) stops the degree compile, so Nutrition/Dietetics B.S. and Physical Education B.S.Ed. have checked readings but no board and no degree total. Found 2026-12-04 |
+| [I114](#i114--a-choice-between-whole-tracks-is-drawn-as-one-choice-of-every-course) | Defect | A degree that is a choice between whole tracks (Dental Hygiene's Track I or II, Emergency Medical Services' Option 1 or 2) is drawn as one choice holding every course of both, 44 and 39 tiles. The degree totals are right. Found 2026-12-04 |
 | [I113](#i113--low-enrollment-stopped-with-an-error-when-a-threshold-box-was-typed-past-its-range) | Defect | Courses > Low Enrollment's threshold boxes advertised 1 to 100 but accepted any typed number: a graduate threshold of 0 stopped the run with an error naming no box, and 9999 ran. Found 2026-12-01; a run now names the box and what it takes |
 | [I112](#i112--a-refresh-run-in-the-evening-finds-no-file-from-today-and-stops-after-the-fetch) | Defect | `update-data.sh` looks for exports named with the server's date (UTC) while MyReports names them with its own (Mountain time), so a refresh started between 00:00 and 07:00 UTC downloads every report, finds "no file from today" and parses nothing. The daily 10:05 UTC run is outside those hours |
 | [I110](#i110--the-pull-requests-synthetic-checks-rebuild-their-image-from-nothing-once-the-build-cache-is-full) | Defect | "Synthetic checks" on a pull request spent 28 minutes in "Build test image" and never finished (the whole check used to take 10): the repository's Actions cache is at its 10 GB limit, and each deploy's cache pushes the pull-request scope's layers out |
@@ -140,6 +142,79 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I115 — A reading that requires two shared math courses stops the compile
+
+**Status:** open.
+**Found:** 2026-12-04, compiling the readings for the programs with no degree
+total on Bird's Eye > Graduation > Has the Credits > By Program (branch
+`degree-maps/graduation-top-programs`).
+**Severity:** low. Nothing wrong is drawn. Two programs with checked readings
+get no board, so Degree Explorer cannot show them and Graduation's "The degree
+asks for" is blank for their students (BS-NDIT-*, BS-FNDI-*, BSED-PE-*,
+BSED-FPE-*).
+**Affects:** `assemble_compiled_degree_board()`
+(`R/branches/degree-compiler-board.R`), the math routes.
+
+### What is wrong
+
+The compiler plans math toward the one shared math course a reading requires
+(the `*` math nodes in `degree_roadmap_nodes.csv`). With more than one it
+stops: "The reading requires several shared math courses: math1220, math1350".
+Nutrition/Dietetics B.S. (`nutrition-dietetics.v1.json`) and Physical
+Education B.S.Ed. (`physical-education.v1.json`) both list College Algebra
+and Introduction to Statistics among their required courses. Their readings
+check clean and are committed with no row in `degree_reading_catalogs.csv`,
+so the compile reports them as "Not written".
+
+### Reproduce
+
+Add a row for either program to `degree_reading_catalogs.csv` (the
+Nutrition/Dietetics row: `nutrition-dietetics-bs-2026`, codes
+`BS-NDIT-EH|BS-FNDI-EH|BS-NDIT-ED|BS-FNDI-ED`, page `SyWpXg79s9`) and run
+`scripts/compile-degree-interpretations.R` with `--analysis`. It stops after
+that program's preview with the message above.
+
+### Fix
+
+Needs a decision: plan the route to the course furthest along it (MATH 1220 is
+a preparation node, MATH 1350 a support node) and place the other as a plain
+course, or route to each. Then add the two programs' rows and their
+shared-rules profiles (college EH for both).
+
+## I114 — A choice between whole tracks is drawn as one choice of every course
+
+**Status:** open.
+**Found:** 2026-12-04, compiling the Dental Hygiene and Emergency Medical
+Services readings (branch `degree-maps/graduation-top-programs`).
+**Severity:** low, Degree Explorer only. The boards plan to the right degree
+totals (128 and 123), so Graduation's "The degree asks for" is right, but the
+board a reader sees is not either track.
+**Affects:** the choice tiles of `assemble_compiled_degree_board()`
+(`R/branches/degree-compiler-board.R`).
+
+### What is wrong
+
+Each catalog record holds two complete programs. Dental Hygiene has Track I
+(entry level) and Track II (degree completion for hygienists with an
+associate degree). Emergency Medical Services has Option 1 and Option 2 (for
+licensed paramedics). The readings make each a top-level `choose_n` of 1
+over two `all` groups. The compiler turns a top-level choice into one
+"Choice" group sized to its largest option and lists every course of every
+option on each tile: Dental Hygiene's board is 44 such tiles, Emergency
+Medical Services' 39.
+
+### Reproduce
+
+Run `scripts/compile-degree-interpretations.R` with `--analysis` and read
+the "Board tiles" of either program: one line, "Choice: Track I or Track II,
+…", or "Choice: Option 1, unless …", holding both lists.
+
+### Fix
+
+Needs a decision: draw the track the catalog names first (Track I; "Option 1
+unless …"), with the other noted, or offer the tracks as a switch the way the
+math starts are.
 
 ## I113 — Low Enrollment stopped with an error when a threshold box was typed past its range
 

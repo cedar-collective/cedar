@@ -1,0 +1,1802 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "catalog_id": "68a34618094c97cf857f1ec1",
+  "program_id": "Hkuiyujsq",
+  "unit_key": "9bec92255ada383c84c46a33c7637c55bd0bbf4ececaf6d37cbbed4e900dd0f0",
+  "producer": "Claude (Opus 5.5); source interpretation in the CEDAR development session, 2026-12-04; no API call.",
+  "scope": "Program and embedded concentrations only. Linked course prerequisite units are not yet interpreted. Draft; no human academic approval.",
+  "proposal": {
+    "schema_version": "1.1.0",
+    "nodes": [
+      {
+        "id": "description-hours",
+        "parent_id": "",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "The description's 57 General Education and 76 content hours, against 120 degree credits",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The description gives 57 hours of general education coursework and 76 hours of content preparation (133 together), while the requirement list and the degree hours give 120",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ff6def5359d4b71c04699e7b",
+            "quote": "The program of studies includes 57 hours of general education coursework and 76 hours of content preparation."
+          }
+        ]
+      },
+      {
+        "id": "program",
+        "parent_id": "",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Complete every requirement of the Physical Education B.S.Ed.",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a605502396234849d61f7c07",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "courses",
+        "parent_id": "program",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Every required course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-783d81badb3d8c2dec1908ba",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "biol1140",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140 - Biology for Health Sciences (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyZzoq45sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d13d204cd967ff486e7f50a5",
+            "quote": "BIOL1140 - Biology for Health Sciences (3)"
+          }
+        ]
+      },
+      {
+        "id": "biol1140l",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140L - Biology for Health Sciences Lab (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy4dvq4qo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d532edd1c7a2cfc584e11bc1",
+            "quote": "BIOL1140L - Biology for Health Sciences Lab (1)"
+          }
+        ]
+      },
+      {
+        "id": "math1220",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1220 - College Algebra (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkXB945o9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b502e3d19cb935109253fb2a",
+            "quote": "MATH1220 - College Algebra (3)"
+          }
+        ]
+      },
+      {
+        "id": "psyc1110",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PSYC1110 - Introduction to Psychology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SygnljEci5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2f6efbb6e7eda5aa1f2e200d",
+            "quote": "PSYC1110 - Introduction to Psychology (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1120c",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1120C - Introduction to Chemistry Lecture and Laboratory for Non-Majors (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJfrZ5Ncsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-80b149fd2ff5b8d3b0ce65cc",
+            "quote": "CHEM1120C - Introduction to Chemistry Lecture and Laboratory for Non-Majors (4)"
+          }
+        ]
+      },
+      {
+        "id": "comm1130",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "COMM1130 - Public Speaking (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1VCqNqsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-af6431f046aebff155af314a",
+            "quote": "COMM1130 - Public Speaking (3)"
+          }
+        ]
+      },
+      {
+        "id": "hled1113",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HLED1113 - First Aid and CPR (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkMX39Nqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5577fd09059389e836652bb8",
+            "quote": "HLED1113 - First Aid and CPR (3)"
+          }
+        ]
+      },
+      {
+        "id": "math1350",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1350 - Introduction to Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lnL9Eco5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3eb845b1a8195f082f1c5cbf",
+            "quote": "MATH1350 - Introduction to Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "biol2210",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210 - Human Anatomy and Physiology I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lJksVqiq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-40affe594cc690f25efb6101",
+            "quote": "BIOL2210 - Human Anatomy and Physiology I (3)"
+          }
+        ]
+      },
+      {
+        "id": "biol2210l",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BklaZjVcj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f985c56e687aa8f785752d9f",
+            "quote": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "engl1120",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1120 - Composition II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1fVV5N5sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8cab259fa2bd0bfa3f8d0403",
+            "quote": "ENGL1120 - Composition II (3)"
+          }
+        ]
+      },
+      {
+        "id": "prpe2120",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PRPE2120 - Teaching Fundamental Motor Skills (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryxJWiN5jc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-69e678628497f4fc21c0c069",
+            "quote": "PRPE2120 - Teaching Fundamental Motor Skills (3)"
+          }
+        ]
+      },
+      {
+        "id": "prpe2170",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PRPE2170 - Teaching Fitness Concepts (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryWAO5Vqjq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-424b21432732cd8e17c5ad3f",
+            "quote": "PRPE2170 - Teaching Fitness Concepts (3)"
+          }
+        ]
+      },
+      {
+        "id": "prpe2175",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PRPE2175 - Introduction to Sport Pedagogy (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1W-dqV5j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0e332be9705ad34141f3bfea",
+            "quote": "PRPE2175 - Introduction to Sport Pedagogy (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr2110",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR2110 - Human Nutrition (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1CC5N5j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-df0676af22efc30ee485d3e7",
+            "quote": "NUTR2110 - Human Nutrition (3)"
+          }
+        ]
+      },
+      {
+        "id": "prpe2125",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PRPE2125 - Teaching Sport and Physical Activity (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryfsH54qj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-51341fb03270bd7170b37ee0",
+            "quote": "PRPE2125 - Teaching Sport and Physical Activity (3)"
+          }
+        ]
+      },
+      {
+        "id": "prpe2150",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PRPE2150 - Motor Learning and Performance (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1pZo4cjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3b44bc7be971847fc460a172",
+            "quote": "PRPE2150 - Motor Learning and Performance (3)"
+          }
+        ]
+      },
+      {
+        "id": "prpe2165",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PRPE2165 - Kinesiology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkbN9V9s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-28e27f43dc8fe9c8b5697087",
+            "quote": "PRPE2165 - Kinesiology (3)"
+          }
+        ]
+      },
+      {
+        "id": "edpy303",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDPY303 - Human Growth and Development (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkbCWoNqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-50595dc7df00ecaf606c9d8c",
+            "quote": "EDPY303 - Human Growth and Development (3)"
+          }
+        ]
+      },
+      {
+        "id": "llss321",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "LLSS321 - School and Society (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SybKbjV5oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-34df1e75272465a7b33903c4",
+            "quote": "LLSS321 - School and Society (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep301",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP301 - Physical Education in Secondary Schools (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJxjjcNci5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3eed480ad06167fd84776ea5",
+            "quote": "PEP301 - Physical Education in Secondary Schools (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep319",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP319 - Physical Education in the Elementary School (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SylyOcV5ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9b9f1eb93260504bb3ea1ddc",
+            "quote": "PEP319 - Physical Education in the Elementary School (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep444",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP444 - Teaching and Learning in Physical Education (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Sk3ZsNcic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3961e207510583f5d13f2da0",
+            "quote": "PEP444 - Teaching and Learning in Physical Education (3)"
+          }
+        ]
+      },
+      {
+        "id": "edpy310",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDPY310 - Learning and the Classroom (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyGxJsE9iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-807988b2afb00625aba1f64b",
+            "quote": "EDPY310 - Learning and the Classroom (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep410",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP410 - Assessment in Physical Education (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryGkucN5s9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3d46c47eb167fccc751febb0",
+            "quote": "PEP410 - Assessment in Physical Education (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep430",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP430 - Classroom and Behavior Management in Physical Education (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkR_cV9i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bdd40a27aee40c71e4c99560",
+            "quote": "PEP430 - Classroom and Behavior Management in Physical Education (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep466",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP466 - Adapted Physical Education (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJa-s49o9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-912b9b475aaecf33ac7832a5",
+            "quote": "PEP466 - Adapted Physical Education (3)"
+          }
+        ]
+      },
+      {
+        "id": "educ438",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EDUC438 - Teaching Reading and Writing in the Content Field (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rygGyoV9s9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-86d7ebd3d660817676d78ce4",
+            "quote": "EDUC438 - Teaching Reading and Writing in the Content Field (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep326l",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP326L - Fundamentals of Exercise Physiology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1eb4945o5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-83b86b083ad27f229923e9a3",
+            "quote": "PEP326L - Fundamentals of Exercise Physiology (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep479",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP479 - Organization and Administration of Physical Education (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1-Kn5V5ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b16f7ee30d597df2cce1b614",
+            "quote": "PEP479 - Organization and Administration of Physical Education (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep400",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP400 - Student Teaching in the Elementary School (6)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkWab545j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2220be8152589561728500fa",
+            "quote": "PEP400 - Student Teaching in the Elementary School (6)"
+          }
+        ]
+      },
+      {
+        "id": "pep461",
+        "parent_id": "courses",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP461 - Student Teaching in the Secondary Schools (6)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJhbi49i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-dc085895c7a8fe85fe7ca608",
+            "quote": "PEP461 - Student Teaching in the Secondary Schools (6)"
+          }
+        ]
+      },
+      {
+        "id": "composition",
+        "parent_id": "program",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of ENGL1110, ENGL1110Y or ENGL1110Z",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-024ef86ba47367411fc7d72c",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "engl1110",
+        "parent_id": "composition",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110 - Composition I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByePcqV5ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b6e1e1d2e6565e4fd5e87b58",
+            "quote": "ENGL1110 - Composition I (3)"
+          }
+        ]
+      },
+      {
+        "id": "engl1110y",
+        "parent_id": "composition",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Y - Composition I: Stretch II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkzE4cVcs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-aed173f568ad1cbfeaf17343",
+            "quote": "ENGL1110Y - Composition I: Stretch II (3)"
+          }
+        ]
+      },
+      {
+        "id": "engl1110z",
+        "parent_id": "composition",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Z - Enhanced Composition (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJZ1Gi49i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-20654f6dcd755ebddd22a91d",
+            "quote": "ENGL1110Z - Enhanced Composition (4)"
+          }
+        ]
+      },
+      {
+        "id": "western-civ",
+        "parent_id": "program",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of HIST1150 or HIST1160",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3534e567baed2cbe46a65089",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "hist1150",
+        "parent_id": "western-civ",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HIST1150 - Western Civilization I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkQBq4qj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a811dacda0b1f96217d3478d",
+            "quote": "HIST1150 - Western Civilization I (3)"
+          }
+        ]
+      },
+      {
+        "id": "hist1160",
+        "parent_id": "western-civ",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HIST1160 - Western Civilization II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Skl5pcVqi5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-723c290ad6aea22519699cd7",
+            "quote": "HIST1160 - Western Civilization II (3)"
+          }
+        ]
+      },
+      {
+        "id": "us-history",
+        "parent_id": "program",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of HIST1110 or HIST1120",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ef5053e0c15477dc78937f8f",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "hist1110",
+        "parent_id": "us-history",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HIST1110 - United States History I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1mSq4cic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-cac3806483e102f053b0dabc",
+            "quote": "HIST1110 - United States History I (3)"
+          }
+        ]
+      },
+      {
+        "id": "hist1120",
+        "parent_id": "us-history",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HIST1120 - United States History II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkQuv5Vcic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d942cdb760201a12b7ba3c78",
+            "quote": "HIST1120 - United States History II (3)"
+          }
+        ]
+      },
+      {
+        "id": "gened-language",
+        "parent_id": "program",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of General Education Second Language",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "General Education: Second Language",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d8c53526fefc51035c6bb11c",
+            "quote": "Earn at least 3 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-fae89916b5cb4a4d077aa5de",
+            "quote": "General Education: Second Language"
+          }
+        ]
+      },
+      {
+        "id": "gened-social-1",
+        "parent_id": "program",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of General Education Social and Behavioral Sciences",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "General Education: Social and Behavioral Sciences",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bcf824ca2eeb9ca2bc252266",
+            "quote": "Earn at least 3 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-dd9e16137e6e42743e5a5ff6",
+            "quote": "General Education: Social and Behavioral Sciences"
+          }
+        ]
+      },
+      {
+        "id": "gened-arts",
+        "parent_id": "program",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of General Education Arts and Design",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "General Education: Arts and Design",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e31a892122436a002fabdbab",
+            "quote": "Earn at least 3 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-09217525e4617c1fd00d2a5e",
+            "quote": "General Education: Arts and Design"
+          }
+        ]
+      },
+      {
+        "id": "gened-social-2",
+        "parent_id": "program",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 more credits of General Education Social and Behavioral Sciences",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "General Education: Social and Behavioral Sciences, a second 3 credits",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ee05b0ac681267115a88e41d",
+            "quote": "Earn at least 3 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-a5bcfa57603822b39f86e32d",
+            "quote": "General Education: Social and Behavioral Sciences"
+          }
+        ]
+      },
+      {
+        "id": "degree-total",
+        "parent_id": "",
+        "entity_id": "programs:Hkuiyujsq",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 120 degree credits",
+        "minimum": 120,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1f1e5074dc85ec43cdd61aef",
+            "quote": "Grand Total Credits: 120"
+          },
+          {
+            "block_id": "b-df2ba2edfb22ef8509a63583",
+            "quote": "\"120\""
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "block_id": "b-ff6def5359d4b71c04699e7b",
+        "disposition": "unresolved",
+        "node_ids": [
+          "description-hours"
+        ],
+        "explanation": "The program's purpose and licensure; its 57 and 76 hours disagree with the 120-credit total."
+      },
+      {
+        "block_id": "b-a605502396234849d61f7c07",
+        "disposition": "requirements",
+        "node_ids": [
+          "program"
+        ],
+        "explanation": "Read as: Complete every requirement of the Physical Education B.S.Ed.."
+      },
+      {
+        "block_id": "b-783d81badb3d8c2dec1908ba",
+        "disposition": "requirements",
+        "node_ids": [
+          "courses"
+        ],
+        "explanation": "Read as: Every required course."
+      },
+      {
+        "block_id": "b-d13d204cd967ff486e7f50a5",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol1140"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d532edd1c7a2cfc584e11bc1",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol1140l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b502e3d19cb935109253fb2a",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1220"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2f6efbb6e7eda5aa1f2e200d",
+        "disposition": "requirements",
+        "node_ids": [
+          "psyc1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-80b149fd2ff5b8d3b0ce65cc",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1120c"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-af6431f046aebff155af314a",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm1130"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5577fd09059389e836652bb8",
+        "disposition": "requirements",
+        "node_ids": [
+          "hled1113"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3eb845b1a8195f082f1c5cbf",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-40affe594cc690f25efb6101",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol2210"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f985c56e687aa8f785752d9f",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol2210l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8cab259fa2bd0bfa3f8d0403",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-69e678628497f4fc21c0c069",
+        "disposition": "requirements",
+        "node_ids": [
+          "prpe2120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-424b21432732cd8e17c5ad3f",
+        "disposition": "requirements",
+        "node_ids": [
+          "prpe2170"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0e332be9705ad34141f3bfea",
+        "disposition": "requirements",
+        "node_ids": [
+          "prpe2175"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-df0676af22efc30ee485d3e7",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr2110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-51341fb03270bd7170b37ee0",
+        "disposition": "requirements",
+        "node_ids": [
+          "prpe2125"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3b44bc7be971847fc460a172",
+        "disposition": "requirements",
+        "node_ids": [
+          "prpe2150"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-28e27f43dc8fe9c8b5697087",
+        "disposition": "requirements",
+        "node_ids": [
+          "prpe2165"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-50595dc7df00ecaf606c9d8c",
+        "disposition": "requirements",
+        "node_ids": [
+          "edpy303"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-34df1e75272465a7b33903c4",
+        "disposition": "requirements",
+        "node_ids": [
+          "llss321"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3eed480ad06167fd84776ea5",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep301"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-9b9f1eb93260504bb3ea1ddc",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep319"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3961e207510583f5d13f2da0",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep444"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-807988b2afb00625aba1f64b",
+        "disposition": "requirements",
+        "node_ids": [
+          "edpy310"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3d46c47eb167fccc751febb0",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep410"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-bdd40a27aee40c71e4c99560",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep430"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-912b9b475aaecf33ac7832a5",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep466"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-86d7ebd3d660817676d78ce4",
+        "disposition": "requirements",
+        "node_ids": [
+          "educ438"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-83b86b083ad27f229923e9a3",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep326l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b16f7ee30d597df2cce1b614",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep479"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2220be8152589561728500fa",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep400"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-dc085895c7a8fe85fe7ca608",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep461"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-024ef86ba47367411fc7d72c",
+        "disposition": "requirements",
+        "node_ids": [
+          "composition"
+        ],
+        "explanation": "Read as: At least 3 credits of ENGL1110, ENGL1110Y or ENGL1110Z."
+      },
+      {
+        "block_id": "b-b6e1e1d2e6565e4fd5e87b58",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-aed173f568ad1cbfeaf17343",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1110y"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-20654f6dcd755ebddd22a91d",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1110z"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3534e567baed2cbe46a65089",
+        "disposition": "requirements",
+        "node_ids": [
+          "western-civ"
+        ],
+        "explanation": "Read as: At least 3 credits of HIST1150 or HIST1160."
+      },
+      {
+        "block_id": "b-a811dacda0b1f96217d3478d",
+        "disposition": "requirements",
+        "node_ids": [
+          "hist1150"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-723c290ad6aea22519699cd7",
+        "disposition": "requirements",
+        "node_ids": [
+          "hist1160"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ef5053e0c15477dc78937f8f",
+        "disposition": "requirements",
+        "node_ids": [
+          "us-history"
+        ],
+        "explanation": "Read as: At least 3 credits of HIST1110 or HIST1120."
+      },
+      {
+        "block_id": "b-cac3806483e102f053b0dabc",
+        "disposition": "requirements",
+        "node_ids": [
+          "hist1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d942cdb760201a12b7ba3c78",
+        "disposition": "requirements",
+        "node_ids": [
+          "hist1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d8c53526fefc51035c6bb11c",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened-language"
+        ],
+        "explanation": "Read as: At least 3 credits of General Education Second Language."
+      },
+      {
+        "block_id": "b-fae89916b5cb4a4d077aa5de",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened-language"
+        ],
+        "explanation": "Read as: At least 3 credits of General Education Second Language."
+      },
+      {
+        "block_id": "b-bcf824ca2eeb9ca2bc252266",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened-social-1"
+        ],
+        "explanation": "Read as: At least 3 credits of General Education Social and Behavioral Sciences."
+      },
+      {
+        "block_id": "b-dd9e16137e6e42743e5a5ff6",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened-social-1"
+        ],
+        "explanation": "Read as: At least 3 credits of General Education Social and Behavioral Sciences."
+      },
+      {
+        "block_id": "b-e31a892122436a002fabdbab",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened-arts"
+        ],
+        "explanation": "Read as: At least 3 credits of General Education Arts and Design."
+      },
+      {
+        "block_id": "b-09217525e4617c1fd00d2a5e",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened-arts"
+        ],
+        "explanation": "Read as: At least 3 credits of General Education Arts and Design."
+      },
+      {
+        "block_id": "b-ee05b0ac681267115a88e41d",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened-social-2"
+        ],
+        "explanation": "Read as: At least 3 more credits of General Education Social and Behavioral Sciences."
+      },
+      {
+        "block_id": "b-a5bcfa57603822b39f86e32d",
+        "disposition": "requirements",
+        "node_ids": [
+          "gened-social-2"
+        ],
+        "explanation": "Read as: At least 3 more credits of General Education Social and Behavioral Sciences."
+      },
+      {
+        "block_id": "b-1f1e5074dc85ec43cdd61aef",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 120 degree credits."
+      },
+      {
+        "block_id": "b-7bb2fc6f9d1511ffae83963f",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-4a4b08eb2b07dd64ddf55d64",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-fa7430ec920d93aefff18631",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-0c43f07b8867f2f51fa867b2",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-e4c68f7510c3276ac28e82ca",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-9cdd6bfbb9b4528be16f417d",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-5488c2de622ea59a41cf14c4",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-df2ba2edfb22ef8509a63583",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 120 degree credits."
+      },
+      {
+        "block_id": "b-23e0a05b2ab12c49246ea110",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-52f6f2cf77288a8f8376117a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-e2c3df102be3cbdde1736c16",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-7a6f1f97667112c81c24a810",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "No concentration is required."
+      },
+      {
+        "block_id": "b-423244188abf6141d779d4fa",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      }
+    ],
+    "questions": [
+      {
+        "block_id": "b-ff6def5359d4b71c04699e7b",
+        "question": "The description gives 57 hours of general education coursework and 76 hours of content preparation, 133 together, while the requirement list and the degree hours give 120. Which is the program of studies?"
+      },
+      {
+        "block_id": "b-a5bcfa57603822b39f86e32d",
+        "question": "The list asks twice for 3 credits of General Education: Social and Behavioral Sciences. Are those 6 credits in that area, as the 120-credit total needs, or is one entry meant for another area?"
+      },
+      {
+        "block_id": "b-ff6def5359d4b71c04699e7b",
+        "question": "The record has no admission or graduation requirements. Does the College of Education and Human Sciences' teacher education admission, or any other requirement for the teaching license, apply to this degree?"
+      }
+    ]
+  },
+  "triage": [
+    {"item": "rule:description-hours", "settled_by": "catalog"},
+    {"item": "question:1", "settled_by": "catalog"},
+    {"item": "question:2", "settled_by": "catalog"},
+    {"item": "question:3", "settled_by": "capture"}
+  ],
+  "gen_ed_pools": [
+    {"rule": "gened-language", "area": "VB"},
+    {"rule": "gened-social-1", "area": "IV"},
+    {"rule": "gened-arts", "area": "VI"},
+    {"rule": "gened-social-2", "area": "IV"}
+  ]
+}

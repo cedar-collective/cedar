@@ -1,0 +1,1904 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "catalog_id": "68a34618094c97cf857f1ec1",
+  "program_id": "SyWpXg79s9",
+  "unit_key": "7c6d16d9bc6e8bb4d59d2ef07bb8d0a0f3af8cea6980a52c934eca28ef14e933",
+  "producer": "Claude (Opus 5.5); source interpretation in the CEDAR development session, 2026-12-04; no API call.",
+  "scope": "Program and embedded concentrations only. Linked course prerequisite units are not yet interpreted. Draft; no human academic approval.",
+  "proposal": {
+    "schema_version": "1.1.0",
+    "nodes": [
+      {
+        "id": "admit-gpa",
+        "parent_id": "",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "admission",
+        "kind": "gpa",
+        "label": "Grade point average of at least 3.20 for admission",
+        "minimum": 3.2,
+        "maximum": null,
+        "unit": "gpa",
+        "comparison": "at_least",
+        "value": "Grade point average for admission to the Nutrition and Dietetics program; the record does not say which grade point",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e4de7fa5f52b4c3677299ea0",
+            "quote": "To be admitted to the Nutrition and Dietetics program, students must have a minimum grade point average of 3.20"
+          }
+        ]
+      },
+      {
+        "id": "admit-courses",
+        "parent_id": "",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "admission",
+        "kind": "all",
+        "label": "NUTR 2110 and CHEM 1215, each with B- or better, before admission",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "B-",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e4de7fa5f52b4c3677299ea0",
+            "quote": "completion of the following courses with a grade of B- or better: NUTR 2110 and CHEM 1215."
+          }
+        ]
+      },
+      {
+        "id": "admit-nutr2110",
+        "parent_id": "admit-courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "admission",
+        "kind": "course",
+        "label": "NUTR 2110",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1CC5N5j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e4de7fa5f52b4c3677299ea0",
+            "quote": "NUTR 2110"
+          }
+        ]
+      },
+      {
+        "id": "admit-chem1215",
+        "parent_id": "admit-courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "admission",
+        "kind": "course",
+        "label": "CHEM 1215",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyFq5N9i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e4de7fa5f52b4c3677299ea0",
+            "quote": "CHEM 1215"
+          }
+        ]
+      },
+      {
+        "id": "admit-other",
+        "parent_id": "",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "admission",
+        "kind": "unresolved",
+        "label": "Other admission requirements, on the program's Web site",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The record points to the Nutrition and Dietetics program Web site for its other admission requirements, which CEDAR's copy of the catalog does not hold",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fec25ed0885c801960b271ff",
+            "quote": "For other admission requirements see the Nutrition and Dietetics program Web site"
+          }
+        ]
+      },
+      {
+        "id": "grades",
+        "parent_id": "",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "B- or better in NUTR 2110 and CHEM 1215; C (not C-) or better in all other degree course work",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "NUTR 2110 and CHEM 1215 require a B- or better, and a grade of C (not C-) or better is required in all other coursework that counts toward the degree",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-785e5cf3bacc41140d5c1c58",
+            "quote": "NUTR 2110 and CHEM 1215 require a B- or better and a grade of \"C\" (not \"C-\") or better is required in all other coursework that counts toward the degree."
+          }
+        ]
+      },
+      {
+        "id": "program",
+        "parent_id": "",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Complete every requirement of the Nutrition and Dietetics B.S.",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3b72d3621bfe6fa8a22c7bea",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "courses",
+        "parent_id": "program",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Every required DPD course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-82fceeb0b66d2a7df03b605e",
+            "quote": "Complete the following:"
+          },
+          {
+            "block_id": "b-785e5cf3bacc41140d5c1c58",
+            "quote": "In order to graduate, students must complete all of the required DPD courses."
+          }
+        ]
+      },
+      {
+        "id": "biol1140",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140 - Biology for Health Sciences (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyZzoq45sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9c72d89b5c9ac1473a7b1161",
+            "quote": "BIOL1140 - Biology for Health Sciences (3)"
+          }
+        ]
+      },
+      {
+        "id": "biol1140l",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140L - Biology for Health Sciences Lab (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy4dvq4qo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-97101fde808684dc8155ce44",
+            "quote": "BIOL1140L - Biology for Health Sciences Lab (1)"
+          }
+        ]
+      },
+      {
+        "id": "chem1215",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215 - General Chemistry I for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyFq5N9i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-26f9b87a8464080667593387",
+            "quote": "CHEM1215 - General Chemistry I for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1215l",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJxj7cVqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-751ab640709e9151a53fb8ae",
+            "quote": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "math1220",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1220 - College Algebra (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkXB945o9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4908958cc6c40670571abec7",
+            "quote": "MATH1220 - College Algebra (3)"
+          }
+        ]
+      },
+      {
+        "id": "math1350",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1350 - Introduction to Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lnL9Eco5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5722729279a8a111db5a73a1",
+            "quote": "MATH1350 - Introduction to Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "psyc1110",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PSYC1110 - Introduction to Psychology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SygnljEci5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-660e0a97f7f2925799144664",
+            "quote": "PSYC1110 - Introduction to Psychology (3)"
+          }
+        ]
+      },
+      {
+        "id": "biol2210",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210 - Human Anatomy and Physiology I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lJksVqiq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8e85d3a120b6c24ac1e1353b",
+            "quote": "BIOL2210 - Human Anatomy and Physiology I (3)"
+          }
+        ]
+      },
+      {
+        "id": "biol2210l",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BklaZjVcj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e08971b10020d1071b05f176",
+            "quote": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "biol2225",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225 - Human Anatomy and Physiology II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Bk0WqEqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7b2416e4a6b5b02f6021a830",
+            "quote": "BIOL2225 - Human Anatomy and Physiology II (3)"
+          }
+        ]
+      },
+      {
+        "id": "biol2225l",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1MPU9Vqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-851edeb28319b651ab45ea5d",
+            "quote": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "chem1225",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225 - General Chemistry II for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJLYX5N9j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-609444ece3ae3bb19f0463ac",
+            "quote": "CHEM1225 - General Chemistry II for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "chem1225l",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1yh54qs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2cf7dcbffeecb96f2291cecb",
+            "quote": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "chem301",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM301 - Organic Chemistry (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B12N9E9jq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-63f827961f2ed292b0d7ea5e",
+            "quote": "CHEM301 - Organic Chemistry (3)"
+          }
+        ]
+      },
+      {
+        "id": "engl2210",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL2210 - Professional and Technical Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByliloVqjc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-85699695405da78a420ea10a",
+            "quote": "ENGL2210 - Professional and Technical Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr2110",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR2110 - Human Nutrition (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1CC5N5j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-35e18b1860dd5ed5bd8e84a0",
+            "quote": "NUTR2110 - Human Nutrition (3)"
+          }
+        ]
+      },
+      {
+        "id": "bioc423",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOC423 - Introductory Biochemistry (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Skdz94co9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1fe9f6e66fc000545a8a8114",
+            "quote": "BIOC423 - Introductory Biochemistry (3)"
+          }
+        ]
+      },
+      {
+        "id": "biol2305",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2305 - Microbiology for Health Sciences (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HydOqE9oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b7ed683d454d9d134a8eab5f",
+            "quote": "BIOL2305 - Microbiology for Health Sciences (4)"
+          }
+        ]
+      },
+      {
+        "id": "chem302",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM302 - Organic Chemistry (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1U-6949o5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f7c666ae5de59db3646b2e07",
+            "quote": "CHEM302 - Organic Chemistry (3)"
+          }
+        ]
+      },
+      {
+        "id": "cj314",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CJ314 - Intercultural Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H18V65Vqs5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1755f42d495178fd8fac869b",
+            "quote": "CJ314 - Intercultural Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr301",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR301 - Nutrition Research and Writing (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1aTtVci9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2206297b3e5d1f96bb6fc6d3",
+            "quote": "NUTR301 - Nutrition Research and Writing (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr305",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR305 - Clinical Nutrition Assessment and Skills (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1e1QcVcsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2544dcfced5522f7f885bc01",
+            "quote": "NUTR305 - Clinical Nutrition Assessment and Skills (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr320",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR320 - Methods in Nutrition Education (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJibo49jq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-de0776bcb906909fe0aa034a",
+            "quote": "NUTR320 - Methods in Nutrition Education (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr321",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR321 - Management in Dietetics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hk7sZ9Nci5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-74cb580f85f03de133f93049",
+            "quote": "NUTR321 - Management in Dietetics (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr344",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR344 - Energy Nutrients in Human Nutrition (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Bkg3-qVqj5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a54fb4a7d0688fdca553fecc",
+            "quote": "NUTR344 - Energy Nutrients in Human Nutrition (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr345",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR345 - Vitamins and Minerals in Human Nutrition (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy5WoV5i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1c24ee3daadbaa8663f14272",
+            "quote": "NUTR345 - Vitamins and Minerals in Human Nutrition (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr330l",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR330L - Principles of Food Science (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Syx-y5Ecj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-dc6f64d692249d250ed7ee13",
+            "quote": "NUTR330L - Principles of Food Science (4)"
+          }
+        ]
+      },
+      {
+        "id": "nutr424",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR424 - Nutrition in the Life Cycle (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkc-oNqoc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ef1dbedc759a2d84d5a46080",
+            "quote": "NUTR424 - Nutrition in the Life Cycle (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr427",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR427 - Medical Nutrition Therapy I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyZBL549sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-32e0877bb9ff2987679cb880",
+            "quote": "NUTR427 - Medical Nutrition Therapy I (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr428",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR428 - Medical Nutrition Therapy II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkCA5V5sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-90e42eea8cffd05e01a11801",
+            "quote": "NUTR428 - Medical Nutrition Therapy II (3)"
+          }
+        ]
+      },
+      {
+        "id": "pep326l",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PEP326L - Fundamentals of Exercise Physiology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1eb4945o5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-92aa07c1edeb0f7992655abb",
+            "quote": "PEP326L - Fundamentals of Exercise Physiology (3)"
+          }
+        ]
+      },
+      {
+        "id": "nutr406",
+        "parent_id": "courses",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NUTR406 - Introduction to Public Health Nutrition (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H19j5Nqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-28ef6dcf2d94d373f89180af",
+            "quote": "NUTR406 - Introduction to Public Health Nutrition (3)"
+          }
+        ]
+      },
+      {
+        "id": "communication",
+        "parent_id": "program",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits from CJ323, CJ327, CJ344, COMM2120 or COMM2140",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ef460bce14a8bd079f03312c",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "comm-cj323",
+        "parent_id": "communication",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CJ323 - Nonverbal Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyZltFNqo5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-14dfac36c46d7efa84f28f81",
+            "quote": "CJ323 - Nonverbal Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "comm-cj327",
+        "parent_id": "communication",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CJ327 - Persuasive Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkZ0J9V9j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-50fe70d830f05fd972a1850c",
+            "quote": "CJ327 - Persuasive Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "comm-cj344",
+        "parent_id": "communication",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CJ344 - Interviewing (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyzeKFV5s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8d6a42ed3c91d104c8f27806",
+            "quote": "CJ344 - Interviewing (3)"
+          }
+        ]
+      },
+      {
+        "id": "comm-comm2120",
+        "parent_id": "communication",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "COMM2120 - Interpersonal Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJS4RqV9i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d8565742ccbe0f6c0e606629",
+            "quote": "COMM2120 - Interpersonal Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "comm-comm2140",
+        "parent_id": "communication",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "COMM2140 - Small Group Communication (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkXBCKV9s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-cbd13e1511b5cced409009e5",
+            "quote": "COMM2140 - Small Group Communication (3)"
+          }
+        ]
+      },
+      {
+        "id": "culture",
+        "parent_id": "program",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "HED482, or 3 credits of a culture course approved by the Nutrition faculty",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8748088ca3f640c7e4d07ecd",
+            "quote": "Complete 1 of the following"
+          }
+        ]
+      },
+      {
+        "id": "culture-hed482",
+        "parent_id": "culture",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "HED482",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b3a2fc315341633e62982b94",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "hed482",
+        "parent_id": "culture-hed482",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "HED482 - Social Determinants and Multicultural Health (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkfK-j49i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c39307ff6197d62b7d67dc3c",
+            "quote": "HED482 - Social Determinants and Multicultural Health (3)"
+          }
+        ]
+      },
+      {
+        "id": "culture-approved",
+        "parent_id": "culture",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 credits of a course related to culture, approved by the Nutrition faculty",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "A course related to culture and approved by the Nutrition faculty",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2474e5669e243734745bfc52",
+            "quote": "Earn at least 3 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-d51e72b76832c5e0c2550715",
+            "quote": "course related to culture and approved by Nutrition Faculty."
+          }
+        ]
+      },
+      {
+        "id": "elective",
+        "parent_id": "program",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 3 additional elective credits",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Additional elective credits",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-119fa41eb16dfa3a8ae71c4b",
+            "quote": "Earn at least this many additional elective credits: 3"
+          }
+        ]
+      },
+      {
+        "id": "additional",
+        "parent_id": "program",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 23 credits toward UNM's General Education and other degree requirements",
+        "minimum": 23,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Courses that fulfill UNM's General Education Program requirements, and electives needed to meet degree requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-196a8df864230b569472076e",
+            "quote": "Additional Requirements"
+          },
+          {
+            "block_id": "b-8222d07b5b33d47bfe5e29c0",
+            "quote": "Earn at least 23 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-1130e41eef0ac0d4a1bbf739",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "general-education",
+        "parent_id": "",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Complete UNM's General Education Program requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "All undergraduate students fulfill UNM's General Education Program requirements; some courses in a program's requirements may also fulfill General Education, and students may need additional elective credits",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1130e41eef0ac0d4a1bbf739",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "degree-total",
+        "parent_id": "",
+        "entity_id": "programs:SyWpXg79s9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 120 degree credits",
+        "minimum": 120,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-03c4a19223bb6cd55ff68460",
+            "quote": "Grand Total Credits: 120"
+          },
+          {
+            "block_id": "b-73c396da73c8a15bb1ef2907",
+            "quote": "\"120\""
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "block_id": "b-c77b760ca1f29ae69fe9d02a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program's accreditation and purpose; no course or eligibility condition."
+      },
+      {
+        "block_id": "b-e4de7fa5f52b4c3677299ea0",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-gpa",
+          "admit-courses",
+          "admit-nutr2110",
+          "admit-chem1215"
+        ],
+        "explanation": "The grade point and the two courses for admission."
+      },
+      {
+        "block_id": "b-fec25ed0885c801960b271ff",
+        "disposition": "unresolved",
+        "node_ids": [
+          "admit-other"
+        ],
+        "explanation": "Read as: Other admission requirements, on the program's Web site."
+      },
+      {
+        "block_id": "b-785e5cf3bacc41140d5c1c58",
+        "disposition": "requirements",
+        "node_ids": [
+          "grades",
+          "courses"
+        ],
+        "explanation": "The degree's grade thresholds, and every required DPD course."
+      },
+      {
+        "block_id": "b-90e56b967a71a42ba03dee66",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Heading of departmental honors, an optional distinction."
+      },
+      {
+        "block_id": "b-21d8f2fb5354401dcbe430e6",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Departmental honors are optional; their grade point, mentor, thesis and NUTR 497-499 apply only to students who seek them."
+      },
+      {
+        "block_id": "b-3b72d3621bfe6fa8a22c7bea",
+        "disposition": "requirements",
+        "node_ids": [
+          "program"
+        ],
+        "explanation": "Read as: Complete every requirement of the Nutrition and Dietetics B.S.."
+      },
+      {
+        "block_id": "b-82fceeb0b66d2a7df03b605e",
+        "disposition": "requirements",
+        "node_ids": [
+          "courses"
+        ],
+        "explanation": "Read as: Every required DPD course."
+      },
+      {
+        "block_id": "b-9c72d89b5c9ac1473a7b1161",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol1140"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-97101fde808684dc8155ce44",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol1140l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-26f9b87a8464080667593387",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1215"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-751ab640709e9151a53fb8ae",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1215l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-4908958cc6c40670571abec7",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1220"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5722729279a8a111db5a73a1",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-660e0a97f7f2925799144664",
+        "disposition": "requirements",
+        "node_ids": [
+          "psyc1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8e85d3a120b6c24ac1e1353b",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol2210"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e08971b10020d1071b05f176",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol2210l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-7b2416e4a6b5b02f6021a830",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol2225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-851edeb28319b651ab45ea5d",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol2225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-609444ece3ae3bb19f0463ac",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2cf7dcbffeecb96f2291cecb",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem1225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-63f827961f2ed292b0d7ea5e",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem301"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-85699695405da78a420ea10a",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl2210"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-35e18b1860dd5ed5bd8e84a0",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr2110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1fe9f6e66fc000545a8a8114",
+        "disposition": "requirements",
+        "node_ids": [
+          "bioc423"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b7ed683d454d9d134a8eab5f",
+        "disposition": "requirements",
+        "node_ids": [
+          "biol2305"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f7c666ae5de59db3646b2e07",
+        "disposition": "requirements",
+        "node_ids": [
+          "chem302"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1755f42d495178fd8fac869b",
+        "disposition": "requirements",
+        "node_ids": [
+          "cj314"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2206297b3e5d1f96bb6fc6d3",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr301"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2544dcfced5522f7f885bc01",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr305"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-de0776bcb906909fe0aa034a",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr320"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-74cb580f85f03de133f93049",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr321"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a54fb4a7d0688fdca553fecc",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr344"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1c24ee3daadbaa8663f14272",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr345"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-dc6f64d692249d250ed7ee13",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr330l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ef1dbedc759a2d84d5a46080",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr424"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-32e0877bb9ff2987679cb880",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr427"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-90e42eea8cffd05e01a11801",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr428"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-92aa07c1edeb0f7992655abb",
+        "disposition": "requirements",
+        "node_ids": [
+          "pep326l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-28ef6dcf2d94d373f89180af",
+        "disposition": "requirements",
+        "node_ids": [
+          "nutr406"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ef460bce14a8bd079f03312c",
+        "disposition": "requirements",
+        "node_ids": [
+          "communication"
+        ],
+        "explanation": "Read as: At least 3 credits from CJ323, CJ327, CJ344, COMM2120 or COMM2140."
+      },
+      {
+        "block_id": "b-14dfac36c46d7efa84f28f81",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm-cj323"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-50fe70d830f05fd972a1850c",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm-cj327"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8d6a42ed3c91d104c8f27806",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm-cj344"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d8565742ccbe0f6c0e606629",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm-comm2120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-cbd13e1511b5cced409009e5",
+        "disposition": "requirements",
+        "node_ids": [
+          "comm-comm2140"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8748088ca3f640c7e4d07ecd",
+        "disposition": "requirements",
+        "node_ids": [
+          "culture"
+        ],
+        "explanation": "Read as: HED482, or 3 credits of a culture course approved by the Nutrition faculty."
+      },
+      {
+        "block_id": "b-b3a2fc315341633e62982b94",
+        "disposition": "requirements",
+        "node_ids": [
+          "culture-hed482"
+        ],
+        "explanation": "Read as: HED482."
+      },
+      {
+        "block_id": "b-c39307ff6197d62b7d67dc3c",
+        "disposition": "requirements",
+        "node_ids": [
+          "hed482"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2474e5669e243734745bfc52",
+        "disposition": "requirements",
+        "node_ids": [
+          "culture-approved"
+        ],
+        "explanation": "Read as: At least 3 credits of a course related to culture, approved by the Nutrition faculty."
+      },
+      {
+        "block_id": "b-d51e72b76832c5e0c2550715",
+        "disposition": "requirements",
+        "node_ids": [
+          "culture-approved"
+        ],
+        "explanation": "Read as: At least 3 credits of a course related to culture, approved by the Nutrition faculty."
+      },
+      {
+        "block_id": "b-119fa41eb16dfa3a8ae71c4b",
+        "disposition": "requirements",
+        "node_ids": [
+          "elective"
+        ],
+        "explanation": "Read as: At least 3 additional elective credits."
+      },
+      {
+        "block_id": "b-858b6d9560c223ca22ee6363",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "A faculty recommendation for the elective, not a requirement."
+      },
+      {
+        "block_id": "b-196a8df864230b569472076e",
+        "disposition": "requirements",
+        "node_ids": [
+          "additional"
+        ],
+        "explanation": "Read as: At least 23 credits toward UNM's General Education and other degree requirements."
+      },
+      {
+        "block_id": "b-8222d07b5b33d47bfe5e29c0",
+        "disposition": "requirements",
+        "node_ids": [
+          "additional"
+        ],
+        "explanation": "Read as: At least 23 credits toward UNM's General Education and other degree requirements."
+      },
+      {
+        "block_id": "b-1130e41eef0ac0d4a1bbf739",
+        "disposition": "requirements",
+        "node_ids": [
+          "additional",
+          "general-education"
+        ],
+        "explanation": "The additional credits toward General Education, and the University's General Education requirement."
+      },
+      {
+        "block_id": "b-03c4a19223bb6cd55ff68460",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 120 degree credits."
+      },
+      {
+        "block_id": "b-334804544989be16bc690b31",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-7fe1190c5a23f61186a5705b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-c8dfe65050c5ee738d35d18f",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-d90f5f94b0adf17c6b1bb21b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-3dd8164a54906c1f06abaf88",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-c80d5bad2af6f6283e3ba3ca",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-9469d27b9963b8572cd8182a",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-73c396da73c8a15bb1ef2907",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 120 degree credits."
+      },
+      {
+        "block_id": "b-d84480ae6b4e360b7e7ef90e",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-8b190611c94f7cae69e039d8",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-fe1a4479ad2cd418800771a2",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-836871e982b2d8c855e9f577",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "No concentration is required."
+      },
+      {
+        "block_id": "b-1223b4732c06837eb61c1dcf",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      }
+    ],
+    "questions": [
+      {
+        "block_id": "b-e4de7fa5f52b4c3677299ea0",
+        "question": "Which grade point average must be at least 3.20 for admission: cumulative, UNM or another?"
+      }
+    ]
+  },
+  "triage": [
+    {"item": "rule:admit-other", "settled_by": "capture"},
+    {"item": "question:1", "settled_by": "catalog"}
+  ],
+  "gen_ed_pools": [
+    {"rule": "additional", "area": ""}
+  ]
+}

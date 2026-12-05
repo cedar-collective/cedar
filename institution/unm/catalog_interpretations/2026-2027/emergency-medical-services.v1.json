@@ -1,0 +1,4385 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "catalog_id": "68a34618094c97cf857f1ec1",
+  "program_id": "SypXemqsc",
+  "unit_key": "6d78e2544a40317b0ec3f919382a242ac28d7ed898c8dbaf64a7ae32f11f4283",
+  "producer": "Claude (Opus 5.5); source interpretation in the CEDAR development session, 2026-12-04; no API call.",
+  "scope": "Program and embedded concentrations only. Linked course prerequisite units are not yet interpreted. Draft; no human academic approval.",
+  "proposal": {
+    "schema_version": "1.1.0",
+    "nodes": [
+      {
+        "id": "admit-unm",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Meet the University's admission requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "All students seeking acceptance to the School of Medicine must meet requirements for admission to the University",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-86d84d4bec9f7c9975bc7605",
+            "quote": "All students seeking acceptance to the School of Medicine must meet requirements for admission to the University."
+          }
+        ]
+      },
+      {
+        "id": "admit-application",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Apply to the EMS Academy, in addition to applying to the University",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "An application to the EMS Academy, in addition to the application for admission to the University as an undergraduate student; the process is on the EMS Academy Web site",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-73eb6709190954113ba017d4",
+            "quote": "This application is in addition to the application for admission to the University as an undergraduate student."
+          }
+        ]
+      },
+      {
+        "id": "admit-deadline",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Applications, fees and official transcripts received by the deadline",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "All applications, fees and official transcripts must be received by the deadline; screening for admission is conducted at periodic intervals",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fcc7ccc9cd20e249e9631c6c",
+            "quote": "All applications, fees and official transcripts must be received by the deadline."
+          }
+        ]
+      },
+      {
+        "id": "admit-prerequisites",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Submit the application and academic records, and complete the required prerequisite classes, by the deadline dates",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Submit the application and required academic records by the deadline dates, and successfully complete all required prerequisite classes by the date specified in the current application packet",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-22abd46c789408be8e4fd136",
+            "quote": "Submit application and required academic records by the deadline dates; successfully complete all required prerequisite classes"
+          }
+        ]
+      },
+      {
+        "id": "admit-gpa",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "admission",
+        "kind": "gpa",
+        "label": "Grade point average of at least 2.50 in the required prerequisite classes",
+        "minimum": 2.5,
+        "maximum": null,
+        "unit": "gpa",
+        "comparison": "at_least",
+        "value": "All required prerequisite classes",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-22abd46c789408be8e4fd136",
+            "quote": "with a 2.50 GPA or better"
+          }
+        ]
+      },
+      {
+        "id": "admit-english",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Fluent in the English language",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students are required to be fluent in the English language; the EMS Academy may request any additional information it needs",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-94b02219930a8d74a17b80c5",
+            "quote": "Students are required to be fluent in the English language."
+          }
+        ]
+      },
+      {
+        "id": "options",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Option 1, unless the student meets the requirements for Option 2",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a8438400d6cee9fbc322acbf",
+            "quote": "Students will complete the requirements listed under Option 1 unless they meet the requirements for Option 2 listed below."
+          }
+        ]
+      },
+      {
+        "id": "option-1",
+        "parent_id": "options",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 1: Bachelor of Science in Emergency Medical Services",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Every student who does not meet the requirements for Option 2",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-600763d64ed51e1ac9b62659",
+            "quote": "Option 1: Bachelor of Science in Emergency Medical Services"
+          },
+          {
+            "block_id": "b-e19568896d52b4e0b32577b8",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "o1-gened",
+        "parent_id": "option-1",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 1: General Education & Admission Requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c7e25a013acf043fd866edf2",
+            "quote": "General Education & Admission Requirements"
+          },
+          {
+            "block_id": "b-c121b1c9829d299c2d4a2679",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "o1-courses",
+        "parent_id": "o1-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 1: every listed General Education and admission course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8b69d4c60c8f0b4facb6ebed",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-biol2210",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210 - Human Anatomy and Physiology I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lJksVqiq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-92234229857a6dfa6887457c",
+            "quote": "BIOL2210 - Human Anatomy and Physiology I (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-biol2210l",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BklaZjVcj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d99201e63c25487b1ba709db",
+            "quote": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "o1-biol2225",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225 - Human Anatomy and Physiology II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Bk0WqEqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d475c71f451f067f80cbbd30",
+            "quote": "BIOL2225 - Human Anatomy and Physiology II (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-biol2225l",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1MPU9Vqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-aa5eb7d545bb428cec2d0967",
+            "quote": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "o1-engl1120",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1120 - Composition II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1fVV5N5sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-37c53787b0f98fee5d4bb8d1",
+            "quote": "ENGL1120 - Composition II (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-math1350",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1350 - Introduction to Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lnL9Eco5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9283538a7aa3e80b536b83f2",
+            "quote": "MATH1350 - Introduction to Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-psyc1110",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "PSYC1110 - Introduction to Psychology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SygnljEci5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b486a3b6970e6dee98db51ac",
+            "quote": "PSYC1110 - Introduction to Psychology (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-emss1120",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMSS1120 - Emergency Medical Technician Lecture (7)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HkNB3aEKbl"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-57c4088e097d762f71c56a93",
+            "quote": "EMSS1120 - Emergency Medical Technician Lecture (7)"
+          }
+        ]
+      },
+      {
+        "id": "o1-emss1120l",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMSS1120L - Emergency Medical Technician Laboratory (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1afi64tZl"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8efec30201ae8402d6b2db62",
+            "quote": "EMSS1120L - Emergency Medical Technician Laboratory (2)"
+          }
+        ]
+      },
+      {
+        "id": "o1-emss1121",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMSS1121 - Emergency Medical Technician Clinical (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJqmaTNF-g"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2b48514654b7768b4aef9df8",
+            "quote": "EMSS1121 - Emergency Medical Technician Clinical (1)"
+          }
+        ]
+      },
+      {
+        "id": "o1-emss1125",
+        "parent_id": "o1-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMSS1125 - Introduction to EMS Systems (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1n9UkSFWl"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-99ae0d905e2a74fc30222459",
+            "quote": "EMSS1125 - Introduction to EMS Systems (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-biology",
+        "parent_id": "o1-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Option 1: BIOL1140 with its lab, or BIOL2110C",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1a99c6c44493a2759a59f041",
+            "quote": "Complete 1 of the following"
+          }
+        ]
+      },
+      {
+        "id": "o1-bio-1140",
+        "parent_id": "o1-biology",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "BIOL1140 and BIOL1140L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bed7f067dfb0f7753671b62d",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-biol1140",
+        "parent_id": "o1-bio-1140",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140 - Biology for Health Sciences (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyZzoq45sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-851ed715854d5e1043c02a6f",
+            "quote": "BIOL1140 - Biology for Health Sciences (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-biol1140l",
+        "parent_id": "o1-bio-1140",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140L - Biology for Health Sciences Lab (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy4dvq4qo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-47726f018814c60f7c7e6c34",
+            "quote": "BIOL1140L - Biology for Health Sciences Lab (1)"
+          }
+        ]
+      },
+      {
+        "id": "o1-bio-2110c",
+        "parent_id": "o1-biology",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "BIOL2110C",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6ecd46eabbcb2e4500968696",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-biol2110c",
+        "parent_id": "o1-bio-2110c",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2110C - Principles of Biology: Cellular and Molecular Lecture and Laboratory (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1WBIcE9iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-01bbc60d2ff1dbcce1eceffc",
+            "quote": "BIOL2110C - Principles of Biology: Cellular and Molecular Lecture and Laboratory (4)"
+          }
+        ]
+      },
+      {
+        "id": "o1-chemistry",
+        "parent_id": "o1-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Option 1: CHEM1215 with its lab, or CHEM1225 with its lab",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-87a07a52ece1ca647488ca0b",
+            "quote": "Complete 1 of the following"
+          }
+        ]
+      },
+      {
+        "id": "o1-chem-1215",
+        "parent_id": "o1-chemistry",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "CHEM1215 and CHEM1215L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0b3c11bed65590b79ec8c736",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-chem1215",
+        "parent_id": "o1-chem-1215",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215 - General Chemistry I for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyFq5N9i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d981aea3b3e9ed6a4717091c",
+            "quote": "CHEM1215 - General Chemistry I for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-chem1215l",
+        "parent_id": "o1-chem-1215",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJxj7cVqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9191362c746fe0267de5c0f7",
+            "quote": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "o1-chem-1225",
+        "parent_id": "o1-chemistry",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "CHEM1225 and CHEM1225L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-644f0297c759a5245445dfc4",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-chem1225",
+        "parent_id": "o1-chem-1225",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225 - General Chemistry II for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJLYX5N9j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c213811b91c3abbfa93283cc",
+            "quote": "CHEM1225 - General Chemistry II for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-chem1225l",
+        "parent_id": "o1-chem-1225",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1yh54qs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3000224c25bb5825bee1de61",
+            "quote": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "o1-composition",
+        "parent_id": "o1-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option 1: at least 3 credits of ENGL1110, ENGL1110Y or ENGL1110Z",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ae2076632b3d8948f0408c66",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-engl1110",
+        "parent_id": "o1-composition",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110 - Composition I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByePcqV5ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-545bafad7b6d5844471f81bb",
+            "quote": "ENGL1110 - Composition I (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-engl1110y",
+        "parent_id": "o1-composition",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Y - Composition I: Stretch II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkzE4cVcs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e1aa359b8134cf58533e43a3",
+            "quote": "ENGL1110Y - Composition I: Stretch II (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-engl1110z",
+        "parent_id": "o1-composition",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Z - Enhanced Composition (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJZ1Gi49i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7cc2d885c586c143b27fd772",
+            "quote": "ENGL1110Z - Enhanced Composition (4)"
+          }
+        ]
+      },
+      {
+        "id": "o1-math",
+        "parent_id": "o1-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option 1: at least 3 credits of MATH1220, MATH1240 or MATH1430",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-cc2db338c95b3fb59c242934",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-math1220",
+        "parent_id": "o1-math",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1220 - College Algebra (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkXB945o9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f96bb30d0531d2c3818be8fc",
+            "quote": "MATH1220 - College Algebra (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-math1240",
+        "parent_id": "o1-math",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1240 - Pre-Calculus (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1z56FEci9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-da87e7abd54bdd7ed74dbfd6",
+            "quote": "MATH1240 - Pre-Calculus (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-math1430",
+        "parent_id": "o1-math",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1430 - Applications of Calculus I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ry7rqEqi9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-92b7170a5e0e13cec089d744",
+            "quote": "MATH1430 - Applications of Calculus I (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-gened-more",
+        "parent_id": "o1-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option 1: at least 12 more credits toward UNM's General Education",
+        "minimum": 12,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Courses that fulfill UNM's General Education Program requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f27f994464ef33991e6b8ef0",
+            "quote": "Earn at least 12 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-1e5fdd788bb840cd6a8fa172",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "o1-major",
+        "parent_id": "option-1",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 1: Major Requirements, Phases 1 to 3",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3538faf8db0a811608595587",
+            "quote": "Major Requirements"
+          },
+          {
+            "block_id": "b-244fea13040c4bd41f7432e8",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "o1-phase1",
+        "parent_id": "o1-major",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Phase 1",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-47a078ed397f4c4bbc27435d",
+            "quote": "Phase 1"
+          },
+          {
+            "block_id": "b-e1a2b1a81cc40a4a37e89fe5",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems309",
+        "parent_id": "o1-phase1",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS309 - Prehospital Emergency Medicine and Operations (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJ-o0949i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-50be81c188d2aefe2ab9e6fb",
+            "quote": "EMS309 - Prehospital Emergency Medicine and Operations (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems310",
+        "parent_id": "o1-phase1",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS310 - Prehospital Pharmacology (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1EsCcVcj5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-68d15f819bf1dbfeb4f1798d",
+            "quote": "EMS310 - Prehospital Pharmacology (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems311",
+        "parent_id": "o1-phase1",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS311 - Medical Assessment and Management (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1mx09Ecsc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-63c334cabe24a81635e91f01",
+            "quote": "EMS311 - Medical Assessment and Management (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems312",
+        "parent_id": "o1-phase1",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS312 - Cardiovascular and Pulmonary Emergencies (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Symr0t4qo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8c51d5c52cef64a648e87ef5",
+            "quote": "EMS312 - Cardiovascular and Pulmonary Emergencies (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems341",
+        "parent_id": "o1-phase1",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS341 - Paramedic Lab I (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJZ-WcN9oq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6a4ebe74a19d94c3c6e59093",
+            "quote": "EMS341 - Paramedic Lab I (2)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems351",
+        "parent_id": "o1-phase1",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS351 - Paramedic Clinical Rotation I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJD79V9oc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ade78883a6c4c96c2bf22adb",
+            "quote": "EMS351 - Paramedic Clinical Rotation I (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-phase2",
+        "parent_id": "o1-major",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Phase 2",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a9414c1be7fd88f0e5d55e01",
+            "quote": "Phase 2"
+          },
+          {
+            "block_id": "b-6371382401cb3a2b92a4d606",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems320",
+        "parent_id": "o1-phase2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS320 - Medical Emergencies (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJek-sNqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5467ab1b13c68efee081c54b",
+            "quote": "EMS320 - Medical Emergencies (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems321",
+        "parent_id": "o1-phase2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS321 - Special Patient Populations (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkzIZ9Ecsq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ee55995b8f5f2acea7df9e13",
+            "quote": "EMS321 - Special Patient Populations (2)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems331",
+        "parent_id": "o1-phase2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS331 - Trauma Emergencies (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hye7O54qsc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-56bc39541713f5cf02ad9508",
+            "quote": "EMS331 - Trauma Emergencies (2)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems342",
+        "parent_id": "o1-phase2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS342 - Paramedic Lab II (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SkMpi9Nco9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-da49986af071702aa6d3d5ec",
+            "quote": "EMS342 - Paramedic Lab II (2)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems352",
+        "parent_id": "o1-phase2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS352 - Paramedic Clinical Rotation II (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1emO9Eqj5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-13bdcc63ad48c30cefdc750e",
+            "quote": "EMS352 - Paramedic Clinical Rotation II (4)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems400",
+        "parent_id": "o1-phase2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS400 - Advanced Assessment (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByzP4qV9s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8dd8c33c2a4879242708a9c4",
+            "quote": "EMS400 - Advanced Assessment (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-phase3",
+        "parent_id": "o1-major",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Phase 3",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1bc95d913a09201b21602f81",
+            "quote": "Phase 3"
+          },
+          {
+            "block_id": "b-5149035d6612f7bf59ba5724",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems454",
+        "parent_id": "o1-phase3",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS454 - Paramedic Field Internship (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HklQ_5Nqs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a77d3349eadb57a4c82aa213",
+            "quote": "EMS454 - Paramedic Field Internship (4)"
+          }
+        ]
+      },
+      {
+        "id": "o1-research",
+        "parent_id": "o1-phase3",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Phase 3: EMS469 and EMS470",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7c68473490f4be3e260a4d08",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems469",
+        "parent_id": "o1-research",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS469 - Epidemiology and Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJ5ccE9sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ec6e9dce10c3655f752d6b8f",
+            "quote": "EMS469 - Epidemiology and Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-ems470",
+        "parent_id": "o1-research",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS470 - EMS Research and Analysis (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJQvic45i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-25161127090a6cddb0033806",
+            "quote": "EMS470 - EMS Research and Analysis (3)"
+          }
+        ]
+      },
+      {
+        "id": "o1-electives",
+        "parent_id": "option-1",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Option 1: EMS Electives, or the International Mountain Medicine concentration",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-90acd94f2b1359adc4d1b6d8",
+            "quote": "EMS Electives"
+          },
+          {
+            "block_id": "b-02119d72e5d824832c6db021",
+            "quote": "Complete 1 of the following"
+          },
+          {
+            "block_id": "b-6ac11a458b1539fa70decba2",
+            "quote": "Choose to complete the B.S. with a selection of EMS Electives, or with the optional International Mountain Medicine concentration"
+          }
+        ]
+      },
+      {
+        "id": "o1-electives-24",
+        "parent_id": "o1-electives",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option 1: at least 24 credits of EMS electives",
+        "minimum": 24,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "EMS electives chosen from EMS Instructor, EMS Management and Operations, Fire Science, International Disaster, or Pre-Health Professional (M.D., PA, Graduate Allied Health)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c1248b590493a94e6853633d",
+            "quote": "Electives"
+          },
+          {
+            "block_id": "b-820bd2b3a9cd2a6992bc53d4",
+            "quote": "Earn at least 24 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-1a6f2ceda0b0be6d309f1872",
+            "quote": "Choose from: EMS Instructor, EMS Management and Operations, Fire Science, International Disaster, Pre-Health Professional (M.D., PA, Graduate Allied Health)."
+          }
+        ]
+      },
+      {
+        "id": "o1-imm",
+        "parent_id": "o1-electives",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 1: the International Mountain Medicine concentration and 9 credits of EMS electives",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d6e770f0d71a0376f8b7a56a",
+            "quote": "Concentration in International Mountain Medicine"
+          },
+          {
+            "block_id": "b-9bbc2fb4546de9a09c517bd3",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "o1-imm-concentration",
+        "parent_id": "o1-imm",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 15 credits of the International Mountain Medicine concentration",
+        "minimum": 15,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "The courses of the International Mountain Medicine concentration",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b2aece2daa697aad8f557124",
+            "quote": "Earn at least 15 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-d5e2a5faab5ecbcbba58f969",
+            "quote": "Concentration in International Mountain Medicine. See concentration for requirements."
+          }
+        ]
+      },
+      {
+        "id": "o1-imm-electives",
+        "parent_id": "o1-imm",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 9 credits of EMS electives beside the concentration",
+        "minimum": 9,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "EMS electives chosen from EMS Instructor, EMS Management and Operations, Fire Science, International Disaster, or Pre-Health Professional (M.D., PA, Graduate Allied Health)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c7539b25f4a7a393dc94a1ad",
+            "quote": "Earn at least 9 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-704ec61e1f97f6ce0a896471",
+            "quote": "Chosen from: EMS Instructor, EMS Management and Operations, Fire Science, International Disaster, Pre-Health Professional (M.D., PA, Graduate Allied Health)."
+          }
+        ]
+      },
+      {
+        "id": "option-2",
+        "parent_id": "options",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 2: National Registry Paramedic to B.S. in Emergency Medical Services degree completion, online",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Students who have a current Paramedic license and the National Registry Emergency Medical Services (NREMT) Paramedic certification; the option is offered through online/distance education courses",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c7af8d08e98c324bd5dc20a3",
+            "quote": "Option 2: National Registry Paramedic to Bachelor of Science in Emergency Medical Services Degree Completion"
+          },
+          {
+            "block_id": "b-82ab5a5b75f320dcf74123cc",
+            "quote": "Complete all of the following"
+          },
+          {
+            "block_id": "b-6357623593e716eb5d51b1cb",
+            "quote": "This option is designed for students who have a current Paramedic license and have the National Registry Emergency Medical Services (NREMT) Paramedic certification."
+          }
+        ]
+      },
+      {
+        "id": "o2-transfer",
+        "parent_id": "option-2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option 2: 47 transfer credits awarded to active National Registry Paramedics",
+        "minimum": 47,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Transfer credit hours awarded to active National Registry Paramedics who hold an active license in the U.S.",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ef4a16f10be2f1d7674d4e5e",
+            "quote": "Earn at least 47 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-6357623593e716eb5d51b1cb",
+            "quote": "Active NRPs currently holding an active license in the U.S. will be awarded 47 transfer credit hours towards the B.S. in Emergency Medical Services."
+          }
+        ]
+      },
+      {
+        "id": "o2-plan-of-studies",
+        "parent_id": "option-2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Option 2: follow the Plan of Studies set at enrollment",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "A Plan of Studies for each student is determined at the time of enrollment in the NRP to B.S. program, and students are expected to follow it throughout the program",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6357623593e716eb5d51b1cb",
+            "quote": "A Plan of Studies for each student is determined at the time of enrollment in the NRP to B.S. in Emergency Medical Services program. Students are expected to follow the Plan of Studies throughout the program."
+          }
+        ]
+      },
+      {
+        "id": "o2-outcomes",
+        "parent_id": "option-2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Option 2: demonstrate the outcomes expected of every EMS Academy baccalaureate student",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Each Paramedic student must demonstrate achievement of the outcomes expected of all EMS Academy baccalaureate students",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6357623593e716eb5d51b1cb",
+            "quote": "Each Paramedic student must demonstrate achievement of the outcomes expected of all EMS Academy baccalaureate students."
+          }
+        ]
+      },
+      {
+        "id": "o2-gened",
+        "parent_id": "option-2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 2: General Education & Admission Requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b19ffe304ec11becdfa108e5",
+            "quote": "General Education & Admission Requirements"
+          },
+          {
+            "block_id": "b-909ba47da389b75b25e8a9e8",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "o2-courses",
+        "parent_id": "o2-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 2: every listed General Education and admission course",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-38fee91e5a8a31fd9055b48a",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o2-biol2210",
+        "parent_id": "o2-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210 - Human Anatomy and Physiology I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lJksVqiq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8479bd4a5e8882bfa25f2ede",
+            "quote": "BIOL2210 - Human Anatomy and Physiology I (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-biol2210l",
+        "parent_id": "o2-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BklaZjVcj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8df2d618348fc136c68acae3",
+            "quote": "BIOL2210L - Human Anatomy and Physiology I Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "o2-biol2225",
+        "parent_id": "o2-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225 - Human Anatomy and Physiology II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Bk0WqEqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-217f5487bdc5abc09c53a941",
+            "quote": "BIOL2225 - Human Anatomy and Physiology II (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-biol2225l",
+        "parent_id": "o2-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1MPU9Vqj9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5f98747df3e2ed2b8607bbf0",
+            "quote": "BIOL2225L - Human Anatomy and Physiology II Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "o2-engl1120",
+        "parent_id": "o2-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1120 - Composition II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1fVV5N5sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6bbfbbfa6cfbd8e61b022a8e",
+            "quote": "ENGL1120 - Composition II (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-math1350",
+        "parent_id": "o2-courses",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1350 - Introduction to Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lnL9Eco5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-09f5265b8155cc9de923570c",
+            "quote": "MATH1350 - Introduction to Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-biology",
+        "parent_id": "o2-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Option 2: BIOL1140 with its lab, or BIOL2110C",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b729a8e3c556191995cc2ad1",
+            "quote": "Complete 1 of the following"
+          }
+        ]
+      },
+      {
+        "id": "o2-bio-1140",
+        "parent_id": "o2-biology",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "BIOL1140 and BIOL1140L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-be8035e18df3c8c82402ad81",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o2-biol1140",
+        "parent_id": "o2-bio-1140",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140 - Biology for Health Sciences (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyZzoq45sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-9dd2b3da63367fd1ac149cf6",
+            "quote": "BIOL1140 - Biology for Health Sciences (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-biol1140l",
+        "parent_id": "o2-bio-1140",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL1140L - Biology for Health Sciences Lab (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hy4dvq4qo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0e3a0ebf7277660a3ccbcf67",
+            "quote": "BIOL1140L - Biology for Health Sciences Lab (1)"
+          }
+        ]
+      },
+      {
+        "id": "o2-bio-2110c",
+        "parent_id": "o2-biology",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "BIOL2110C",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1997cac5072ca589eb82a71b",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o2-biol2110c",
+        "parent_id": "o2-bio-2110c",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "BIOL2110C - Principles of Biology: Cellular and Molecular Lecture and Laboratory (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1WBIcE9iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f41821b44484826beb58e7a2",
+            "quote": "BIOL2110C - Principles of Biology: Cellular and Molecular Lecture and Laboratory (4)"
+          }
+        ]
+      },
+      {
+        "id": "o2-chemistry",
+        "parent_id": "o2-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Option 2: CHEM1215 with its lab, or CHEM1225 with its lab",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-33a8d6ccb09384d247c8eff3",
+            "quote": "Complete 1 of the following"
+          }
+        ]
+      },
+      {
+        "id": "o2-chem-1215",
+        "parent_id": "o2-chemistry",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "CHEM1215 and CHEM1215L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-44a0c580c72bdfe33e6c3eba",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o2-chem1215",
+        "parent_id": "o2-chem-1215",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215 - General Chemistry I for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SyFq5N9i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d00cb8faa027ab0282659aa4",
+            "quote": "CHEM1215 - General Chemistry I for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-chem1215l",
+        "parent_id": "o2-chem-1215",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HJxj7cVqo9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-705751b9f9a1df110e5f1a0f",
+            "quote": "CHEM1215L - General Chemistry I for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "o2-chem-1225",
+        "parent_id": "o2-chemistry",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "CHEM1225 and CHEM1225L",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-224a374d7131a940241ba781",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o2-chem1225",
+        "parent_id": "o2-chem-1225",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225 - General Chemistry II for STEM Majors (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJLYX5N9j5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-dd2a425fc13344b822908e03",
+            "quote": "CHEM1225 - General Chemistry II for STEM Majors (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-chem1225l",
+        "parent_id": "o2-chem-1225",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1yh54qs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-c67aa1fad8484c2686418f0e",
+            "quote": "CHEM1225L - General Chemistry II for STEM Majors Laboratory (1)"
+          }
+        ]
+      },
+      {
+        "id": "o2-composition",
+        "parent_id": "o2-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option 2: at least 3 credits of ENGL1110, ENGL1110Y or ENGL1110Z",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-3a5f7854d277dc740eab6484",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "o2-engl1110",
+        "parent_id": "o2-composition",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110 - Composition I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ByePcqV5ic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-600675dc8b4f1725a27d5876",
+            "quote": "ENGL1110 - Composition I (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-engl1110y",
+        "parent_id": "o2-composition",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Y - Composition I: Stretch II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkzE4cVcs9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-274424f3a4040428ef1c2353",
+            "quote": "ENGL1110Y - Composition I: Stretch II (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-engl1110z",
+        "parent_id": "o2-composition",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1110Z - Enhanced Composition (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJZ1Gi49i5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-13bc697a2c83b6c4283cc944",
+            "quote": "ENGL1110Z - Enhanced Composition (4)"
+          }
+        ]
+      },
+      {
+        "id": "o2-math",
+        "parent_id": "o2-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option 2: at least 3 credits of MATH1220, MATH1240 or MATH1430",
+        "minimum": 3,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2ce25f437bb3211f96f1f03b",
+            "quote": "Earn at least 3 credits from the following:"
+          }
+        ]
+      },
+      {
+        "id": "o2-math1220",
+        "parent_id": "o2-math",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1220 - College Algebra (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rkXB945o9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0eb790f89fd7f14e8375ba0b",
+            "quote": "MATH1220 - College Algebra (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-math1240",
+        "parent_id": "o2-math",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1240 - Pre-Calculus (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:H1z56FEci9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b0204efcc8655b06ca55c48c",
+            "quote": "MATH1240 - Pre-Calculus (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-math1430",
+        "parent_id": "o2-math",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1430 - Applications of Calculus I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ry7rqEqi9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-90844210d28f51b852570c8b",
+            "quote": "MATH1430 - Applications of Calculus I (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-gened-more",
+        "parent_id": "o2-gened",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option 2: at least 15 more credits toward UNM's General Education",
+        "minimum": 15,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Courses that fulfill UNM's General Education Program requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fe4dd78857eb2318752152c2",
+            "quote": "Earn at least 15 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-84c1779ac2237505ec42c52e",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "o2-required",
+        "parent_id": "option-2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 2: Required EMS Courses, EMS469 and EMS470",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b08cdc7f022096079be939fa",
+            "quote": "Required EMS Courses"
+          },
+          {
+            "block_id": "b-1fb319a02ea465ef62d75683",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "o2-ems469",
+        "parent_id": "o2-required",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS469 - Epidemiology and Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJ5ccE9sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d571caade90af4b657366f4c",
+            "quote": "EMS469 - Epidemiology and Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-ems470",
+        "parent_id": "o2-required",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS470 - EMS Research and Analysis (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJQvic45i9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d8a9cbcd305cd29958434241",
+            "quote": "EMS470 - EMS Research and Analysis (3)"
+          }
+        ]
+      },
+      {
+        "id": "o2-electives",
+        "parent_id": "option-2",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "choose_n",
+        "label": "Option 2: EMS Electives, or the International Mountain Medicine concentration",
+        "minimum": 1,
+        "maximum": null,
+        "unit": "courses",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-91605a75e567a5d723130300",
+            "quote": "EMS Electives"
+          },
+          {
+            "block_id": "b-7254460ccaf340826989a80a",
+            "quote": "Complete 1 of the following"
+          },
+          {
+            "block_id": "b-e3f41364cfcbf00052037c34",
+            "quote": "Choose to complete the B.S. with a selection of EMS Electives, or with the optional International Mountain Medicine concentration"
+          }
+        ]
+      },
+      {
+        "id": "o2-electives-27",
+        "parent_id": "o2-electives",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "Option 2: at least 27 credits of EMS electives",
+        "minimum": 27,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "EMS electives chosen from EMS Instructor, EMS Management and Operations, Fire Science, International Disaster, or Pre-Health Professional (M.D., PA, Graduate Allied Health)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-babe3fb94b27f5ebcc5b2fa0",
+            "quote": "EMS Electives"
+          },
+          {
+            "block_id": "b-e7f78fd46c309d0d18eafe8b",
+            "quote": "Earn at least 27 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-c5627b7524d35c5ddc166518",
+            "quote": "Electives chosen from: EMS Instructor, EMS Management and Operations, Fire Science, International Disaster, Pre-Health Professional (M.D., PA, Graduate Allied Health)."
+          }
+        ]
+      },
+      {
+        "id": "o2-imm",
+        "parent_id": "o2-electives",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Option 2: the International Mountain Medicine concentration and 12 credits of EMS electives",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-44b5eed5832566edb4c801a1",
+            "quote": "Concentration"
+          },
+          {
+            "block_id": "b-ed3731654a4bfd545c4deac3",
+            "quote": "Complete all of the following"
+          }
+        ]
+      },
+      {
+        "id": "o2-imm-concentration",
+        "parent_id": "o2-imm",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 15 credits of the International Mountain Medicine concentration",
+        "minimum": 15,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "The courses of the International Mountain Medicine concentration",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2602ebe2d5e06a0bc30ae385",
+            "quote": "Earn at least 15 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-b266dec680ac3ae2894eb8ac",
+            "quote": "Concentration in International Mountain Medicine. See concentration for requirements."
+          }
+        ]
+      },
+      {
+        "id": "o2-imm-electives",
+        "parent_id": "o2-imm",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 12 credits of EMS electives beside the concentration",
+        "minimum": 12,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "EMS electives chosen from EMS Instructor, EMS Management and Operations, Fire Science, International Disaster, or Pre-Health Professional (M.D., PA, Graduate Allied Health)",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-992b1eb7dfc0539d80d0a2af",
+            "quote": "Earn at least 12 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-f8d5aca9991bcc53426aa7d9",
+            "quote": "Electives chosen from: EMS Instructor, EMS Management and Operations, Fire Science, International Disaster, Pre-Health Professional (M.D., PA, Graduate Allied Health)."
+          }
+        ]
+      },
+      {
+        "id": "o2-admit-license",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Option 2: a current National Registry Paramedic license, kept current throughout enrollment",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "Admission to the B.S. as a transfer student requires a current National Registry Paramedic license, kept current throughout enrollment, with proof of current paramedic licensure and NRP certification; paramedics also meet UNM and EMS Academy admission requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-6357623593e716eb5d51b1cb",
+            "quote": "Admission to the B.S. in Emergency Medical Services degree as a transfer student requires a current National Registry Paramedic license (which must be kept current throughout enrollment)."
+          },
+          {
+            "block_id": "b-6357623593e716eb5d51b1cb",
+            "quote": "Proof of current paramedic licensure and NRP certification is required."
+          },
+          {
+            "block_id": "b-6357623593e716eb5d51b1cb",
+            "quote": "All Paramedics seeking entrance into the EMS Academy must meet UNM and EMS Academy requirements for admission."
+          }
+        ]
+      },
+      {
+        "id": "degree-total",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 123 degree credits, under either option",
+        "minimum": 123,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-8bbf9432b056d0024c0d0983",
+            "quote": "\"123\""
+          },
+          {
+            "block_id": "b-a8438400d6cee9fbc322acbf",
+            "quote": "Under either option, students complete 123 credits total for the Bachelor of Science degree."
+          },
+          {
+            "block_id": "b-ee45fcf203eba8cfdd2659f6",
+            "quote": "123 Total Credits"
+          },
+          {
+            "block_id": "b-658978967ca5b8217270abc7",
+            "quote": "123 Total Credits"
+          }
+        ]
+      },
+      {
+        "id": "grand-total",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "unresolved",
+        "label": "The requirement list's 246 credits, against 123 under either option",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The requirement list closes with 246 credits, the two options' 123 added together, while the description, each option and the degree hours give 123",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2c4f39e441ee21a15299fa4e",
+            "quote": "Grand Total Credits: 246"
+          }
+        ]
+      },
+      {
+        "id": "general-education",
+        "parent_id": "",
+        "entity_id": "programs:SypXemqsc",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Complete UNM's General Education Program requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "All undergraduate students fulfill UNM's General Education Program requirements; some courses in a program's requirements may also fulfill General Education",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-1e5fdd788bb840cd6a8fa172",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          },
+          {
+            "block_id": "b-84c1779ac2237505ec42c52e",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "imm",
+        "parent_id": "",
+        "entity_id": "specializations:SJZYIX_js9",
+        "phase": "degree",
+        "kind": "all",
+        "label": "International Mountain Medicine: EMS403, EMS404, EMS405, EMS406 and EMS408",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-fdb3def1c03b62833ec21b99",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "imm-ems403",
+        "parent_id": "imm",
+        "entity_id": "specializations:SJZYIX_js9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS403 - Mountain Medicine (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1SexiEcic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5f9bcbf374e9fd087bcb25e2",
+            "quote": "EMS403 - Mountain Medicine (3)"
+          }
+        ]
+      },
+      {
+        "id": "imm-ems404",
+        "parent_id": "imm",
+        "entity_id": "specializations:SJZYIX_js9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS404 - Technical Rescue Course (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rywX5Vqo5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d56d4cdedea0349fa735d85f",
+            "quote": "EMS404 - Technical Rescue Course (3)"
+          }
+        ]
+      },
+      {
+        "id": "imm-ems405",
+        "parent_id": "imm",
+        "entity_id": "specializations:SJZYIX_js9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS405 - Austere Medicine (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Sy-TU9N9o5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-83c15210bea26dd4e574ff0d",
+            "quote": "EMS405 - Austere Medicine (3)"
+          }
+        ]
+      },
+      {
+        "id": "imm-ems406",
+        "parent_id": "imm",
+        "entity_id": "specializations:SJZYIX_js9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS406 - Mountain Medicine Laboratory I (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Sk-A9V9jq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-2b378894d861b6e29be75499",
+            "quote": "EMS406 - Mountain Medicine Laboratory I (3)"
+          }
+        ]
+      },
+      {
+        "id": "imm-ems408",
+        "parent_id": "imm",
+        "entity_id": "specializations:SJZYIX_js9",
+        "phase": "degree",
+        "kind": "course",
+        "label": "EMS408 - Mountain Medicine Laboratory II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BJKs9V5j9"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-04baa2343b7fbee7938c0e31",
+            "quote": "EMS408 - Mountain Medicine Laboratory II (3)"
+          }
+        ]
+      },
+      {
+        "id": "imm-total",
+        "parent_id": "",
+        "entity_id": "specializations:SJZYIX_js9",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "International Mountain Medicine: 15 credits",
+        "minimum": 15,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-f8c7f596cbd04d0ba3b03714",
+            "quote": "Grand Total Credits: 15"
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "block_id": "b-8578caadc9ea393b7b716a77",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Describes the program, its accreditation and its four years; the courses it names are in the requirement list."
+      },
+      {
+        "block_id": "b-a8438400d6cee9fbc322acbf",
+        "disposition": "requirements",
+        "node_ids": [
+          "options",
+          "degree-total"
+        ],
+        "explanation": "Option 1 unless a student meets Option 2's requirements, and 123 credits under either."
+      },
+      {
+        "block_id": "b-86d84d4bec9f7c9975bc7605",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-unm"
+        ],
+        "explanation": "Read as: Meet the University's admission requirements."
+      },
+      {
+        "block_id": "b-73eb6709190954113ba017d4",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-application"
+        ],
+        "explanation": "Read as: Apply to the EMS Academy, in addition to applying to the University."
+      },
+      {
+        "block_id": "b-fcc7ccc9cd20e249e9631c6c",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-deadline"
+        ],
+        "explanation": "Read as: Applications, fees and official transcripts received by the deadline."
+      },
+      {
+        "block_id": "b-7f35aa6e5e6607b10530133f",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Heading of the admission requirements; each is read below."
+      },
+      {
+        "block_id": "b-22abd46c789408be8e4fd136",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-prerequisites",
+          "admit-gpa"
+        ],
+        "explanation": "Read as: Submit the application and academic records, and complete the required prerequisite classes, by the deadline dates; Grade point average of at least 2.50 in the required prerequisite classes."
+      },
+      {
+        "block_id": "b-17b2345c1dc890460e8822b5",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "What may be used to rank applicants; no condition every applicant must meet."
+      },
+      {
+        "block_id": "b-84a11b69d8a8f77fc81545be",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "A preference for New Mexico residents; no condition an applicant must meet."
+      },
+      {
+        "block_id": "b-94b02219930a8d74a17b80c5",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-english"
+        ],
+        "explanation": "Read as: Fluent in the English language."
+      },
+      {
+        "block_id": "b-da3befd9112ef457aa0c1435",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Heading of the application deadlines."
+      },
+      {
+        "block_id": "b-d6f89fe6a7fc1d02c74aaa93",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Where to ask for the current application and deadlines; no condition of its own."
+      },
+      {
+        "block_id": "b-600763d64ed51e1ac9b62659",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-1"
+        ],
+        "explanation": "Read as: Option 1: Bachelor of Science in Emergency Medical Services."
+      },
+      {
+        "block_id": "b-ee45fcf203eba8cfdd2659f6",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 123 degree credits, under either option."
+      },
+      {
+        "block_id": "b-e19568896d52b4e0b32577b8",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-1"
+        ],
+        "explanation": "Read as: Option 1: Bachelor of Science in Emergency Medical Services."
+      },
+      {
+        "block_id": "b-c7e25a013acf043fd866edf2",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-gened"
+        ],
+        "explanation": "Read as: Option 1: General Education & Admission Requirements."
+      },
+      {
+        "block_id": "b-c121b1c9829d299c2d4a2679",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-gened"
+        ],
+        "explanation": "Read as: Option 1: General Education & Admission Requirements."
+      },
+      {
+        "block_id": "b-8b69d4c60c8f0b4facb6ebed",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-courses"
+        ],
+        "explanation": "Read as: Option 1: every listed General Education and admission course."
+      },
+      {
+        "block_id": "b-92234229857a6dfa6887457c",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-biol2210"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d99201e63c25487b1ba709db",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-biol2210l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d475c71f451f067f80cbbd30",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-biol2225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-aa5eb7d545bb428cec2d0967",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-biol2225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-37c53787b0f98fee5d4bb8d1",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-engl1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-9283538a7aa3e80b536b83f2",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-math1350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b486a3b6970e6dee98db51ac",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-psyc1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-57c4088e097d762f71c56a93",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-emss1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8efec30201ae8402d6b2db62",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-emss1120l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2b48514654b7768b4aef9df8",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-emss1121"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-99ae0d905e2a74fc30222459",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-emss1125"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1a99c6c44493a2759a59f041",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-biology"
+        ],
+        "explanation": "Read as: Option 1: BIOL1140 with its lab, or BIOL2110C."
+      },
+      {
+        "block_id": "b-bed7f067dfb0f7753671b62d",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-bio-1140"
+        ],
+        "explanation": "Read as: BIOL1140 and BIOL1140L."
+      },
+      {
+        "block_id": "b-851ed715854d5e1043c02a6f",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-biol1140"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-47726f018814c60f7c7e6c34",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-biol1140l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-6ecd46eabbcb2e4500968696",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-bio-2110c"
+        ],
+        "explanation": "Read as: BIOL2110C."
+      },
+      {
+        "block_id": "b-01bbc60d2ff1dbcce1eceffc",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-biol2110c"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-87a07a52ece1ca647488ca0b",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-chemistry"
+        ],
+        "explanation": "Read as: Option 1: CHEM1215 with its lab, or CHEM1225 with its lab."
+      },
+      {
+        "block_id": "b-0b3c11bed65590b79ec8c736",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-chem-1215"
+        ],
+        "explanation": "Read as: CHEM1215 and CHEM1215L."
+      },
+      {
+        "block_id": "b-d981aea3b3e9ed6a4717091c",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-chem1215"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-9191362c746fe0267de5c0f7",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-chem1215l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-644f0297c759a5245445dfc4",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-chem-1225"
+        ],
+        "explanation": "Read as: CHEM1225 and CHEM1225L."
+      },
+      {
+        "block_id": "b-c213811b91c3abbfa93283cc",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-chem1225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3000224c25bb5825bee1de61",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-chem1225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ae2076632b3d8948f0408c66",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-composition"
+        ],
+        "explanation": "Read as: Option 1: at least 3 credits of ENGL1110, ENGL1110Y or ENGL1110Z."
+      },
+      {
+        "block_id": "b-545bafad7b6d5844471f81bb",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-engl1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e1aa359b8134cf58533e43a3",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-engl1110y"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-7cc2d885c586c143b27fd772",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-engl1110z"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-cc2db338c95b3fb59c242934",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-math"
+        ],
+        "explanation": "Read as: Option 1: at least 3 credits of MATH1220, MATH1240 or MATH1430."
+      },
+      {
+        "block_id": "b-f96bb30d0531d2c3818be8fc",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-math1220"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-da87e7abd54bdd7ed74dbfd6",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-math1240"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-92b7170a5e0e13cec089d744",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-math1430"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f27f994464ef33991e6b8ef0",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-gened-more"
+        ],
+        "explanation": "Read as: Option 1: at least 12 more credits toward UNM's General Education."
+      },
+      {
+        "block_id": "b-1e5fdd788bb840cd6a8fa172",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-gened-more",
+          "general-education"
+        ],
+        "explanation": "Option 1's General Education credits, and the University's General Education requirement."
+      },
+      {
+        "block_id": "b-3538faf8db0a811608595587",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-major"
+        ],
+        "explanation": "Read as: Option 1: Major Requirements, Phases 1 to 3."
+      },
+      {
+        "block_id": "b-244fea13040c4bd41f7432e8",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-major"
+        ],
+        "explanation": "Read as: Option 1: Major Requirements, Phases 1 to 3."
+      },
+      {
+        "block_id": "b-47a078ed397f4c4bbc27435d",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-phase1"
+        ],
+        "explanation": "Read as: Phase 1."
+      },
+      {
+        "block_id": "b-e1a2b1a81cc40a4a37e89fe5",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-phase1"
+        ],
+        "explanation": "Read as: Phase 1."
+      },
+      {
+        "block_id": "b-50be81c188d2aefe2ab9e6fb",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems309"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-68d15f819bf1dbfeb4f1798d",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems310"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-63c334cabe24a81635e91f01",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems311"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8c51d5c52cef64a648e87ef5",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems312"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-6a4ebe74a19d94c3c6e59093",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems341"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ade78883a6c4c96c2bf22adb",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems351"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a9414c1be7fd88f0e5d55e01",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-phase2"
+        ],
+        "explanation": "Read as: Phase 2."
+      },
+      {
+        "block_id": "b-6371382401cb3a2b92a4d606",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-phase2"
+        ],
+        "explanation": "Read as: Phase 2."
+      },
+      {
+        "block_id": "b-5467ab1b13c68efee081c54b",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems320"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-ee55995b8f5f2acea7df9e13",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems321"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-56bc39541713f5cf02ad9508",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems331"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-da49986af071702aa6d3d5ec",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems342"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-13bdcc63ad48c30cefdc750e",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems352"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8dd8c33c2a4879242708a9c4",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems400"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1bc95d913a09201b21602f81",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-phase3"
+        ],
+        "explanation": "Read as: Phase 3."
+      },
+      {
+        "block_id": "b-5149035d6612f7bf59ba5724",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-phase3"
+        ],
+        "explanation": "Read as: Phase 3."
+      },
+      {
+        "block_id": "b-a77d3349eadb57a4c82aa213",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems454"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-7c68473490f4be3e260a4d08",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-research"
+        ],
+        "explanation": "Read as: Phase 3: EMS469 and EMS470."
+      },
+      {
+        "block_id": "b-ec6e9dce10c3655f752d6b8f",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems469"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-25161127090a6cddb0033806",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-ems470"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-90acd94f2b1359adc4d1b6d8",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-electives"
+        ],
+        "explanation": "Read as: Option 1: EMS Electives, or the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-02119d72e5d824832c6db021",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-electives"
+        ],
+        "explanation": "Read as: Option 1: EMS Electives, or the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-6ac11a458b1539fa70decba2",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-electives"
+        ],
+        "explanation": "Read as: Option 1: EMS Electives, or the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-c1248b590493a94e6853633d",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-electives-24"
+        ],
+        "explanation": "Read as: Option 1: at least 24 credits of EMS electives."
+      },
+      {
+        "block_id": "b-820bd2b3a9cd2a6992bc53d4",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-electives-24"
+        ],
+        "explanation": "Read as: Option 1: at least 24 credits of EMS electives."
+      },
+      {
+        "block_id": "b-1a6f2ceda0b0be6d309f1872",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-electives-24"
+        ],
+        "explanation": "Read as: Option 1: at least 24 credits of EMS electives."
+      },
+      {
+        "block_id": "b-d6e770f0d71a0376f8b7a56a",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-imm"
+        ],
+        "explanation": "Read as: Option 1: the International Mountain Medicine concentration and 9 credits of EMS electives."
+      },
+      {
+        "block_id": "b-9bbc2fb4546de9a09c517bd3",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-imm"
+        ],
+        "explanation": "Read as: Option 1: the International Mountain Medicine concentration and 9 credits of EMS electives."
+      },
+      {
+        "block_id": "b-b2aece2daa697aad8f557124",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-imm-concentration"
+        ],
+        "explanation": "Read as: At least 15 credits of the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-d5e2a5faab5ecbcbba58f969",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-imm-concentration"
+        ],
+        "explanation": "Read as: At least 15 credits of the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-c7539b25f4a7a393dc94a1ad",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-imm-electives"
+        ],
+        "explanation": "Read as: At least 9 credits of EMS electives beside the concentration."
+      },
+      {
+        "block_id": "b-704ec61e1f97f6ce0a896471",
+        "disposition": "requirements",
+        "node_ids": [
+          "o1-imm-electives"
+        ],
+        "explanation": "Read as: At least 9 credits of EMS electives beside the concentration."
+      },
+      {
+        "block_id": "b-c7af8d08e98c324bd5dc20a3",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2"
+        ],
+        "explanation": "Read as: Option 2: National Registry Paramedic to B.S. in Emergency Medical Services degree completion, online."
+      },
+      {
+        "block_id": "b-658978967ca5b8217270abc7",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 123 degree credits, under either option."
+      },
+      {
+        "block_id": "b-82ab5a5b75f320dcf74123cc",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2"
+        ],
+        "explanation": "Read as: Option 2: National Registry Paramedic to B.S. in Emergency Medical Services degree completion, online."
+      },
+      {
+        "block_id": "b-ef4a16f10be2f1d7674d4e5e",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-transfer"
+        ],
+        "explanation": "Read as: Option 2: 47 transfer credits awarded to active National Registry Paramedics."
+      },
+      {
+        "block_id": "b-6357623593e716eb5d51b1cb",
+        "disposition": "requirements",
+        "node_ids": [
+          "option-2",
+          "o2-transfer",
+          "o2-plan-of-studies",
+          "o2-outcomes",
+          "o2-admit-license"
+        ],
+        "explanation": "Option 2's population, its transfer credit, admission and Plan of Studies."
+      },
+      {
+        "block_id": "b-b19ffe304ec11becdfa108e5",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-gened"
+        ],
+        "explanation": "Read as: Option 2: General Education & Admission Requirements."
+      },
+      {
+        "block_id": "b-909ba47da389b75b25e8a9e8",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-gened"
+        ],
+        "explanation": "Read as: Option 2: General Education & Admission Requirements."
+      },
+      {
+        "block_id": "b-38fee91e5a8a31fd9055b48a",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-courses"
+        ],
+        "explanation": "Read as: Option 2: every listed General Education and admission course."
+      },
+      {
+        "block_id": "b-8479bd4a5e8882bfa25f2ede",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-biol2210"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-8df2d618348fc136c68acae3",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-biol2210l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-217f5487bdc5abc09c53a941",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-biol2225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5f98747df3e2ed2b8607bbf0",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-biol2225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-6bbfbbfa6cfbd8e61b022a8e",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-engl1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-09f5265b8155cc9de923570c",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-math1350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b729a8e3c556191995cc2ad1",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-biology"
+        ],
+        "explanation": "Read as: Option 2: BIOL1140 with its lab, or BIOL2110C."
+      },
+      {
+        "block_id": "b-be8035e18df3c8c82402ad81",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-bio-1140"
+        ],
+        "explanation": "Read as: BIOL1140 and BIOL1140L."
+      },
+      {
+        "block_id": "b-9dd2b3da63367fd1ac149cf6",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-biol1140"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0e3a0ebf7277660a3ccbcf67",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-biol1140l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-1997cac5072ca589eb82a71b",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-bio-2110c"
+        ],
+        "explanation": "Read as: BIOL2110C."
+      },
+      {
+        "block_id": "b-f41821b44484826beb58e7a2",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-biol2110c"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-33a8d6ccb09384d247c8eff3",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-chemistry"
+        ],
+        "explanation": "Read as: Option 2: CHEM1215 with its lab, or CHEM1225 with its lab."
+      },
+      {
+        "block_id": "b-44a0c580c72bdfe33e6c3eba",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-chem-1215"
+        ],
+        "explanation": "Read as: CHEM1215 and CHEM1215L."
+      },
+      {
+        "block_id": "b-d00cb8faa027ab0282659aa4",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-chem1215"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-705751b9f9a1df110e5f1a0f",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-chem1215l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-224a374d7131a940241ba781",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-chem-1225"
+        ],
+        "explanation": "Read as: CHEM1225 and CHEM1225L."
+      },
+      {
+        "block_id": "b-dd2a425fc13344b822908e03",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-chem1225"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-c67aa1fad8484c2686418f0e",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-chem1225l"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-3a5f7854d277dc740eab6484",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-composition"
+        ],
+        "explanation": "Read as: Option 2: at least 3 credits of ENGL1110, ENGL1110Y or ENGL1110Z."
+      },
+      {
+        "block_id": "b-600675dc8b4f1725a27d5876",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-engl1110"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-274424f3a4040428ef1c2353",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-engl1110y"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-13bc697a2c83b6c4283cc944",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-engl1110z"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2ce25f437bb3211f96f1f03b",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-math"
+        ],
+        "explanation": "Read as: Option 2: at least 3 credits of MATH1220, MATH1240 or MATH1430."
+      },
+      {
+        "block_id": "b-0eb790f89fd7f14e8375ba0b",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-math1220"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b0204efcc8655b06ca55c48c",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-math1240"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-90844210d28f51b852570c8b",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-math1430"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-fe4dd78857eb2318752152c2",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-gened-more"
+        ],
+        "explanation": "Read as: Option 2: at least 15 more credits toward UNM's General Education."
+      },
+      {
+        "block_id": "b-84c1779ac2237505ec42c52e",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-gened-more",
+          "general-education"
+        ],
+        "explanation": "Option 2's General Education credits, and the University's General Education requirement."
+      },
+      {
+        "block_id": "b-b08cdc7f022096079be939fa",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-required"
+        ],
+        "explanation": "Read as: Option 2: Required EMS Courses, EMS469 and EMS470."
+      },
+      {
+        "block_id": "b-1fb319a02ea465ef62d75683",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-required"
+        ],
+        "explanation": "Read as: Option 2: Required EMS Courses, EMS469 and EMS470."
+      },
+      {
+        "block_id": "b-d571caade90af4b657366f4c",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-ems469"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d8a9cbcd305cd29958434241",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-ems470"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-91605a75e567a5d723130300",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-electives"
+        ],
+        "explanation": "Read as: Option 2: EMS Electives, or the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-7254460ccaf340826989a80a",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-electives"
+        ],
+        "explanation": "Read as: Option 2: EMS Electives, or the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-e3f41364cfcbf00052037c34",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-electives"
+        ],
+        "explanation": "Read as: Option 2: EMS Electives, or the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-babe3fb94b27f5ebcc5b2fa0",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-electives-27"
+        ],
+        "explanation": "Read as: Option 2: at least 27 credits of EMS electives."
+      },
+      {
+        "block_id": "b-e7f78fd46c309d0d18eafe8b",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-electives-27"
+        ],
+        "explanation": "Read as: Option 2: at least 27 credits of EMS electives."
+      },
+      {
+        "block_id": "b-c5627b7524d35c5ddc166518",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-electives-27"
+        ],
+        "explanation": "Read as: Option 2: at least 27 credits of EMS electives."
+      },
+      {
+        "block_id": "b-44b5eed5832566edb4c801a1",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-imm"
+        ],
+        "explanation": "Read as: Option 2: the International Mountain Medicine concentration and 12 credits of EMS electives."
+      },
+      {
+        "block_id": "b-ed3731654a4bfd545c4deac3",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-imm"
+        ],
+        "explanation": "Read as: Option 2: the International Mountain Medicine concentration and 12 credits of EMS electives."
+      },
+      {
+        "block_id": "b-2602ebe2d5e06a0bc30ae385",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-imm-concentration"
+        ],
+        "explanation": "Read as: At least 15 credits of the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-b266dec680ac3ae2894eb8ac",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-imm-concentration"
+        ],
+        "explanation": "Read as: At least 15 credits of the International Mountain Medicine concentration."
+      },
+      {
+        "block_id": "b-992b1eb7dfc0539d80d0a2af",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-imm-electives"
+        ],
+        "explanation": "Read as: At least 12 credits of EMS electives beside the concentration."
+      },
+      {
+        "block_id": "b-f8d5aca9991bcc53426aa7d9",
+        "disposition": "requirements",
+        "node_ids": [
+          "o2-imm-electives"
+        ],
+        "explanation": "Read as: At least 12 credits of EMS electives beside the concentration."
+      },
+      {
+        "block_id": "b-2c4f39e441ee21a15299fa4e",
+        "disposition": "unresolved",
+        "node_ids": [
+          "grand-total"
+        ],
+        "explanation": "Read as: The requirement list's 246 credits, against 123 under either option."
+      },
+      {
+        "block_id": "b-e9f2cdf2477548bb027d12ce",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-5ac621c9ff0985114d2a1e54",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-51fd8d61bed27828ae9fbbde",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-bf470a4acde08e9798ecc578",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-a40295efea18ac084398e4f8",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-635f1107c7e43bb87339ec12",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-abd1b254a78e9bf11e3477d3",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-8bbf9432b056d0024c0d0983",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "Read as: At least 123 degree credits, under either option."
+      },
+      {
+        "block_id": "b-d1b24ca24b830aa545082eb6",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-e4c31eb2e08076cd13e6b89d",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-818b3d67a2634b7ddad519fb",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-8878fa626a859645be853139",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "No concentration is required; the International Mountain Medicine concentration is an alternative to electives."
+      },
+      {
+        "block_id": "b-ed1e874f9e50bdce4547b41f",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-59176394306fbbe5805e0a1b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Points to the department for more about the concentration; no requirement of its own."
+      },
+      {
+        "block_id": "b-fdb3def1c03b62833ec21b99",
+        "disposition": "requirements",
+        "node_ids": [
+          "imm"
+        ],
+        "explanation": "Read as: International Mountain Medicine: EMS403, EMS404, EMS405, EMS406 and EMS408."
+      },
+      {
+        "block_id": "b-5f9bcbf374e9fd087bcb25e2",
+        "disposition": "requirements",
+        "node_ids": [
+          "imm-ems403"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d56d4cdedea0349fa735d85f",
+        "disposition": "requirements",
+        "node_ids": [
+          "imm-ems404"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-83c15210bea26dd4e574ff0d",
+        "disposition": "requirements",
+        "node_ids": [
+          "imm-ems405"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-2b378894d861b6e29be75499",
+        "disposition": "requirements",
+        "node_ids": [
+          "imm-ems406"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-04baa2343b7fbee7938c0e31",
+        "disposition": "requirements",
+        "node_ids": [
+          "imm-ems408"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-f8c7f596cbd04d0ba3b03714",
+        "disposition": "requirements",
+        "node_ids": [
+          "imm-total"
+        ],
+        "explanation": "Read as: International Mountain Medicine: 15 credits."
+      },
+      {
+        "block_id": "b-7fdcb83de5f5e99e202e09e5",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-b280a51c65b8095f71ddea90",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-4fc428d042c1ff7e055decc0",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-16326576948d6fcaa56fcf97",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-ed7fa562a9604b1f52cac17b",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      }
+    ],
+    "questions": [
+      {
+        "block_id": "b-22abd46c789408be8e4fd136",
+        "question": "Admission asks for every required prerequisite class to be complete, with a 2.50 GPA, by a date in the application packet. Which classes are the prerequisites? The requirement list heads its first group \"General Education & Admission Requirements\" without saying which of its courses are needed before admission."
+      },
+      {
+        "block_id": "b-2c4f39e441ee21a15299fa4e",
+        "question": "The requirement list closes with \"Grand Total Credits: 246\", the two options' 123 credits added together; the description, each option and the degree hours give 123. Can the list's total be corrected to 123?"
+      },
+      {
+        "block_id": "b-1a6f2ceda0b0be6d309f1872",
+        "question": "The EMS electives are chosen from five areas (EMS Instructor, EMS Management and Operations, Fire Science, International Disaster, Pre-Health Professional), and the record lists no course for any of them. Which courses count in each area?"
+      }
+    ]
+  },
+  "triage": [
+    {"item": "rule:grand-total", "settled_by": "catalog"},
+    {"item": "question:1", "settled_by": "catalog"},
+    {"item": "question:2", "settled_by": "catalog"},
+    {"item": "question:3", "settled_by": "catalog"}
+  ]
+}
