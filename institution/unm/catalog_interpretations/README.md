@@ -65,8 +65,9 @@ hours. A "Grand Total Credits" line that adds both tracks
 together (EMS's 246; Dental Hygiene's "43 - 127") is an `unresolved` rule
 against the degree hours, not the degree total. The compiler draws the
 first track, in the catalog's order, as the board (ISSUES I114), so list the
-track most students take first, as the catalog does, and say in the catalog
-row's note where the other is. A drawn track's Gen Ed pools are named in
+track most students take first, as the catalog does. The catalog row's
+degree label names the drawn track ("Dental Hygiene B.S. · Track I"), and its
+note says where the other is. A drawn track's Gen Ed pools are named in
 `gen_ed_pools`; an undrawn track's are not, since they draw no tiles.
 
 ## Course numbers
