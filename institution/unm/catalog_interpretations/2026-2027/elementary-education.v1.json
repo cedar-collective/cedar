@@ -4689,11 +4689,11 @@
     ]
   },
   "triage": [
-    {"item": "rule:sci-areas", "settled_by": "catalog"},
-    {"item": "question:1", "settled_by": "catalog"},
-    {"item": "question:2", "settled_by": "catalog"},
-    {"item": "question:3", "settled_by": "catalog"},
-    {"item": "question:4", "settled_by": "catalog"}
+    {"item": "rule:sci-areas", "settled_by": "catalog", "headline": "Science: “three of four areas”, then six are listed", "problem": "numbers", "ask": "The Science field asks for a course from “three of the following four areas” and then lists six: Astronomy, Earth and Planetary Science, Biology, Chemistry, Environmental Science and Physics. Which areas count, and is it three of them?", "why": "Students can’t tell which science courses fill the requirement."},
+    {"item": "question:1", "settled_by": "catalog", "same_as": "rule:sci-areas"},
+    {"item": "question:2", "settled_by": "catalog", "headline": "Science: what does “200-level or above” mean now?", "problem": "wording", "ask": "Science asks for 12 credits “at 200-level or above”. Under the current four-digit numbering, does that mean 2000-level and above, or 300-level and above?", "why": "One reading lets sophomore courses count; the other doesn’t."},
+    {"item": "question:3", "settled_by": "catalog", "headline": "Three Diversity/Specialty strands list no courses", "problem": "courses", "ask": "Three of the four Diversity/Specialty strands are 9 credits of endorsement or minor courses the catalog doesn’t list. Which courses count for Bilingual Education, TESOL and Special Education?", "why": "Students choosing these strands can’t plan them from the catalog."},
+    {"item": "question:4", "settled_by": "catalog", "headline": "How the 24-credit teaching field counts against the degree", "problem": "wording", "ask": "How do the 24 credits of the concentration-teaching field count against the rest of the degree? Language Arts repeats core courses (COMM 1130, ENGL 1110, ENGL 1120, LING 2110), and the 19 additional credits list the concentration among what they meet.", "why": "Depending on the answer the degree takes more credits or fewer."}
   ],
   "gen_ed_pools": [
     {"rule": "communication", "area": "I"},

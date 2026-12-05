@@ -414,15 +414,40 @@ left unresolved with no rule) or `question:<n>` (its n-th question). These
 are the open cases Catalog Readings lists for the reading before anyone reviews
 it (`catalog_normalization_issues()`).
 
-Each reading says who can settle each item, in a `triage` beside its
-`proposal`:
+Each reading says who can settle each item, and writes it up for a reader
+who has never seen the catalog, in a `triage` beside its `proposal`:
 
 ```json
 "triage": [
-  {"item": "rule:core-total", "settled_by": "catalog"},
-  {"item": "question:1", "settled_by": "capture"}
+  {"item": "rule:grand-total", "settled_by": "catalog",
+   "headline": "The requirement list totals 246 credits; the degree is 123", "problem": "numbers",
+   "ask": "The requirement list closes with “Grand Total Credits: 246” ... Can the list’s total be corrected to 123?",
+   "why": "246 is the two options added together, so the list shows twice the degree.", "scan_total": true},
+  {"item": "question:2", "settled_by": "catalog", "same_as": "rule:grand-total"},
+  {"item": "question:1", "settled_by": "capture", "headline": "...", "ask": "...", "why": "..."}
 ]
 ```
+
+**One issue, written up once.** A question, the rule it leaves unresolved and
+the scan's flag often describe one problem. The first of them leads the
+issue and carries its write-up; each other names it in `same_as`, has the
+same `settled_by` and carries nothing else. The lead's fields:
+
+| Field | What it holds |
+|---|---|
+| `headline` | the problem in one line, in a chair's words: "Concentration and free electives: 44 credits or 41?" |
+| `ask` | the question to send the department, whole: it quotes the catalog's own figures and names the courses, so it reads alone in an email |
+| `why` | what it changes for a student or a planner, in one sentence |
+| `problem` | for an issue the catalog settles only: `numbers` (numbers that disagree), `courses` (courses it doesn't name), `wording` (wording that reads two ways), `elsewhere` (rules stated elsewhere, or not at all) (`CATALOG_PROBLEM_KINDS`) |
+| `on_map` | optional: what CEDAR's map does about it, only when the reading knows ("The map plans 51 upper-division credits ...") |
+| `scan_total` | optional, `true`: the issue is the degree total the catalog scan also flags for the program (below); at most one per reading |
+
+The writing rules: the headline states the problem, not the reading's
+mechanics ("Track I lists a course the catalog can't find", never "Resolve
+course identifier"); the ask is a question the department can answer, never
+an instruction to a reviewer ("Confirm the policy"); the why names who is
+affected and how. `degree_reading_triage()` checks every entry, naming every
+problem at once.
 
 | `settled_by` | On the page | When |
 |---|---|---|
@@ -433,16 +458,26 @@ Each reading says who can settle each item, in a `triage` beside its
 The triage is outside the proposal. Staging reads only the proposal, so
 changing the triage changes no packet, staged key or sign-off. An item the
 triage does not name is listed as "Not sorted yet", and the compile script
-prints it. A triage entry that names no open item, names one twice or gives
-another value stops the compile.
+prints it. A triage entry that names no open item, names one twice, gives
+another value, lacks its write-up or repeats an item that leads no issue
+stops the check and the compile.
 
 `--write` lists every open item of every program's latest reading, with or
 without a board, in `degree_drafts/degree_reading_questions.csv`. Each row
 holds the item, the passage's section and full text from the packet, who can
-settle it, the program's catalog page, and the reading file with its hash.
-The app reads the list at startup (`read_degree_drafts()`); it never needs
-the review store. A reading edited since the list was compiled is named
-above the list until the boards are recompiled.
+settle it, its `issue` (the item that leads it) and, on the lead, the
+write-up, the program's catalog page, and the reading file with its hash.
+Beside it, `degree_reading_quotes.csv` holds the catalog's words behind each
+issue (`degree_reading_quote_rows()`): every quote a rule in the issue cites,
+then the whole passage of each question whose block no quote already comes
+from. The catalog scan's degree totals are added to both
+(`catalog_total_conflict_questions()`); a reading that marks an issue
+`scan_total` takes the scan's row into that issue rather than leaving a
+second card for one problem (`join_catalog_total_conflicts()`). The app
+reads both at startup (`read_degree_drafts()`, which stops on an issue no
+item leads or no quote stands under); it never needs the review store. A
+reading edited since the list was compiled is named above the list until
+the boards are recompiled.
 
 **Pathways > Catalog Readings > Catalog questions** shows the list
 (`R/features/catalog-questions.R`, `R/modules/catalog-questions.R`):

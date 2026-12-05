@@ -2657,9 +2657,9 @@
     ]
   },
   "triage": [
-    {"item": "rule:major-hours", "settled_by": "catalog"},
-    {"item": "question:1", "settled_by": "catalog"},
-    {"item": "question:2", "settled_by": "catalog"},
-    {"item": "question:3", "settled_by": "catalog"}
+    {"item": "rule:major-hours", "settled_by": "catalog", "headline": "Major credits: 36, or the 48 its courses make?", "problem": "numbers", "ask": "The description gives 36 departmental credits, 21 at the 300 level or above, for the B.A. in Communication, and the program record gives 36 major hours. Journalism and Mass Communication’s six core courses (18 credits) and a 30-credit concentration make 48. Which applies to this degree, and does the 21-credit upper-division rule?", "why": "The 12-credit difference changes how many electives fit in the degree."},
+    {"item": "question:1", "settled_by": "catalog", "same_as": "rule:major-hours"},
+    {"item": "question:2", "settled_by": "catalog", "headline": "Is a minor needed?", "problem": "wording", "ask": "Every Journalism and Mass Communication student completes a concentration, and each concentration says no minor is required with it. Does the advice that majors “should choose a minor” apply to this degree?", "why": "Students can’t tell whether to plan a minor."},
+    {"item": "question:3", "settled_by": "catalog", "headline": "Which math courses are “higher-level” than MATH 1130?", "problem": "courses", "ask": "Which courses count as “a higher-level core MATH class” than MATH 1130 for admission?", "why": "An applicant who took another math course can’t tell whether it counts."}
   ]
 }

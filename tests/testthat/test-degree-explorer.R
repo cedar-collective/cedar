@@ -298,7 +298,7 @@ test_that("checking a reading names every problem at once, by node or block, bef
   broken$proposal$nodes[[1]]$citations[[1]]$quote <- "A quotation the catalog never published"
   broken$proposal$coverage <- broken$proposal$coverage[-2]
   broken$proposal$nodes[[3]]$course_refs <- list("courses:not-captured")
-  broken$triage <- list(list(item = "rule:no-such-rule", settled_by = "catalog"))
+  broken$triage <- list(modifyList(catalog_triage_entry_designed, list(item = "rule:no-such-rule")))
   write_source_json(broken, path)
   check <- check_catalog_reading(path, f$root, dirname(f$capture))
   expect_length(check$problems, 4L)

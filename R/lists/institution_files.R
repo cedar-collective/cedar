@@ -170,9 +170,13 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   # Every open item of every latest reading, board or not, with its catalog
   # passage and who can settle it (degree_reading_question_rows()); written
   # beside the drafts. `reading_file_sha256` is the whole file's, triage included.
+  # Items sharing a reading and an `issue` are one problem; the item that
+  # leads it carries the write-up (`headline` to `on_map`).
   degree_reading_questions = c("reading", "reading_file_sha256", "program_id", "program_title", "catalog_url",
                                "catalog_id", "item", "kind", "label", "question", "block_id", "section",
-                               "passage", "settled_by"),
+                               "passage", "settled_by", "issue", "headline", "problem", "ask", "why", "on_map"),
+  # The catalog's own words behind each issue (degree_reading_quote_rows()).
+  degree_reading_quotes = c("program_id", "reading", "issue", "block_id", "section", "quote"),
   # Authored semester templates, selected prerequisite routes and starting points.
   degree_roadmap_nodes = c("catalog_id", "node_id", "track", "code", "title", "credits",
                             "semester", "kind", "bundle", "detail", "source_url", "course_level", "row_group", "requirement_summary"),
