@@ -80,19 +80,20 @@
 # conflicting total-credit mentions are flagged without claiming which number is right
 
     Code
-      cat(format_catalog_questions(catalog_question_rows(item), "All open questions"))
+      cat(format_catalog_issues(catalog_issue_rows(item, quote,
+        degree_board_status_demo), catalog_issue_scope()))
     Output
-      # Open questions in the catalog readings
+      # Questions about the catalog
       
-      All open questions. 1 question in 1 program, each with the start of the catalog passage it is about.
+      Every open issue: 1 issue in 1 program, each with the question to answer and the catalog's own words.
       
       ## Biology B.S.
       
-      https://catalog.example.invalid/#/programs/biology
+      Catalog page: https://catalog.example.invalid/#/programs/biology
       
-      1. Degree total: The catalog gives this degree two totals. Which is right?
-         Total credits: "Degree Hours field: 120; Grand Total Credits: 130"
-         (The catalog; the catalog page, then a new catalog scan)
+      1. **The catalog gives this degree two totals**
+         The catalog gives this degree two totals. Which is right?
+         > Degree total, as CEDAR's catalog scan reads it: “Degree Hours field: 120; Grand Total Credits: 130”
 
 # the board's math sentence names the route's math course, or says what the start adds (I97)
 
@@ -119,11 +120,11 @@
     Code
       chip(degree_board_status_demo[1, ])
     Output
-      [1] "<span class=\"cedar-roadmap-prototype\" title=\"Its catalog reading is not signed off in Catalog Readings.\">Planning prototype · draft from the catalog, not yet reviewed</span>"
+      [1] "<span class=\"cedar-roadmap-prototype\" title=\"Its catalog reading is not signed off in Catalog Issues.\">Planning prototype · draft from the catalog, not yet reviewed</span>"
     Code
       chip(reviewed[1, ])
     Output
-      [1] "<span class=\"cedar-roadmap-prototype\" title=\"Its catalog reading was signed off in Catalog Readings on 2026-11-16.\">Planning prototype · from the catalog, reviewed</span>"
+      [1] "<span class=\"cedar-roadmap-prototype\" title=\"Its catalog reading was signed off in Catalog Issues on 2026-11-16.\">Planning prototype · from the catalog, reviewed</span>"
     Code
       chip(degree_board_status_demo[2, ])
     Output

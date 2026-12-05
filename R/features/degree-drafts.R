@@ -14,7 +14,7 @@
 # stops startup. The authored files are never edited; they stay the baseline
 # the compiler is compared with.
 #
-# A draft shows as reviewed only when Pathways > Catalog Readings holds a complete
+# A draft shows as reviewed only when Pathways > Catalog Issues holds a complete
 # sign-off of that exact reading. Anything else (no review store, the reading
 # not staged, not signed off, or signed off after edits the board was not
 # recompiled from) shows it as a draft, saying which.
@@ -40,7 +40,9 @@ degree_draft_one_line <- function(df) {
 #' @param questions Every latest reading's open items, board or not
 #'   (`degree_reading_question_rows()` with the `degree_reading_questions`
 #'   columns), written to `degree_reading_questions.csv`.
-write_degree_drafts <- function(boards, manifest, dir, authored_evidence, questions) {
+#' @param quotes The catalog's words behind each issue (`degree_reading_quote_rows()`
+#'   with the `degree_reading_quotes` columns), written to `degree_reading_quotes.csv`.
+write_degree_drafts <- function(boards, manifest, dir, authored_evidence, questions, quotes) {
   if (!setequal(names(boards), manifest$catalog_id) || anyDuplicated(manifest$catalog_id)) {
     stop("[degree-drafts.R] One manifest row per compiled board")
   }
@@ -63,6 +65,8 @@ write_degree_drafts <- function(boards, manifest, dir, authored_evidence, questi
                    file.path(dir, "degree_drafts.csv"), row.names = FALSE, na = "")
   utils::write.csv(degree_draft_one_line(as.data.frame(questions)[CEDAR_CONFIG_FILE_SPECS$degree_reading_questions]),
                    file.path(dir, "degree_reading_questions.csv"), row.names = FALSE, na = "")
+  utils::write.csv(degree_draft_one_line(as.data.frame(quotes)[CEDAR_CONFIG_FILE_SPECS$degree_reading_quotes]),
+                   file.path(dir, "degree_reading_quotes.csv"), row.names = FALSE, na = "")
   invisible(dir)
 }
 
@@ -70,7 +74,7 @@ write_degree_drafts <- function(boards, manifest, dir, authored_evidence, questi
 # change to who settles a question changes this and not the proposal's hash.
 degree_reading_file_sha256 <- function(path) source_sha256(readBin(path, "raw", file.size(path)))
 
-#' The staged proposal a reading became in Catalog Readings
+#' The staged proposal a reading became in Catalog Issues
 #'
 #' Staging (`stage_catalog_normalization_drafts()`) keys a reading by its unit,
 #' its bytes and its producer; the key is the same in every review store.
@@ -88,7 +92,8 @@ degree_reading_proposal_key <- function(root, program, reading) {
 #'   program codes are checked against (degree_catalog_program_codes()).
 #' @return NULL when the institution has no drafts folder; otherwise a list of
 #'   the draft tables (named as in `DEGREE_DRAFT_TABLES`), `manifest`,
-#'   `program_codes`, `questions` (`degree_reading_questions`) and
+#'   `program_codes`, `questions` (`degree_reading_questions`), `quotes`
+#'   (`degree_reading_quotes`) and
 #'   `questions_stale`: the readings, by path, edited or removed since the
 #'   questions were compiled (the folder sits in the institution's directory,
 #'   and each `reading` is a path from there).
@@ -103,6 +108,22 @@ read_degree_drafts <- function(dir, programs) {
   drafts$questions <- read_institution_file("degree_reading_questions", dir)
   if (!all(drafts$questions$settled_by %in% c("", names(CATALOG_QUESTION_SETTLERS)))) {
     stop("[degree-drafts.R] ", dir, ": degree_reading_questions.csv has an unknown settled_by")
+  }
+  if (!all(drafts$questions$problem %in% c("", names(CATALOG_PROBLEM_KINDS)))) {
+    stop("[degree-drafts.R] ", dir, ": degree_reading_questions.csv has an unknown problem")
+  }
+  # Each issue is led by one of its own items, and the catalog's words behind
+  # it are listed: an issue with none would open on nothing.
+  q <- drafts$questions
+  issue_key <- paste(q$program_id, q$reading, q$issue, sep = "\r")
+  leads <- paste(q$program_id, q$reading, q$item, sep = "\r")[q$item == q$issue]
+  if (!all(issue_key %in% leads) || anyDuplicated(leads)) {
+    stop("[degree-drafts.R] ", dir, ": degree_reading_questions.csv has an issue none of its items leads, or two that lead one")
+  }
+  drafts$quotes <- read_institution_file("degree_reading_quotes", dir)
+  quoted <- paste(drafts$quotes$program_id, drafts$quotes$reading, drafts$quotes$issue, sep = "\r")
+  if (!setequal(quoted, issue_key)) {
+    stop("[degree-drafts.R] ", dir, ": degree_reading_quotes.csv must quote every issue in degree_reading_questions.csv, and no other")
   }
   # The catalog scan's own items name no reading (catalog_total_conflict_questions()).
   compiled <- unique(drafts$questions[nzchar(drafts$questions$reading), c("reading", "reading_file_sha256")])
@@ -159,9 +180,9 @@ publish_degree_drafts <- function(catalog, roadmaps, drafts, status) {
   list(catalog = published, roadmaps = boards, status = status_rows)
 }
 
-#' Whether each draft's reading is signed off in Catalog Readings
+#' Whether each draft's reading is signed off in Catalog Issues
 #'
-#' Reads the review store the Catalog Readings page writes. Reviewed only when
+#' Reads the review store the Catalog Issues page writes. Reviewed only when
 #' the reading is signed off as a whole and the signed-off reading is the one
 #' the board was compiled from; otherwise a draft, with the reason.
 #' @param drafts `read_degree_drafts()` output, or NULL.
@@ -176,16 +197,16 @@ degree_board_review_status <- function(drafts, review_root) {
     draft <- function(note) tibble::tibble(catalog_id = row$catalog_id, review = "draft", note = note)
     packet <- file.path(review_root, "programs", row$packet_key)
     proposal <- file.path(review_root, "proposals", row$unit_key, catalog_normalization_key(row$proposal_key))
-    if (!dir.exists(packet) || !dir.exists(proposal)) return(draft("Its catalog reading is not staged in Catalog Readings."))
+    if (!dir.exists(packet) || !dir.exists(proposal)) return(draft("Its catalog reading is not staged in Catalog Issues."))
     program <- load_catalog_normalization_program(review_root, row$packet_key)
     unit <- catalog_normalization_unit(program, row$unit_key)
     imported <- load_catalog_normalization_proposal(review_root, unit, row$proposal_key)
     state <- read_catalog_normalization_review(review_root, unit, imported)
-    if (!catalog_normalization_approved(state)) return(draft("Its catalog reading is not signed off in Catalog Readings."))
+    if (!catalog_normalization_approved(state)) return(draft("Its catalog reading is not signed off in Catalog Issues."))
     if (!identical(source_sha256(source_json_bytes(state$proposal)), row$reading_sha256)) {
       return(draft("Its reading was signed off after edits; the board has not been recompiled from the edited reading."))
     }
     tibble::tibble(catalog_id = row$catalog_id, review = "reviewed",
-      note = paste0("Its catalog reading was signed off in Catalog Readings on ", substr(state$last_review$reviewed_at, 1, 10), "."))
+      note = paste0("Its catalog reading was signed off in Catalog Issues on ", substr(state$last_review$reviewed_at, 1, 10), "."))
   }))
 }

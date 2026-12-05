@@ -240,34 +240,139 @@ catalog_normalization_issues <- function(state) {
 #' reviews it (`catalog_normalization_issues()` on a fresh review state): each
 #' unresolved rule, each passage left unresolved with no rule, each question.
 #' The reading file's `triage`, beside its `proposal` and outside what staging
-#' reads, names who can settle each item (`CATALOG_QUESTION_SETTLERS`): a list
-#' of `{"item": ..., "settled_by": ...}`.
+#' reads, names who can settle each item and writes it up for a reader new to
+#' the catalog (`degree_reading_triage()`). Items that repeat one problem are
+#' one issue: each names the item that leads it in `same_as`.
 #'
 #' @param reading A reading file, parsed (`read_source_json()`).
 #' @param packet The prepared packet it was read from: its unit holds the passages.
 #' @return Tibble, one row per item: `item`, `kind` ("rule", "passage" or
 #'   "question"), `label`, `question`, `block_id`, `section`, `passage` (the
 #'   catalog text), `settled_by` (a `CATALOG_QUESTION_SETTLERS` name, or ""
-#'   when the triage does not name the item). A triage entry that names no
-#'   open item, names one twice or gives an unknown settler stops.
+#'   when the triage does not name the item), `issue` (the item that leads
+#'   its issue: its own key, or its `same_as`), the lead's write-up
+#'   (`headline`, `problem`, `ask`, `why`, `on_map`; "" on an item that
+#'   repeats another or that no triage entry names) and `scan_total`.
 degree_reading_question_rows <- function(reading, packet) {
-  unit <- Filter(function(u) identical(u$key, reading$unit_key), packet$units)
-  if (length(unit) != 1L) stop("[catalog-normalization.R] The packet has no unit ", reading$unit_key, " for ", packet$title)
-  blocks <- unit[[1]]$request$source_blocks
+  blocks <- degree_reading_unit_blocks(reading, packet)
   open <- catalog_normalization_issues(catalog_normalization_review_state(reading$proposal))
   at <- match(open$block_id, catalog_normalization_ids(blocks))
   if (anyNA(at)) stop("[catalog-normalization.R] ", packet$title, ": an open item cites a passage the packet does not hold")
-  items <- vapply(reading$triage, function(t) t$item, "")
-  who <- vapply(reading$triage, function(t) t$settled_by, "")
-  wrong <- unique(c(setdiff(items, open$item), items[duplicated(items)]))
-  if (length(wrong)) stop("[catalog-normalization.R] ", packet$title, ": the triage names no open item, or names one twice: ", paste(wrong, collapse = ", "))
-  if (!all(who %in% names(CATALOG_QUESTION_SETTLERS))) {
-    stop("[catalog-normalization.R] ", packet$title, ": settled_by must be one of ", paste(names(CATALOG_QUESTION_SETTLERS), collapse = ", "))
-  }
-  settled <- who[match(open$item, items)]
+  triage <- degree_reading_triage(reading$triage, open$item, packet$title)
+  hit <- match(open$item, triage$item)
+  pick <- function(col) ifelse(is.na(hit), "", triage[[col]][hit])
   tibble::tibble(item = open$item, kind = sub(":.*$", "", open$item), label = open$label, question = open$reason,
     block_id = open$block_id, section = vapply(blocks[at], function(b) b$section, ""),
-    passage = vapply(blocks[at], function(b) b$text, ""), settled_by = ifelse(is.na(settled), "", settled))
+    passage = vapply(blocks[at], function(b) b$text, ""), settled_by = pick("settled_by"),
+    issue = ifelse(nzchar(pick("same_as")), pick("same_as"), open$item),
+    headline = pick("headline"), problem = pick("problem"), ask = pick("ask"), why = pick("why"), on_map = pick("on_map"),
+    scan_total = !is.na(hit) & triage$scan_total[ifelse(is.na(hit), 1L, hit)] %in% TRUE)
+}
+
+# The passages of the unit a reading was read from.
+degree_reading_unit_blocks <- function(reading, packet) {
+  unit <- Filter(function(u) identical(u$key, reading$unit_key), packet$units)
+  if (length(unit) != 1L) stop("[catalog-normalization.R] The packet has no unit ", reading$unit_key, " for ", packet$title)
+  unit[[1]]$request$source_blocks
+}
+
+#' A reading's triage, checked: who settles each item, and each issue written up
+#'
+#' Every problem is named at once. An entry names an open item, once, with a
+#' `CATALOG_QUESTION_SETTLERS` name and only `CATALOG_TRIAGE_FIELDS`. An entry
+#' that leads an issue has a `headline`, an `ask` and a `why`, and, when the
+#' catalog must settle it, a `problem` (`CATALOG_PROBLEM_KINDS`); only such an
+#' issue may be the catalog scan's degree total (`scan_total`), and at most
+#' one per reading. An entry with `same_as` repeats the issue another entry
+#' leads, has its settler and carries no write-up of its own.
+#'
+#' @param triage The reading's `triage` list (NULL when it has none).
+#' @param items The reading's open items' keys.
+#' @param title The program, for the error.
+#' @return Data frame, one row per entry: the `CATALOG_TRIAGE_FIELDS` as text
+#'   ("" when absent), `scan_total` logical.
+degree_reading_triage <- function(triage, items, title) {
+  text_fields <- setdiff(CATALOG_TRIAGE_FIELDS, "scan_total")
+  value <- function(t, name) {
+    v <- t[[name]]
+    if (is.null(v)) "" else if (is.character(v) && length(v) == 1L && !is.na(v)) trimws(v) else NA_character_
+  }
+  rows <- as.data.frame(lapply(stats::setNames(text_fields, text_fields), function(f) vapply(triage, value, "", f)),
+                        stringsAsFactors = FALSE)
+  rows$scan_total <- vapply(triage, function(t) isTRUE(t$scan_total), logical(1))
+  if (!length(triage)) return(rows)
+  problems <- character()
+  unknown <- setdiff(unique(unlist(lapply(triage, names))), CATALOG_TRIAGE_FIELDS)
+  if (length(unknown)) problems <- c(problems, paste0("unknown triage fields: ", paste(unknown, collapse = ", ")))
+  not_text <- text_fields[vapply(text_fields, function(f) anyNA(rows[[f]]), logical(1))]
+  if (length(not_text)) problems <- c(problems, paste0("these triage fields must be text: ", paste(not_text, collapse = ", ")))
+  flag <- vapply(triage, function(t) is.null(t$scan_total) || isTRUE(t$scan_total) || isFALSE(t$scan_total), logical(1))
+  if (!all(flag)) problems <- c(problems, "scan_total must be true or false")
+  rows[is.na(rows)] <- ""
+  wrong <- unique(c(setdiff(rows$item, items), rows$item[duplicated(rows$item)]))
+  if (length(wrong)) problems <- c(problems, paste0("the triage names no open item, or names one twice: ", paste(wrong, collapse = ", ")))
+  if (!all(rows$settled_by %in% names(CATALOG_QUESTION_SETTLERS))) {
+    problems <- c(problems, paste0("settled_by must be one of ", paste(names(CATALOG_QUESTION_SETTLERS), collapse = ", ")))
+  }
+  lead <- !nzchar(rows$same_as)
+  for (i in which(!lead)) {
+    target <- match(rows$same_as[i], rows$item[lead])
+    leads <- rows[lead, ]
+    if (is.na(target)) problems <- c(problems, paste0(rows$item[i], ": same_as names no entry that leads an issue"))
+    else if (rows$settled_by[i] != leads$settled_by[target]) problems <- c(problems, paste0(rows$item[i], ": its settled_by differs from ", rows$same_as[i], "'s"))
+    written <- c("headline", "problem", "ask", "why", "on_map")
+    if (any(nzchar(unlist(rows[i, written]))) || rows$scan_total[i]) {
+      problems <- c(problems, paste0(rows$item[i], ": it repeats ", rows$same_as[i], ", so it carries no write-up of its own"))
+    }
+  }
+  for (i in which(lead)) {
+    missing <- c("headline", "ask", "why")[!nzchar(unlist(rows[i, c("headline", "ask", "why")]))]
+    if (length(missing)) problems <- c(problems, paste0(rows$item[i], ": needs ", paste(missing, collapse = ", ")))
+    catalog <- rows$settled_by[i] == "catalog"
+    if (catalog && !rows$problem[i] %in% names(CATALOG_PROBLEM_KINDS)) {
+      problems <- c(problems, paste0(rows$item[i], ": problem must be one of ", paste(names(CATALOG_PROBLEM_KINDS), collapse = ", ")))
+    }
+    if (!catalog && nzchar(rows$problem[i])) problems <- c(problems, paste0(rows$item[i], ": only an issue the catalog settles names a problem"))
+    if (!catalog && rows$scan_total[i]) problems <- c(problems, paste0(rows$item[i], ": only an issue the catalog settles can be the scan's total"))
+  }
+  if (sum(rows$scan_total) > 1L) problems <- c(problems, "only one issue can be the scan's degree total")
+  if (length(problems)) stop("[catalog-normalization.R] ", title, ": ", paste(problems, collapse = "; "))
+  rows
+}
+
+#' The catalog's own words behind each issue in a reading
+#'
+#' What the reader sees under "The catalog says": every quote a rule in the
+#' issue cites, then the whole passage of each question or passage in it
+#' whose block no quote in the issue already comes from, in the reading's
+#' order.
+#'
+#' @param reading A reading file, parsed.
+#' @param packet The prepared packet it was read from.
+#' @param items `degree_reading_question_rows()` for the reading.
+#' @return Tibble, one row per quote: `issue`, `block_id`, `section`, `quote`.
+degree_reading_quote_rows <- function(reading, packet, items = degree_reading_question_rows(reading, packet)) {
+  empty <- tibble::tibble(issue = character(), block_id = character(), section = character(), quote = character())
+  if (!nrow(items)) return(empty)
+  blocks <- degree_reading_unit_blocks(reading, packet)
+  nodes <- reading$proposal$nodes
+  node_ids <- catalog_normalization_ids(nodes)
+  quotes <- do.call(rbind, lapply(seq_len(nrow(items)), function(i) {
+    if (items$kind[i] != "rule") {
+      return(data.frame(issue = items$issue[i], block_id = items$block_id[i], quote = items$passage[i], whole = TRUE))
+    }
+    cites <- nodes[[match(sub("^rule:", "", items$item[i]), node_ids)]]$citations
+    data.frame(issue = items$issue[i], block_id = vapply(cites, function(x) x$block_id, ""),
+               quote = vapply(cites, function(x) x$quote, ""), whole = FALSE)
+  }))
+  quotes <- quotes[order(match(quotes$issue, unique(items$issue)), quotes$whole, method = "radix"), ]
+  cited <- paste(quotes$issue, quotes$block_id)[!quotes$whole]
+  quotes <- quotes[!(quotes$whole & paste(quotes$issue, quotes$block_id) %in% cited), ]
+  quotes <- quotes[!duplicated(quotes[c("issue", "block_id", "quote")]), ]
+  at <- match(quotes$block_id, catalog_normalization_ids(blocks))
+  if (anyNA(at)) stop("[catalog-normalization.R] ", packet$title, ": a rule cites a passage the packet does not hold")
+  tibble::tibble(issue = quotes$issue, block_id = quotes$block_id,
+                 section = vapply(blocks[at], function(b) b$section, ""), quote = quotes$quote)
 }
 
 # The reviewer signs off the complete interpretation once. Mechanical coverage

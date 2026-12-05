@@ -1461,8 +1461,8 @@
     ]
   },
   "triage": [
-    {"item": "question:1", "settled_by": "catalog"},
-    {"item": "question:2", "settled_by": "catalog"}
+    {"item": "question:1", "settled_by": "catalog", "headline": "Where do film history credits count?", "problem": "wording", "ask": "Up to 6 credits of upper-division film history count toward the Art Studio major. Do they count toward the 6 credits of ARTH 300–499, the 15 credits of ARTS 300–499, or electives? Which courses count as film history, and do FDMA 390’s 3 studio credits count toward the ARTS 300–499 credits?", "why": "A student taking film history can’t tell which part of the major it fills."},
+    {"item": "question:2", "settled_by": "catalog", "headline": "Which courses make up the 2.75 grade point in the major?", "problem": "wording", "ask": "Is the 2.75 grade point in the major figured on the 45 credits the major requires, or on every ARTS and ARTH course a student takes?", "why": "A student can’t check whether they meet the grade point they need to graduate."}
   ],
   "gen_ed_pools": [
     {"rule": "elective-any", "area": ""}

@@ -16,8 +16,8 @@ What each file in `R/branches/`, `R/cones/`, `R/features/` and `R/trunk/` is for
 | `catalog-comparison.R` | `catalog_section_rows()`, `compare_catalog_sections()` | Compare source wording, explicit structure, formatting and metadata without eligibility/equivalence inference |
 | `catalog-milestones.R` | `resolve_catalog_milestones()`, `catalog_milestone_rows()` | Shared standing/admission identities, program-link resolution and captured admission-policy context; preserves status predicates without inferring student eligibility, credits or semester placement |
 | `catalog-review.R` | `build_catalog_review_items()`, `catalog_review_program_entities()`, `filter_catalog_review()`, `catalog_review_tree_text()` | Actionable unreviewed work list, program reference closure and draft structure display; references never establish requirements |
-| `catalog-normalization.R` | `catalog_normalization_blocks()`, `catalog_normalization_problems()` (every problem in a proposal, each naming its node, block or question), `validate_catalog_normalization()` (stops listing them), `catalog_normalization_review_state()`, `catalog_normalization_issues()` (the open cases, each with its `item` key), `degree_reading_question_rows(reading, packet)` (a reading's open items with their passages and its triage), `edit_catalog_normalization()`, `catalog_normalization_decision()`, `catalog_normalization_issues()`, `approve_catalog_normalization()`, `clear_catalog_normalization_flag()` | Faithful source passages, fixed normalized graph/evidence/coverage validation and pure human-review transitions; edits reset approvals |
-| `degree-compiler-board.R` | `degree_packet_program_record()` (a degree's or a minor's record: title, catalog page, passages), `degree_packet_program_facts()` (adds the degree total a board plans to), `degree_course_requisites()`, `degree_course_conditions()`, `degree_reading_rules()`, `degree_reading_gen_ed_pools()`, `degree_general_math_routes()`, `assemble_compiled_degree_board()`, `compare_degree_board_semesters()`, `format_degree_board_comparison()` | A compiled reading as complete, validated draft board tables (tiles, choices, shared routes, template-timed arrows, course-page enrollment conditions, the reading's rules, citations, plan), placed by the authored-board scheduler and compared with the hand-built board; requisites and conditions it cannot show are held with a reason |
+| `catalog-normalization.R` | `catalog_normalization_blocks()`, `catalog_normalization_problems()` (every problem in a proposal, each naming its node, block or question), `validate_catalog_normalization()` (stops listing them), `catalog_normalization_review_state()`, `catalog_normalization_issues()` (the open cases, each with its `item` key), `degree_reading_question_rows(reading, packet)` (a reading's open items with their passages, its triage and each issue's write-up), `degree_reading_triage()` (the triage checked, every problem at once), `degree_reading_quote_rows()` (the catalog's words behind each issue), `edit_catalog_normalization()`, `catalog_normalization_decision()`, `catalog_normalization_issues()`, `approve_catalog_normalization()`, `clear_catalog_normalization_flag()` | Faithful source passages, fixed normalized graph/evidence/coverage validation and pure human-review transitions; edits reset approvals |
+| `degree-compiler-board.R` | `degree_packet_program_record()` (a degree's or a minor's record: title, catalog page, passages), `degree_packet_program_facts()` (adds the degree total a board plans to), `degree_course_requisites()`, `degree_course_conditions()`, `degree_reading_rules()`, `degree_reading_gen_ed_pools()`, `degree_general_math_routes()`, `degree_board_routed_math()` (which of a reading's required shared math courses the routes lead to; the rest are its own tiles), `assemble_compiled_degree_board()`, `compare_degree_board_semesters()`, `format_degree_board_comparison()` | A compiled reading as complete, validated draft board tables (tiles, choices, shared routes, template-timed arrows, course-page enrollment conditions, the reading's rules, citations, plan), placed by the authored-board scheduler and compared with the hand-built board; requisites and conditions it cannot show are held with a reason |
 | `degree-compiler.R` | `degree_packet_course_facts()`, `compile_degree_interpretation()`, `compare_compiled_degree()`, `format_compiled_degree_preview()` | Draft board rows (required courses, choices, elective space) from one catalog interpretation, with its conditions, credit rules, questions and concentrations listed apart, compared with the hand-built board; writes nothing |
 | `degree-requirements.R` | `degree_credit_totals(boards)` (the credits each major's degree asks for, from the plans on file: one row a major code, both ends kept where its plans differ, drafts counted), `degree_plan_course_marks(boards, major_codes, declarations, course_codes, include_options = FALSE)` (the courses the plans of some majors name as required, plans found through the declarations' `major_code` and Banner `program_code`; with `include_options`, also each main-track choice's listed options, marked "(one of a choice)"; Dept Trends > Courses Taken reads the required, Pathways > Course paths both), `degree_named_requirements(roadmaps, catalog_ids)` (each board's named course tiles, one row per course, with the count of tiles not read: choices, elective space, preparation), `degree_catalog_choices()` (alphabetical, optionally one college's), `degree_catalog_colleges()` (each degree's college through `attach_unit()`), `degree_college_choices()`, `degree_rule_outline()`, `degree_math_start_choices()`, `build_degree_roadmap()` (built from `resolve_degree_entry_routes()`, `prepare_degree_roadmap_nodes()`, `schedule_degree_roadmap()` and `allocate_degree_semester_credits()`), `assign_degree_roadmap_rows()`, `build_degree_allowance_slots()`, `layout_degree_roadmap_bands()`, `degree_semester_seasons()`, `get_degree_chain_metrics()` (counts plus `upstream_ids` / `downstream_ids`, so the browser never walks the graph), `attach_degree_roadmap_evidence()`, `attach_pathway_groups()` (a grouping keyed by course), `COURSE_PATH_ROLES` and `course_path_roles()` (what each course is to a population: its department's, named by its plan, Gen Ed, everything else, the first that fits), `path_entry_slice()` (one arrival's course paths), `degree_path_course_grid()` (each cell's most-taken courses, or subjects, and how many more), `degree_path_course_table()`, `path_group_levels()` | Preserve rule trees, select program-specific math routes, schedule complete workloads with early foundations, later upper-level courses, semester floors and credit limits, stack Gen Ed, math/writing, elective/minor and program bands and align authored course families without rescheduling, compute prerequisite chains, resolve quoted evidence, and classify descriptive coursework; no eligibility inference |
 | `population.R` | `build_population()`, `filter_student_levels()` (program rows at a level, matched by student_levels.csv's code) | Build student populations for analysis; returns tibble with `student_id` + classification columns. The central cohort-building function. `student_terms` is `cedar_student_terms`: its `enrolled` rows give the UNM-wide bookends (`first_unm_term`, `last_record_term`) and reclassify a stopped-out candidate as switched out when enrolled after the last focal term; NULL gives NA bookends and no reclassification. |
@@ -246,12 +246,12 @@ These discover local archives and retrieve full source fields through verified
 receipts and JSON pointers, including embedded concentrations. Review artifacts
 are verified before cache lookup; original source blobs are verified on Inspect.
 The read-only
-`catalogReviewUI(id, catalog, roadmaps, drafts)` / `catalogReviewServer(id, root, active, catalog, roadmaps,
-review_root, shared, drafts, boards)` module mounts under Admin > Data & Usage.
-It defaults to `degreePlanRulesUI/Server(id, catalog, roadmaps)`, using
-`build_degree_plan_rules(catalog, roadmaps, view)` for the actual graph. Optional
+`catalogReviewUI(id, catalog, roadmaps, drafts, boards)` / `catalogReviewServer(id, root, active, catalog, roadmaps,
+review_root, shared, drafts, boards)` module mounts at Pathways > Catalog Issues.
+It opens on `catalogIssuesUI/Server` (Issues). Optional
 `catalogNormalizationUI(id)` / `catalogNormalizationServer(id, root, capture_root, active, draft_dir)` is under
-Draft interpretations, and `catalogQuestionsUI/Server` under Catalog questions
+Draft interpretations, and `degreePlanRulesUI/Server(id, catalog, roadmaps)`, using
+`build_degree_plan_rules(catalog, roadmaps, view)`, under Visualization rules
 (the Extraction diagnostics tab was retired on 2026-11-27). `features/catalog-normalization.R`
 provides `prepare_catalog_normalization(payload, program_id, root, prompt, schema)` (with `write_catalog_normalization_packet()`, and `catalog_normalization_path_packet()` for a packet prepared before its archive was named by folder),
 `load_catalog_normalization_program(root, key)`, `import_catalog_normalization(root,
@@ -263,25 +263,29 @@ packets, original AI responses and attributed review revisions are separate
 files; no model calls or runtime compilation. See [catalog-normalization.md](catalog-normalization.md).
 
 `features/degree-drafts.R` publishes compiled boards:
-`write_degree_drafts(boards, manifest, dir, authored_evidence, questions)` (the compile
-script's `--write`, with every latest reading's open questions), `read_degree_drafts(dir, programs)` (each draft's Banner
-program codes checked against the programs file; the questions, and the readings edited since they were compiled),
+`write_degree_drafts(boards, manifest, dir, authored_evidence, questions, quotes)` (the compile
+script's `--write`, with every latest reading's open questions and the catalog's words behind each issue), `read_degree_drafts(dir, programs)` (each draft's Banner
+program codes checked against the programs file; the questions, their quotes, and the readings edited since they were compiled),
 `degree_reading_proposal_key(root, program, reading)`,
 `degree_board_review_status(drafts, review_root)` (draft or reviewed, from the
-Catalog Readings store) and `publish_degree_drafts(catalog, roadmaps, drafts,
+Catalog Issues store) and `publish_degree_drafts(catalog, roadmaps, drafts,
 status)`, which puts each draft in place of the authored board with its id for
 Degree Explorer, or after the authored boards for a program with none. See [catalog-normalization.md](catalog-normalization.md#publishing-a-compiled-board).
 
-`features/catalog-questions.R` is the Catalog questions page's list:
-`catalog_question_rows(questions, settled_by, program)` (filtered, in program
-order, each row naming the file and item to change),
-`catalog_question_settler_choices()` / `catalog_question_program_choices()`
-(the pickers, with counts), `catalog_question_scope()`,
-`format_catalog_questions(rows, scope)` (the list as a Markdown document for
-the catalog office) and `degree_draft_board_rows(boards)` (each compiled board,
-its reading's status and what it leaves out). `modules/catalog-questions.R`
-(`catalogQuestionsUI(id, drafts)` / `catalogQuestionsServer(id, drafts, boards)`)
-is the Catalog Readings tab. See [catalog-normalization.md](catalog-normalization.md#open-questions-and-who-can-settle-them).
+`features/catalog-questions.R` is the Catalog Issues page's list:
+`catalog_total_conflict_questions(issues, landing_url)` and
+`join_catalog_total_conflicts(questions, totals)` (the scan's degree totals,
+each joined to the reading's issue that asks the same, or written up alone),
+`catalog_issue_rows(questions, quotes, status)` (one row per issue: its side,
+write-up, who can answer, its program's map and the catalog's words, programs
+sorted by subject), `filter_catalog_issues(issues, program, problem, search)`,
+`catalog_issue_program_choices()` / `catalog_issue_kind_counts()` (the pickers,
+with counts), `catalog_issue_scope()`, `format_catalog_issues(issues, scope)`
+(the issues as a Markdown document for the catalog office) and
+`degree_draft_board_rows(boards)` (each compiled board, its reading's status
+and what it leaves out). `modules/catalog-issues.R`
+(`catalogIssuesUI(id, drafts, issues)` / `catalogIssuesServer(id, drafts, issues, boards)`)
+is the Issues tab; `www/cedar-copy.js` is its "Copy the question" button. See [catalog-normalization.md](catalog-normalization.md#open-questions-and-who-can-settle-them).
 
 `features/degree-explorer.R`: `build_degree_course_history(sections, course_terms, edges, roadmaps, catalog_id, node_id)` resolves exact tile
 components and assembles one typed popup table without guessing historical equivalences, over `cedar_course_terms`.

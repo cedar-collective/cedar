@@ -231,7 +231,7 @@ time, so a page late in it is slow for a reader who opens it in the first
 minutes after a start: on production Holds was the 23rd of 73 jobs, five
 minutes in. Put a short page before a long one.
 
-Catalog Readings has one slow result, the staging Draft interpretations
+Catalog Issues has one slow result, the staging Draft interpretations
 waits for (about 40 s; its other two tabs read what the app loaded). It is
 the queue's last job (`catalog_review_preload_jobs()`,
 `catalog_normalization_staging_job()`): long, in one piece, for a page few
@@ -683,12 +683,13 @@ CEDAR has no sign-in, so the choice belongs to the browser, not the person.
 | `concurrent-by-major.R` | `concurrentByMajorUI/Server` | Course Dynamics > Other Courses > Courses Taken Alongside: per campus, every student's courses as a treemap grouped by college (`plot_concurrent_courses_treemap()`) beside an All students card of the ten largest, then one card per major (the five largest, then All other majors), each course a bar of the group's share, the course's own lab once above the cards; a Term type control under the heading; counts only while Other Courses is open, for the course the report was run for; every number from `get_concurrent_courses_by_major()` |
 | `admin.R` | `dataStatusUI` (static HTML, no server), `changelogUI/Server`, `cacheUI(id)`, `cacheServer(id, password)` | Admin freshness, changelog, and cache management (on Admin > Data & Usage > Usage & Cache, under the usage tables); the buttons that clear a cache or reset the timing history (`CACHE_ADMIN_BUTTONS`) are disabled until `CEDAR_ADMIN_PASSWORD` is typed, and each handler checks again |
 | `instructor-gate.R` | `passwordGateUI(id)`, `passwordGateServer(id, access, password, locked, unavailable)`, `instructorGateUI/Server(id, access, password, what)` | The password gates: a session flag set by the right password, never opened with none configured. `instructorGate*` is the one in front of every table that names an instructor (`CEDAR_DFW_PASSWORD`); the cache module mounts the admin one |
-| `catalog-review.R` | `catalogReviewUI(id, catalog, roadmaps)`, `catalogReviewServer(id, root, active, catalog, roadmaps, review_root, shared)`, `catalog_review_store(root)`, `catalog_review_preload_jobs(root, review_root)` | Pathways > Catalog Readings; Visualization rules by default, then Draft interpretations and Catalog questions |
+| `catalog-review.R` | `catalogReviewUI(id, catalog, roadmaps, drafts, boards)`, `catalogReviewServer(id, root, active, catalog, roadmaps, review_root, shared, drafts, boards)`, `catalog_review_store(root)`, `catalog_review_preload_jobs(root, review_root)` | Pathways > Catalog Issues: Issues first, then Draft interpretations and Visualization rules |
+| `catalog-issues.R` | `catalogIssuesUI(id, drafts, issues)`, `catalogIssuesServer(id, drafts, issues, boards)` | The Issues tab: a card per problem in the catalog, filtered by kind, program and words, with the question to copy (`www/cedar-copy.js`) and a download for the catalog office |
 | `catalog-normalization.R` | `catalogNormalizationUI(id)`, `catalogNormalizationServer(id, root, capture_root, active, draft_dir)`, `catalog_normalization_staging_job(root, capture_root, draft_dir)` | Versioned local drafts, source/rule comparison, exception cases, edits and whole-unit sign-off; exchange UI deferred, no model calls or runtime planning edits |
 | `ui-helpers.R` | shared UI primitives, not a module: `filter_bar`, `filter_scope_stripe`, `scope_chip`, `headcount_scope_bar`, `info_panel`, `empty_state`, `section_block`, `dept_selector_bar`, …; plus shared table pieces `cedar_tbl_theme` (the reactable theme every table uses) and `cedar_pot_coldef()` (standardized Part-of-Term column) | used across modules and ui.R |
 
 `degreePlanRulesUI/Server(id, catalog, roadmaps)` in `degree-explorer.R` is the default **Visualization
-rules** view in Catalog Readings. The graph's rules dialog shares its table
+rules** view in Catalog Issues. The graph's rules dialog shares its table
 renderer and `build_degree_plan_rules()` payload. The readings' drafts and their
 open questions are separate tabs.
 

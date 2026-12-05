@@ -3311,13 +3311,13 @@
     {"rule": "t1-gened-any", "area": ""}
   ],
   "triage": [
-    {"item": "rule:t1-course-not-found", "settled_by": "catalog"},
-    {"item": "rule:completion-electives", "settled_by": "catalog"},
-    {"item": "rule:grand-total", "settled_by": "catalog"},
-    {"item": "question:1", "settled_by": "catalog"},
-    {"item": "question:2", "settled_by": "catalog"},
-    {"item": "question:3", "settled_by": "catalog"},
-    {"item": "question:4", "settled_by": "catalog"},
-    {"item": "question:5", "settled_by": "catalog"}
+    {"item": "rule:t1-course-not-found", "settled_by": "catalog", "headline": "Track I lists a course the catalog can’t find", "problem": "courses", "ask": "Track I’s course list includes an entry the catalog prints as “Course Not Found”. Which course is it, and how many credits does it carry?", "why": "Track I’s total is short by this course, and students can’t see what to take."},
+    {"item": "rule:completion-electives", "settled_by": "catalog", "headline": "How many of Track II’s 31 credits are Dental Hygiene electives?", "problem": "numbers", "ask": "The description gives the degree completion program 12 to 24 credits of electives; Track II asks for at least 31 credits of General Education and Dental Hygiene electives together. How many of the 31 are Dental Hygiene electives, and which courses count beyond DEHY 405, 415, 420 and 422?", "why": "A practising hygienist can’t plan the completion degree’s electives."},
+    {"item": "rule:grand-total", "settled_by": "catalog", "headline": "The requirement list totals 43–127 credits; the degree is 128", "problem": "numbers", "ask": "The requirement list closes with “Grand Total Credits: 43 - 127”, while the degree hours and the graduation requirements give 128. Track I’s listed courses come to 126 or 127 before the missing course; Track II lists 43 credits taken at UNM. What total does each track meet, and does the missing course make up Track I’s difference?", "why": "Students can’t tell how many credits either track takes.", "scan_total": true},
+    {"item": "question:1", "settled_by": "catalog", "headline": "Which courses are the pre-professional curriculum?", "problem": "courses", "ask": "Admission to Track I requires the pre-professional curriculum, which the description gives three semesters, but the requirement list doesn’t say which of its courses it holds. Which are they?", "why": "Applicants can’t tell which courses to finish before they apply."},
+    {"item": "question:2", "settled_by": "catalog", "same_as": "rule:t1-course-not-found"},
+    {"item": "question:3", "settled_by": "catalog", "same_as": "rule:grand-total"},
+    {"item": "question:4", "settled_by": "catalog", "same_as": "rule:completion-electives"},
+    {"item": "question:5", "settled_by": "catalog", "headline": "Do the graduation requirements apply to both tracks?", "problem": "wording", "ask": "The graduation requirements name 12 credits of 400-level core courses and an individual curriculum for the practising hygienist, which describe the degree completion program (Track II). Do they apply to Track I too?", "why": "Track I students can’t tell which graduation rules are theirs."}
   ]
 }

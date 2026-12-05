@@ -457,6 +457,7 @@ ui <- page_navbar(
     tags$script(src = "cedar-method-dialog.js"),  # "How this is counted" opens as a dialog
     tags$script(src = "cedar-navigation.js"),
     tags$script(src = "cedar-session-scope.js"),  # the College chosen on one page, preselected on the next
+    tags$script(src = "cedar-copy.js"),           # "Copy the question" and other copy buttons
     # Switch to the URL-requested tab immediately at DOM-ready, before the Shiny
     # WebSocket connects. This prevents the homepage from showing for 5-7 seconds
     # while Shiny initializes. The server observer still runs later to set filter
@@ -1430,20 +1431,20 @@ nav_panel(
     CEDAR_DEGREE_BOARDS$colleges)
 ),
 
-# CEDAR's readings of the catalog, which Degree Explorer's boards are compiled
-# from: the rules, the drafts awaiting sign-off, and the questions they leave
-# open. In Admin > Data & Usage as Catalog Review until 2026-11.
+# Where the catalog is unclear or contradicts itself, as CEDAR's readings of it
+# found, beside the readings Degree Explorer's maps are compiled from. Catalog
+# Readings until 2026-12; in Admin > Data & Usage as Catalog Review until 2026-11.
 nav_panel(
-  title = "Catalog Readings",
+  title = "Catalog Issues",
   icon = icon("book-open"),
   div(class = "filters-compact",
-    h1("Catalog Readings")
+    h1("Catalog Issues")
   ),
   div(class = "text-hint",
-    "CEDAR's readings of each program's catalog page: the rules behind Degree Explorer's maps, the drafts waiting for a person to sign them off, and the questions the catalog leaves open."
+    "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and the question to ask."
   ),
   br(),
-  catalogReviewUI("catalog_review", CEDAR_DEGREE_CATALOG, CEDAR_DEGREE_ROADMAPS, CEDAR_DEGREE_DRAFTS)
+  catalogReviewUI("catalog_review", CEDAR_DEGREE_CATALOG, CEDAR_DEGREE_ROADMAPS, CEDAR_DEGREE_DRAFTS, CEDAR_DEGREE_BOARDS)
 )
 
 ), # end Pathways nav_menu

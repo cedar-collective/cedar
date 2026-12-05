@@ -1930,8 +1930,8 @@
     ]
   },
   "triage": [
-    {"item": "question:1", "settled_by": "capture"},
-    {"item": "question:2", "settled_by": "catalog"}
+    {"item": "question:1", "settled_by": "capture", "headline": "The School of Engineering’s admission rules aren’t in CEDAR’s copy", "ask": "What are the minimum requirements for admission to the School of Engineering for pre-major and major study, which the program refers to?", "why": "The map can’t show what admission to the major requires."},
+    {"item": "question:2", "settled_by": "catalog", "headline": "The technical electives list no courses", "problem": "courses", "ask": "Which courses count as Nuclear Engineering technical electives (6 credits), and which as the 3-credit technical elective?", "why": "Students can’t plan these electives from the catalog."}
   ],
   "gen_ed_pools": [
     {"rule": "additional-gened", "area": ""}
