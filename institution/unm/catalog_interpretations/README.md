@@ -63,8 +63,11 @@ Services' Option 1 and Option 2), is a top-level `choose_n` of 1 over one
 (EMS's two "123 Total Credits"), `degree-total` cites them with the degree
 hours. A "Grand Total Credits" line that adds both tracks
 together (EMS's 246; Dental Hygiene's "43 - 127") is an `unresolved` rule
-against the degree hours, not the degree total. The compiler draws such a
-choice as one choice of every course (ISSUES I114).
+against the degree hours, not the degree total. The compiler draws the
+first track, in the catalog's order, as the board (ISSUES I114), so list the
+track most students take first, as the catalog does, and say in the catalog
+row's note where the other is. A drawn track's Gen Ed pools are named in
+`gen_ed_pools`; an undrawn track's are not, since they draw no tiles.
 
 ## Course numbers
 

@@ -4376,6 +4376,9 @@
       }
     ]
   },
+  "gen_ed_pools": [
+    {"rule": "o1-gened-more", "area": ""}
+  ],
   "triage": [
     {"item": "rule:grand-total", "settled_by": "catalog"},
     {"item": "question:1", "settled_by": "catalog"},

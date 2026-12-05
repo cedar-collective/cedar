@@ -185,6 +185,45 @@ test_that("a choice with an option that names no course is elective space for it
   expect_equal(compiled$credit_rules$id, "degree-total")
 })
 
+test_that("a choice between whole programs at the top of a reading draws the first; the others leave the board (I114)", {
+  f <- normalization_fixture(withr::local_tempdir())
+  courses <- degree_packet_course_facts(f$program$packet)
+  ids <- vapply(compiler_biology_proposal$nodes, `[[`, "", "id")
+  rule <- function(id) compiler_biology_proposal$nodes[[match(id, ids)]]
+  # Change: the catalog offers the major as Track I, or Track II for students
+  # who arrive with Biology I done: Combined Biology and 6 credits of approved
+  # coursework (not in the fixture's text).
+  tracks <- modifyList(rule("start"), list(id = "tracks", parent_id = "", label = "Track I or Track II"))
+  track_two <- modifyList(rule("major"), list(id = "track-two", parent_id = "tracks", label = "Track II, for students with Biology I"))
+  two_course <- modifyList(rule("combined"), list(id = "two-combined", parent_id = "track-two"))
+  two_credits <- modifyList(rule("degree-total"), list(id = "two-approved", parent_id = "track-two", minimum = 6,
+                                                       label = "At least 6 credits of approved coursework"))
+  reading <- compiler_biology_proposal
+  reading$nodes[[match("major", ids)]]$parent_id <- "tracks"
+  reading$nodes <- c(reading$nodes, list(tracks, track_two, two_course, two_credits))
+  compiled <- compile_degree_interpretation(reading, courses)
+
+  # The board is Track I, as the fixture's own major compiles alone.
+  alone <- compile_degree_interpretation(compiler_biology_proposal, courses)
+  expect_equal(compiled$rules, alone$rules)
+  expect_equal(compiled$options, alone$options)
+  expect_equal(compiled$tracks$rule_id, "tracks")
+  expect_equal(compiled$tracks$drawn, "major")
+  expect_equal(compiled$tracks$others, "Track II, for students with Biology I")
+  # Track II's pool is no credit rule of the board's.
+  expect_equal(compiled$credit_rules$id, "degree-total")
+  expect_equal(nrow(alone$tracks), 0L)
+
+  # Below the top of the reading the same choice is one choice, every course on its tiles.
+  nested <- reading
+  nested$nodes <- c(nested$nodes, list(modifyList(rule("major"), list(id = "degree", parent_id = ""))))
+  nested$nodes[[match("tracks", vapply(nested$nodes, `[[`, "", "id"))]]$parent_id <- "degree"
+  inside <- compile_degree_interpretation(nested, courses)
+  expect_equal(nrow(inside$tracks), 0L)
+  expect_equal(inside$rules$role[inside$rules$rule_id == "tracks"], "choice")
+  expect_setequal(inside$options$option_id[inside$options$rule_id == "tracks"], c("major", "track-two"))
+})
+
 test_that("the board plans to the reading's degree total, which a bare number in the record must match (I99)", {
   f <- normalization_fixture(withr::local_tempdir())
   courses <- degree_packet_course_facts(f$program$packet)

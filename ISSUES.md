@@ -39,7 +39,7 @@ fix each needs, and which of them are one piece of work, are under
 | ID | Kind | Summary |
 |---|---|---|
 | [I115](#i115--a-reading-that-requires-two-shared-math-courses-stops-the-compile) | Defect | A reading that requires two of the shared math courses (MATH 1220 and MATH 1350) stops the degree compile, so Nutrition/Dietetics B.S. and Physical Education B.S.Ed. have checked readings but no board and no degree total. Found 2026-12-04 |
-| [I114](#i114--a-choice-between-whole-tracks-is-drawn-as-one-choice-of-every-course) | Defect | A degree that is a choice between whole tracks (Dental Hygiene's Track I or II, Emergency Medical Services' Option 1 or 2) is drawn as one choice holding every course of both, 44 and 39 tiles. The degree totals are right. Found 2026-12-04 |
+| [I114](#i114--a-choice-between-whole-tracks-is-drawn-as-one-choice-of-every-course) | Defect | Resolved 2026-12-05: a degree that is a choice between whole tracks (Dental Hygiene's Track I or II, EMS's Option 1 or 2) was drawn as one choice holding every course of both. The board now draws the first track, and the catalog note says where the other is |
 | [I113](#i113--low-enrollment-stopped-with-an-error-when-a-threshold-box-was-typed-past-its-range) | Defect | Courses > Low Enrollment's threshold boxes advertised 1 to 100 but accepted any typed number: a graduate threshold of 0 stopped the run with an error naming no box, and 9999 ran. Found 2026-12-01; a run now names the box and what it takes |
 | [I112](#i112--a-refresh-run-in-the-evening-finds-no-file-from-today-and-stops-after-the-fetch) | Defect | `update-data.sh` looks for exports named with the server's date (UTC) while MyReports names them with its own (Mountain time), so a refresh started between 00:00 and 07:00 UTC downloads every report, finds "no file from today" and parses nothing. The daily 10:05 UTC run is outside those hours |
 | [I110](#i110--the-pull-requests-synthetic-checks-rebuild-their-image-from-nothing-once-the-build-cache-is-full) | Defect | "Synthetic checks" on a pull request spent 28 minutes in "Build test image" and never finished (the whole check used to take 10): the repository's Actions cache is at its 10 GB limit, and each deploy's cache pushes the pull-request scope's layers out |
@@ -184,7 +184,7 @@ shared-rules profiles (college EH for both).
 
 ## I114 — A choice between whole tracks is drawn as one choice of every course
 
-**Status:** open.
+**Status:** resolved 2026-12-05 (branch `degree-maps/main-track`).
 **Found:** 2026-12-04, compiling the Dental Hygiene and Emergency Medical
 Services readings (branch `degree-maps/graduation-top-programs`).
 **Severity:** low, Degree Explorer only. The boards plan to the right degree
@@ -212,9 +212,16 @@ the "Board tiles" of either program: one line, "Choice: Track I or Track II,
 
 ### Fix
 
-Needs a decision: draw the track the catalog names first (Track I; "Option 1
-unless …"), with the other noted, or offer the tracks as a switch the way the
-math starts are.
+The user chose the first: draw the track the catalog names first, with the
+other noted (2026-12-04). `compile_degree_interpretation()` treats a choice of
+one among `all` groups at the top of a reading as tracks: it compiles the
+first as the degree, keeps the others out of the board's tiles and credit
+rules, and returns them as `tracks`. The reviewer's preview names the drawn
+and undrawn tracks. Dental Hygiene draws Track I (47 tiles) and EMS draws
+Option 1 (37). Each catalog row's note says where the other track is. Track
+I's Gen Ed pools and Option 1's Gen Ed remainder are now named in the
+readings' `gen_ed_pools`: inside the old choice they had drawn nothing.
+Composition I still shows twice on both boards (I68).
 
 ## I113 — Low Enrollment stopped with an error when a threshold box was typed past its range
 
@@ -2386,7 +2393,10 @@ composition courses.
 also lists Composition I as a program requirement, "Composition I: ENGL1110Y,
 ENGL1110Z or ENGL1110", which `assemble_compiled_degree_board()` places as its
 own choice tile (`composition_one_1`, semester 2). Nothing recognises that the
-route already holds it.
+route already holds it. The same happens on every board whose reading lists
+Composition I as a choice: Construction Management, and since I114 Dental
+Hygiene's Track I and EMS's Option 1. Dental Hygiene's board reached 129 of
+its 128 credits until its Gen Ed pools were named.
 **Reproduction:** Degree Explorer, Computer Science B.S., any starting point:
 `engl1` in semester 1 and `composition_one_1` in semester 2
 (`institution/unm/degree_drafts/degree_roadmap_nodes.csv`, `cs-bs-2026`).

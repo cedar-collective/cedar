@@ -3304,6 +3304,12 @@
       }
     ]
   },
+  "gen_ed_pools": [
+    {"rule": "t1-gened-arts", "area": "VI"},
+    {"rule": "t1-gened-humanities", "area": "VA"},
+    {"rule": "t1-gened-language", "area": "VB"},
+    {"rule": "t1-gened-any", "area": ""}
+  ],
   "triage": [
     {"item": "rule:t1-course-not-found", "settled_by": "catalog"},
     {"item": "rule:completion-electives", "settled_by": "catalog"},
