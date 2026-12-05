@@ -6,11 +6,13 @@ nav_order: 34
 
 # Catalog interpretation and review
 
-Pathways > Catalog Issues opens on **Issues**, every problem the readings found
-in the catalog, one card each. Its third tab, **Visualization rules**, is a readable view of the saved
-data already driving Degree Explorer; it requires no approvals. This document
-describes the optional **Draft interpretations** workflow, the second tab, for
-preparing future catalog ingestion.
+Pathways > Catalog Issues lists every problem the readings found in the
+catalog, one card each. This document describes how a reading is prepared,
+written, checked, staged and compiled into a Degree Explorer map, and what a
+sign-off means. The page's **Draft interpretations** tab, a reviewer's
+workbench for the same readings, was retired on 2026-12-05, with its
+**Visualization rules** tab (Degree Explorer's **Rules behind this plan** shows
+those rules).
 
 AI proposes a complete interpretation; a human compares it with the catalog.
 The older phrase parser is an extraction diagnostic, not the primary semantic
@@ -18,17 +20,18 @@ interpreter. Preserve the scanner's immutable capture, source hashes, edition
 identities and annual language comparisons. No model calls run in Shiny.
 
 For the solo-maintainer workflow, interpretations are authored as versioned JSON
-under `institution/<id>/catalog_interpretations/<edition>/`. CEDAR validates and
-stages them automatically when Program review opens. The upload/exchange UI and
-its observer are commented out for later shared use; the backend and maintenance
-CLI remain available. No API credential or new dependency is required.
+under `institution/<id>/catalog_interpretations/<edition>/`. Staging
+(`normalize-degree-catalog.R stage`, below) validates them and adds them to the
+store; the app stages them when it starts, which is how production's store gets
+them (ISSUES M86). The maintenance CLI imports and exports
+proposals; there is no upload in the app. No API credential or new dependency is required.
 
 The initial v1 files cover History, Philosophy, Business Administration and
 Computer Science, including their embedded concentrations. Codex interpreted
 complete captured program sections in the development session; these are real
 AI-assisted drafts, not parser output or test fixtures. Attribution records that
 no API call occurred. They are **not human-approved**. Linked-course prerequisite
-units still need their own interpretations; the UI labels those as not drafted.
+units still need their own interpretations.
 
 ## Prepare programs
 
@@ -67,39 +70,23 @@ vocabulary and response contract are in `config/catalog-normalization.schema.jso
 Packets embed both. Changing source, instructions or schema changes the content
 identity; previous proposals and decisions are not overwritten or inherited.
 
-## Compare and sign off
+## Sign-off
 
-Open **Pathways > Catalog Issues > Draft interpretations**. The page reads
-prepared packets and stages local drafts without loading the older all-catalog
-diagnostic queue. No export/upload round trip is needed.
+No reading can be signed off in the app since 2026-12-05, when the Draft
+interpretations workbench was retired, so every compiled map is labelled a
+draft. Sign-off returns on Catalog Issues with the managers' actions
+([ROADMAP](../../ROADMAP.md)). What it will mean, decided on 2026-12-05: **the
+reading matches the catalog as written.** An open issue the catalog must settle
+does not block it; an item on CEDAR's side (`capture` or `reading`) does.
 
-Staging checks every committed reading against its source packet and the
-catalog pages that packet cites, which takes up to a minute and holds every
-other page while it runs (ISSUES M86). It runs once per process for the files
-as they stand, behind the tab's loading overlay: the first opening after a
-restart waits, later openings and **Refresh reviews** list the programs at
-once, and a reading or packet that is added, edited or removed is staged at
-the next opening or Refresh (`catalog_normalization_staging_key()`).
-
-1. Select a program and interpretation version. The initial selection is the
-   program/concentration unit; linked course rules are separate units.
-2. Start with **Cases needing attention**. These are unresolved interpretations,
-   catalog conflicts, open questions and issues explicitly flagged by a reviewer.
-   Several passages supporting one unresolved rule count as one case.
-3. Select a rule to compare its normalized meaning with exact catalog evidence.
-   All source passages remain inspectable, including passages classified as
-   informational. Expand the enclosing section to check context.
-4. Correct interpretations using the rule or complete-proposal editor. Resolving
-   an authored unresolved case requires correcting its meaning and coverage,
-   rather than merely dismissing a warning. Reviewer-created flags can be cleared
-   with a resolution note. Edits reopen the complete unit review.
-5. After comparing the **whole unit**, enter your name and choose **Approve
-   complete unit** once. Routine rules and source passages require no separate
-   approval clicks. Sign-off remains blocked by unresolved cases. Successful
-   validation or AI confidence never supplies human approval. Names are entered
-   by the reviewer, not verified account identities.
-6. The reviewed export includes the proposal, evidence, version identity and
-   attributed review receipt. It does not yet change plans or projections.
+The review store it writes to stays: each review is a hash-linked revision
+under `reviews/<proposal key>/` in the store, attributed to the name the
+reviewer typed (`read_catalog_normalization_review()`,
+`save_catalog_normalization_review()`), and a signed-off reading's map is
+labelled reviewed when the maps are compiled. `approve_catalog_normalization()`
+still blocks on every open case (`catalog_normalization_issues()`), the rule
+the workbench had; the managers' actions change it to the meaning above.
+Successful validation or AI confidence never supplies human approval.
 
 Program-level sign-off covers the program and its embedded concentrations, not
 all linked courses. First interpretations need a human assessment of the complete
@@ -121,7 +108,8 @@ compile script builds each program from its latest version, from the packet
 whose program unit matches the reading's `unit_key`; packets prepared under an
 earlier schema stay in the store for the earlier versions.
 
-The app stages matching files automatically, idempotently. For maintenance:
+The app stages the committed readings when it starts, idempotently. Run it
+yourself before compiling:
 
 ```bash
 Rscript --vanilla scripts/normalize-degree-catalog.R stage \
@@ -416,8 +404,7 @@ A reading lists what it could not settle from the catalog: its `questions`,
 each citing a passage, and its `unresolved` rules. Each such open item has a
 key within its reading: `rule:<node id>`, `passage:<block id>` (a passage
 left unresolved with no rule) or `question:<n>` (its n-th question). These
-are the open cases Draft interpretations lists for the reading before anyone reviews
-it (`catalog_normalization_issues()`).
+are the reading's open cases (`catalog_normalization_issues()`).
 
 Each reading says who can settle each item, and writes it up for a reader
 who has never seen the catalog, in a `triage` beside its `proposal`:
@@ -556,12 +543,11 @@ separate reusable course units, not a growing semantic phrase grammar.
 `R/branches/catalog-normalization.R` validates graphs, citations and complete
 passage coverage; `R/features/catalog-normalization.R` preserves immutable
 packets/proposals and hash-linked human review revisions. Maintainer drafts in
-`institution/<id>/catalog_interpretations/<edition>/` stage automatically; exchange
-controls and their observer are commented out for future shared use. Sign-off is
-one explicit action per complete unit, blocked by unresolved cases; routine rules
-and passages need no individual approval clicks. Edits reopen sign-off. This
-optional workflow is under **Draft interpretations**, and each reading's open
-issues under **Issues**. `scripts/normalize-degree-catalog.R` and
+`institution/<id>/catalog_interpretations/<edition>/` are staged when the app
+starts and by `normalize-degree-catalog.R stage`. Sign-off is one explicit action per complete
+unit, and not in the app until the managers' actions ([Sign-off](#sign-off));
+routine rules and passages need no individual approval clicks. Each reading's
+open issues are on **Catalog Issues**. `scripts/normalize-degree-catalog.R` and
 `config/catalog-normalization*` define the exchange contract. No AI API calls,
 automatic approvals or runtime compilation occur; the draft compiler above runs
 offline and writes nothing. See

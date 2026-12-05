@@ -461,16 +461,3 @@ edit_catalog_normalization_node <- function(state, id, fields, request) {
   }
   edit_catalog_normalization(state, proposal, request)
 }
-
-catalog_normalization_rule_rows <- function(state, request) {
-  nodes <- state$proposal$nodes; ids <- catalog_normalization_ids(nodes)
-  if (!length(nodes)) return(data.frame(id = character(), requirement = character(), meaning = character(), status = character()))
-  rows <- lapply(nodes, function(node) {
-    depth <- 0L; parent <- node$parent_id
-    while (nzchar(parent)) { depth <- depth + 1L; parent <- nodes[[match(parent, ids)]]$parent_id }
-    list(id = node$id, requirement = paste0(strrep("\u00a0\u00a0", depth), node$label),
-      meaning = catalog_normalization_node_summary(node, request$reference_registry),
-      status = if (node$kind == "unresolved" || state$nodes[[node$id]] == "needs_clarification") "Needs attention" else if (catalog_normalization_approved(state)) "Reviewed" else "Included in sign-off")
-  })
-  do.call(rbind, lapply(rows, as.data.frame, stringsAsFactors = FALSE))
-}

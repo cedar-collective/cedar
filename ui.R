@@ -1444,7 +1444,7 @@ nav_panel(
     "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and the question to ask."
   ),
   br(),
-  catalogReviewUI("catalog_review", CEDAR_DEGREE_CATALOG, CEDAR_DEGREE_ROADMAPS, CEDAR_DEGREE_DRAFTS, CEDAR_DEGREE_BOARDS)
+  catalogReviewUI("catalog_review", CEDAR_DEGREE_DRAFTS, CEDAR_DEGREE_BOARDS)
 )
 
 ), # end Pathways nav_menu

@@ -246,13 +246,11 @@ These discover local archives and retrieve full source fields through verified
 receipts and JSON pointers, including embedded concentrations. Review artifacts
 are verified before cache lookup; original source blobs are verified on Inspect.
 The read-only
-`catalogReviewUI(id, catalog, roadmaps, drafts, boards)` / `catalogReviewServer(id, root, active, catalog, roadmaps,
-review_root, shared, drafts, boards)` module mounts at Pathways > Catalog Issues.
-It opens on `catalogIssuesUI/Server` (Issues). Optional
-`catalogNormalizationUI(id)` / `catalogNormalizationServer(id, root, capture_root, active, draft_dir)` is under
-Draft interpretations, and `degreePlanRulesUI/Server(id, catalog, roadmaps)`, using
-`build_degree_plan_rules(catalog, roadmaps, view)`, under Visualization rules
-(the Extraction diagnostics tab was retired on 2026-11-27). `features/catalog-normalization.R`
+`catalogReviewUI(id, drafts, boards)` / `catalogReviewServer(id, drafts, boards)` module mounts
+`catalogIssuesUI/Server` at Pathways > Catalog Issues, one list (its Extraction
+diagnostics tab was retired on 2026-11-27, its Draft interpretations and
+Visualization rules tabs on 2026-12-05). `build_degree_plan_rules(catalog,
+roadmaps, view)` is shown by Degree Explorer's **Rules behind this plan**. `features/catalog-normalization.R`
 provides `prepare_catalog_normalization(payload, program_id, root, prompt, schema)` (with `write_catalog_normalization_packet()`, and `catalog_normalization_path_packet()` for a packet prepared before its archive was named by folder),
 `load_catalog_normalization_program(root, key)`, `import_catalog_normalization(root,
 unit, path, model)`, `read_catalog_normalization_review(root, unit, imported)`,

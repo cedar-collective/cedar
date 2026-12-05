@@ -216,18 +216,6 @@ verify_catalog_normalization_sources <- function(program, unit, capture_root) {
   invisible(TRUE)
 }
 
-catalog_normalization_context_sources <- function(program, unit, capture_root) {
-  directory <- catalog_normalization_capture_directory(program, capture_root)
-  blocks <- unit$request$context_blocks
-  keys <- vapply(blocks, function(x) paste(x$source_sha256, x$source_pointer), character(1))
-  lapply(blocks[!duplicated(keys)], function(block) {
-    path <- file.path(directory, "sources", paste0(block$source_sha256, ".body"))
-    if (!identical(catalog_normalization_hash_file(path), block$source_sha256)) stop("[catalog-normalization.R] Context source hash mismatch")
-    list(title = block$title, section = block$section, source_sha256 = block$source_sha256,
-      source_pointer = block$source_pointer, value = source_json_pointer(read_source_json(path), block$source_pointer))
-  })
-}
-
 import_catalog_normalization <- function(root, unit, path, model) {
   if (!nzchar(trimws(model))) stop("[catalog-normalization.R] Record the AI model or tool used")
   proposal <- read_source_json(path)

@@ -692,6 +692,11 @@ const checkDegreeExplorer = async () => {
   await waitForSelector(page, '#degree_explorer-plan_rules .rt-table');
   check(await page.$eval('#degree_explorer-plan_rules', el => el.textContent.includes('Readable rule') && el.textContent.includes('lower-division History credits')),
     'the chart opens readable rules from its own active scenario');
+  // Visualization rules' download, on Catalog Issues until 2026-12-05.
+  await page.waitForFunction(() => document.getElementById('degree_explorer-plan_rules_download')?.getAttribute('href')?.includes('download'));
+  const rulesCsv = await page.$eval('#degree_explorer-plan_rules_download', async el => (await fetch(el.href)).text());
+  check(rulesCsv.split('\n')[0].includes('"rule"') && rulesCsv.includes('lower-division History credits'),
+    'the rules download as a table, the same rules the box shows');
   await closePopup();
   for (const [catalog, sample] of [
     ['population-health-bs-2026', 'PH 475'],

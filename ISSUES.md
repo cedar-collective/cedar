@@ -7353,26 +7353,24 @@ rebuilds the bundles; no page says "Steady" for a line whose scatter it has
 not read; and a three-term line's scatter is read (`resid_sd` is NA under four
 terms, so such a line stays "no clear trend").
 
-**M86 — The first opening of Draft interpretations after a restart holds
-every page for up to a minute.** Open, and smaller since 2026-12-01: the
-staging is the last job of the start-up queue
-(`catalog_review_preload_jobs()`, `catalog_normalization_staging_job()`), so
-a reader who opens the tab once the queue is done waits for nothing (41 s
-before, 1 s after, on the development machine). What is left: the job is one
-piece, so a click made while it runs waits for it, as for any long job in the
-queue, and a reader who opens the tab before the queue reaches it (about
-eleven minutes on production) stages it themselves. What I102 left: staging
-runs once per process, behind an overlay, but that one run still answers
-nobody else while it works. Most of it is `load_catalog_normalization_program()`
+**M86 — Staging the readings at start holds every page for up to half a
+minute.** Open, and smaller since 2026-12-01: the staging is the last job of
+the start-up queue (`catalog_review_preload_jobs()`,
+`catalog_normalization_staging_job()`). Since 2026-12-05 no page waits for
+it: Draft interpretations, the tab it was built for, was retired. It stays
+because production's store gets its staged readings only from it
+(`scripts/sync-catalog-store.sh` copies packets and captured pages, not
+proposals), and a map's draft or reviewed label is read from the store. What
+is left: the job is one piece, so a click made while it runs waits for it,
+as for any long job in the queue. Most of it is `load_catalog_normalization_program()`
 (`R/features/catalog-normalization.R`) writing each of the store's packets
 back out as JSON to hash it: 20 of the 28 seconds for 21 packets, and it
 grows with every program read. The manifest already holds a hash of the
 packet's file (`packet_sha256`), which the same function checks first.
-*Done when:* opening the tab after a restart does not hold another session
-for more than a few seconds: the readings are staged ahead with the other
-shared results (`cedar_preload_shared_results()`, one packet a job so a click
-is answered between two), or a packet whose file matches its manifest is not
-serialised again to be believed.
+*Done when:* staging after a restart does not hold another session for more
+than a few seconds: one packet a job, so a click is answered between two, or
+a packet whose file matches its manifest is not serialised again to be
+believed.
 
 **M75 — The first session of a process starts about 2 seconds slower than
 later ones, and it is not compilation.** The shared result it traced to is

@@ -197,7 +197,7 @@ degree_board_review_status <- function(drafts, review_root) {
     draft <- function(note) tibble::tibble(catalog_id = row$catalog_id, review = "draft", note = note)
     packet <- file.path(review_root, "programs", row$packet_key)
     proposal <- file.path(review_root, "proposals", row$unit_key, catalog_normalization_key(row$proposal_key))
-    if (!dir.exists(packet) || !dir.exists(proposal)) return(draft("Its catalog reading is not staged in Catalog Issues."))
+    if (!dir.exists(packet) || !dir.exists(proposal)) return(draft("Its catalog reading is not in the catalog store yet."))
     program <- load_catalog_normalization_program(review_root, row$packet_key)
     unit <- catalog_normalization_unit(program, row$unit_key)
     imported <- load_catalog_normalization_proposal(review_root, unit, row$proposal_key)

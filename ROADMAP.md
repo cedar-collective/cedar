@@ -274,7 +274,11 @@ contracts: [degree-requirements.md](docs/developers/degree-requirements.md),
   Every reading's open issues are on Pathways > Catalog Issues, a card each
   with the catalog's words and the question to send, the catalog's apart
   from CEDAR's own, with a document of the catalog's questions to send.
-  English and Dental Hygiene wait on which path their board follows. Then
+  English and Dental Hygiene wait on which path their board follows. Next,
+  managers' actions on Catalog Issues (user 2026-12-05): a password, asked
+  and answered marks kept in the catalog store, copying questions, the
+  program's outline, and a sign-off meaning the reading matches the catalog
+  as written; no reading can be signed off in the app until then. Then
   readings for the hand boards, and showing a sign-off without a restart.
 - [ ] **AI automation** behind the same proposal/review boundary, evaluated on
   the four-program pilot first.

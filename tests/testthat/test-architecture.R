@@ -553,7 +553,6 @@ test_that("open blue boxes do not grow, and the backlog shrinks on record (M43)"
   # Measured 2026-11-14. Lower a number when you fold one away; never raise one.
   allowance <- c(
     "R/modules/cancellations.R" = 1L,
-    "R/modules/catalog-normalization.R" = 2L,
     "R/modules/enrollment-projections.R" = 1L,
     "R/modules/gen-ed.R" = 3L,
     "R/modules/pathways.R" = 4L,
