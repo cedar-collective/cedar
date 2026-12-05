@@ -108,6 +108,15 @@ concepts:
     them have earned fewer. 160 attempted credits is where financial aid
     generally stops paying. The data does not hold anyone's aid, so this is
     who would no longer meet the standard, not who lost aid.
+  graduation.limit-credit-sources: >-
+    These are the students enrolled this fall who are past 160 attempted
+    credits and have no degree. The card splits the credits the average one
+    of them has attempted into three parts: what they brought from other
+    institutions, what they earned here, and what they attempted and did
+    not earn. The three add up to the attempted credits the aid limit
+    counts. The figure under it sorts the students by how much credit they
+    brought. A large part brought from elsewhere means they arrived far
+    along; a large part not earned means courses that did not count.
   graduation.term-by-term: >-
     The students who left in this group, by the last term they were enrolled. A
     student counts as gone once two fall or spring terms pass without them.
@@ -142,12 +151,15 @@ concepts:
     These are the students enrolled this fall in this group: they had earned
     120 credits or more when it began, hold no degree, and are under 160
     attempted. The first figure shows how far past 120 they are. The second
-    shows how much of that credit they brought with them from somewhere else.
+    shows how much of that credit they brought with them from somewhere else,
+    how much they earned here, and how much they attempted and did not earn.
   graduation.past-120-programs: >-
     Each row is a program, and the table opens with the one whose graduates
     finished with the most credits. Beside the middle graduate's credits is
-    what the program's degree asks for, where its degree plan is on file,
-    and the difference between the two. A large difference means graduates
+    how much of that they brought from other institutions, then what the
+    program's degree asks for, where its degree plan is on file, and the
+    difference between the two. A program whose graduates brought much of
+    their credit with them arrived far along. A large difference means graduates
     carry many credits the degree did not ask for: credit from elsewhere
     that did not count toward it, a second major or a minor, or a change of
     major. The rest of the row is the program's students enrolled
@@ -159,7 +171,10 @@ concepts:
     what they took was in their own major's department and how much was
     upper-division, beside the same figures for students a little earlier in
     their degree. Mostly their own department's upper-division courses means
-    they are finishing the major, not collecting extra courses.
+    they are finishing the major, not collecting extra courses. Choose a
+    program to see its students alone: the list shrinks to what they took,
+    and the bars compare them with the same program's students a little
+    earlier in their degree.
   graduation.credits-at-graduation: >-
     This counts each spring's bachelor's graduates by how many credits they
     had earned in total when they finished, transfer credit included. The

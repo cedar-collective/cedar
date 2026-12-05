@@ -11,7 +11,10 @@
 // program requires, with every method slot filled. A student who left is in
 // one tab only, so the three tabs add to the overview. The middle tab adds
 // the past-120 sections (R/modules/graduation-past.R): its two figures, the
-// program table, the courses and each spring's graduates by credits. Then the
+// program table with its graduates' credit from elsewhere, the courses for
+// every program and narrowed to one, and each spring's graduates by credits;
+// Past the Aid Limit adds where its students' credits came from, the same
+// students the overview counts. Then the
 // summer finishers' tab; a college, run on one tab and read again on another;
 // the home card's link; and a copied link that restores and runs, its overlay
 // closing on a scope already built.
@@ -203,6 +206,28 @@ try {
     ok(inError.length === 0, `${label}: no output in error (${inError.join('; ')})`);
     await page.screenshot({ path: `/tmp/cedar-graduation-${group}.png`, fullPage: true });
 
+    if (group === 'limit') {
+      // Past the Aid Limit's own section: where this fall's students past 160
+      // attempted got their credits, the same students the overview counts.
+      const L = `${NS}limit_sources-`;
+      await waitFor(page, (l) => !!document.querySelector(`#${l}card .finding-card`), { timeout: 300000, args: [L] });
+      await waitForIdle(page, { timeout: 300000 });
+      const card = await page.evaluate((l) => {
+        const c = document.querySelector(`#${l}card .finding-card`);
+        return { headline: c.querySelector('.finding-card-headline .stat-num')?.textContent.trim() || '',
+                 text: c.innerText.replace(/\s+/g, ' '),
+                 legend: [...c.querySelectorAll('.segment-legend-count')].map((el) => Number(el.textContent.replace(/,/g, ''))) };
+      }, L);
+      const scoped = num((card.text.match(/the ([\d,]+) students past 160 attempted/) || [])[1]);
+      ok(/^\d+$/.test(card.headline) && /earned here and \d+ attempted and not earned/.test(card.text),
+         `Past the Aid Limit: brought, earned here and attempted and not earned (${card.headline}; ${card.text.slice(0, 120)})`);
+      ok(card.legend.length === 4 && card.legend.reduce((a, b) => a + b, 0) === scoped && scoped === enrolled[i],
+         `Past the Aid Limit: the students by credit brought add to the group's enrolled count (${card.legend}, ${scoped}, ${enrolled[i]})`);
+      const limitMethod = await page.$eval(`#${L}method`, (el) => el.textContent.trim().length);
+      ok(limitMethod > 80, `Past the Aid Limit: where the credits came from has its method filled (${limitMethod})`);
+      const limitInError = await outputsInError(page, L);
+      ok(limitInError.length === 0, `Past the Aid Limit: no credit-source output in error (${limitInError.join('; ')})`);
+    }
     if (group !== 'credits') continue;
     // The middle tab's own sections: students past the credits a degree asks for.
     const P = `${NS}past-`;
@@ -221,10 +246,14 @@ try {
     // finished with the most credits first, beside what its degree asks for.
     const programs = await readReactable(page, `${P}program_table`, { limit: 15 });
     const col = (name) => colIndex(programs.headers, name);
-    const [middleAt, asksAt, pastAt] = [col("Middle graduate's credits"), col('The degree asks for'), col('Credits past that')];
-    ok(programs.rows?.length > 0 && programs.rows[0].length === 13 && col('Graduates') === 2 && middleAt === 3 &&
-       asksAt === 4 && pastAt === 5,
+    const [middleAt, broughtAt, asksAt, pastAt] = [col("Middle graduate's credits"), col('Brought from elsewhere'),
+                                                   col('The degree asks for'), col('Credits past that')];
+    ok(programs.rows?.length > 0 && programs.rows[0].length === 14 && col('Graduates') === 2 && middleAt === 3 &&
+       broughtAt === 4 && asksAt === 5 && pastAt === 6,
        `programs are listed graduates first, then students in the group and a year later (${programs.headers?.length} columns)`);
+    const brought = programs.rows.filter((r) => /^\d+$/.test(r[broughtAt]));
+    ok(brought.length > 0 && brought.every((r) => num(r[broughtAt]) <= num(r[middleAt])),
+       `the middle graduate's credit brought from elsewhere sits beside their credits, never above them (${brought.length} of ${programs.rows.length})`);
     const middles = programs.rows.map((r) => num(r[middleAt])).filter((v) => !Number.isNaN(v));
     ok(middles.length > 1 && middles.every((v, k) => k === 0 || v <= middles[k - 1]),
        `the table opens with the most credits at graduation first (${middles.slice(0, 5)})`);
@@ -235,6 +264,32 @@ try {
     ok(taken.rows?.length > 0 && taken.rows[0].length === 6, `the courses they took are listed, with titles (${taken.rows?.length})`);
     const meters = await page.$$eval(`#${P}course_mix .meter-list dt`, (els) => els.map((el) => el.textContent.trim()));
     ok(meters.length === 2, `two bars say how much was in their own department and upper-division (${meters})`);
+    // What They Took narrows to one program, and back.
+    const offered = await page.evaluate((p) => {
+      const sel = document.getElementById(`${p}course_program`);
+      if (sel?.selectize) return Object.values(sel.selectize.options).sort((x, y) => x.$order - y.$order).map((o) => o.value);
+      return [...(sel?.options || [])].map((o) => o.value);
+    }, P);
+    const choosable = offered.filter((v) => v !== 'all');
+    ok(offered[0] === 'all' && choosable.length > 0,
+       `What They Took offers every program and each program with enough students (${choosable.length}; ${offered.slice(0, 3)})`);
+    if (choosable.length > 0) {
+      const header = () => page.$$eval(`#${P}course_table .rt-th`, (els) => els.map((el) => el.textContent.replace(/\s+/g, ' ').trim()).join('|'));
+      // textContent: the headers are set in capitals by the stylesheet.
+      await setInput(page, `${P}course_program`, choosable[0]);
+      const narrowed = await waitFor(page, (p) => [...document.querySelectorAll(`#${p}course_table .rt-th`)]
+        .some((el) => /program's students/.test(el.textContent)), { timeout: 120000, args: [P] });
+      await waitForIdle(page, { timeout: 120000 });
+      const mixText = await page.$eval(`#${P}course_mix`, (el) => el.innerText);
+      ok(narrowed && (/its students with/.test(mixText) || !/students with/.test(mixText)),
+         `choosing ${choosable[0]} lists that program's courses and bars (${(await header()).slice(0, 80)})`);
+      const one = await outputsInError(page, P);
+      ok(one.length === 0, `no past-120 output in error with a program chosen (${one.join('; ')})`);
+      await setInput(page, `${P}course_program`, 'all');
+      const back = await waitFor(page, (p) => [...document.querySelectorAll(`#${p}course_table .rt-th`)]
+        .some((el) => /this group's students/.test(el.textContent)), { timeout: 120000, args: [P] });
+      ok(back, 'every program again lists the whole group');
+    }
     await waitFor(page, plotTraces, { timeout: 300000, args: [`${P}graduates_plot`] });
     const gradParts = await page.evaluate(plotTraces, `${P}graduates_plot`);
     ok(gradParts?.length === 4 && /^150 or more credits/.test(gradParts[3]),

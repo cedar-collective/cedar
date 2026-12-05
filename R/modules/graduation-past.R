@@ -6,8 +6,10 @@
 # past 120 this fall's students are and where their credits came from; the
 # programs, by the credits their graduates finished with beside what each
 # degree asks for, and the students each has in the group now; what the
-# group's students took; and each spring's graduates by the credits on their
-# degree record.
+# group's students took, for every program or one; and each spring's
+# graduates by the credits on their degree record. Past the Aid Limit gets
+# one section from the same payload: where this fall's students past the
+# ceiling got their credits (graduationLimitSourcesUI()).
 #
 # The module holds no analysis: it reads the Graduation page's level, home
 # campuses and colleges, calls build_credits_past_degree()
@@ -18,6 +20,7 @@
 #
 # Exported functions:
 #   graduationPastUI(id)
+#   graduationLimitSourcesUI(id), graduationLimitSourcesServer(id, tables, shown, active, overlay)
 #   graduationPastServer(id, tables, shown, active, overlay, courses, course_codes)
 #   graduation_past_job()   the shared result's key and build
 
@@ -41,6 +44,7 @@ graduationPastUI <- function(id) {
       "What They Took",
       "Which courses did this group's students take most, and were those courses in their own major's department?",
       method = uiOutput(ns("method_courses")), concept = "graduation.past-120-courses",
+      fluidRow(column(5, selectInput(ns("course_program"), "Program", choices = c("Every program" = "all"), selected = "all"))),
       uiOutput(ns("course_mix")),
       reactable::reactableOutput(ns("course_table"))
     ),
@@ -71,6 +75,38 @@ graduation_past_job <- function(tables, level, campus, college = NULL) {
          standing = cedar_shared_result(standing$key, standing$build)))
 }
 
+# The scope's payload while a tab that reads it is open, built once and
+# shared (graduation_past_job()); NULL, with a notification, when it fails.
+# Read at the level a bachelor's degree is earned at only (`at_level`).
+.graduation_past_payload <- function(session, tables, shown, active, overlay, at_level) {
+  reactive({
+    s <- shown()
+    req(isTRUE(active()), s, s$level, at_level())
+    job <- graduation_past_job(tables, s$level, s$campus, s$college)
+    cedar_shared_result_loading(session, overlay, job$key, report_type = "graduation_past", function() {
+      tryCatch(job$build(), error = function(e) {
+        showNotification(paste("Graduation, past 120 credits:", conditionMessage(e)), type = "error", duration = 10)
+        NULL
+      })
+    })
+  })
+}
+
+# Where one group's credits came from: the average brought from elsewhere,
+# earned here, and attempted and not earned, over the students by how much
+# they brought. `who` names the students ("past 120").
+.graduation_sources_card <- function(p, group, who) {
+  src <- past_degree_sources(p, group)
+  whole <- function(x) if (is.na(x)) "—" else sprintf("%.0f", x)
+  cedar_finding_card(
+    "Where their credits came from", scope = paste("the", fmt_count(src$n), "students", who),
+    headline = whole(src$mean_brought),
+    caption = paste0("credits brought from elsewhere on average, ", whole(src$mean_here), " earned here and ",
+                     whole(src$mean_not_earned), " attempted and not earned"),
+    cedar_segment_figure(past_degree_brought_parts(p, group), shares = TRUE, description = paste(
+      "The students", who, "by how many credits they brought from elsewhere.")))
+}
+
 # tables    the Graduation page's tables (GRADUATION_TABLES).
 # shown     reactive: the scope the page shows (cedar_shown_scope()).
 # active    reactive: TRUE while this tab is open.
@@ -82,17 +118,7 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
     level <- credits_past_degree_level()
     at_level <- reactive({ s <- shown(); req(s, s$level); identical(as.character(s$level), level) })
 
-    payload <- reactive({
-      s <- shown()
-      req(isTRUE(active()), s, s$level, at_level())
-      job <- graduation_past_job(tables, s$level, s$campus, s$college)
-      cedar_shared_result_loading(session, overlay, job$key, report_type = "graduation_past", function() {
-        tryCatch(job$build(), error = function(e) {
-          showNotification(paste("Graduation, past 120 credits:", conditionMessage(e)), type = "error", duration = 10)
-          NULL
-        })
-      })
-    })
+    payload <- .graduation_past_payload(session, tables, shown, active, overlay, at_level)
     has_students <- function(p) !is.null(p) && p$meta$n_placed > 0L
     has_graduates <- function(p) !is.null(p) && nrow(p$grad_series) > 0L
     table <- function(shown, columns, ...) {
@@ -122,13 +148,7 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
               "attempted, and no degree.")),
             tags$p(class = "text-note", paste0("At least: ", n(m$n_not_readable),
                                                " more students' credits cannot be read."))),
-          cedar_finding_card(
-            "Where their credits came from", scope = paste("the", n(m$n_past), "students past", m$line),
-            headline = sprintf("%.0f", m$mean_brought),
-            caption = paste0("credits brought from elsewhere on average, and ", sprintf("%.0f", m$mean_here),
-                             " earned here"),
-            cedar_segment_figure(past_degree_brought_parts(p), shares = TRUE, description = paste(
-              "The students past", m$line, "credits by how many they brought from elsewhere."))))
+          .graduation_sources_card(p, "credits", paste("past", m$line)))
     })
 
     output$program_table <- reactable::renderReactable({
@@ -140,7 +160,7 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
       # Graduates first, the program whose middle graduate finished with the
       # most credits at the top (the payload's order). With no degree plan on
       # file for any listed program, the two columns that read one are left out.
-      # Eleven number columns: each narrow enough for the three groups to sit
+      # Twelve number columns: each narrow enough for the three groups to sit
       # side by side on a desktop window, its heading on two or three lines.
       w <- 84
       credits <- function(name, show = TRUE) reactable::colDef(
@@ -151,6 +171,7 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
         code = reactable::colDef(name = "Code", minWidth = 64),
         n_graduates = cedar_count_coldef("Graduates", minWidth = w),
         median_credits = credits("Middle graduate's credits"),
+        median_brought = credits("Brought from elsewhere", show = m$n_with_brought > 0L),
         asks_for = reactable::colDef(name = "The degree asks for", align = "right", na = "—", show = has_totals,
                                      minWidth = w),
         beyond = credits("Credits past that", show = has_totals),
@@ -164,7 +185,8 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
         columnGroups = list(
           reactable::colGroup(name = if (length(recent) == 0L) "Graduates" else
                                 paste0("Graduates, ", fmt_term(recent[[1]]), " to ", fmt_term(recent[[length(recent)]])),
-                              columns = c("n_graduates", "median_credits", "asks_for", "beyond", "past_30_share")),
+                              columns = c("n_graduates", "median_credits", "median_brought", "asks_for", "beyond",
+                                          "past_30_share")),
           reactable::colGroup(name = paste("Enrolled in", fmt_term(m$latest_term)),
                               columns = c("n_past", "past_share")),
           reactable::colGroup(name = if (is.null(m$followed_term)) "A year later" else
@@ -172,9 +194,29 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
                               columns = c("n_then", "degree_share", "enrolled_share", "gone_share"))))
     })
 
+    # What They Took narrows to one program: the choices are the programs
+    # with enough students past the line that fall, kept across a new scope
+    # when the program is still offered.
+    observeEvent(payload(), {
+      p <- payload(); req(has_students(p))
+      progs <- past_degree_course_programs(p, tables$dims)
+      choices <- c("Every program" = "all", stats::setNames(
+        progs$code, paste0(progs$label, " (", progs$code, "), ", n(progs$n_students), " students")))
+      held <- isolate(input$course_program)
+      updateSelectInput(session, "course_program", choices = choices,
+                        selected = if (!is.null(held) && held %in% progs$code) held else "all")
+    })
+    course_view <- reactive({
+      p <- payload(); req(has_students(p))
+      chosen <- input$course_program
+      past_degree_course_view(p, if (!is.null(chosen) && chosen %in% p$standing$course_mix_by_major$primary_major_code)
+                                   chosen else NULL)
+    })
+
     output$course_mix <- renderUI({
       p <- payload(); req(has_students(p))
-      mix <- p$standing$course_mix
+      v <- course_view()
+      mix <- v$mix
       past <- mix[mix$group == "past", ]
       near <- mix[mix$group == "near", ]
       if (nrow(past) == 0L || past$n_courses == 0L) {
@@ -182,8 +224,8 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
       }
       m <- p$meta
       beside <- function(col) if (nrow(near) == 1L && near$n_courses > 0L) {
-        paste0(" · ", scales::percent(near[[col]] / near$n_courses, accuracy = 0.1), " for students with ",
-               m$near, " to ", m$line - 1, " credits")
+        paste0(" · ", scales::percent(near[[col]] / near$n_courses, accuracy = 0.1), " for ",
+               if (is.null(v$major)) "students" else "its students", " with ", m$near, " to ", m$line - 1, " credits")
       } else ""
       cedar_meter_list(tibble::tibble(
         label = c("In their own major's department", "Numbered 300 or above"),
@@ -193,7 +235,8 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
     })
     output$course_table <- reactable::renderReactable({
       p <- payload(); req(has_students(p))
-      listed <- p$standing$courses
+      v <- course_view()
+      listed <- v$courses
       if (nrow(listed) == 0L) return(nothing("No course was taken by enough of these students to list."))
       titles <- describe_courses(listed$subject_course, courses, course_codes)
       shown <- data.frame(course = listed$subject_course,
@@ -205,7 +248,7 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
         title = reactable::colDef(name = "Title", minWidth = 220, na = "—"),
         campus = reactable::colDef(name = "Campus"),
         n = cedar_count_coldef("Students"),
-        share = cedar_percent_coldef("Of this group's students"),
+        share = cedar_percent_coldef(if (is.null(v$major)) "Of this group's students" else "Of the program's students in this group"),
         own = cedar_count_coldef("Of them, majors in the course's department")))
     })
 
@@ -285,6 +328,10 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
           if (m$n_total_draft > 0L) paste0("For ", n(m$n_total_draft), " of them the plan is a draft read from ",
                                            "the catalog and not yet reviewed. "),
           "It is today's total, not the one a graduate entered under.")),
+        tags$li(paste0("Brought from elsewhere is the middle graduate's credit from other institutions (transfer, ",
+                       "test and dual credit), among the graduates with it on record; it needs ", m$min_n,
+                       " of them to show. A program whose graduates finish far past the degree and brought much ",
+                       "of it with them carries credit from before they came, not credit piled up here.")),
         tags$li(paste0("Credits past that is the middle graduate's credits less that total. ",
                        if (m$n_two_totals > 0L) paste0(
                          n(m$n_two_totals), if (m$n_two_totals == 1L) " program has" else " programs have",
@@ -306,7 +353,10 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
                        "students close to a degree that fall.")),
         tags$li(paste0("Courses are listed by the campus that taught them. A course's department is the one its ",
                        "subject belongs to; a student's is their primary major's.")),
-        tags$li(paste0("A course taken by fewer than ", m$min_n, " of these students is not listed.")),
+        tags$li(paste0("A course taken by fewer than ", m$min_n, " of these students is not listed. With a ",
+                       "program chosen, the list and the two bars are that program's students alone (its primary ",
+                       "major that fall), and a course needs ", p$standing$meta$min_major_n, " of them. The ",
+                       "programs offered have ", m$min_list, " students or more in this group that fall.")),
         tags$li("What a student took is not what they were required to take: the data holds registrations, not degree audits."))
     })
     output$method_graduates <- renderUI({
@@ -328,5 +378,63 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
     })
 
     payload
+  })
+}
+
+# ── Past the Aid Limit: where their credits came from ───────────────────────
+
+graduationLimitSourcesUI <- function(id) {
+  ns <- NS(id)
+  dashboard_section(
+    "Where Their Credits Came From",
+    "Of this fall's students past the aid limit, how many of their credits did they bring from elsewhere, earn here, or attempt and not earn?",
+    method = uiOutput(ns("method")), concept = "graduation.limit-credit-sources",
+    uiOutput(ns("card"))
+  )
+}
+
+# Arguments as graduationPastServer() takes them; `active` is TRUE while Past
+# the Aid Limit is open.
+graduationLimitSourcesServer <- function(id, tables, shown, active, overlay) {
+  moduleServer(id, function(input, output, session) {
+    n <- fmt_count
+    level <- credits_past_degree_level()
+    at_level <- reactive({ s <- shown(); req(s, s$level); identical(as.character(s$level), level) })
+    payload <- .graduation_past_payload(session, tables, shown, active, overlay, at_level)
+
+    output$card <- renderUI({
+      s <- shown(); req(s, s$level)
+      if (!isTRUE(at_level())) {
+        return(empty_state(paste("Read for", tolower(CEDAR_STUDENT_LEVEL_LABELS[[level]]),
+                                 "students only, the level a bachelor's degree is earned at.")))
+      }
+      p <- payload()
+      if (is.null(p)) return(empty_state("The figures could not be built; the notification says why."))
+      src <- past_degree_sources(p, "limit")
+      if (src$n == 0L) return(empty_state("No student enrolled this fall in this scope is past the aid limit with credits that can be read."))
+      div(class = "finding-card-row",
+          .graduation_sources_card(p, "limit", paste("past", p$meta$ceiling, "attempted")))
+    })
+
+    output$method <- renderUI({
+      p <- payload(); req(p)
+      m <- p$meta
+      src <- past_degree_sources(p, "limit")
+      tags$ul(
+        tags$li(paste0("Students enrolled in ", fmt_term(m$latest_term), " with no degree who had attempted ",
+                       m$ceiling, " credits or more when it began, here and elsewhere, passed or not: the credits ",
+                       "where financial aid generally stops.")),
+        tags$li(paste0("Brought from elsewhere is credit earned at other institutions (transfer, test and dual ",
+                       "credit); earned here is every course passed here with a grade that earns credit; attempted ",
+                       "and not earned is the rest of what they attempted: courses here that earned no credit, and ",
+                       "credit attempted elsewhere that was not earned. A course dropped here, early or late, is not ",
+                       "attempted credit. The three add up to the attempted credits the aid limit reads. Each is the ",
+                       "average of the students counted.")),
+        tags$li(paste0(n(src$n_attempted), " of the ", n(src$n), " have their attempted credit from elsewhere on ",
+                       "record; attempted and not earned is averaged over them.")),
+        tags$li(paste0("Not counted, because their credits cannot be read: ", n(m$n_not_readable), " students ",
+                       "enrolled that fall whose record began before the class lists or whose credit from elsewhere ",
+                       "is not on record yet. The students who have been here longest are among them.")))
+    })
   })
 }
