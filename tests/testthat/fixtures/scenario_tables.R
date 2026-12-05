@@ -455,11 +455,18 @@ multi_campus_demo <- local({
 # the five treatment students' 40% stands against an expected 13.3%. Matched
 # on credits too, SC_T4 has no one to compare with, and the four left fail 25%
 # against an expected 25%: the gap was the credits.
+# Pell: SC_T1, SC_T3, SC_C1, SC_C3, SC_C6 and SC_C7 yes; SC_T4 not on record;
+# the rest no. No one is first-generation. Matched on Pell too, SC_T5 (no) has
+# only SC_C6 (yes) beside it and leaves: three of the five are matched
+# (SC_T1 with SC_C1, SC_T2 with SC_C2, SC_T3 with SC_C3), failing 1 in 3
+# against 1 in 3.
 .sequence_cell_groups <- tibble::tibble(
   student_id = c(paste0("SC_T", 1:5), paste0("SC_C", 1:7)),
   group = rep(c("treatment", "control"), c(5L, 7L)),
   high_school_cum_gpa = c(3.0, 3.0, 3.0, 3.5, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.5),
-  total_credits_entering = c(10, 10, 45, 70, NA, 10, 10, 45, 45, 45, NA, 10)
+  total_credits_entering = c(10, 10, 45, 70, NA, 10, 10, 45, 45, 45, NA, 10),
+  pell_eligible = c(TRUE, FALSE, TRUE, NA, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE),
+  first_gen = FALSE
 )
 .sequence_cell_outcomes <- tibble::tibble(
   student_id = .sequence_cell_groups$student_id,

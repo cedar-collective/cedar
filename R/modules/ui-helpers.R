@@ -1432,6 +1432,89 @@ cedar_alike_block <- function(balance, group_labels, question, described = NULL,
   )
 }
 
+# ── How close a comparison gets (comparison_closeness()) ─────────────────────
+# Downstream > Next Courses > How Close Can We Get: the gap at the closest
+# match as a card, the steps of matching as the section's table, and each
+# measure at each step behind the data fold. Reads
+# course_sequence_closeness() and course_sequence_closeness_verdict().
+
+.closeness_value <- function(v, kind) {
+  ifelse(is.na(v), "—", ifelse(kind == "share", sprintf("%.1f%%", 100 * v), sprintf("%.2f", v)))
+}
+
+.closeness_mark <- function(band) {
+  dplyr::case_when(band == "substantial" ~ " ⚠", band == "review" ~ " △", TRUE ~ "")
+}
+
+.closeness_sentence_case <- function(x) paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
+
+#' How Close Can We Get, drawn
+#'
+#' @param view `course_sequence_closeness()` output.
+#' @param verdict `course_sequence_closeness_verdict()` output.
+#' @param group_labels The two groups' names, the first group first.
+#' @param outcome_course The later course, for the card's title.
+#' @return A tag list: the card (only when a matched step is the closest),
+#'   the steps' table and the measures' fold.
+cedar_closeness_block <- function(view, verdict, group_labels, outcome_course) {
+  n_fmt <- function(v) format(as.integer(v), big.mark = ",", trim = TRUE)
+  k <- view$closest
+  card <- if (!is.null(k) && k$step != "as_is") {
+    gap <- k$gap
+    cedar_finding_card(
+      paste0("DFW rate in ", outcome_course, ", at the closest match"),
+      headline = if (abs(gap) < 0.05) "No gap" else sprintf("%+.1f points", gap),
+      caption = paste0("for the ", n_fmt(k$n_covered), " who ", tolower(substr(group_labels[[1]], 1, 1)),
+                       substr(group_labels[[1]], 2, nchar(group_labels[[1]])),
+                       " and have like students on the other path"),
+      cedar_compare_bars(tibble::tibble(
+        label = c(group_labels[[1]], "Like students on the other path"),
+        share = c(k$actual_pct, k$expected_pct) / 100,
+        text = sprintf("%.1f%%", c(k$actual_pct, k$expected_pct)),
+        reference = c(FALSE, TRUE))),
+      tags$p(class = "text-note", verdict)
+    )
+  } else tags$p(class = "text-note", verdict)
+
+  steps <- view$steps
+  ladder <- tibble::tibble(
+    `Matched on` = paste0(steps$label, ifelse(steps$closest, " (closest)", "")),
+    Kept = paste0(n_fmt(steps$n_covered), " of ", n_fmt(steps$n_focal)),
+    first = ifelse(is.na(steps$actual_pct), "—", sprintf("%.1f%%", steps$actual_pct)),
+    like = ifelse(is.na(steps$expected_pct), "—", sprintf("%.1f%%", steps$expected_pct)),
+    `Gap, points` = ifelse(is.na(steps$gap), "—", ifelse(abs(steps$gap) < 0.05, "0.0", sprintf("%+.1f", steps$gap))),
+    `Still apart on` = ifelse(steps$n_covered == 0L, "No one kept", vapply(steps$apart, function(a)
+      if (length(a) == 0L) "Nothing measured" else .closeness_sentence_case(paste(a, collapse = ", ")), character(1)))
+  )
+  names(ladder)[2:4] <- c(paste0(group_labels[[1]], ", matched"), paste0(group_labels[[1]], ": DFW %"),
+                          "Like students on the other path: DFW %")
+
+  m <- view$measures
+  on_file <- m[m$step == "as_is", ]
+  wide <- tibble::tibble(Measure = .closeness_sentence_case(on_file$label),
+                         `On file` = paste0(n_fmt(on_file$n_focal_with), " / ", n_fmt(on_file$n_reference_with)))
+  for (i in seq_len(nrow(steps))) {
+    at <- m[m$step == steps$step[[i]], ]
+    at <- at[match(on_file$measure, at$measure), ]
+    wide[[steps$label[[i]]]] <- paste0(.closeness_value(at$focal_value, at$kind), " / ",
+                                       .closeness_value(at$reference_value, at$kind), .closeness_mark(at$band))
+  }
+
+  tagList(
+    card,
+    reactable::reactable(ladder, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,
+                         columns = list(`Matched on` = reactable::colDef(minWidth = 190),
+                                        `Still apart on` = reactable::colDef(minWidth = 200))),
+    cedar_data_panel(
+      reactable::reactable(wide, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,
+                           defaultColDef = reactable::colDef(minWidth = 120),
+                           columns = list(Measure = reactable::colDef(minWidth = 170))),
+      title = "Each measure at each step",
+      description = paste0("Each cell is ", group_labels[[1]], " / like students on the other path, among those with a value on file. ",
+                           "△ marks a difference to review and ⚠ a large one."))
+  )
+}
+
 # ── Downstream's last section ────────────────────────────────────────────────
 # Every view on Course Dynamics > Downstream ends the same way: one section
 # named "How Far to Trust It" holding who was counted (collapsed), how alike

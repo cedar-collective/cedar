@@ -248,6 +248,17 @@ concepts:
     a course is taken: one taken mostly in the first terms is part of how
     students start, one taken late is part of how they finish. It shows
     taking, not passing.
+  course-dynamics.sequence-closeness: >-
+    The two groups differ before either reaches the later course: students who
+    passed this course first often arrive with other grades, scores and credits
+    than those who did not. Each row matches them on one thing more and asks
+    the question again among students alike on everything matched so far. Read
+    down the rows: a gap that holds as the groups grow alike says more than the
+    first row does, and one that shrinks was partly who took each path. Each
+    row also keeps fewer students, because some have no one like them on the
+    other path, so the closest reading is the last row that still speaks for
+    most of them. Matching reaches only what is recorded: it cannot make the
+    groups alike in motivation, advising or anything else unmeasured.
   course-dynamics.section-spread: >-
     Each row is a term and each dot one section of the course, placed at the
     share of its students who got a D or an F or withdrew. The upright mark is

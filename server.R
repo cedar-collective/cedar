@@ -3365,6 +3365,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     groups <- c(paste0("Passed ", x, " first"), "No prior pass")
     n_fmt <- function(v) format(as.integer(v), big.mark = ",", trim = TRUE)
     rates <- course_sequence_rates(result)
+    closeness <- course_sequence_closeness(result)
     pct_counts <- function(tbl, labels) {
       tbl %>% dplyr::transmute(
         !!labels[1] := as.character(.data[[names(tbl)[1]]]),
@@ -3408,6 +3409,21 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             default_page_size = 10L, searchable = FALSE)
         )
       ),
+      if (!is.null(closeness)) dashboard_subsection(
+        "How Close Can We Get",
+        paste0("Matched on more of what was known about them beforehand, how alike do the two groups get, and what happens to the gap in ",
+               y_label, "?"),
+        concept = "course-dynamics.sequence-closeness",
+        method = tagList(
+          tags$p(paste0("Each step matches the two groups on one thing more: the same high-school GPA band; then the same band of credits already taken, here and brought in, entering the term that put each student in their group (",
+                        x, " for the first group, ", y_label, " for the rest); then the same Pell and first-generation status; then the same ACT band, among the students with a score on file: ACT is on file for a minority, so this step keeps only them. Otherwise a student with no value on file is matched with others who have none.")),
+          tags$p(paste0("At each step the students who passed ", x, " first are set against students on the other path who are alike on everything matched so far, each group of alike students counted by how many of the first group are in it. A group of alike students with fewer than ",
+                        closeness$min_band_n, " on the other path gives no comparison, and the first group's students in it are left out of both sides: the count kept says how many remain.")),
+          tags$p("The closest match is the last step that keeps at least half of the first group: a match that keeps fewer speaks for a different group of students from the one the page counts."),
+          tags$p("Still apart means the two groups' values on a measure differ by a tenth or more of how widely that measure varies across both groups (0.10 standard deviations): \u25b3 up to a quarter, \u26a0 beyond. Matching is by band, so a measure matched on can still differ inside its bands. College GPA entering is shown and not matched on: most students take the first course before they have one.")
+        ),
+        cedar_closeness_block(closeness, course_sequence_closeness_verdict(result), groups, y_label)
+      ),
       dashboard_subsection(
         "Over Time",
         paste0("Has either group's DFW rate in ", y_label, " risen or fallen from one term to the next?"),
@@ -3444,8 +3460,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         method = tagList(
           tags$p(paste0("Credits are the total credits a student had taken here and brought in as transfer credit on entering the term that put them in their group: the term they took ",
                  x, " for the first group, ", y_label, " for the comparison group. They come in bands of 30, about a year of full-time study. A student with no high-school GPA on file, or whose credits cannot be rebuilt from the class lists, is in a band of their own.")),
-          tags$p(paste0("The lead's like-with-like rate weights the comparison group's rate in each cell by the first group's mix, using cells with at least ",
-                 result$standardized$min_band_n, " comparison students; the first group's students in a smaller cell are left out and counted there. It also gives the same rate matched on high-school GPA alone, so the effect of matching on credits is in view."))
+          tags$p(paste0("How Close Can We Get reads these cells: the comparison group's rate in each, weighted by how many of the first group are in it, using cells with at least ",
+                 closeness$min_band_n, " comparison students."))
         ),
         cr_basic_reactable(
           result$by_hs_gpa_credit_band %>% dplyr::transmute(
