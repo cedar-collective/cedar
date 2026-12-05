@@ -309,6 +309,46 @@ degree_reading_gen_ed_pools <- function(reading, compiled, areas) {
   rbind(out, data.frame(rule_id = ids, area = area, credits = credits))
 }
 
+#' Which of a reading's required shared math courses the math routes lead to
+#'
+#' A board plans its math as routes toward one shared math course: a
+#' hand-built board's routes that all end there, each start's preparation on
+#' the way. A reading that requires several (College Algebra and Introduction
+#' to Statistics, I115) gets the routes to one; each other is drawn as the
+#' program's own course, which is right only when the chosen routes already
+#' hold that course's own preparation and do not pass through it. Statistics
+#' needs Intermediate Algebra, which the College Algebra routes plan. Calculus
+#' I beside College Algebra stops: College Algebra lies on Calculus I's routes
+#' (from some starts only), and Calculus I needs Pre-Calculus, which College
+#' Algebra's do not plan. When more than one would do, the preparation course
+#' (College Algebra) leads: it is the step the others' placement rests on,
+#' where a support course (Statistics) is where a route ends.
+#'
+#' @param required Node ids of the shared math courses the reading requires.
+#' @param routes The hand-built boards' `math_routes`.
+#' @param shared_nodes The shared node rows (`catalog_id` "*").
+#' @return The routed node id, or `character()` when the reading requires none.
+degree_board_routed_math <- function(required, routes, shared_nodes) {
+  if (length(required) <= 1L) return(required)
+  ends <- vapply(routes$node_ids, function(x) utils::tail(c("", degree_split_ids(x)), 1), "")
+  planned <- function(code) {
+    boards <- unique(routes$catalog_id[ends == code])
+    boards <- sort(boards[vapply(boards, function(b) all(ends[routes$catalog_id == b] == code), TRUE)])
+    if (!length(boards)) stop("[degree-compiler-board.R] No program's math routes end at ", code)
+    unique(unlist(lapply(routes$node_ids[routes$catalog_id == boards[1]], degree_split_ids)))
+  }
+  routes_to <- stats::setNames(lapply(required, planned), required)
+  holds_rest <- vapply(required, function(code) all(vapply(setdiff(required, code), function(other)
+    !other %in% routes_to[[code]] && all(setdiff(routes_to[[other]], other) %in% routes_to[[code]]), TRUE)), TRUE)
+  fits <- required[holds_rest]
+  if (length(fits) > 1L) fits <- fits[shared_nodes$kind[match(fits, shared_nodes$node_id)] == "preparation"]
+  if (length(fits) != 1L) {
+    stop("[degree-compiler-board.R] The reading requires several shared math courses and no one route plans the others' preparation: ",
+         paste(required, collapse = ", "))
+  }
+  fits
+}
+
 #' The math routes of a program with no math course of its own
 #'
 #' Each start's preparation and nothing more: the routes most hand-built
@@ -375,6 +415,14 @@ assemble_compiled_degree_board <- function(compiled, courses, program, requisite
   shared_nodes <- shared$nodes[shared$nodes$catalog_id == "*", ]
   shared_codes <- stats::setNames(shared_nodes$node_id, shared_nodes$code)
   required_shared <- intersect(rules$subject_course[rules$role == "course"], names(shared_codes))
+  # Math: the routes lead to one required shared math course; any other is the
+  # program's own course tile (degree_board_routed_math()).
+  routes <- shared$math_routes
+  ends <- vapply(routes$node_ids, function(x) utils::tail(c("", degree_split_ids(x)), 1), "")
+  required_math <- unname(shared_codes[required_shared][shared_nodes$track[match(shared_codes[required_shared], shared_nodes$node_id)] == "math"])
+  routed_math <- degree_board_routed_math(required_math, routes, shared_nodes)
+  required_shared <- setdiff(required_shared, names(shared_codes)[shared_codes %in% setdiff(required_math, routed_math)])
+  required_math <- routed_math
   course_rules <- rules[rules$role == "course" & !rules$subject_course %in% required_shared, ]
   main_subject <- names(sort(table(sub(" .*", "", course_rules$subject_course)), decreasing = TRUE))[1]
   upper_from <- as.character(degree_board_plan_default(shared$plans, "upper_level_from_semester"))
@@ -456,12 +504,8 @@ assemble_compiled_degree_board <- function(compiled, courses, program, requisite
     }
   }
 
-  # Math: the routes to the program's required shared math course; with none,
+  # Math: the routes to the routed shared math course (above); with none,
   # each start's preparation only, and the area is a Gen Ed card.
-  routes <- shared$math_routes
-  ends <- vapply(routes$node_ids, function(x) utils::tail(c("", degree_split_ids(x)), 1), "")
-  required_math <- unname(shared_codes[required_shared][shared_nodes$track[match(shared_codes[required_shared], shared_nodes$node_id)] == "math"])
-  if (length(required_math) > 1L) stop("[degree-compiler-board.R] The reading requires several shared math courses: ", paste(required_math, collapse = ", "))
   if (length(required_math)) {
     template <- sort(unique(routes$catalog_id[ends == required_math]))
     template <- template[vapply(template, function(t) all(ends[routes$catalog_id == t] == required_math), TRUE)]
