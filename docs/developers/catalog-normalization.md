@@ -484,6 +484,38 @@ item leads or no quote stands under); it never needs the review store. A
 reading edited since the list was compiled is named above the list until
 the boards are recompiled.
 
+**Every quote is words a reader finds on the page its link opens** (I120).
+Each row of `degree_reading_quotes.csv` names that page (`catalog_url`) and
+how its words are found there (`quote_kind`):
+
+- **A concentration's words** are on the concentration's own address, the
+  program's page with that concentration open (`#/programs/<program>/<concentration>`),
+  and are captioned with its name ("Earth Science Education · Concentration
+  Requirements"). On the program's own page the concentration is closed and
+  its words are not in the page at all. The packet keeps the program's page
+  for the concentration, since changing a packet re-keys every reading, so the
+  address is made as the row is (`degree_reading_quote_rows()`).
+- **A record field** is quoted as the page prints it, under the page's
+  heading: "Concentration Required", then "Yes", never the stored
+  `concentrationRequiredYes`. The headings and words are declared in
+  `CATALOG_RECORD_FIELDS` (`R/lists/degree_catalog.R`), each read on the live
+  pages; a field or stored choice not declared there stops the compile. An
+  empty field is a heading the page leaves out, and the card says so.
+- **The scan's degree total** is the Degree Hours field and each total-credit
+  line the program's sections print, in the section's own words ("Grand Total
+  Credits: 122 - 127"), from the analysis's `records.jsonl`
+  (`catalog_total_conflict_quotes()`), never the scan's summary of them.
+
+`node tests/e2e/check-catalog-quotes.mjs` holds every quote to the live
+catalog. It loads each page fresh in headless Chrome, as a reader arrives
+from the link (a hash change inside an open page keeps the previous
+concentration open), and fails on any quote it cannot find: a passage as
+written, a field as its heading followed by its value, an empty field as a
+heading the page does not have. A miss is confirmed on a second load. Run it
+after any compile that changes the quotes, before the change merges; it needs
+the network, and a catalog edition changed since the capture fails there
+first.
+
 **Pathways > Catalog Issues > Issues** shows the list, written for a reader
 who has never read a catalog (`R/features/catalog-questions.R` builds the rows
 and the document, `R/modules/catalog-issues.R` lays them out; one row per
@@ -492,8 +524,9 @@ issue, `catalog_issue_rows()`):
 - **A card per issue**, under its program with the program's map (draft,
   signed off, hand-built, none, or not read by CEDAR yet). Closed, it shows the
   kind of problem and the headline; open, the question with a button that
-  copies it, the catalog's words side by side, why it matters, what CEDAR's
-  map does about it, and who can answer.
+  copies it, the catalog's words side by side, each with a link to the page
+  it is on, why it matters, what CEDAR's map does about it, and who can
+  answer.
 - **The filters:** the kinds of problem as chips with their counts (they are
   also the page's overview), the program, and words that must all appear in
   the issue or its quotes (`filter_catalog_issues()`).

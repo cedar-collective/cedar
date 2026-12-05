@@ -43,6 +43,22 @@ CATALOG_PROBLEM_KINDS <- c(numbers = "Numbers that disagree", courses = "Courses
 # two degree totals). An item that repeats another names it in `same_as`.
 CATALOG_TRIAGE_FIELDS <- c("item", "settled_by", "same_as", "headline", "problem", "ask", "why", "on_map", "scan_total")
 
+# The record fields Catalog Issues may quote, as the catalog's page shows them:
+# under `heading`, the stored value as written, or, for a field that stores a
+# choice, the word the page prints for it (`values`). The page shows no
+# heading for a field left empty. A quote must be words a reader finds on the
+# page its link opens, so a record field not listed here, or a stored choice
+# not in its `values`, stops the compile (degree_reading_quote_rows()) rather
+# than showing a stored code. Each heading and word was read on the live
+# pages (2026-12-05); tests/e2e/catalog-quotes.test.mjs checks every quote.
+CATALOG_RECORD_FIELDS <- list(
+  degreeHours = list(heading = "Degree Hours"),
+  minimumMajorHours = list(heading = "Minimum Major Hours"),
+  concentrationRequired = list(heading = "Concentration Required",
+                               values = c(concentrationRequiredYes = "Yes", concentrationRequiredNo = "No")),
+  graduateAdmissionsRequirements = list(heading = "Admissions Requirements"),
+  graduateGraduationRequirements = list(heading = "Graduation Requirements"))
+
 .DEGREE_COURSE_CODE_PATTERN <- "^[A-Z]+ [0-9]+[A-Z]*$"
 .DEGREE_ID_PATTERN <- "^[a-z][a-z0-9_]*$"
 .DEGREE_PROGRAM_CODE_PATTERN <- "^[A-Z]+-[A-Z0-9]+-[A-Z]+$"

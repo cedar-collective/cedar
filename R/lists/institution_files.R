@@ -175,8 +175,13 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   degree_reading_questions = c("reading", "reading_file_sha256", "program_id", "program_title", "catalog_url",
                                "catalog_id", "item", "kind", "label", "question", "block_id", "section",
                                "passage", "settled_by", "issue", "headline", "problem", "ask", "why", "on_map"),
-  # The catalog's own words behind each issue (degree_reading_quote_rows()).
-  degree_reading_quotes = c("program_id", "reading", "issue", "block_id", "section", "quote"),
+  # The catalog's own words behind each issue, and the page they are on
+  # (degree_reading_quote_rows(), catalog_total_conflict_quotes()). A
+  # `quote_kind` "passage" is words found on the page as they stand; a "field"
+  # is a record field, found as its heading (the end of `section`) followed by
+  # its value, and an empty one is a heading the page leaves out
+  # (tests/e2e/check-catalog-quotes.mjs).
+  degree_reading_quotes = c("program_id", "reading", "issue", "block_id", "section", "quote", "quote_kind", "catalog_url"),
   # Authored semester templates, selected prerequisite routes and starting points.
   degree_roadmap_nodes = c("catalog_id", "node_id", "track", "code", "title", "credits",
                             "semester", "kind", "bundle", "detail", "source_url", "course_level", "row_group", "requirement_summary"),

@@ -604,7 +604,12 @@ test_that("conflicting total-credit mentions are flagged without claiming which 
   expect_identical(item[c("reading", "program_id", "settled_by")],
     data.frame(reading = "", program_id = "biology", settled_by = "catalog"))
   testthat::local_edition(3)
-  quote <- data.frame(program_id = item$program_id, reading = "", issue = item$issue, block_id = "", section = item$section, quote = item$passage)
+  # The catalog's words, as the compile quotes them from the analysis's records:
+  # the Degree Hours field under its heading, and the description's line.
+  records <- lapply(readLines(file.path(out, "analysis", "records.jsonl"), warn = FALSE), jsonlite::fromJSON, simplifyVector = FALSE)
+  said <- catalog_total_conflict_quotes(records, item, landing)
+  expect_equal(said$quote, c("120", "Grand Total Credits: 130"))
+  quote <- data.frame(reading = "", issue = item$issue, block_id = "", said)
   expect_snapshot(cat(format_catalog_issues(catalog_issue_rows(item, quote, degree_board_status_demo), catalog_issue_scope())))
   reworded <- saved
   reworded$detail[reworded$issue == "total_credit_conflict"] <- "Two totals."

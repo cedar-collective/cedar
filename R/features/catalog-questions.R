@@ -54,6 +54,37 @@ catalog_total_conflict_questions <- function(issues, landing_url) {
       CEDAR_CONFIG_FILE_SPECS$degree_reading_questions]
 }
 
+#' The catalog's own words behind each degree total the scan flags
+#'
+#' The Degree Hours field under its heading, and every total-credit line the
+#' program's sections print, in the section's words ("Grand Total Credits:
+#' 122 - 127", as the page has it, where the scan's flag reads "122-127").
+#' Each is on the program's page.
+#'
+#' @param records The analysis's records (`records.jsonl`, parsed).
+#' @param totals `catalog_total_conflict_questions()` output.
+#' @param landing_url The catalog's landing page, from the capture's settings.
+#' @return Data frame: `program_id`, `section`, `quote`, `quote_kind` (the
+#'   field, then the passages) and `catalog_url`, in the page's order.
+catalog_total_conflict_quotes <- function(records, totals, landing_url) {
+  programs <- Filter(function(r) identical(r$kind, "programs") && r$pid %in% totals$program_id, records)
+  found <- vapply(programs, function(r) r$pid, "")
+  missing <- setdiff(totals$program_id, found)
+  if (length(missing) || anyDuplicated(found)) {
+    stop("[catalog-questions.R] The analysis holds no single record for a program the scan flags: ", paste(c(missing, found[duplicated(found)]), collapse = ", "))
+  }
+  do.call(rbind, lapply(programs, function(r) {
+    url <- paste0(sub("#.*$", "", landing_url), "#/programs/", r$pid)
+    lines <- do.call(rbind, lapply(r$sections, function(section) {
+      said <- catalog_credit_mentions_in_text(section$text)
+      if (!length(said)) return(NULL)
+      data.frame(section = section$label, quote = vapply(said, function(m) m$text, ""), quote_kind = "passage")
+    }))
+    field <- data.frame(section = CATALOG_RECORD_FIELDS$degreeHours$heading, quote = r$degree_hours, quote_kind = "field")
+    data.frame(program_id = r$pid, rbind(field, lines), catalog_url = url)
+  }))
+}
+
 #' The catalog scan's degree totals, joined to the readings that ask about them
 #'
 #' A reading may already ask about the two totals the scan flags for its
@@ -65,11 +96,13 @@ catalog_total_conflict_questions <- function(issues, landing_url) {
 #' @param questions Every reading's items, the compile's rows
 #'   (`degree_reading_question_rows()` with the reading's columns), with `scan_total`.
 #' @param totals `catalog_total_conflict_questions()` output.
+#' @param total_quotes `catalog_total_conflict_quotes()` output: the catalog's
+#'   words behind each scan row, quoted under its issue.
 #' @return List: `questions` (the readings' items, then the scan's rows, the
 #'   `degree_reading_questions` columns) and `quotes` (the scan's rows'
 #'   `degree_reading_quotes`). A reading that marks the scan's total for a
 #'   program the scan does not flag stops.
-join_catalog_total_conflicts <- function(questions, totals) {
+join_catalog_total_conflicts <- function(questions, totals, total_quotes) {
   marked <- questions[questions$scan_total, , drop = FALSE]
   unflagged <- setdiff(marked$program_id, totals$program_id)
   if (length(unflagged)) {
@@ -84,9 +117,12 @@ join_catalog_total_conflicts <- function(questions, totals) {
   totals$issue[joined] <- marked$item[at[joined]]
   totals[joined, c("headline", "problem", "ask", "why", "on_map")] <- ""
   spec <- CEDAR_CONFIG_FILE_SPECS$degree_reading_questions
+  said <- total_quotes[total_quotes$program_id %in% totals$program_id, , drop = FALSE]
+  at <- match(said$program_id, totals$program_id)
   list(questions = rbind(as.data.frame(questions)[spec], totals[spec]),
-       quotes = data.frame(program_id = totals$program_id, reading = totals$reading, issue = totals$issue,
-                           block_id = "", section = totals$section, quote = totals$passage))
+       quotes = data.frame(program_id = said$program_id, reading = totals$reading[at], issue = totals$issue[at],
+                           block_id = "", section = said$section, quote = said$quote, quote_kind = said$quote_kind,
+                           catalog_url = said$catalog_url))
 }
 
 # Who can answer an issue, in words, by who the reading says settles it.
@@ -94,16 +130,6 @@ CATALOG_ISSUE_ANSWERERS <- c(
   catalog = "The program's department, or the catalog office",
   capture = "CEDAR: the catalog says it on a page CEDAR's copy did not keep",
   reading = "CEDAR: a reviewer confirms or changes CEDAR's reading")
-
-# A catalog section as a reader names it: a record field is the program's
-# record, or its concentration's (degree_reading_quote_rows() names the
-# concentration), and the scan's totals say where they come from.
-catalog_issue_section_label <- function(section) {
-  out <- ifelse(startsWith(section, "Record field:"), "Program record", section)
-  out <- sub(" \u00b7 Record field: .*$", " record", out)
-  out <- ifelse(out == "Total credits", "Degree total, as CEDAR's catalog scan reads it", out)
-  ifelse(out == "Program Description", "Description", out)
-}
 
 #' The open issues, one per row, for the Catalog Issues page
 #'
@@ -121,7 +147,8 @@ catalog_issue_section_label <- function(section) {
 #'   or "unsorted"), `settled_by`, `problem`, `problem_label`, `headline`,
 #'   `ask`, `why`, `on_map`, `who`, `map` (the program's map in words),
 #'   `items` (how many open items it gathers) and `quotes` (a list of tibbles:
-#'   `section`, `quote`).
+#'   `section`, the page's heading; `quote`, words on the page; `quote_kind`;
+#'   `catalog_url`, the page they are on).
 catalog_issue_rows <- function(questions, quotes, status) {
   required <- c("program_id", "program_title", "reading", "item", "issue", "settled_by", "headline", "problem",
                 "ask", "why", "on_map", "question", "label", "catalog_id", "catalog_url")
@@ -147,7 +174,7 @@ catalog_issue_rows <- function(questions, quotes, status) {
     items = as.integer(items[key(lead, "issue")]),
     quotes = lapply(key(lead, "issue"), function(k) {
       own <- quotes[quote_key == k, , drop = FALSE]
-      tibble::tibble(section = catalog_issue_section_label(own$section), quote = own$quote)
+      tibble::tibble(section = own$section, quote = own$quote, quote_kind = own$quote_kind, catalog_url = own$catalog_url)
     }))
 }
 
@@ -233,11 +260,18 @@ degree_draft_board_rows <- function(boards) {
   tibble::tibble(degree = rows$degree_label, review = compiled$note, note = rows$notes)
 }
 
+# One quote in words: the page's heading and its words, or, for a record
+# field left empty, that the page has no such heading.
+catalog_quote_line <- function(section, quote) {
+  ifelse(nzchar(quote), paste0(section, ": “", quote, "”"), paste0("The page has no “", section, "” section"))
+}
+
 #' The issues as a document to send: by program, each question with the catalog's words
 #'
 #' The text a manager downloads for a department or the catalog office: one
 #' heading per program with its catalog page, then each issue's headline, its
-#' question as it stands and the catalog's words, shortened.
+#' question as it stands and the catalog's words, shortened, each with its own
+#' page where that is not the program's (a concentration's).
 #'
 #' @param issues `catalog_issue_rows()` output, filtered.
 #' @param scope What the rows are, in words (`catalog_issue_scope()`).
@@ -254,7 +288,8 @@ format_catalog_issues <- function(issues, scope, quote_chars = 300L) {
       said <- own$quotes[[i]]
       # An issue not yet written up is its own question: say it once.
       paste0(i, ". **", own$headline[i], "**", if (!identical(own$ask[i], own$headline[i])) paste0("\n   ", own$ask[i]),
-        if (nrow(said)) paste0("\n", paste0("   > ", said$section, ": “", vapply(said$quote, cut, ""), "”", collapse = "\n")))
+        if (nrow(said)) paste0("\n", paste0("   > ", catalog_quote_line(said$section, vapply(said$quote, cut, "")),
+          ifelse(said$catalog_url == own$catalog_url[i], "", paste0(" (", said$catalog_url, ")")), collapse = "\n")))
     }, "")
     paste0("## ", p, "\n\nCatalog page: ", own$catalog_url[1], "\n\n", paste(items, collapse = "\n\n"))
   }, "")

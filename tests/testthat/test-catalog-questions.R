@@ -85,44 +85,75 @@ test_that("each issue quotes its rule's citations, then the passages no citation
   expect_equal(quotes$section[2], admission$section)
 })
 
-test_that("a concentration's words are captioned with the concentration, whose page is the program's", {
+test_that("each quote is words on the page its link opens: a concentration's on its own address, a record field as the page shows it", {
   f <- normalization_fixture(withr::local_tempdir())
-  # Change: one question on the program's admission passage, one on the
-  # concentration's requirements.
+  # Change: questions on the program's admission passage, on the concentration's
+  # requirements and on the program's Degree Hours field.
   proposal <- compiler_biology_proposal
   proposal$questions <- list(list(block_id = "b-c83ed948337af5e15eada1e2", question = "Is department permission required?"),
-                             list(block_id = "b-d0c4bcb6e7a2da072eaa9347", question = "Which courses complete the concentration?"))
+                             list(block_id = "b-d0c4bcb6e7a2da072eaa9347", question = "Which courses complete the concentration?"),
+                             list(block_id = "b-70866de17388f7d2b5a24491", question = "Is the degree 120 credits?"))
   reading <- list(program_id = f$program$packet$program_id, unit_key = f$unit$key, proposal = proposal,
     triage = list(catalog_triage_entry_designed))
   quotes <- degree_reading_quote_rows(reading, f$program$packet)
   blocks <- f$unit$request$source_blocks
   block <- function(id) blocks[[match(id, catalog_normalization_ids(blocks))]]
   admission <- block("b-c83ed948337af5e15eada1e2"); concentration <- block("b-d0c4bcb6e7a2da072eaa9347")
-  expect_equal(quotes$section[quotes$issue == "question:1"], admission$section)
-  expect_equal(quotes$section[quotes$issue == "question:2"], paste(concentration$title, "\u00b7", concentration$section))
-  expect_false(identical(concentration$title, f$program$packet$title))
-  # A record field of the concentration is its record, as the program's is the program's.
-  expect_equal(catalog_issue_section_label(c("Record field: degreeHours", paste(concentration$title, "\u00b7 Record field: title"))),
-               c("Program record", paste(concentration$title, "record")))
+  documents <- f$unit$request$documents
+  program_url <- documents[[match(paste0("programs:", reading$program_id), vapply(documents, function(d) d$id, ""))]]$catalog_url
+  asked <- function(issue) quotes[quotes$issue == issue, ]
+  expect_equal(unlist(asked("question:1")[c("section", "catalog_url")], use.names = FALSE), c(admission$section, program_url))
+  # The packet links the concentration to its program's page, where it is
+  # closed: the quote names it and opens it.
+  expect_equal(concentration$entity_id, "specializations:cellular")
+  expect_equal(unlist(asked("question:2")[c("section", "catalog_url")], use.names = FALSE),
+               c(paste(concentration$title, "\u00b7", concentration$section), paste0(program_url, "/cellular")))
+  # The field as the page shows it, under its heading; the passage holds it as stored ("\"120\"").
+  expect_equal(block("b-70866de17388f7d2b5a24491")$text, "\"120\"")
+  expect_equal(unlist(asked("question:3")[c("section", "quote", "quote_kind", "catalog_url")], use.names = FALSE),
+               c("Degree Hours", "120", "field", program_url))
+  expect_equal(asked("question:2")$quote_kind, "passage")
+  # Change: a question on a record field whose display CEDAR does not declare stops.
+  proposal$questions <- list(list(block_id = "b-5450e022abf0d057ec85a9ce", question = "Is this the program's name?"))
+  reading$proposal <- proposal
+  expect_error(degree_reading_quote_rows(reading, f$program$packet),
+               "CATALOG_RECORD_FIELDS does not say how the catalog's page shows it")
+  # A stored choice is the word the page prints; an empty field quotes nothing;
+  # a choice CEDAR does not declare stops.
+  expect_equal(catalog_record_field_shown("concentrationRequired", "\"concentrationRequiredYes\"", "Biology")$quote, "Yes")
+  expect_equal(catalog_record_field_shown("graduateAdmissionsRequirements", "\"\"", "Biology"),
+               list(heading = "Admissions Requirements", quote = ""))
+  expect_error(catalog_record_field_shown("concentrationRequired", "\"concentrationRequiredMaybe\"", "Biology"),
+               "does not say what the catalog's page prints for it")
+})
+
+test_that("the scan's degree total is quoted in the page's own words", {
+  # The field under its heading, and the section's line as the section prints
+  # it, spaces around the dash, where the scan's flag reads 128-130.
+  got <- catalog_total_conflict_quotes(catalog_total_records_designed, catalog_total_question_designed, "https://catalog.example.invalid/")
+  for (col in names(catalog_total_quotes_designed)) expect_equal(got[[col]], catalog_total_quotes_designed[[col]])
+  expect_error(catalog_total_conflict_quotes(catalog_total_records_designed[2], catalog_total_question_designed, "https://catalog.example.invalid/"),
+               "holds no single record for a program the scan flags: biology")
 })
 
 test_that("the catalog scan's degree total joins the reading that asks about it", {
   q <- catalog_questions_designed
   q$scan_total <- q$item == "rule:combined-scope"
-  joined <- join_catalog_total_conflicts(q, catalog_total_question_designed)
+  joined <- join_catalog_total_conflicts(q, catalog_total_question_designed, catalog_total_quotes_designed)
   total <- joined$questions[joined$questions$item == "total", ]
   expect_equal(names(joined$questions), CEDAR_CONFIG_FILE_SPECS$degree_reading_questions)
   expect_equal(total$reading, q$reading[1])
   expect_equal(total$issue, "rule:combined-scope")
   expect_equal(unlist(total[c("headline", "problem", "ask", "why")], use.names = FALSE), rep("", 4))
-  expect_equal(joined$quotes$issue, "rule:combined-scope")
-  expect_equal(joined$quotes$quote, catalog_total_question_designed$passage)
+  expect_equal(joined$quotes$issue, rep("rule:combined-scope", 2))
+  expect_equal(joined$quotes$quote, catalog_total_quotes_designed$quote)
+  expect_equal(joined$quotes$catalog_url, catalog_total_quotes_designed$catalog_url)
   # No reading asks: the scan's row stands as its own issue, written up.
-  alone <- join_catalog_total_conflicts(transform(q, scan_total = FALSE), catalog_total_question_designed)
+  alone <- join_catalog_total_conflicts(transform(q, scan_total = FALSE), catalog_total_question_designed, catalog_total_quotes_designed)
   expect_equal(alone$questions$issue[4], "total")
   expect_equal(alone$questions$headline[4], "The catalog gives this degree two totals")
   # A reading that claims a total the scan does not flag stops.
-  expect_error(join_catalog_total_conflicts(q, catalog_total_question_designed[0, ]), "the scan flags no total for")
+  expect_error(join_catalog_total_conflicts(q, catalog_total_question_designed[0, ], catalog_total_quotes_designed), "the scan flags no total for")
 })
 
 test_that("each issue is one row: its side, its write-up, its program's map and the catalog's words", {
@@ -145,8 +176,11 @@ test_that("each issue is one row: its side, its write-up, its program's map and 
   expect_equal(issues$who[1], "The program's department, or the catalog office")
   expect_equal(issues$map, c("Draft map", "Draft map", "No map"))
   expect_equal(issues$items, c(1L, 1L, 1L))
-  expect_equal(issues$quotes[[1]]$quote, "Combined Biology (4)")
-  expect_equal(issues$quotes[[1]]$section, "Program requirements")
+  # The rule's two quotes, each with the page it is on: the program's, and its
+  # concentration's own address.
+  expect_equal(issues$quotes[[1]]$quote, c("Combined Biology (4)", "BIOL200 - Combined Biology (4)"))
+  expect_equal(issues$quotes[[1]]$section, c("Program requirements", "Cellular Biology \u00b7 Concentration Requirements"))
+  expect_equal(issues$quotes[[1]]$catalog_url, paste0("https://catalog.example.invalid/#/programs/biology", c("", "/cellular")))
   # Change: the question repeats the rule, so the two are one issue of two items.
   q <- catalog_questions_designed
   q$issue[2] <- "rule:combined-scope"
@@ -155,10 +189,9 @@ test_that("each issue is one row: its side, its write-up, its program's map and 
   expect_equal(one$items[one$issue == "rule:combined-scope"], 2L)
   # The scan's totals, for a program CEDAR has not read.
   scan <- catalog_issue_rows(catalog_total_question_designed,
-    data.frame(program_id = "biology", reading = "", issue = "total", block_id = "", section = "Total credits",
-               quote = catalog_total_question_designed$passage), status)
+    data.frame(reading = "", issue = "total", block_id = "", catalog_total_quotes_designed), status)
   expect_equal(scan$map, "Not read by CEDAR yet")
-  expect_equal(scan$quotes[[1]]$section, "Degree total, as CEDAR's catalog scan reads it")
+  expect_equal(scan$quotes[[1]], tibble::as_tibble(catalog_total_quotes_designed[c("section", "quote", "quote_kind", "catalog_url")]))
 })
 
 test_that("the issues filter by program, by kind and by the words in them", {

@@ -125,6 +125,14 @@ read_degree_drafts <- function(dir, programs) {
   if (!setequal(quoted, issue_key)) {
     stop("[degree-drafts.R] ", dir, ": degree_reading_quotes.csv must quote every issue in degree_reading_questions.csv, and no other")
   }
+  # Every quote names the catalog page its words are on, and how they are found there.
+  if (!all(startsWith(drafts$quotes$catalog_url, "http"))) {
+    stop("[degree-drafts.R] ", dir, ": every row of degree_reading_quotes.csv names the catalog page its words are on (catalog_url)")
+  }
+  if (!all(drafts$quotes$quote_kind %in% c("passage", "field")) ||
+      !all(nzchar(drafts$quotes$quote[drafts$quotes$quote_kind == "passage"]))) {
+    stop("[degree-drafts.R] ", dir, ": every row of degree_reading_quotes.csv is a passage, with words, or a record field (quote_kind)")
+  }
   # The catalog scan's own items name no reading (catalog_total_conflict_questions()).
   compiled <- unique(drafts$questions[nzchar(drafts$questions$reading), c("reading", "reading_file_sha256")])
   paths <- file.path(dirname(dir), compiled$reading)

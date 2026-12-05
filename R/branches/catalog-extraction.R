@@ -326,7 +326,8 @@ catalog_parse_credit_range <- function(text) {
   list(min = min(low, high), max = max(low, high))
 }
 
-#' Every "<label>: <number or range>" total-credit mention inside one section's text
+#' Every "<label>: <number or range>" total-credit mention inside one section's text,
+#' each with its words as the section has them (`text`)
 catalog_credit_mentions_in_text <- function(text) {
   labels <- c("Grand Total Credits", "Total Credits", "Degree Hours", "Total Program Credits")
   label_alt <- paste(labels, collapse = "|")
@@ -336,7 +337,7 @@ catalog_credit_mentions_in_text <- function(text) {
   lapply(whole, function(one) {
     label <- regmatches(one, regexec(paste0("^(", label_alt, ")"), one, perl = TRUE))[[1]][2]
     range <- catalog_parse_credit_range(one)
-    list(label = label, min = range$min, max = range$max)
+    list(label = label, min = range$min, max = range$max, text = one)
   })
 }
 

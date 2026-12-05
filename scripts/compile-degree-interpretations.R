@@ -151,8 +151,10 @@ if (write) {
   issues <- utils::read.csv(file.path(analysis_dir, "source-issues.csv"), colClasses = "character", check.names = FALSE)
   landing <- catalog_capture_manifest(dirname(analysis_dir), verify_sources = FALSE)$settings$source$landing_url
   totals <- catalog_total_conflict_questions(issues, landing)
+  # Each total quoted in the page's own words, from the analysis's records.
+  records <- lapply(readLines(file.path(analysis_dir, "records.jsonl"), warn = FALSE), jsonlite::fromJSON, simplifyVector = FALSE)
   # A reading that already asks about the scan's two totals takes its row into that issue.
-  joined <- join_catalog_total_conflicts(open, totals)
+  joined <- join_catalog_total_conflicts(open, totals, catalog_total_conflict_quotes(records, totals, landing))
   write_degree_drafts(boards, do.call(rbind, manifest), dir, CEDAR_DEGREE_CATALOG$evidence, joined$questions,
                       rbind(do.call(rbind, quotes), joined$quotes))
   issues_n <- length(unique(paste(joined$questions$program_id, joined$questions$issue)))

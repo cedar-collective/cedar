@@ -1093,13 +1093,22 @@ catalog_questions_designed <- data.frame(
   why = c("A student can't tell whether one course or two meets the requirement.", "", "The map plans the electives on this reading."),
   on_map = c("", "", "The map plans 12 elective credits."))
 
-# The catalog's words behind each issue in catalog_questions_designed, as the
-# compile script writes them (degree_reading_quote_rows()): the rule's cited
-# quote, and the whole passage of the question and of the passage item.
-catalog_quotes_designed <- data.frame(program_id = c("biology", "biology", "history"),
-  reading = catalog_questions_designed$reading, issue = catalog_questions_designed$issue,
-  block_id = catalog_questions_designed$block_id, section = catalog_questions_designed$section,
-  quote = c("Combined Biology (4)", catalog_questions_designed$passage[2:3]))
+# The catalog's words behind each issue in catalog_questions_designed, and the
+# page each is on, as the compile script writes them (degree_reading_quote_rows()):
+#   rows 1-3  the rule's cited quote, and the whole passage of the question and
+#             of the passage item, each on its program's page
+#   row 4     the rule's second quote, from Biology's Cellular Biology
+#             concentration: on the concentration's own address
+#   row 5     History's Minimum Major Hours, a record field left empty: the
+#             page shows no such heading
+catalog_quotes_designed <- data.frame(program_id = c("biology", "biology", "history", "biology", "history"),
+  reading = catalog_questions_designed$reading[c(1:3, 1, 3)], issue = catalog_questions_designed$issue[c(1:3, 1, 3)],
+  block_id = c(catalog_questions_designed$block_id, "b-5bd56eb0159be765a0e60837", "b-hist-hours"),
+  section = c(catalog_questions_designed$section, "Cellular Biology \u00b7 Concentration Requirements", "Minimum Major Hours"),
+  quote = c("Combined Biology (4)", catalog_questions_designed$passage[2:3], "BIOL200 - Combined Biology (4)", ""),
+  quote_kind = c(rep("passage", 4), "field"),
+  catalog_url = c(catalog_questions_designed$catalog_url, "https://catalog.example.invalid/#/programs/biology/cellular",
+                  "https://catalog.example.invalid/#/programs/history"))
 
 # The designed reading's one rule (Combined Biology against the pair), written
 # up in its triage as an issue for the catalog (degree_reading_triage()).
@@ -1119,6 +1128,21 @@ catalog_total_question_designed <- data.frame(reading = "", reading_file_sha256 
   headline = "The catalog gives this degree two totals", problem = "numbers",
   ask = "The catalog gives this degree two totals. Which is right?",
   why = "Students can't tell how many credits the degree takes.", on_map = "")
+
+# The analysis's record for that program, as records.jsonl holds it: its
+# Degree Hours field, and a Requirements section that prints its grand total
+# with spaces around the dash, as the page does.
+catalog_total_records_designed <- list(
+  list(kind = "programs", pid = "biology", degree_hours = "120",
+       sections = list(list(label = "Program Description", text = "Students study living things."),
+                       list(label = "Requirements", text = "Complete all of the following BIOL200 - Combined Biology (4) Grand Total Credits: 128 - 130"))),
+  list(kind = "programs", pid = "history", degree_hours = "120", sections = list()))
+
+# The catalog's words behind that total, as catalog_total_conflict_quotes()
+# finds them in the record: the field under its heading, and the section's
+# line in its own words.
+catalog_total_quotes_designed <- data.frame(program_id = "biology", section = c("Degree Hours", "Requirements"),
+  quote = c("120", "Grand Total Credits: 128 - 130"), quote_kind = c("field", "passage"), catalog_url = "https://catalog.example.invalid/#/programs/biology")
 
 # ── test-enrollment-projection-scenario.R, test-projection-inputs.R, ─────────────
 # ── test-projection-model.R, test-projection-view.R ─────────────────────────────

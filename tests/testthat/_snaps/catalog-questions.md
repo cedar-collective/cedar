@@ -14,6 +14,7 @@
       1. **Does Combined Biology replace both Biology I and its lab?**
          The list offers BIOL 200 beside Biology I and its lab. Does Combined Biology replace both?
          > Program requirements: “Combined Biology (4)”
+         > Cellular Biology · Concentration Requirements: “BIOL200 - Combined Biology (4)” (https://catalog.example.invalid/#/programs/biology/cellular)
       
       2. **Is department permission required for admission, or only advised?**
          > Admission: “Admission to the major requires at least two upper-level courses and department permission. Students should meet with an advisor before applying, and the department reviews each application in the term after it is received. Students who are not admitted may apply again the following term after compl…”
@@ -25,6 +26,7 @@
       1. **CEDAR read the credit line as the elective pool**
          Is the credit line the elective requirement restated?
          > Major requirements: “Earned at least 12 credits from HIST 300 - 499.”
+         > The page has no “Minimum Major Hours” section
 
 ---
 
