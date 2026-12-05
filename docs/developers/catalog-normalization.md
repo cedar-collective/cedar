@@ -6,8 +6,8 @@ nav_order: 34
 
 # Catalog interpretation and review
 
-Catalog Readings opens on **Catalog questions**, every item the readings leave
-open. Its third tab, **Visualization rules**, is a readable view of the saved
+Pathways > Catalog Issues opens on **Issues**, every problem the readings found
+in the catalog, one card each. Its third tab, **Visualization rules**, is a readable view of the saved
 data already driving Degree Explorer; it requires no approvals. This document
 describes the optional **Draft interpretations** workflow, the second tab, for
 preparing future catalog ingestion.
@@ -69,7 +69,7 @@ identity; previous proposals and decisions are not overwritten or inherited.
 
 ## Compare and sign off
 
-Open **Pathways > Catalog Readings > Draft interpretations**. The page reads
+Open **Pathways > Catalog Issues > Draft interpretations**. The page reads
 prepared packets and stages local drafts without loading the older all-catalog
 diagnostic queue. No export/upload round trip is needed.
 
@@ -394,7 +394,7 @@ with no authored board follows the authored ones. The result passes the same
 validators: each draft's Banner program codes are checked against
 `programs.csv` like an authored board's, a code on two boards stops startup,
 and so does a draft whose codes differ from its authored board's (codes
-decided after it was compiled: recompile). Catalog Readings keeps the authored boards, the baseline the
+decided after it was compiled: recompile). Catalog Issues keeps the authored boards, the baseline the
 compiler is compared with; their files are not edited.
 
 A compiled board is labelled in the degree list ("· draft") and on the board's
@@ -411,7 +411,7 @@ A reading lists what it could not settle from the catalog: its `questions`,
 each citing a passage, and its `unresolved` rules. Each such open item has a
 key within its reading: `rule:<node id>`, `passage:<block id>` (a passage
 left unresolved with no rule) or `question:<n>` (its n-th question). These
-are the open cases Catalog Readings lists for the reading before anyone reviews
+are the open cases Draft interpretations lists for the reading before anyone reviews
 it (`catalog_normalization_issues()`).
 
 Each reading says who can settle each item, and writes it up for a reader
@@ -479,16 +479,26 @@ item leads or no quote stands under); it never needs the review store. A
 reading edited since the list was compiled is named above the list until
 the boards are recompiled.
 
-**Pathways > Catalog Readings > Catalog questions** shows the list
-(`R/features/catalog-questions.R`, `R/modules/catalog-questions.R`):
+**Pathways > Catalog Issues > Issues** shows the list, written for a reader
+who has never read a catalog (`R/features/catalog-questions.R` builds the rows
+and the document, `R/modules/catalog-issues.R` lays them out; one row per
+issue, `catalog_issue_rows()`):
 
-- **The list:** filtered by who can settle each item and by program. Each row
-  names the file and item to change.
-- **"Download these questions":** the list as shown, as a Markdown document
-  for the department or the catalog office (`format_catalog_questions()`),
-  with each question, the start of its passage and the program's catalog
-  page.
-- **Boards compiled from a reading:** each draft board, whether its reading
+- **A card per issue**, under its program with the program's map (draft,
+  signed off, hand-built, none, or not read by CEDAR yet). Closed, it shows the
+  kind of problem and the headline; open, the question with a button that
+  copies it, the catalog's words side by side, why it matters, what CEDAR's
+  map does about it, and who can answer.
+- **The filters:** the kinds of problem as chips with their counts (they are
+  also the page's overview), the program, and words that must all appear in
+  the issue or its quotes (`filter_catalog_issues()`).
+- **On CEDAR's side:** the `capture` and `reading` issues, apart from the
+  catalog's, filtered by program and words only.
+- **"Download these questions":** the catalog's issues as shown, as a
+  Markdown document for the department or the catalog office
+  (`format_catalog_issues()`): each headline, its question, the catalog's
+  words and the program's catalog page.
+- **Maps drawn from a reading:** each draft board, whether its reading
   is signed off, and its catalog row's note (what the board leaves out).
   Degree Explorer's "Rules behind this plan" shows the same note.
 
@@ -546,7 +556,7 @@ controls and their observer are commented out for future shared use. Sign-off is
 one explicit action per complete unit, blocked by unresolved cases; routine rules
 and passages need no individual approval clicks. Edits reopen sign-off. This
 optional workflow is under **Draft interpretations**, and each reading's open
-items under **Catalog questions**. `scripts/normalize-degree-catalog.R` and
+issues under **Issues**. `scripts/normalize-degree-catalog.R` and
 `config/catalog-normalization*` define the exchange contract. No AI API calls,
 automatic approvals or runtime compilation occur; the draft compiler above runs
 offline and writes nothing. See

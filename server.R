@@ -5082,11 +5082,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # its clear and reset buttons are locked behind CEDAR_ADMIN_PASSWORD.
   # ===========================================================================
   cacheServer("cache", password = trimws(Sys.getenv("CEDAR_ADMIN_PASSWORD", unset = "")))
-  # Pathways > Catalog Readings (Admin > Data & Usage > Catalog Review until 2026-11).
+  # Pathways > Catalog Issues (Catalog Readings until 2026-12; Admin > Data & Usage > Catalog Review until 2026-11).
   catalogReviewServer("catalog_review", cedar_catalog_scan_root,
     catalog = CEDAR_DEGREE_CATALOG, roadmaps = CEDAR_DEGREE_ROADMAPS, shared = CEDAR_SHARED_REQUIREMENTS,
     drafts = CEDAR_DEGREE_DRAFTS, boards = CEDAR_DEGREE_BOARDS,
-    active = reactive(identical(input$main_navbar, "Catalog Readings")))
+    active = reactive(identical(input$main_navbar, "Catalog Issues")))
 
   # =============================================================================
   # Pathways tab — population-aware curriculum analytics (Shiny module)

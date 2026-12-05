@@ -246,12 +246,12 @@ These discover local archives and retrieve full source fields through verified
 receipts and JSON pointers, including embedded concentrations. Review artifacts
 are verified before cache lookup; original source blobs are verified on Inspect.
 The read-only
-`catalogReviewUI(id, catalog, roadmaps, drafts)` / `catalogReviewServer(id, root, active, catalog, roadmaps,
-review_root, shared, drafts, boards)` module mounts under Admin > Data & Usage.
-It defaults to `degreePlanRulesUI/Server(id, catalog, roadmaps)`, using
-`build_degree_plan_rules(catalog, roadmaps, view)` for the actual graph. Optional
+`catalogReviewUI(id, catalog, roadmaps, drafts, boards)` / `catalogReviewServer(id, root, active, catalog, roadmaps,
+review_root, shared, drafts, boards)` module mounts at Pathways > Catalog Issues.
+It opens on `catalogIssuesUI/Server` (Issues). Optional
 `catalogNormalizationUI(id)` / `catalogNormalizationServer(id, root, capture_root, active, draft_dir)` is under
-Draft interpretations, and `catalogQuestionsUI/Server` under Catalog questions
+Draft interpretations, and `degreePlanRulesUI/Server(id, catalog, roadmaps)`, using
+`build_degree_plan_rules(catalog, roadmaps, view)`, under Visualization rules
 (the Extraction diagnostics tab was retired on 2026-11-27). `features/catalog-normalization.R`
 provides `prepare_catalog_normalization(payload, program_id, root, prompt, schema)` (with `write_catalog_normalization_packet()`, and `catalog_normalization_path_packet()` for a packet prepared before its archive was named by folder),
 `load_catalog_normalization_program(root, key)`, `import_catalog_normalization(root,
@@ -268,23 +268,24 @@ script's `--write`, with every latest reading's open questions and the catalog's
 program codes checked against the programs file; the questions, their quotes, and the readings edited since they were compiled),
 `degree_reading_proposal_key(root, program, reading)`,
 `degree_board_review_status(drafts, review_root)` (draft or reviewed, from the
-Catalog Readings store) and `publish_degree_drafts(catalog, roadmaps, drafts,
+Catalog Issues store) and `publish_degree_drafts(catalog, roadmaps, drafts,
 status)`, which puts each draft in place of the authored board with its id for
 Degree Explorer, or after the authored boards for a program with none. See [catalog-normalization.md](catalog-normalization.md#publishing-a-compiled-board).
 
-`features/catalog-questions.R` is the Catalog questions page's list:
+`features/catalog-questions.R` is the Catalog Issues page's list:
 `catalog_total_conflict_questions(issues, landing_url)` and
 `join_catalog_total_conflicts(questions, totals)` (the scan's degree totals,
 each joined to the reading's issue that asks the same, or written up alone),
-`catalog_question_rows(questions, settled_by, program)` (filtered, in program
-order, each row naming the file and item to change),
-`catalog_question_settler_choices()` / `catalog_question_program_choices()`
-(the pickers, with counts), `catalog_question_scope()`,
-`format_catalog_questions(rows, scope)` (the list as a Markdown document for
-the catalog office) and `degree_draft_board_rows(boards)` (each compiled board,
-its reading's status and what it leaves out). `modules/catalog-questions.R`
-(`catalogQuestionsUI(id, drafts)` / `catalogQuestionsServer(id, drafts, boards)`)
-is the Catalog Readings tab. See [catalog-normalization.md](catalog-normalization.md#open-questions-and-who-can-settle-them).
+`catalog_issue_rows(questions, quotes, status)` (one row per issue: its side,
+write-up, who can answer, its program's map and the catalog's words, programs
+sorted by subject), `filter_catalog_issues(issues, program, problem, search)`,
+`catalog_issue_program_choices()` / `catalog_issue_kind_counts()` (the pickers,
+with counts), `catalog_issue_scope()`, `format_catalog_issues(issues, scope)`
+(the issues as a Markdown document for the catalog office) and
+`degree_draft_board_rows(boards)` (each compiled board, its reading's status
+and what it leaves out). `modules/catalog-issues.R`
+(`catalogIssuesUI(id, drafts, issues)` / `catalogIssuesServer(id, drafts, issues, boards)`)
+is the Issues tab; `www/cedar-copy.js` is its "Copy the question" button. See [catalog-normalization.md](catalog-normalization.md#open-questions-and-who-can-settle-them).
 
 `features/degree-explorer.R`: `build_degree_course_history(sections, course_terms, edges, roadmaps, catalog_id, node_id)` resolves exact tile
 components and assembles one typed popup table without guessing historical equivalences, over `cedar_course_terms`.

@@ -80,8 +80,8 @@ test_that("a compiled board takes its authored board's place on the page, labell
 
   # Staged, not signed off: a draft.
   status <- degree_board_review_status(drafts, f$root)
-  expect_equal(paste(status$review, status$note), "draft Its catalog reading is not signed off in Catalog Readings.")
-  expect_equal(degree_board_review_status(drafts, file.path(root, "elsewhere"))$note, "Its catalog reading is not staged in Catalog Readings.")
+  expect_equal(paste(status$review, status$note), "draft Its catalog reading is not signed off in Catalog Issues.")
+  expect_equal(degree_board_review_status(drafts, file.path(root, "elsewhere"))$note, "Its catalog reading is not staged in Catalog Issues.")
   page <- publish_degree_drafts(test_degree_catalog, test_degree_roadmaps, drafts, status)
   expect_equal(page$catalog$catalogs$catalog_id, test_degree_catalog$catalogs$catalog_id)
   expect_equal(page$status$source, ifelse(page$status$catalog_id == BIOLOGY, "compiled", "authored"))
@@ -101,7 +101,7 @@ test_that("a compiled board takes its authored board's place on the page, labell
   signed <- save_catalog_normalization_review(f$root, f$unit, imported, approve_catalog_normalization(state), "Designed reviewer", state$head)
   reviewed <- degree_board_review_status(drafts, f$root)
   expect_equal(reviewed$review, "reviewed")
-  expect_equal(reviewed$note, paste0("Its catalog reading was signed off in Catalog Readings on ", substr(signed$last_review$reviewed_at, 1, 10), "."))
+  expect_equal(reviewed$note, paste0("Its catalog reading was signed off in Catalog Issues on ", substr(signed$last_review$reviewed_at, 1, 10), "."))
 
   # Change: the reviewer edits a label and signs off again. The board was not
   # recompiled from the edited reading, so it is a draft again.
