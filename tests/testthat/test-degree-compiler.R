@@ -124,6 +124,47 @@ test_that("a program with no math course of its own takes each start's preparati
   expect_error(degree_general_math_routes(r), "split evenly")
 })
 
+test_that("a reading that requires several shared math courses gets the routes to one, and the others as its own courses (I115)", {
+  shared <- test_degree_roadmaps$nodes[test_degree_roadmaps$nodes$catalog_id == "*", ]
+  # Change: two more boards, planned like History's but toward College Algebra
+  # and toward Statistics, each from Intermediate Algebra at that start.
+  history <- test_degree_roadmaps$math_routes[test_degree_roadmaps$math_routes$catalog_id == "demo-history-ba-2026", ]
+  toward <- function(board, end) transform(history, catalog_id = board,
+    node_ids = ifelse(start_id == "intermediate", paste0("math1215|", end), end))
+  routes <- rbind(test_degree_roadmaps$math_routes, toward("demo-algebra", "math1220"), toward("demo-statistics", "math1350"))
+  # Statistics needs only what College Algebra's routes plan: College Algebra leads, in either order.
+  expect_equal(degree_board_routed_math(c("math1220", "math1350"), routes, shared), "math1220")
+  expect_equal(degree_board_routed_math(c("math1350", "math1220"), routes, shared), "math1220")
+  expect_equal(degree_board_routed_math("math1350", routes, shared), "math1350")
+  expect_equal(degree_board_routed_math(character(), routes, shared), character())
+  # College Algebra lies on Calculus I's routes, and Calculus I needs Pre-Calculus: neither can be the other's tile.
+  expect_error(degree_board_routed_math(c("math1220", "calc1"), routes, shared), "no one route plans the others' preparation")
+
+  # The board: the routes end at College Algebra, Statistics is a course tile of its own.
+  f <- normalization_fixture(withr::local_tempdir())
+  courses <- degree_packet_course_facts(f$program$packet)
+  nodes <- utils::read.csv(file.path(f$capture, "analysis", "rule-nodes.csv"), colClasses = "character")
+  compiled <- compile_degree_interpretation(compiler_biology_proposal, courses)
+  # Change: the reading also requires College Algebra and Introduction to Statistics, which the packet carries.
+  math <- shared[shared$node_id %in% c("math1220", "math1350"), ]
+  courses <- dplyr::bind_rows(courses, tibble::tibble(course_ref = paste0("courses:", math$node_id), subject_course = math$code,
+    title = math$title, credits_min = 3, credits_max = 3, catalog_url = math$source_url, subject_name = "Mathematics"))
+  compiled$rules <- dplyr::bind_rows(compiled$rules, tibble::tibble(rule_id = c("algebra", "statistics"), parent_id = "major",
+    role = "course", subject_course = math$code, label = math$title, tiles = 1L, credits = 3, block_id = "", quote = math$title))
+  board <- test_degree_roadmaps
+  board$math_routes <- routes
+  draft <- assemble_compiled_degree_board(compiled, courses, degree_packet_program_facts(f$program$packet),
+    degree_course_requisites(nodes, courses), compiler_biology_catalog_row, board, test_degree_catalog$evidence,
+    compiler_general_math_routes, degree_course_conditions(nodes, courses), compiler_biology_proposal, compiler_no_gen_ed_pools)
+  r <- draft$roadmaps
+  expect_equal(r$math_routes$node_ids, toward("demo-biology-draft", "math1220")$node_ids)
+  own <- r$nodes[r$nodes$catalog_id == "demo-biology-draft", ]
+  expect_equal(own$code[own$code %in% math$code], "MATH 1350")
+  expect_equal(r$basis$basis[r$basis$catalog_id == "demo-biology-draft" & r$basis$node_id == "math1220"], "degree")
+  plan <- build_degree_roadmap(draft$catalog, r, "demo-biology-draft", "intermediate", "composition")
+  expect_equal(sort(plan$nodes$code[plan$nodes$code %in% c("MATH 1215", "MATH 1220", "MATH 1350")]), c("MATH 1215", "MATH 1220", "MATH 1350"))
+})
+
 test_that("an elective slot takes the band of the lowest number its reading allows, else its group's level (I64)", {
   f <- normalization_fixture(withr::local_tempdir())
   courses <- degree_packet_course_facts(f$program$packet)

@@ -3,6 +3,14 @@
 
 changelog:
 
+  - version: "v2.5.0"
+    date: "2026-12-05"
+    title: "CEDAR 2.5 — the catalog's problems, for anyone to read"
+    type: "minor"
+    items:
+      - kind: deeper
+        text: "Degree Explorer has draft maps for Nutrition and Dietetics and for Physical Education (the B.S.Ed.), so Graduation's By Program table shows what each degree asks for. Both degrees require College Algebra and Introduction to Statistics: the map plans the math toward College Algebra from each starting point, and Statistics is one of the program's own courses."
+
   - version: "v2.4.0"
     date: "2026-11-24"
     title: "CEDAR 2.4 — faster pages, and degree maps for more programs"

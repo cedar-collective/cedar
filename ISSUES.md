@@ -38,7 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I115](#i115--a-reading-that-requires-two-shared-math-courses-stops-the-compile) | Defect | A reading that requires two of the shared math courses (MATH 1220 and MATH 1350) stops the degree compile, so Nutrition/Dietetics B.S. and Physical Education B.S.Ed. have checked readings but no board and no degree total. Found 2026-12-04 |
+| [I119](#i119--a-compiled-board-plans-past-eight-semesters-when-a-chain-of-upper-division-courses-starts-in-semester-5) | Defect | A compiled degree board starts every 300-level course in semester 5 or later, so a program whose requisites chain five upper-division courses (Nutrition and Dietetics B.S.: CHEM 301 → NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428) is planned over 9 semesters. Found 2026-12-05 |
+| [I115](#i115--a-reading-that-requires-two-shared-math-courses-stops-the-compile) | Defect | Resolved 2026-12-05: a reading that requires two of the shared math courses (MATH 1220 and MATH 1350) stopped the degree compile; the routes now lead to College Algebra and Statistics is the program's own tile, and Nutrition/Dietetics B.S. and Physical Education B.S.Ed. have boards. Found 2026-12-04 |
 | [I114](#i114--a-choice-between-whole-tracks-is-drawn-as-one-choice-of-every-course) | Defect | A degree that is a choice between whole tracks (Dental Hygiene's Track I or II, Emergency Medical Services' Option 1 or 2) is drawn as one choice holding every course of both, 44 and 39 tiles. The degree totals are right. Found 2026-12-04 |
 | [I113](#i113--low-enrollment-stopped-with-an-error-when-a-threshold-box-was-typed-past-its-range) | Defect | Courses > Low Enrollment's threshold boxes advertised 1 to 100 but accepted any typed number: a graduate threshold of 0 stopped the run with an error naming no box, and 9999 ran. Found 2026-12-01; a run now names the box and what it takes |
 | [I112](#i112--a-refresh-run-in-the-evening-finds-no-file-from-today-and-stops-after-the-fetch) | Defect | `update-data.sh` looks for exports named with the server's date (UTC) while MyReports names them with its own (Mountain time), so a refresh started between 00:00 and 07:00 UTC downloads every report, finds "no file from today" and parses nothing. The daily 10:05 UTC run is outside those hours |
@@ -143,9 +144,60 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 # Defects
 
-## I115 — A reading that requires two shared math courses stops the compile
+## I119 — A compiled board plans past eight semesters when a chain of upper-division courses starts in semester 5
 
 **Status:** open.
+**Found:** 2026-12-05, compiling the Nutrition and Dietetics B.S. reading
+(I115).
+**Severity:** low, Degree Explorer only. The plan is longer than the degree:
+Nutrition and Dietetics B.S. is planned over 9 semesters from every math start,
+with NUTR 428 alone in the ninth.
+**Affects:** the compiled boards' `upper_level_from_semester` (5, every
+compiled plan in `institution/unm/degree_drafts/degree_roadmap_plans.csv`) and
+the placement that follows requisites from it.
+
+### What is wrong
+
+A compiled board starts no 300-level course before semester 5 (400-level, 6:
+I64). Nutrition's requisites chain five upper-division courses: CHEM 301 →
+NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428 (`degree_roadmap_links.csv`), so
+CHEM 301 waits for semester 5 though its own requisite, CHEM 1225, is done in
+semester 2, and the chain ends in semester 9. Organic Chemistry is usually a
+second-year course; the 300 in its number is not a placement rule.
+
+Other compiled boards plan 9 semesters or more too: Elementary Education,
+Special Education dual license (both starts); Chemical Engineering and Nuclear
+Engineering (9 from calculus); Civil Engineering, Computer Engineering, Dental
+Hygiene and Secondary Education B.S.Ed. from the intermediate algebra start,
+where the math route adds semesters. Their causes are not traced.
+
+### Reproduce
+
+`Rscript --vanilla scripts/compile-degree-interpretations.R --root
+"$CEDAR_DATA_DIR"/catalog-normalizations/unm --analysis <analysis>`: the
+Nutrition and Dietetics preview reads "Semesters: 9 draft", with CHEM 301 in 5
+and NUTR 428 in 9.
+
+### Fix
+
+Needs a decision: let a course whose requisites are all met start before the
+upper-level boundary (the boundary then applies only to elective slots and
+courses with no requisite), or keep the boundary and accept a ninth semester
+where a program's own chain is that long.
+
+## I115 — A reading that requires two shared math courses stops the compile
+
+**Status:** resolved 2026-12-05 (branch `degree-maps/i115-two-math`). With
+the user's word (2026-12-05), a reading that requires several shared math
+courses gets the routes to one and draws each other as the program's own
+course tile, when the chosen routes already plan that course's own
+preparation and do not pass through it (`degree_board_routed_math()`). When
+more than one would do, the preparation course leads: College Algebra gets
+the routes (as Medical Laboratory Science's board plans them), and
+Introduction to Statistics, which needs only Intermediate Algebra, is a tile.
+Calculus I beside College Algebra still stops. Nutrition/Dietetics B.S. and
+Physical Education B.S.Ed. have catalog rows and shared-rules profiles (college
+EH) and compiled boards.
 **Found:** 2026-12-04, compiling the readings for the programs with no degree
 total on Bird's Eye > Graduation > Has the Credits > By Program (branch
 `degree-maps/graduation-top-programs`).
@@ -2390,6 +2442,12 @@ route already holds it.
 **Reproduction:** Degree Explorer, Computer Science B.S., any starting point:
 `engl1` in semester 1 and `composition_one_1` in semester 2
 (`institution/unm/degree_drafts/degree_roadmap_nodes.csv`, `cs-bs-2026`).
+**Also on:** every compiled board whose reading lists Composition I as a choice
+of ENGL 1110 and its stretch versions: Construction Management
+(`composition_1`), Secondary Education B.A.Ed. and B.S.Ed. (`req_5_1`), and,
+since 2026-12-05, Physical Education B.S.Ed. (`composition_1`, semester 4).
+Dental Hygiene and Emergency Medical Services list the same courses inside
+their track or option choices (I114).
 **Fix:** a compiled choice whose options are all English-route courses is the
 route's tile, not another one.
 

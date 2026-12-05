@@ -317,7 +317,12 @@ beside its hand-built board, semester by semester.
 - **The shared routes** come from the institution's boards:
   - Math plans toward the reading's required shared math course. A program
     with none plans toward the course most authored boards use for general
-    education math.
+    education math. A reading that requires several plans toward one and
+    draws each other as its own course tile, when the routes already plan
+    that course's preparation and do not pass through it: College Algebra
+    gets the routes and Introduction to Statistics is a tile
+    (`degree_board_routed_math()`, I115). Calculus I beside College Algebra
+    stops.
   - Preparation tiles cite their route's course evidence.
   - Other shared tiles are labelled illustrative.
 - **Enrollment conditions** come from the same course pages
