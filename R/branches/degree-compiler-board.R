@@ -41,7 +41,7 @@ degree_board_split_credits <- function(total, n) {
 
 #' The program record a packet reads: its entity, title, catalog page and passages
 #'
-#' A degree's or a minor's alike. The Catalog questions list reads this for every
+#' A degree's or a minor's alike. Catalog Issues reads this for every
 #' reading; a board reads `degree_packet_program_facts()`, which adds the
 #' degree total a minor's record does not have.
 #'

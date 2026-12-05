@@ -14,7 +14,7 @@
 # stops startup. The authored files are never edited; they stay the baseline
 # the compiler is compared with.
 #
-# A draft shows as reviewed only when Pathways > Catalog Readings holds a complete
+# A draft shows as reviewed only when Pathways > Catalog Issues holds a complete
 # sign-off of that exact reading. Anything else (no review store, the reading
 # not staged, not signed off, or signed off after edits the board was not
 # recompiled from) shows it as a draft, saying which.
@@ -74,7 +74,7 @@ write_degree_drafts <- function(boards, manifest, dir, authored_evidence, questi
 # change to who settles a question changes this and not the proposal's hash.
 degree_reading_file_sha256 <- function(path) source_sha256(readBin(path, "raw", file.size(path)))
 
-#' The staged proposal a reading became in Catalog Readings
+#' The staged proposal a reading became in Catalog Issues
 #'
 #' Staging (`stage_catalog_normalization_drafts()`) keys a reading by its unit,
 #' its bytes and its producer; the key is the same in every review store.
@@ -180,9 +180,9 @@ publish_degree_drafts <- function(catalog, roadmaps, drafts, status) {
   list(catalog = published, roadmaps = boards, status = status_rows)
 }
 
-#' Whether each draft's reading is signed off in Catalog Readings
+#' Whether each draft's reading is signed off in Catalog Issues
 #'
-#' Reads the review store the Catalog Readings page writes. Reviewed only when
+#' Reads the review store the Catalog Issues page writes. Reviewed only when
 #' the reading is signed off as a whole and the signed-off reading is the one
 #' the board was compiled from; otherwise a draft, with the reason.
 #' @param drafts `read_degree_drafts()` output, or NULL.
@@ -197,16 +197,16 @@ degree_board_review_status <- function(drafts, review_root) {
     draft <- function(note) tibble::tibble(catalog_id = row$catalog_id, review = "draft", note = note)
     packet <- file.path(review_root, "programs", row$packet_key)
     proposal <- file.path(review_root, "proposals", row$unit_key, catalog_normalization_key(row$proposal_key))
-    if (!dir.exists(packet) || !dir.exists(proposal)) return(draft("Its catalog reading is not staged in Catalog Readings."))
+    if (!dir.exists(packet) || !dir.exists(proposal)) return(draft("Its catalog reading is not staged in Catalog Issues."))
     program <- load_catalog_normalization_program(review_root, row$packet_key)
     unit <- catalog_normalization_unit(program, row$unit_key)
     imported <- load_catalog_normalization_proposal(review_root, unit, row$proposal_key)
     state <- read_catalog_normalization_review(review_root, unit, imported)
-    if (!catalog_normalization_approved(state)) return(draft("Its catalog reading is not signed off in Catalog Readings."))
+    if (!catalog_normalization_approved(state)) return(draft("Its catalog reading is not signed off in Catalog Issues."))
     if (!identical(source_sha256(source_json_bytes(state$proposal)), row$reading_sha256)) {
       return(draft("Its reading was signed off after edits; the board has not been recompiled from the edited reading."))
     }
     tibble::tibble(catalog_id = row$catalog_id, review = "reviewed",
-      note = paste0("Its catalog reading was signed off in Catalog Readings on ", substr(state$last_review$reviewed_at, 1, 10), "."))
+      note = paste0("Its catalog reading was signed off in Catalog Issues on ", substr(state$last_review$reviewed_at, 1, 10), "."))
   }))
 }

@@ -556,7 +556,7 @@ test_that("a minor is captured with its course links, read by the analysis and p
   expect_setequal(targets, c("programs:minor", "courses:course-ecol"))
   minor_unit <- packet$units[[match("programs:minor", targets)]]
   expect_true(any(vapply(minor_unit$request$source_blocks, function(b) b$field == "minorRequirements", logical(1))))
-  # The Catalog questions list reads a minor's record; only a board needs the
+  # Catalog Issues reads a minor's record; only a board needs the
   # degree total a minor does not have.
   record <- degree_packet_program_record(packet)
   expect_identical(record[c("entity_id", "title")], list(entity_id = "programs:minor", title = "Biology Minor"))
@@ -594,7 +594,7 @@ test_that("conflicting total-credit mentions are flagged without claiming which 
   expect_match(flagged$detail, "Degree Hours \\(structured field\\): 120", perl = TRUE)
   expect_match(flagged$detail, "Grand Total Credits: 130", perl = TRUE)
   expect_match(flagged$detail, "does not say which number is correct", fixed = TRUE)
-  # The flag becomes an item for the catalog to settle on Catalog questions,
+  # The flag becomes an issue for the catalog to settle on Catalog Issues,
   # with no reading, its two totals and the program's catalog page (it was
   # the retired Extraction diagnostics tab's one flag worth acting on).
   saved <- read.csv(file.path(out, "analysis", "source-issues.csv"), colClasses = "character", check.names = FALSE)
@@ -604,7 +604,8 @@ test_that("conflicting total-credit mentions are flagged without claiming which 
   expect_identical(item[c("reading", "program_id", "settled_by")],
     data.frame(reading = "", program_id = "biology", settled_by = "catalog"))
   testthat::local_edition(3)
-  expect_snapshot(cat(format_catalog_questions(catalog_question_rows(item), "All open questions")))
+  quote <- data.frame(program_id = item$program_id, reading = "", issue = item$issue, block_id = "", section = item$section, quote = item$passage)
+  expect_snapshot(cat(format_catalog_issues(catalog_issue_rows(item, quote, degree_board_status_demo), catalog_issue_scope())))
   reworded <- saved
   reworded$detail[reworded$issue == "total_credit_conflict"] <- "Two totals."
   expect_error(catalog_total_conflict_questions(reworded, landing), "not in the analyser's form")
@@ -1384,7 +1385,7 @@ test_that("a board compiled from the catalog says so in the degree list and on t
   chip <- function(row) regmatches(html <- as.character(degree_semester_board(roadmap_view(), "board", board = row)),
                                    regexpr("<span class=\"cedar-roadmap-prototype\"[^>]*>[^<]*</span>", html))
   # Change for the second chip: Biology's reading is signed off.
-  reviewed <- degree_board_status_demo; reviewed$review[1] <- "reviewed"; reviewed$note[1] <- "Its catalog reading was signed off in Catalog Readings on 2026-11-16."
+  reviewed <- degree_board_status_demo; reviewed$review[1] <- "reviewed"; reviewed$note[1] <- "Its catalog reading was signed off in Catalog Issues on 2026-11-16."
   expect_snapshot({
     names(degree_catalog_choices(test_degree_catalog, degree_board_status_demo))
     chip(degree_board_status_demo[1, ])

@@ -1,27 +1,23 @@
-# Catalog questions: every open question in the institution's catalog
-# readings, on one page and as a document to send.
+# Catalog Issues: every place the institution's catalog is unclear or
+# contradicts itself, as CEDAR's readings found them, on one page and as a
+# document to send.
 #
 # A reading asks what the catalog leaves unclear: its questions and its
-# unresolved rules, each citing a passage. scripts/compile-degree-interpretations.R
-# --write lists them for every latest reading, board or not, with the passage
-# and who can settle each (the reading's `triage`, CATALOG_QUESTION_SETTLERS),
-# in degree_drafts/degree_reading_questions.csv; read_degree_drafts() reads it.
-# Pathways > Catalog Readings > Catalog questions shows it
-# (R/modules/catalog-questions.R), and format_catalog_questions() is the same
-# list as text, for the department or the catalog office.
+# unresolved rules, each citing a passage, and its triage writes each issue
+# up for a reader new to the catalog (degree_reading_triage()).
+# scripts/compile-degree-interpretations.R --write lists them for every latest
+# reading, board or not, in degree_drafts/degree_reading_questions.csv, with
+# the catalog's words behind each issue in degree_reading_quotes.csv;
+# read_degree_drafts() reads both. catalog_issue_rows() makes one row per
+# issue for Pathways > Catalog Issues (R/modules/catalog-issues.R), and
+# format_catalog_issues() is the same list as text, for a department or the
+# catalog office.
 
 CATALOG_QUESTION_NOT_SORTED <- "Not sorted yet"
 
 # Who settles each item, in words; a reading that names no one is "Not sorted yet".
 catalog_question_settler_label <- function(settled_by) {
   ifelse(nzchar(settled_by), unname(CATALOG_QUESTION_SETTLERS[settled_by]), CATALOG_QUESTION_NOT_SORTED)
-}
-
-# Where to change an item: its reading file and the item within it. An item
-# the catalog scan found on a page CEDAR has not read changes in the catalog.
-catalog_question_location <- function(reading, item) {
-  ifelse(nzchar(reading), paste0(reading, " · ", sub(":", " ", item, fixed = TRUE)),
-    "the catalog page, then a new catalog scan")
 }
 
 #' The programs whose catalog page states the degree's total two ways, as open items
@@ -93,52 +89,134 @@ join_catalog_total_conflicts <- function(questions, totals) {
                            block_id = "", section = totals$section, quote = totals$passage))
 }
 
-#' The "Who can settle it" picker: every settler and "Not sorted yet", each with its count
+# Who can answer an issue, in words, by who the reading says settles it.
+CATALOG_ISSUE_ANSWERERS <- c(
+  catalog = "The program's department, or the catalog office",
+  capture = "CEDAR: the catalog says it on a page CEDAR's copy did not keep",
+  reading = "CEDAR: a reviewer confirms or changes CEDAR's reading")
+
+# A catalog section as a reader names it: a record field is the program
+# record, and the scan's totals say where they come from.
+catalog_issue_section_label <- function(section) {
+  out <- ifelse(startsWith(section, "Record field:"), "Program record", section)
+  out <- ifelse(out == "Total credits", "Degree total, as CEDAR's catalog scan reads it", out)
+  ifelse(out == "Program Description", "Description", out)
+}
+
+#' The open issues, one per row, for the Catalog Issues page
+#'
+#' Items that repeat one problem are one issue (`issue`); the item that leads
+#' it carries the write-up. An issue the catalog must settle is the
+#' catalog's; one in CEDAR's copy of the catalog or its reading is CEDAR's;
+#' an item no triage names yet is "unsorted", shown by its own question.
 #'
 #' @param questions `read_degree_drafts()$questions`.
-#' @return Named character vector: values "" (every item), the settler names
-#'   and "none"; names are the labels with their counts.
-catalog_question_settler_choices <- function(questions) {
-  n <- function(x) sum(questions$settled_by == x)
-  values <- c("", names(CATALOG_QUESTION_SETTLERS), "none")
-  counts <- c(nrow(questions), vapply(names(CATALOG_QUESTION_SETTLERS), n, 1L), n(""))
-  labels <- c("Any", unname(CATALOG_QUESTION_SETTLERS), CATALOG_QUESTION_NOT_SORTED)
-  stats::setNames(values, paste0(labels, " (", counts, ")"))
+#' @param quotes `read_degree_drafts()$quotes`.
+#' @param status `publish_degree_drafts()$status`: whether each program's map
+#'   is hand-built, a draft, or signed off.
+#' @return Tibble, by program and then the reading's order: `program_id`,
+#'   `program`, `catalog_url`, `reading`, `issue`, `side` ("catalog", "cedar"
+#'   or "unsorted"), `settled_by`, `problem`, `problem_label`, `headline`,
+#'   `ask`, `why`, `on_map`, `who`, `map` (the program's map in words),
+#'   `items` (how many open items it gathers) and `quotes` (a list of tibbles:
+#'   `section`, `quote`).
+catalog_issue_rows <- function(questions, quotes, status) {
+  required <- c("program_id", "program_title", "reading", "item", "issue", "settled_by", "headline", "problem",
+                "ask", "why", "on_map", "question", "label", "catalog_id", "catalog_url")
+  absent <- setdiff(required, names(questions))
+  if (length(absent)) stop("[catalog-questions.R] questions lacks: ", paste(absent, collapse = ", "))
+  key <- function(df, col) paste(df$program_id, df$reading, df[[col]], sep = "\r")
+  lead <- questions[questions$item == questions$issue, , drop = FALSE]
+  lead <- lead[order(catalog_issue_program_key(lead$program_title), lead$program_title, seq_len(nrow(lead))), , drop = FALSE]
+  items <- table(key(questions, "issue"))
+  quote_key <- key(quotes, "issue")
+  side <- ifelse(lead$settled_by == "catalog", "catalog", ifelse(nzchar(lead$settled_by), "cedar", "unsorted"))
+  # An item no triage names has no write-up yet: its own question stands for it.
+  unsorted <- side == "unsorted"
+  plain_label <- !lead$label %in% c("Interpretation question", "Unresolved source treatment", "Flagged source passage")
+  headline <- ifelse(unsorted, ifelse(plain_label, lead$label, lead$question), lead$headline)
+  ask <- ifelse(unsorted, lead$question, lead$ask)
+  tibble::tibble(program_id = lead$program_id, program = lead$program_title, catalog_url = lead$catalog_url,
+    reading = lead$reading, issue = lead$issue, side = side, settled_by = lead$settled_by, problem = lead$problem,
+    problem_label = ifelse(nzchar(lead$problem), unname(CATALOG_PROBLEM_KINDS[lead$problem]), ""),
+    headline = headline, ask = ask, why = lead$why, on_map = lead$on_map,
+    who = ifelse(nzchar(lead$settled_by), unname(CATALOG_ISSUE_ANSWERERS[lead$settled_by]), CATALOG_QUESTION_NOT_SORTED),
+    map = catalog_issue_map_label(lead$catalog_id, lead$reading, status),
+    items = as.integer(items[key(lead, "issue")]),
+    quotes = lapply(key(lead, "issue"), function(k) {
+      own <- quotes[quote_key == k, , drop = FALSE]
+      tibble::tibble(section = catalog_issue_section_label(own$section), quote = own$quote)
+    }))
+}
+
+# Programs sort by their subject, as a reader looks one up: "Bachelor of
+# Science in Dental Hygiene" under D, beside the B.A.s and the minors, and
+# "Bachelor of Science in Education in Physical Education" under P.
+catalog_issue_program_key <- function(title) {
+  tolower(sub("^((Bachelor|Associate|Master) of [A-Za-z. ]+? in (Education in )?|Minor in )", "", title, perl = TRUE))
+}
+
+# A program's map, in words: none, hand-built, or a draft compiled from the
+# reading (signed off or not); a program the scan flagged and CEDAR has not
+# read says so.
+catalog_issue_map_label <- function(catalog_id, reading, status) {
+  at <- match(catalog_id, status$catalog_id)
+  ifelse(!nzchar(reading), "Not read by CEDAR yet",
+    ifelse(!nzchar(catalog_id) | is.na(at), "No map",
+      ifelse(status$source[at] == "authored", "Hand-built map",
+        ifelse(status$review[at] %in% "reviewed", "Map signed off", "Draft map"))))
+}
+
+#' The program picker: every program with an issue, in the list's order, with its count
+catalog_issue_program_choices <- function(issues) {
+  programs <- unique(issues$program)
+  n <- vapply(programs, function(p) sum(issues$program == p), 1L)
+  c(stats::setNames("", paste0("All programs (", length(programs), ")")),
+    stats::setNames(programs, paste0(programs, " (", n, ")")))
+}
+
+#' The kind-of-problem picker: every kind first, then each kind, with its count
+#'
+#' "Every kind" counts what the list shows with no kind chosen: the catalog's
+#' issues and any not sorted yet (CEDAR's own are listed apart). Each kind
+#' counts the catalog's issues of that kind; an unsorted one has none.
+#' @return Data frame: `value` ("" for every kind, else a `CATALOG_PROBLEM_KINDS`
+#'   name), `label`, `n`.
+catalog_issue_kind_counts <- function(issues) {
+  listed <- issues[issues$side != "cedar", ]
+  n <- vapply(names(CATALOG_PROBLEM_KINDS), function(k) sum(listed$problem == k), 1L)
+  data.frame(value = c("", names(CATALOG_PROBLEM_KINDS)), label = c("Every kind", unname(CATALOG_PROBLEM_KINDS)),
+             n = c(nrow(listed), unname(n)))
+}
+
+#' The issues a reader asked for
+#'
+#' @param issues `catalog_issue_rows()` output.
+#' @param program "" or a program's name.
+#' @param problem "" or a `CATALOG_PROBLEM_KINDS` name: CEDAR's own issues have none.
+#' @param search Words that must all appear in the issue's program, headline,
+#'   question, why or the catalog's words, in any case.
+#' @return The rows of `issues` that match, in order.
+filter_catalog_issues <- function(issues, program = "", problem = "", search = "") {
+  if (!problem %in% c("", names(CATALOG_PROBLEM_KINDS))) stop("[catalog-questions.R] Unknown problem: ", problem)
+  keep <- rep(TRUE, nrow(issues))
+  if (nzchar(program)) keep <- keep & issues$program == program
+  if (nzchar(problem)) keep <- keep & issues$problem == problem
+  words <- strsplit(tolower(trimws(search)), "[[:space:]]+")[[1]]
+  if (length(words)) {
+    text <- tolower(paste(issues$program, issues$headline, issues$ask, issues$why,
+      vapply(issues$quotes, function(q) paste(q$quote, collapse = " "), "")))
+    for (w in words) keep <- keep & grepl(w, text, fixed = TRUE)
+  }
+  issues[keep, ]
 }
 
 #' What a filtered list holds, in words, for the document's opening line
-catalog_question_scope <- function(settled_by = "", program = "") {
-  who <- if (!nzchar(settled_by)) "All open questions" else
-    paste0("Who can settle them: ", if (settled_by == "none") CATALOG_QUESTION_NOT_SORTED else CATALOG_QUESTION_SETTLERS[[settled_by]])
-  paste0(who, if (nzchar(program)) paste0(". Program: ", program))
-}
-
-#' The program picker: every program with an open item, alphabetical
-catalog_question_program_choices <- function(questions) {
-  programs <- sort(unique(questions$program_title))
-  c(stats::setNames("", paste0("All programs (", length(programs), ")")), stats::setNames(programs, programs))
-}
-
-#' The open items a reader asked for, in display order
-#'
-#' @param questions `read_degree_drafts()$questions`.
-#' @param settled_by "" for everyone, a `CATALOG_QUESTION_SETTLERS` name, or
-#'   "none" for the items no one is named for.
-#' @param program "" for every program, or a `program_title`.
-#' @return Tibble, by program and then the reading's own order: `program`,
-#'   `catalog_url`, `settled_by` (in words), `question` (a rule's or passage's
-#'   label leads its text), `section`, `passage`, `location` (file and item).
-catalog_question_rows <- function(questions, settled_by = "", program = "") {
-  if (!settled_by %in% c("", names(CATALOG_QUESTION_SETTLERS), "none")) stop("[catalog-questions.R] Unknown settled_by: ", settled_by)
-  keep <- questions
-  if (nzchar(settled_by)) keep <- keep[keep$settled_by == if (settled_by == "none") "" else settled_by, ]
-  if (nzchar(program)) keep <- keep[keep$program_title == program, ]
-  keep <- keep[order(keep$program_title, seq_len(nrow(keep))), ]
-  tibble::tibble(program = keep$program_title, catalog_url = keep$catalog_url,
-    settled_by = catalog_question_settler_label(keep$settled_by),
-    question = ifelse(keep$kind == "question", keep$question,
-                      paste0(keep$label, ifelse(grepl("[?.!]$", keep$label), " ", ": "), keep$question)),
-    section = keep$section, passage = keep$passage, location = catalog_question_location(keep$reading, keep$item))
+catalog_issue_scope <- function(program = "", problem = "", search = "") {
+  parts <- c(if (nzchar(problem)) paste0("Kind of problem: ", CATALOG_PROBLEM_KINDS[[problem]]),
+             if (nzchar(program)) paste0("Program: ", program),
+             if (nzchar(trimws(search))) paste0("Matching: “", trimws(search), "”"))
+  if (length(parts)) paste(parts, collapse = ". ") else "Every open issue"
 }
 
 #' The compiled boards, whether each reading is signed off, and what each board leaves out
@@ -153,28 +231,32 @@ degree_draft_board_rows <- function(boards) {
   tibble::tibble(degree = rows$degree_label, review = compiled$note, note = rows$notes)
 }
 
-#' The open items as a document: by program, each with its passage and link
+#' The issues as a document to send: by program, each question with the catalog's words
 #'
-#' The text a page offers to download, for the department or the catalog
-#' office: one heading per program with its catalog page, then each question
-#' with the start of the passage it is about.
+#' The text a manager downloads for a department or the catalog office: one
+#' heading per program with its catalog page, then each issue's headline, its
+#' question as it stands and the catalog's words, shortened.
 #'
-#' @param rows `catalog_question_rows()` output.
-#' @param scope What the rows are, in words, for the opening line ("Who can
-#'   settle them: The catalog").
-#' @param passage_chars How much of each passage to quote.
+#' @param issues `catalog_issue_rows()` output, filtered.
+#' @param scope What the rows are, in words (`catalog_issue_scope()`).
+#' @param quote_chars How much of each quote to keep.
 #' @return One string, Markdown.
-format_catalog_questions <- function(rows, scope, passage_chars = 300L) {
-  if (!nrow(rows)) return(paste0("# Open questions in the catalog readings\n\n", scope, "\n\nNo open questions.\n"))
-  quote <- function(text) if (nchar(text) > passage_chars) paste0(substr(text, 1L, passage_chars), "…") else text
-  programs <- unique(rows$program)
+format_catalog_issues <- function(issues, scope, quote_chars = 300L) {
+  title <- "# Questions about the catalog"
+  if (!nrow(issues)) return(paste0(title, "\n\n", scope, ".\n\nNo open issues.\n"))
+  cut <- function(text) if (nchar(text) > quote_chars) paste0(substr(text, 1L, quote_chars), "…") else text
+  programs <- unique(issues$program)
   blocks <- vapply(programs, function(p) {
-    own <- rows[rows$program == p, ]
-    items <- vapply(seq_len(nrow(own)), function(i) paste0(i, ". ", own$question[i], "\n   ",
-      own$section[i], ": \"", quote(own$passage[i]), "\"\n   (", own$settled_by[i], "; ", own$location[i], ")"), "")
-    paste0("## ", p, "\n\n", own$catalog_url[1], "\n\n", paste(items, collapse = "\n\n"))
+    own <- issues[issues$program == p, ]
+    items <- vapply(seq_len(nrow(own)), function(i) {
+      said <- own$quotes[[i]]
+      # An issue not yet written up is its own question: say it once.
+      paste0(i, ". **", own$headline[i], "**", if (!identical(own$ask[i], own$headline[i])) paste0("\n   ", own$ask[i]),
+        if (nrow(said)) paste0("\n", paste0("   > ", said$section, ": “", vapply(said$quote, cut, ""), "”", collapse = "\n")))
+    }, "")
+    paste0("## ", p, "\n\nCatalog page: ", own$catalog_url[1], "\n\n", paste(items, collapse = "\n\n"))
   }, "")
-  paste0("# Open questions in the catalog readings\n\n", scope, ". ", nrow(rows), if (nrow(rows) == 1L) " question" else " questions",
+  paste0(title, "\n\n", scope, ": ", nrow(issues), if (nrow(issues) == 1L) " issue" else " issues",
     " in ", length(programs), if (length(programs) == 1L) " program" else " programs",
-    ", each with the start of the catalog passage it is about.\n\n", paste(blocks, collapse = "\n\n"), "\n")
+    ", each with the question to answer and the catalog's own words.\n\n", paste(blocks, collapse = "\n\n"), "\n")
 }

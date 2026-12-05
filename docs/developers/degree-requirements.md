@@ -68,7 +68,7 @@ preferences have no invented catalog quote. Recorded admission/GPA rules are not
 student eligibility checks.
 
 `degreePlanRulesUI/Server(id, catalog, roadmaps)` mounts as the default
-**Visualization rules** view of Catalog Readings. Degree Explorer's **Rules behind this plan**
+**Visualization rules** view of Catalog Issues. Degree Explorer's **Rules behind this plan**
 dialog uses the same payload/table, as does the CSV download. This explanation
 requires no individual approvals or independent parser/AI proposal.
 

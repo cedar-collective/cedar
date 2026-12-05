@@ -8,7 +8,7 @@ description: Use when writing, revising or checking a CEDAR catalog reading (ins
 A reading is one program's catalog record turned into a requirement tree.
 Every rule cites the catalog's exact words, and every passage of the record is
 accounted for. It is an AI proposal: a draft until a person signs off the whole
-unit in Pathways > Catalog Readings. It is never an approval, a
+unit in Pathways > Catalog Issues. It is never an approval, a
 student audit or a forecast input, and no AI API is called to make it. You
 write it in this session.
 
@@ -25,7 +25,7 @@ write it in this session.
 3. [catalog-normalization.md](../../../docs/developers/catalog-normalization.md):
    "Rules, checks and provenance", "Compiling a reading into board rows", "Open
    questions and who can settle them" and "Gen Ed and remainder pools".
-4. The program's existing readings, if any, and its row in Catalog questions.
+4. The program's existing readings, if any, and its issues on Catalog Issues.
 
 Set `CEDAR_DATA_DIR` (the shared data directory). The packets are in
 `$CEDAR_DATA_DIR/catalog-normalizations/<inst>` and the captured catalog in
@@ -168,7 +168,7 @@ unresolved) are one issue: the first leads, and each other gets only
   `elsewhere` (rules stated elsewhere, or not at all).
 - `on_map`, only when you know what the board does about it.
 - `"scan_total": true` when the issue is the degree total the catalog scan
-  also flags for the program (Catalog questions lists the scan's totals).
+  also flags for the program (Catalog Issues lists the scan's totals).
 
 The fields and the writing rules are in catalog-normalization.md, "Open
 questions and who can settle them". The check names every triage problem.
@@ -228,4 +228,5 @@ When you finish, report:
 - what the compile changed on the board;
 - any convention you added to the institution's file.
 
-Put a question for the department in Catalog questions, never in the PR alone.
+Put a question for the department in the reading's triage, where Catalog
+Issues shows it, never in the PR alone.

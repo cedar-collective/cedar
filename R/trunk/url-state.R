@@ -168,7 +168,7 @@ CEDAR_TAB_SLUGS <- c(
   "course-dynamics"    = "Course Dynamics",
   "gen-ed"             = "Gen Ed",
   "degree-explorer"    = "Degree Explorer",
-  "catalog-readings"   = "Catalog Readings",  # Pathways; was Admin > Data & Usage > Catalog Review, which had no link
+  "catalog-issues"     = "Catalog Issues",    # Pathways; Catalog Readings until 2026-12, Admin's Catalog Review before that
   "pathways"           = "Student Pathways",  # the Pathways menu's first page (was its own tab)
   "registration"       = "Regstats",
   "open-seats"         = "Open Seats",
@@ -189,7 +189,8 @@ CEDAR_TAB_SLUGS <- c(
   "data"               = "Data & Usage",
   "department-profile" = "Dept Trends",     # pre-2026-07 name for Dept Trends
   "first-year"         = "Retention",       # its own page for four days in 2026-11; its sections are on Retention
-  "catalog-review"     = "Catalog Readings" # the page's name in Admin until 2026-11, for anyone who types it
+  "catalog-readings"   = "Catalog Issues",  # the page's name until 2026-12
+  "catalog-review"     = "Catalog Issues"   # the page's name in Admin until 2026-11, for anyone who types it
 )
 
 # Slug a tab's own copy-URL button should emit. Derived from CEDAR_SHARE_SPECS

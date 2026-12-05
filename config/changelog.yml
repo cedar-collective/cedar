@@ -3,6 +3,19 @@
 
 changelog:
 
+  - version: "v2.5.0"
+    date: "2026-12-05"
+    title: "CEDAR 2.5 — the catalog's problems, for anyone to read"
+    type: "minor"
+    highlights:
+      - title: "Catalog Issues"
+        text: "Every place a program's page in the catalog is unclear or contradicts itself, one card each: the problem in a line, the catalog's own words side by side, why it matters to a student, and the question to send, ready to copy. Choose a kind of problem, a program or a word to narrow the list, and download the questions for a department or the catalog office."
+        icon: "circle-question"
+        tab: "catalog-issues"
+    items:
+      - kind: easier
+        text: "Catalog Readings is now Catalog Issues, and opens on a card for each problem in the catalog instead of a table of reading items: what the problem is, the catalog's words, why it matters, what CEDAR's map does about it, who can answer, and the question to copy. Problems CEDAR settles itself are listed apart, after the catalog's."
+
   - version: "v2.4.0"
     date: "2026-11-24"
     title: "CEDAR 2.4 — faster pages, and degree maps for more programs"
