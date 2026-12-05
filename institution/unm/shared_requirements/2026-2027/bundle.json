@@ -395,6 +395,16 @@
         "unm-engineering"
       ],
       "status": "illustrative_planning"
+    },
+    {
+      "catalog_id": "nursing-rn-bsn-2026",
+      "college_code": "NU",
+      "rule_set_ids": [
+        "unm-university",
+        "unm-general-education",
+        "unm-nursing"
+      ],
+      "status": "illustrative_planning"
     }
   ],
   "composition_policy": [

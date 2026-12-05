@@ -1,0 +1,984 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "catalog_id": "68a34618094c97cf857f1ec1",
+  "program_id": "H1lpmlQ9i5",
+  "unit_key": "f637bd147d41528bcfb8a0edb387bde08086ce6abc497ddbaf15438e925033de",
+  "producer": "Claude (Opus 5.5); source interpretation in the CEDAR development session, 2026-12-04; no API call.",
+  "scope": "Program and embedded concentrations only. Linked course prerequisite units are not yet interpreted. Draft; no human academic approval.",
+  "proposal": {
+    "schema_version": "1.1.0",
+    "nodes": [
+      {
+        "id": "admit-rn-license",
+        "parent_id": "",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "admission",
+        "kind": "restriction",
+        "label": "Hold a current RN license, earned through an associate degree",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "The RN to BSN Degree Completion option is for students who currently hold an RN license via an associate degree",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-750c7c3a65428b2723a049c4",
+            "quote": "The RN to BSN Degree Completion option is for students that currently hold an RN license via an associate degree."
+          }
+        ]
+      },
+      {
+        "id": "college",
+        "parent_id": "",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "UNM College of Nursing Requirements: ENGL1120, MATH1350 and NURS2241 (10 credits)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-ca2b76856e3a0d6e535359bd",
+            "quote": "UNM College of Nursing Requirements"
+          },
+          {
+            "block_id": "b-b34eaea0d2e1c44e015b4bf5",
+            "quote": "10 Total Credits"
+          },
+          {
+            "block_id": "b-7ff0aa326ddac046da8d1ac9",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "engl1120",
+        "parent_id": "college",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "ENGL1120 - Composition II (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:S1fVV5N5sq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-7f7ce3c0a5b6c37a5ccaeba2",
+            "quote": "ENGL1120 - Composition II (3)"
+          }
+        ]
+      },
+      {
+        "id": "math1350",
+        "parent_id": "college",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "MATH1350 - Introduction to Statistics (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:r1lnL9Eco5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b7ff6ffe06bd8ae6d7ed0380",
+            "quote": "MATH1350 - Introduction to Statistics (3)"
+          }
+        ]
+      },
+      {
+        "id": "nurs2241",
+        "parent_id": "college",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS2241 - Pathophysiology for Nursing Professionals (4)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:Hkt6BC4Obg"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a38af8171a9c02016eb21ef6",
+            "quote": "NURS2241 - Pathophysiology for Nursing Professionals (4)"
+          }
+        ]
+      },
+      {
+        "id": "completion",
+        "parent_id": "",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "RN to BSN Completion Track: NURS301, NURS302 and NURS404 to NURS410 (24 credits)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5c4ae7e9e244e8739d7463bb",
+            "quote": "RN to BSN Completion Track"
+          },
+          {
+            "block_id": "b-cab4eb015b7c761ee0fd54f1",
+            "quote": "24 Total Credits"
+          },
+          {
+            "block_id": "b-ed63c02e80e63982ba1753d1",
+            "quote": "Complete the following:"
+          }
+        ]
+      },
+      {
+        "id": "nurs302",
+        "parent_id": "completion",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS302 - Advancement of Professional Nursing (2)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:SJZCcNcoq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-94d8fc801dd0477a5b4dab73",
+            "quote": "NURS302 - Advancement of Professional Nursing (2)"
+          }
+        ]
+      },
+      {
+        "id": "nurs404",
+        "parent_id": "completion",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS404 - Nursing Research and Evidence-Based Practice (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B1Wuu545iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-4fe67bf3866f5897d90d5a66",
+            "quote": "NURS404 - Nursing Research and Evidence-Based Practice (3)"
+          }
+        ]
+      },
+      {
+        "id": "nurs405",
+        "parent_id": "completion",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS405 - Genetic Literacy Across the Lifespan (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HyQiR54qoc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d9a7d30652eb99cfbd33eada",
+            "quote": "NURS405 - Genetic Literacy Across the Lifespan (3)"
+          }
+        ]
+      },
+      {
+        "id": "nurs406",
+        "parent_id": "completion",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS406 - Nursing in the Community (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:rJWD-i4qi5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-660c52a0389889b980c09a99",
+            "quote": "NURS406 - Nursing in the Community (3)"
+          }
+        ]
+      },
+      {
+        "id": "nurs407",
+        "parent_id": "completion",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS407 - Nursing Care of Vulnerable Populations (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:ryeu-q4qic"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-5c9af9c57961d77b02b2c677",
+            "quote": "NURS407 - Nursing Care of Vulnerable Populations (3)"
+          }
+        ]
+      },
+      {
+        "id": "nurs408",
+        "parent_id": "completion",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS408 - Professional Leadership and Management Roles in Nursing (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BkgGf5N5sc"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0438253db1e325ac6f88ba99",
+            "quote": "NURS408 - Professional Leadership and Management Roles in Nursing (3)"
+          }
+        ]
+      },
+      {
+        "id": "nurs409",
+        "parent_id": "completion",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS409 - Health Policy, Economics and Systems (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:HybEI5N9s5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-d9459492a552db47c9d174b0",
+            "quote": "NURS409 - Health Policy, Economics and Systems (3)"
+          }
+        ]
+      },
+      {
+        "id": "nurs410",
+        "parent_id": "completion",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS410 - Foundations of Leading Change and Advancing Health (3)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:B18B54qi5"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-e2ba591034f190b61e3ac485",
+            "quote": "NURS410 - Foundations of Leading Change and Advancing Health (3)"
+          }
+        ]
+      },
+      {
+        "id": "nurs301",
+        "parent_id": "completion",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "course",
+        "label": "NURS301 - Professional Communication for Nurses (1)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [
+          "courses:BymCv549iq"
+        ],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-a01bfca1bbbf1ef945e0876c",
+            "quote": "NURS301 - Professional Communication for Nurses (1)"
+          }
+        ]
+      },
+      {
+        "id": "upper-electives",
+        "parent_id": "",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Upper Division Nursing Electives (6 credits)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0b04ae3fc435547b082a9bf4",
+            "quote": "Upper Division Nursing Electives"
+          },
+          {
+            "block_id": "b-14fdb338636013d13fe8370a",
+            "quote": "6 Total Credits"
+          }
+        ]
+      },
+      {
+        "id": "upper-electives-pool",
+        "parent_id": "upper-electives",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 6 credits of upper division courses (300-499)",
+        "minimum": 6,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Upper division courses (numbered 300-499); the section is headed Upper Division Nursing Electives, and the pool names no subject",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-af094a19a9fa38fe9486439f",
+            "quote": "Earn at least 6 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-b9bb9dbec9b3a23aa27a0505",
+            "quote": "Upper division courses (numbered 300-499)."
+          }
+        ],
+        "minimum_course_number": 300
+      },
+      {
+        "id": "lower-division",
+        "parent_id": "",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Lower Division Courses (55 credits)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-503c631fb4ee7211f6179ca4",
+            "quote": "Lower Division Courses"
+          },
+          {
+            "block_id": "b-092bc878cb57eb3b918afc51",
+            "quote": "55 Total Credits"
+          }
+        ]
+      },
+      {
+        "id": "adn-credits",
+        "parent_id": "lower-division",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 55 credits from the Associate Degree in Nursing and previous transferable coursework not used for General Education",
+        "minimum": 55,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Associate Degree in Nursing and previous transferable coursework not utilized to fulfill General Education Requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-0de368b454345e7167e660c8",
+            "quote": "Earn at least 55 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-79512e60869fc1ed0331c2ca",
+            "quote": "Associate Degree in Nursing and previous transferable coursework not utilized to fulfill General Education Requirements."
+          }
+        ]
+      },
+      {
+        "id": "other",
+        "parent_id": "",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "all",
+        "label": "Other Requirements: General Education (25 credits)",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-b9cdfaefe759e77c96dc9993",
+            "quote": "Other Requirements"
+          },
+          {
+            "block_id": "b-4d952d3d03f15c2013a07f3b",
+            "quote": "25 Total Credits"
+          }
+        ]
+      },
+      {
+        "id": "additional-gened",
+        "parent_id": "other",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 25 credits toward UNM's General Education requirements",
+        "minimum": 25,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "Courses that fulfill UNM's General Education Program requirements",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-bd1ee6a04ace6ce890b21773",
+            "quote": "Earn at least 25 credits from the following types of courses:"
+          },
+          {
+            "block_id": "b-12f981f6cca13ee1c34661a2",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "general-education",
+        "parent_id": "",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "restriction",
+        "label": "Complete UNM's General Education Program requirements",
+        "minimum": null,
+        "maximum": null,
+        "unit": "none",
+        "comparison": "none",
+        "value": "All undergraduate students fulfill UNM's General Education Program requirements; some courses in a program's requirements may also fulfill a General Education requirement",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-12f981f6cca13ee1c34661a2",
+            "quote": "all undergraduate students are required to fulfill UNM"
+          }
+        ]
+      },
+      {
+        "id": "degree-total",
+        "parent_id": "",
+        "entity_id": "programs:H1lpmlQ9i5",
+        "phase": "degree",
+        "kind": "credits",
+        "label": "At least 120 degree credits",
+        "minimum": 120,
+        "maximum": null,
+        "unit": "credits",
+        "comparison": "at_least",
+        "value": "",
+        "minimum_grade": "",
+        "course_refs": [],
+        "program_ref": "",
+        "timing": "not_applicable",
+        "citations": [
+          {
+            "block_id": "b-661932fed18cf1baeb6a165b",
+            "quote": "Grand Total Credits: 120"
+          },
+          {
+            "block_id": "b-27b626ba2e1c33d1637d7a67",
+            "quote": "\"120\""
+          }
+        ]
+      }
+    ],
+    "coverage": [
+      {
+        "block_id": "b-750c7c3a65428b2723a049c4",
+        "disposition": "requirements",
+        "node_ids": [
+          "admit-rn-license"
+        ],
+        "explanation": "The option's students, read as a condition of admission. The College's four BSN options, its goals and its web page are information; the record has no admission requirements of its own (question 1)."
+      },
+      {
+        "block_id": "b-ca2b76856e3a0d6e535359bd",
+        "disposition": "requirements",
+        "node_ids": [
+          "college"
+        ],
+        "explanation": "Heading of the section, read as the group of its three courses."
+      },
+      {
+        "block_id": "b-b34eaea0d2e1c44e015b4bf5",
+        "disposition": "requirements",
+        "node_ids": [
+          "college"
+        ],
+        "explanation": "The section's total, which its three courses make (3, 3 and 4 credits)."
+      },
+      {
+        "block_id": "b-7ff0aa326ddac046da8d1ac9",
+        "disposition": "requirements",
+        "node_ids": [
+          "college"
+        ],
+        "explanation": "Every course of the section is required."
+      },
+      {
+        "block_id": "b-7f7ce3c0a5b6c37a5ccaeba2",
+        "disposition": "requirements",
+        "node_ids": [
+          "engl1120"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-b7ff6ffe06bd8ae6d7ed0380",
+        "disposition": "requirements",
+        "node_ids": [
+          "math1350"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a38af8171a9c02016eb21ef6",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs2241"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5c4ae7e9e244e8739d7463bb",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion"
+        ],
+        "explanation": "Heading of the section, read as the group of its nine courses."
+      },
+      {
+        "block_id": "b-cab4eb015b7c761ee0fd54f1",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion"
+        ],
+        "explanation": "The section's total, which its nine courses make (2, seven of 3, and 1 credits)."
+      },
+      {
+        "block_id": "b-ed63c02e80e63982ba1753d1",
+        "disposition": "requirements",
+        "node_ids": [
+          "completion"
+        ],
+        "explanation": "Every course of the section is required."
+      },
+      {
+        "block_id": "b-94d8fc801dd0477a5b4dab73",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs302"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-4fe67bf3866f5897d90d5a66",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs404"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d9a7d30652eb99cfbd33eada",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs405"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-660c52a0389889b980c09a99",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs406"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-5c9af9c57961d77b02b2c677",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs407"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0438253db1e325ac6f88ba99",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs408"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-d9459492a552db47c9d174b0",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs409"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-e2ba591034f190b61e3ac485",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs410"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-a01bfca1bbbf1ef945e0876c",
+        "disposition": "requirements",
+        "node_ids": [
+          "nurs301"
+        ],
+        "explanation": "A course the program lists."
+      },
+      {
+        "block_id": "b-0b04ae3fc435547b082a9bf4",
+        "disposition": "requirements",
+        "node_ids": [
+          "upper-electives"
+        ],
+        "explanation": "Heading of the section, read as the group holding its credit pool; whether the heading limits the pool to Nursing is question 4."
+      },
+      {
+        "block_id": "b-14fdb338636013d13fe8370a",
+        "disposition": "requirements",
+        "node_ids": [
+          "upper-electives"
+        ],
+        "explanation": "The section's total, the pool's 6 credits."
+      },
+      {
+        "block_id": "b-af094a19a9fa38fe9486439f",
+        "disposition": "requirements",
+        "node_ids": [
+          "upper-electives-pool"
+        ],
+        "explanation": "The section's credit pool."
+      },
+      {
+        "block_id": "b-b9bb9dbec9b3a23aa27a0505",
+        "disposition": "requirements",
+        "node_ids": [
+          "upper-electives-pool"
+        ],
+        "explanation": "The pool's courses: upper division, numbered 300 to 499."
+      },
+      {
+        "block_id": "b-503c631fb4ee7211f6179ca4",
+        "disposition": "requirements",
+        "node_ids": [
+          "lower-division"
+        ],
+        "explanation": "Heading of the section, read as the group holding its credit pool."
+      },
+      {
+        "block_id": "b-092bc878cb57eb3b918afc51",
+        "disposition": "requirements",
+        "node_ids": [
+          "lower-division"
+        ],
+        "explanation": "The section's total, the pool's 55 credits."
+      },
+      {
+        "block_id": "b-0de368b454345e7167e660c8",
+        "disposition": "requirements",
+        "node_ids": [
+          "adn-credits"
+        ],
+        "explanation": "The section's credit pool."
+      },
+      {
+        "block_id": "b-79512e60869fc1ed0331c2ca",
+        "disposition": "requirements",
+        "node_ids": [
+          "adn-credits"
+        ],
+        "explanation": "The pool's courses, in the record's words: the associate degree and other transferable coursework, less what fulfils General Education. Whether the credits come as a block is question 3."
+      },
+      {
+        "block_id": "b-b9cdfaefe759e77c96dc9993",
+        "disposition": "requirements",
+        "node_ids": [
+          "other"
+        ],
+        "explanation": "Heading of the section, read as the group holding its General Education credits."
+      },
+      {
+        "block_id": "b-4d952d3d03f15c2013a07f3b",
+        "disposition": "requirements",
+        "node_ids": [
+          "other"
+        ],
+        "explanation": "The section's total, the pool's 25 credits."
+      },
+      {
+        "block_id": "b-bd1ee6a04ace6ce890b21773",
+        "disposition": "requirements",
+        "node_ids": [
+          "additional-gened"
+        ],
+        "explanation": "The section's credit pool, toward General Education."
+      },
+      {
+        "block_id": "b-12f981f6cca13ee1c34661a2",
+        "disposition": "requirements",
+        "node_ids": [
+          "additional-gened",
+          "general-education"
+        ],
+        "explanation": "The section's credits toward General Education, and the University's General Education requirement."
+      },
+      {
+        "block_id": "b-661932fed18cf1baeb6a165b",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "The degree total, which the five sections make (10, 24, 6, 55 and 25 credits) and the degree hours give."
+      },
+      {
+        "block_id": "b-ad1f19ad2cc73cbfb6c28356",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-a7491c0996405f57d229ee55",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-e08b2aa1a0c12d664388a91c",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-618ecf3a72b3067affb8c1c0",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-1c5895f34fe7f6d9721c65df",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "The program is also offered online."
+      },
+      {
+        "block_id": "b-922ea8c14ce8349bea3abb36",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-30364e40e4d75083ba6fb776",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-60e966d49962c46464d4eee5",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-27b626ba2e1c33d1637d7a67",
+        "disposition": "requirements",
+        "node_ids": [
+          "degree-total"
+        ],
+        "explanation": "The degree hours, which agree with the requirement list's total."
+      },
+      {
+        "block_id": "b-54eaa1aa4caef3073cd89ee1",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-4a38560993c24cbf9cc25cc1",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-d00e39e98005a95b09cbecc9",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      },
+      {
+        "block_id": "b-e14775b4ff128ace71e98958",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "No concentration is required."
+      },
+      {
+        "block_id": "b-9eeb52a5362a38c40cb48301",
+        "disposition": "information",
+        "node_ids": [],
+        "explanation": "Record identity, ownership, publication metadata or program classification; no course or eligibility condition is asserted by this record field."
+      }
+    ],
+    "questions": [
+      {
+        "block_id": "b-750c7c3a65428b2723a049c4",
+        "question": "Beyond holding an RN license through an associate degree, what does admission to the R.N. to B.S.N. require? This record has no admission requirements. Its description ends with the College of Nursing's own page (https://hsc.unm.edu/nursing/programs/bsn/), which is not part of the catalog, and the Pre-Licensure B.S.N. record's admission requirements cover only its other options."
+      },
+      {
+        "block_id": "b-661932fed18cf1baeb6a165b",
+        "question": "Which graduation requirements apply to the R.N. to B.S.N.: grade point average, residence, grades in nursing courses, the faculty's recommendation? This record states none. The Pre-Licensure B.S.N. record states them for its pre-licensure and co-enrolled options only, though it gives R.N. to B.S.N. students a rule on grades below C in upper-division nursing courses."
+      },
+      {
+        "block_id": "b-79512e60869fc1ed0331c2ca",
+        "question": "The degree counts 55 lower-division credits from the Associate Degree in Nursing and previous transferable coursework not used for General Education. Does UNM award them as a block for the associate degree or the RN license, or does each transferred course count on its own? Must all 55 be lower division, as the section's heading says?"
+      },
+      {
+        "block_id": "b-b9bb9dbec9b3a23aa27a0505",
+        "question": "The section headed Upper Division Nursing Electives asks for 6 credits of upper division courses (numbered 300-499) and names no subject. Must they be Nursing (NURS) courses, or does any upper-division course count?"
+      }
+    ]
+  },
+  "triage": [
+    {"item": "question:1", "settled_by": "catalog"},
+    {"item": "question:2", "settled_by": "catalog"},
+    {"item": "question:3", "settled_by": "catalog"},
+    {"item": "question:4", "settled_by": "catalog"}
+  ],
+  "gen_ed_pools": [
+    {"rule": "additional-gened", "area": ""}
+  ]
+}

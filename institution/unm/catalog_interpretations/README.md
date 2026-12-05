@@ -51,6 +51,7 @@ Kuali renders the tree as fixed phrases. The readings read them this way:
 | `Earned at least 3 credits from 400 - 499` (no subject) | the same, and a question asking whether any subject counts (Computer Engineering) |
 | `Earn at least this many additional elective credits: 3` | `credits`, an unlisted pool |
 | `CE160L - Civil Engineering Design (3)` | `course`, one registry ref; the code is printed without a space, and the credits come from the course's own unit, not this line |
+| A section heading over `55 Total Credits` (R.N. to B.S.N.'s "Lower Division Courses") | an `all` group citing both, with the section's courses or credit pool inside it, so a pool in it is inside the tree |
 | `Grand Total Credits: 120` | the total of the tree it closes: `degree-total` at the top, `<concentration>-total` in a concentration |
 | `Grand Total Credits: 55 - 56` | `minimum` 55 and `maximum` 56 |
 | `Earned a minimum grade of C in each of the following:`; "with a grade of C or higher in each course" | `minimum_grade` on the group it scopes |
@@ -65,6 +66,28 @@ hours. A "Grand Total Credits" line that adds both tracks
 together (EMS's 246; Dental Hygiene's "43 - 127") is an `unresolved` rule
 against the degree hours, not the degree total. The compiler draws such a
 choice as one choice of every course (ISSUES I114).
+
+Credit a degree-completion program counts from an earlier credential is a
+`credits` pool in the catalog's words: EMS Option 2's 47 transfer credits
+"awarded to active National Registry Paramedics", R.N. to B.S.N.'s "55
+credits from ... Associate Degree in Nursing and previous transferable
+coursework". The record's population ("for students that currently hold an
+RN license via an associate degree") is an admission `restriction`. Unless
+the record says the credits are awarded, whether they come as a block is a
+question for the catalog. The compiler draws such a pool as elective tiles
+in the plan, as if taken here.
+
+A lecture choice and a laboratory choice listed one after the other (Health,
+Medicine and Human Values: PHYS 1230 or 1310, then PHYS 1230L or 1310L) are
+read as one `choose_n` of lecture-and-laboratory `all` groups, with a
+question for the catalog.
+
+Graduation requirements that restate the tree (Health, Medicine and Human
+Values' "Joint Requirements" and each option's table) are cited by the
+tree's own nodes: a course by its course node, a subtotal by its group. What
+they add, such as each option's breakdown, is read on the program's entity
+as an alternative of the option choice; a concentration's own record keeps
+its rules on its entity.
 
 ## Course numbers
 
@@ -95,8 +118,11 @@ choice as one choice of every course (ISSUES I114).
   description's hours that disagree with the list (Physical Education's 57
   and 76 against 120) are the same.
 - A record whose totals disagree at every level, with no one total for the
-  degree, is not read for a board (Health, Medicine and Human Values: degree
-  hours 120-124, the list 124-140, its options 124-138 and 140-143).
+  degree, is read in full with `degree-total` as an `unresolved` rule citing
+  every total, and a question naming each and where it appears. It gets no
+  row in `degree_reading_catalogs.csv`, so no board; its questions still
+  reach Catalog questions (Health, Medicine and Human Values: degree hours
+  120-124, the list 124-140, its options 123-137+, 124-138 and 140-143).
 - Other top-level totals keep their own ids: `gened-total`, `residency`,
   `admit-credits`, `upper-division`.
 
@@ -180,7 +206,7 @@ capture keeps it from 2026-11-28 on. The first reading is the Chemistry minor
 ## Who settles each open item
 
 Each open item (an `unresolved` rule, an uncovered passage, a question) gets a
-`triage` entry. Across the latest readings, 39 are for the catalog, 6 for
+`triage` entry. Across the latest readings, 77 are for the catalog, 10 for
 CEDAR's copy of the catalog and 6 for CEDAR's reading. What sends an item to
 each:
 
