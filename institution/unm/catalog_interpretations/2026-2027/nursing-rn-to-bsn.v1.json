@@ -973,12 +973,43 @@
     ]
   },
   "triage": [
-    {"item": "question:1", "settled_by": "catalog"},
-    {"item": "question:2", "settled_by": "catalog"},
-    {"item": "question:3", "settled_by": "catalog"},
-    {"item": "question:4", "settled_by": "catalog"}
+    {
+      "item": "question:1",
+      "settled_by": "catalog",
+      "problem": "elsewhere",
+      "headline": "Admission to the R.N. to B.S.N. is described only on the College of Nursing's site",
+      "ask": "The R.N. to B.S.N. record has no admission requirements; its description ends with a link to the College of Nursing's page, which is not part of the catalog, and the Pre-Licensure B.S.N. record's admission requirements cover only its other options. Beyond an RN license earned through an associate degree, what does admission require, and can the catalog say so?",
+      "why": "A registered nurse deciding whether to apply can't tell from the catalog what admission takes."
+    },
+    {
+      "item": "question:2",
+      "settled_by": "catalog",
+      "problem": "elsewhere",
+      "headline": "The R.N. to B.S.N. states no graduation requirements",
+      "ask": "The R.N. to B.S.N. record states no graduation requirements. The Pre-Licensure B.S.N. record states them (grade point average, residence, grades in nursing courses, the faculty's recommendation) for its own options only, though it gives R.N. to B.S.N. students a rule on grades below C in upper-division nursing courses. Which of these apply to the R.N. to B.S.N.?",
+      "why": "Students can't tell what they must meet to graduate beyond the courses."
+    },
+    {
+      "item": "question:3",
+      "settled_by": "catalog",
+      "problem": "wording",
+      "headline": "The 55 credits brought in: one block, or course by course?",
+      "ask": "The degree counts 55 lower-division credits from the Associate Degree in Nursing and previous transferable coursework not used for General Education. Does UNM award them as a block for the associate degree or the RN license, or does each transferred course count on its own? Must all 55 be lower division, as the section's heading says?",
+      "why": "A nurse with an associate degree can't tell whether all 55 credits come with it, or only the courses that transfer one by one."
+    },
+    {
+      "item": "question:4",
+      "settled_by": "catalog",
+      "problem": "courses",
+      "headline": "Upper-division nursing electives: Nursing courses only?",
+      "ask": "The section headed Upper Division Nursing Electives asks for 6 credits of courses numbered 300-499 and names no subject. Must they be Nursing (NURS) courses, or does any upper-division course count?",
+      "why": "Students can't tell which courses fill the 6 elective credits."
+    }
   ],
   "gen_ed_pools": [
-    {"rule": "additional-gened", "area": ""}
+    {
+      "rule": "additional-gened",
+      "area": ""
+    }
   ]
 }

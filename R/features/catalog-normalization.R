@@ -341,7 +341,8 @@ check_catalog_reading <- function(path, root, capture_root) {
 #'
 #' @param check `check_catalog_reading()` output.
 #' @return Character vector: the file and its verdict, then one line per
-#'   problem, or the reading's open items by who can settle them.
+#'   problem, or the reading's open items by who can settle them, each with
+#'   its issue's headline (or the issue it repeats).
 format_catalog_reading_check <- function(check) {
   if (length(check$problems)) {
     return(c(paste0(check$path, ": ", length(check$problems), if (length(check$problems) == 1L) " problem" else " problems"),
@@ -352,7 +353,9 @@ format_catalog_reading_check <- function(check) {
   counts <- counts[counts > 0]
   c(paste0(check$path, ": ready to commit; ", nrow(check$open), if (nrow(check$open) == 1L) " open item" else " open items",
            if (length(counts)) paste0(" (", paste(paste0(names(counts), " ", counts), collapse = ", "), ")")),
-    if (nrow(check$open)) paste0("  ", check$open$item, " [", who, "]: ", check$open$label))
+    if (nrow(check$open)) paste0("  ", check$open$item, " [", who, "]: ",
+      ifelse(check$open$item != check$open$issue, paste0("the same issue as ", check$open$issue),
+             ifelse(nzchar(check$open$headline), check$open$headline, check$open$label))))
 }
 
 # A packet's one unit for its program and embedded concentrations; the rest

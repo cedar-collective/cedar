@@ -32,19 +32,23 @@ test_that("a compiled board takes its authored board's place on the page, labell
   # listed as --write lists every latest reading's, its triage naming the catalog.
   designed <- reading
   designed$proposal <- compiler_biology_proposal
-  designed$triage <- list(list(item = "rule:combined-scope", settled_by = "catalog"))
+  designed$triage <- list(catalog_triage_entry_designed)
   designed_path <- file.path(root, "catalog_interpretations", "designed.v1.json")
   dir.create(dirname(designed_path)); write_source_json(designed, designed_path)
   questions <- data.frame(reading = "catalog_interpretations/designed.v1.json", reading_file_sha256 = degree_reading_file_sha256(designed_path),
     program_id = designed$program_id, program_title = f$program$packet$title,
     catalog_url = degree_packet_program_facts(f$program$packet)$catalog_url, catalog_id = BIOLOGY,
     degree_reading_question_rows(designed, f$program$packet))
-  write_degree_drafts(stats::setNames(list(board), BIOLOGY), manifest, out, test_degree_catalog$evidence, questions)
+  quotes <- data.frame(program_id = designed$program_id, reading = "catalog_interpretations/designed.v1.json",
+    degree_reading_quote_rows(designed, f$program$packet))
+  write_degree_drafts(stats::setNames(list(board), BIOLOGY), manifest, out, test_degree_catalog$evidence, questions, quotes)
   drafts <- read_degree_drafts(out, test_degree_programs)
   expect_equal(drafts$manifest$catalog_id, BIOLOGY)
   expect_equal(drafts$questions$item, "rule:combined-scope")
   expect_equal(drafts$questions$settled_by, "catalog")
   expect_equal(drafts$questions$passage, questions$passage)
+  expect_equal(drafts$questions$headline, catalog_triage_entry_designed$headline)
+  expect_equal(drafts$quotes$quote, "Combined Biology (4)")
   expect_length(drafts$questions_stale, 0L)
   # Change: the reading's triage now names CEDAR's reading, and nothing is recompiled.
   resorted <- designed
@@ -55,7 +59,17 @@ test_that("a compiled board takes its authored board's place on the page, labell
   # Change: the list also holds a degree total from the catalog scan, which
   # names no reading; no reading file can make it stale.
   utils::write.csv(rbind(drafts$questions, catalog_total_question_designed), file.path(out, "degree_reading_questions.csv"), row.names = FALSE)
+  # Change: its totals are not quoted, so the issue would open on nothing.
+  expect_error(read_degree_drafts(out, test_degree_programs), "must quote every issue")
+  scan_quote <- data.frame(program_id = "biology", reading = "", issue = "total", block_id = "", section = "Total credits",
+                           quote = catalog_total_question_designed$passage)
+  utils::write.csv(rbind(drafts$quotes, scan_quote), file.path(out, "degree_reading_quotes.csv"), row.names = FALSE)
   expect_length(read_degree_drafts(out, test_degree_programs)$questions_stale, 0L)
+  # Change: an item names an issue none of the reading's items leads.
+  orphan <- drafts$questions; orphan$issue <- "question:9"
+  utils::write.csv(orphan, file.path(out, "degree_reading_questions.csv"), row.names = FALSE)
+  expect_error(read_degree_drafts(out, test_degree_programs), "an issue none of its items leads")
+  utils::write.csv(drafts$quotes, file.path(out, "degree_reading_quotes.csv"), row.names = FALSE)
   # Change: the written list names a settler CEDAR does not know.
   unknown <- drafts$questions; unknown$settled_by <- "registrar"
   utils::write.csv(unknown, file.path(out, "degree_reading_questions.csv"), row.names = FALSE)
@@ -66,8 +80,8 @@ test_that("a compiled board takes its authored board's place on the page, labell
 
   # Staged, not signed off: a draft.
   status <- degree_board_review_status(drafts, f$root)
-  expect_equal(paste(status$review, status$note), "draft Its catalog reading is not signed off in Catalog Readings.")
-  expect_equal(degree_board_review_status(drafts, file.path(root, "elsewhere"))$note, "Its catalog reading is not staged in Catalog Readings.")
+  expect_equal(paste(status$review, status$note), "draft Its catalog reading is not signed off in Catalog Issues.")
+  expect_equal(degree_board_review_status(drafts, file.path(root, "elsewhere"))$note, "Its catalog reading is not staged in Catalog Issues.")
   page <- publish_degree_drafts(test_degree_catalog, test_degree_roadmaps, drafts, status)
   expect_equal(page$catalog$catalogs$catalog_id, test_degree_catalog$catalogs$catalog_id)
   expect_equal(page$status$source, ifelse(page$status$catalog_id == BIOLOGY, "compiled", "authored"))
@@ -87,7 +101,7 @@ test_that("a compiled board takes its authored board's place on the page, labell
   signed <- save_catalog_normalization_review(f$root, f$unit, imported, approve_catalog_normalization(state), "Designed reviewer", state$head)
   reviewed <- degree_board_review_status(drafts, f$root)
   expect_equal(reviewed$review, "reviewed")
-  expect_equal(reviewed$note, paste0("Its catalog reading was signed off in Catalog Readings on ", substr(signed$last_review$reviewed_at, 1, 10), "."))
+  expect_equal(reviewed$note, paste0("Its catalog reading was signed off in Catalog Issues on ", substr(signed$last_review$reviewed_at, 1, 10), "."))
 
   # Change: the reviewer edits a label and signs off again. The board was not
   # recompiled from the edited reading, so it is a draft again.
@@ -127,7 +141,7 @@ test_that("a compiled board for a program with no authored board joins the degre
   publish <- function(row) {
     out <- file.path(root, row$catalog_id)
     write_degree_drafts(stats::setNames(list(compile(row)), row$catalog_id), manifest_row(row$catalog_id), out, test_degree_catalog$evidence,
-                        catalog_questions_designed[0, ])  # no open questions: this test is about the boards
+                        catalog_questions_designed[0, ], catalog_quotes_designed[0, ])  # no open questions: this test is about the boards
     drafts <- read_degree_drafts(out, test_degree_programs)
     publish_degree_drafts(test_degree_catalog, test_degree_roadmaps, drafts, degree_board_review_status(drafts, f$root))
   }

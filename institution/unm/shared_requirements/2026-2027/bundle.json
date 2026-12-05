@@ -377,6 +377,26 @@
       "status": "illustrative_planning"
     },
     {
+      "catalog_id": "nutrition-dietetics-bs-2026",
+      "college_code": "EH",
+      "rule_set_ids": [
+        "unm-university",
+        "unm-general-education",
+        "unm-education-human-sciences"
+      ],
+      "status": "illustrative_planning"
+    },
+    {
+      "catalog_id": "physical-education-bsed-2026",
+      "college_code": "EH",
+      "rule_set_ids": [
+        "unm-university",
+        "unm-general-education",
+        "unm-education-human-sciences"
+      ],
+      "status": "illustrative_planning"
+    },
+    {
       "catalog_id": "special-education-bsed-2026",
       "college_code": "EH",
       "rule_set_ids": [

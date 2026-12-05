@@ -88,7 +88,8 @@ degree_compiler_nodes <- function(proposal) {
 #'   `subject_course`, `label`, `tiles`, `credits`, `minimum_course_number`
 #'   (the lowest course number the reading allows, NA for no limit), `block_id`, `quote`), `options` (`rule_id`, `option_id`,
 #'   `subject_course`), `conditions`, `credit_rules`, `flags`, `concentrations`,
-#'   and `skipped` (information nodes).
+#'   `skipped` (information nodes) and `tracks` (a choice between whole programs
+#'   the board draws one of: `rule_id`, `drawn`, `drawn_label`, `others`).
 compile_degree_interpretation <- function(proposal, courses) {
   needed <- c("course_ref", "subject_course", "credits_min")
   if (length(setdiff(needed, names(courses)))) stop("[degree-compiler.R] courses needs ", paste(needed, collapse = ", "))
@@ -110,7 +111,7 @@ compile_degree_interpretation <- function(proposal, courses) {
     dplyr::summarize(label = label[parent_id == "" | !parent_id %in% id][1], n_rules = dplyr::n(), .groups = "drop")
 
   kids <- function(id) base[base$parent_id == id, ]
-  out <- list(rules = list(), options = list())
+  out <- list(rules = list(), options = list(), tracks = list())
   add_rule <- function(node, role, tiles, credits, code = NA_character_) {
     out$rules[[length(out$rules) + 1L]] <<- tibble::tibble(rule_id = node$id, parent_id = node$parent_id, role = role,
       subject_course = code, label = node$label, tiles = as.integer(tiles), credits = credits,
@@ -168,6 +169,16 @@ compile_degree_interpretation <- function(proposal, courses) {
       if (node$kind %in% c("choose_n", "any")) {
         k <- if (node$kind == "any" || is.na(node$minimum)) 1 else node$minimum
         options <- children[children$kind %in% c("course", structural_kinds), ]
+        # A choice of one whole program at the top of the reading (Dental
+        # Hygiene's Track I or Track II): the board draws the first, in the
+        # catalog's order, as the degree; the others stay in the reading's
+        # requirements and its catalog note (I114). Drawn as one choice, every
+        # tile would offer every course of every track.
+        if (!nzchar(node$parent_id) && k == 1 && nrow(options) > 1L && all(options$kind == "all")) {
+          out$tracks[[length(out$tracks) + 1L]] <<- tibble::tibble(rule_id = node$id, drawn = options$id[1],
+            drawn_label = options$label[1], others = paste(options$label[-1], collapse = "; "))
+          walk(options$id[1]); next
+        }
         # A choice among strands, one of them an unlisted pool, has no course
         # list to offer: it is elective space for k of its smallest option (I98).
         if (any(vapply(seq_len(nrow(options)), function(i) names_no_course(options[i, ]), TRUE))) {
@@ -199,6 +210,13 @@ compile_degree_interpretation <- function(proposal, courses) {
   # A choice's options, and a strand choice's drawn as elective space, are not
   # credit rules of their own.
   chosen <- unlist(lapply(out$rules, function(r) if (r$role %in% c("choice", "slot")) degree_compiler_descendants(base, r$rule_id)))
+  # Nor are the tracks a board does not draw.
+  tracks <- dplyr::bind_rows(tibble::tibble(rule_id = character(), drawn = character(), drawn_label = character(),
+                                            others = character()), out$tracks)
+  for (i in seq_len(nrow(tracks))) {
+    undrawn <- setdiff(base$id[base$parent_id == tracks$rule_id[i]], tracks$drawn[i])
+    chosen <- c(chosen, tracks$rule_id[i], undrawn, unlist(lapply(undrawn, function(id) degree_compiler_descendants(base, id))))
+  }
   in_choice <- function(ids) ids %in% chosen
   is_tile <- base$id %in% vapply(out$rules, function(r) r$rule_id, "")
   has_structure <- vapply(base$id, function(id) any(base$kind[base$parent_id == id] %in% c("course", structural_kinds)), TRUE)
@@ -213,7 +231,8 @@ compile_degree_interpretation <- function(proposal, courses) {
     credit_rules = base[credit_rule, c("id", "label", "minimum", "unit")],
     flags = base[base$kind == "unresolved", c("id", "phase", "label", "value")],
     concentrations = concentrations,
-    skipped = base[base$kind == "information", c("id", "label")]
+    skipped = base[base$kind == "information", c("id", "label")],
+    tracks = tracks
   )
 }
 
@@ -299,7 +318,9 @@ format_compiled_degree_preview <- function(title, compiled, comparison = NULL) {
     paste0("  ", what, " \u00b7 ", r$tiles, if (r$tiles == 1L) " tile" else " tiles", " \u00b7 ", credits(r$credits))
   }, "")
   listed <- function(heading, frame, text) c(paste0(heading, " (", nrow(frame), ")"), if (nrow(frame)) paste0("  ", text(frame)))
+  tracks <- compiled$tracks
   out <- c(title,
+    if (nrow(tracks)) paste0("Draws one track of a choice between whole programs: ", tracks$drawn_label, ". Not drawn: ", tracks$others),
     paste0("Board tiles (", sum(rules$tiles), "):"), tile_lines,
     listed("Credit rules the reading cannot place on the board", compiled$credit_rules, function(f) f$label),
     listed("Conditions", compiled$conditions, function(f) paste0(f$phase, ": ", f$label)),

@@ -86,7 +86,7 @@ try {
         !usage.tabs.includes('Feature Details') && !usage.tabs.includes('Usage Overview') &&
         // Join Integrity was retired: the transform checks the IDs at every run.
         !usage.tabs.includes('Join Integrity') &&
-        // Catalog Review moved to Pathways > Catalog Readings (2026-11).
+        // Catalog Review moved to Pathways > Catalog Readings (2026-11), now Catalog Issues.
         !usage.tabs.includes('Catalog Review'));
   // Clearing a cache and resetting the timing history wait for the admin
   // password; this session has not typed it, so the gate shows and each
@@ -173,15 +173,15 @@ try {
     campusRef.includes('ABQ') && /in default scope/i.test(campusRef));
   await page.screenshot({ path: '/tmp/cedar-admin-mappings.png', fullPage: true });
 
-  // Catalog Readings is a Pathways page (Admin > Data & Usage > Catalog Review
-  // until 2026-11); the name it had still opens it.
-  await connect(page, { tab: 'catalog-review', expect: 'Catalog Readings' });
-  // The open questions come first, then the readings behind them, then the
+  // Catalog Issues is a Pathways page (Catalog Readings until 2026-12; Admin >
+  // Data & Usage > Catalog Review until 2026-11); the names it had still open it.
+  await connect(page, { tab: 'catalog-review', expect: 'Catalog Issues' });
+  // The open issues come first, then the readings behind them, then the
   // rules a board draws. The page opens on the first.
   const readingTabs = await page.$$eval('#catalog_review-mode .nav-link', links =>
     links.map(a => a.textContent.trim() + (a.classList.contains('active') ? '*' : '')));
-  check(`Catalog Readings opens on Catalog questions, with the readings and the rules after it (${readingTabs.join(', ')})`,
-    readingTabs.join('|') === 'Catalog questions*|Draft interpretations|Visualization rules');
+  check(`Catalog Issues opens on Issues, with the readings and the rules after it (${readingTabs.join(', ')})`,
+    readingTabs.join('|') === 'Issues*|Draft interpretations|Visualization rules');
   await openSubTab(page, 'Visualization rules');
   await readyAll(['catalog_review-rules-table']);
   check('Visualization rules shows the actual rules rather than parser flags',
@@ -198,44 +198,54 @@ try {
     ruleList.rows.some(row => row.join(' ').includes('History major')));
   await page.screenshot({ path: '/tmp/cedar-admin-visualization-rules.png', fullPage: true });
 
-  // Catalog questions: every reading's open items, by who can settle each.
-  // An institution with no compiled readings shows the empty state instead.
-  await openSubTab(page, 'Catalog questions');
-  if (await page.$('#catalog_review-questions-questions')) {
-    await readyAll(['catalog_review-questions-questions', 'catalog_review-questions-boards']);
-    const questionList = await readReactable(page, 'catalog_review-questions-questions');
-    const who = colIndex(questionList.headers, 'Who can settle it');
-    check('Catalog questions lists open questions with who can settle each and the file to change',
-      questionList.rows.length > 0 && who >= 0 && colIndex(questionList.headers, 'Change it in') >= 0 &&
-      questionList.rows.every(row => /\.json · (rule|question|passage) |the catalog page, then a new catalog scan/.test(row.join(' '))));
-    await page.$eval('#catalog_review-questions-settled_by', el => el.selectize.setValue('catalog'));
-    await waitForIdle(page);
-    await page.waitForFunction(() => !document.getElementById('catalog_review-questions-questions')?.classList.contains('recalculating'));
-    const catalogOnly = await readReactable(page, 'catalog_review-questions-questions');
-    check('"The catalog" keeps only the questions the catalog can settle',
-      catalogOnly.rows.length > 0 && catalogOnly.rows.every(row => row[who] === 'The catalog'));
-    // A degree total the catalog states two ways is one of them, found by the
-    // catalog scan and named by no reading (it replaced Extraction diagnostics).
-    const questionSearch = '#catalog_review-questions-questions input.rt-search';
-    const totalsQuery = 'gives this degree two totals';
-    await page.type(questionSearch, totalsQuery);
-    await page.waitForFunction(() => document.querySelector('#catalog_review-questions-questions .rt-tbody')?.innerText.includes('two totals'));
-    const totals = await readReactable(page, 'catalog_review-questions-questions');
-    check('a degree total the catalog states two ways is a question for the catalog, changed on its page',
-      totals.rows.length > 0 && totals.rows.every(row => row[who] === 'The catalog' &&
-        row.join(' ').includes('the catalog page, then a new catalog scan')));
-    await page.focus(questionSearch);
-    await page.keyboard.press('End');
-    for (let i = 0; i < totalsQuery.length; i++) await page.keyboard.press('Backspace');
-    await page.waitForFunction((sel) => document.querySelector(sel)?.value === '', {}, questionSearch);
-    check('clearing the search shows every question the catalog can settle again',
-      (await readReactable(page, 'catalog_review-questions-questions')).rows.length === catalogOnly.rows.length);
-    const boardList = await readReactable(page, 'catalog_review-questions-boards');
-    check('each board compiled from a reading is listed with what it leaves out',
-      boardList.rows.length > 0 && colIndex(boardList.headers, 'What the board leaves out') >= 0);
-    await page.screenshot({ path: '/tmp/cedar-admin-catalog-questions.png', fullPage: true });
+  // Issues: one card per problem in the catalog, each opening on the question,
+  // the catalog's words and who can answer. An institution with no compiled
+  // readings shows the empty state instead.
+  await openSubTab(page, 'Issues');
+  if (await page.$('#catalog_review-issues-list')) {
+    const cards = (sel = '#catalog_review-issues-list') => page.$$eval(`${sel} details.catalog-issue`, els => els.map(el => ({
+      kind: el.querySelector('.catalog-issue-kind')?.innerText.trim(),
+      headline: el.querySelector('.catalog-issue-headline')?.innerText.trim(),
+      ask: el.querySelector('.catalog-issue-ask p')?.textContent.trim(),
+      copy: el.querySelector('[data-cedar-copy]')?.getAttribute('data-cedar-copy'),
+      quotes: el.querySelectorAll('.catalog-issue-quote').length })));
+    await page.waitForFunction(() => document.querySelectorAll('#catalog_review-issues-list details.catalog-issue').length > 0);
+    const all = await cards();
+    check(`every issue for the catalog is a card with its kind, a headline, the question to copy and the catalog's words (${all.length})`,
+      all.length > 0 && all.every(c => c.kind && c.headline && c.ask && c.copy === c.ask && c.quotes > 0));
+    const kindCount = async value => Number(await page.$eval(`#catalog_review-issues-problem input[value="${value}"] + span .catalog-issue-count`, el => el.innerText));
+    check('"Every kind" counts every card', await kindCount('') === all.length);
+    const numbers = await kindCount('numbers');
+    await page.click('#catalog_review-issues-problem input[value="numbers"] + span');
+    await page.waitForFunction(n => document.querySelectorAll('#catalog_review-issues-list details.catalog-issue').length === n, {}, numbers);
+    check(`a kind keeps only its issues (${numbers} numbers that disagree)`,
+      (await cards()).every(c => c.kind === 'Numbers that disagree'));
+    // A degree total the catalog states two ways is one of them: found by the
+    // catalog scan for programs CEDAR has not read, or joined to a reading's own issue.
+    // Every word must be somewhere in the issue: its headline, its question,
+    // the catalog's words (in a closed card too) or its program's name.
+    await page.type('#catalog_review-issues-search', 'two totals');
+    await page.waitForFunction(before => {
+      const shown = [...document.querySelectorAll('#catalog_review-issues-list details.catalog-issue')];
+      const text = card => (card.textContent + ' ' + card.closest('.catalog-issues-program').querySelector('.catalog-issues-program-title').textContent).toLowerCase();
+      return shown.length > 0 && shown.length < before && shown.every(card => text(card).includes('two') && text(card).includes('totals'));
+    }, { timeout: 15000 }, numbers);
+    const totals = await page.$$eval('#catalog_review-issues-list .catalog-issues-program', groups => groups.map(g => g.querySelector('.catalog-issue-map')?.innerText));
+    check('a degree total the catalog states two ways, for a program CEDAR has not read, says so',
+      totals.length > 0 && totals.includes('Not read by CEDAR yet'));
+    await page.$eval('#catalog_review-issues-search', el => { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.click('#catalog_review-issues-problem input[value=""] + span');
+    await page.waitForFunction(n => document.querySelectorAll('#catalog_review-issues-list details.catalog-issue').length === n, {}, all.length);
+    check('clearing the kind and the words shows every issue again', true);
+    const ours = await cards('#catalog_review-issues-cedar');
+    check(`CEDAR's own issues are kept apart, after the catalog's (${ours.length})`,
+      ours.every(c => c.kind === "On CEDAR's side") && !all.some(c => c.kind === "On CEDAR's side"));
+    const boardList = await readReactable(page, 'catalog_review-issues-boards');
+    check('each map compiled from a reading is listed with what it leaves out',
+      boardList.rows.length > 0 && colIndex(boardList.headers, 'What the map leaves out') >= 0);
+    await page.screenshot({ path: '/tmp/cedar-admin-catalog-issues.png', fullPage: true });
   } else {
-    check('Catalog questions says when no readings are compiled',
+    check('Catalog Issues says when no readings are compiled',
       await page.evaluate(() => document.body.innerText.includes('No catalog readings are compiled for this institution.')));
   }
   // Draft interpretations checks every reading against its catalog pages the
@@ -324,7 +334,7 @@ try {
     check('one sign-off records the reviewer and covers the complete unit',
       reviewed.status === 'human_reviewed' && reviewed.review_decisions.approval === 'unit' &&
       reviewed.last_review.reviewer === 'CEDAR browser test' && reviewed.review_revision === 4);
-    await connect(page, { tab: 'catalog-readings', expect: 'Catalog Readings' });
+    await connect(page, { tab: 'catalog-readings', expect: 'Catalog Issues' });
     const reopenedAt = Date.now();
     await openSubTab(page, 'Draft interpretations');
     await page.waitForFunction(() => document.getElementById('catalog_review-normalization-program')?.options.length > 0);

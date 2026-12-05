@@ -12,6 +12,9 @@
 # container, and the copies take that directory's owner (the app's user). It
 # only adds and updates: production's own proposals and reviews, and anything
 # else there, are left as they are.
+#
+# Every step goes through one ssh connection: production's firewall refuses a
+# sixth new connection within 30 seconds (ISSUES I116).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -46,7 +49,16 @@ for dir in "$data/catalog-scans/$institution" "$data/catalog-normalizations/$ins
   fi
 done
 
-remote_cmd() { ssh -o BatchMode=yes "$host" "$@"; }
+# One connection for every step, its socket in a short path (a Unix socket
+# path is limited to about 100 characters, and macOS's TMPDIR is long).
+sock_dir="$(mktemp -d /tmp/cedar-sync.XXXXXX)"
+ssh_cmd="ssh -o BatchMode=yes -o ControlMaster=auto -o ControlPath=$sock_dir/%C -o ControlPersist=60"
+close_connection() {
+  $ssh_cmd -O exit "$host" 2>/dev/null || true
+  rm -rf "$sock_dir"
+}
+trap close_connection EXIT
+remote_cmd() { $ssh_cmd "$host" "$@"; }
 remote="$(remote_cmd 'docker inspect cedar-shiny --format "{{range .Mounts}}{{if eq .Destination \"/srv/shiny-server/cedar/data\"}}{{.Source}}{{end}}{{end}}"')"
 if [ -z "$remote" ]; then
   echo "Production's cedar-shiny container has no data directory mounted" >&2
@@ -55,7 +67,11 @@ fi
 owner="$(remote_cmd "stat -c %u:%g '$remote'")"
 remote_cmd "mkdir -p '$remote/catalog-scans' '$remote/catalog-normalizations/$institution'"
 copy() {
-  rsync -a $dry --itemize-changes --exclude .DS_Store -e "ssh -o BatchMode=yes" "$2" "$host:$3" |
+  # rsync runs to the end before anything is counted, so a failed copy stops
+  # the script here instead of printing "0 to copy".
+  local changes
+  changes="$(rsync -a $dry --itemize-changes --exclude .DS_Store -e "$ssh_cmd" "$2" "$host:$3")"
+  printf '%s\n' "$changes" |
     awk -v what="$1" '/^</ { n++ } END { printf "%s files %s: %d\n", what, (dry ? "to copy" : "copied"), n }' dry="$dry"
 }
 copy archive "$data/catalog-scans/$institution" "$remote/catalog-scans/"

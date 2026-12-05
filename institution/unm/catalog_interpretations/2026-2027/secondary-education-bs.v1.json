@@ -5059,9 +5059,9 @@
     ]
   },
   "triage": [
-    {"item": "question:1", "settled_by": "catalog"},
-    {"item": "question:2", "settled_by": "catalog"},
-    {"item": "question:3", "settled_by": "catalog"}
+    {"item": "question:1", "settled_by": "catalog", "headline": "Teaching field: 24 credits, or the 50–56 the concentrations list?", "problem": "numbers", "ask": "The graduation requirements give a 24-credit concentration-teaching field (12 at the 300 level or above), but the concentrations themselves total 50 to 56 credits, including lower-division prerequisites and the methods course. Which figure is the requirement, and how do the concentration credits count against the 70 additional credits?", "why": "The two figures differ by up to 32 credits of the degree."},
+    {"item": "question:2", "settled_by": "catalog", "headline": "Earth Science: are EPS 365 and GEOL 2140 required?", "problem": "wording", "ask": "Earth Science Education asks for 15 credits chosen from “EPS 365 or (ASTR 1115 and 1115L); GEOL 2140; any EPS or ENVS course 300-level or above”, 12 of them at the 300 level or above. Are EPS 365 and GEOL 2140 required, or examples?", "why": "Students can’t tell whether two particular courses are required."},
+    {"item": "question:3", "settled_by": "catalog", "headline": "6 credits of “coursework approved by program” list no courses", "problem": "courses", "ask": "Three concentrations require 6 credits of “coursework approved by program”. Is there a list students can plan from?", "why": "Students can’t plan these credits from the catalog."}
   ],
   "gen_ed_pools": [
     {"rule": "add-math", "area": "II"},
