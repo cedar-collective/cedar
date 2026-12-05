@@ -17,6 +17,8 @@ changelog:
         text: "Catalog Readings is now Catalog Issues, and opens on a card for each problem in the catalog instead of a table of reading items: what the problem is, the catalog's words, why it matters, what CEDAR's map does about it, who can answer, and the question to copy. Problems CEDAR settles itself are listed apart, after the catalog's."
       - kind: deeper
         text: "Degree Explorer has draft maps for Nutrition and Dietetics and for Physical Education (the B.S.Ed.), so Graduation's By Program table shows what each degree asks for. Both degrees require College Algebra and Introduction to Statistics: the map plans the math toward College Algebra from each starting point, and Statistics is one of the program's own courses."
+      - kind: clearer
+        text: "Degree Explorer's Dental Hygiene and Emergency Medical Services maps lay out the route most students take, Track I and Option 1, course by course, in place of one list mixing both routes; the other route is on the program's catalog page."
 
   - version: "v2.4.0"
     date: "2026-11-24"

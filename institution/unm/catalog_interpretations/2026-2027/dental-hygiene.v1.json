@@ -3304,6 +3304,12 @@
       }
     ]
   },
+  "gen_ed_pools": [
+    {"rule": "t1-gened-arts", "area": "VI"},
+    {"rule": "t1-gened-humanities", "area": "VA"},
+    {"rule": "t1-gened-language", "area": "VB"},
+    {"rule": "t1-gened-any", "area": ""}
+  ],
   "triage": [
     {"item": "rule:t1-course-not-found", "settled_by": "catalog", "headline": "Track I lists a course the catalog can’t find", "problem": "courses", "ask": "Track I’s course list includes an entry the catalog prints as “Course Not Found”. Which course is it, and how many credits does it carry?", "why": "Track I’s total is short by this course, and students can’t see what to take."},
     {"item": "rule:completion-electives", "settled_by": "catalog", "headline": "How many of Track II’s 31 credits are Dental Hygiene electives?", "problem": "numbers", "ask": "The description gives the degree completion program 12 to 24 credits of electives; Track II asks for at least 31 credits of General Education and Dental Hygiene electives together. How many of the 31 are Dental Hygiene electives, and which courses count beyond DEHY 405, 415, 420 and 422?", "why": "A practising hygienist can’t plan the completion degree’s electives."},
