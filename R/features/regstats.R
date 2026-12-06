@@ -516,6 +516,195 @@ regstats_course_key_info <- function(flagged) {
 }
 
 
+# The tables whose rows carry a count taken at the class-list pull.
+.REGISTRATION_COUNT_FRAMES <- c("bumps", "dips", "waits", "waits_by_course", "sat",
+                                "early_drops", "late_drops", "course_context")
+
+#' Where each reported count sat against its census
+#'
+#' A course's count in Regstats is the class list at its pull: registered
+#' plus late drops. Once the pull is on or after a part of term's census
+#' date that is its census enrollment; before it, it is the students
+#' registered so far. The census date is the most common `census1` among
+#' the part of term's sections (each part of term has its own), the pull
+#' the newest `as_of_date` among the term's class-list rows.
+#'
+#' @param students The class list Regstats read (`term`, `as_of_date`).
+#' @param sections The schedule Regstats read (`term`, `part_term`, `census1`).
+#' @param flagged The flagged tables, already cut to the run's terms: the
+#'   terms and parts of term reported are the ones their rows name.
+#' @return One row per reported term and part of term: `pull_date`,
+#'   `census_date` and `at_census` (NA when either date is unknown, never
+#'   assumed).
+#' @keywords internal
+regstats_count_point <- function(students, sections, flagged) {
+  if (!"as_of_date" %in% names(students)) {
+    stop("[regstats.R] regstats_count_point(): the class list has no as_of_date", call. = FALSE)
+  }
+  if (!all(c("part_term", "census1") %in% names(sections))) {
+    stop("[regstats.R] regstats_count_point(): the schedule needs part_term and census1", call. = FALSE)
+  }
+  reported <- dplyr::bind_rows(lapply(intersect(.REGISTRATION_COUNT_FRAMES, names(flagged)), function(nm) {
+    df <- flagged[[nm]]
+    if (!is.data.frame(df) || nrow(df) == 0) return(NULL)
+    dplyr::distinct(dplyr::ungroup(df), term = as.integer(term), part_term = as.character(part_term))
+  }))
+  if (nrow(reported) == 0) {
+    return(tibble::tibble(term = integer(), part_term = character(), pull_date = as.Date(character()),
+                          census_date = as.Date(character()), at_census = logical()))
+  }
+  reported <- dplyr::distinct(reported)
+  pulls <- dplyr::ungroup(students) %>%
+    dplyr::filter(term %in% reported$term) %>%
+    dplyr::group_by(term = as.integer(term)) %>%
+    dplyr::summarize(pull_date = suppressWarnings(max(as.Date(as_of_date), na.rm = TRUE)),
+                     .groups = "drop") %>%
+    dplyr::mutate(pull_date = dplyr::if_else(is.finite(pull_date), pull_date, as.Date(NA)))
+  census <- dplyr::ungroup(sections) %>%
+    dplyr::filter(term %in% reported$term) %>%
+    dplyr::group_by(term = as.integer(term), part_term = as.character(part_term)) %>%
+    dplyr::summarize(census_date = .modal_date(census1), .groups = "drop")
+  reported %>%
+    dplyr::left_join(pulls, by = "term", relationship = "many-to-one") %>%
+    dplyr::left_join(census, by = c("term", "part_term"), relationship = "one-to-one") %>%
+    dplyr::mutate(at_census = pull_date >= census_date) %>%
+    dplyr::arrange(term, part_term)
+}
+
+# Each reported row's `at_census`, read off flagged$count_point by term and
+# part of term.
+attach_regstats_count_point <- function(flagged) {
+  point <- flagged[["count_point"]]
+  if (is.null(point)) stop("[regstats.R] flagged has no count_point", call. = FALSE)
+  point <- dplyr::select(point, term, part_term, at_census)
+  for (nm in intersect(.REGISTRATION_COUNT_FRAMES, names(flagged))) {
+    df <- flagged[[nm]]
+    if (!is.data.frame(df)) next
+    df <- dplyr::ungroup(df)
+    if (nrow(df) == 0) {
+      flagged[[nm]] <- dplyr::mutate(df, at_census = logical())
+      next
+    }
+    flagged[[nm]] <- df %>%
+      dplyr::select(-dplyr::any_of("at_census")) %>%
+      dplyr::mutate(.term = as.integer(term), .pt = as.character(part_term)) %>%
+      dplyr::left_join(dplyr::rename(point, .term = term, .pt = part_term),
+                       by = c(".term", ".pt"), relationship = "many-to-one") %>%
+      dplyr::select(-.term, -.pt)
+  }
+  flagged
+}
+
+#' How the page names a run's counts
+#'
+#' @param at_census The `at_census` of the rows shown (TRUE, FALSE or NA).
+#' @return A list: `point` ("census", "so_far" or "mixed"), `column` (the
+#'   count's column name), `usual` (the usual's column name), `across` and
+#'   `up` (the watch chart's axis titles), and `row` (each row's own words:
+#'   "at census", "so far" or "with no census date").
+regstats_count_wording <- function(at_census) {
+  at_census <- as.logical(at_census)
+  row <- dplyr::case_when(at_census %in% TRUE ~ "at census", at_census %in% FALSE ~ "so far",
+                          TRUE ~ "with no census date")
+  point <- if (all(at_census %in% TRUE)) "census"
+           else if (all(at_census %in% FALSE)) "so_far"
+           else "mixed"
+  switch(point,
+    census = list(point = point, column = "Census", usual = "Usual",
+                  across = "Census enrollment against its usual (log scale)",
+                  up = "Seats filled at census", row = row),
+    so_far = list(point = point, column = "Registered so far", usual = "Usual at census",
+                  across = "Registered so far against its usual census (log scale)",
+                  up = "Seats filled so far", row = row),
+    mixed = list(point = point, column = "Registered", usual = "Usual at census",
+                 across = "Registered against its usual census (log scale)",
+                 up = "Seats filled", row = row))
+}
+
+#' The count point as a scope-bar fact
+#'
+#' @param count_point flagged$count_point.
+#' @return One short line: where the run's counts sit against census, with
+#'   the census date of each part of term counted before it.
+regstats_count_point_fact <- function(count_point) {
+  if (is.null(count_point) || nrow(count_point) == 0) return("no course reported")
+  date <- function(d) ifelse(is.na(d), "no census date", format(d, "%b %d, %Y"))
+  part <- function(pt) ifelse(is.na(pt) | pt %in% c("", "1"), "full term", paste("part", pt))
+  several_terms <- dplyr::n_distinct(count_point$term) > 1
+  where <- paste0(if (several_terms) paste0(vapply(count_point$term, fmt_term, character(1)), " ") else "",
+                  part(count_point$part_term))
+  if (all(count_point$at_census %in% TRUE)) return("at census")
+  before <- !(count_point$at_census %in% TRUE)
+  so_far <- paste0(where[before], " (census ", date(count_point$census_date[before]), ")")
+  if (!any(count_point$at_census %in% TRUE)) {
+    return(paste0("registered so far: ", paste(so_far, collapse = "; ")))
+  }
+  paste0("at census, except registered so far in ", paste(so_far, collapse = "; "))
+}
+
+
+# Each screen tab's card: the table it reads, the measure it ranks by and
+# what that measure counts. High Waitlists reads its students by course (a
+# topics course has a `waits` row per title, each student once here).
+REGSTATS_TAB_HIGHLIGHTS <- tibble::tribble(
+  ~key,          ~tab,               ~frame,            ~measure,    ~caption,
+  "bumps",       "Enrollment Bumps", "bumps",           "impacted",  "Students above the usual range",
+  "dips",        "Enrollment Dips",  "dips",            "impacted",  "Students below the usual range",
+  "waits",       "High Waitlists",   "waits_by_course", "waiting",   "Students waiting",
+  "sat",         "Saturation",       "sat",             "fill_rate", "Seats filled",
+  "early_drops", "Early Drops",      "early_drops",     "impacted",  "Early drops above the usual range",
+  "late_drops",  "Late Drops",       "late_drops",      "impacted",  "Late drops above the usual range"
+)
+
+#' What each screen tab holds, for its card
+#'
+#' @param flagged get_reg_stats() output.
+#' @param n_top The most courses a card names.
+#' @return One row per screen tab, in tab order: `key`, `tab`, `caption`,
+#'   `courses` (the courses the screen flagged: campus, college, course, part
+#'   of term and term apart) and `top` (a tibble of the `n_top` courses with
+#'   the most behind the flag: `label`, the course with its campus where the
+#'   screen flagged more than one and its part of term where not the full
+#'   term, and `value`, the screen's own measure).
+regstats_tab_highlights <- function(flagged, n_top = 3L) {
+  keys <- c("term", "campus", "college", "subject_course", "part_term")
+  rows <- lapply(seq_len(nrow(REGSTATS_TAB_HIGHLIGHTS)), function(i) {
+    spec <- REGSTATS_TAB_HIGHLIGHTS[i, ]
+    df <- flagged[[spec$frame]]
+    if (!is.data.frame(df)) {
+      stop("[regstats.R] regstats_tab_highlights(): flagged has no `", spec$frame, "` table", call. = FALSE)
+    }
+    missing <- setdiff(c(keys, spec$measure), names(df))
+    if (nrow(df) > 0 && length(missing)) {
+      stop("[regstats.R] regstats_tab_highlights(): flagged$", spec$frame, " lacks ",
+           paste(missing, collapse = ", "), call. = FALSE)
+    }
+    df <- dplyr::ungroup(df)
+    top <- if (nrow(df) == 0) {
+      tibble::tibble(label = character(), value = numeric())
+    } else {
+      several_campuses <- dplyr::n_distinct(df$campus) > 1
+      df %>%
+        dplyr::arrange(dplyr::desc(.data[[spec$measure]]), subject_course, campus) %>%
+        utils::head(n_top) %>%
+        dplyr::transmute(
+          label = paste0(subject_course,
+            dplyr::case_when(
+              several_campuses & !(is.na(part_term) | part_term == "1") ~ paste0(" (", campus, ", ", part_term, ")"),
+              several_campuses ~ paste0(" (", campus, ")"),
+              !(is.na(part_term) | part_term == "1") ~ paste0(" (", part_term, ")"),
+              TRUE ~ "")),
+          value = as.numeric(.data[[spec$measure]]))
+    }
+    tibble::tibble(key = spec$key, tab = spec$tab, caption = spec$caption,
+                   courses = if (nrow(df) == 0) 0L
+                             else nrow(dplyr::distinct(df, dplyr::across(dplyr::all_of(keys)))),
+                   top = list(top))
+  })
+  dplyr::bind_rows(rows)
+}
+
+
 #' Detect Registration Anomalies and Enrollment Concerns
 #'
 #' Analyzes historical enrollment patterns to identify courses with unusual registration
@@ -556,6 +745,7 @@ regstats_course_key_info <- function(flagged) {
 #'     \item \code{all_flagged_courses} - Character vector of all flagged course identifiers
 #'     \item \code{course_context} - One row per course any screen raised (campus, college, course, part of term, term): its census, usual census and SD, comparison terms, seats, census fill and usual fill; NA where there is no prior offering or no usable seats
 #'     \item \code{course_key_info} - How many flagged courses ran under another code, and the sentence the page shows
+#'     \item \code{count_point} - Each reported term and part of term: the class list's pull date, the census date and \code{at_census}; every reported row carries its \code{at_census} (before census its count is the students registered so far)
 #'     \item \code{code_renames} - The renames the class list carried when this was counted (the cache compares them)
 #'     \item \code{tiered_summary} - Summary of concerns by severity tier
 #'     \item \code{thresholds} - Thresholds used for detection
@@ -1229,104 +1419,13 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   # Create tiered summary for dashboard
   flagged[["tiered_summary"]] <- create_tiered_summary(flagged)
   
-  # Snapshot summary: aggregate current-term stats for the registration overview cards.
-  # Only computed when a specific numeric term code is selected (not term-type strings
-  # like "fall"); convert_param_to_list can return those too so filter them out.
-  if (!is.null(opt[["term"]])) {
-    tgt_raw <- convert_param_to_list(opt[["term"]])
-    tgt     <- suppressWarnings(as.integer(tgt_raw))
-    tgt     <- tgt[!is.na(tgt) & nchar(as.character(tgt)) == 6L]
-    curr <- regstats %>% filter(term %in% tgt, registered > 0)
-    if (nrow(curr) > 0) {
-      n_hist <- flagged$baseline_info$n_hist_terms
-
-      # Section-level stats for snapshot cards — no level filter so we can split by level.
-      snap_secs <- courses %>% dplyr::filter(term %in% tgt)
-      if ("status" %in% names(snap_secs))
-        snap_secs <- snap_secs %>% dplyr::filter(status == "A")
-      if (!is.null(opt$course_campus)  && length(opt$course_campus)  > 0)
-        snap_secs <- snap_secs %>% dplyr::filter(campus     %in% opt$course_campus)
-      if (!is.null(opt$course_college) && length(opt$course_college) > 0)
-        snap_secs <- snap_secs %>% dplyr::filter(college    %in% opt$course_college)
-      if (!is.null(opt$dept_code)      && length(opt$dept_code)      > 0)
-        snap_secs <- snap_secs %>% dplyr::filter(department %in% opt$dept_code)
-      if (exists("excluded_courses")) {
-        snap_secs <- snap_secs %>%
-          dplyr::filter(!normalize_course_code(subject_course) %in% excluded_ids)
-      }
-
-      make_level_snap <- function(secs) {
-        if (is.null(secs) || nrow(secs) == 0) return(NULL)
-        has_credits <- "credits_min" %in% names(secs) && any(!is.na(secs$credits_min))
-        ch <- if (has_credits)
-          as.integer(round(sum(secs$enrolled * secs$credits_min, na.rm = TRUE)))
-        else NA_integer_
-        list(
-          n_sections         = nrow(secs),
-          n_courses          = dplyr::n_distinct(secs$subject_course),
-          total_enrolled     = as.integer(sum(secs$enrolled, na.rm = TRUE)),
-          avg_size           = round(mean(secs$enrolled, na.rm = TRUE), 1),
-          total_credit_hours = ch
-        )
-      }
-
-      # Historical trend for sparklines: all same-type terms, all levels
-      tgt_types     <- regstats %>% dplyr::filter(term %in% tgt) %>% dplyr::pull(term_type) %>% unique()
-      trend_by_term <- regstats %>%
-        dplyr::filter(term_type %in% tgt_types) %>%
-        dplyr::group_by(term) %>%
-        dplyr::summarize(
-          total_enrolled = sum(registered),
-          avg_size       = round(mean(registered), 1),
-          .groups = "drop"
-        ) %>%
-        dplyr::arrange(term) %>%
-        dplyr::mutate(term = as.character(term))
-
-      # Add credit hours trend from sections data (same scope filters as snap_secs)
-      if ("credits_min" %in% names(courses) && any(!is.na(courses$credits_min))) {
-        ch_trend <- courses %>% dplyr::filter(term_type %in% tgt_types)
-        if (!is.null(opt$course_campus)  && length(opt$course_campus)  > 0)
-          ch_trend <- ch_trend %>% dplyr::filter(campus     %in% opt$course_campus)
-        if (!is.null(opt$course_college) && length(opt$course_college) > 0)
-          ch_trend <- ch_trend %>% dplyr::filter(college    %in% opt$course_college)
-        if (!is.null(opt$dept_code)      && length(opt$dept_code)      > 0)
-          ch_trend <- ch_trend %>% dplyr::filter(department %in% opt$dept_code)
-        if (exists("excluded_courses")) {
-          ch_trend <- ch_trend %>%
-            dplyr::filter(!normalize_course_code(subject_course) %in% excluded_ids)
-        }
-        ch_by_term <- ch_trend %>%
-          dplyr::group_by(term) %>%
-          dplyr::summarize(
-            total_credit_hours = as.integer(round(sum(enrolled * credits_min, na.rm = TRUE))),
-            .groups = "drop"
-          ) %>%
-          dplyr::mutate(term = as.character(term))
-        trend_by_term <- trend_by_term %>% dplyr::left_join(ch_by_term, by = "term")
-      }
-
-      target_wait_groups <- wait_eligible_groups %>% dplyr::filter(term %in% tgt)
-      flagged[["summary"]] <- list(
-        n_waitlisted      = sum(target_wait_groups$waiting > 0),
-        pct_waitlisted    = if (nrow(target_wait_groups) > 0) {
-          round(100 * mean(target_wait_groups$waiting > 0), 1)
-        } else {
-          NA_real_
-        },
-        n_hist_terms      = n_hist,
-        target_terms      = tgt,
-        trend_by_term     = trend_by_term,
-        baseline_scope    = flagged$baseline_info$scope,
-        snapshot_scope_note = paste(
-          "Overview cards count active section rows and distinct courses by lower/upper level;",
-          "they intentionally show both levels even when the anomaly table is level-filtered."
-        ),
-        lower             = make_level_snap(snap_secs %>% dplyr::filter(level == "lower")),
-        upper             = make_level_snap(snap_secs %>% dplyr::filter(level == "upper"))
-      )
-    }
-  }
+  # Where each reported count sat against its census: a term's class list
+  # pulled before a part of term's census date counts the students registered
+  # so far, set against earlier terms' counts at census. Every row a screen
+  # raised carries it as `at_census`, so the page names each count for what
+  # it is (ISSUES I-, the Regstats count before census).
+  flagged[["count_point"]] <- regstats_count_point(students, courses, flagged)
+  flagged <- attach_regstats_count_point(flagged)
 
   if (!using_custom_thresholds) {
 

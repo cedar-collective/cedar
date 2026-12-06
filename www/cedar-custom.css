@@ -1738,7 +1738,6 @@ details.cedar-scope-details[open] > summary { margin-bottom: 4px; }
 .rs-stripe-sep    { color: var(--cedar-green-light); }
 .rs-stripe-thresholds { color: var(--cedar-green-mid); }
 .rs-stripe-right  { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.rs-stripe-counts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 /* ── Nav tabs — warm brown palette matching table headers ─────────────────── */
 .nav-tabs {
@@ -3084,45 +3083,54 @@ details.cedar-fold-warning a {
   margin-top: 2px;
 }
 
-/* ── Regstats snapshot cards ──────────────────────────────────────────────── */
-.rs-snapshot        { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 14px 0; }
-.rs-snap-level-row  { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
-.rs-snap-level-label {
-  display: flex;
-  align-items: center;
-  min-width: 48px;
-  padding-top: 11px;
-  font-size: 0.7em;
-  font-weight: 700;
-  color: var(--cedar-green-mid);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  flex-shrink: 0;
+/* ── Regstats tab cards: each screen tab's count and its top courses ─────── */
+/* A button per tab (Shiny's action-button binding); a click opens the tab.
+   Styled as the Home page's question cards, so it reads as something to open. */
+.rs-tab-cards {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  margin: var(--space-2) 0 var(--space-3) 0;
 }
-.rs-snap-scope { width: 100%; font-size: 0.78em; color: var(--text-muted); font-style: italic; margin: 0 0 4px 0; }
-.rs-snap-card {
-  background: var(--surface-card);
+.rs-tab-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-warm);
   border-radius: var(--radius-md);
-  border-top: 3px solid var(--surface-card-border);
-  padding: 8px 16px 8px 14px;
-  min-width: 110px;
-  flex: 1;
-  max-width: 200px;
+  color: var(--text-heading);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  transition: background 0.14s, border-color 0.14s;
 }
-.rs-snap-val { font-size: 1.6rem; font-weight: 700; color: var(--charcoal-soil); line-height: 1.1; }
-.rs-snap-lbl { font-size: 0.78em; color: var(--text-secondary); font-weight: 600; margin-top: 2px; }
+.rs-tab-card:hover,
+.rs-tab-card:focus-visible {
+  background: var(--surface-warm);
+  border-color: var(--link-color);
+}
+.rs-tab-card--active { border-color: var(--cedar-green-mid); box-shadow: inset 0 3px 0 var(--cedar-green-mid); }
+.rs-tab-card-title {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rs-tab-card-num  { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+.rs-tab-card-unit { color: var(--text-secondary); font-size: 0.85rem; }
+.rs-tab-card--empty .rs-tab-card-num { color: var(--text-muted); }
+.rs-tab-card-caption { color: var(--text-muted); font-size: 0.75rem; margin-top: 2px; }
+.rs-tab-card-top { font-size: 0.82rem; list-style: none; margin: 0; padding: 0; }
+.rs-tab-card-top li { display: flex; gap: var(--space-2); justify-content: space-between; }
+.rs-tab-card-course { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-tab-card-value  { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 
 /* ── Regstats dashboard ───────────────────────────────────────────────────── */
-/* Five signal categories, each a distinct CEDAR hue that also clears WCAG AA as
-   small bold text. The previous pastels (#a3c9a8 at 1.83:1, #e08080 at 2.77:1,
-   lichen-gold at 2.25:1, juniper-light at 1.92:1) were chosen as tints and are
-   unreadable at this size — see the decorative-only note on --lichen-gold. */
-.rs-count-item            { font-size: 0.9em; }
-.rs-count-bump    strong  { color: var(--text-warning); }        /* 7.04:1 */
-.rs-count-dip     strong  { color: var(--text-green); }       /* 7.21:1 */
-.rs-count-wait    strong  { color: var(--danger-red); }        /* 5.01:1 */
-.rs-count-squeeze strong  { color: var(--action-brown); }      /* 7.96:1 */
-.rs-count-drop    strong  { color: var(--link-color); } /* 8.49:1 */
+/* The data's age in the scope bar, in hues that clear WCAG AA as small text. */
 .rs-data-age              { font-weight: 500; }
 .rs-age-fresh             { color: var(--text-green); }       /* 7.21:1 */
 .rs-age-warn              { color: var(--text-warning); }        /* 7.04:1 */

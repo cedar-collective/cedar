@@ -87,14 +87,16 @@ REGISTRATION_WATCH_PATTERNS <- tibble::tribble(
 #' @param flagged The list get_reg_stats() returns: `bumps`, `dips`,
 #'   `waits_by_course`, `sat`, `early_drops` and `late_drops` (a table may have no
 #'   rows), `course_context` (every raised course's census, usual census,
-#'   seats and fill) and `thresholds`.
+#'   seats, fill and `at_census`) and `thresholds`.
 #' @param opt `include_known` (default FALSE: "usually near full" rows are counted,
 #'   not listed).
 #' @return A list: `courses` (one row per flagged term, campus, college,
 #'   course and part of term: the flags as logical columns, `n_screens`,
-#'   `pattern`, `label`, `sentence`, `students`, and the evidence:
-#'   `census_enrl`, `census_enrl_mean`, `enrl_ratio` (census over its usual),
-#'   `waiting`, `capacity`, `fill_rate`, `drops_beyond`), ordered by pattern, then students, then screens;
+#'   `pattern`, `family` (short, moving or other), `label`, `sentence`,
+#'   `students`, and the evidence: `census_enrl`, `census_enrl_mean`,
+#'   `enrl_ratio` (census over its usual), `waiting`, `capacity`, `fill_rate`,
+#'   `drops_beyond`, `at_census` (FALSE: the count is the students registered
+#'   so far, before its census date)), ordered by pattern, then students, then screens;
 #'   `rollup` (college x pattern: `courses`, `students`, `examples`); `meta`
 #'   (`terms`, `campuses`, `n_flagged`, `n_listed`, `n_usually_full`,
 #'   `include_known`, `thresholds`).
@@ -108,7 +110,8 @@ build_registration_watch <- function(flagged, opt = list()) {
   waits <- .registration_watch_frame(flagged, "waits_by_course", "waiting")
   sat   <- .registration_watch_frame(flagged, "sat", c("is_full_now", "is_chronic_hist", "is_running_hot"))
   context <- .registration_watch_frame(flagged, "course_context",
-                                       c("census_enrl", "census_enrl_mean", "capacity", "fill_rate"))
+                                       c("census_enrl", "census_enrl_mean", "capacity", "fill_rate",
+                                         "at_census"))
   early <- .registration_watch_frame(flagged, "early_drops", "impacted")
   late  <- .registration_watch_frame(flagged, "late_drops",  "impacted")
 
@@ -132,7 +135,7 @@ build_registration_watch <- function(flagged, opt = list()) {
   }
   if (is.null(context)) {   # nothing raised: rows is empty too
     context <- dplyr::mutate(rows[key], census_enrl = numeric(), census_enrl_mean = numeric(),
-                             capacity = numeric(), fill_rate = numeric())
+                             capacity = numeric(), fill_rate = numeric(), at_census = logical())
   }
 
   pick <- function(f, cols, renames = cols) {
@@ -153,7 +156,7 @@ build_registration_watch <- function(flagged, opt = list()) {
     dplyr::left_join(pick(sat, c("is_full_now", "is_chronic_hist", "is_running_hot"),
                           c("full_now", "usually_full", "running_hot")), by = key) %>%
     dplyr::left_join(dplyr::select(context, dplyr::all_of(key), census_enrl, census_enrl_mean,
-                                   capacity, fill_rate),
+                                   capacity, fill_rate, at_census),
                      by = key, relationship = "one-to-one") %>%
     dplyr::left_join(pick(early, "impacted", "early_beyond"), by = key) %>%
     dplyr::left_join(pick(late, "impacted", "late_beyond"), by = key) %>%
@@ -191,12 +194,13 @@ build_registration_watch <- function(flagged, opt = list()) {
   }
   courses <- courses %>%
     dplyr::left_join(dplyr::mutate(REGISTRATION_WATCH_PATTERNS, .rank = dplyr::row_number()), by = "pattern") %>%
+    dplyr::left_join(dplyr::select(.REGISTRATION_WATCH_MARKS, pattern, family), by = "pattern") %>%
     dplyr::arrange(.rank, dplyr::desc(dplyr::coalesce(students, -1)), dplyr::desc(n_screens),
                    dplyr::desc(fill_rate), subject_course, campus) %>%
     dplyr::select(dplyr::all_of(key), course_title, bump, dip, waitlist, full_now, usually_full,
-                  running_hot, early_drops, late_drops, n_screens, pattern, label, sentence,
+                  running_hot, early_drops, late_drops, n_screens, pattern, family, label, sentence,
                   students, census_enrl, census_enrl_mean, enrl_ratio, waiting, capacity, fill_rate,
-                  drops_beyond)
+                  drops_beyond, at_census)
   n_usually_full <- sum(courses$pattern == "usually_full")
   listed <- if (include_known) courses else dplyr::filter(courses, pattern != "usually_full")
 
@@ -232,13 +236,16 @@ build_registration_watch <- function(flagged, opt = list()) {
 }
 
 .registration_watch_line <- function(r) {
+  at_census <- isTRUE(r$at_census)
   parts <- c(
     if (!is.na(r$census_enrl) && !is.na(r$census_enrl_mean))
-      sprintf("%s enrolled against a usual %s", fmt_count(r$census_enrl),
-              fmt_count(r$census_enrl_mean)),
+      sprintf(if (at_census) "%s enrolled against a usual %s"
+              else "%s registered so far against a usual %s at census",
+              fmt_count(r$census_enrl), fmt_count(r$census_enrl_mean)),
     if (r$waitlist && !is.na(r$waiting)) sprintf("%s waiting", fmt_count(r$waiting)),
     if (!is.na(r$fill_rate))
-      sprintf("%s seats, %.1f%% filled at census", fmt_count(r$capacity), 100 * r$fill_rate),
+      sprintf("%s seats, %.1f%% filled %s", fmt_count(r$capacity), 100 * r$fill_rate,
+              regstats_count_wording(r$at_census)$row),
     if ((r$early_drops || r$late_drops) && !is.na(r$drops_beyond))
       sprintf("%s drops beyond the usual range", fmt_count(r$drops_beyond))
   )
@@ -289,18 +296,20 @@ format_registration_watch <- function(payload, n_per_pattern = 5L) {
 
 # ── Plot prep ──────────────────────────────────────────────────────────────────
 #
-# Each listed course is a point: across, its census as a multiple of its usual
-# (a log scale, so half and twice its usual sit the same distance from usual);
-# up, its seats filled at census, with the near-full line drawn. Seats cut,
-# growth near capacity, falling and rising demand fall in their own corners.
+# Each listed course is a point: across, its count as a multiple of its usual
+# census (a log scale, so half and twice its usual sit the same distance from
+# usual); up, its seats filled at the count, with the near-full line drawn.
+# Seats cut, growth near capacity, falling and rising demand fall in their own
+# corners. Before a part of term's census date the count is the students
+# registered so far, and the axes and hover say so (regstats_count_wording()).
 #
-# Colour says only what matters most on these axes: short of seats, demand
-# moving with seats to spare, or another flag. A scatter lets any two colours
-# touch, and no four CEDAR hues stay apart for every reader under that test
-# (the dataviz validator, all pairs); rust and blue pass it, and the neutral
-# reads as gray on purpose. The shape names the pattern, pointing down for
-# fewer students than usual and up for more; the legend and the hover name it
-# in words, and the ranked list beside the chart is its table.
+# The three families (short of seats, demand moving with seats to spare,
+# other flags) are three charts on the same axes, so a family's courses are
+# not lost among the others'. Each keeps its family's colour, the one the
+# single chart used: rust, blue and a neutral that reads as gray on purpose.
+# The shape names the pattern, pointing down for fewer students than usual
+# and up for more; the legend and the hover name it in words, and each
+# family's ranked list under its chart is its table.
 
 .REGISTRATION_WATCH_MARKS <- tibble::tribble(
   ~pattern,             ~family,  ~symbol,
@@ -319,6 +328,13 @@ format_registration_watch <- function(payload, n_per_pattern = 5L) {
                                   moving = "Demand moving, seats to spare",
                                   other  = "Other flags")
 
+# What a group's courses have in common, after "N courses".
+REGISTRATION_WATCH_FAMILY_SENTENCES <- c(
+  short  = "near full, or with students waiting for a seat",
+  moving = "with seats to spare and more or fewer students than usual",
+  other  = "with more drops than usual, or fuller than their usual pattern"
+)
+
 .registration_watch_family_colors <- function() {
   c(short  = unname(CEDAR_SEMANTIC_COLORS["negative"]),
     moving = unname(CEDAR_SEMANTIC_COLORS["neutral"]),
@@ -334,16 +350,19 @@ format_registration_watch <- function(payload, n_per_pattern = 5L) {
 #' @param payload build_registration_watch() output.
 #' @param opt `max_ratio` (default 4): the axis runs from 1/max_ratio to
 #'   max_ratio times the usual, and a course past either end is drawn at it
-#'   (`off_scale`, its own value in the hover). `n_labels` (default 6): the
-#'   courses with the most students behind them are named on the chart, among
-#'   those at least `label_off_usual` (default 0.15) off their usual, skipping
-#'   any that would sit on a name already placed; the crowded middle is left
-#'   to the hover.
+#'   (`off_scale`, its own value in the hover). `n_labels` (default 6): in each
+#'   family's chart, the courses with the most students behind them are named,
+#'   among those at least `label_off_usual` (default 0.15) off their usual,
+#'   skipping any that would sit on a name already placed; the crowded middle
+#'   is left to the hover.
 #' @return A list: `points` (one row per course drawn: the payload's key and
 #'   pattern, `family`, `symbol`, `x` (the multiple, held to the axis), `y`
-#'   (percent of seats filled at census), `size`, `off_scale`, `label`,
-#'   `hover`); `not_drawn` (`reason`, `courses`: listed courses with no usual
-#'   to compare or no usable seats); `near_full_pct`; `max_ratio`; `n_listed`.
+#'   (percent of seats filled at the count), `size` (scaled to the most
+#'   students in any family, so the three charts' marks compare), `off_scale`,
+#'   `label`, `hover`); `not_drawn` (`family`, `reason`, `courses`: listed
+#'   courses with no usual to compare or no usable seats); `near_full_pct`;
+#'   `max_ratio`; `y_max` (one top for every family's chart); `wording`
+#'   (regstats_count_wording() of every listed course); `n_listed`.
 prepare_registration_watch_plot_data <- function(payload, opt = list()) {
   if (!all(c("courses", "meta") %in% names(payload))) {
     stop("[registration-watch.R] payload must come from build_registration_watch()", call. = FALSE)
@@ -356,7 +375,8 @@ prepare_registration_watch_plot_data <- function(payload, opt = list()) {
   }
   near_full <- .registration_watch_near_full(payload$meta)
   courses <- payload$courses
-  missing <- setdiff(c("pattern", "enrl_ratio", "fill_rate", "students"), names(courses))
+  missing <- setdiff(c("pattern", "family", "enrl_ratio", "fill_rate", "students", "at_census"),
+                     names(courses))
   if (length(missing)) {
     stop("[registration-watch.R] payload$courses lacks ", paste(missing, collapse = ", "), call. = FALSE)
   }
@@ -366,16 +386,17 @@ prepare_registration_watch_plot_data <- function(payload, opt = list()) {
   courses <- courses %>%
     dplyr::mutate(reason = dplyr::case_when(
       is.na(census_enrl_mean) | census_enrl_mean <= 0 ~ "no earlier offering to compare",
-      is.na(enrl_ratio) | enrl_ratio <= 0             ~ "no students at census",
+      is.na(enrl_ratio) | enrl_ratio <= 0             ~ "no students registered",
       is.na(fill_rate)                                ~ "no usable seats",
       TRUE                                            ~ NA_character_))
   not_drawn <- courses %>% dplyr::filter(!is.na(reason)) %>%
-    dplyr::count(reason, name = "courses")
+    dplyr::count(family, reason, name = "courses")
 
   drawn <- courses %>% dplyr::filter(is.na(reason))
   biggest <- suppressWarnings(max(drawn$students, na.rm = TRUE))
+  point <- regstats_count_wording(drawn$at_census)$row
   points <- drawn %>%
-    dplyr::left_join(.REGISTRATION_WATCH_MARKS, by = "pattern") %>%
+    dplyr::left_join(dplyr::select(.REGISTRATION_WATCH_MARKS, pattern, symbol), by = "pattern") %>%
     dplyr::mutate(
       off_scale = enrl_ratio > max_ratio | enrl_ratio < 1 / max_ratio,
       x = pmin(pmax(enrl_ratio, 1 / max_ratio), max_ratio),
@@ -386,25 +407,34 @@ prepare_registration_watch_plot_data <- function(payload, opt = list()) {
                             9 + 21 * sqrt(pmax(students, 0) / biggest)),
       .nameable = !is.na(students) &
         (enrl_ratio >= 1 + label_off_usual | enrl_ratio <= 1 / (1 + label_off_usual)),
-      label = .registration_watch_names(x, 100 * fill_rate, students, .nameable, max_ratio, n_labels),
       hover = paste0(
         "<b>", subject_course, "</b> \u00b7 ", campus, " \u00b7 ", college,
         dplyr::if_else(part_term == "1", "", paste0(" \u00b7 part ", part_term)),
         "<br>", .registration_watch_label(pattern),
-        "<br>", fmt_count(census_enrl), " at census against a usual ",
-        fmt_count(census_enrl_mean), " (", .registration_watch_multiple(enrl_ratio), ")",
-        "<br>", sprintf("%.1f%%", y), " of ", fmt_count(capacity), " seats filled at census",
+        "<br>", fmt_count(census_enrl),
+        dplyr::if_else(point == "at census", " at census against a usual ",
+                       paste0(" registered ", point, " against a usual ")),
+        fmt_count(census_enrl_mean),
+        dplyr::if_else(point == "at census", "", " at census"),
+        " (", .registration_watch_multiple(enrl_ratio), ")",
+        "<br>", sprintf("%.1f%%", y), " of ", fmt_count(capacity), " seats filled ", point,
         dplyr::if_else(waitlist & !is.na(waiting),
                        paste0("<br>", fmt_count(waiting), " waiting"), ""),
         dplyr::if_else(!is.na(drops_beyond),
                        paste0("<br>", fmt_count(drops_beyond), " drops beyond the usual range"), ""),
         "<br>", n_screens, dplyr::if_else(n_screens == 1, " screen", " screens"))
     ) %>%
+    # Each family is its own chart: its names are placed among its own marks.
+    dplyr::group_by(family) %>%
+    dplyr::mutate(label = .registration_watch_names(x, y, students, .nameable, max_ratio, n_labels)) %>%
+    dplyr::ungroup() %>%
     dplyr::select(dplyr::all_of(.REGISTRATION_WATCH_KEY), pattern, label_text = subject_course,
                   family, symbol, x, y, size, off_scale, label, hover, students)
 
   list(points = points, not_drawn = not_drawn, near_full_pct = 100 * near_full,
-       max_ratio = max_ratio, n_listed = nrow(courses))
+       max_ratio = max_ratio,
+       y_max = if (nrow(points)) max(110, ceiling(max(points$y) / 10) * 10 + 5) else 110,
+       wording = regstats_count_wording(courses$at_census), n_listed = nrow(courses))
 }
 
 # Which points to name: biggest first, skipping one within about a label's
@@ -428,10 +458,19 @@ prepare_registration_watch_plot_data <- function(payload, opt = list()) {
 #' What the chart leaves out, in a sentence
 #'
 #' @param plot_data prepare_registration_watch_plot_data() output.
+#' @param family One family's chart ("short", "moving" or "other"), or NULL
+#'   for all three.
 #' @return One sentence, or NULL when every listed course is drawn on scale.
-registration_watch_plot_note <- function(plot_data) {
-  n_off <- sum(plot_data$points$off_scale)
-  n_out <- sum(plot_data$not_drawn$courses)
+registration_watch_plot_note <- function(plot_data, family = NULL) {
+  pts <- plot_data$points
+  out <- plot_data$not_drawn
+  if (!is.null(family)) {
+    pts <- pts[pts$family == family, ]
+    out <- out[out$family == family, ]
+  }
+  out <- dplyr::summarise(dplyr::group_by(out, reason), courses = sum(courses), .groups = "drop")
+  n_off <- sum(pts$off_scale)
+  n_out <- sum(out$courses)
   r <- format(plot_data$max_ratio)
   parts <- c(
     if (n_off > 0)
@@ -439,8 +478,7 @@ registration_watch_plot_note <- function(plot_data) {
               n_off, if (n_off == 1) "course is" else "courses are", r, r),
     if (n_out > 0)
       sprintf("%d listed %s not drawn: %s.", n_out, if (n_out == 1) "course is" else "courses are",
-              paste(sprintf("%d with %s", plot_data$not_drawn$courses, plot_data$not_drawn$reason),
-                    collapse = " and "))
+              paste(sprintf("%d with %s", out$courses, out$reason), collapse = " and "))
   )
   if (!length(parts)) return(NULL)
   paste(c(parts, "The list has every course."), collapse = " ")
@@ -448,17 +486,26 @@ registration_watch_plot_note <- function(plot_data) {
 
 # ── Plotting ───────────────────────────────────────────────────────────────────
 
-#' The registration watch as a chart
+#' One family of the registration watch as a chart
 #'
-#' @param plot_data prepare_registration_watch_plot_data() output, with at
-#'   least one point.
+#' Each family is its own chart on the same axes and the same top, so a
+#' course sits in the same place whichever chart it is in.
+#'
+#' @param plot_data prepare_registration_watch_plot_data() output.
+#' @param family "short", "moving" or "other", with at least one point.
 #' @return A plotly object.
-plot_registration_watch <- function(plot_data) {
+plot_registration_watch <- function(plot_data, family) {
+  families <- names(.REGISTRATION_WATCH_FAMILIES)
+  if (missing(family) || length(family) != 1 || !family %in% families) {
+    stop("[registration-watch.R] plot_registration_watch() draws one family: ",
+         paste(families, collapse = ", "), call. = FALSE)
+  }
   pts <- plot_data$points
+  if (!is.null(pts)) pts <- pts[pts$family == family, ]
   if (is.null(pts) || nrow(pts) == 0) {
     stop("[registration-watch.R] no course to draw; show the list alone", call. = FALSE)
   }
-  colors <- .registration_watch_family_colors()
+  color <- unname(.registration_watch_family_colors()[family])
   ink <- unname(CEDAR_COLORS["text"])
   guide <- unname(CEDAR_SEMANTIC_COLORS["reference"])
   span <- log10(plot_data$max_ratio)
@@ -466,28 +513,16 @@ plot_registration_watch <- function(plot_data) {
   steps <- 2^seq(-floor(log2(plot_data$max_ratio)), floor(log2(plot_data$max_ratio)))
   tick_text <- ifelse(steps == 1, "usual", ifelse(steps > 1, paste0(steps, "\u00d7"),
                                                   paste0("1/", 1 / steps, "\u00d7")))
-  y_max <- max(110, ceiling(max(pts$y) / 10) * 10 + 5)
 
-  # Other flags are drawn first, under the courses short of seats or with
-  # demand moving; the legend still lists the families in that order.
-  families <- names(.REGISTRATION_WATCH_FAMILIES)
-  marks <- .REGISTRATION_WATCH_MARKS %>%
-    dplyr::filter(pattern %in% pts$pattern) %>%
-    dplyr::mutate(.fam = match(family, families),
-                  .pat = match(pattern, REGISTRATION_WATCH_PATTERNS$pattern),
-                  legendrank = 100 * .fam + .pat) %>%
-    dplyr::arrange(dplyr::desc(.fam), .pat)
+  patterns <- REGISTRATION_WATCH_PATTERNS$pattern[REGISTRATION_WATCH_PATTERNS$pattern %in% pts$pattern]
   p <- plotly::plot_ly()
-  for (i in seq_len(nrow(marks))) {
-    pat <- marks$pattern[i]
+  for (pat in patterns) {
     d <- pts[pts$pattern == pat, ]
-    fam <- d$family[1]
     p <- plotly::add_trace(
       p, data = d, x = ~x, y = ~y, type = "scatter", mode = "markers",
-      name = .registration_watch_label(pat), legendgroup = fam, legendrank = marks$legendrank[i],
-      legendgrouptitle = list(text = unname(.REGISTRATION_WATCH_FAMILIES[fam])),
+      name = .registration_watch_label(pat),
       text = ~hover, hovertemplate = "%{text}<extra></extra>",
-      marker = list(color = unname(colors[fam]), symbol = d$symbol[1], size = ~size,
+      marker = list(color = color, symbol = d$symbol[1], size = ~size,
                     opacity = 0.85, line = list(color = "#ffffff", width = 1.5))
     )
   }
@@ -509,10 +544,10 @@ plot_registration_watch <- function(plot_data) {
 
   p %>%
     plotly::layout(
-      xaxis = list(title = "Census enrollment against its usual (log scale)", type = "log",
+      xaxis = list(title = plot_data$wording$across, type = "log",
                    range = x_range, tickvals = steps, ticktext = tick_text, zeroline = FALSE,
                    showgrid = FALSE),
-      yaxis = list(title = "Seats filled at census", ticksuffix = "%", range = c(0, y_max),
+      yaxis = list(title = plot_data$wording$up, ticksuffix = "%", range = c(0, plot_data$y_max),
                    zeroline = FALSE, gridcolor = "#ECEFEC"),
       shapes = list(
         list(type = "line", xref = "paper", x0 = 0, x1 = 1, y0 = plot_data$near_full_pct,
@@ -520,9 +555,9 @@ plot_registration_watch <- function(plot_data) {
         list(type = "line", x0 = 0, x1 = 0, yref = "paper", y0 = 0, y1 = 1,
              line = list(color = guide, width = 1, dash = "dot"))),
       annotations = c(guides, labels),
-      legend = list(orientation = "h", x = 0, y = -0.2, itemsizing = "constant",
-                    groupclick = "toggleitem"),
-      margin = list(t = 20, r = 20, b = 110, l = 65),
+      legend = list(orientation = "h", x = 0, y = -0.24, itemsizing = "constant"),
+      showlegend = TRUE,
+      margin = list(t = 20, r = 20, b = 90, l = 65),
       hoverlabel = list(align = "left")
     ) %>%
     plotly::config(displaylogo = FALSE)

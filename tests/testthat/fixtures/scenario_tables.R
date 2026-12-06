@@ -1923,8 +1923,8 @@ snapshot_students <- attach_test_course_ids(dplyr::bind_rows(test_students_inter
 #   RW10 FDMA 1520 ABQ FA  dip (30 beyond) + near full now + usually  -> seats cut, 30
 #   RW11 BIOL 2305 ABQ AS  bump (50 beyond) + full, no waitlist  -> growth at capacity, 50
 #   RW12 MATH 1350 EA  AS  9 waiting, a first offering, no seats -> students waiting, 9
-# course_context is every raised row's census, usual census, seats and fill,
-# as Regstats returns it: CHEM 1215 has no usable seats (NA fill), MATH 1350
+# course_context is every raised row's census, usual census, seats, fill and
+# at_census (all at census here), as Regstats returns it: CHEM 1215 has no usable seats (NA fill), MATH 1350
 # no earlier offering (NA usual) and no seats, so neither can be placed on the
 # watch's chart; HIST 1110 and PSYC 1110 have room; FDMA 1520 fell to under a
 # fifth of its usual (12 against 62), past the chart's quarter, so it is drawn
@@ -1977,7 +1977,9 @@ watch_flagged <- local({
       "ABQ",   "FA",     "ARTH 1120",     178,          170,               180,       0.989,
       "ABQ",   "FA",     "FDMA 1520",     12,           62,                13,        0.923,
       "ABQ",   "AS",     "BIOL 2305",     285,          210,               288,       0.990,
-      "EA",    "AS",     "MATH 1350",     40,           NA,                NA,        NA),
+      "EA",    "AS",     "MATH 1350",     40,           NA,                NA,        NA) %>%
+      # Every count here was taken on or after its census date.
+      dplyr::mutate(at_census = TRUE),
     thresholds = list(min_impacted = 10, pct_sd = 1, chronic_fill_rate = 0.9,
                       min_sat_terms = 3, min_wait = 8)
   )
@@ -1992,6 +1994,16 @@ watch_regstats <- get_reg_stats(
        thresholds = list(min_impacted = 1, pct_sd = 1, chronic_fill_rate = .60,
                          min_sat_terms = 1, min_wait = 1, section_proximity = .3)),
   course_terms = test_course_terms_regstats)
+
+# EC-11c's two parts of term as Regstats places its counts: the full term's
+# census (2021-02-05) is before the 2022-01-15 pull, the second half's
+# (2022-03-22) after it, so its count is the students registered so far
+# (ISSUES I121). The course-term rows stand for the rows a run reports.
+pending_session_course_terms <- course_terms_for(test_students_pending_session,
+                                                 test_sections_pending_session)
+pending_session_count_point <- regstats_count_point(
+  test_students_pending_session, test_sections_pending_session,
+  list(course_context = pending_session_course_terms))
 
 # A topics course on the waitlist under two titles (ISSUES I71). Three of
 # SOCI 104's registered students become waitlisted: the first for both

@@ -587,7 +587,7 @@ test_that("inline styles given a fixed string do not grow, and the backlog shrin
     "R/modules/gen-ed.R" = 3L,
     "R/modules/headcount.R" = 2L,
     "R/modules/pathways.R" = 4L,
-    "R/modules/regstats.R" = 7L,
+    "R/modules/regstats.R" = 4L,
     "R/modules/retention.R" = 3L,
     "R/modules/ui-helpers.R" = 3L,
     "server.R" = 50L

@@ -279,6 +279,8 @@
 #   SOCI 100 ABQ 202180, full-term first day 8 of 10 registered; a 2H section of
 #   30 begins after the pull. Course first day NA, basis "sessions_pending",
 #   started-session count 8; by session, full-term 8 complete, 2H pending.
+#   Regstats counts the full term at census (census 2021-02-05) and 2H so far
+#   (its census 2022-03-22 is after the 2022-01-15 pull).
 #
 # EC-12 (separate cedar_registrations_roadblocks table):
 #   ECON 100 ABQ first eligible outcomes: population 5 pass / 5 DFW,
@@ -4401,6 +4403,9 @@ cedar_sections_regstats <- dplyr::bind_rows(lapply(seq_len(nrow(.rs_history)), f
       enrolled = row$registered, total_enrl = row$registered,
       capacity = 100L, available = 100L - row$registered,
       start_date = as.Date(paste0(row$term %/% 100, "-01-15")),
+      # Census three weeks after the first day; every term's is before the
+      # 2022-01-15 pull, so each count is its census.
+      census1 = start_date + 21L,
       end_date = as.Date(paste0(row$term %/% 100, "-12-15")),
       as_of_date = as.Date("2022-01-15"))
 }))
@@ -4436,7 +4441,8 @@ cedar_sections_pending_session <- dplyr::bind_rows(
   .ec11c_full_term(cedar_sections_regstats) %>%
     dplyr::mutate(section_id = "EC11C-2H", crn = "EC11C-2H", part_term = "2H",
                   enrolled = 30L, total_enrl = 30L, capacity = 30L, available = 0L,
-                  start_date = as.Date("2022-03-01"), end_date = as.Date("2022-05-01"))
+                  start_date = as.Date("2022-03-01"), census1 = as.Date("2022-03-22"),
+                  end_date = as.Date("2022-05-01"))
 )
 cedar_registrations_pending_session <- dplyr::bind_rows(
   .ec11c_full_term(cedar_registrations_regstats),
