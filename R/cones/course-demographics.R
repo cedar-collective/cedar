@@ -413,10 +413,9 @@ plot_demographics_summary <- function(demographics_data, fill_column = "student_
                               "Avg Percentage: %{customdata}%<br>",
                               "<extra></extra>"),
       customdata     = ~avg_pct,
-      marker         = list(
-        line   = list(color = "white", width = 2),
-        colors = plot_colors
-      )
+      # No slice outline: plotly draws a slice's outline around its legend
+      # key too, and a white one shows as a frame on a dark page.
+      marker         = list(colors = plot_colors, line = list(width = 0))
     ) %>%
       layout(
         # No plot title: the page supplies the heading and the methodology note
