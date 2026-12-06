@@ -635,6 +635,21 @@ test_that("a signed number in a chart's hover is formatted in R", {
     paste(names(signed), collapse = ", ")))
 })
 
+test_that("a chart's validate() is Shiny's, named in full", {
+  # In the app a bare validate() is jsonlite's, which stops on its first
+  # argument ("is.character(txt) is not TRUE") and shows "An error has
+  # occurred" where Shiny's would show its message or draw the chart.
+  files <- c(
+    r_files_under("R"),
+    file.path(cedar_base_dir, c("global.R", "server.R", "ui.R"))
+  )
+  measured <- architecture_count_matches(files, "(?<![\\w.:])validate\\(")
+  bare <- measured[measured > 0L]
+  expect(length(bare) == 0L, paste0(
+    "a bare validate() resolves to jsonlite::validate() in the app; write shiny::validate(shiny::need(...)): ",
+    paste(names(bare), collapse = ", ")))
+})
+
 test_that("colours written into R code do not grow, and the backlog shrinks on record (M58)", {
   # AGENTS.md: every colour is a token with a light and a dark value, and a
   # chart's colours come from build_color_map(), CEDAR_PALETTE or

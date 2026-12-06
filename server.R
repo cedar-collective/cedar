@@ -2734,7 +2734,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     d <- cr_persistence_reactive()
     req(!is.null(d), nrow(d) > 0)
     plot <- build_course_persistence_plot(d, as.integer(input$cr_persistence_semesters %||% 1L))
-    validate(need(!is.null(plot), "Too few students to show yet this many semesters later."))
+    shiny::validate(shiny::need(!is.null(plot), "Too few students to show yet this many semesters later."))
     plot
   })
 
