@@ -25,6 +25,8 @@ changelog:
         text: "Degree Explorer has a draft map for Nursing's R.N. to B.S.N., the degree completion program for registered nurses who hold an associate degree, so its students are on a map and Graduation's By Program table shows what the degree asks for: 120 credits, 55 of them from the associate degree and other transferable coursework."
       - kind: clearer
         text: "Every quote on Catalog Issues has its own link, and the link opens the catalog page where those words are: a concentration's words open with that concentration showing, and are named by it (\"Earth Science Education · Concentration Requirements\"). A catalog field reads as the page prints it (\"Concentration Required: Yes\"), and a degree total as the page states it. Every quote is checked against the live catalog before a change ships."
+      - kind: clearer
+        text: "Degree Explorer's elective cards say Upper level where the college's upper-level minimum needs them, and list only upper-level courses, instead of calling every open card any level while the note under the map asked for upper-level credits there. The note says where each part of the minimum is: in the courses shown, on the cards marked Upper level, or, when the map has too little open space, in the program's own choices taken at the upper level."
 
   - version: "v2.4.0"
     date: "2026-11-24"

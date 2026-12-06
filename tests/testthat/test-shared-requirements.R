@@ -213,6 +213,58 @@ test_that("placement does not award preparation coverage and absent profiles sta
     all(grepl("upper level may count", whole$title[whole$phase == "advanced"], fixed = TRUE)))
 })
 
+test_that("elective cards the college's upper-level minimum needs say upper level, latest first (I123)", {
+  # The designed reference with a college upper-level minimum added.
+  with_upper_reference <- function(minimum) {
+    reference <- planning_reference
+    reference$sets$example$rules <- c(reference$sets$example$rules, list(list(rule_id = "example.upper",
+      label = "Upper-level credits", statement = "Designed upper-level minimum.", minimum = minimum,
+      unit = "credit_hours", planning_metric = "upper_credits",
+      source_refs = list(list(source_id = "page", pointer = "/body", anchor = "Designed policy")))))
+    reference
+  }
+  with_upper <- function(minimum) build_degree_roadmap_view(test_degree_catalog, test_degree_roadmaps,
+    "demo-biology-bs-2026", "calculus", "composition", shared = with_upper_reference(minimum))
+  # The courses shown give 17 upper-level credits. A minimum of 26 leaves 9:
+  # the three latest whole elective cards. The other open cards stay any level.
+  view <- with_upper(26)
+  expect_equal(view$shared$upper$remaining, 9)
+  marked <- view$allowances[view$allowances$upper_level, ]
+  expect_setequal(marked$node_id, paste0("allowance-8-", 2:4))
+  expect_true(all(marked$purpose == "elective" & marked$phase == "advanced"))
+  expect_equal(unique(view$allowances$title[!view$allowances$upper_level & view$allowances$phase == "advanced"]),
+               "Any level · upper level may count")
+  # The open space from semester 5 holds 43 credits: a minimum of 70 leaves
+  # 53, so every card there is marked and 10 credits have no card at all.
+  short <- with_upper(70)
+  open <- short$allowances$purpose == "elective" & short$allowances$phase == "advanced"
+  expect_true(all(short$allowances$upper_level[open]))
+  expect_equal(sum(short$allowances$credits[short$allowances$upper_level]), 43)
+  # Met by the courses shown: no card is marked.
+  met <- with_upper(12)
+  expect_false(any(met$allowances$upper_level))
+  testthat::local_edition(3)
+  expect_snapshot({
+    unique(marked$title)
+    unique(marked$category)
+    marked$detail[1]
+    degree_upper_level_note(view$shared$upper, view$allowances)
+    degree_upper_level_note(short$shared$upper, short$allowances)
+    degree_upper_level_note(met$shared$upper, met$allowances)
+  })
+  # A marked card offers upper-level courses only; an any-level card offers
+  # both. The designed history's one listed fall course, SOCI 100, is lower level.
+  popup <- function(sections, node_id) build_degree_popup_history(sections, test_course_terms_regstats,
+    history_edges, test_degree_catalog, test_degree_roadmaps, planning_gen_ed,
+    list(type = "allowance", catalog_id = "demo-biology-bs-2026", math_start = "calculus",
+      english_start = "composition", start_season = "fall", node_id = node_id), shared = with_upper_reference(26))
+  expect_equal(popup(test_sections_regstats, "allowance-8-1")$table$subject_course, "SOCI 100")
+  expect_equal(popup(test_sections_regstats, "allowance-8-4")$state, "empty")
+  upper <- test_sections_regstats
+  upper$level[upper$subject_course == "SOCI 100"] <- "upper"
+  expect_equal(popup(upper, "allowance-8-4")$table$subject_course, "SOCI 100")
+})
+
 test_that("active annual profiles preserve semester budgets and show source-linked area gaps", {
   c <- CEDAR_DEGREE_CATALOG; r <- CEDAR_DEGREE_ROADMAPS
   reference <- load_degree_shared_requirements(c, cedar_institution_dir(cedar_base_dir))
@@ -232,7 +284,12 @@ test_that("active annual profiles preserve semester budgets and show source-link
         all.equal(sum(view$allowances$credits), sum(view$terms$other_credits)),
       "two cards in one semester and row" =
         anyDuplicated(c(paste(view$nodes$semester, view$nodes$row),
-          paste(view$allowances$semester, view$allowances$row))) == 0L
+          paste(view$allowances$semester, view$allowances$row))) == 0L,
+      "an elective card left any level while the college's upper-level minimum is short (I123)" =
+        is.null(view$shared$upper) ||
+        sum(view$allowances$credits[view$allowances$upper_level]) >= view$shared$upper$remaining ||
+        all(view$allowances$upper_level[view$allowances$purpose == "elective" & view$allowances$phase == "advanced" &
+          view$allowances$credits >= as.numeric(view$policy$allowance_slot_credits)])
     ), isTRUE, logical(1))
     problems <- c(problems, sprintf("%s, intermediate math, %s English: %s",
       id, english, names(rules)[!rules]))
