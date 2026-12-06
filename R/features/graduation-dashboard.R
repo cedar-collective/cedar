@@ -779,7 +779,7 @@ plot_exit_required <- function(payload, catalog_id) {
   }
   top <- max(c(rows$failed_pct, rows$finished_pct), na.rm = TRUE)
   fig %>% plotly::layout(
-    barmode = "group", bargap = 0.25, bargroupgap = 0.05, uniformtext = list(minsize = 10, mode = "hide"),
+    barmode = "group", bargap = 0.25, uniformtext = list(minsize = 10, mode = "hide"),
     # Read from the top: the first course first, and in each course the
     # students who left above the students who finished.
     yaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = rows$subject_course,

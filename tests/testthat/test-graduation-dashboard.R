@@ -224,13 +224,14 @@ test_that("XC01: each required course is a share of those who took it here, set 
   expect_equal(floor$subject_course, c("HIST 1101", "HIST 201", "HIST 201L", "HIST 900"))
   expect_equal(floor$never_pct, c(0, NA, NA, NA))
   # The chart draws only the courses with a share; the table lists the rest.
-  under <- plotly::plotly_build(plot_exit_required(at_floor, "hist-ba"))$x
+  under <- expect_no_warning(plotly::plotly_build(plot_exit_required(at_floor, "hist-ba")))$x
   expect_equal(as.vector(under$data[[1]]$y), "HIST 1101")
   expect_equal(as.vector(under$layout$yaxis$categoryarray), "HIST 1101")
 
   # The chart draws the courses with a share, in the same order, with the
   # finishers' mark only where someone finished under the plan.
-  traces <- function(id) plotly::plotly_build(plot_exit_required(p, id))$x$data
+  # Built without a warning: an attribute plotly does not know is dropped with one.
+  traces <- function(id) expect_no_warning(plotly::plotly_build(plot_exit_required(p, id)))$x$data
   drawn <- traces("hist-ba")
   expect_equal(vapply(drawn, `[[`, "", "name"), c("Left: failed it, never passed", "Left: failed it, passed later"))
   expect_equal(as.vector(drawn[[1]]$y), c("HIST 201L", "HIST 1101", "HIST 201"))
