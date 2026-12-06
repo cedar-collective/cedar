@@ -207,18 +207,33 @@ capture keeps it from 2026-11-28 on. The first reading is the Chemistry minor
 - A minor has no board: its reading stops at the check and triage, and the
   compile lists it and puts its open items on Catalog questions.
 
-## Who settles each open item
+## The kind of each issue
 
 Each open item (an `unresolved` rule, an uncovered passage, a question) gets a
-`triage` entry. Across the latest readings, 77 are for the catalog, 10 for
-CEDAR's copy of the catalog and 6 for CEDAR's reading. What sends an item to
-each:
+`triage` entry, and each issue a kind (`problem`). Across the latest readings
+on 2026-12-05: 29 wording, 18 numbers, 14 courses and 15 elsewhere, besides
+the scan's degree totals. What makes an issue each kind at UNM:
 
-| `settled_by` | UNM examples |
+| `problem` | UNM examples |
 |---|---|
-| `catalog` | two totals, or a total its courses don't add to; "three of the following four areas" over a list of six; a requirement "pending a curricular update"; a record copied from another (the B.A.Ed. naming the "BSED"); a pool that doesn't say which requirement it counts toward |
-| `capture` | a footnote the captured table lacks (Chemical Engineering's "Footnote 1"); another program's admission criteria; an empty admission field; college graduation requirements the B.F.A.'s record doesn't carry |
-| `reading` | the catalog leaves a choice and the reading planned one way: Computer Science's science pool as four courses with labs; LAIS's 51 upper-division credits without a concentration, against 45 with one; whether students declared under LIBA belong to LAIS |
+| `numbers` | two totals, or a total its courses don't add to; LAIS's 51 upper-division credits without a concentration, against 45 with one |
+| `courses` | "three of the following four areas" over a list of six; Chemical Engineering's admission "Footnote 1", which marks no courses on the live page; a pool that doesn't say which requirement it counts toward |
+| `wording` | a requirement "pending a curricular update"; a record copied from another (the B.A.Ed. naming the "BSED"); Computer Science's four science courses, described two ways |
+| `elsewhere` | another program's or school's admission criteria (the School of Engineering's); an empty admission or graduation field; college graduation requirements the B.F.A.'s page leaves out |
+
+A headline says what the live page shows. Where CEDAR's capture seemed to lack
+something, check the live page first: the empty admission fields are empty
+there too, and Chemical Engineering's footnote is on the page but names no
+courses. Whether students declared under LIBA belong to the LAIS map is
+CEDAR's question, not the catalog's: it is ISSUES.md M92, and the reading's
+question is marked not an issue in `catalog_issue_status.csv`.
+
+## Where each issue stands
+
+`catalog_issue_status.csv`, beside the editions, holds one row per issue whose
+status was decided: resolved for CEDAR, not an issue, or clarified in the
+catalog. The codes, the checks and how to settle an issue:
+[Where each issue stands](../../../docs/developers/catalog-normalization.md#where-each-issue-stands).
 
 ## The file
 

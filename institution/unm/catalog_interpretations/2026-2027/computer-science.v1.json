@@ -3339,9 +3339,9 @@
     "questions": []
   },
   "triage": [
-    {"item": "rule:admit-engineering", "settled_by": "capture", "headline": "The School of Engineering’s admission rules aren’t in CEDAR’s copy", "ask": "What are the School of Engineering’s admission requirements, which the program says a student must meet?", "why": "The map can’t show what admission to the major requires."},
-    {"item": "rule:course-renumbering", "settled_by": "catalog", "headline": "Admission and the degree list name different courses and grades", "problem": "wording", "ask": "Admission asks for MATH 1512 and one of ENG 130L or CS 152L with a B- or better; the degree list uses CSCI 1260 and CSCI 2260 and asks for a B. Which current courses meet the admission requirement, and is the grade B- or B?", "why": "Students can’t tell which course, at which grade, gets them admitted."},
-    {"item": "rule:science-bundles", "settled_by": "reading", "headline": "CEDAR’s reading of the four science courses needs checking", "ask": "CEDAR read the science requirement as four courses of 3 or more credits, at least 14 credits, two of them lectures with their labs. Is that right, and how do combined lecture-and-lab (C) courses count?", "why": "The map plans the science courses on this reading."},
-    {"item": "rule:minor-total-scope", "settled_by": "catalog", "headline": "Do all minors need 24 credits, or only a student-designed one?", "problem": "wording", "ask": "The text gives 24 credits for an interdisciplinary minor a student designs; the requirement list applies 24 credits to any minor. Does a standard minor of fewer credits satisfy the requirement?", "why": "A student with a shorter minor can’t tell whether they need more credits."}
+    {"item": "rule:admit-engineering", "headline": "Admission rules are the School of Engineering’s, stated elsewhere in the catalog", "problem": "elsewhere", "why": "The map can’t show what admission to the major requires."},
+    {"item": "rule:course-renumbering", "headline": "Admission and the degree list name different courses and grades", "problem": "wording", "why": "Students can’t tell which course, at which grade, gets them admitted."},
+    {"item": "rule:science-bundles", "headline": "The four science courses are described two ways", "problem": "wording", "why": "Students can’t tell how combined lecture-and-lab (C) courses count toward the four.", "on_map": "The map plans four science courses of 3 or more credits, at least 14 credits, two of them lectures with their labs."},
+    {"item": "rule:minor-total-scope", "headline": "Do all minors need 24 credits, or only a student-designed one?", "problem": "wording", "why": "A student with a shorter minor can’t tell whether they need more credits."}
   ]
 }

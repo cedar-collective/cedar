@@ -70,7 +70,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M91 | Improvement | See [Improvements](#improvements) |
+| M1–M92 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -6374,7 +6374,7 @@ this table says which entries are one piece of work, and of what kind.
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6, M89, M90 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90, M92 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -6579,6 +6579,19 @@ it. `c("First Minor", "Second Minor")` is also typed out in
 `R/features/dept-dashboard.R`.
 *Done when:* each reads the constant, which moves to `R/lists/` since a
 feature and a cone read it as well as its branch.
+
+**M92 — Degree Explorer's Liberal Arts map leaves out the students
+Pathways counts with it.** Open; found 2026-12-05, when the Liberal Arts and
+Integrative Studies reading's question about it left Catalog Issues (it is
+CEDAR's question, not the catalog's). `code_history.csv` confirms LIBA →
+LAIS (and FLIB → FLAI) as one renamed program, so Pathways lists the two as
+one, but the compiled board's catalog row (`degree_reading_catalogs.csv`)
+carries only `BA-LAIS-US|BA-FLAI-US`, and its note says students declared
+under LIBA are not on the map.
+*Done when:* it is decided whether students still declared under LIBA or
+FLIB are planned on the 2026–2027 Liberal Arts and Integrative Studies map or
+on the catalog they entered under, and the catalog row (or a second board)
+follows the decision.
 
 **M57 — The fixture's major codes carry the degree.** The shared fixture's
 program and degree rows put a made-up, degree-specific code in `major_code`

@@ -329,21 +329,22 @@ check_catalog_reading <- function(path, root, capture_root) {
 #'
 #' @param check `check_catalog_reading()` output.
 #' @return Character vector: the file and its verdict, then one line per
-#'   problem, or the reading's open items by who can settle them, each with
-#'   its issue's headline (or the issue it repeats).
+#'   problem, or the reading's open items with how many are not sorted yet,
+#'   each with its issue's kind and headline (or the issue it repeats).
 format_catalog_reading_check <- function(check) {
   if (length(check$problems)) {
     return(c(paste0(check$path, ": ", length(check$problems), if (length(check$problems) == 1L) " problem" else " problems"),
              paste0("  ", gsub("\n", "\n  ", check$problems, fixed = TRUE))))
   }
-  who <- catalog_question_settler_label(check$open$settled_by)
-  counts <- table(factor(who, levels = unique(c(unname(CATALOG_QUESTION_SETTLERS), CATALOG_QUESTION_NOT_SORTED))))
-  counts <- counts[counts > 0]
-  c(paste0(check$path, ": ready to commit; ", nrow(check$open), if (nrow(check$open) == 1L) " open item" else " open items",
-           if (length(counts)) paste0(" (", paste(paste0(names(counts), " ", counts), collapse = ", "), ")")),
-    if (nrow(check$open)) paste0("  ", check$open$item, " [", who, "]: ",
-      ifelse(check$open$item != check$open$issue, paste0("the same issue as ", check$open$issue),
-             ifelse(nzchar(check$open$headline), check$open$headline, check$open$label))))
+  open <- check$open
+  unsorted <- sum(!open$sorted)
+  kind <- ifelse(!open$sorted, CATALOG_QUESTION_NOT_SORTED,
+                 ifelse(nzchar(open$problem), unname(CATALOG_PROBLEM_KINDS[open$problem]), paste("as", open$issue)))
+  c(paste0(check$path, ": ready to commit; ", nrow(open), if (nrow(open) == 1L) " open item" else " open items",
+           if (unsorted) paste0(" (", unsorted, " not sorted yet)")),
+    if (nrow(open)) paste0("  ", open$item, " [", kind, "]: ",
+      ifelse(open$item != open$issue, paste0("the same issue as ", open$issue),
+             ifelse(nzchar(open$headline), open$headline, open$label))))
 }
 
 # A packet's one unit for its program and embedded concentrations; the rest

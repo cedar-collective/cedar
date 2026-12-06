@@ -17,10 +17,12 @@
 #                staged in REVIEW_ROOT (scripts/normalize-degree-catalog.R stage).
 #                Every latest reading's open questions, board or not, are
 #                written beside the boards (degree_reading_questions.csv) with
-#                their passages, who can settle each and the write-up of each
-#                issue (the reading's triage), and the catalog's words behind
-#                each issue (degree_reading_quotes.csv): Pathways > Catalog
-#                Readings > Catalog questions.
+#                their passages and the write-up of each issue (the reading's
+#                triage), and the catalog's words behind each issue
+#                (degree_reading_quotes.csv): Pathways > Catalog Issues. So is
+#                every issue an earlier reading raised that the status table
+#                (catalog_interpretations/catalog_issue_status.csv) names, and
+#                the table is checked against the readings.
 args <- commandArgs(trailingOnly = TRUE)
 usage <- "Usage: Rscript --vanilla scripts/compile-degree-interpretations.R --root REVIEW_ROOT [--analysis DIR [--write]] [--institution ID]"
 if (!length(args) || args[1] %in% c("--help", "-h")) { cat(usage, "\n"); quit(status = 0) }
@@ -81,29 +83,47 @@ versions <- do.call(rbind, lapply(readings, function(path) {
 readings <- versions$path[versions$version == stats::ave(versions$version, versions$program_id, FUN = max)]
 if (anyDuplicated(versions$program_id[versions$path %in% readings])) stop("Two readings share a program's latest version")
 
-for (path in readings) {
-  reading <- read_source_json(path)
+# A reading's packet, its board's catalog row ids, and its open items with the
+# catalog's words behind them, as Catalog Issues lists them.
+reading_packet <- function(reading, path) {
   key <- names(packet_units)[packet_units == reading$unit_key]
   if (length(key) != 1L) stop("No single prepared packet for ", basename(path), " (unit ", reading$unit_key, ")")
-  packet <- packets[[key]]
-  compiled <- compile_degree_interpretation(reading$proposal, degree_packet_course_facts(packet))
+  list(key = key, packet = packets[[key]])
+}
+reading_boards <- function(reading, path) {
   board <- CEDAR_DEGREE_CATALOG$catalogs$catalog_id[grepl(reading$program_id, CEDAR_DEGREE_CATALOG$catalogs$source_url, fixed = TRUE)]
   listed <- reading_catalogs$catalog_id[grepl(reading$program_id, reading_catalogs$source_url, fixed = TRUE)]
   if (length(board) > 1L || length(listed) > 1L) stop("Several catalog rows name the program page of ", basename(path))
+  list(board = board, listed = listed)
+}
+relative_path <- function(path) sub(paste0("^", normalizePath(cedar_institution_dir()), "/"), "", normalizePath(path))
+reading_issue_rows <- function(reading, path, packet, open) {
+  ids <- reading_boards(reading, path)
+  list(questions = data.frame(reading = relative_path(path),
+         reading_file_sha256 = degree_reading_file_sha256(path), program_id = reading$program_id, program_title = trimws(packet$title),
+         catalog_url = degree_packet_program_record(packet)$catalog_url, catalog_id = c(ids$board, ids$listed, "")[1], open),
+       quotes = data.frame(program_id = reading$program_id, reading = relative_path(path), degree_reading_quote_rows(reading, packet, open)))
+}
+
+for (path in readings) {
+  reading <- read_source_json(path)
+  found <- reading_packet(reading, path)
+  key <- found$key; packet <- found$packet
+  compiled <- compile_degree_interpretation(reading$proposal, degree_packet_course_facts(packet))
+  ids <- reading_boards(reading, path)
+  board <- ids$board; listed <- ids$listed
   comparison <- if (length(board) == 1L) compare_compiled_degree(compiled, CEDAR_DEGREE_ROADMAPS, board)
   cat(format_compiled_degree_preview(packet$title, compiled, comparison), "\n\n")
-  # Every latest reading's open items, board or not, for the Catalog questions page.
+  # Every latest reading's open items, board or not, for the Catalog Issues page.
   open <- degree_reading_question_rows(reading, packet)
-  if (any(!nzchar(open$settled_by))) {
-    cat("Not sorted:", packet$title, "has", sum(!nzchar(open$settled_by)), "open items its triage does not name:",
-        paste(open$item[!nzchar(open$settled_by)], collapse = ", "), "\n\n")
+  if (any(!open$sorted)) {
+    cat("Not sorted:", packet$title, "has", sum(!open$sorted), "open items its triage does not name:",
+        paste(open$item[!open$sorted], collapse = ", "), "\n\n")
   }
   if (nrow(open)) {
-    relative <- sub(paste0("^", normalizePath(cedar_institution_dir()), "/"), "", normalizePath(path))
-    questions[[path]] <- data.frame(reading = relative,
-      reading_file_sha256 = degree_reading_file_sha256(path), program_id = reading$program_id, program_title = trimws(packet$title),
-      catalog_url = degree_packet_program_record(packet)$catalog_url, catalog_id = c(board, listed, "")[1], open)
-    quotes[[path]] <- data.frame(program_id = reading$program_id, reading = relative, degree_reading_quote_rows(reading, packet, open))
+    rows <- reading_issue_rows(reading, path, packet, open)
+    questions[[path]] <- rows$questions
+    quotes[[path]] <- rows$quotes
   }
   if (write && length(board) + length(listed) == 0L) {
     cat("Not written:", packet$title, "has no hand-built board and no row in degree_reading_catalogs.csv.\n\n")
@@ -155,11 +175,27 @@ if (write) {
   records <- lapply(readLines(file.path(analysis_dir, "records.jsonl"), warn = FALSE), jsonlite::fromJSON, simplifyVector = FALSE)
   # A reading that already asks about the scan's two totals takes its row into that issue.
   joined <- join_catalog_total_conflicts(open, totals, catalog_total_conflict_quotes(records, totals, landing))
-  write_degree_drafts(boards, do.call(rbind, manifest), dir, CEDAR_DEGREE_CATALOG$evidence, joined$questions,
-                      rbind(do.call(rbind, quotes), joined$quotes))
-  issues_n <- length(unique(paste(joined$questions$program_id, joined$questions$issue)))
+  # Every issue an earlier reading raised that the status table names stays
+  # listed, from that reading; the table is checked against the readings.
+  status <- read_catalog_issue_status(file.path(cedar_institution_dir(), "catalog_interpretations"))
+  latest_paths <- vapply(readings, relative_path, "")
+  earlier <- lapply(setdiff(unique(status$reading[nzchar(status$reading)]), latest_paths), function(relative) {
+    path <- file.path(cedar_institution_dir(), relative)
+    if (!file.exists(path)) stop("catalog_issue_status.csv names a reading that does not exist: ", relative)
+    reading <- read_source_json(path)
+    packet <- reading_packet(reading, path)$packet
+    reading_issue_rows(reading, path, packet, degree_reading_question_rows(reading, packet))
+  })
+  spec <- CATALOG_ISSUE_ITEM_COLUMNS
+  earlier_questions <- do.call(rbind, c(list(joined$questions[0, spec]), lapply(earlier, function(e) e$questions[spec])))
+  earlier_quotes <- do.call(rbind, c(list(joined$quotes[0, ]), lapply(earlier, function(e) e$quotes[names(joined$quotes)])))
+  kept <- carry_catalog_issues(status, joined$questions, earlier_questions, earlier_quotes)
+  write_degree_drafts(boards, do.call(rbind, manifest), dir, CEDAR_DEGREE_CATALOG$evidence, kept$questions,
+                      rbind(do.call(rbind, quotes), joined$quotes, kept$quotes))
+  issues_n <- length(unique(paste(kept$questions$program_id, kept$questions$reading, kept$questions$issue)))
   cat("Wrote", length(boards), "compiled boards and", nrow(open), "open questions from", length(questions),
       "readings, and", nrow(totals), "degree totals the catalog states two ways, to", dir, "\n")
   cat("Together they are", issues_n, "issues:", sum(nzchar(joined$questions$reading) & joined$questions$item == "total"),
-      "of the scan's totals are asked in a reading too.\n")
+      "of the scan's totals are asked in a reading too;", sum(!kept$questions$still_open & kept$questions$item == kept$questions$issue),
+      "were raised by an earlier reading and are kept by the status table.\n")
 }

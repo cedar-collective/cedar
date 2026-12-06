@@ -1788,10 +1788,10 @@
     ]
   },
   "triage": [
-    {"item": "rule:description-hours", "settled_by": "catalog", "headline": "The description’s 57 + 76 hours make 133; the degree is 120", "problem": "numbers", "ask": "The description gives 57 hours of general education and 76 hours of content preparation, 133 together; the requirement list and the degree hours give 120. Which is the program of study?", "why": "Students can’t tell whether the degree takes 120 credits or 133."},
-    {"item": "question:1", "settled_by": "catalog", "same_as": "rule:description-hours"},
-    {"item": "question:2", "settled_by": "catalog", "headline": "Social and Behavioral Sciences is listed twice", "problem": "wording", "ask": "The requirement list asks twice for 3 credits of General Education: Social and Behavioral Sciences. Are those 6 credits in that area, as the 120-credit total needs, or is one entry meant for another area?", "why": "One entry may name the wrong General Education area."},
-    {"item": "question:3", "settled_by": "capture", "headline": "CEDAR’s copy holds no admission or graduation requirements", "ask": "The program record has no admission or graduation requirements. Does the College of Education and Human Sciences’ teacher education admission, or any other requirement for the teaching license, apply to this degree?", "why": "A student could miss an admission step for the teaching program."}
+    {"item": "rule:description-hours", "headline": "The description’s 57 + 76 hours make 133; the degree is 120", "problem": "numbers", "why": "Students can’t tell whether the degree takes 120 credits or 133."},
+    {"item": "question:1", "same_as": "rule:description-hours"},
+    {"item": "question:2", "headline": "Social and Behavioral Sciences is listed twice", "problem": "wording", "why": "One entry may name the wrong General Education area."},
+    {"item": "question:3", "headline": "The page states no admission or graduation requirements", "problem": "elsewhere", "why": "A student could miss an admission step for the teaching program."}
   ],
   "gen_ed_pools": [
     {"rule": "gened-language", "area": "VB"},

@@ -168,13 +168,15 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   degree_drafts = c("catalog_id", "program_id", "reading", "packet_key", "unit_key", "proposal_key",
                     "reading_sha256", "analysis", "compiled_on"),
   # Every open item of every latest reading, board or not, with its catalog
-  # passage and who can settle it (degree_reading_question_rows()); written
-  # beside the drafts. `reading_file_sha256` is the whole file's, triage included.
-  # Items sharing a reading and an `issue` are one problem; the item that
-  # leads it carries the write-up (`headline` to `on_map`).
+  # passage (degree_reading_question_rows()), and every issue an earlier
+  # reading raised that the status table names; written beside the drafts.
+  # `reading_file_sha256` is the whole file's, triage included. Items sharing
+  # a reading and an `issue` are one problem; the item that leads it carries
+  # the write-up (`headline` to `on_map`). `still_open` is FALSE for an issue
+  # an earlier reading raised (carry_catalog_issues()).
   degree_reading_questions = c("reading", "reading_file_sha256", "program_id", "program_title", "catalog_url",
                                "catalog_id", "item", "kind", "label", "question", "block_id", "section",
-                               "passage", "settled_by", "issue", "headline", "problem", "ask", "why", "on_map"),
+                               "passage", "issue", "headline", "problem", "why", "on_map", "still_open"),
   # The catalog's own words behind each issue, and the page they are on
   # (degree_reading_quote_rows(), catalog_total_conflict_quotes()). A
   # `quote_kind` "passage" is words found on the page as they stand; a "field"
@@ -182,6 +184,16 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   # its value, and an empty one is a heading the page leaves out
   # (tests/e2e/check-catalog-quotes.mjs).
   degree_reading_quotes = c("program_id", "reading", "issue", "block_id", "section", "quote", "quote_kind", "catalog_url"),
+  # Where each catalog issue stands, one row per issue whose status was
+  # decided (institution/<id>/catalog_interpretations/, beside the readings;
+  # read_catalog_issue_status()). An issue is named by its program, the
+  # reading that raised it ("" for the catalog scan's degree total) and its
+  # key there. `cedar_status` and `catalog_status` are recorded codes of
+  # CATALOG_ISSUE_CEDAR_STATUSES / CATALOG_ISSUE_CATALOG_STATUSES, or "" to
+  # leave that side as no row would; each set code has its note, and
+  # `decided` is the day, YYYY-MM-DD.
+  catalog_issue_status = c("program_id", "reading", "issue", "cedar_status", "cedar_note",
+                           "catalog_status", "catalog_note", "decided"),
   # Authored semester templates, selected prerequisite routes and starting points.
   degree_roadmap_nodes = c("catalog_id", "node_id", "track", "code", "title", "credits",
                             "semester", "kind", "bundle", "detail", "source_url", "course_level", "row_group", "requirement_summary"),

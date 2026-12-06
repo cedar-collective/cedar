@@ -1055,12 +1055,14 @@ degree_board_status_demo <- data.frame(catalog_id = c("demo-biology-bs-2026", "d
 # ── test-catalog-questions.R ──────────────────────────────────────────────────
 
 # degree_reading_questions.csv as the compile script writes it, for two
-# designed programs (read_degree_drafts()$questions):
-#   Biology B.S.  rule:combined-scope  settled by the catalog
+# designed programs (read_degree_drafts()$questions), every item from a latest
+# reading (still_open):
+#   Biology B.S.  rule:combined-scope  wording that reads two ways; no status row: open
 #                 question:1           not sorted (its passage runs past 300
 #                                      characters, so the document cuts it)
-#   History B.A.  passage:b-hist-pool  settled by CEDAR's reading; no board
-# Counts: any 3, the catalog 1, CEDAR's copy 0, CEDAR's reading 1, not sorted 1.
+#   History B.A.  passage:b-hist-pool  wording that reads two ways; the map plans
+#                                      it one way (on_map): CEDAR's guess; no board
+# Kinds: every 3, wording 2, not sorted 1. For CEDAR, with no status row: open 2, CEDAR's guess 1.
 # Programs alphabetical: Bachelor of Arts in History, then Bachelor of Science in Biology.
 catalog_questions_designed <- data.frame(
   reading = c(rep("catalog_interpretations/2026-2027/biology.v1.json", 2), "catalog_interpretations/2026-2027/history.v1.json"),
@@ -1083,15 +1085,14 @@ catalog_questions_designed <- data.frame(
                     "in the term after it is received. Students who are not admitted may apply again the following term",
                     "after completing additional coursework; the department may ask for an interview."),
               "Earned at least 12 credits from HIST 300 - 499."),
-  settled_by = c("catalog", "", "reading"),
   # Each item leads its own issue; the unsorted question has no write-up.
   issue = c("rule:combined-scope", "question:1", "passage:b-hist-pool"),
-  headline = c("Does Combined Biology replace both Biology I and its lab?", "", "CEDAR read the credit line as the elective pool"),
-  problem = c("wording", "", ""),
-  ask = c("The list offers BIOL 200 beside Biology I and its lab. Does Combined Biology replace both?", "",
-          "Is the credit line the elective requirement restated?"),
-  why = c("A student can't tell whether one course or two meets the requirement.", "", "The map plans the electives on this reading."),
-  on_map = c("", "", "The map plans 12 elective credits."))
+  headline = c("Does Combined Biology replace both Biology I and its lab?", "", "The credit line may restate the elective pool"),
+  problem = c("wording", "", "wording"),
+  why = c("A student can't tell whether one course or two meets the requirement.", "",
+          "Read as a rule of its own, it would ask for 12 more upper-division credits."),
+  on_map = c("", "", "The map plans 12 elective credits."),
+  still_open = TRUE)
 
 # The catalog's words behind each issue in catalog_questions_designed, and the
 # page each is on, as the compile script writes them (degree_reading_quote_rows()):
@@ -1111,22 +1112,34 @@ catalog_quotes_designed <- data.frame(program_id = c("biology", "biology", "hist
                   "https://catalog.example.invalid/#/programs/history"))
 
 # The designed reading's one rule (Combined Biology against the pair), written
-# up in its triage as an issue for the catalog (degree_reading_triage()).
-catalog_triage_entry_designed <- list(item = "rule:combined-scope", settled_by = "catalog",
+# up in its triage as an issue in the catalog (degree_reading_triage()).
+catalog_triage_entry_designed <- list(item = "rule:combined-scope",
   headline = "Does Combined Biology replace both Biology I and its lab?", problem = "wording",
-  ask = "The list offers BIOL 200 beside Biology I and its lab. Does Combined Biology replace both?",
   why = "A student can't tell whether one course or two meets the requirement.")
 
+# Where each of catalog_questions_designed's issues stands, as the status table
+# beside the readings holds it (read_catalog_issue_status()):
+#   Biology question:1  not an issue: the passage is clear; off the list
+#   History passage     clarified in the catalog, no CEDAR status: still CEDAR's guess
+#   Biology rule        no row: open for CEDAR, unclear in the catalog
+catalog_issue_status_designed <- data.frame(program_id = c("biology", "history"),
+  reading = catalog_questions_designed$reading[2:3], issue = c("question:1", "passage:b-hist-pool"),
+  cedar_status = c("not_an_issue", ""),
+  cedar_note = c("The passage is clear: permission is required, and the rest is advice about applying.", ""),
+  catalog_status = c("", "clarified"),
+  catalog_note = c("", "The 2027-2028 catalog calls the credit line the elective pool."),
+  decided = c("2026-12-05", "2026-12-06"))
+
 # One degree total the catalog states two ways, as the compile script adds it
-# from the catalog scan (catalog_total_conflict_questions()): it names no
-# reading, so no reading file can make it stale (test-degree-drafts.R).
+# from the catalog scan (catalog_total_conflict_questions(), before
+# carry_catalog_issues() marks it still open): it names no reading, so no
+# reading file can make it stale (test-degree-drafts.R).
 catalog_total_question_designed <- data.frame(reading = "", reading_file_sha256 = "", program_id = "biology",
   program_title = "Bachelor of Science in Biology", catalog_url = "https://catalog.example.invalid/#/programs/biology",
   catalog_id = "", item = "total", kind = "total", label = "Degree total",
   question = "The catalog gives this degree two totals. Which is right?", block_id = "", section = "Total credits",
-  passage = "Degree Hours field: 120; Grand Total Credits: 130", settled_by = "catalog", issue = "total",
+  passage = "Degree Hours field: 120; Grand Total Credits: 130", issue = "total",
   headline = "The catalog gives this degree two totals", problem = "numbers",
-  ask = "The catalog gives this degree two totals. Which is right?",
   why = "Students can't tell how many credits the degree takes.", on_map = "")
 
 # The analysis's record for that program, as records.jsonl holds it: its

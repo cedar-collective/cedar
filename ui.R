@@ -457,7 +457,6 @@ ui <- page_navbar(
     tags$script(src = "cedar-method-dialog.js"),  # "How this is counted" opens as a dialog
     tags$script(src = "cedar-navigation.js"),
     tags$script(src = "cedar-session-scope.js"),  # the College chosen on one page, preselected on the next
-    tags$script(src = "cedar-copy.js"),           # "Copy the question" and other copy buttons
     # Switch to the URL-requested tab immediately at DOM-ready, before the Shiny
     # WebSocket connects. This prevents the homepage from showing for 5-7 seconds
     # while Shiny initializes. The server observer still runs later to set filter
@@ -1441,7 +1440,7 @@ nav_panel(
     h1("Catalog Issues")
   ),
   div(class = "text-hint",
-    "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and the question to ask."
+    "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and where it stands."
   ),
   br(),
   catalogReviewUI("catalog_review", CEDAR_DEGREE_DRAFTS, CEDAR_DEGREE_BOARDS)
