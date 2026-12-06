@@ -38,6 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I122](#i122--a-browser-runs-the-script-it-cached-after-a-deploy-changes-it) | Defect | Resolved 2026-12-06: CEDAR's scripts were loaded at fixed addresses, so a browser ran the copy it had cached after a deploy changed one, and a page whose markup changed with its script behaved as neither. Each script's address now carries a fingerprint of its contents. Found 2026-12-06 |
+| [I121](#i121--regstats-called-a-count-taken-before-census-its-census) | Defect | Resolved 2026-12-06: Regstats named every count "Census" and set it against earlier terms' census, though a count pulled before a part of term begins, or before its census date, is the students registered so far. Each count now says which it is. Found 2026-12-06 |
 | [I120](#i120--a-catalog-issues-quote-was-not-on-the-page-its-link-opened) | Defect | Resolved 2026-12-05: 25 of the 118 quotes on Catalog Issues could not be found on the catalog page the card linked to: a concentration's words (closed on its program's page), record fields quoted as stored (`concentrationRequiredYes`), and the scan's degree totals in CEDAR's own words. Each quote now names its own page and is held to the live catalog by `tests/e2e/check-catalog-quotes.mjs`. Found 2026-12-05 |
 | [I119](#i119--a-compiled-board-plans-past-eight-semesters-when-a-chain-of-upper-division-courses-starts-in-semester-5) | Defect | A compiled degree board starts every 300-level course in semester 5 or later, so a program whose requisites chain five upper-division courses (Nutrition and Dietetics B.S.: CHEM 301 → NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428) is planned over 9 semesters. Found 2026-12-05 |
 | [I118](#i118--a-completion-programs-credit-from-elsewhere-is-drawn-as-elective-tiles-across-eight-semesters) | Defect | The R.N. to B.S.N. board draws the 55 credits a licensed nurse brings from an associate degree as 18 elective tiles. A one-year completion program then reads as an eight-semester plan. Found 2026-12-05 |
@@ -147,6 +149,89 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I122 — A browser runs the script it cached after a deploy changes it
+
+**Status:** resolved 2026-12-06 (branch `regstats/anomalies-first`).
+**Found:** 2026-12-06, testing Regstats' tab cards: after the app restarted
+with a new `www/cedar-navigation.js`, a click on a card did nothing.
+**Severity:** moderate, every page with a script of its own. No number
+changes, but after a deploy that changes a script, a reader's browser keeps
+running the old copy for as long as it holds it, and the page's new markup
+meets the old behaviour: a control that does nothing, a mark that never
+moves.
+**Affects:** the five scripts `ui.R` loads in the page head, and Degree
+Explorer's `cedar-roadmap.css` and `cedar-roadmap.js`.
+
+### What is wrong
+
+The scripts were loaded at fixed addresses (`tags$script(src =
+"cedar-navigation.js")`, and an `htmlDependency()` served from the site
+root). The server gives no instruction about caching, so the browser keeps a
+script it has fetched and uses it again without asking. In the session that
+found it, the page ran a 6,772-byte `cedar-navigation.js` while the server
+held the new 8,226-byte file. Stylesheets were not affected:
+`cedar-custom.css` is written into the page.
+
+### Reproduce
+
+Open any CEDAR page in Chrome, change a script in `www/`, restart the app
+and reload the page normally. In the console,
+`performance.getEntriesByType('resource')` lists the script with a
+`transferSize` of 0 and the old `decodedBodySize`, and the change does not
+run.
+
+### Fix
+
+`cedar_script()` (`R/modules/ui-helpers.R`) adds a fingerprint of the
+file's contents to its address (`cedar-navigation.js?v=…`), and
+`cedar_asset_dependency()` gives Degree Explorer's dependency a version
+from its files' fingerprint, which Shiny puts in the address
+(`cedar-roadmap-1.0.…/`). A changed file has a new address and is fetched;
+an unchanged one stays cached. `test-architecture.R` fails on a script
+loaded any other way.
+
+## I121 — Regstats called a count taken before census its census
+
+**Status:** resolved 2026-12-06 (branch `regstats/anomalies-first`).
+**Found:** 2026-12-06, by the user: "census column doesn't make sense before
+a term begins".
+**Severity:** moderate, Regstats only. The numbers were right; their names
+were not. A count pulled before a part of term begins is the students
+registered so far, set against earlier terms' census, and the page called
+it the census, so a course still registering read as an enrollment dip.
+**Affects:** the Regstats tables' census column and its usual, the Worth a
+Look charts and their hover, and the Saturation table.
+
+### What is wrong
+
+Regstats counts each course from the class list at its pull: registered
+students plus late drops. On or after a part of term's census date that is
+its census enrollment; before it, it is the students registered so far. The
+page named every count "Census" and every usual "Hist Avg", whatever the
+pull date. UNM's schedule also gives every section the term's census date,
+second-half sessions included, so a session that had not begun by the pull
+looked as if its census had passed.
+
+### Reproduce
+
+On main before the fix, run Regstats for a term pulled before its census
+date (or for a term with a second-half session that begins after the pull):
+every table names its count "Census", and nothing on the page says the
+count is the students registered so far. In the fixtures,
+`test_sections_pending_session` has a second-half session (`EC11C-2H`)
+whose census is after the class list's pull.
+
+### Fix
+
+`regstats_count_point()` (`R/features/regstats.R`) reads each reported
+part of term's pull date, start date and census date, and a count is at
+census only when the pull is on or after both. Every reported row carries
+`at_census`; `regstats_count_wording()` names a count "Census" when all are
+at census, "Registered so far" when none are, and "Registered" with a
+"so far" mark on each such row when they mix. The scope bar's "Counts" row
+says which, naming each part of term counted early and why ("begins Oct 12,
+2026"). The Regstats cache is version 11.
 
 ## I120 — A Catalog Issues quote was not on the page its link opened
 

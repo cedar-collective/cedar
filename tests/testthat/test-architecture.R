@@ -817,6 +817,21 @@ test_that("no reactive is bound to the app-wide cache (ISSUES I75)", {
   architecture_expect_ratchet(measured, integer(0), "reactive(s) bound to the app-wide cache")
 })
 
+test_that("CEDAR's own scripts are addressed by their contents (ISSUES I122)", {
+  # A browser runs the copy of a script it cached, so a deploy that changed
+  # the file left readers on the old one. A script in www/ is loaded through
+  # cedar_script() or cedar_asset_dependency(), whose address changes with it.
+  files <- c(r_files_under("R", "modules"), file.path(cedar_base_dir, c("server.R", "ui.R")))
+  measured <- architecture_count_by_file(files, function(file) {
+    code <- read_code(file)
+    sum(gregexpr("tags\\$script\\(\\s*src\\s*=", code, perl = TRUE)[[1]] > 0L) +
+      sum(gregexpr("src\\s*=\\s*c\\(\\s*href\\s*=", code, perl = TRUE)[[1]] > 0L)
+  })
+  # The one allowed is cedar_script()'s own tag.
+  architecture_expect_ratchet(measured, c("R/modules/ui-helpers.R" = 1L),
+                              "script(s) loaded at an address that never changes")
+})
+
 test_that("units are resolved only by attach_unit() and the lists layer (ADR-001 step 3)", {
   # The invariant that prevents I9: one place reads the mapping files into a
   # unit, so two readers cannot drift apart. attach_unit() in

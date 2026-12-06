@@ -1432,10 +1432,10 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   flagged[["tiered_summary"]] <- create_tiered_summary(flagged)
   
   # Where each reported count sat against its census: a term's class list
-  # pulled before a part of term's census date counts the students registered
-  # so far, set against earlier terms' counts at census. Every row a screen
+  # pulled before a part of term has begun, or before its census date, counts
+  # the students registered so far, set against earlier terms' counts at census. Every row a screen
   # raised carries it as `at_census`, so the page names each count for what
-  # it is (ISSUES I-, the Regstats count before census).
+  # it is (ISSUES I121).
   flagged[["count_point"]] <- regstats_count_point(students, courses, flagged)
   flagged <- attach_regstats_count_point(flagged)
 
