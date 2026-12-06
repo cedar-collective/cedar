@@ -418,6 +418,33 @@ test_that("the second-try view names its groups and says what became of the firs
   })
 })
 
+test_that("a group too small to compare is a condition of its own, said in a sentence", {
+  testthat::local_edition(3)
+  fixture <- .sequence_retake_fixture
+  short <- function(...) tryCatch(suppressMessages(get_course_sequence_effect(
+    fixture$students, keyed_attempts(fixture$students, .impact_edges), fixture$programs,
+    applicants = fixture$applicants,
+    opt = c(list(course_x = "SEQ 101", course_y = "SEQ 201", campus = "ABQ", compare_with = "second_try"), list(...)),
+    data_edges = .impact_edges)), sequence_too_few = function(e) e)
+  # Two passed SEQ 101 first and three are on a second try: both under four.
+  both <- short(min_n = 4L)
+  expect_s3_class(both, "sequence_too_few")
+  expect_equal(both[c("n_treatment", "n_control", "min_n", "after_windows")],
+               list(n_treatment = 2L, n_control = 3L, min_n = 4L, after_windows = FALSE))
+  # A high-school GPA window from 3.1 leaves no one who passed SEQ 101 first.
+  windowed <- short(min_n = 1L, hs_gpa_min = 3.1)
+  expect_s3_class(windowed, "sequence_too_few")
+  expect_equal(c(windowed$n_treatment, windowed$after_windows), c(0, 1))
+  text <- function(e, compare_with = "second_try") course_sequence_too_few_text(c(
+    list(course_x = "SEQ 101", course_y = "SEQ 201", compare_with = compare_with),
+    e[c("n_treatment", "n_control", "min_n", "after_windows")]))
+  expect_snapshot({
+    cat(text(both), sep = "\n")
+    cat(text(windowed), sep = "\n")
+    cat(text(both, "no_prior_pass")[[1]], sep = "\n")
+  })
+})
+
 test_that("the sequence over time is one row per term, never per calendar year", {
   # SEQ_C2's SEQ 201 attempt moves from Fall 2020 to Spring 2020: the same
   # calendar year as everyone else's, another term type. By year the control

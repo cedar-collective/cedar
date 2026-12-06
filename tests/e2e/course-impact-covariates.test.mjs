@@ -80,8 +80,8 @@ try {
     } : null;
   });
 
-  ok(definition?.version === '3.0.0',
-     'Course Sequence uses definition v2');
+  ok(definition?.version === '3.1.0',
+     `Course Sequence uses definition 3.1.0 (${definition?.version})`);
   // The answer is drawn: both groups' DFW rates as bars, each with its rate
   // and its counts. The sentence that used to say the two rates went on
   // 2026-11-30 (no sentence reads a chart; ISSUES I111); the one under the
@@ -195,41 +195,66 @@ try {
 
   // ── Set against a second try ──────────────────────────────────────────────
   // The switch reruns the comparison with the later course's students on a
-  // second try after one that did not pass; Who Took It Again draws what
-  // became of every such first try in place of Who Is in the Comparison
-  // Group. Switching back reads the comparison the page opened on.
+  // second try after one that did not pass. Few take a course again, so a
+  // pair may have too few to compare: then the page says which group fell
+  // short and what to change, never that no later course was chosen.
   await requireIds(page, ['cr_impact_seq_compare']);
-  const barLabels = () => page.evaluate((sel) => [...document.querySelector(sel).querySelectorAll('.compare-bars dt')]
+  const RESULTS = '#cr_impact_sequence_results';
+  const barLabels = () => page.evaluate((sel) => [...(document.querySelector(sel)?.querySelectorAll('.compare-bars dt') || [])]
     .map((el) => el.textContent.trim()), LEAD);
-  await page.click('#cr_impact_seq_compare input[value="second_try"]');
-  await waitForSelector(page, '#cr_impact_sequence_results .segment-bar', { timeout: 300000 });
+  const secondTry = async () => {
+    await page.click('#cr_impact_seq_compare input[value="second_try"]');
+    ok(await waitFor(page, (sel) => {
+      const root = document.querySelector(sel);
+      return !!root && (!!root.querySelector('.segment-bar') || /a second time after a first try/.test(root.innerText));
+    }, { timeout: 300000, args: [RESULTS] }), 'the second-try comparison answers');
+    await waitForIdle(page, { timeout: 300000 });
+    return page.evaluate((sel) => {
+      const root = document.querySelector(sel);
+      const section = [...root.querySelectorAll('.cedar-dashboard-subsection')]
+        .find((el) => /Who Took It Again/.test(el.querySelector('h1,h2,h3,h4,h5,h6')?.textContent || ''));
+      return {
+        drawn: !!root.querySelector('.segment-bar'),
+        text: root.innerText,
+        parts: section ? [...section.querySelectorAll('.segment-legend li')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()) : [],
+      };
+    }, RESULTS);
+  };
+  const short = await secondTry();
+  if (!short.drawn) {
+    ok(/fewer than the \d+ students each group needs/.test(short.text) && /Min students per group/.test(short.text) &&
+       !/Choose a later course/.test(short.text),
+       `too few on a second try at ${COURSE_Y} is said on the page, with what to change`);
+  }
+  await page.click('#cr_impact_seq_compare input[value="no_prior_pass"]');
+  ok(await waitFor(page, (sel) => /Who Is in the Comparison Group/.test(document.querySelector(sel)?.innerText || ''),
+                   { timeout: 300000, args: [RESULTS] }),
+     'switching back reads the comparison the page opened on');
   await waitForIdle(page, { timeout: 300000 });
-  const second = await page.evaluate(() => {
-    const root = document.getElementById('cr_impact_sequence_results');
-    const section = [...root.querySelectorAll('.cedar-dashboard-subsection')]
-      .find((el) => /Who Took It Again/.test(el.querySelector('h1,h2,h3,h4,h5,h6')?.textContent || ''));
-    return {
-      text: root.innerText,
-      parts: section ? [...section.querySelectorAll('.segment-legend li')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()) : [],
-    };
-  });
+  ok((await barLabels())[1] === 'No prior pass', 'and its bars name the group with no prior pass');
+
+  // The pair the second try was built for: FYEX 1010 before MATH 1215,
+  // against MATH 1215 taken again.
+  const RETAKE_X = process.env.CEDAR_RETAKE_X || 'FYEX 1010';
+  const RETAKE_Y = process.env.CEDAR_RETAKE_Y || 'MATH 1215';
+  await setInput(page, 'cr_course', RETAKE_X);
+  await runAndWait(page, 'cr_generate_button');
+  await openSubTab(page, 'Downstream', { timeout: 300000 });
+  await openSubTab(page, 'Next Courses', { timeout: 300000 });
+  await setInput(page, 'cr_later-course_y_next', [RETAKE_Y]);
+  await waitForSelector(page, `${RESULTS} .compare-bars`, { timeout: 300000 });
+  await waitForIdle(page, { timeout: 300000 });
+  const second = await secondTry();
+  ok(second.drawn, `${RETAKE_X} against a second try at ${RETAKE_Y} has a result`);
   const labels = await barLabels();
-  ok(labels.length === 2 && labels[0] === `Passed ${COURSE_X} first` && labels[1] === `Second try at ${COURSE_Y}`,
+  ok(labels.length === 2 && labels[0] === `Passed ${RETAKE_X} first` && labels[1] === `Second try at ${RETAKE_Y}`,
      `the bars set those who passed it first against a second try (${labels.join(' | ')})`);
   ok(/First, Against a Second Try/.test(second.text) && !/Who Is in the Comparison Group/.test(second.text),
      'the lead names the second try, and Who Took It Again replaces the comparison group\'s split');
   ok(second.parts.length === 4 && /took .* again/.test(second.parts[0]) && /no term left/.test(second.parts[3]),
      `what became of the first tries is drawn in four parts (${second.parts.join(' | ')})`);
-  ok(/How Close Can We Get/.test(second.text) && /their first try at/.test(second.text),
-     'the matching follows the second try, each student described as they set off');
-
-  await page.click('#cr_impact_seq_compare input[value="no_prior_pass"]');
-  ok(await waitFor(page, () => /Who Is in the Comparison Group/.test(
-       document.getElementById('cr_impact_sequence_results')?.innerText || ''), { timeout: 300000 }),
-     'switching back redraws the comparison group\'s split');
-  await waitForIdle(page, { timeout: 300000 });
-  const back = await barLabels();
-  ok(back[1] === 'No prior pass', `switching back reads the comparison the page opened on (${back.join(' | ')})`);
+  ok(/How Close Can We Get/.test(second.text),
+     'the second try is matched step by step too');
 
   const shot = '/tmp/cedar-course-impact-covariates.png';
   await page.screenshot({ path: shot, fullPage: false });

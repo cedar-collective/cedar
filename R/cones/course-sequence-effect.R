@@ -174,6 +174,19 @@ SEQUENCE_CLOSENESS_MEASURES <- c(
   comparison_closeness(rows, steps, measures, min_band_n, among = among)
 }
 
+# Too few students in a group to compare: an error of its own class
+# (`sequence_too_few`), carrying both groups' sizes, so a page can say which
+# group fell short instead of reporting a failure. `after_windows` is TRUE
+# when the HS GPA or ACT windows or the covariate filters left too few.
+.sequence_too_few <- function(n_treatment, n_control, min_n, after_windows) {
+  stop(structure(
+    class = c("sequence_too_few", "error", "condition"),
+    list(message = paste0("[course-sequence-effect.R] Groups too small", if (after_windows) " after filtering",
+                          " (treatment=", n_treatment, ", control=", n_control, ", min_n=", min_n, ")."),
+         call = NULL, n_treatment = n_treatment, n_control = n_control, min_n = min_n,
+         after_windows = after_windows)))
+}
+
 # Who the students who passed X first are set against (opt$compare_with).
 SEQUENCE_COMPARE_WITH <- c("no_prior_pass", "second_try")
 
@@ -314,6 +327,8 @@ SEQUENCE_COMPARE_WITH <- c("no_prior_pass", "second_try")
 #'     \item{n_missing_hs_gpa_excluded, n_missing_act_excluded}{Students left
 #'       out by an active window for having no value.}
 #'   }
+#'   A group under `min_n` stops with an error of class `sequence_too_few`
+#'   carrying `n_treatment`, `n_control`, `min_n` and `after_windows`.
 get_course_sequence_effect <- function(students, attempts, programs, applicants = NULL,
                                        opt = list(), student_terms = NULL,
                                        data_edges = NULL) {
@@ -360,8 +375,7 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
   pool_ids      <- sequence_data$student_id[sequence_data$group == "control"]
 
   if (length(treatment_ids) < min_n || length(pool_ids) < min_n)
-    stop("[course-sequence-effect.R] Groups too small (min_n = ", min_n, "). ",
-         "Try a different course pair or lower min_n.")
+    .sequence_too_few(length(treatment_ids), length(pool_ids), min_n, after_windows = FALSE)
 
   # Summarize the term range and gap distribution for transparency
   term_range_x <- range(
@@ -445,8 +459,7 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
   n_t <- sum(groups$group == "treatment")
   n_c <- sum(groups$group == "control")
   if (n_t < min_n || n_c < min_n)
-    stop("[course-sequence-effect.R] Groups too small after filtering (treatment=", n_t,
-         ", control=", n_c, ", min_n=", min_n, ").")
+    .sequence_too_few(n_t, n_c, min_n, after_windows = TRUE)
 
   if (!is.null(hs_gpa_min) || !is.null(hs_gpa_max) || !is.null(act_min) || !is.null(act_max) ||
       length(filters) > 0) {

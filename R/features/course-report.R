@@ -1312,6 +1312,36 @@ format_course_sequence_retakes <- function(result) {
                                y, " again (", fmt_count(r$n_retook), " of ", fmt_count(with_time), ")."))
 }
 
+#' Why a comparison has no result: a group with too few students
+#'
+#' @param short A list: `course_x`, `course_y`, `compare_with`, and the
+#'   `sequence_too_few` condition's `n_treatment`, `n_control`, `min_n` and
+#'   `after_windows`.
+#' @return One or two sentences naming each group under the minimum, with
+#'   its size, then what a reader can change.
+course_sequence_too_few_text <- function(short) {
+  needed <- c("course_x", "course_y", "compare_with", "n_treatment", "n_control", "min_n", "after_windows")
+  missing <- setdiff(needed, names(short))
+  if (length(missing) > 0L) {
+    stop("[course-report.R] course_sequence_too_few_text: lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  x <- short$course_x
+  y <- paste(short$course_y, collapse = " or ")
+  who <- c(
+    if (short$n_treatment < short$min_n) paste0(fmt_count(short$n_treatment), " passed ", x, " before taking ", y),
+    if (short$n_control < short$min_n) {
+      if (identical(short$compare_with, "second_try")) {
+        paste0(fmt_count(short$n_control), " took ", y, " a second time after a first try that did not pass, with no pass in ", x, " before")
+      } else {
+        paste0(fmt_count(short$n_control), " took ", y, " without a prior pass in ", x)
+      }
+    }
+  )
+  c(paste0(if (isTRUE(short$after_windows)) "Inside the windows in Settings, only " else "Only ",
+           .closeness_and(who), ": fewer than the ", short$min_n, " students each group needs to be compared."),
+    "Lower Min students per group in Settings to read a smaller group, or choose another later course.")
+}
+
 #' The two groups' DFW rates in Y
 #'
 #' @param result `get_course_sequence_effect()` output.

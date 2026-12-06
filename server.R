@@ -879,6 +879,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   cr_college_retention_data <- reactiveVal(NULL)
   cr_course_retention_data <- reactiveVal(NULL)
   cr_impact_sequence_data <- reactiveVal(NULL)
+  # Why the comparison has no result when a group had too few students: the
+  # sizes and courses course_sequence_too_few_text() words.
+  cr_impact_sequence_short <- reactiveVal(NULL)
 
   # Terms after the grade edge are still in progress: their "final" point is
   # current registration, so the enrollment history marks them.
@@ -902,6 +905,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     cr_college_retention_data(NULL)
     cr_course_retention_data(NULL)
     cr_impact_sequence_data(NULL)
+    cr_impact_sequence_short(NULL)
     invisible(NULL)
   }
 
@@ -3282,11 +3286,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   cr_impact_sequence_last <- reactiveVal(NULL)
   observeEvent(list(input$cr_course, input$cr_campus), {
     cr_impact_sequence_data(NULL)
+    cr_impact_sequence_short(NULL)
     cr_impact_sequence_last(NULL)
   }, ignoreInit = TRUE)
 
   cr_run_sequence <- function(course_y, compare_with) {
     cr_impact_sequence_data(NULL)
+    cr_impact_sequence_short(NULL)
     window_value <- function(v) if (is.numeric(v) && length(v) == 1L && !is.na(v)) v else NULL
     # Shared by every session (cedar_shared_result()): one pair of courses
     # under one set of settings is compared once, by the first session to ask
@@ -3306,7 +3312,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       job$key,
       function() cedar_with_loading(session, "cr", label = "Building the sequence comparison…",
                                     report_type = "course_sequence", {
-        tryCatch(job$build(), error = function(e) {
+        # Too few students in a group is an answer, said on the page; any
+        # other error is a failure.
+        tryCatch(job$build(), sequence_too_few = function(e) {
+          cr_impact_sequence_short(c(list(course_x = cr_course_id(), course_y = course_y, compare_with = compare_with),
+                                     e[c("n_treatment", "n_control", "min_n", "after_windows")]))
+          NULL
+        }, error = function(e) {
           cedar_notify_caught("Sequence analysis failed", e)
           NULL
         })
@@ -3368,6 +3380,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # breakdowns, then How Far to Trust It.
   output$cr_impact_sequence_results <- renderUI({
     result <- cr_impact_sequence_data()
+    short <- cr_impact_sequence_short()
+    if (is.null(result) && !is.null(short)) {
+      return(empty_state(paste(course_sequence_too_few_text(short), collapse = " ")))
+    }
     if (is.null(result)) return(empty_state("Choose a later course at the top of this tab; the comparison follows."))
 
     x <- result$course_x
