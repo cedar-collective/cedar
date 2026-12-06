@@ -131,7 +131,8 @@ catalogIssuesServer <- function(id, drafts, issues, boards) {
       if (!nrow(cleared)) return(NULL)
       info_panel(paste0(nrow(cleared), if (nrow(cleared) == 1L) " flag" else " flags", " found to be no issue"),
         tags$ul(lapply(seq_len(nrow(cleared)), function(i) tags$li(
-          tags$strong(cleared$program[i]), ": ", cleared$headline[i], ". ", cleared$cedar_note[i]))))
+          tags$strong(cleared$program[i], .noWS = "after"),
+          paste0(": ", cleared$headline[i], ". ", cleared$cedar_note[i])))))
     })
     output$boards <- reactable::renderReactable({
       reactable::reactable(degree_draft_board_rows(boards), theme = cedar_tbl_theme, compact = TRUE, pagination = FALSE, wrap = TRUE,

@@ -1440,7 +1440,7 @@ nav_panel(
     h1("Catalog Issues")
   ),
   div(class = "text-hint",
-    "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and the question to ask."
+    "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and where it stands."
   ),
   br(),
   catalogReviewUI("catalog_review", CEDAR_DEGREE_DRAFTS, CEDAR_DEGREE_BOARDS)

@@ -523,7 +523,7 @@ the readings, one row per issue whose status was decided
 
 ```csv
 "program_id","reading","issue","cedar_status","cedar_note","catalog_status","catalog_note","decided"
-"S1UbmzUZs","catalog_interpretations/2026-2027/liberal-arts-integrative-studies.v1.json","question:4","not_an_issue","Not a question about the catalog: ... (ISSUES.md M92).","","","2026-12-05"
+"S1UbmzUZs","catalog_interpretations/2026-2027/liberal-arts-integrative-studies.v1.json","question:4","not_an_issue","CEDAR's own question, not the catalog's: ISSUES.md M92.","","","2026-12-05"
 ```
 
 An issue is named by its program, the reading that raised it (`""` for the
