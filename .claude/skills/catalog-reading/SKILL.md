@@ -207,6 +207,18 @@ checked. Known compiler gaps (ISSUES I68, I67, M81, M82) are not the reading's
 to work around. When the comparison is right, run the same command with
 `--write` to publish `institution/<id>/degree_drafts/`.
 
+Then check that every quote Catalog Issues shows is on the page its link
+opens (it needs the network):
+
+```bash
+node tests/e2e/check-catalog-quotes.mjs
+```
+
+It must print every quote found. A miss means a reader following the link
+would not find the words: fix the reading's citation, or, for a record field
+or a catalog page laid out another way, `CATALOG_RECORD_FIELDS` or the
+compile, never the check.
+
 ### 8. Test, and get the packet to production
 
 - Run `./run-tests.sh`. When a board changed, also run

@@ -23,6 +23,8 @@ changelog:
         text: "Degree Explorer's Dental Hygiene and Emergency Medical Services maps lay out the route most students take, Track I and Option 1, course by course, in place of one list mixing both routes; the other route is on the program's catalog page."
       - kind: deeper
         text: "Degree Explorer has a draft map for Nursing's R.N. to B.S.N., the degree completion program for registered nurses who hold an associate degree, so its students are on a map and Graduation's By Program table shows what the degree asks for: 120 credits, 55 of them from the associate degree and other transferable coursework."
+      - kind: clearer
+        text: "Every quote on Catalog Issues has its own link, and the link opens the catalog page where those words are: a concentration's words open with that concentration showing, and are named by it (\"Earth Science Education · Concentration Requirements\"). A catalog field reads as the page prints it (\"Concentration Required: Yes\"), and a degree total as the page states it. Every quote is checked against the live catalog before a change ships."
 
   - version: "v2.4.0"
     date: "2026-11-24"

@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I120](#i120--a-catalog-issues-quote-was-not-on-the-page-its-link-opened) | Defect | Resolved 2026-12-05: 25 of the 118 quotes on Catalog Issues could not be found on the catalog page the card linked to: a concentration's words (closed on its program's page), record fields quoted as stored (`concentrationRequiredYes`), and the scan's degree totals in CEDAR's own words. Each quote now names its own page and is held to the live catalog by `tests/e2e/check-catalog-quotes.mjs`. Found 2026-12-05 |
 | [I119](#i119--a-compiled-board-plans-past-eight-semesters-when-a-chain-of-upper-division-courses-starts-in-semester-5) | Defect | A compiled degree board starts every 300-level course in semester 5 or later, so a program whose requisites chain five upper-division courses (Nutrition and Dietetics B.S.: CHEM 301 → NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428) is planned over 9 semesters. Found 2026-12-05 |
 | [I118](#i118--a-completion-programs-credit-from-elsewhere-is-drawn-as-elective-tiles-across-eight-semesters) | Defect | The R.N. to B.S.N. board draws the 55 credits a licensed nurse brings from an associate degree as 18 elective tiles. A one-year completion program then reads as an eight-semester plan. Found 2026-12-05 |
 | [I117](#i117--fnap-the-rn-to-bsn-pre-major-leads-to-the-pre-licensure-major) | Defect | Resolved 2026-12-05: `programs.csv` gave FNAP (pre-major, `BSN-FNAP-NU`) `leads_to = NURS`, the pre-licensure B.S.N., though its students take the R.N. to B.S.N. courses, so a Nursing population picked up FNAP pre-majors and a NUAP population missed them. FNAP now leads to NUAP. Found 2026-12-05 |
@@ -146,6 +147,61 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I120 — A Catalog Issues quote was not on the page its link opened
+
+**Status:** resolved 2026-12-05 (branch `catalog-issues/name-the-concentration`).
+**Found:** 2026-12-05, by the user: the Secondary Education B.S.Ed. card
+quoted "6 hours of coursework approved by program." and the linked catalog
+page did not have it.
+**Severity:** moderate, Catalog Issues only. No number in CEDAR changed, but
+a reader who cannot find a quote stops trusting the page that exists to
+quote the catalog exactly, and a question sent to a department with words
+they cannot find is answered with a question.
+**Affects:** `degree_reading_quote_rows()`, `join_catalog_total_conflicts()`
+and the card's one link per issue.
+
+### What is wrong
+
+Each card linked to the program's catalog page and quoted words from three
+places that page does not show as quoted:
+
+- **A concentration's passages.** The catalog keeps a program's
+  concentrations in collapsed panels whose text is not in the page until one
+  is opened; the packet links a concentration to its program's page.
+- **Record fields.** A field was quoted as the packet stores it, as JSON
+  (`"concentrationRequiredYes"`, `"120-124"`, `""`). The page prints a
+  heading and a word ("Concentration Required", "Yes"), and no heading at all
+  for an empty field.
+- **The scan's degree totals.** The quote was the scan's summary ("Degree
+  Hours field: 120; Grand Total Credits: 122-127"); the page prints "Degree
+  Hours 120" and "Grand Total Credits: 122 - 127".
+
+Loading every link fresh in headless Chrome found 93 of the 118 quotes.
+
+### Reproduce
+
+On main before the fix, open Pathways > Catalog Issues, open the Secondary
+Education B.S.Ed. card, follow its catalog link and search the page for
+"approved by program": nothing is found until the Earth Science Education
+concentration is opened by hand. Or run `node tests/e2e/check-catalog-quotes.mjs`
+against a copy of `degree_reading_quotes.csv` whose concentration links are
+cut back to the program's page: it lists every such quote as missing.
+
+### Fix
+
+Every row of `degree_reading_quotes.csv` names the page its words are on
+(`catalog_url`) and how they are found there (`quote_kind`): a
+concentration's words on its own address (`#/programs/<program>/<concentration>`,
+which a fresh load opens), captioned with its name; a record field as the
+page prints it, from `CATALOG_RECORD_FIELDS`, with an undeclared field or
+value stopping the compile; the scan's totals in the section's own words, from
+the analysis's records (`catalog_total_conflict_quotes()`). Each quote on the
+card has its own link. `tests/e2e/check-catalog-quotes.mjs` loads every page
+fresh and fails on a quote it cannot find; it found all 123 quotes after the
+fix, and caught all four kinds of break when they were put back into a copy of
+the file. The rule is in [catalog-normalization.md](docs/developers/catalog-normalization.md)
+and the catalog-reading skill runs the check after every compile.
 
 ## I119 — A compiled board plans past eight semesters when a chain of upper-division courses starts in semester 5
 

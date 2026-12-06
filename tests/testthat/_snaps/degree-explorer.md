@@ -93,7 +93,8 @@
       
       1. **The catalog gives this degree two totals**
          The catalog gives this degree two totals. Which is right?
-         > Degree total, as CEDAR's catalog scan reads it: “Degree Hours field: 120; Grand Total Credits: 130”
+         > Degree Hours: “120”
+         > description: “Grand Total Credits: 130”
 
 # the board's math sentence names the route's math course, or says what the start adds (I97)
 

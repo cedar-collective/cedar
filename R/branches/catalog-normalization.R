@@ -270,10 +270,13 @@ degree_reading_question_rows <- function(reading, packet) {
 }
 
 # The passages of the unit a reading was read from.
-degree_reading_unit_blocks <- function(reading, packet) {
+degree_reading_unit_blocks <- function(reading, packet) degree_reading_unit_request(reading, packet)$source_blocks
+
+# The packet's request for the reading's unit: its passages and its records.
+degree_reading_unit_request <- function(reading, packet) {
   unit <- Filter(function(u) identical(u$key, reading$unit_key), packet$units)
   if (length(unit) != 1L) stop("[catalog-normalization.R] The packet has no unit ", reading$unit_key, " for ", packet$title)
-  unit[[1]]$request$source_blocks
+  unit[[1]]$request
 }
 
 #' A reading's triage, checked: who settles each item, and each issue written up
@@ -340,21 +343,32 @@ degree_reading_triage <- function(triage, items, title) {
   rows
 }
 
-#' The catalog's own words behind each issue in a reading
+#' The catalog's own words behind each issue in a reading, and where they are
 #'
 #' What the reader sees under "The catalog says": every quote a rule in the
 #' issue cites, then the whole passage of each question or passage in it
 #' whose block no quote in the issue already comes from, in the reading's
-#' order.
+#' order. Each quote is words a reader finds on the page its `catalog_url`
+#' opens:
+#' - a concentration's words are on its own address, the program's page with
+#'   that concentration open (`#/programs/<program>/<concentration>`), and
+#'   its section is named by the concentration ("Earth Science Education ·
+#'   Concentration Requirements");
+#' - a record field is quoted as the page shows it, under the page's heading
+#'   (`catalog_record_field_shown()`); an empty one quotes "", the page having
+#'   no such heading.
 #'
 #' @param reading A reading file, parsed.
 #' @param packet The prepared packet it was read from.
 #' @param items `degree_reading_question_rows()` for the reading.
-#' @return Tibble, one row per quote: `issue`, `block_id`, `section`, `quote`.
+#' @return Tibble, one row per quote: `issue`, `block_id`, `section`, `quote`,
+#'   `quote_kind` ("passage", or "field" for a record field) and `catalog_url`.
 degree_reading_quote_rows <- function(reading, packet, items = degree_reading_question_rows(reading, packet)) {
-  empty <- tibble::tibble(issue = character(), block_id = character(), section = character(), quote = character())
+  empty <- tibble::tibble(issue = character(), block_id = character(), section = character(), quote = character(),
+                          quote_kind = character(), catalog_url = character())
   if (!nrow(items)) return(empty)
-  blocks <- degree_reading_unit_blocks(reading, packet)
+  request <- degree_reading_unit_request(reading, packet)
+  blocks <- request$source_blocks
   nodes <- reading$proposal$nodes
   node_ids <- catalog_normalization_ids(nodes)
   quotes <- do.call(rbind, lapply(seq_len(nrow(items)), function(i) {
@@ -371,8 +385,54 @@ degree_reading_quote_rows <- function(reading, packet, items = degree_reading_qu
   quotes <- quotes[!duplicated(quotes[c("issue", "block_id", "quote")]), ]
   at <- match(quotes$block_id, catalog_normalization_ids(blocks))
   if (anyNA(at)) stop("[catalog-normalization.R] ", packet$title, ": a rule cites a passage the packet does not hold")
-  tibble::tibble(issue = quotes$issue, block_id = quotes$block_id,
-                 section = vapply(blocks[at], function(b) b$section, ""), quote = quotes$quote)
+  documents <- request$documents
+  document_ids <- vapply(documents, function(d) d$id, "")
+  own <- paste0("programs:", reading$program_id)
+  placed <- lapply(seq_along(at), function(i) {
+    block <- blocks[[at[i]]]
+    document <- match(block$entity_id, document_ids)
+    if (is.na(document)) stop("[catalog-normalization.R] ", packet$title, ": the packet holds no record for ", block$entity_id)
+    # The packet links a concentration to its program's page, where it is
+    # closed; its own address opens it.
+    url <- documents[[document]]$catalog_url
+    if (startsWith(block$entity_id, "specializations:")) url <- paste0(url, "/", sub("^specializations:", "", block$entity_id))
+    field <- startsWith(block$section, "Record field:")
+    shown <- if (field) catalog_record_field_shown(block$field, block$text, packet$title) else
+      list(heading = block$section, quote = quotes$quote[i])
+    heading <- if (identical(block$entity_id, own)) shown$heading else paste(trimws(block$title), "\u00b7", shown$heading)
+    data.frame(issue = quotes$issue[i], block_id = block$id, section = heading, quote = shown$quote,
+               quote_kind = if (field) "field" else "passage", catalog_url = url)
+  })
+  out <- do.call(rbind, placed)
+  # Two citations of one record field are one quote of it.
+  tibble::as_tibble(out[!duplicated(out[c("issue", "block_id", "quote")]), ])
+}
+
+#' A record field as the catalog's page shows it
+#'
+#' @param field The record field (a passage's `field`).
+#' @param text The passage's text: the field's stored value, as JSON.
+#' @param program The program, for the error.
+#' @return List: `heading` (the page's) and `quote` (the value as the page
+#'   prints it; "" for an empty field, which the page does not show).
+catalog_record_field_shown <- function(field, text, program) {
+  shown <- CATALOG_RECORD_FIELDS[[field]]
+  if (is.null(shown)) {
+    stop("[catalog-normalization.R] ", program, ": an issue quotes the record field ", field,
+         ", and CATALOG_RECORD_FIELDS does not say how the catalog's page shows it")
+  }
+  value <- jsonlite::fromJSON(text)
+  if (!is.character(value) || length(value) != 1L) {
+    stop("[catalog-normalization.R] ", program, ": the record field ", field, " holds ", text, ", not one value")
+  }
+  if (nzchar(value) && !is.null(shown$values)) {
+    if (!value %in% names(shown$values)) {
+      stop("[catalog-normalization.R] ", program, ": the record field ", field, " stores ", value,
+           ", and CATALOG_RECORD_FIELDS does not say what the catalog's page prints for it")
+    }
+    value <- unname(shown$values[[value]])
+  }
+  list(heading = shown$heading, quote = value)
 }
 
 # The reviewer signs off the complete interpretation once. Mechanical coverage

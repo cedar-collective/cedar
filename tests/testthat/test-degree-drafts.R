@@ -61,10 +61,18 @@ test_that("a compiled board takes its authored board's place on the page, labell
   utils::write.csv(rbind(drafts$questions, catalog_total_question_designed), file.path(out, "degree_reading_questions.csv"), row.names = FALSE)
   # Change: its totals are not quoted, so the issue would open on nothing.
   expect_error(read_degree_drafts(out, test_degree_programs), "must quote every issue")
-  scan_quote <- data.frame(program_id = "biology", reading = "", issue = "total", block_id = "", section = "Total credits",
-                           quote = catalog_total_question_designed$passage)
+  scan_quote <- data.frame(reading = "", issue = "total", block_id = "", catalog_total_quotes_designed)[names(drafts$quotes)]
   utils::write.csv(rbind(drafts$quotes, scan_quote), file.path(out, "degree_reading_quotes.csv"), row.names = FALSE)
   expect_length(read_degree_drafts(out, test_degree_programs)$questions_stale, 0L)
+  # Change: a quote names no page; the reader could not find its words.
+  unplaced <- rbind(drafts$quotes, scan_quote); unplaced$catalog_url[1] <- ""
+  utils::write.csv(unplaced, file.path(out, "degree_reading_quotes.csv"), row.names = FALSE)
+  expect_error(read_degree_drafts(out, test_degree_programs), "names the catalog page its words are on")
+  # Change: a passage quotes nothing; only a record field may be empty.
+  unplaced <- rbind(drafts$quotes, scan_quote); unplaced$quote[1] <- ""
+  utils::write.csv(unplaced, file.path(out, "degree_reading_quotes.csv"), row.names = FALSE)
+  expect_error(read_degree_drafts(out, test_degree_programs), "is a passage, with words, or a record field")
+  utils::write.csv(rbind(drafts$quotes, scan_quote), file.path(out, "degree_reading_quotes.csv"), row.names = FALSE)
   # Change: an item names an issue none of the reading's items leads.
   orphan <- drafts$questions; orphan$issue <- "question:9"
   utils::write.csv(orphan, file.path(out, "degree_reading_questions.csv"), row.names = FALSE)

@@ -36,13 +36,17 @@ catalog_issue_card <- function(issue) {
       if (nrow(said)) div(class = "catalog-issue-quotes",
         div(class = "catalog-issue-label", "The catalog says"),
         div(class = "catalog-issue-quote-grid", lapply(seq_len(nrow(said)), function(i)
-          tags$figure(class = "catalog-issue-quote", tags$figcaption(said$section[i]), quote(said$quote[i]))))),
+          tags$figure(class = "catalog-issue-quote", tags$figcaption(said$section[i]),
+            if (nzchar(said$quote[i])) quote(said$quote[i]) else
+              p(class = "text-hint", paste0("The page has no \u201c", said$section[i], "\u201d section.")),
+            # The page these words are on, one link per quote: a concentration's
+            # opens that concentration (tests/e2e/check-catalog-quotes.mjs).
+            tags$a(class = "catalog-issue-link", href = said$catalog_url[i], target = "_blank",
+                   rel = "noopener noreferrer", "Find it on the catalog page \u2197"))))),
       tags$dl(class = "catalog-issue-facts",
         if (nzchar(issue$why)) tagList(tags$dt("Why it matters"), tags$dd(issue$why)),
         if (nzchar(issue$on_map)) tagList(tags$dt("On CEDAR's map"), tags$dd(issue$on_map)),
-        tags$dt("Who can answer"), tags$dd(issue$who)),
-      tags$a(class = "catalog-issue-link", href = issue$catalog_url, target = "_blank", rel = "noopener noreferrer",
-             "Open the program's catalog page ↗")))
+        tags$dt("Who can answer"), tags$dd(issue$who))))
 }
 
 # Every issue of each program, under the program's name, its map and a link to its page.
