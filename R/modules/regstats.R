@@ -130,18 +130,19 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
     }
 
     # Each screen tab's card: its count of courses and the courses with the
-    # most behind the flag (regstats_tab_highlights()); a click opens the tab.
+    # most behind the flag (regstats_tab_highlights()). A click opens the tab
+    # and the open tab's card is marked, both in the browser
+    # (www/cedar-navigation.js), so a tab change never waits on the server.
     tab_card <- function(h, selected) {
       top <- h$top[[1]]
       value_text <- function(v) {
         if (h$key == "sat") sprintf("%.1f%%", 100 * v) else format(round(v), big.mark = ",")
       }
       tags$button(
-        id = ns(paste0("rs_card_", h$key)), type = "button",
-        class = paste(c("action-button", "rs-tab-card",
-                        if (identical(selected, h$tab)) "rs-tab-card--active",
-                        if (h$courses == 0) "rs-tab-card--empty"), collapse = " "),
-        `aria-pressed` = if (identical(selected, h$tab)) "true" else "false",
+        type = "button",
+        class = paste(c("rs-tab-card", if (h$courses == 0) "rs-tab-card--empty"), collapse = " "),
+        `data-cedar-tabset` = ns("rs_tabs"), `data-cedar-tab` = h$tab,
+        `aria-current` = if (identical(selected, h$tab)) "true",
         div(class = "rs-tab-card-title", h$tab),
         div(class = "rs-tab-card-count",
             span(class = "rs-tab-card-num", format(h$courses, big.mark = ",")), " ",
@@ -800,7 +801,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       )
     }
 
-    # ── Tab cards: what each screen tab holds; a click opens it ───────────────
+    # ── Tab cards: what each screen tab holds; a click opens it (in the browser)
 
     output$rs_tab_highlights <- renderUI({
       data <- regstats_data()
@@ -811,15 +812,10 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
         NULL
       })
       req(highlights)
-      selected <- input$rs_tabs
+      # The tab open now; a later change is marked in the browser.
+      selected <- isolate(input$rs_tabs)
       div(class = "rs-tab-cards", role = "group", `aria-label` = "What each screen flagged",
           lapply(seq_len(nrow(highlights)), function(i) tab_card(highlights[i, ], selected)))
-    })
-
-    lapply(seq_len(nrow(REGSTATS_TAB_HIGHLIGHTS)), function(i) {
-      observeEvent(input[[paste0("rs_card_", REGSTATS_TAB_HIGHLIGHTS$key[i])]], {
-        updateTabsetPanel(session, "rs_tabs", selected = REGSTATS_TAB_HIGHLIGHTS$tab[i])
-      }, ignoreInit = TRUE)
     })
 
     # ── Data tables ────────────────────────────────────────────────────────────
