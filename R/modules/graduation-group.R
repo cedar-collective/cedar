@@ -269,17 +269,18 @@ graduationGroupServer <- function(id, group, tables, shown, active, overlay) {
       compared <- !all(is.na(shown$finished_took))
       if (!compared) shown <- shown[, setdiff(names(shown), c("finished_took", "finished_failed", "finished_pct"))]
       reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,
+        # Eleven columns: narrow enough that the finishers' share is on the page.
         columns = c(list(
-          course = reactable::colDef(name = "Course", minWidth = 110),
-          title = reactable::colDef(name = "Title", minWidth = 200),
-          took = cedar_count_coldef("Left: took it here"),
-          never = cedar_count_coldef("Students"), never_pct = cedar_percent_coldef("Share"),
-          later = cedar_count_coldef("Students"), later_pct = cedar_percent_coldef("Share"),
-          none = cedar_count_coldef("Left: no attempt here")),
+          course = reactable::colDef(name = "Course", minWidth = 95),
+          title = reactable::colDef(name = "Title", minWidth = 160),
+          took = cedar_count_coldef("Left: took it here", minWidth = 80),
+          never = cedar_count_coldef("Students", minWidth = 75), never_pct = cedar_percent_coldef("Share", minWidth = 70),
+          later = cedar_count_coldef("Students", minWidth = 75), later_pct = cedar_percent_coldef("Share", minWidth = 70),
+          none = cedar_count_coldef("Left: no attempt here", minWidth = 80)),
           if (compared) list(
-            finished_took = cedar_count_coldef("Took it here"),
-            finished_failed = cedar_count_coldef("Failed it at least once"),
-            finished_pct = cedar_percent_coldef("Share"))),
+            finished_took = cedar_count_coldef("Took it here", minWidth = 80),
+            finished_failed = cedar_count_coldef("Failed it at least once", minWidth = 85),
+            finished_pct = cedar_percent_coldef("Share", minWidth = 70))),
         columnGroups = c(list(
           reactable::colGroup(name = "Left: failed, never passed", columns = c("never", "never_pct")),
           reactable::colGroup(name = "Left: failed, passed later", columns = c("later", "later_pct"))),
