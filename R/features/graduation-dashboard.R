@@ -730,13 +730,14 @@ graduation_plan_note <- function(payload, catalog_id) {
 
 #' One plan's required courses: the share of those who left who failed each
 #'
-#' One bar a course, of the students who left and took it here: the part who
-#' failed it and never passed, then the part who failed it and passed later.
-#' Beside it, where the page has them, a mark for the program's students who
-#' finished: the share of those who took it here who failed it at least once.
-#' A course likely to be failed by everyone has both long; one the students
-#' who left failed far more often stands apart. Every mark carries its share
-#' and its count. A course under the floor is not drawn (the table lists it).
+#' Two bars a course. The first is the students who left and took it here:
+#' the part who failed it and never passed, then the part who failed it and
+#' passed later. The second, where the page has them, is the program's
+#' students who finished and took it here: the share who failed it at least
+#' once. A course likely to be failed by everyone has both long; one the
+#' students who left failed far more often stands apart. Every bar carries
+#' its share and its count (a label too long for its bar is in the hover and
+#' the table). A course under the floor is not drawn (the table lists it).
 #' @param payload A `build_graduation_dashboard()` result holding `required`.
 #' @param catalog_id The plan.
 plot_exit_required <- function(payload, catalog_id) {
@@ -749,36 +750,39 @@ plot_exit_required <- function(payload, catalog_id) {
   pct <- function(x) sprintf("%.1f%%", x)
   label <- function(share, n) paste0(pct(share), " \u00b7 ", fmt_count(n))
   course <- paste0(rows$subject_course, " \u00b7 ", rows$title)
-  left <- function(n, what) paste0(course, "<br>", fmt_count(n), " of the ", fmt_count(rows$n_took),
-                                    " who left and took it here ", what)
-  bar <- function(fig, share, n, name, what, colour) {
-    plotly::add_trace(fig, y = rows$subject_course, x = share, type = "bar", orientation = "h", name = name,
-                      marker = list(color = colour), text = label(share, n), textposition = "auto",
-                      insidetextanchor = "middle", textangle = 0,
-                      hovertext = paste0(left(n, what), " (", pct(share), ")"), hoverinfo = "text")
-  }
-  fig <- plotly::plot_ly(height = 150 + 30 * nrow(rows)) %>%
-    bar(rows$never_pct, rows$n_tried, "Left: failed it, never passed", "failed it and never passed",
-        CEDAR_SEMANTIC_COLORS[["warning"]]) %>%
-    bar(rows$later_pct, rows$n_failed_later, "Left: failed it, passed later", "failed it and passed later",
-        CEDAR_SEMANTIC_COLORS[["other"]])
   finished <- !is.na(rows$finished_pct)
+  # The students who left: one bar of two parts, the second drawn from the
+  # end of the first so the finishers' bar can sit beside it.
+  left <- function(fig, share, n, base, name, what, colour, position) {
+    plotly::add_trace(fig, y = rows$subject_course, x = share, base = base, type = "bar", orientation = "h",
+                      offsetgroup = "left", name = name, marker = list(color = colour),
+                      text = label(share, n), textposition = position, insidetextanchor = "middle", textangle = 0,
+                      hovertext = paste0(course, "<br>", fmt_count(n), " of the ", fmt_count(rows$n_took),
+                                         " who left and took it here ", what, " (", pct(share), ")"),
+                      hoverinfo = "text")
+  }
+  fig <- plotly::plot_ly(height = 150 + (if (any(finished)) 46 else 30) * nrow(rows)) %>%
+    left(rows$never_pct, rows$n_tried, 0, "Left: failed it, never passed", "failed it and never passed",
+         CEDAR_SEMANTIC_COLORS[["warning"]], "inside") %>%
+    left(rows$later_pct, rows$n_failed_later, rows$never_pct, "Left: failed it, passed later",
+         "failed it and passed later", CEDAR_SEMANTIC_COLORS[["other"]], "outside")
   if (any(finished)) {
     done <- rows[finished, ]
     fig <- fig %>% plotly::add_trace(
-      y = done$subject_course, x = done$finished_pct, type = "scatter", mode = "markers+text",
-      name = "Finished: failed it at least once",
-      marker = list(symbol = "diamond", size = 11, color = CEDAR_SEMANTIC_COLORS[["neutral"]]),
-      text = label(done$finished_pct, done$n_finished_failed), textposition = "middle right",
+      y = done$subject_course, x = done$finished_pct, type = "bar", orientation = "h", offsetgroup = "finished",
+      name = "Finished: failed it at least once", marker = list(color = CEDAR_SEMANTIC_COLORS[["neutral"]]),
+      text = label(done$finished_pct, done$n_finished_failed), textposition = "outside", textangle = 0,
       hovertext = paste0(done$subject_course, " \u00b7 ", done$title, "<br>", fmt_count(done$n_finished_failed),
                          " of the ", fmt_count(done$n_finished_took),
                          " who finished and took it here failed it at least once (", pct(done$finished_pct), ")"),
       hoverinfo = "text")
   }
+  top <- max(c(rows$failed_pct, rows$finished_pct), na.rm = TRUE)
   fig %>% plotly::layout(
-    barmode = "stack",
+    barmode = "group", bargap = 0.25, bargroupgap = 0.05, uniformtext = list(minsize = 10, mode = "hide"),
     yaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = rev(rows$subject_course)),
-    xaxis = list(title = "Share of the students who took it here", ticksuffix = "%", rangemode = "tozero"),
+    # Room past the longest bar for its label.
+    xaxis = list(title = "Share of the students who took it here", ticksuffix = "%", range = c(0, top * 1.18)),
     legend = list(orientation = "h", y = 1.02, yanchor = "bottom", traceorder = "normal"),
     margin = list(t = 40, b = 60))
 }
