@@ -1,6 +1,7 @@
 // Course Dynamics > Downstream > Prepared for It (Course Sequence in code):
 // reconstructed matching covariates, and How Close Can We Get: the groups
-// matched step by step, each step's kept students and rates.
+// matched step by step, each step's kept students and rates; then the same
+// comparison set against students on a second try at the later course.
 //
 // build_comparison() used to match treatment and control on `inst_gpa` and the
 // `*_credits_earned/attempted` columns. Those are stamped as of the data pull
@@ -24,7 +25,7 @@
 // check-ids-ignore: cr_later-course_y_next, cr_later-course_y_seq
 
 import { launch, connect, setInput, runAndWait, openSubTab,
-         waitForIdle, requireIds, waitForSelector } from './lib.mjs';
+         waitFor, waitForIdle, requireIds, waitForSelector } from './lib.mjs';
 
 const COURSE_X = process.env.CEDAR_COURSE_X || 'HIST 1110';
 const COURSE_Y = process.env.CEDAR_COURSE_Y || 'HIST 1120';
@@ -191,6 +192,44 @@ try {
      'the page explains that the matched covariates are rebuilt from the class list');
   ok(/as of the data pull/i.test(body),
      'and dates the registrar figure to the pull, not to the comparison term');
+
+  // ── Set against a second try ──────────────────────────────────────────────
+  // The switch reruns the comparison with the later course's students on a
+  // second try after one that did not pass; Who Took It Again draws what
+  // became of every such first try in place of Who Is in the Comparison
+  // Group. Switching back reads the comparison the page opened on.
+  await requireIds(page, ['cr_impact_seq_compare']);
+  const barLabels = () => page.evaluate((sel) => [...document.querySelector(sel).querySelectorAll('.compare-bars dt')]
+    .map((el) => el.textContent.trim()), LEAD);
+  await page.click('#cr_impact_seq_compare input[value="second_try"]');
+  await waitForSelector(page, '#cr_impact_sequence_results .segment-bar', { timeout: 300000 });
+  await waitForIdle(page, { timeout: 300000 });
+  const second = await page.evaluate(() => {
+    const root = document.getElementById('cr_impact_sequence_results');
+    const section = [...root.querySelectorAll('.cedar-dashboard-subsection')]
+      .find((el) => /Who Took It Again/.test(el.querySelector('h1,h2,h3,h4,h5,h6')?.textContent || ''));
+    return {
+      text: root.innerText,
+      parts: section ? [...section.querySelectorAll('.segment-legend li')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()) : [],
+    };
+  });
+  const labels = await barLabels();
+  ok(labels.length === 2 && labels[0] === `Passed ${COURSE_X} first` && labels[1] === `Second try at ${COURSE_Y}`,
+     `the bars set those who passed it first against a second try (${labels.join(' | ')})`);
+  ok(/First, Against a Second Try/.test(second.text) && !/Who Is in the Comparison Group/.test(second.text),
+     'the lead names the second try, and Who Took It Again replaces the comparison group\'s split');
+  ok(second.parts.length === 4 && /took .* again/.test(second.parts[0]) && /no term left/.test(second.parts[3]),
+     `what became of the first tries is drawn in four parts (${second.parts.join(' | ')})`);
+  ok(/How Close Can We Get/.test(second.text) && /their first try at/.test(second.text),
+     'the matching follows the second try, each student described as they set off');
+
+  await page.click('#cr_impact_seq_compare input[value="no_prior_pass"]');
+  ok(await waitFor(page, () => /Who Is in the Comparison Group/.test(
+       document.getElementById('cr_impact_sequence_results')?.innerText || ''), { timeout: 300000 }),
+     'switching back redraws the comparison group\'s split');
+  await waitForIdle(page, { timeout: 300000 });
+  const back = await barLabels();
+  ok(back[1] === 'No prior pass', `switching back reads the comparison the page opened on (${back.join(' | ')})`);
 
   const shot = '/tmp/cedar-course-impact-covariates.png';
   await page.screenshot({ path: shot, fullPage: false });

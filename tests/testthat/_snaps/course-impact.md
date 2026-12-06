@@ -1,3 +1,15 @@
+# the second-try view names its groups and says what became of the first tries
+
+    Code
+      cat(course_sequence_headline(second)[[1]], sep = "\n")
+    Output
+      Students who passed SEQ 101 before SEQ 201 did not pass SEQ 201 100.0% of the time (2 of 2); students taking SEQ 201 a second time after a first try that did not pass, with no pass in SEQ 101 before, did not pass that second try 33.3% (1 of 3): a higher rate, by 66.7 points.
+    Code
+      cat(format_course_sequence_retakes(second), sep = "\n")
+    Output
+      7 first tries at SEQ 201 did not pass, with no pass in SEQ 101 before: 3 took SEQ 201 again; 1 passed SEQ 101, then took SEQ 201 again; 2 did not take SEQ 201 again; 1 had no term left in the records to take it again.
+      66.7% of those with a term left took SEQ 201 again (4 of 6).
+
 # outcomes are compared inside HS GPA bands and matched step by step
 
     Code

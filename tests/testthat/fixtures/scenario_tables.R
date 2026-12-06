@@ -416,6 +416,60 @@ multi_campus_demo <- local({
   fixture
 })
 
+# The band fixture plus six students whose first try at SEQ 201 did not pass
+# (with no SEQ 101 before), for the second-try comparison
+# (opt$compare_with = "second_try"). The edge is Spring 2021 (202110).
+#   SEQ_RT1: F 202010, C 202110: second try a pass, in 202110.
+#   SEQ_RT2: D 202010, F 202080, A 202110: second try a DFW, in 202080; the
+#     third try is never read.
+#   SEQ_RS:  F 202010, then SEQ 101 A and SEQ 201 B both in 202080: an X pass
+#     in the second try's own term is not before it, so second try, a pass.
+#   SEQ_RB:  F 202010, SEQ 101 A 202080, SEQ 201 A 202110: passed X between
+#     the tries, in neither group.
+#   SEQ_RE:  F 202010, then an early drop (DR, no grade) in 202080: not a try,
+#     so not taken again.
+#   SEQ_RL:  F 202110, the edge term: no term left to take it again.
+# With the band fixture's SEQ_F1 (failed 202080, never again), 7 first tries
+# did not pass: 4 were taken again (1 after passing X between), 2 were not
+# with a term left, and 1 had none. Comparison group: SEQ_RT1, SEQ_RT2,
+# SEQ_RS (1 DFW in 3) against SEQ_T1 and SEQ_T2 (2 in 2).
+# SEQ_RT1, SEQ_RT2 and SEQ_RS each have a program record in 202010 (not Pell)
+# and in 202080 (Pell): described at their first try, none is Pell.
+.sequence_retake_fixture <- local({
+  fixture <- .sequence_band_fixture
+  early_drop <- .mc_row("SEQ_RE", 202080, "SEQ 201", "ABQ", "SEQ", grade = NA_character_, instructor = "SEQ_I1") %>%
+    dplyr::mutate(registration_status_code = "DR")
+  fixture$students <- dplyr::bind_rows(
+    fixture$students,
+    .mc_row("SEQ_RT1", 202010, "SEQ 201", "ABQ", "SEQ", "F", "SEQ_I1"),
+    .mc_row("SEQ_RT1", 202110, "SEQ 201", "ABQ", "SEQ", "C", "SEQ_I1"),
+    .mc_row("SEQ_RT2", 202010, "SEQ 201", "ABQ", "SEQ", "D", "SEQ_I1"),
+    .mc_row("SEQ_RT2", 202080, "SEQ 201", "ABQ", "SEQ", "F", "SEQ_I1"),
+    .mc_row("SEQ_RT2", 202110, "SEQ 201", "ABQ", "SEQ", "A", "SEQ_I1"),
+    .mc_row("SEQ_RS", 202010, "SEQ 201", "ABQ", "SEQ", "F", "SEQ_I1"),
+    .mc_row("SEQ_RS", 202080, "SEQ 101", "ABQ", "SEQ", "A", "SEQ_I1"),
+    .mc_row("SEQ_RS", 202080, "SEQ 201", "ABQ", "SEQ", "B", "SEQ_I1"),
+    .mc_row("SEQ_RB", 202010, "SEQ 201", "ABQ", "SEQ", "F", "SEQ_I1"),
+    .mc_row("SEQ_RB", 202080, "SEQ 101", "ABQ", "SEQ", "A", "SEQ_I1"),
+    .mc_row("SEQ_RB", 202110, "SEQ 201", "ABQ", "SEQ", "A", "SEQ_I1"),
+    .mc_row("SEQ_RE", 202010, "SEQ 201", "ABQ", "SEQ", "F", "SEQ_I1"),
+    early_drop,
+    .mc_row("SEQ_RL", 202110, "SEQ 201", "ABQ", "SEQ", "F", "SEQ_I1")
+  )
+  retakers <- c("SEQ_RT1", "SEQ_RT2", "SEQ_RS")
+  others <- c("SEQ_RB", "SEQ_RE", "SEQ_RL")
+  template <- fixture$programs %>% dplyr::slice(1L)
+  fixture$programs <- dplyr::bind_rows(
+    fixture$programs,
+    template[rep(1L, 3L), ] %>% dplyr::mutate(student_id = retakers, term = 202010L, pell_eligible = FALSE,
+                                              program_id = paste0("SEQ-PROG-RT", 1:3)),
+    template[rep(1L, 3L), ] %>% dplyr::mutate(student_id = retakers, term = 202080L, pell_eligible = TRUE,
+                                              program_id = paste0("SEQ-PROG-RU", 1:3)),
+    template[rep(1L, 3L), ] %>% dplyr::mutate(student_id = others, program_id = paste0("SEQ-PROG-RO", 1:3))
+  )
+  fixture
+})
+
 # The audit fixture plus two students whose rows give a choice of attempt:
 #   SEQ_R1 passed SEQ 101 in 202010, passed SEQ 201 in 202080 and passed
 #     SEQ 101 again in 202110: treatment, by the first pass.

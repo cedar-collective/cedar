@@ -3249,8 +3249,14 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     dashboard_section(
       "Did Passing It First Help?",
       paste0("Of the later course's students, did those who passed ", course,
-             " first do better there than those who had not?"),
+             " first do better there than those who had not, or than those taking it a second time?"),
       method = tagList(cedar_definition_note("course-sequence"), cr_impact_limits()),
+      # Who they are set against is the question, not a setting: it runs as
+      # soon as it changes.
+      radioButtons("cr_impact_seq_compare", paste0("Set those who passed ", course, " first against"),
+                   choices = c("Students with no prior pass" = "no_prior_pass",
+                               "Students taking the later course a second time, after a first try that did not pass" = "second_try"),
+                   selected = "no_prior_pass", inline = TRUE),
       info_panel(
         "Settings",
         fluidRow(
@@ -3279,7 +3285,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     cr_impact_sequence_last(NULL)
   }, ignoreInit = TRUE)
 
-  cr_run_sequence <- function(course_y) {
+  cr_run_sequence <- function(course_y, compare_with) {
     cr_impact_sequence_data(NULL)
     window_value <- function(v) if (is.numeric(v) && length(v) == 1L && !is.na(v)) v else NULL
     # Shared by every session (cedar_shared_result()): one pair of courses
@@ -3290,6 +3296,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       cr_downstream_tables, cr_course_id(), course_y,
       campus = if (length(input$cr_campus) > 0) input$cr_campus else NULL,
       settings = list(
+        compare_with = compare_with,
         act_min    = window_value(input$cr_impact_seq_act_min),
         act_max    = window_value(input$cr_impact_seq_act_max),
         min_n      = input$cr_impact_seq_min_n %||% COURSE_SEQUENCE_MIN_N,
@@ -3312,29 +3319,32 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         input$cr_course, nzchar(input$cr_course))
     y <- cr_later$course_y()
     req(length(y) > 0, all(nzchar(y)))
-    key <- list(cr_course_id(), input$cr_campus, y, cedar_click_count(input$cr_impact_seq_update))
+    # Who those who passed it first are set against is Next Courses' own
+    # choice; At a Glance reads the comparison the page opens on.
+    compare_with <- if (identical(cr_downstream_active(), "next_courses")) input$cr_impact_seq_compare %||% "no_prior_pass" else "no_prior_pass"
+    key <- list(cr_course_id(), input$cr_campus, y, compare_with, cedar_click_count(input$cr_impact_seq_update))
     if (identical(key, isolate(cr_impact_sequence_last()))) return()
     cr_impact_sequence_last(key)
-    isolate(cr_run_sequence(y))
+    isolate(cr_run_sequence(y, compare_with))
   })
 
   output$cr_impact_sequence_over_time <- reactable::renderReactable({
     result <- cr_impact_sequence_data()
     req(result, length(input$cr_impact_seq_term_type) > 0)
-    cr_basic_reactable(
-      result$by_term %>%
-        dplyr::filter(term_type %in% input$cr_impact_seq_term_type) %>%
-        dplyr::mutate(group = factor(group, levels = c("treatment", "control"))) %>%
-        tidyr::pivot_wider(names_from = group, values_from = c(n, n_dfw, dfw_pct), names_expand = TRUE) %>%
-        dplyr::arrange(term) %>%
-        dplyr::transmute(
-          Term = fmt_term(term),
-          `Passed first: students` = dplyr::coalesce(n_treatment, 0L),
-          `Passed first: DFW %` = round(dfw_pct_treatment, 1),
-          `No prior pass: students` = dplyr::coalesce(n_control, 0L),
-          `No prior pass: DFW %` = round(dfw_pct_control, 1),
-          `Gap, points` = round(dfw_pct_treatment - dfw_pct_control, 1)),
-      default_page_size = 12L, searchable = FALSE)
+    other <- if (result$compare_with == "second_try") "Second try" else "No prior pass"
+    rows <- result$by_term %>%
+      dplyr::filter(term_type %in% input$cr_impact_seq_term_type) %>%
+      dplyr::mutate(group = factor(group, levels = c("treatment", "control"))) %>%
+      tidyr::pivot_wider(names_from = group, values_from = c(n, n_dfw, dfw_pct), names_expand = TRUE) %>%
+      dplyr::arrange(term) %>%
+      dplyr::transmute(
+        Term = fmt_term(term),
+        first_n = dplyr::coalesce(n_treatment, 0L), first_pct = round(dfw_pct_treatment, 1),
+        other_n = dplyr::coalesce(n_control, 0L), other_pct = round(dfw_pct_control, 1),
+        `Gap, points` = round(dfw_pct_treatment - dfw_pct_control, 1))
+    names(rows)[2:5] <- c("Passed first: students", "Passed first: DFW %",
+                          paste0(other, ": students"), paste0(other, ": DFW %"))
+    cr_basic_reactable(rows, default_page_size = 12L, searchable = FALSE)
   })
 
   output$cr_impact_sequence_trend_plot <- renderPlotly({
@@ -3362,7 +3372,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
     x <- result$course_x
     y_label <- paste(result$course_y, collapse = " or ")
-    groups <- c(paste0("Passed ", x, " first"), "No prior pass")
+    groups <- course_sequence_group_labels(result)
+    second_try <- result$compare_with == "second_try"
+    # Where each comparison student is described from: the later course, or
+    # their first try at it.
+    entry <- course_sequence_control_entry(result)
     n_fmt <- function(v) format(as.integer(v), big.mark = ",", trim = TRUE)
     rates <- course_sequence_rates(result)
     closeness <- course_sequence_closeness(result)
@@ -3385,10 +3399,17 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
     tagList(
       dashboard_subsection(
-        paste0("Passed ", x, " First, Against Not"),
+        paste0("Passed ", x, " First, Against ", if (second_try) "a Second Try" else "Not"),
         paste0("How often each group did not pass ", y_label, "."),
-        method = tags$p(paste0("Each student counts once, at their first attempt at ", y_label,
-                               " that has a grade or a late withdrawal. Only A+ through C and CR pass; every other grade and a late withdrawal count as not passing (DFW).")),
+        method = tags$p(paste0(
+          if (second_try) {
+            paste0("Those who passed ", x, " first count once, at their first attempt at ", y_label,
+                   "; the second group counts once, at their second attempt, after a first that did not pass, with no pass in ",
+                   x, " before the second. An attempt counts when it has a grade or a late withdrawal. ")
+          } else {
+            paste0("Each student counts once, at their first attempt at ", y_label, " that has a grade or a late withdrawal. ")
+          },
+          "Only A+ through C and CR pass; every other grade and a late withdrawal count as not passing (DFW).")),
         cedar_finding_card(
           paste0("DFW rate in ", y_label),
           cedar_compare_bars(tibble::tibble(
@@ -3416,7 +3437,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         concept = "course-dynamics.sequence-closeness",
         method = tagList(
           tags$p(paste0("Each step matches the two groups on one thing more: the same high-school GPA band; then the same band of credits already taken, here and brought in, entering the term that put each student in their group (",
-                        x, " for the first group, ", y_label, " for the rest); then the same Pell and first-generation status; then the same ACT band, among the students with a score on file: ACT is on file for a minority, so this step keeps only them. Otherwise a student with no value on file is matched with others who have none.")),
+                        x, " for the first group, ", entry, " for the rest); then the same Pell and first-generation status; then the same ACT band, among the students with a score on file: ACT is on file for a minority, so this step keeps only them. Otherwise a student with no value on file is matched with others who have none.")),
           tags$p(paste0("At each step the students who passed ", x, " first are set against students on the other path who are alike on everything matched so far, each group of alike students counted by how many of the first group are in it. A group of alike students with fewer than ",
                         closeness$min_band_n, " on the other path gives no comparison, and the first group's students in it are left out of both sides: the count kept says how many remain.")),
           tags$p("The closest match is the last step that keeps at least half of the first group: a match that keeps fewer speaks for a different group of students from the one the page counts."),
@@ -3428,7 +3449,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         "Over Time",
         paste0("Has either group's DFW rate in ", y_label, " risen or fallen from one term to the next?"),
         method = tags$p(paste0("Each group's DFW rate by the term of its ", y_label,
-               " attempt. Read one term type at a time: a Fall holds mostly new students placed straight into ",
+               " attempt", if (second_try) " (the second try, for the second group)", ". Read one term type at a time: a Fall holds mostly new students placed straight into ",
                y_label, ", a Spring mostly students who passed ", x,
                " the term before. A group under ", result$n_min_term,
                " students in a term keeps its count and shows no rate. Each line's name in the legend gives its verdict across all of its terms: rising or falling when its slope a year is beyond what chance and the terms' own scatter would give with no trend, no clear trend when it is not, and too few terms under three.")),
@@ -3442,7 +3463,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         cedar_data_panel(reactable::reactableOutput("cr_impact_sequence_over_time"),
                          description = "Each term's rates and the gap between them.")
       ),
-      dashboard_subsection(
+      if (second_try) dashboard_subsection(
+        "Who Took It Again",
+        paste0("What became of every first try at ", y_label, " that did not pass, with no pass in ", x, " before it."),
+        method = tags$p(paste0("Only the students who took ", y_label,
+                               " again are in the comparison, so the figure shows the whole they are drawn from. Taking it again means another attempt with a grade or a late withdrawal, on the campuses chosen, through ",
+                               fmt_term(result$analysis_end_term), "; an attempt dropped early is not one. A student whose first try was in the last term the records reach had no term left to take it again.")),
+        cedar_segment_figure(course_sequence_retake_parts(result),
+                             description = format_course_sequence_retakes(result)[[1]], shares = TRUE)
+      ) else dashboard_subsection(
         "Who Is in the Comparison Group",
         paste0("The students without a prior pass in ", x, ": those who tried it earlier and did not pass, and those who never sat it before ", y_label, "."),
         method = tags$p(paste0("Those who never sat ", x, " were placed past it, brought it in as transfer credit, or skipped it. Each student's one ",
@@ -3459,7 +3488,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         "The same outcome among students who arrived with similar high-school GPAs and had taken a similar number of credits.",
         method = tagList(
           tags$p(paste0("Credits are the total credits a student had taken here and brought in as transfer credit on entering the term that put them in their group: the term they took ",
-                 x, " for the first group, ", y_label, " for the comparison group. They come in bands of 30, about a year of full-time study. A student with no high-school GPA on file, or whose credits cannot be rebuilt from the class lists, is in a band of their own.")),
+                 x, " for the first group, ", entry, " for the comparison group. They come in bands of 30, about a year of full-time study. A student with no high-school GPA on file, or whose credits cannot be rebuilt from the class lists, is in a band of their own.")),
           tags$p(paste0("How Close Can We Get reads these cells: the comparison group's rate in each, weighted by how many of the first group are in it, using cells with at least ",
                  closeness$min_band_n, " comparison students."))
         ),
@@ -3487,12 +3516,16 @@ for (.download_key in names(.enrl_desr_view_ids)) {
               else paste0("All ", n_fmt(result$n_treatment), " are in the comparison.")
             ),
             tags$li(
-              tags$strong(groups[[2]]), ": students who took ", y_label, " with no prior passing record in ", x, ". ",
+              tags$strong(groups[[2]]), ": ",
+              if (second_try) paste0("students whose first try at ", y_label, " did not pass and who took it again, with no pass in ", x,
+                                     " before the second try. ")
+              else paste0("students who took ", y_label, " with no prior passing record in ", x, ". "),
               paste0(n_fmt(result$n_took_y_without_x), " students across "),
               fmt_term(result$term_range_y[1]), "–", fmt_term(result$term_range_y[2]),
               paste0("; ", n_fmt(result$n_control), " in the comparison after program matching.")
             ),
-            tags$li("A later retake cannot move a student between groups or overwrite their outcome."),
+            tags$li(if (second_try) "A third try cannot move a student between groups or overwrite their outcome."
+                    else "A later retake cannot move a student between groups or overwrite their outcome."),
             if (result$n_missing_act_excluded > 0L) tags$li(
               n_fmt(result$n_missing_act_excluded), " students with no ACT score were left out because an ACT window was active."),
             if (result$n_missing_hs_gpa_excluded > 0L) tags$li(
@@ -3501,7 +3534,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         ),
         cedar_alike_block(
           result$balance, groups,
-          paste0("Each student's record entering the term they took ", x, " (the first group) or ", y_label, " (the comparison group)."),
+          paste0("Each student's record entering the term they took ", x, " (the first group) or ", entry, " (the comparison group)."),
           described = current_gpa,
           method = tagList(
             tags$p("GPA and credits entering exclude that term's own grade, which is the outcome being measured, and are rebuilt from the per-term class list: these are the figures matched on. High-school GPA and ACT are fixed admissions values."),
@@ -5193,7 +5226,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         similar = cr_cohort$similar(),
         similar_available = !is.null(data_objects[["cedar_applicants"]]),
         later = cr_later$result(),
-        sequence = cr_impact_sequence_data()
+        sequence = {
+          sequence <- cr_impact_sequence_data()
+          if (!is.null(sequence) && sequence$compare_with == "no_prior_pass") sequence
+        }
       ),
       error = function(e) {
         # Not ready yet (a req() upstream) is not a failure: the output waits.
