@@ -761,7 +761,7 @@ plot_exit_required <- function(payload, catalog_id) {
                                          " who left and took it here ", what, " (", pct(share), ")"),
                       hoverinfo = "text")
   }
-  fig <- plotly::plot_ly(height = 150 + (if (any(finished)) 46 else 30) * nrow(rows)) %>%
+  fig <- plotly::plot_ly(height = 150 + (if (any(finished)) 62 else 36) * nrow(rows)) %>%
     left(rows$never_pct, rows$n_tried, 0, "Left: failed it, never passed", "failed it and never passed",
          CEDAR_SEMANTIC_COLORS[["warning"]], "inside") %>%
     left(rows$later_pct, rows$n_failed_later, rows$never_pct, "Left: failed it, passed later",
@@ -780,7 +780,10 @@ plot_exit_required <- function(payload, catalog_id) {
   top <- max(c(rows$failed_pct, rows$finished_pct), na.rm = TRUE)
   fig %>% plotly::layout(
     barmode = "group", bargap = 0.25, bargroupgap = 0.05, uniformtext = list(minsize = 10, mode = "hide"),
-    yaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = rev(rows$subject_course)),
+    # Read from the top: the first course first, and in each course the
+    # students who left above the students who finished.
+    yaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = rows$subject_course,
+                 autorange = "reversed"),
     # Room past the longest bar for its label.
     xaxis = list(title = "Share of the students who took it here", ticksuffix = "%", range = c(0, top * 1.18)),
     legend = list(orientation = "h", y = 1.02, yanchor = "bottom", traceorder = "normal"),
