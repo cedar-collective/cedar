@@ -170,19 +170,22 @@ get_course_persistence <- function(students, degrees, opt = list(), context = NU
                         student_terms = student_terms)
 }
 
-#' Next-term persistence by grade outcome
+#' Persistence by grade outcome, one or more regular terms on
 #'
 #' For each course outcome (pass, fail, late drop, early drop), how many
-#' students returned the following fall or spring. Gives a course-level view of
+#' students were back the following fall or spring, and, with
+#' `opt$semesters`, two or more regular terms on. Gives a course-level view of
 #' whether bad outcomes go with leaving.
 #'
 #' "Returned" is the retention definition, computed by the same
 #' .compute_retention() as the retention trend: enrolled anywhere at UNM in
-#' the next regular term (cedar_student_terms' `enrolled`: registered, or
-#' registered and withdrawn after census), or graduated between the course
-#' term and that term. A next-term row that is only an early drop or a waitlist
-#' is not a return, and a graduate has not left. Anchors whose next term is
-#' beyond the observation edge are excluded, never counted as not returned.
+#' the regular term that many terms after the course (cedar_student_terms'
+#' `enrolled`: registered, or registered and withdrawn after census; summer is
+#' not a step), or graduated between the course term and that term. A row that
+#' is only an early drop or a waitlist is not a return, and a graduate has not
+#' left. Anchors whose target term is beyond the observation edge are excluded
+#' from that horizon, never counted as not returned, so a later horizon reads
+#' fewer, earlier anchors than the next term does.
 #'
 #' Outcomes come from classify_enrollment_outcomes(): its "dfw" outcomes are
 #' split into "late drop" (a late-drop status or a W grade) and "fail"; early
@@ -196,18 +199,27 @@ get_course_persistence <- function(students, degrees, opt = list(), context = NU
 #'   rows.
 #' @param all_students Full cedar_registrations table: the UNM-wide return source.
 #' @param degrees cedar_degrees, for graduation.
-#' @param opt `min_n` (default 5), `passing_grades` (default GRADES_PASS; the
-#'   page's opt-in uses GRADES_PASS_SUB_C_OPT_IN), and `data_edges` or
+#' @param opt `min_n` (default 5; a group needs it at each horizon),
+#'   `semesters` (the regular terms on to read, whole numbers of 1 or more;
+#'   default 1, the next regular term), `passing_grades` (default GRADES_PASS;
+#'   the page's opt-in uses GRADES_PASS_SUB_C_OPT_IN), and `data_edges` or
 #'   `observation_end_term`.
 #' @param context Optional build_retention_context() output.
 #' @param student_terms `cedar_student_terms`, read for the `enrolled` lookup
 #'   when no `context` is passed.
-#' @return Tibble: campus, subject_course, outcome, n_students, n_returned,
-#'   pct_returned (a proportion, unrounded); sorted by campus, subject_course,
-#'   outcome.
+#' @return Tibble: campus, subject_course, outcome, semesters_later,
+#'   n_students, n_returned, pct_returned (a proportion, unrounded); sorted by
+#'   campus, subject_course, semesters_later, outcome.
 next_term_persistence <- function(filtered, all_students, degrees, opt = list(),
                                   context = NULL, student_terms = NULL) {
   min_n <- opt$min_n %||% 5L
+  semesters <- opt$semesters %||% 1L
+  if (length(semesters) == 0L || anyNA(semesters) || any(semesters < 1) ||
+      any(semesters != round(semesters))) {
+    stop("[course-outcomes.R] next_term_persistence: opt$semesters must be whole numbers of ",
+         "regular terms, 1 or more.")
+  }
+  semesters <- sort(unique(as.integer(semesters)))
   cedar_require_campus(filtered, "next_term_persistence")
   required <- c("student_id", "term", "campus", "subject_course",
                 "registration_status_code", "final_grade")
@@ -250,23 +262,29 @@ next_term_persistence <- function(filtered, all_students, degrees, opt = list(),
          "one course term; deduplicate with dedup_enrollment(level = \"course\") first.")
   }
 
-  # NA means the next regular term is beyond the observation edge: excluded.
-  returned <- .compute_retention(cohort, context$enrolled_lookup, 1L,
+  # One retained_<k> column per regular term on; NA means that term is beyond
+  # the observation edge, and the anchor is left out of that horizon.
+  returned <- .compute_retention(cohort, context$enrolled_lookup, max(semesters),
                                  context$graduated_lookup) %>%
-    filter(!is.na(retained_1))
+    tidyr::pivot_longer(all_of(paste0("retained_", semesters)),
+                        names_to = "semesters_later", names_prefix = "retained_",
+                        values_to = "retained") %>%
+    filter(!is.na(retained)) %>%
+    mutate(semesters_later = as.integer(semesters_later))
 
   result <- returned %>%
-    group_by(campus, subject_course, outcome) %>%
+    group_by(campus, subject_course, outcome, semesters_later) %>%
     summarize(
       n_students = n(),
-      n_returned = sum(retained_1),
+      n_returned = sum(retained),
       .groups    = "drop"
     ) %>%
     mutate(pct_returned = n_returned / n_students) %>%
     filter(n_students >= min_n) %>%
     mutate(outcome = factor(outcome, levels = c("early drop", "late drop", "fail", "pass"))) %>%
-    arrange(campus, subject_course, outcome) %>%
-    mutate(outcome = as.character(outcome))
+    arrange(campus, subject_course, semesters_later, outcome) %>%
+    mutate(outcome = as.character(outcome)) %>%
+    select(campus, subject_course, outcome, semesters_later, n_students, n_returned, pct_returned)
 
   message("[course-outcomes.R] Persistence table: ", nrow(result), " outcome groups.")
   result

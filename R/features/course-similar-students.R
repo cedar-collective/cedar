@@ -171,7 +171,9 @@ build_course_similar_students <- function(student_terms, attempts, applicants, o
 #' student, or an expected rate of 0 or 100%) cannot be judged: `unclear`.
 #'
 #' @param payload `build_course_similar_students()` output.
-#' @return A tibble: `outcome` (`return`, `other_dfw`, `next_gpa`), `title`,
+#' @return A tibble: `outcome` (`return`, `return_2`, `return_3`,
+#'   `other_dfw`, `next_gpa`; `return_<k>` is enrollment k regular terms on),
+#'   `title`, `semesters_later` (1, 2 or 3 for a return; NA otherwise),
 #'   `n` (the takers the outcome reads), `counted` (them in words, for a card
 #'   that shows no sentence: "1,447 students", or "1,247 who came back" for
 #'   the GPA), `taker`, `similar`, `gap`, `chance`, `unit` (`pct` or `gpa`),
@@ -183,7 +185,8 @@ course_similar_students_findings <- function(payload) {
   }
   f <- payload$focal
   course <- payload$meta$course
-  empty <- tibble::tibble(outcome = character(), title = character(), n = integer(), counted = character(),
+  empty <- tibble::tibble(outcome = character(), title = character(), semesters_later = integer(),
+                          n = integer(), counted = character(),
                           taker = numeric(), similar = numeric(), gap = numeric(), chance = numeric(),
                           unit = character(), verdict = character(), gap_label = character(),
                           sentence = character())
@@ -191,16 +194,20 @@ course_similar_students_findings <- function(payload) {
   fmt_n <- fmt_count
   pct <- function(p) sprintf("%.1f%%", p)
   gpa <- function(g) sprintf("%.2f", g)
+  later <- SIMILAR_LATER_RETURNS
+  col <- function(k, part) vapply(k, function(i) f[[paste0("return_", i, "_", part)]], numeric(1))
   rows <- tibble::tibble(
-    outcome = c("return", "other_dfw", "next_gpa"),
-    title = c("Came back the next semester", "Other courses not passed that semester", "GPA the next semester"),
-    n = c(f$return_n, f$n_covered, f$next_gpa_n),
-    taker = c(f$return_pct, f$other_dfw_pct, f$next_gpa),
-    similar = c(f$return_expected_pct, f$other_dfw_expected_pct, f$next_gpa_expected),
-    gap = c(f$return_gap, f$other_dfw_gap, f$next_gpa_gap),
-    chance = 2 * c(f$return_gap_se, f$other_dfw_gap_se, f$next_gpa_gap_se),
-    unit = c("pct", "pct", "gpa"),
-    higher_is_better = c(TRUE, FALSE, TRUE)
+    outcome = c("return", paste0("return_", later), "other_dfw", "next_gpa"),
+    title = c("Came back the next semester", paste("Enrolled", later, "semesters later"),
+              "DFW rate in their other courses that semester", "GPA the next semester"),
+    semesters_later = c(1L, later, NA_integer_, NA_integer_),
+    n = c(f$return_n, col(later, "n"), f$n_covered, f$next_gpa_n),
+    taker = c(f$return_pct, col(later, "pct"), f$other_dfw_pct, f$next_gpa),
+    similar = c(f$return_expected_pct, col(later, "expected_pct"), f$other_dfw_expected_pct, f$next_gpa_expected),
+    gap = c(f$return_gap, col(later, "gap"), f$other_dfw_gap, f$next_gpa_gap),
+    chance = 2 * c(f$return_gap_se, col(later, "gap_se"), f$other_dfw_gap_se, f$next_gpa_gap_se),
+    unit = c("pct", rep("pct", length(later)), "pct", "gpa"),
+    higher_is_better = c(TRUE, rep(TRUE, length(later)), FALSE, TRUE)
   ) %>% filter(!is.na(gap), !is.na(chance))
   if (nrow(rows) == 0L) return(empty)
   rows %>%
@@ -210,27 +217,30 @@ course_similar_students_findings <- function(payload) {
                           TRUE ~ "same"),
       counted = case_when(
         outcome == "next_gpa" ~ paste(fmt_n(n), "who came back"),
+        outcome == "other_dfw" ~ paste(fmt_n(f$other_attempts), if (f$other_attempts == 1L) "attempt" else "attempts",
+                                       "in other courses"),
         n == 1L ~ "1 student",
         TRUE ~ paste(fmt_n(n), "students")
       ),
-      gap_label = case_when(
-        outcome == "return" ~ sprintf("%+.1f points", gap),
-        outcome == "other_dfw" ~ sprintf("%+.1f points", gap),
-        TRUE ~ sprintf("%+.2f", gap)
-      ),
+      gap_label = if_else(unit == "pct", sprintf("%+.1f points", gap), sprintf("%+.2f", gap)),
       sentence = case_when(
         outcome == "return" ~ paste0(
           pct(taker), " of the ", fmt_n(n), " students who took ", course, " came back the next semester, against ",
           pct(similar), " of similar students who did not take it."),
+        startsWith(outcome, "return_") ~ paste0(
+          pct(taker), " of the ", fmt_n(n), " students who took ", course, " were enrolled ", semesters_later,
+          " regular semesters later, against ", pct(similar), " of similar students who did not take it."),
         outcome == "other_dfw" ~ paste0(
-          "In their other courses that semester they did not pass ", pct(taker),
-          " of attempts (a D, an F or a withdrawal), against ", pct(similar), " for similar students."),
+          pct(taker), " of their ", fmt_n(f$other_attempts), if (f$other_attempts == 1L) " attempt" else " attempts",
+          " in other courses that semester ", if (f$other_attempts == 1L) "was" else "were", " DFW ",
+          "(a grade below C, a late withdrawal or another grade that does not pass), against ", pct(similar),
+          " for similar students."),
         TRUE ~ paste0(
           "The ", fmt_n(n), " who came back earned a ", gpa(taker), " GPA the next semester, against ",
           gpa(similar), " for similar students.")
       )
     ) %>%
-    select(outcome, title, n, counted, taker, similar, gap, chance, unit, verdict, gap_label, sentence)
+    select(outcome, title, semesters_later, n, counted, taker, similar, gap, chance, unit, verdict, gap_label, sentence)
 }
 
 #' The matching cells in a reader's words
@@ -249,46 +259,74 @@ course_similar_cells_text <- function(cells) {
   if (length(w) < 2L) w else paste0(paste(w[-length(w)], collapse = ", "), " and ", w[length(w)])
 }
 
-#' Were the takers and the similar students alike before the course?
+#' The takers' ACT scores against the similar students'
 #'
-#' The cone's alike check (the ACT composite, which the matching does not use
-#' and the course cannot have changed) as a verdict and a sentence.
-#' `classify_smd_balance()` reads the gap in standard deviations: under 0.10
-#' the groups are `alike`, to 0.25 `somewhat_apart`, beyond it `apart`. Fewer
-#' than `min_n` takers with a score is `too_few`; a course with no row, or an
-#' installation with no scores at all, is `none`.
+#' The cone's check outside the matching (the ACT composite, which the
+#' matching does not use: only some students have a score on file) as a band,
+#' a sentence of the figures and, where the groups differed, a title for the
+#' page's caution. `classify_smd_balance()` reads the gap in standard
+#' deviations: under 0.10 `alike`, to 0.25 `somewhat_apart`, beyond it
+#' `apart`. Fewer than `min_n` takers with a score is `too_few`; a course with
+#' no row, or an installation with no scores at all, is `none`. The sentence
+#' states the figures and draws no conclusion from them.
 #'
 #' @param payload `build_course_similar_students()` output.
-#' @return A list: `status`, `n`, `taker`, `similar`, `gap`, `smd`, and
-#'   `sentence` (character(0) under `none`).
+#' @return A list: `status`, `n`, `n_takers` (takers compared), `taker`,
+#'   `similar`, `gap`, `smd`, `sentence` (character(0) under `none`) and
+#'   `title` (NA unless `somewhat_apart` or `apart`).
 course_similar_students_alike <- function(payload) {
   if (!inherits(payload, "course_similar_students")) {
     stop("[course-similar-students.R] payload must come from build_course_similar_students().", call. = FALSE)
   }
   f <- payload$focal
   course <- payload$meta$course
-  none <- list(status = "none", n = 0L, taker = NA_real_, similar = NA_real_, gap = NA_real_,
-               smd = NA_real_, sentence = character(0))
+  none <- list(status = "none", n = 0L, n_takers = NA_integer_, taker = NA_real_, similar = NA_real_,
+               gap = NA_real_, smd = NA_real_, sentence = character(0), title = NA_character_)
   if (is.null(f) || is.na(f$act_n) || f$act_n == 0L) return(none)
-  out <- list(n = f$act_n, taker = f$act, similar = f$act_expected, gap = f$act_gap, smd = f$act_gap_smd)
+  out <- list(n = f$act_n, n_takers = f$n_covered, taker = f$act, similar = f$act_expected, gap = f$act_gap,
+              smd = f$act_gap_smd)
   fmt_n <- fmt_count
   if (f$act_n < payload$meta$min_n || is.na(f$act_gap_smd)) {
     return(c(list(status = "too_few"), out, list(sentence = paste0(
       "Only ", fmt_n(f$act_n), " of the students who took ", course, if (f$act_n == 1L) " has" else " have",
-      " an ACT score on file, too few to check whether they and the similar students were alike before the course."))))
+      " an ACT score on file, too few to compare with the similar students."), title = NA_character_)))
   }
   status <- c(small = "alike", review = "somewhat_apart", substantial = "apart")[[classify_smd_balance(f$act_gap_smd)]]
-  lead <- paste0(
-    "A check on the matching: of the ", fmt_n(f$n_covered), " students who took ", course, ", the ", fmt_n(f$act_n),
+  sentence <- paste0(
+    "Of the ", fmt_n(f$n_covered), " students who took ", course, ", the ", fmt_n(f$act_n),
     " with an ACT score on file averaged ", sprintf("%.1f", f$act), ", against ", sprintf("%.1f", f$act_expected),
-    " for the similar students")
-  sentence <- if (status == "alike") {
-    paste0(lead, ". The matching does not use ACT and the course cannot have changed it, so on a measure outside the matching the two groups look alike.")
-  } else {
-    paste0(lead, ": ", sprintf("%.1f", abs(f$act_gap)), " points ", if (f$act_gap < 0) "lower" else "higher",
-           ". The matching does not use ACT and the course cannot have changed it, so the two groups were not alike before the course, and part of every gap here is the students, not the course.")
-  }
-  c(list(status = status), out, list(sentence = sentence))
+    " for the similar students.")
+  points <- sprintf("%.1f", abs(f$act_gap))
+  title <- if (status == "alike") NA_character_ else paste0(
+    "Takers averaged ", points, " ACT ", if (points == "1.0") "point " else "points ",
+    if (f$act_gap < 0) "lower" else "higher", " than similar students")
+  c(list(status = status), out, list(sentence = sentence, title = title))
+}
+
+#' The ACT check as a row of How Far to Trust It's table
+#'
+#' Shown apart from the characteristics measured for the whole groups: ACT is
+#' held out of the matching because only some students have a score on file.
+#'
+#' @param payload `build_course_similar_students()` output.
+#' @return A tibble of one row (`measure`, `value_treatment`,
+#'   `value_control`, `with_value`, `smd`, `balance_band`, `note`), or no
+#'   rows when no taker has a score.
+course_similar_students_act_row <- function(payload) {
+  a <- course_similar_students_alike(payload)
+  out <- tibble::tibble(measure = character(), value_treatment = character(), value_control = character(),
+                        with_value = character(), smd = numeric(), balance_band = character(), note = character())
+  if (a$status == "none") return(out)
+  read <- a$status != "too_few"
+  tibble::add_row(out,
+    measure = "ACT score, against similar students",
+    value_treatment = sprintf("%.1f", a$taker),
+    value_control = if (read) sprintf("%.1f", a$similar) else "\u2014",
+    with_value = paste0(fmt_count(a$n), " of ", fmt_count(a$n_takers), " takers"),
+    smd = if (read) a$smd else NA_real_,
+    balance_band = if (read) classify_smd_balance(a$smd) else NA_character_,
+    note = paste0("Held out of the matching: on file for ", fmt_count(a$n), " of the ", fmt_count(a$n_takers),
+                  " takers", if (read) "" else ", too few to compare"))
 }
 
 #' The similar-students result as sentences, by the section that shows them
@@ -371,7 +409,7 @@ course_similar_students_text <- function(payload) {
     }
     type <- tools::toTitleCase(tr$term_type[1])
     out$trend <- c(say("return", paste0(type, " to ", tolower(type), ", the return gap"), " points", 1),
-                   say("other_dfw", "The gap in other courses not passed", " points", 1),
+                   say("other_dfw", "The gap in the DFW rate in their other courses", " points", 1),
                    say("next_gpa", "The next-semester GPA gap", "", 2))
   }
   out
@@ -448,7 +486,7 @@ plot_course_similar_students_trend <- function(payload) {
   levels_x <- levels(rows$term_label)
   panels <- list(
     list(outcome = "return", title = "Came back the next semester: gap in points", axis = "Points", digits = 1),
-    list(outcome = "other_dfw", title = "Other courses not passed: gap in points (lower is better)", axis = "Points", digits = 1),
+    list(outcome = "other_dfw", title = "DFW rate in their other courses that semester: gap in points (lower is better)", axis = "Points", digits = 1),
     list(outcome = "next_gpa", title = "Next-semester GPA: gap", axis = "GPA", digits = 2)
   )
   plots <- lapply(panels, function(pn) {
@@ -456,16 +494,17 @@ plot_course_similar_students_trend <- function(payload) {
     d <- rows[!is.na(rows[[col]]), , drop = FALSE]
     d$gap <- d[[col]]
     d$chance <- 2 * d[[paste0(col, "_se")]]
-    fmt <- paste0("%{y:+.", pn$digits, "f}")
+    # Signed in R: plotly's hover prints every digit of a signed format.
+    d$hover <- paste0(d$term_label, "<br>Gap: ", sprintf(paste0("%+.", pn$digits, "f"), d$gap),
+                      "<br>Chance alone: \u00b1", sprintf(paste0("%.", pn$digits, "f"), d$chance))
     p <- plotly::plot_ly(d, x = ~term_label) %>%
       plotly::add_trace(
         y = ~gap, type = "scatter", mode = "markers", showlegend = FALSE,
         marker = list(color = unname(CEDAR_SEMANTIC_COLORS["neutral"]), size = 8),
         error_y = list(type = "data", array = ~chance, color = unname(CEDAR_SEMANTIC_COLORS["reference"]),
                        thickness = 1.5, width = 0),
-        customdata = ~chance,
-        hovertemplate = paste0("%{x}<br>Gap: ", fmt, "<br>Chance alone: ±%{customdata:.", pn$digits,
-                               "f}<extra></extra>")
+        hovertext = ~hover,
+        hovertemplate = "%{hovertext}<extra></extra>"
       )
     # The panel's verdict across its terms, named in its title.
     verdict <- payload$trend$direction[payload$trend$outcome == pn$outcome]
@@ -510,6 +549,9 @@ plot_course_similar_students_benchmark <- function(payload) {
   rows <- payload$courses %>% filter(!is.na(return_gap)) %>% arrange(return_gap)
   if (nrow(rows) == 0L) return(NULL)
   rows$lane <- ((seq_len(nrow(rows)) - 1L) %% 5L - 2L) / 10
+  # Signed in R: plotly's hover prints every digit of a signed format.
+  rows$hover <- paste0(rows$course, "<br>Return gap: ", sprintf("%+.1f", rows$return_gap), " points<br>",
+                       fmt_count(rows$n_covered), " students")
   others <- rows %>% filter(!is_focal)
   focal <- rows %>% filter(is_focal)
   b <- payload$benchmark[payload$benchmark$outcome == "return", , drop = FALSE]
@@ -526,16 +568,16 @@ plot_course_similar_students_benchmark <- function(payload) {
     plotly::add_trace(
       data = others, x = ~return_gap, y = ~lane, type = "scatter", mode = "markers", name = "Other courses",
       marker = list(color = unname(CEDAR_SEMANTIC_COLORS["neutral"]), size = 7, opacity = 0.55),
-      text = ~course, customdata = ~n_covered,
-      hovertemplate = "%{text}<br>Return gap: %{x:+.1f} points<br>%{customdata} students<extra></extra>")
+      hovertext = ~hover,
+      hovertemplate = "%{hovertext}<extra></extra>")
   if (nrow(focal) == 1L) {
     p <- p %>% plotly::add_trace(
       data = focal, x = ~return_gap, y = ~lane, type = "scatter", mode = "markers+text", name = focal$course,
       marker = list(color = unname(CEDAR_SEMANTIC_COLORS["caution"]), size = 14,
                     line = list(color = unname(CEDAR_COLORS["text"]), width = 1)),
       text = ~course, textposition = "top center", textfont = list(size = 13),
-      customdata = ~n_covered,
-      hovertemplate = "%{text}<br>Return gap: %{x:+.1f} points<br>%{customdata} students<extra></extra>")
+      hovertext = ~hover,
+      hovertemplate = "%{hovertext}<extra></extra>")
   }
   p %>% plotly::layout(
     shapes = shapes, showlegend = FALSE,

@@ -248,11 +248,11 @@ get_retention_trend <- function(students, opt = list(), degrees = NULL,
 # get_dept_retention_trend
 # =============================================================================
 #
-#' @title Department- or college-level retention trend across terms
+#' @title Department-, college- or institution-level retention trend across terms
 #'
 #' @description For all students registered in any course within a given
-#'   department (or college), computes T+1 .. T+n_terms retention for each
-#'   anchor term. Intended as a benchmark alongside get_retention_trend() for
+#'   department (or college, or the whole institution), computes T+1 ..
+#'   T+n_terms retention for each anchor term. Intended as a benchmark alongside get_retention_trend() for
 #'   a specific course — lets you see whether a course's pattern is distinctive
 #'   or mirrors the broader department/college trend.
 #'
@@ -263,8 +263,11 @@ get_retention_trend <- function(students, opt = list(), degrees = NULL,
 #' @param students  cedar_registrations data frame.
 #' @param opt       Named list of options:
 #'   \describe{
-#'     \item{`dept`}{Character. Department code (e.g. "HIST"). Use dept OR college.}
-#'     \item{`college`}{Character. College code (e.g. "AS"). Use dept OR college.}
+#'     \item{`dept_code`}{Character. Department code (e.g. "HIST"). Use one of
+#'       dept_code, college and institution.}
+#'     \item{`college`}{Character. College code (e.g. "AS").}
+#'     \item{`institution`}{TRUE for every course, whatever its unit: the
+#'       institution's own rate, for a course's students to be read against.}
 #'     \item{`level`}{Character. Restrict to courses at this level: "lower", "upper",
 #'       or "grad". Pass the level of the target course so the benchmark cohort
 #'       contains only students in comparable courses. Optional.}
@@ -292,9 +295,12 @@ get_dept_retention_trend <- function(students, opt = list(), degrees = NULL,
                                      context = NULL, student_terms = NULL) {
   dept_val    <- opt[["dept_code"]]
   college_val <- opt[["college"]]
+  institution <- isTRUE(opt[["institution"]])
 
-  if (is.null(dept_val) && is.null(college_val)) {
-    stop("[course-retention.R] get_dept_retention_trend: opt$dept_code or opt$college is required.")
+  scopes <- sum(!is.null(dept_val), !is.null(college_val), institution)
+  if (scopes != 1L) {
+    stop("[course-retention.R] get_dept_retention_trend: give exactly one of opt$dept_code, ",
+         "opt$college and opt$institution = TRUE.")
   }
 
   n_terms   <- as.integer(opt[["n_terms"]] %||% 5L)
@@ -309,7 +315,8 @@ get_dept_retention_trend <- function(students, opt = list(), degrees = NULL,
 
   .require_campus(students, "get_dept_retention_trend")
 
-  label <- if (!is.null(dept_val)) paste0("dept=", dept_val) else paste0("college=", college_val)
+  label <- if (!is.null(dept_val)) paste0("dept=", dept_val)
+           else if (!is.null(college_val)) paste0("college=", college_val) else "institution"
   if (!is.null(level_val)) label <- paste0(label, " level=", level_val)
   message("[course-retention.R] Benchmark: ", label, " n_terms=", n_terms)
 
@@ -322,7 +329,7 @@ get_dept_retention_trend <- function(students, opt = list(), degrees = NULL,
 
   if (!is.null(dept_val)) {
     cohort <- cohort %>% filter(department == .env$dept_val)
-  } else {
+  } else if (!is.null(college_val)) {
     cohort <- cohort %>% filter(college == .env$college_val)
   }
 

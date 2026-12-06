@@ -53,7 +53,7 @@ try {
     const note = document.querySelector('[data-definition-id="course-cohort-effect"]');
     return note ? note.getAttribute('data-definition-version') : null;
   });
-  ok(definition === '2.1.0', 'the tab carries the current course-cohort-effect definition');
+  ok(definition === '2.2.0', `the tab carries the current course-cohort-effect definition (${definition})`);
 
   // The synthetic institution is small: a guard of one lets every group show.
   await setInput(page, 'cr_cohort-min_n', 1);
@@ -83,8 +83,12 @@ try {
      'the similar-students sections are on the page');
   // Every Downstream view in the same order: the answer, over time, by
   // instructor, against other courses, then How Far to Trust It.
+  // Read off the headings: a method note may name a later section.
+  const headings = await page.evaluate(() =>
+    [...document.querySelectorAll('#cr_cohort-results h1, #cr_cohort-results h2, #cr_cohort-results h3, #cr_cohort-results h4, #cr_cohort-results h5, #cr_cohort-results h6')]
+      .map((h) => h.textContent.trim()));
   const order = ['Against Similar Students', 'Against Other Courses', 'Before Matching', 'How Far to Trust It']
-    .map((h) => body.indexOf(h));
+    .map((h) => headings.findIndex((t) => t.startsWith(h)));
   ok(order.every((i) => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]),
      `the sections run in Downstream's order (${order.join(', ')})`);
   await page.evaluate(() => {

@@ -119,6 +119,26 @@ downstream_default_course <- function(options, sequel = character(0)) {
   pick$subject_course[[1]]
 }
 
+#' The later courses the most students took
+#'
+#' Ranked by how many students took each, whatever its department: the
+#' courses a reader asks "where do they go next?" about, not the sequel a page
+#' opens on (downstream_default_course()).
+#'
+#' @param options `get_downstream_course_options()` output.
+#' @param n How many to return.
+#' @return Up to `n` course ids, the most students first, ties by course.
+downstream_most_taken_courses <- function(options, n) {
+  if (is.null(options) || nrow(options) == 0L) return(character(0))
+  missing <- setdiff(c("subject_course", "n_students"), names(options))
+  if (length(missing)) {
+    stop("[downstream-cohort.R] downstream_most_taken_courses(): options lacks ", paste(missing, collapse = ", "),
+         call. = FALSE)
+  }
+  ranked <- options[order(-options$n_students, options$subject_course), , drop = FALSE]
+  utils::head(ranked$subject_course, n)
+}
+
 #' How a page names the later course
 #'
 #' @param course_y The later course, or a set of them.

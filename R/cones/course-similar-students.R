@@ -22,7 +22,13 @@
 # instructors, can be read on one scale.
 #
 # Three outcomes, each with its own observability:
-#   return           `returned_next_regular_term`, where `return_observable`.
+#   return           `returned_next_regular_term`, where `return_observable`;
+#                    and the same rule two and three regular terms on
+#                    (SIMILAR_LATER_RETURNS): enrolled in that term, read
+#                    where the term is settled and has a class list. Each is
+#                    enrollment in that one term, not every term between, and
+#                    a graduate who has left is not enrolled, as the next
+#                    term's return has it.
 #   other-course DFW the DFW share of the student's OTHER classified attempts
 #                    in the anchor term (the course itself is left out of its
 #                    own takers' rate and of nobody else's); anchor terms to
@@ -65,8 +71,13 @@
 # non-takers' rates and so is a floor.
 #
 # Depends on: cedar_longitudinal_edge() (branches/data-edges.R)
+#             advance_term() (trunk/utils.R)
 #             hs_gpa_band(), applicant_hs_gpa(), student_term_aid()
 #               (branches/comparison.R)
+
+# The regular terms on, past the next, whose enrollment is compared as the
+# next term's return is (`return_<k>_*` columns).
+SIMILAR_LATER_RETURNS <- 2:3
 
 # What decides who is compared with whom: every option and input the prepared
 # rows depend on, resolved and checked. A row grain, one course or a threshold
@@ -175,6 +186,21 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
       act_sum = coalesce(act_score, 0),
       act_sq  = coalesce(act_score^2, 0)
     )
+  # Enrolled k regular terms on, by the table's own return rule
+  # (returned_next_regular_term): known only where that term is settled and
+  # has a class list.
+  enrolled_keys <- student_terms %>% filter(enrolled) %>% distinct(student_id, term)
+  classlist_terms <- unique(enrolled_keys$term)
+  for (k in SIMILAR_LATER_RETURNS) {
+    target <- advance_term(members$term, k)
+    observable <- !is.na(target) & target <= edge & target %in% classlist_terms
+    back <- members %>%
+      transmute(student_id, term = target) %>%
+      left_join(enrolled_keys %>% mutate(.back = TRUE), by = c("student_id", "term")) %>%
+      pull(.back)
+    members[[paste0("ret", k, "_obs")]] <- as.integer(observable)
+    members[[paste0("ret", k)]] <- as.integer(observable & back %in% TRUE)
+  }
   if (!is.null(programs)) {
     members <- members %>%
       left_join(student_term_aid(programs), by = c("student_id", "term")) %>%
@@ -222,7 +248,8 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
     paste(members$student_id, members$term) %in% paste(holders$student_id, holders$term)
   }
 
-  measures <- c("n", "ret_obs", "ret", "gpa_n", "gpa_sum", "gpa_sq", "tot_att", "tot_dfw",
+  later_returns <- as.vector(rbind(paste0("ret", SIMILAR_LATER_RETURNS, "_obs"), paste0("ret", SIMILAR_LATER_RETURNS)))
+  measures <- c("n", "ret_obs", "ret", later_returns, "gpa_n", "gpa_sum", "gpa_sq", "tot_att", "tot_dfw",
                 "act_n", "act_sum", "act_sq")
   cells <- members %>%
     filter(in_comparison) %>%
@@ -253,11 +280,18 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
     # A cell with no comparison member has no non-takers: its takers are
     # not covered, never dropped.
     left_join(cells, by = cell_cols) %>%
-    mutate(across(ends_with(".cell"), ~ coalesce(as.numeric(.x), 0))) %>%
+    mutate(across(ends_with(".cell"), ~ coalesce(as.numeric(.x), 0)))
+  for (k in SIMILAR_LATER_RETURNS) {
+    obs_k <- non_takers[[paste0("ret", k, "_obs.cell")]] - non_takers[[paste0("ret", k, "_obs")]]
+    back_k <- non_takers[[paste0("ret", k, ".cell")]] - non_takers[[paste0("ret", k)]]
+    non_takers[[paste0("nt_return_", k)]] <- if_else(obs_k > 0, back_k / obs_k, NA_real_)
+  }
+  non_takers <- non_takers %>%
     transmute(
       course, across(all_of(cell_cols)),
       nt_n = n.cell - n,
       nt_return = if_else(ret_obs.cell - ret_obs > 0L, (ret.cell - ret) / (ret_obs.cell - ret_obs), NA_real_),
+      across(all_of(paste0("nt_return_", SIMILAR_LATER_RETURNS))),
       nt_dfw    = if_else(tot_att.cell - tot_att > 0L, (tot_dfw.cell - tot_dfw) / (tot_att.cell - tot_att), NA_real_),
       nt_gpa    = if_else(gpa_n.cell - gpa_n > 0L, (gpa_sum.cell - gpa_sum) / (gpa_n.cell - gpa_n), NA_real_),
       nt_gpa_var = if_else(gpa_n.cell - gpa_n > 0L,
@@ -306,7 +340,9 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
 #' @return A tibble, one row per `course` (and `instructor_id`,
 #'   `instructor_name` at the instructor grain): `n_takers`, `n_covered`,
 #'   `n_terms`; `return_n`, `return_pct`, `return_expected_pct`,
-#'   `return_gap`, `return_gap_se`; `other_attempts`, `other_dfw_pct`,
+#'   `return_gap`, `return_gap_se`; the same five as `return_<k>_n` ...
+#'   `return_<k>_gap_se` for each of SIMILAR_LATER_RETURNS (enrolled k
+#'   regular terms on); `other_attempts`, `other_dfw_pct`,
 #'   `other_dfw_expected_pct`, `other_dfw_gap`, `other_dfw_gap_se`;
 #'   `next_gpa_n`, `next_gpa`, `next_gpa_expected`, `next_gpa_gap`,
 #'   `next_gpa_gap_se`; `act_n`, `act`, `act_expected`, `act_gap`,
@@ -344,11 +380,25 @@ get_course_similar_students <- function(student_terms, attempts, applicants, opt
   taker_cells <- touched %>%
     filter(taker) %>%
     group_by(across(all_of(union(row_cols, cell_cols)))) %>%
-    summarize(n = n(), ret_obs = sum(ret_obs), ret = sum(ret), gpa_n = sum(gpa_n), gpa_sum = sum(gpa_sum),
+    summarize(n = n(), ret_obs = sum(ret_obs), ret = sum(ret),
+              across(all_of(paste0("ret", rep(SIMILAR_LATER_RETURNS, each = 2), c("_obs", ""))), sum),
+              gpa_n = sum(gpa_n), gpa_sum = sum(gpa_sum),
               other_att = sum(other_att), other_dfw = sum(other_dfw),
               act_n = sum(act_n), act_sum = sum(act_sum), .groups = "drop") %>%
     inner_join(non_takers, by = c("course", cell_cols)) %>%
     mutate(covered = nt_n >= min_cell_n)
+  # Each later return's sums, cell by cell, over the covered cells whose
+  # non-takers have a rate for it, as the next term's return below.
+  later_sums <- character()
+  for (k in SIMILAR_LATER_RETURNS) {
+    nt <- taker_cells[[paste0("nt_return_", k)]]
+    ok <- taker_cells$covered & !is.na(nt)
+    obs <- taker_cells[[paste0("ret", k, "_obs")]]
+    sums <- list(n = if_else(ok, obs, 0), back = if_else(ok, taker_cells[[paste0("ret", k)]], 0),
+                 exp = if_else(ok, obs * nt, 0), var = if_else(ok, obs * nt * (1 - nt), 0))
+    for (part in names(sums)) taker_cells[[paste0(".r", k, "_", part)]] <- sums[[part]]
+    later_sums <- c(later_sums, paste0(".r", k, "_", names(sums)))
+  }
 
   # Each outcome is read over the covered cells where the non-takers have a
   # rate for it; the same cells on both sides of every gap.
@@ -362,6 +412,7 @@ get_course_similar_students <- function(student_terms, attempts, applicants, opt
       return_n = sum(ret_obs[r_ok]),
       .ret = sum(ret[r_ok]), .ret_exp = sum(ret_obs[r_ok] * nt_return[r_ok]),
       .ret_var = sum(ret_obs[r_ok] * nt_return[r_ok] * (1 - nt_return[r_ok])),
+      across(all_of(later_sums), sum),
       other_attempts = sum(other_att[d_ok]),
       .dfw = sum(other_dfw[d_ok]), .dfw_exp = sum(other_att[d_ok] * nt_dfw[d_ok]),
       .dfw_var = sum(other_att[d_ok] * nt_dfw[d_ok] * (1 - nt_dfw[d_ok])),
@@ -388,9 +439,21 @@ get_course_similar_students <- function(student_terms, attempts, applicants, opt
       act_gap = act - act_expected, act_gap_se = ratio(sqrt(.act_var), act_n),
       # In the non-takers' standard deviations, pooled over the takers' cells.
       act_gap_smd = if_else(.act_var > 0, act_gap / sqrt(ratio(.act_var, act_n)), NA_real_)
-    ) %>%
+    )
+  later_cols <- character()
+  for (k in SIMILAR_LATER_RETURNS) {
+    at <- function(part) rows[[paste0(".r", k, "_", part)]]
+    p <- paste0("return_", k, "_")
+    rows[[paste0(p, "n")]] <- as.integer(at("n"))
+    rows[[paste0(p, "pct")]] <- 100 * ratio(at("back"), at("n"))
+    rows[[paste0(p, "expected_pct")]] <- 100 * ratio(at("exp"), at("n"))
+    rows[[paste0(p, "gap")]] <- rows[[paste0(p, "pct")]] - rows[[paste0(p, "expected_pct")]]
+    rows[[paste0(p, "gap_se")]] <- 100 * ratio(sqrt(at("var")), at("n"))
+    later_cols <- c(later_cols, paste0(p, c("n", "pct", "expected_pct", "gap", "gap_se")))
+  }
+  rows <- rows %>%
     select(all_of(row_cols), n_takers, n_covered, n_terms,
-           return_n, return_pct, return_expected_pct, return_gap, return_gap_se,
+           return_n, return_pct, return_expected_pct, return_gap, return_gap_se, all_of(later_cols),
            other_attempts, other_dfw_pct, other_dfw_expected_pct, other_dfw_gap, other_dfw_gap_se,
            next_gpa_n, next_gpa, next_gpa_expected, next_gpa_gap, next_gpa_gap_se,
            act_n, act, act_expected, act_gap, act_gap_se, act_gap_smd) %>%

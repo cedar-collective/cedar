@@ -21,6 +21,8 @@
 #   return 2 of 2 against the non-takers' 1 of 4; next-term GPA 2.50 against
 #   REP's 4.00; other courses that term: 2 HIST 499 attempts, 1 DFW (FAIL's
 #   F), against the non-takers' 4 attempts, 0 DFW.
+#   Enrolled two regular terms on (202110, where only REP is): 0 of 2 against
+#   the non-takers' 1 of 4; three terms on (202180) is past the edge.
 # HIST 499 in 202080 (taker REP; non-takers BACK, EDROP, FAIL):
 #   REP's other attempt is HIST 101, a DFW: 1 of 1, against the non-takers'
 #   5 attempts (3 HIST 300, 2 HIST 101) with 1 DFW.
@@ -29,6 +31,8 @@ test_that("takers are read against the non-takers of their cell: return, other-c
   res <- get_course_similar_students(ss_student_terms2, ss_attempts2, ss_app, ss_opt(course = "HIST 101", term = 202010L))
   expect_equal(names(res), c("course", "n_takers", "n_covered", "n_terms",
                              "return_n", "return_pct", "return_expected_pct", "return_gap", "return_gap_se",
+                             "return_2_n", "return_2_pct", "return_2_expected_pct", "return_2_gap", "return_2_gap_se",
+                             "return_3_n", "return_3_pct", "return_3_expected_pct", "return_3_gap", "return_3_gap_se",
                              "other_attempts", "other_dfw_pct", "other_dfw_expected_pct", "other_dfw_gap",
                              "other_dfw_gap_se", "next_gpa_n", "next_gpa", "next_gpa_expected", "next_gpa_gap",
                              "next_gpa_gap_se", "act_n", "act", "act_expected", "act_gap", "act_gap_se",
@@ -50,6 +54,23 @@ test_that("takers are read against the non-takers of their cell: return, other-c
   expect_equal(res$other_dfw_gap, 50)
   expect_equal(attr(res, "edge"), 202110L)
   expect_equal(attr(res, "cells"), c("term", "student_campus", "hs_gpa_band", "time_status"))
+})
+
+test_that("enrolled two and three terms on is read as the next term's return is, where it is known", {
+  res <- get_course_similar_students(ss_student_terms2, ss_attempts2, ss_app, ss_opt(course = "HIST 101", term = 202010L))
+  # 202110: neither taker is enrolled; of the non-takers only REP is.
+  expect_equal(res$return_2_n, 2L)
+  expect_equal(res$return_2_pct, 0)
+  expect_equal(res$return_2_expected_pct, 25)
+  expect_equal(res$return_2_gap, -25)
+  expect_equal(res$return_2_gap_se, 100 * sqrt(2 * 0.25 * 0.75) / 2)
+  # 202180 is past the settled edge: unknown, never a non-return.
+  expect_equal(res$return_3_n, 0L)
+  expect_true(is.na(res$return_3_pct))
+  # 202080's anchors reach 202180 at two terms on: they are not read there.
+  pooled <- get_course_similar_students(ss_student_terms2, ss_attempts2, ss_app, ss_opt(course = "HIST 101"))
+  expect_equal(pooled$return_2_n, 2L)
+  expect_gt(pooled$return_n, 2L)
 })
 
 test_that("Pell eligibility and first-generation status are cells when the declarations are given", {
@@ -272,9 +293,13 @@ test_that("each outcome's finding says better, worse or the same against chance,
   payload <- build_course_similar_students(ss_student_terms2, ss_attempts2, ss_app,
                                            ss_opt(course = "HIST 101", min_term_n = 1L))
   f <- course_similar_students_findings(payload)
-  expect_equal(f$outcome, c("return", "other_dfw", "next_gpa"))
+  # Three terms on is past the edge for every anchor: no finding.
+  expect_equal(f$outcome, c("return", "return_2", "other_dfw", "next_gpa"))
+  expect_equal(f$semesters_later, c(1L, 2L, NA, NA))
   # Who each outcome reads, for a card that shows no sentence.
-  expect_equal(f$counted, paste(f$n, c("students", "students", "who came back")))
+  expect_equal(f$counted[f$outcome != "other_dfw"], paste(f$n[f$outcome != "other_dfw"], c("students", "students", "who came back")))
+  # The DFW rate in other courses is over attempts, and says so.
+  expect_equal(f$counted[f$outcome == "other_dfw"], paste(payload$focal$other_attempts, "attempts in other courses"))
   # Return 60% against 10%: +50 points beyond chance (2 x 12.2).
   expect_equal(f$taker[1], 60)
   expect_equal(f$similar[1], 10)
@@ -282,22 +307,25 @@ test_that("each outcome's finding says better, worse or the same against chance,
   expect_equal(f$verdict[1], "better")
   # Other courses 20% against 0% expected, and next GPA against REP alone:
   # chance is zero, and the gap cannot be judged.
-  expect_equal(f$verdict[2:3], c("unclear", "unclear"))
+  expect_equal(f$verdict[3:4], c("unclear", "unclear"))
+  # Two terms on, 0 of 2 against 25%: inside chance.
+  expect_equal(f$verdict[2], "same")
 
   # Fewer other courses not passed is better: the same gap read both ways,
   # stated on the focal row.
   dfw_up <- payload
   dfw_up$focal$other_dfw_gap <- 10
   dfw_up$focal$other_dfw_gap_se <- 1
-  expect_equal(course_similar_students_findings(dfw_up)$verdict[2], "worse")
+  other_verdict <- function(p) with(course_similar_students_findings(p), verdict[outcome == "other_dfw"])
+  expect_equal(other_verdict(dfw_up), "worse")
   dfw_up$focal$other_dfw_gap <- -10
-  expect_equal(course_similar_students_findings(dfw_up)$verdict[2], "better")
+  expect_equal(other_verdict(dfw_up), "better")
   dfw_up$focal$other_dfw_gap <- 1
-  expect_equal(course_similar_students_findings(dfw_up)$verdict[2], "same")
+  expect_equal(other_verdict(dfw_up), "same")
 
   # The text holds the findings, and the headline is every part in order.
   txt <- course_similar_students_text(payload)
-  expect_equal(length(txt$findings), 3L)
+  expect_equal(length(txt$findings), 4L)
   expect_equal(course_similar_students_headline(payload), unname(unlist(txt)))
   thin <- build_course_similar_students(ss_student_terms2, ss_attempts2, ss_app, ss_opt(course = "HIST 101", min_n = 50L)[-2])
   expect_equal(nrow(course_similar_students_findings(thin)), 0L)

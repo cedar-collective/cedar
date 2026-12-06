@@ -221,15 +221,14 @@ Each subtab runs when you open it, on the defaults its **Settings** box describe
 
 ### At a Glance
 
-Downstream opens on **At a Glance**: the whole story in five cards, read top to bottom.
+Downstream opens on **At a Glance**: four cards about the semesters after the course, read top to bottom. The course's own DFW rate is on the DFW tab.
 
-1. **In the Course**: the share of the course's graded attempts that ended in DFW, across its terms, and whether that rate has risen or fallen (from the DFW tab).
-2. **Coming Back**: how often students who passed came back the next semester, against those who did not.
-3. **Against Non-Takers**: how often its students came back against similar students who did not take it, and whether that is better, worse or about the same once chance is allowed for. Where the two groups' ACT scores differed before the course, the card shows each group's average and the verdict takes no colour: part of the gap is then the students. It needs admissions records; without them the card says so.
-4. **Next Courses**: of the students who could have taken the later course, how many did within the window, and how many of them passed it.
-5. **Did Passing It First Help?** (a section of Next Courses): the later course's DFW rate for students who passed this course first against those who did not, and what the two groups differed on before it (up to three things, the largest difference first, each group's value in its own column).
+1. **Coming Back**: how often students who passed were enrolled one, two and three semesters later, against those who did not.
+2. **Against Non-Takers**: how often its students were enrolled one, two and three semesters later against similar students who did not take it, and whether that is better, worse or about the same once chance is allowed for. Where the two groups' ACT scores differed by 0.10 standard deviations or more, the card lists each group's average; ACT is held out of the matching because only some students have a score on file. It needs admissions records; without them the card says so.
+3. **Next Courses**: the three later courses taken by the most of this course's students, by count, each with how many of the students who could have taken it did within the window, and how many of them passed it.
+4. **Did Passing It First Help?** (a section of Next Courses): the later course's DFW rate for students who passed this course first against those who did not, and what the two groups differed on before it (up to three things, the largest difference first, each group's value in its own column). It reads the later course Next Courses opens on.
 
-Each card is a small figure with a caption saying what its bars measure, names the campus it reads (the one with the most students, so a number is never a blend of campuses), and opens the subtab behind it, where the same number comes with its change over time, its breakdowns and how far to trust it. Opening At a Glance runs the views it reads on their defaults, so its cards fill in one by one; the later course is the one Next Courses and Prepared for It show.
+Each card is a small figure with a caption saying what its bars measure, names the campus it reads (the one with the most students, so a number is never a blend of campuses), and opens the subtab behind it, where the same number comes with its change over time, its breakdowns and how far to trust it. Opening At a Glance runs the views it reads on their defaults, so its cards fill in one by one.
 
 Every view is laid out in the same order, so a reader who has learned one can read the others:
 
@@ -245,6 +244,10 @@ Every view is laid out in the same order, so a reader who has learned one can re
 {% include definition-summary.html id="course-retention" %}
 
 Summer terms are skipped when counting forward.
+
+**Passed Against Did Not Pass** shows how often the course's students were enrolled one, two and three semesters later, by their result in the course; **Came back** chooses which. Each is enrollment in that fall or spring semester, whether or not in the ones between. Two and three semesters on read only the students whose later semester has settled, so they cover fewer, earlier terms.
+
+**Over Time, Against the Department, College and UNM** sets the course's line beside three others: every student registered in a course at the same level (lower-division, upper-division or graduate), on the same campus, in the course's department, in its college, and anywhere at UNM. Each of those lines includes the course's own students. The department is the unit CEDAR's mapping files credit the course to (its subject's unit, or where the files say so the unit of the section's college and level), the one most of the course's rows carry; the college is that unit's college. A line of facts under the heading names all three. A course a college teaches directly is credited to a college-wide unit rather than a department, and a yellow fold under the chart says so; one does too when the course's students are half or more of its department line's, because that line is then mostly the course itself.
 
 Under Settings you can choose what counts as failing, how many semesters to track and the minimum cohort size per row, and, behind the instructor-data password, break the results out by instructor.
 
@@ -289,15 +292,19 @@ whose students take courses all over the catalog, that is the fairer
 comparison: the courses its students take the same semester.
 
 Before Matching reads the gap with no matching at all. How Far to Trust It,
-at the bottom, compares takers with never-takers on the measured covariates (ACT, high-school GPA, Pell eligibility, first-generation
-share and the rest) at each student's first selected term. A substantial
-difference says the gap describes who is placed into the course.
+at the bottom, compares takers with never-takers on the characteristics
+recorded for both (Pell eligibility, first-generation status and the rest)
+at each student's first selected term. Its last row, dimmed, is ACT scores
+in the comparison with similar students (below).
 
 **Against Similar Students** narrows the comparison to students like the
 takers: the same term, home campus, high-school GPA band and full- or
-part-time status. It pools the selected terms and reports return, the DFW
-share of the takers' other courses that term, and next-term GPA, each beside
-the rate the takers would have had at their similar peers' rates. Each
+part-time status. It pools the selected terms and reports return the next
+semester, enrollment two and three semesters later, the DFW rate in their
+other courses that semester (the share of their attempts in other courses
+that were DFW) and next-term GPA, each beside the rate the takers would have
+had at their similar peers' rates. A student who graduated and left counts
+as not enrolled. Each
 outcome is a card: the two figures as bars, and whether the course's students
 did better, worse or about the same once chance is allowed for. A dot chart
 then places the course's return gap among every other course these students
@@ -313,14 +320,18 @@ peers:
   of the population that is; most first-semester freshmen take a Gen Ed
   course, so the two choices usually differ little.
 
-Either way the cells remove term, campus, high-school GPA and time status and
-nothing else: placement, advising and motivation are not in them.
+Either way the cells remove what they name and nothing else: placement,
+advising and motivation are not in them. ACT scores are held out of the
+matching, because only some students have one on file. Where the takers with
+a score and the similar students differ by 0.10 standard deviations or more,
+a yellow caution under the cards gives both averages.
 
 **Over Time** shows the three gaps one term at a time, each with the band
 chance alone gives, so a gap that is shrinking or growing shows as a series
 rather than hiding in the pooled average. A dashed line is fitted from fall
-to fall (or spring to spring, whichever has more takers), and the lead says
-whether each gap is rising, falling or showing no trend beyond chance. A
+to fall (or spring to spring, whichever has more takers), and each panel's
+title says whether its gap is rising, falling or showing no trend beyond
+chance. How to read the chart is in a fold under it. A
 line needs at least three terms, and its slope must be larger than both
 chance and the terms' own ups and downs before it counts as a trend.
 **Against Other Courses** places the course's return gap among every other

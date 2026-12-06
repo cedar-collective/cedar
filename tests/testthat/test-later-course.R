@@ -252,6 +252,13 @@ test_that("the picker lists only courses taken after X, each student once", {
                           n_students = if_else(subject_course == "PHIL 105", 99L, n_students))
   expect_equal(downstream_default_course(few_own), "PHIL 105")
   expect_equal(downstream_default_course(o[0, ]), character(0))
+  # At a Glance shows the later courses the most students took, by count,
+  # then by course code; never more than there are.
+  by_volume <- o %>% mutate(n_students = if_else(subject_course == "PHIL 105", 99L, n_students))
+  expect_equal(downstream_most_taken_courses(by_volume, 1L), "PHIL 105")
+  expect_equal(downstream_most_taken_courses(o, 99L), o$subject_course[order(-o$n_students, o$subject_course)])
+  expect_equal(downstream_most_taken_courses(o[0, ], 3L), character(0))
+  expect_error(downstream_most_taken_courses(dplyr::select(o, -n_students), 3L), "n_students")
   # A named sequel among the options wins over both; one not offered does not.
   expect_equal(downstream_default_course(o, "PHIL 105"), "PHIL 105")
   expect_equal(downstream_default_course(o, "CHEM 999"), "SPAN 201")
