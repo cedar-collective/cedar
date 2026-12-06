@@ -1,10 +1,12 @@
-// Course Dynamics > Downstream > At a Glance: the five steps of what happens
-// to a course's students, one card each, read off the other Downstream views
-// (R/features/downstream-glance.R).
+// Course Dynamics > Downstream > At a Glance: the four steps of what happens
+// to a course's students in the semesters after it, one card each, read off
+// the other Downstream views (R/features/downstream-glance.R).
 //
-// Asserts Downstream opens on At a Glance, its five cards arrive in story
+// Asserts Downstream opens on At a Glance, its four cards arrive in story
 // order and each settles (ready, or saying why not) without a click, a ready
-// card draws its figure under a caption and names its campus, a card that
+// card draws its figure under a caption and names its campus, Coming Back
+// and Against Non-Takers read one, two and three semesters on and Next
+// Courses up to three later courses, one panel each, a card that
 // lists what its two groups differed on beforehand gives both groups' value
 // under the bars' own labels, opening a subtab At a Glance
 // already ran does not run it again, a card's link opens its subtab, which
@@ -20,7 +22,8 @@ import { launch, connect, setInput, runAndWait, openSubTab, appReloads, explainA
          waitForIdle, requireIds, waitForSelector } from './lib.mjs';
 
 const COURSE = process.env.CEDAR_COURSE_X || 'HIST 1110';
-const STEPS = ['In the Course', 'Coming Back', 'Against Non-Takers', 'Next Courses', 'Did Passing It First Help?'];
+const STEPS = ['Coming Back', 'Against Non-Takers', 'Next Courses', 'Did Passing It First Help?'];
+const HORIZONS = ['The next semester', '2 semesters later', '3 semesters later'];
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
 
@@ -76,7 +79,7 @@ try {
     })));
   let settled = false;
   while (Date.now() - opened0 < 900000) {
-    if (appReloads(page) > 0) throw explainAppReload(page, new Error('waiting for the five steps'));
+    if (appReloads(page) > 0) throw explainAppReload(page, new Error('waiting for the four steps'));
     const steps = await pendingSteps().catch(() => []);
     for (const st of steps) {
       if (!st.pending && !(st.title in arrived)) {
@@ -84,11 +87,11 @@ try {
         console.log(`     ${st.title} settled after ${arrived[st.title]}s`);
       }
     }
-    if (steps.length === 5 && steps.every((st) => !st.pending)) { settled = true; break; }
+    if (steps.length === STEPS.length && steps.every((st) => !st.pending)) { settled = true; break; }
     await waitForIdle(page, { timeout: 15000 }).catch(() => {});
   }
   const still = (await pendingSteps().catch(() => [])).filter((st) => st.pending).map((st) => st.title);
-  ok(settled, `all five steps settle without a click (${still.length ? `still waiting: ${still.join(', ')}` : 'none waiting'})`);
+  ok(settled, `all four steps settle without a click (${still.length ? `still waiting: ${still.join(', ')}` : 'none waiting'})`);
   await waitForIdle(page, { timeout: 300000 });
 
   // Judged against the second session below, which builds nothing.
@@ -101,11 +104,24 @@ try {
       scope: c.querySelector('.finding-card-title .text-note')?.textContent.trim() || null,
       ready: c.classList.contains('downstream-glance-step--ready'),
       bars: c.querySelectorAll('.compare-bars .meter-bar').length,
+      panels: [...c.querySelectorAll('.downstream-glance-panel-heading > span:not(.stat-compare)')].map((h) => h.textContent.trim()),
       text: c.innerText,
     })));
   ok(cards.map((c) => c.title.replace(/^\d+\. /, '')).join('|') === STEPS.join('|'),
      `the steps run in story order (${cards.map((c) => c.title).join(' | ')})`);
-  ok(cards[0].ready && cards[1].ready, 'the course and its returners are always ready');
+  ok(cards[0].ready, 'Coming Back is always ready');
+  // Coming Back and Against Non-Takers read one, two and three semesters on,
+  // a panel each, in order; a semester past the settled edge has no panel.
+  for (const c of cards.filter((x) => x.ready && /Coming Back|Against Non-Takers/.test(x.title))) {
+    ok(c.panels.length >= 1 && c.panels.every((h, i) => h === HORIZONS[i]),
+       `${c.title} reads the semesters after the course in order (${c.panels.join(' | ')})`);
+  }
+  // Next Courses shows up to three later courses, chosen by count.
+  const next = cards.find((x) => /Next Courses/.test(x.title));
+  if (next.ready) {
+    ok(next.panels.length >= 1 && next.panels.length <= 3 && new Set(next.panels).size === next.panels.length,
+       `Next Courses shows up to three different later courses (${next.panels.join(' | ')})`);
+  }
   for (const c of cards.filter((x) => x.ready)) {
     ok(c.bars > 0, `${c.title} draws its figure (${c.bars} bars)`);
   }
@@ -132,7 +148,7 @@ try {
     ok(c.measure.length > 0 && !/%/.test(c.measure), `${c.title} captions its bars and leaves the numbers to them (${c.measure})`);
     ok(!/like-for-like/i.test(c.text), `${c.title} does not call its comparison unfair`);
     if (c.differences.length > 0) {
-      ok(c.groups.join('|') === c.barLabels.join('|'),
+      ok(c.groups.join('|') === [...new Set(c.barLabels)].join('|'),
          `${c.title} lists what differed under its bars' labels (${c.groups.join(' | ')})`);
       ok(c.differences.every((r) => r.length === 3 && r.every((v) => v.length > 0)),
          `${c.title} gives both groups' value for each of its ${c.differences.length} difference(s)`);
@@ -178,7 +194,7 @@ try {
 
   // A second session, the same course and campuses: the three comparisons are
   // read from what the first session left, so none of them is built again and
-  // the five steps are there once the course's own outcomes are read.
+  // the four steps are there once the course's own outcomes are read.
   const second = await launch({ width: 1500, height: 1100 });
   try {
     await connect(second.page, { tab: 'course-dynamics' });
@@ -196,8 +212,8 @@ try {
     const rebuilt = again.labels.filter((t) => /^(Comparing takers|Following students|Building the sequence)/.test(t));
     ok(rebuilt.length === 0,
        `a second session builds none of the three comparisons again (${rebuilt.join(' | ') || 'none built'})`);
-    ok(steps.length === 5 && steps.every((pending) => !pending),
-       `the second session's five steps are settled (${steps.filter((p) => !p).length} of ${steps.length})`);
+    ok(steps.length === STEPS.length && steps.every((pending) => !pending),
+       `the second session's four steps are settled (${steps.filter((p) => !p).length} of ${steps.length})`);
     // The first session drew the same page, and built whatever was not there
     // yet: all of that building was behind a wait, so it worked unannounced
     // for no longer than the session that built nothing (5 seconds' allowance).
