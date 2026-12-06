@@ -1235,6 +1235,113 @@ CEDAR_COVARIATE_LABELS <- c(
   first_gen              = "first-generation share"
 )
 
+#' The two groups' names on a page
+#'
+#' @param result `get_course_sequence_effect()` output.
+#' @return Two names: those who passed X first, then the group they are set
+#'   against (`compare_with`): those with no prior pass, or those on a second
+#'   try at Y.
+course_sequence_group_labels <- function(result) {
+  .course_sequence_compare_with(result)
+  c(paste0("Passed ", result$course_x, " first"),
+    if (result$compare_with == "second_try") paste0("Second try at ", paste(result$course_y, collapse = " or "))
+    else "No prior pass")
+}
+
+#' Where the comparison group is described from, in a sentence
+#'
+#' @param result `get_course_sequence_effect()` output.
+#' @return The course, or the try, each comparison student is described as
+#'   entering (the cone's covariate term): Y, or their first try at Y.
+course_sequence_control_entry <- function(result) {
+  y <- paste(result$course_y, collapse = " or ")
+  if (.course_sequence_compare_with(result) == "second_try") paste0("their first try at ", y) else y
+}
+
+.course_sequence_compare_with <- function(result) {
+  if (length(result$compare_with) != 1L || !result$compare_with %in% SEQUENCE_COMPARE_WITH) {
+    stop("[course-report.R] the sequence result names no comparison group (compare_with)", call. = FALSE)
+  }
+  result$compare_with
+}
+
+#' What became of the first tries at Y that did not pass
+#'
+#' The second-try comparison reads only the students who took Y again, so
+#' the page draws the whole it is drawn from: every first try that did not
+#' pass, with no pass of X before it, split by what came next.
+#'
+#' @param result `get_course_sequence_effect()` output with
+#'   `compare_with = "second_try"`.
+#' @return `cedar_segment_figure()` parts: `n`, `tone`, `label`, `detail`,
+#'   one row each for those who took Y again (the comparison group, before
+#'   matching), those who passed X between the two tries, those who did not
+#'   take Y again with a term left in the records, and those with none.
+course_sequence_retake_parts <- function(result) {
+  r <- result$retakes
+  needed <- c("n_failed_first", "n_no_time", "n_retook", "n_x_between", "n_second_try")
+  if (.course_sequence_compare_with(result) != "second_try" || !all(needed %in% names(r))) {
+    stop("[course-report.R] course_sequence_retake_parts: needs a second-try result with ",
+         paste(needed, collapse = ", "), call. = FALSE)
+  }
+  x <- result$course_x
+  y <- paste(result$course_y, collapse = " or ")
+  tibble::tibble(
+    n = c(r$n_second_try, r$n_x_between, r$n_failed_first - r$n_retook - r$n_no_time, r$n_no_time),
+    tone = c("info", "neutral", "warning", "muted"),
+    label = c(paste0("took ", y, " again"), paste0("passed ", x, ", then took ", y, " again"),
+              paste0("did not take ", y, " again"), "had no term left in the records to take it again"),
+    detail = c("the comparison group, before matching", "on neither path", NA_character_, NA_character_)
+  )
+}
+
+#' What became of the first tries at Y that did not pass, as text
+#'
+#' @param result `get_course_sequence_effect()` output with
+#'   `compare_with = "second_try"`.
+#' @return Two sentences: how many first tries did not pass and what came of
+#'   them, then the share of those with a term left who took it again.
+format_course_sequence_retakes <- function(result) {
+  parts <- course_sequence_retake_parts(result)
+  r <- result$retakes
+  y <- paste(result$course_y, collapse = " or ")
+  with_time <- r$n_failed_first - r$n_no_time
+  c(paste0(fmt_count(r$n_failed_first), " first tries at ", y, " did not pass, with no pass in ", result$course_x,
+           " before: ", paste(paste(fmt_count(parts$n), parts$label), collapse = "; "), "."),
+    if (with_time > 0L) paste0(sprintf("%.1f%%", 100 * r$n_retook / with_time), " of those with a term left took ",
+                               y, " again (", fmt_count(r$n_retook), " of ", fmt_count(with_time), ")."))
+}
+
+#' Why a comparison has no result: a group with too few students
+#'
+#' @param short A list: `course_x`, `course_y`, `compare_with`, and the
+#'   `sequence_too_few` condition's `n_treatment`, `n_control`, `min_n` and
+#'   `after_windows`.
+#' @return One or two sentences naming each group under the minimum, with
+#'   its size, then what a reader can change.
+course_sequence_too_few_text <- function(short) {
+  needed <- c("course_x", "course_y", "compare_with", "n_treatment", "n_control", "min_n", "after_windows")
+  missing <- setdiff(needed, names(short))
+  if (length(missing) > 0L) {
+    stop("[course-report.R] course_sequence_too_few_text: lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  x <- short$course_x
+  y <- paste(short$course_y, collapse = " or ")
+  who <- c(
+    if (short$n_treatment < short$min_n) paste0(fmt_count(short$n_treatment), " passed ", x, " before taking ", y),
+    if (short$n_control < short$min_n) {
+      if (identical(short$compare_with, "second_try")) {
+        paste0(fmt_count(short$n_control), " took ", y, " a second time after a first try that did not pass, with no pass in ", x, " before")
+      } else {
+        paste0(fmt_count(short$n_control), " took ", y, " without a prior pass in ", x)
+      }
+    }
+  )
+  c(paste0(if (isTRUE(short$after_windows)) "Inside the windows in Settings, only " else "Only ",
+           .closeness_and(who), ": fewer than the ", short$min_n, " students each group needs to be compared."),
+    "Lower Min students per group in Settings to read a smaller group, or choose another later course.")
+}
+
 #' The two groups' DFW rates in Y
 #'
 #' @param result `get_course_sequence_effect()` output.
@@ -1300,7 +1407,7 @@ course_sequence_differences <- function(result) {
 #'   range was active, how many students had no value and were left out. The
 #'   matched readings are course_sequence_closeness()'s.
 course_sequence_headline <- function(result) {
-  required <- c("course_x", "course_y", "outcomes", "balance", "n_treatment", "n_control")
+  required <- c("course_x", "course_y", "outcomes", "balance", "n_treatment", "n_control", "compare_with")
   missing <- setdiff(required, names(result))
   if (length(missing) > 0) {
     stop("[course-report.R] course_sequence_headline: result lacks ", paste(missing, collapse = ", "),
@@ -1315,10 +1422,16 @@ course_sequence_headline <- function(result) {
   gap <- t$pct - c$pct
   direction <- if (abs(gap) < 0.05) "the same rate" else if (gap > 0) "a higher rate" else "a lower rate"
 
+  others <- if (.course_sequence_compare_with(result) == "second_try") {
+    paste0("students taking ", course_y, " a second time after a first try that did not pass, with no pass in ",
+           result$course_x, " before, did not pass that second try ")
+  } else {
+    paste0("students who took ", course_y, " without a prior pass in ", result$course_x, ", ")
+  }
   rates <- paste0(
     "Students who passed ", result$course_x, " before ", course_y, " did not pass ",
     course_y, " ", fmt_pct(t$pct), " of the time (", fmt_n(t$dfw), " of ", fmt_n(t$total),
-    "); students who took ", course_y, " without a prior pass in ", result$course_x, ", ",
+    "); ", others,
     fmt_pct(c$pct), " (", fmt_n(c$dfw), " of ", fmt_n(c$total), "): ", direction,
     if (direction == "the same rate") "." else paste0(", by ", sprintf("%.1f", abs(gap)), " points.")
   )
@@ -1523,7 +1636,8 @@ format_course_sequence_closeness <- function(result) {
 }
 
 .course_sequence_group_label <- function(result, group) {
-  ifelse(group == "treatment", paste0("Passed ", result$course_x, " first"), "No prior pass")
+  labels <- course_sequence_group_labels(result)
+  ifelse(group == "treatment", labels[[1]], labels[[2]])
 }
 
 #' The Course Sequence DFW rates' trend verdicts
