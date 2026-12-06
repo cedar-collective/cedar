@@ -151,6 +151,38 @@ cedar_stat_card <- function(value, label, note = NULL, class = NULL) {
   )
 }
 
+# ── CEDAR's own scripts and stylesheets ─────────────────────────────────────
+# A browser keeps a script it has fetched and runs that copy after a deploy
+# changes the file, so a page whose markup changed with its script behaves as
+# neither (ISSUES I122). Each script in www/ is addressed with a fingerprint of
+# its contents: a changed file has a new address, an unchanged one stays cached.
+
+cedar_asset_fingerprint <- function(files) {
+  paths <- file.path(cedar_base_dir, "www", files)
+  missing <- paths[!file.exists(paths)]
+  if (length(missing)) {
+    stop("[ui-helpers.R] cedar_asset_fingerprint(): no such file: ",
+         paste(missing, collapse = ", "), call. = FALSE)
+  }
+  rlang::hash(unname(tools::md5sum(paths)))
+}
+
+# A script in www/, at an address that changes when the file does.
+cedar_script <- function(file) {
+  tags$script(src = paste0(file, "?v=", substr(cedar_asset_fingerprint(file), 1, 10)))
+}
+
+# A page's own stylesheet and script as one dependency, served by Shiny under
+# `<name>-<version>/` with a version taken from the files' fingerprint (an
+# htmlDependency version must read as a number).
+cedar_asset_dependency <- function(name, stylesheet = NULL, script = NULL) {
+  fingerprint <- cedar_asset_fingerprint(c(stylesheet, script))
+  htmltools::htmlDependency(
+    name, paste0("1.0.", strtoi(substr(fingerprint, 1, 7), 16L)),
+    src = c(file = normalizePath(file.path(cedar_base_dir, "www"))), stylesheet = stylesheet, script = script,
+    all_files = FALSE)
+}
+
 # ── Finding figures ──────────────────────────────────────────────────────────
 # A finding a page used to state as a sentence of counts, drawn instead: a
 # card with the one count to act on, a thin bar splitting the whole into its

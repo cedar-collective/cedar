@@ -1,3 +1,15 @@
+# a course counted before its census date says so on the chart (I121)
+
+    Code
+      cat(pd$points$hover[pd$points$label_text == "HIST 1110"], "\n")
+    Output
+      <b>HIST 1110</b> · ABQ · AS<br>Falling demand<br>60 registered so far against a usual 110 at census (55% of its usual)<br>40.0% of 150 seats filled so far<br>1 screen 
+    Code
+      cat(.registration_watch_line(payload$courses[payload$courses$subject_course ==
+        "HIST 1110", ]), "\n")
+    Output
+        HIST 1110 (ABQ · AS): 60 registered so far against a usual 110 at census; 150 seats, 40.0% filled so far; 1 screen. 
+
 # the chart's note says what it leaves out
 
     Code

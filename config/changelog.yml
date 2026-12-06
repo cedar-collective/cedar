@@ -25,6 +25,14 @@ changelog:
         text: "Degree Explorer has a draft map for Nursing's R.N. to B.S.N., the degree completion program for registered nurses who hold an associate degree, so its students are on a map and Graduation's By Program table shows what the degree asks for: 120 credits, 55 of them from the associate degree and other transferable coursework."
       - kind: clearer
         text: "Every quote on Catalog Issues has its own link, and the link opens the catalog page where those words are: a concentration's words open with that concentration showing, and are named by it (\"Earth Science Education · Concentration Requirements\"). A catalog field reads as the page prints it (\"Concentration Required: Yes\"), and a degree total as the page states it. Every quote is checked against the live catalog before a change ships."
+      - kind: easier
+        text: "Regstats opens on a card for each screen, Enrollment Bumps through Late Drops: how many courses it flagged and the three with the most behind the flag. Click a card to open its tab."
+      - kind: easier
+        text: "Regstats' Worth a Look draws its courses in three charts, Short of seats, Demand moving with seats to spare, and Other flags, each with its own ranked list, where one crowded chart held them all."
+      - kind: clearer
+        text: "Regstats says when a course was counted before census. A part of term that had not begun, or whose census date had not come, by the day the class list was pulled is counted as the students registered so far: the summary bar names it and why, and every table and chart calls its count \"Registered so far\" against its usual at census."
+      - kind: hood
+        text: "A change to how a page works reaches your browser the first time you open CEDAR after it ships; your browser used to keep running its saved copy of CEDAR's scripts until it let them go."
 
   - version: "v2.4.0"
     date: "2026-11-24"

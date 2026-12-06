@@ -587,7 +587,7 @@ test_that("inline styles given a fixed string do not grow, and the backlog shrin
     "R/modules/gen-ed.R" = 3L,
     "R/modules/headcount.R" = 2L,
     "R/modules/pathways.R" = 4L,
-    "R/modules/regstats.R" = 7L,
+    "R/modules/regstats.R" = 4L,
     "R/modules/retention.R" = 3L,
     "R/modules/ui-helpers.R" = 3L,
     "server.R" = 50L
@@ -815,6 +815,21 @@ test_that("no reactive is bound to the app-wide cache (ISSUES I75)", {
     sum(gregexpr("cache\\s*=\\s*\"app\"", read_code(file), perl = TRUE)[[1]] > 0L)
   })
   architecture_expect_ratchet(measured, integer(0), "reactive(s) bound to the app-wide cache")
+})
+
+test_that("CEDAR's own scripts are addressed by their contents (ISSUES I122)", {
+  # A browser runs the copy of a script it cached, so a deploy that changed
+  # the file left readers on the old one. A script in www/ is loaded through
+  # cedar_script() or cedar_asset_dependency(), whose address changes with it.
+  files <- c(r_files_under("R", "modules"), file.path(cedar_base_dir, c("server.R", "ui.R")))
+  measured <- architecture_count_by_file(files, function(file) {
+    code <- read_code(file)
+    sum(gregexpr("tags\\$script\\(\\s*src\\s*=", code, perl = TRUE)[[1]] > 0L) +
+      sum(gregexpr("src\\s*=\\s*c\\(\\s*href\\s*=", code, perl = TRUE)[[1]] > 0L)
+  })
+  # The one allowed is cedar_script()'s own tag.
+  architecture_expect_ratchet(measured, c("R/modules/ui-helpers.R" = 1L),
+                              "script(s) loaded at an address that never changes")
 })
 
 test_that("units are resolved only by attach_unit() and the lists layer (ADR-001 step 3)", {
