@@ -398,7 +398,7 @@ staged, it isn't signed off, or it was signed off after edits (recompile from
 the edited reading). The status is read once at startup, so a sign-off shows
 after the next restart.
 
-### Open questions and who can settle them
+### Open questions, and where each issue stands
 
 A reading lists what it could not settle from the catalog: its `questions`,
 each citing a passage, and its `unresolved` rules. Each such open item has a
@@ -406,59 +406,55 @@ key within its reading: `rule:<node id>`, `passage:<block id>` (a passage
 left unresolved with no rule) or `question:<n>` (its n-th question). These
 are the reading's open cases (`catalog_normalization_issues()`).
 
-Each reading says who can settle each item, and writes it up for a reader
-who has never seen the catalog, in a `triage` beside its `proposal`:
+Each reading writes each item up for a reader who has never seen the
+catalog, in a `triage` beside its `proposal`:
 
 ```json
 "triage": [
-  {"item": "rule:grand-total", "settled_by": "catalog",
+  {"item": "rule:grand-total",
    "headline": "The requirement list totals 246 credits; the degree is 123", "problem": "numbers",
-   "ask": "The requirement list closes with “Grand Total Credits: 246” ... Can the list’s total be corrected to 123?",
    "why": "246 is the two options added together, so the list shows twice the degree.", "scan_total": true},
-  {"item": "question:2", "settled_by": "catalog", "same_as": "rule:grand-total"},
-  {"item": "question:1", "settled_by": "capture", "headline": "...", "ask": "...", "why": "..."}
+  {"item": "question:2", "same_as": "rule:grand-total"},
+  {"item": "question:1", "headline": "The page states no admission requirements", "problem": "elsewhere", "why": "..."}
 ]
 ```
 
 **One issue, written up once.** A question, the rule it leaves unresolved and
 the scan's flag often describe one problem. The first of them leads the
-issue and carries its write-up; each other names it in `same_as`, has the
-same `settled_by` and carries nothing else. The lead's fields:
+issue and carries its write-up; each other names it in `same_as` and carries
+nothing else. The lead's fields:
 
 | Field | What it holds |
 |---|---|
-| `headline` | the problem in one line, in a chair's words: "Concentration and free electives: 44 credits or 41?" |
-| `ask` | the question to send the department, whole: it quotes the catalog's own figures and names the courses, so it reads alone in an email |
+| `headline` | the problem in the catalog, in one line, in a chair's words: "Concentration and free electives: 44 credits or 41?" |
+| `problem` | its kind: `numbers` (numbers that disagree), `courses` (courses it doesn't name), `wording` (wording that reads two ways), `elsewhere` (rules stated elsewhere, or not at all) (`CATALOG_PROBLEM_KINDS`) |
 | `why` | what it changes for a student or a planner, in one sentence |
-| `problem` | for an issue the catalog settles only: `numbers` (numbers that disagree), `courses` (courses it doesn't name), `wording` (wording that reads two ways), `elsewhere` (rules stated elsewhere, or not at all) (`CATALOG_PROBLEM_KINDS`) |
-| `on_map` | optional: what CEDAR's map does about it, only when the reading knows ("The map plans 51 upper-division credits ...") |
+| `on_map` | optional: how CEDAR's map reads it for now ("The map plans 51 upper-division credits ..."), which makes the issue CEDAR's guess (below) |
 | `scan_total` | optional, `true`: the issue is the degree total the catalog scan also flags for the program (below); at most one per reading |
 
-The writing rules: the headline states the problem, not the reading's
-mechanics ("Track I lists a course the catalog can't find", never "Resolve
-course identifier"); the ask is a question the department can answer, never
-an instruction to a reviewer ("Confirm the policy"); the why names who is
+The writing rules: the headline states what the catalog's page shows, not
+the reading's mechanics ("Track I lists a course the catalog can't find",
+never "Resolve course identifier"), nor what CEDAR's copy lacks: a rule the
+page leaves to another page is `elsewhere` ("Admission rules are the School of
+Engineering's, stated elsewhere in the catalog"). The why names who is
 affected and how. `degree_reading_triage()` checks every entry, naming every
-problem at once.
-
-| `settled_by` | On the page | When |
-|---|---|---|
-| `catalog` | The catalog | the catalog contradicts itself, is unclear or names nothing; the department or the catalog office answers, and the catalog changes |
-| `capture` | CEDAR's copy of the catalog | the catalog says it on a linked page or footnote CEDAR's copy did not keep; the scan is fixed |
-| `reading` | CEDAR's reading | the catalog leaves a choice and the reading planned it one way; a reviewer confirms or changes the reading |
+problem at once. Who could settle an issue, and a question to send them, were
+written up until 2026-12-05; a triage that still names `settled_by` or `ask`
+stops.
 
 The triage is outside the proposal. Staging reads only the proposal, so
 changing the triage changes no packet, staged key or sign-off. An item the
 triage does not name is listed as "Not sorted yet", and the compile script
 prints it. A triage entry that names no open item, names one twice, gives
-another value, lacks its write-up or repeats an item that leads no issue
+another field, lacks its write-up or repeats an item that leads no issue
 stops the check and the compile.
 
 `--write` lists every open item of every program's latest reading, with or
 without a board, in `degree_drafts/degree_reading_questions.csv`. Each row
-holds the item, the passage's section and full text from the packet, who can
-settle it, its `issue` (the item that leads it) and, on the lead, the
-write-up, the program's catalog page, and the reading file with its hash.
+holds the item, the passage's section and full text from the packet, its
+`issue` (the item that leads it) and, on the lead, the write-up, the
+program's catalog page, the reading file with its hash, and `still_open`
+(below).
 Beside it, `degree_reading_quotes.csv` holds the catalog's words behind each
 issue (`degree_reading_quote_rows()`): every quote a rule in the issue cites,
 then the whole passage of each question whose block no quote already comes
@@ -467,9 +463,9 @@ from. The catalog scan's degree totals are added to both
 `scan_total` takes the scan's row into that issue rather than leaving a
 second card for one problem (`join_catalog_total_conflicts()`). The app
 reads both at startup (`read_degree_drafts()`, which stops on an issue no
-item leads or no quote stands under); it never needs the review store. A
-reading edited since the list was compiled is named above the list until
-the boards are recompiled.
+item leads or no quote stands under), with the status table below; it never
+needs the review store. A reading edited since the list was compiled is
+named above the list until the boards are recompiled.
 
 **Every quote is words a reader finds on the page its link opens** (I120).
 Each row of `degree_reading_quotes.csv` names that page (`catalog_url`) and
@@ -503,6 +499,56 @@ after any compile that changes the quotes, before the change merges; it needs
 the network, and a catalog edition changed since the capture fails there
 first.
 
+#### Where each issue stands
+
+An issue stands two ways, each a code in `R/lists/degree_catalog.R`, shown
+and explained on the page:
+
+| For CEDAR (`CATALOG_ISSUE_CEDAR_STATUSES`) | Meaning |
+|---|---|
+| `open` · Open for CEDAR | CEDAR's map does not settle it yet. The default. |
+| `provisional` · CEDAR's guess | the map reads it one way and nobody has confirmed that reading. The default when the write-up has `on_map`. |
+| `resolved` · Resolved for CEDAR | decided: CEDAR's reading settles it, as the note says. The program's latest reading no longer leaves it open. |
+| `not_an_issue` · Not an issue | not a problem in the catalog: CEDAR misread a clear passage, or the question is CEDAR's own. Off the list, kept with the reason in a fold under it. |
+
+| In the catalog (`CATALOG_ISSUE_CATALOG_STATUSES`) | Meaning |
+|---|---|
+| `unclear` · Unclear in the catalog | the catalog still says it this way. The default. |
+| `clarified` · Clarified in the catalog | a later edition says it plainly, as the note says (name the edition). |
+
+A decided status is a row of
+`institution/<id>/catalog_interpretations/catalog_issue_status.csv`, beside
+the readings, one row per issue whose status was decided
+(`read_catalog_issue_status()`; columns in `CEDAR_CONFIG_FILE_SPECS`):
+
+```csv
+"program_id","reading","issue","cedar_status","cedar_note","catalog_status","catalog_note","decided"
+"S1UbmzUZs","catalog_interpretations/2026-2027/liberal-arts-integrative-studies.v1.json","question:4","not_an_issue","Not a question about the catalog: ... (ISSUES.md M92).","","","2026-12-05"
+```
+
+An issue is named by its program, the reading that raised it (`""` for the
+catalog scan's degree total of a program CEDAR has not read) and its key
+there. Each side's code is a recorded one (`resolved`, `not_an_issue`;
+`clarified`) or empty, to leave that side as no row would, and comes with its
+note. A row is a change through a pull request, like a mapping decision, and
+shows after the next restart. The table is checked twice, by the compile and
+at startup (`catalog_issue_status_problems()`); either stops on:
+
+- a row that names no issue in the list;
+- an issue marked `resolved` that the program's latest reading still leaves
+  open: revise the reading in the same change;
+- an issue an earlier reading raised that the latest no longer leaves open,
+  with no CEDAR status: mark it resolved or not an issue;
+- a code, a note or a day out of form, or an issue named twice.
+
+**A resolved issue stays on the list** so the catalog's own wording can
+still be put right. When a reading is revised and settles an issue, its
+items and quotes are taken from the reading version that raised it: the
+compile lists every issue of an earlier reading the status table names
+(`carry_catalog_issues()`, `still_open = FALSE`), and stops if the latest
+reading still leaves the same item open on the same passage. "Not an issue"
+needs no new reading: it only takes a flag off the list.
+
 **Pathways > Catalog Issues > Issues** shows the list, written for a reader
 who has never read a catalog (`R/features/catalog-questions.R` builds the rows
 and the document, `R/modules/catalog-issues.R` lays them out; one row per
@@ -510,30 +556,35 @@ issue, `catalog_issue_rows()`):
 
 - **A card per issue**, under its program with the program's map (draft,
   signed off, hand-built, none, or not read by CEDAR yet). Closed, it shows the
-  kind of problem and the headline; open, the question with a button that
-  copies it, the catalog's words side by side, each with a link to the page
-  it is on, why it matters, what CEDAR's map does about it, and who can
-  answer.
-- **The filters:** the kinds of problem as chips with their counts (they are
-  also the page's overview), the program, and words that must all appear in
-  the issue or its quotes (`filter_catalog_issues()`).
-- **On CEDAR's side:** the `capture` and `reading` issues, apart from the
-  catalog's, filtered by program and words only.
-- **"Download these questions":** the catalog's issues as shown, as a
-  Markdown document for the department or the catalog office
-  (`format_catalog_issues()`): each headline, its question, the catalog's
-  words and the program's catalog page.
+  kind of problem, the headline and its status for CEDAR (and "Clarified in
+  the catalog" when it is); open, the catalog's words side by side, each with
+  a link to the page it is on, why it matters, and where it stands for CEDAR
+  and in the catalog, with each note and the day it was decided.
+- **The filters:** the kinds of problem and the statuses for CEDAR as chips
+  with their counts (they are also the page's overview), the program, and
+  words that must all appear in the issue, its notes or its quotes
+  (`filter_catalog_issues()`).
+- **Flags found to be no issue,** in a fold under the list, each with its reason.
+- **"Download these issues":** the issues as shown, as a Markdown document
+  (`format_catalog_issues()`): each headline and its kind, where it stands,
+  the catalog's words and the program's catalog page.
 - **Maps drawn from a reading:** each draft board, whether its reading
   is signed off, and its catalog row's note (what the board leaves out).
   Degree Explorer's "Rules behind this plan" shows the same note.
 
-**To settle an item:**
+**To settle an issue:**
 
-- When the catalog or the scan changes, prepare the new edition's packets and
-  read them again. For the current edition, write a new version of the reading
-  (`<name>.v<n+1>.json`) that drops the question or resolves the rule.
-- To change only who can settle an item, edit the reading's `triage` in place.
-- Then stage the readings and recompile with `--write`.
+- **Resolved for CEDAR:** write a new version of the reading
+  (`<name>.v<n+1>.json`) that drops the question or resolves the rule, add
+  its row to the status table (`resolved`, with how CEDAR reads it), then
+  stage the readings and recompile with `--write`.
+- **Not an issue:** add its row (`not_an_issue`, with the reason) and
+  recompile; the reading stays as it is.
+- **Clarified in the catalog:** add or extend its row (`clarified`, naming the
+  edition). When the new edition is read, its readings raise only what is
+  still unclear.
+- To change only an issue's write-up, edit the reading's `triage` in place
+  and recompile.
 - A mapping decision a question raises, such as which Banner codes a board
   claims, is made in `degree_reading_catalogs.csv` or `programs.csv`.
 

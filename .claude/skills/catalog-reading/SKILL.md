@@ -24,7 +24,7 @@ write it in this session.
    re-keys every packet prepared afterwards.
 3. [catalog-normalization.md](../../../docs/developers/catalog-normalization.md):
    "Rules, checks and provenance", "Compiling a reading into board rows", "Open
-   questions and who can settle them" and "Gen Ed and remainder pools".
+   questions, and where each issue stands" and "Gen Ed and remainder pools".
 4. The program's existing readings, if any, and its issues on Catalog Issues.
 
 Set `CEDAR_DATA_DIR` (the shared data directory). The packets are in
@@ -146,32 +146,32 @@ exits 1 while any remain. Repeat until it prints "ready to commit".
 
 The check's clean output lists the open items. Each is keyed `rule:<node id>`
 (an `unresolved` rule), `passage:<block id>` (an unresolved passage with no
-rule) or `question:<n>`, and is "Not sorted yet" until `triage` names it:
+rule) or `question:<n>`, and is "Not sorted yet" until `triage` names it.
 
-- `catalog`: the catalog contradicts itself, is unclear or names nothing.
-- `capture`: the catalog says it somewhere CEDAR's copy didn't keep.
-- `reading`: the catalog leaves a choice, and the reading planned it one way.
-
-Then write each issue up for someone who has never read a catalog: the Catalog
-Issues page shows it as a card, and a manager sends its question as it stands.
+Write each issue up for someone who has never read a catalog: the Catalog
+Issues page shows it as a card, with the catalog's words and where it stands.
 Items that describe one problem (a question and the rule it leaves
 unresolved) are one issue: the first leads, and each other gets only
-`"same_as": "<lead item>"` and the same `settled_by`. The lead gets:
+`"same_as": "<lead item>"`. The lead gets:
 
-- `headline`: the problem in one line ("Concentration and free electives: 44
-  credits or 41?"), never the reading's mechanics ("Resolve course identifier").
-- `ask`: the question to send, whole. Quote the catalog's figures and name the
-  courses, so it reads alone in an email. Never an instruction to a reviewer
-  ("Confirm the policy").
+- `headline`: the problem in the catalog, in one line, as the live page shows
+  it ("Concentration and free electives: 44 credits or 41?"), never the
+  reading's mechanics ("Resolve course identifier") or what CEDAR's capture
+  lacks. Before writing that a page leaves something out, look at the live
+  page.
+- `problem`, for every issue: `numbers`, `courses`, `wording` or `elsewhere`
+  (rules stated elsewhere, or not at all).
 - `why`: what it changes for a student, in one sentence.
-- `problem`, for a `catalog` issue only: `numbers`, `courses`, `wording` or
-  `elsewhere` (rules stated elsewhere, or not at all).
-- `on_map`, only when you know what the board does about it.
+- `on_map`, only when the board reads it one way: say how. The page then
+  shows the issue as CEDAR's guess.
 - `"scan_total": true` when the issue is the degree total the catalog scan
   also flags for the program (Catalog Issues lists the scan's totals).
 
-The fields and the writing rules are in catalog-normalization.md, "Open
-questions and who can settle them". The check names every triage problem.
+A question that is CEDAR's own (which board a code belongs on) is not a
+catalog issue: put it in ISSUES.md or ROADMAP.md and mark it `not_an_issue`
+in `catalog_issue_status.csv`. The fields, the writing rules and the status
+table are in catalog-normalization.md, "Open questions, and where each issue
+stands". The check names every triage problem.
 
 `gen_ed_pools` names each unlisted credit pool inside the tree that is a Gen
 Ed area (`{"rule": "<node id>", "area": "VA"}`) or the remainder of the
@@ -236,7 +236,7 @@ compile, never the check.
 When you finish, report:
 - the reading file and its version;
 - the check's output line;
-- the open items, by who can settle them;
+- the open items, by kind;
 - what the compile changed on the board;
 - any convention you added to the institution's file.
 

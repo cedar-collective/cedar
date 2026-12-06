@@ -1895,8 +1895,8 @@
     ]
   },
   "triage": [
-    {"item": "rule:admit-other", "settled_by": "capture", "headline": "Other admission requirements are on the program’s web site", "ask": "What are the other admission requirements the Nutrition and Dietetics program’s web site lists?", "why": "CEDAR can’t show every admission requirement without them."},
-    {"item": "question:1", "settled_by": "catalog", "headline": "Which grade point must be 3.20 for admission?", "problem": "wording", "ask": "Which grade point average must be at least 3.20 for admission: cumulative, UNM or another?", "why": "A transfer student’s grade point differs depending on which one is meant."}
+    {"item": "rule:admit-other", "headline": "Other admission requirements are on the program’s web site", "problem": "elsewhere", "why": "CEDAR can’t show every admission requirement without them."},
+    {"item": "question:1", "headline": "Which grade point must be 3.20 for admission?", "problem": "wording", "why": "A transfer student’s grade point differs depending on which one is meant."}
   ],
   "gen_ed_pools": [
     {"rule": "additional", "area": ""}

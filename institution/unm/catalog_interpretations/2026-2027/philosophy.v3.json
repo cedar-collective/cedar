@@ -2146,10 +2146,10 @@
     "questions": []
   },
   "triage": [
-    {"item": "rule:admit-course-overlap", "settled_by": "catalog", "headline": "Can one course meet both admission lists?", "problem": "wording", "ask": "Admission asks for a course from “PHIL 1115 or PHIL 1120 or PHIL 2210 or PHIL 2220 or PHIL 2225 or PHIL 2240” and one from “PHIL 2210 or PHIL 2220 or PHIL 2225 or PHIL 2240”. Can one course count for both, or are two different courses required?", "why": "Admission takes one course or two depending on the answer."},
-    {"item": "rule:concentration-scope", "settled_by": "catalog", "headline": "Which major requirements does Pre-Law replace?", "problem": "wording", "ask": "The Pre-Law concentration lists its own complete curriculum of 30–31 credits. Which of the base major’s requirements does it replace?", "why": "Read literally, a Pre-Law student would take both curricula."},
-    {"item": "passage:b-bcbe5f9745103647ea366094", "settled_by": "reading", "headline": "CEDAR read the elective credit lines as the four-elective rule", "ask": "CEDAR read the elective credit lines (6 additional credits, and 6 credits from 400–499) as restating the rule of four electives, two at the 400 level: 12 of the major’s 30 credits. Is that right?", "why": "The map plans 12 elective credits on this reading."},
-    {"item": "passage:b-f2cbb874d80c6d324c299512", "settled_by": "reading", "same_as": "passage:b-bcbe5f9745103647ea366094"},
-    {"item": "passage:b-027bf9fb60fc36d3f5549b1f", "settled_by": "reading", "same_as": "passage:b-bcbe5f9745103647ea366094"}
+    {"item": "rule:admit-course-overlap", "headline": "Can one course meet both admission lists?", "problem": "wording", "why": "Admission takes one course or two depending on the answer."},
+    {"item": "rule:concentration-scope", "headline": "Which major requirements does Pre-Law replace?", "problem": "wording", "why": "Read literally, a Pre-Law student would take both curricula."},
+    {"item": "passage:b-bcbe5f9745103647ea366094", "headline": "The elective rule is stated twice, in credits and in courses", "problem": "wording", "why": "Read as separate rules, they would ask for twice as many elective credits.", "on_map": "The map plans four electives, two at the 400 level: 12 of the major’s 30 credits."},
+    {"item": "passage:b-f2cbb874d80c6d324c299512", "same_as": "passage:b-bcbe5f9745103647ea366094"},
+    {"item": "passage:b-027bf9fb60fc36d3f5549b1f", "same_as": "passage:b-bcbe5f9745103647ea366094"}
   ]
 }

@@ -8,6 +8,9 @@ The hand-built files one folder up are not changed. See
 [Publishing a compiled board](../../../docs/developers/catalog-normalization.md#publishing-a-compiled-board).
 
 `degree_reading_questions.csv` lists every open question in every program's
-latest reading, board or not, with its catalog passage and who can settle it
-(the reading's `triage`). Pathways > Catalog Readings > Catalog questions shows it. See
-[Open questions](../../../docs/developers/catalog-normalization.md#open-questions-and-who-can-settle-them).
+latest reading, board or not, with its catalog passage and its write-up (the
+reading's `triage`), and every issue an earlier reading raised that the status
+table (`../catalog_interpretations/catalog_issue_status.csv`) names.
+`degree_reading_quotes.csv` holds the catalog's words behind each issue.
+Pathways > Catalog Issues shows them, with where each stands. See
+[Open questions](../../../docs/developers/catalog-normalization.md#open-questions-and-where-each-issue-stands).

@@ -1300,9 +1300,9 @@
     ]
   },
   "triage": [
-    {"item": "question:1", "settled_by": "catalog", "headline": "Art History: ARTH 200–299, or 2000–2999?", "problem": "wording", "ask": "The B.F.A. lists 6 credits of Art History as “ARTH 200 - 299”; the B.A. in Art Studio lists “ARTH 2000 - 2999”, the current numbering. Is 200–299 meant as 2000–2999?", "why": "Lower-division courses now carry four-digit numbers, so as printed the requirement names no current course."},
-    {"item": "question:2", "settled_by": "capture", "headline": "CEDAR’s copy holds no College of Fine Arts graduation rules for the B.F.A.", "ask": "Do the College of Fine Arts graduation requirements the B.A. states (overall and college grade point, residency, upper-division credits) apply to the B.F.A. too?", "why": "A student planning the B.F.A. from CEDAR’s map could miss a college-wide rule."},
-    {"item": "question:3", "settled_by": "catalog", "headline": "What the portfolio review requires isn’t stated", "problem": "elsewhere", "ask": "What does the B.F.A. portfolio review require, and when is it taken relative to ARTS 1220 and ARTS 1230? The catalog says only to contact the department.", "why": "Students can’t prepare for the review or tell when to take it."}
+    {"item": "question:1", "headline": "Art History: ARTH 200–299, or 2000–2999?", "problem": "wording", "why": "Lower-division courses now carry four-digit numbers, so as printed the requirement names no current course."},
+    {"item": "question:2", "headline": "The B.F.A. page leaves out the college graduation rules the B.A. page states", "problem": "elsewhere", "why": "A student planning the B.F.A. could miss a college-wide rule."},
+    {"item": "question:3", "headline": "What the portfolio review requires isn’t stated", "problem": "elsewhere", "why": "Students can’t prepare for the review or tell when to take it."}
   ],
   "gen_ed_pools": [
     {"rule": "elective-any", "area": ""}

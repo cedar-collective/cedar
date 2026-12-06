@@ -52,7 +52,7 @@
     Code
       cat(format_catalog_reading_check(clean), sep = "\n")
     Output
-      biology.v1.json: ready to commit; 15 open items (Not sorted yet 15)
+      biology.v1.json: ready to commit; 15 open items (15 not sorted yet)
         rule:rule-1 [Not sorted yet]: Complete all of the following
         rule:rule-2 [Not sorted yet]: Complete at least 1 of the following:
         rule:rule-3 [Not sorted yet]: Complete the following:
@@ -81,18 +81,20 @@
 
     Code
       cat(format_catalog_issues(catalog_issue_rows(item, quote,
-        degree_board_status_demo), catalog_issue_scope()))
+        degree_board_status_demo, catalog_issue_status_designed[0, ]),
+      catalog_issue_scope()))
     Output
-      # Questions about the catalog
+      # Catalog issues
       
-      Every open issue: 1 issue in 1 program, each with the question to answer and the catalog's own words.
+      Every issue: 1 issue in 1 program, each with where it stands and the catalog's own words.
       
       ## Biology B.S.
       
       Catalog page: https://catalog.example.invalid/#/programs/biology
       
-      1. **The catalog gives this degree two totals**
-         The catalog gives this degree two totals. Which is right?
+      1. **The catalog gives this degree two totals** (Numbers that disagree)
+         For CEDAR: Open. CEDAR's map does not settle it yet.
+         In the catalog: Unclear. The catalog still says it this way.
          > Degree Hours: “120”
          > description: “Grand Total Credits: 130”
 

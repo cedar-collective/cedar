@@ -232,8 +232,8 @@ source bytes; `scripts/sync-catalog-store.sh` copies the archive to production.
 ## Reviewing inside CEDAR
 
 Pathways > Catalog Issues (Catalog Readings until 2026-12) is one list: every
-problem a reading found in the catalog, with the catalog's words and who can
-answer. Its **Draft interpretations** and **Visualization rules** tabs were
+problem a reading found in the catalog, with the catalog's words and where it
+stands for CEDAR and in the catalog. Its **Draft interpretations** and **Visualization rules** tabs were
 retired on 2026-12-05. The readings are written and checked in a development
 session ([catalog-normalization.md](catalog-normalization.md)), and the rules a
 map draws are under Degree Explorer's **Rules behind this plan**.

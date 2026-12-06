@@ -6894,9 +6894,9 @@
     ]
   },
   "triage": [
-    {"item": "question:1", "settled_by": "catalog", "headline": "Teaching field: 24 credits, or the 39–58 the concentrations list?", "problem": "numbers", "ask": "The graduation requirements give a 24-credit concentration-teaching field (12 at the 300 level or above), but the concentrations themselves total 39 to 58 credits, including lower-division language courses and the methods course. Which figure is the requirement, and how do the concentration credits count against the 61 additional credits?", "why": "The two figures differ by up to 34 credits of the degree."},
-    {"item": "question:2", "settled_by": "catalog", "headline": "The B.A.Ed. record names the B.S.Ed. portfolio", "problem": "wording", "ask": "The B.A.Ed. record says the portfolio is required to complete “the (BSED)”. Is that copied from the B.S.Ed. record, with the same portfolio required for the B.A.Ed.?", "why": "B.A.Ed. students can’t tell whether the portfolio applies to them."},
-    {"item": "question:3", "settled_by": "catalog", "headline": "Social Studies: is there a minimum in any one area?", "problem": "wording", "ask": "Social Studies Education asks for 40 credits from six areas. Is there a minimum in any one area, or in the emphasis the table names (Anthropology, Economics, Geography, History, Political Science or Sociology)?", "why": "Students can’t tell whether they may spread the 40 credits as they like."}
+    {"item": "question:1", "headline": "Teaching field: 24 credits, or the 39–58 the concentrations list?", "problem": "numbers", "why": "The two figures differ by up to 34 credits of the degree."},
+    {"item": "question:2", "headline": "The B.A.Ed. record names the B.S.Ed. portfolio", "problem": "wording", "why": "B.A.Ed. students can’t tell whether the portfolio applies to them."},
+    {"item": "question:3", "headline": "Social Studies: is there a minimum in any one area?", "problem": "wording", "why": "Students can’t tell whether they may spread the 40 credits as they like."}
   ],
   "gen_ed_pools": [
     {"rule": "add-math", "area": "II"},
