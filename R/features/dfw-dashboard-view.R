@@ -400,7 +400,9 @@ plot_dfw_overall <- function(plot_data) {
     rows <- plot_data[plot_data$kind == k, , drop = FALSE]
     p <- plotly::add_trace(
       p, x = as.character(rows$term_label), y = rows$pts, type = "bar", name = k,
-      marker = list(color = colors[[k]], line = list(color = "#FFFFFF", width = 1)),
+      # No bar outline: plotly frames each legend key with it, and a light
+      # one shows on a dark page.
+      marker = list(color = colors[[k]], line = list(width = 0)),
       hovertext = paste0(rows$term_label, "<br>", k, ": ", fmt_count(rows$n), " of ",
                          fmt_count(rows$n_attempts), " attempts (", sprintf("%.1f", rows$pts), " points)"),
       hoverinfo = "text"

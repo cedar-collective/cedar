@@ -186,8 +186,8 @@ Who's taking this course? Rollcall shows the composition of students by classifi
 
 - **By Student Classification** — fall and spring bar charts showing class-year distribution
 - **By Major** — which programs send students to this course, and in what proportions
-- **Classification Trends Over Time** — how the class-year mix has shifted across terms
-- **Major Trends Over Time** — how the program-of-origin mix has shifted
+- **Classification Trends Over Time** — how the class-year mix has shifted, one term type at a time: it opens on the term type most of the course's students take it in, and **All terms** puts every term on one line
+- **Major Trends Over Time** — how the program-of-origin mix has shifted, with the same choice of term type
 - **Data Tables** — the underlying numbers for the above charts
 
 Knowing that many students in an upper-division elective come from outside the home department can change how the course's curricular role is interpreted, especially for course design, prerequisites, and advising.
