@@ -1024,7 +1024,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   
   # Helper function for rollcall time series plots
   # Reduces 25+ lines of repeated code to single function calls
-  render_rollcall_time_plot <- function(data_table_name, fill_column, plot_name) {
+  render_rollcall_time_plot <- function(data_table_name, fill_column, plot_name, term_type = "all") {
     data <- course_report_data()
     cedar_debug("[server.R] ", plot_name, " renderer called")
 
@@ -1039,6 +1039,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       if (!is.null(campus_filter)) {
         rollcall_data <- rollcall_data %>%
           filter(!!sym(campus_filter$column) %in% campus_filter$values)
+      }
+
+      # One term type at a time (the section's control), or every term.
+      if (!identical(term_type, "all")) {
+        rollcall_data <- rollcall_data[get_term_type(rollcall_data$term) %in% term_type, , drop = FALSE]
+        shiny::validate(shiny::need(nrow(rollcall_data) > 0,
+                      paste0("No ", term_type, " terms of this course to show.")))
       }
 
       time_plot <- plot_time_series(rollcall_data, fill_column = fill_column)
@@ -1766,13 +1773,26 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   })
 
   # Classification time series plot with campus filtering
+  # Rollcall's trend charts open on the term type most of the course's
+  # students take it in, each time a course is run.
+  observeEvent(course_report_data(), {
+    rows <- course_report_data()$tables[["rollcall_by_class_plot_data"]]
+    if (is.null(rows)) return()
+    main <- rollcall_main_term_type(rows)
+    if (is.na(main)) return()
+    updateRadioButtons(session, "cr_rollcall_class_term_type", selected = main)
+    updateRadioButtons(session, "cr_rollcall_major_term_type", selected = main)
+  })
+
   output$cr_rollcall_by_class_time_plot <- renderPlotly({
-    render_rollcall_time_plot("rollcall_by_class_plot_data", "student_classification", "classification time series")
+    render_rollcall_time_plot("rollcall_by_class_plot_data", "student_classification", "classification time series",
+                              input$cr_rollcall_class_term_type %||% "all")
   })
 
   # Major time series plot with campus filtering
   output$cr_rollcall_by_major_time_plot <- renderPlotly({
-    render_rollcall_time_plot("rollcall_by_major_plot_data", "major_code", "major time series")
+    render_rollcall_time_plot("rollcall_by_major_plot_data", "major_code", "major time series",
+                              input$cr_rollcall_major_term_type %||% "all")
   })
   
   # The by-classification rollcall tables were removed from the Rollcall subtab:
