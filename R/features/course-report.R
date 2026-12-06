@@ -1159,7 +1159,8 @@ build_retention_benchmark_plot <- function(diff_data) {
           y = 0.98,
           xanchor = "left",
           yanchor = "top",
-          bgcolor = "rgba(255,255,255,0.8)",
+          # No box: a white one stayed white in dark mode behind text the
+          # theme lightens (cedar-theme.js recolours an annotation's font only).
           font = list(size = 12, color = unname(CEDAR_COLORS["text"]))
         )),
         xaxis = list(

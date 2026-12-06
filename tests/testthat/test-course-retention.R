@@ -101,6 +101,11 @@ test_that("retention benchmark plot separates campuses and uses campus joins", {
     unique(vapply(traces[seq_len(3)], function(trace) trace$line$color, character(1))),
     unname(CEDAR_PALETTE[seq_len(3)])
   )
+  # Each panel names its campus with no box behind it: a box keeps its colour
+  # in dark mode while the theme lightens the text.
+  labels <- Filter(function(a) grepl("^Campus: ", a$text %||% ""), built$x$layout$annotations)
+  expect_setequal(vapply(labels, `[[`, character(1), "text"), c("Campus: ABQ", "Campus: GA"))
+  expect_true(all(vapply(labels, function(a) is.null(a$bgcolor), logical(1))))
 })
 
 test_that("retention benchmark plot fails closed without campus data", {
