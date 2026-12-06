@@ -1046,7 +1046,9 @@ plot_college_comp <- function(diff_fr_college_hours) {
           marker        = list(color = ~ifelse(diff_heavy >= 0,
                                                 unname(CEDAR_SEMANTIC_COLORS["positive"]),
                                                 unname(CEDAR_SEMANTIC_COLORS["negative"]))),
-          hovertemplate = "%{x}<br>Diff: %{y:+.1f}%<extra></extra>") %>%
+          # Signed in R: plotly's hover prints every digit of a signed format.
+          hovertext     = ~sprintf("%+.1f%%", diff_heavy),
+          hovertemplate = "%{x}<br>Diff: %{hovertext}<extra></extra>") %>%
     layout(xaxis = list(title = "Academic Year", tickangle = -45),
            yaxis = list(title = "% diff from College"))
 }

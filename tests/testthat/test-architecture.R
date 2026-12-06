@@ -513,7 +513,7 @@ test_that("silent error fallbacks do not grow, and the backlog shrinks on record
     "R/modules/ui-helpers.R" = 1L,
     "R/modules/waitlist.R" = 1L,
     "R/trunk/logging.R" = 7L,
-    "server.R" = 4L
+    "server.R" = 3L
   )
   architecture_expect_ratchet(measured, allowance, "silent fallback(s)")
 })
@@ -617,6 +617,22 @@ test_that("bare headings do not grow, and the backlog shrinks on record (M18)", 
     "ui.R" = 4L
   )
   architecture_expect_ratchet(measured, allowance, "bare heading(s)")
+})
+
+test_that("a signed number in a chart's hover is formatted in R", {
+  # Plotly's hover and text templates print every digit of a value whose
+  # format carries a sign ("%{y:+.1f}" showed a gap as 1.2419142028668446):
+  # a signed number is formatted in R (sprintf("%+.1f", x)) and passed as
+  # hovertext or text. An unsigned format ("%{y:.1f}") works.
+  files <- c(
+    r_files_under("R"),
+    file.path(cedar_base_dir, c("global.R", "server.R", "ui.R"))
+  )
+  measured <- architecture_count_matches(files, "%\\{[A-Za-z_.\\[\\]0-9]*:[+ ]")
+  signed <- measured[measured > 0L]
+  expect(length(signed) == 0L, paste0(
+    "a plotly template formats a signed number, which plotly prints unrounded: ",
+    paste(names(signed), collapse = ", ")))
 })
 
 test_that("colours written into R code do not grow, and the backlog shrinks on record (M58)", {

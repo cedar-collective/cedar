@@ -195,7 +195,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
       tagList(
         subtab_header(
           "Against Non-Takers",
-          paste0("Do students who take ", crs, " come back and do well the next semester more often than students who don't?"),
+          paste0("How do students similar to those in ", crs, ", but not taking it that semester, do?"),
           method = tagList(
             cedar_definition_note("course-cohort-effect"),
             tags$p("The view opens on this course's takers whose home campus is among the page's campuses (every home campus when none is): every term of the term type most of them took it in, the classification most of them held, and the course's own college and level. Change any of them under Settings and click Update Results."),
@@ -360,7 +360,8 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
           if (!is.null(p$balance)) cedar_alike_block(
             p$balance, c("Took it", "Never took it"),
             paste0("The students who took ", meta$course, " against those who never did, measured at each student's first selected term."),
-            method = tags$p("A substantial difference says the gaps above describe who is placed into the course."),
+            method = tags$p("The last row, dimmed, is ACT scores in the comparison with similar students above: the takers with a score on file against the similar students. ACT is held out of the matching because only some students have a score on file."),
+            held_out = if (!is.null(similar())) course_similar_students_act_row(similar()),
             title = "How Alike Takers and Never-Takers Were"),
           method = tags$p("The matching removes the differences it names and nothing else: placement, advising, major and motivation are not in it. The unmatched comparison removes none.")
         )
@@ -381,27 +382,45 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
                  if (identical(m$comparison, "gen_ed")) " and took a Gen Ed course instead" else "", "?"),
           method = tagList(
             tags$p("Each student who took ", m$course, " is set beside students of the same ", course_similar_cells_text(m$cells), " who did not take it, pooled over the selected terms. ",
-                   "The similar students' figure is what the takers would have shown at their peers' rates. A group of peers smaller than ", m$min_cell_n,
-                   " supplies no figure, and its takers are left out."),
+                   "The similar students' figure is what the takers would have shown at their similar students' rates, each group of similar students weighted by its takers. A group smaller than ", m$min_cell_n,
+                   " supplies no figure, and its takers are left out. Credits already earned here are counted from the student's own terms: none, 1 to 14, or 15 or more."),
             if (length(txt$comparison)) tags$p(txt$comparison),
-            tags$p("Chance alone is how far a gap can stray with no real difference between the groups (two standard errors at the similar students' rates): a gap inside it is not evidence of one. Came back means enrolled in the next fall or spring semester (summer does not count); other courses not passed counts a D, an F or a withdrawal among the semester's other attempts; GPA is the next semester's, for those who came back."),
-            tags$p("These are what the records hold reliably for nearly every student. The matching removes those differences and nothing else: placement, advising, major and motivation are not in it. Credits already earned here are counted from the student's own terms: none, 1 to 14, or 15 or more."),
-            tags$p("The check on the matching runs the same comparison on ACT scores, which are not matched on and which the course cannot change. If takers and similar students differ there, they differed before the course, and the gaps carry that difference. It reads only students with a score on file, a small and shrinking share now that the ACT is optional, so it is evidence about the matching, not a measure of every taker; under 0.10 standard deviations the groups are called alike.")
+            tags$ul(
+              tags$li(tags$strong("Came back the next semester: "), "enrolled in the next fall or spring semester (summer does not count). A student who graduated and left counts as not enrolled."),
+              tags$li(tags$strong("Enrolled 2 or 3 semesters later: "), "enrolled in that fall or spring semester, whether or not in the ones between; read only for takers whose that semester has settled. A student who graduated and left counts as not enrolled."),
+              tags$li(tags$strong("DFW rate in their other courses that semester: "), "of every attempt the takers made in their other courses the same semester, the share that was DFW: a grade below C, a late withdrawal, or another grade that does not pass. An early drop is not an attempt. The similar students' rate is over their attempts that semester."),
+              tags$li(tags$strong("GPA the next semester: "), "the semester GPA of those who came back.")
+            ),
+            tags$p("Each card's ± is chance alone: two standard errors of the gap at the similar students' rates. A card says better or worse only when the gap is beyond it."),
+            tags$p("The matching uses only what the records hold for nearly every student, so placement, advising, major and motivation are not in it. ACT scores are held out of it: only some students have one on file, a shrinking share since the ACT became optional. How Far to Trust It compares the takers who have one with the similar students.")
           ),
           if (nrow(fnd) == 0L) lapply(txt$findings, lead_text) else tagList(
             div(class = "finding-card-row", lapply(seq_len(nrow(fnd)), function(i) similar_finding_card(fnd[i, ], m$course))),
-            tags$p(class = "text-note", "This shows who takes the course and how they fare, not what the course causes: students are matched on four things only."),
-            lapply(txt$alike, lead_text)
+            tags$p(class = "text-note", "This shows who takes the course and how they fare, not what the course causes: students are matched on ",
+                   course_similar_cells_text(m$cells), " only."),
+            local({
+              act <- course_similar_students_alike(s)
+              if (!is.na(act$title)) info_panel(act$title, tone = "warning",
+                tags$p(act$sentence, " ACT is held out of the matching: only some students have a score on file."))
+            })
           ),
           if (!is.null(s$focal)) reactable::reactableOutput(ns("similar_focal_table"))
         ),
         if (nrow(s$by_term) > 0L) dashboard_subsection(
           "Over Time",
           paste0("Has each gap grown or shrunk from one ", m$trend_term_type, " to the next?"),
-          method = tags$p("Each dot is one term's gap and its bar the range chance alone gives (two standard errors). The dashed line is fitted ",
-                          m$trend_term_type, " to ", m$trend_term_type, ", the term type with the most takers; a term needs ", m$min_term_n,
-                          " students who can be compared. A line is a trend only when its slope a year is beyond two standard errors, the larger of chance and the terms' own ups and downs; fewer than three terms draws no line. Each panel's title gives its verdict."),
+          method = tagList(
+            tags$p("Each term is its own comparison: that term's takers against similar students in the same term, matched as above, with the same three measures. A term is drawn when ",
+                   m$min_term_n, " or more of its takers can be compared. Chance alone is two standard errors of the term's gap at its similar students' rates."),
+            tags$p("The line is fitted to ", m$trend_term_type, " terms only, the term type with the most takers, and needs three of them. It is called rising or falling only when its slope a year is beyond two standard errors, taking the larger of chance and the terms' own ups and downs.")
+          ),
           plotly::plotlyOutput(ns("similar_trend_plot"), height = "680px"),
+          info_panel(
+            "How to read this chart",
+            description = "Dots, bars and the dashed line.",
+            tags$p("Each dot is one term's gap: the takers' figure minus the similar students'. Above zero, the takers came back more often, had a higher DFW rate in their other courses, or earned a higher GPA; for the DFW rate, below zero is better."),
+            tags$p("The bar through a dot is the range chance alone gives that term: where it crosses zero, the term's gap is within chance. The dashed line is the fitted trend, and each panel's title ends in its verdict.")
+          ),
           cedar_data_panel(reactable::reactableOutput(ns("similar_term_table")), description = "Each term's gaps.")
         ),
         if (nrow(s$instructors) > 0L) dashboard_subsection(
@@ -418,9 +437,15 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
         dashboard_subsection(
           "Against Other Courses",
           paste0("How does ", m$course, "'s return gap compare with every other course these students take?"),
-          method = tags$p("Each dot is a course these students take with ", m$min_n, " or more students who can be compared, at its return gap. The shaded band holds the middle half of the courses, the solid line marks the typical (median) course, and the dotted line marks zero. Taking almost any course goes with coming back, so read a course against the others here, never against zero; a course students are placed into shows its placement. ",
-                          "Return trend is each course's return gap ", m$trend_term_type, " to ", m$trend_term_type, ", read as in Over Time."),
+          method = tags$p("Every course these students take in the selected terms with ", m$min_n, " or more takers who can be compared, each read against its own similar students exactly as ", m$course,
+                          " is above: its gap in coming back the next semester. The typical course is the median of those gaps, and the middle half runs from the 25th to the 75th percentile. ",
+                          "The table's return trend is each course's gap ", m$trend_term_type, " to ", m$trend_term_type, ", judged as in Over Time."),
           if (length(txt$benchmark)) plotly::plotlyOutput(ns("similar_benchmark_plot"), height = "220px"),
+          if (length(txt$benchmark)) info_panel(
+            "How to read this chart",
+            description = "The dots, the band and the lines.",
+            tags$p("Each dot is a course at its return gap; ", m$course, " is the large, labelled dot. The shaded band holds the middle half of the courses, the solid line marks the typical course, and the dotted line marks zero. Dots are spread up and down only so that they do not sit on one another.")
+          ),
           cedar_data_panel(reactable::reactableOutput(ns("similar_courses_table")),
                            description = "Every course these students take, largest return gap first, with its trend.")
         )
@@ -450,14 +475,22 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
       )
     }
 
-    similar_columns <- function(first) {
+    # The later returns (enrolled 2 and 3 semesters on) are columns of the
+    # course's own table only; the term, instructor and course tables keep
+    # the next semester's.
+    later_return_cols <- function(k) paste0("return_", k, c("_pct", "_expected_pct", "_gap"))
+    similar_columns <- function(first, later = FALSE) {
       c(first, list(
         n_covered = cedar_count_coldef("Takers"),
         return_pct = cedar_percent_coldef("Actual"),
         return_expected_pct = cedar_percent_coldef("Expected"),
         return_gap = cedar_points_coldef("Gap"),
         return_chance = reactable::colDef(name = "Chance, ±", align = "right", na = "—",
-                                          format = reactable::colFormat(digits = 1)),
+                                          format = reactable::colFormat(digits = 1))),
+        if (later) unlist(lapply(SIMILAR_LATER_RETURNS, function(k) stats::setNames(
+          list(cedar_percent_coldef("Actual"), cedar_percent_coldef("Expected"), cedar_points_coldef("Gap")),
+          later_return_cols(k))), recursive = FALSE),
+        list(
         other_dfw_pct = cedar_percent_coldef("Actual"),
         other_dfw_expected_pct = cedar_percent_coldef("Expected"),
         other_dfw_gap = cedar_points_coldef("Gap"),
@@ -469,24 +502,36 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
                                          format = reactable::colFormat(digits = 2))
       ))
     }
-    similar_groups <- list(
-      reactable::colGroup(name = "Returned next term", columns = c("return_pct", "return_expected_pct", "return_gap", "return_chance")),
-      reactable::colGroup(name = "DFW in other courses that term (lower is better)",
+    similar_groups <- function(later = FALSE) c(list(
+      reactable::colGroup(name = "Returned next term", columns = c("return_pct", "return_expected_pct", "return_gap", "return_chance"))),
+      if (later) lapply(SIMILAR_LATER_RETURNS, function(k) {
+        reactable::colGroup(name = paste("Enrolled", k, "semesters later"), columns = later_return_cols(k))
+      }),
+      list(
+      reactable::colGroup(name = "DFW rate in their other courses that semester (lower is better)",
                           columns = c("other_dfw_pct", "other_dfw_expected_pct", "other_dfw_gap")),
       reactable::colGroup(name = "Next-term GPA, returners", columns = c("next_gpa", "next_gpa_expected", "next_gpa_gap"))
-    )
-    similar_display <- function(rows, first_cols, extra_cols = character()) {
-      rows %>% transmute(
+    ))
+    similar_display <- function(rows, first_cols, extra_cols = character(), later = FALSE) {
+      shown <- rows %>% transmute(
         across(all_of(first_cols)), n_covered, across(all_of(extra_cols)),
         return_pct = return_pct / 100, return_expected_pct = return_expected_pct / 100, return_gap,
-        return_chance = 2 * return_gap_se,
+        return_chance = 2 * return_gap_se)
+      if (later) for (k in SIMILAR_LATER_RETURNS) {
+        cols <- later_return_cols(k)
+        shown[[cols[[1]]]] <- rows[[cols[[1]]]] / 100
+        shown[[cols[[2]]]] <- rows[[cols[[2]]]] / 100
+        shown[[cols[[3]]]] <- rows[[cols[[3]]]]
+      }
+      dplyr::bind_cols(shown, rows %>% transmute(
         other_dfw_pct = other_dfw_pct / 100, other_dfw_expected_pct = other_dfw_expected_pct / 100, other_dfw_gap,
-        next_gpa, next_gpa_expected, next_gpa_gap)
+        next_gpa, next_gpa_expected, next_gpa_gap))
     }
-    similar_table <- function(rows, first_cols, first_defs, extra_defs = list(), ...) {
+    similar_table <- function(rows, first_cols, first_defs, extra_defs = list(), later = FALSE, ...) {
       reactable::reactable(
-        similar_display(rows, first_cols, names(extra_defs)), theme = cedar_tbl_theme, compact = TRUE, striped = TRUE,
-        columns = c(similar_columns(first_defs), extra_defs), columnGroups = similar_groups, ...)
+        similar_display(rows, first_cols, names(extra_defs), later), theme = cedar_tbl_theme, compact = TRUE,
+        striped = TRUE, columns = c(similar_columns(first_defs, later), extra_defs),
+        columnGroups = similar_groups(later), ...)
     }
     # A course's return gap across terms: the line, its slope a year, the verdict.
     trend_def <- function(rows) {
@@ -505,7 +550,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
 
     output$similar_focal_table <- reactable::renderReactable({
       s <- similar(); req(s, !is.null(s$focal))
-      similar_table(s$focal, "course", course_def, pagination = FALSE)
+      similar_table(s$focal, "course", course_def, later = TRUE, pagination = FALSE)
     })
     output$similar_term_table <- reactable::renderReactable({
       s <- similar(); req(s, nrow(s$by_term) > 0L)

@@ -1339,7 +1339,7 @@ cedar_balance_verdict <- function(balance) {
 #' @return One row per characteristic: Measure, each group's value, how many
 #'   in each group have one, the difference with its band marked, and the
 #'   reading.
-cedar_balance_rows <- function(balance, group_labels, described = NULL) {
+cedar_balance_rows <- function(balance, group_labels, described = NULL, held_out = NULL) {
   smd <- balance$smd_table
   required <- c("covariate", "type", "n_treatment", "n_control", "value_treatment",
                 "value_control", "smd", "balance_band")
@@ -1355,12 +1355,7 @@ cedar_balance_rows <- function(balance, group_labels, described = NULL) {
     b = value(smd$value_control, smd$type),
     `With a value` = paste0(format(smd$n_treatment, big.mark = ",", trim = TRUE), " / ",
                             format(smd$n_control, big.mark = ",", trim = TRUE)),
-    Difference = dplyr::case_when(
-      is.na(smd$smd) ~ "—",
-      smd$balance_band == "substantial" ~ paste0(sprintf("%.3f", smd$smd), " ⚠"),
-      smd$balance_band == "review" ~ paste0(sprintf("%.3f", smd$smd), " △"),
-      TRUE ~ sprintf("%.3f", smd$smd)
-    ),
+    Difference = .cedar_balance_difference(smd$smd, smd$balance_band),
     Reading = unname(CEDAR_BALANCE_READING[smd$balance_band])
   )
   if (!is.null(described) && nrow(described) > 0) {
@@ -1368,8 +1363,25 @@ cedar_balance_rows <- function(balance, group_labels, described = NULL) {
       Measure = described$measure, a = described$value_treatment, b = described$value_control,
       `With a value` = "—", Difference = "—", Reading = described$note))
   }
+  # A measure held out of the comparison (course_similar_students_act_row()):
+  # its own groups, its own count, last.
+  if (!is.null(held_out) && nrow(held_out) > 0) {
+    rows <- dplyr::bind_rows(rows, tibble::tibble(
+      Measure = held_out$measure, a = held_out$value_treatment, b = held_out$value_control,
+      `With a value` = held_out$with_value,
+      Difference = .cedar_balance_difference(held_out$smd, held_out$balance_band), Reading = held_out$note))
+  }
   names(rows)[2:3] <- group_labels
   rows
+}
+
+.cedar_balance_difference <- function(smd, band) {
+  dplyr::case_when(
+    is.na(smd) ~ "—",
+    band == "substantial" ~ paste0(sprintf("%.3f", smd), " ⚠"),
+    band == "review" ~ paste0(sprintf("%.3f", smd), " △"),
+    TRUE ~ sprintf("%.3f", smd)
+  )
 }
 
 # The categorical characteristics: each group's share in every category.
@@ -1406,7 +1418,8 @@ cedar_balance_rows <- function(balance, group_labels, described = NULL) {
 #' @param method Extra method text for this comparison, beside the bands.
 #' @param title The block's heading.
 cedar_alike_block <- function(balance, group_labels, question, described = NULL, method = NULL,
-                              title = "How Alike the Groups Were") {
+                              title = "How Alike the Groups Were", held_out = NULL) {
+  n_held <- if (is.null(held_out)) 0L else nrow(held_out)
   smd <- balance$smd_table
   div(
     class = "cedar-alike-block",
@@ -1421,12 +1434,17 @@ cedar_alike_block <- function(balance, group_labels, question, described = NULL,
       tags$p(class = "text-note", "No characteristic could be measured for both groups.")
     } else tagList(
       tags$p(class = "cedar-balance-verdict", cedar_balance_verdict(balance)),
-      reactable::reactable(
-        cedar_balance_rows(balance, group_labels, described),
-        theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,
-        columns = list(Measure = reactable::colDef(minWidth = 170),
-                       Reading = reactable::colDef(minWidth = 150))
-      ),
+      local({
+        rows <- cedar_balance_rows(balance, group_labels, described, held_out)
+        reactable::reactable(
+          rows,
+          theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,
+          columns = list(Measure = reactable::colDef(minWidth = 170),
+                         Reading = reactable::colDef(minWidth = 150)),
+          # Held-out rows are last, and dimmed.
+          rowClass = if (n_held > 0L) function(i) if (i > nrow(rows) - n_held) "cedar-balance-held-out"
+        )
+      }),
       .cedar_balance_categories(balance$categorical, group_labels)
     )
   )

@@ -6,6 +6,7 @@ test_that("persistence plot uses full horizontal bars and semantic CEDAR colors"
   persistence <- tibble::tibble(
     campus = rep(c("ABQ", "EA"), each = 4),
     outcome = rep(c("early drop", "late drop", "fail", "pass"), 2),
+    semesters_later = 1L,
     n_students = c(20L, 18L, 25L, 80L, 12L, 10L, 15L, 40L),
     n_returned = c(12L, 9L, 10L, 64L, 6L, 4L, 9L, 30L),
     pct_returned = c(0.6, 0.5, 0.4, 0.8, 0.5, 0.4, 0.6, 0.75)
@@ -30,6 +31,7 @@ test_that("single-campus persistence labels do not repeat the campus", {
   persistence <- tibble::tibble(
     campus = "ABQ",
     outcome = c("fail", "pass"),
+    semesters_later = 1L,
     n_students = c(20L, 80L),
     n_returned = c(8L, 64L),
     pct_returned = c(0.4, 0.8)

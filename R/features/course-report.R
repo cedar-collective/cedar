@@ -844,14 +844,23 @@ build_course_drop_plot <- function(lifecycle, campuses = NULL) {
 }
 
 
-build_course_persistence_plot <- function(persistence) {
+# The regular terms on Coming Back reads its students' return at, by their
+# result in the course (get_course_persistence()'s `semesters`); At a Glance
+# shows each.
+COURSE_PERSISTENCE_SEMESTERS <- 1:3
+
+# Coming Back's chart: each outcome's return `semesters_later` regular terms
+# on, one bar an outcome (and campus). NULL when there is nothing to draw.
+build_course_persistence_plot <- function(persistence, semesters_later = 1L) {
   required <- c(
-    "campus", "outcome", "n_students", "n_returned", "pct_returned"
+    "campus", "outcome", "semesters_later", "n_students", "n_returned", "pct_returned"
   )
   if (is.null(persistence) || nrow(persistence) == 0 ||
       !all(required %in% names(persistence))) {
     return(NULL)
   }
+  persistence <- persistence[persistence$semesters_later == semesters_later, , drop = FALSE]
+  when <- if (semesters_later == 1L) "the next semester" else paste(semesters_later, "semesters later")
 
   outcome_order <- c("early drop", "late drop", "fail", "pass")
   outcome_colors <- c(
@@ -885,8 +894,7 @@ build_course_persistence_plot <- function(persistence) {
       hover_text = paste0(
         "Campus: ", campus,
         "<br>Outcome: ", outcome_label,
-        "<br>Returned: ", n_returned, " of ", n_students,
-        "<br>Next-term persistence: ", pct_label
+        "<br>Came back ", when, ": ", n_returned, " of ", n_students, " (", pct_label, ")"
       )
     )
 
@@ -909,7 +917,7 @@ build_course_persistence_plot <- function(persistence) {
     plotly::layout(
       bargap = 0.28,
       xaxis = list(
-        title = "Returned next term",
+        title = paste0("Came back ", when),
         tickformat = ".0%",
         tickvals = seq(0, 1, by = 0.2),
         range = c(0, 1.08),
@@ -929,6 +937,112 @@ build_course_persistence_plot <- function(persistence) {
 # Build the Course Dynamics next-term retention benchmark chart. Campus is a
 # panel, not a color or an implicit aggregation: every course line must be
 # compared only with the department and college cohorts from the same campus.
+# ── Coming Back: what a course's return is set against ───────────────────────
+
+# A department line made mostly of the course's own students says little about
+# the department: at this share of its students or more, the page says so.
+COURSE_RETENTION_SELF_SHARE <- 0.5
+
+#' The units a course's return is set against on Coming Back
+#'
+#' The department is the unit the mapping files give the course's rows
+#' (attach_unit(): by subject, and where subjects.csv says so the section's
+#' college and level), the one most of its registered rows on the campuses
+#' carry; the college and the level are those rows' too. A course can be
+#' credited to a unit that is no department: a college-wide unit (`kind`
+#' "college" in units.csv), or a unit of one subject that is mostly this one
+#' course. course_retention_unit_caveats() says which.
+#'
+#' @param students cedar_registrations, with `department`, `college` and
+#'   `level` attached.
+#' @param dims cedar_dims.
+#' @param course The course id.
+#' @param campus Campuses, or NULL for every campus.
+#' @return A list: `department` (the unit code, NA when the course's rows
+#'   carry none), `department_name`, `department_kind` (units.csv's `kind`),
+#'   `college`, `college_name`, `level` ("lower", "upper", "grad" or NA),
+#'   `level_label` ("lower-division", ...; NA), `n_rows` (the course's
+#'   registered rows) and `n_rows_department` (those carrying the
+#'   department).
+course_retention_units <- function(students, dims, course, campus = NULL) {
+  missing <- setdiff(c("subject_course", "campus", "registration_status_code", "department", "college", "level"),
+                     names(students))
+  if (length(missing) > 0L) {
+    stop("[course-report.R] course_retention_units(): the class list lacks ", paste(missing, collapse = ", "),
+         call. = FALSE)
+  }
+  validate_cedar_dims(dims)
+  rows <- students %>%
+    dplyr::filter(subject_course == .env$course, registration_status_code %in% STATUS_REGISTERED)
+  if (!is.null(campus)) rows <- rows %>% dplyr::filter(campus %in% .env$campus)
+  most <- function(x) {
+    x <- x[!is.na(x) & nzchar(x)]
+    if (length(x) == 0L) return(NA_character_)
+    counts <- sort(table(x), decreasing = TRUE)
+    names(counts)[[1]]
+  }
+  dept <- most(rows$department)
+  unit <- dims$units[dims$units$unit_code %in% dept, , drop = FALSE]
+  college <- most(rows$college[rows$department %in% dept])
+  college_names <- college_code_names(dims)
+  level <- most(rows$level[rows$department %in% dept])
+  if (!is.na(level) && level == "unknown") level <- NA_character_
+  list(
+    department = dept,
+    department_name = if (nrow(unit) > 0L) unit$unit_name[[1]] else NA_character_,
+    department_kind = if (nrow(unit) > 0L) unit$kind[[1]] else NA_character_,
+    college = college,
+    college_name = if (!is.na(college) && college %in% names(college_names)) unname(college_names[[college]]) else college,
+    level = level,
+    level_label = if (is.na(level)) NA_character_
+                  else unname(c(lower = "lower-division", upper = "upper-division", grad = "graduate")[level]),
+    n_rows = nrow(rows),
+    n_rows_department = sum(rows$department %in% dept)
+  )
+}
+
+#' What a reader needs to know about the department line before reading it
+#'
+#' @param units course_retention_units() output.
+#' @param diff_data compare_retention_to_benchmarks() output (its next-term
+#'   rows give each benchmark's students beside the course's).
+#' @param course The course as the page names it.
+#' @return A tibble: `title` (the caveat, for a warning fold's title) and
+#'   `text`. No rows when the department is a department and not mostly the
+#'   course.
+course_retention_unit_caveats <- function(units, diff_data, course) {
+  out <- tibble::tibble(title = character(), text = character())
+  if (is.na(units$department)) {
+    return(tibble::add_row(out, title = "No department for this course",
+      text = paste0(course, "'s subject has no confirmed unit in the mapping files, so there is no department line.")))
+  }
+  or_code <- function(name, code) if (is.na(name)) code else name
+  name <- paste0(or_code(units$department_name, units$department), " (", units$department, ")")
+  if (identical(units$department_kind, "college")) {
+    out <- tibble::add_row(out, title = "Its department is a college-wide unit",
+      text = paste0(course, " is credited to ", name, ": the courses ", or_code(units$college_name, units$college),
+                    " teaches directly, with no department. The department line is those courses."))
+  }
+  dept <- if (is.null(diff_data) || nrow(diff_data) == 0L) NULL
+          else diff_data[diff_data$benchmark == "Department" & diff_data$horizon_n == 1L, , drop = FALSE]
+  if (!is.null(dept) && nrow(dept) > 0L) {
+    share <- dept %>%
+      dplyr::group_by(campus) %>%
+      dplyr::summarize(share = sum(n_course) / sum(n_benchmark), .groups = "drop") %>%
+      dplyr::filter(share >= COURSE_RETENTION_SELF_SHARE) %>%
+      dplyr::arrange(dplyr::desc(share))
+    if (nrow(share) > 0L) {
+      where <- paste0(sprintf("%.0f%%", 100 * share$share), " (", share$campus, ")")
+      out <- tibble::add_row(out, title = paste0(course, " is most of its department line"),
+        text = paste0("Over the terms compared, ", course, "'s students are ", paste(where, collapse = " and "),
+                      " of the students in ",
+                      if (!is.na(units$level_label)) paste0("the ", units$level_label, " courses of ") else "the courses of ",
+                      name, ", so the department line is mostly the course itself."))
+    }
+  }
+  out
+}
+
 build_retention_benchmark_plot <- function(diff_data) {
   required <- c(
     "campus", "term", "term_label", "horizon_n", "benchmark",
@@ -945,23 +1059,21 @@ build_retention_benchmark_plot <- function(diff_data) {
     dplyr::arrange(campus, term)
   if (nrow(one_term) == 0) return(NULL)
 
-  join_keys <- c("campus", "term")
+  # Department and College first, then any other benchmark (the
+  # institution's), each with a dash of its own.
+  benchmarks <- c(intersect(c("Department", "College"), one_term$benchmark),
+                  setdiff(unique(one_term$benchmark), c("Department", "College")))
+  versus <- one_term %>%
+    dplyr::mutate(benchmark = factor(benchmark, levels = benchmarks)) %>%
+    dplyr::arrange(campus, term, benchmark) %>%
+    dplyr::group_by(campus, term) %>%
+    dplyr::summarize(versus = paste0("<br>vs ", benchmark, ": ", diff_pct, " pts", collapse = ""),
+                     .groups = "drop")
   course_line <- one_term %>%
     dplyr::distinct(
       campus, term, term_label, n_course, course_retention_pct
     ) %>%
-    dplyr::left_join(
-      one_term %>%
-        dplyr::filter(benchmark == "Department") %>%
-        dplyr::select(campus, term, dept_diff = diff_pct),
-      by = join_keys
-    ) %>%
-    dplyr::left_join(
-      one_term %>%
-        dplyr::filter(benchmark == "College") %>%
-        dplyr::select(campus, term, college_diff = diff_pct),
-      by = join_keys
-    ) %>%
+    dplyr::left_join(versus, by = c("campus", "term")) %>%
     dplyr::transmute(
       campus,
       term,
@@ -973,8 +1085,7 @@ build_retention_benchmark_plot <- function(diff_data) {
         "<br>", term_label,
         "<br>Course: ", course_retention_pct, "%",
         "<br>Students: ", n_course,
-        ifelse(!is.na(dept_diff), paste0("<br>vs Dept: ", dept_diff, " pts"), ""),
-        ifelse(!is.na(college_diff), paste0("<br>vs College: ", college_diff, " pts"), "")
+        dplyr::coalesce(versus, "")
       )
     )
 
@@ -994,13 +1105,15 @@ build_retention_benchmark_plot <- function(diff_data) {
       )
     )
 
-  series_order <- c("Course", "Department", "College")
+  series_order <- c("Course", benchmarks)
   plot_data <- dplyr::bind_rows(course_line, benchmark_lines) %>%
     dplyr::mutate(series = factor(series, levels = series_order)) %>%
     dplyr::arrange(campus, series, term)
   campuses <- sort(unique(as.character(plot_data$campus)))
   colors <- cedar_plotly_palette(series_order, label_order = series_order)
-  dashes <- c(Course = "solid", Department = "dash", College = "dot")
+  dashes <- stats::setNames(rep("dashdot", length(series_order)), series_order)
+  dashes[intersect(c("Course", "Department", "College"), series_order)] <-
+    c(Course = "solid", Department = "dash", College = "dot")[intersect(c("Course", "Department", "College"), series_order)]
 
   panels <- lapply(seq_along(campuses), function(campus_i) {
     campus_value <- campuses[[campus_i]]

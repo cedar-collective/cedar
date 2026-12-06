@@ -511,15 +511,17 @@ downstream_courses_ahead <- function(timings, n, today = Sys.Date()) {
   most_run_report_values(timings, "course_report", "course", n = n, since = today - DOWNSTREAM_AHEAD_DAYS)
 }
 
-# The jobs for those courses, five a course, each a turn of its own (R answers
-# one request at a time, and a click made meanwhile is answered between two):
-# the later-course list, Next Courses for the later course it opens on, the
-# settings Against Non-Takers opens on, that comparison, and Did Passing It
-# First Help? for the same later course. The later course and the settings
-# are read off results built a turn before, so every job is made when its
-# turn comes; a course with no later course, or no comparison to open on, has
-# nothing to build there. A picked code is resolved to its course as the page
-# resolves it (course_id_of()).
+# The jobs for those courses, eight a course, each a turn of its own (R
+# answers one request at a time, and a click made meanwhile is answered
+# between two): the later-course list, Next Courses for the later course it
+# opens on and for each of the later courses the most students took (At a
+# Glance's), the settings Against Non-Takers opens on, that comparison, and
+# Did Passing It First Help? for the later course Next Courses opens on. The
+# later courses and the settings are read off results built a turn before, so
+# every job is made when its turn comes; a course with no later course, or no
+# comparison to open on, has nothing to build there, and a later course built
+# already is not built again. A picked code is resolved to its course as the
+# page resolves it (course_id_of()).
 downstream_preload_jobs <- function(tables, courses, campus = NULL,
                                     cache = function() shiny::getShinyOption("cache")) {
   campus <- if (length(campus) > 0L) campus else NULL
@@ -529,13 +531,21 @@ downstream_preload_jobs <- function(tables, courses, campus = NULL,
     later <- function() later_course_opening_choice(
       shared(downstream_course_options_job(tables, id(), campus)), id(), tables$registrations)
     settings <- function() course_cohort_opening_settings(shared(course_cohort_defaults_job(tables, id(), campus)))
-    list(
+    most_taken <- function(rank) {
+      function() {
+        y <- downstream_most_taken_courses(shared(downstream_course_options_job(tables, id(), campus)),
+                                           DOWNSTREAM_GLANCE_LATER_COURSES)
+        if (length(y) >= rank) later_course_job(tables, id(), y[[rank]], campus)
+      }
+    }
+    c(list(
       function() downstream_course_options_job(tables, id(), campus),
-      function() { y <- later(); if (length(y) > 0L) later_course_job(tables, id(), y, campus) },
+      function() { y <- later(); if (length(y) > 0L) later_course_job(tables, id(), y, campus) }),
+      lapply(seq_len(DOWNSTREAM_GLANCE_LATER_COURSES), most_taken), list(
       function() course_cohort_defaults_job(tables, id(), campus),
       function() { s <- settings(); if (course_cohort_settings_complete(s)) course_cohort_job(tables, id(), s) },
       function() { y <- later(); if (length(y) > 0L) course_sequence_job(tables, id(), y, campus) }
-    )
+    ))
   }
   as.list(do.call(c, lapply(courses, one_course)))
 }
@@ -551,6 +561,9 @@ laterCourseServer <- function(id, course, campus, students, attempts, programs, 
     ns <- session$ns
     result <- reactiveVal(NULL)
     last_run <- reactiveVal(NULL)
+    # At a Glance: Next Courses for each later course the most students took.
+    most_taken <- reactiveVal(NULL)
+    most_taken_last <- reactiveVal(NULL)
     tables <- list(registrations = students, attempts = attempts, programs = programs,
                    applicants = applicants, student_terms = student_terms, edges = edges)
     # The later course(s) both subtabs read; each picker writes it.
@@ -560,8 +573,9 @@ laterCourseServer <- function(id, course, campus, students, attempts, programs, 
 
     # A result always describes the course and campus above it.
     # A new course is a new question: its later course is chosen afresh.
-    observeEvent(list(course(), campus()), { result(NULL); last_run(NULL); chosen(character()) },
-                 ignoreInit = TRUE)
+    observeEvent(list(course(), campus()), {
+      result(NULL); last_run(NULL); chosen(character()); most_taken(NULL); most_taken_last(NULL)
+    }, ignoreInit = TRUE)
 
     window_terms <- reactive(as.integer(input$window_terms %||% DOWNSTREAM_DEFAULT_WINDOW))
 
@@ -663,6 +677,38 @@ laterCourseServer <- function(id, course, campus, students, attempts, programs, 
       isolate(run_later_course(y))
     })
 
+    # At a Glance reads Next Courses on its defaults for each of the later
+    # courses the most students took, each a shared result of its own (the
+    # one a reader who picks that course here is shown). A course whose run
+    # failed is left out; its notice says why.
+    observe({
+      req(course(), identical(view(), "glance"))
+      opts <- tryCatch(default_options(), error = function(e) {
+        if (inherits(e, "shiny.silent.error")) stop(e)
+        cedar_notify_caught("Later-course list", e)
+        NULL
+      })
+      ys <- downstream_most_taken_courses(opts, DOWNSTREAM_GLANCE_LATER_COURSES)
+      key <- list(course(), campus(), ys)
+      if (identical(key, isolate(most_taken_last()))) return()
+      most_taken_last(key)
+      overlay <- if (!is.null(page_overlay)) page_overlay else session$ns("load")
+      isolate(most_taken(Filter(Negate(is.null), lapply(ys, function(y) {
+        job <- later_course_job(tables, course(), y, campus())
+        cedar_shared_result(
+          job$key,
+          function() cedar_with_loading(session, overlay, label = paste0("Following students into ", y, "\u2026"),
+                                        report_type = "later_course", {
+            tryCatch(job$build(), error = function(e) {
+              cedar_notify_caught("Next Courses", e)
+              NULL
+            })
+          }),
+          keep = job$keep
+        )
+      }))))
+    })
+
     output$results <- renderUI({
       r <- result()
       if (is.null(r)) return(empty_state("Choose a later course above; the results follow."))
@@ -691,7 +737,8 @@ laterCourseServer <- function(id, course, campus, students, attempts, programs, 
     })
 
     # For Prepared for It and At a Glance: the chosen later course(s), with
-    # the department rollup resolved, this view's result and the list.
-    list(course_y = resolved_y, result = result, options = course_options)
+    # the department rollup resolved, this view's result, the list, and the
+    # results for the later courses the most students took.
+    list(course_y = resolved_y, result = result, options = course_options, most_taken = most_taken)
   })
 }

@@ -1,28 +1,51 @@
-# the course's own step reads its DFW rate on the campus with the most attempts
+# coming back sets the passers' return beside the non-passers', one, two and three semesters on
 
     Code
-      cat(row$measure, row$bars$text, row$verdict, sep = "\n")
+      for (p in row$panels) cat(p$heading, paste(p$bars$label, p$bars$text), p$
+      verdict, sep = "\n")
     Output
-      DFW rate across 4 terms
-      36.1% (13 of 36 graded attempts)
-      Too few spring terms to read a trend
+      The next semester
+      Passed 66.7% (4 of 6)
+      Did not pass 100.0% (1 of 1)
+      -33.3 points for passing
+      2 semesters later
+      Passed 40.0% (2 of 5)
+      Did not pass 0.0% (0 of 1)
+      +40.0 points for passing
+      3 semesters later
+      
+      Too few students to compare yet
 
-# against non-takers reads the return finding and its verdict
+# against non-takers reads each semester's return finding and its verdict
 
     Code
-      cat(row$measure, paste(row$bars$label, row$bars$text), row$verdict, sep = "\n")
+      cat(row$measure, "\n")
     Output
-      Came back the next semester
+      Came back (a graduate who left does not count) 
+    Code
+      for (p in row$panels) cat(p$heading, paste(p$bars$label, p$bars$text), p$
+      verdict, sep = "\n")
+    Output
+      The next semester
       Took it 60.0% of 5
       Similar students 10.0%
       Better than similar students
+      2 semesters later
+      Took it 0.0% of 2
+      Similar students 25.0%
+      About the same as similar students
+      3 semesters later
+      
+      Not yet known
 
-# next courses reads the headline of the campus with the most students who could have
+# next courses shows each later course taken most, on the campus with the most who could have
 
     Code
-      cat(row$measure, paste(row$bars$label, row$bars$text), sep = "\n")
+      cat(row$measure, row$panels[[1]]$heading, paste(row$panels[[1]]$bars$label, row$
+        panels[[1]]$bars$text), sep = "\n")
     Output
-      STAT 245 within 3 regular terms
+      The 2 later courses taken by the most students, within 3 regular terms
+      STAT 245
       Took it 75.0% (9 of 12 who could have)
 
 # prepared for it reads the two DFW rates and lists what the groups differed on
@@ -57,10 +80,10 @@
       Not far apart on the 5 things measured beforehand. Read entering SPAN 101 for those who passed it first, and entering SPAN 201 for the rest.
       Nothing measured beforehand could be compared.
 
-# a gap between groups that were not alike is shown with what differed and takes no colour
+# a gap between groups whose ACT scores differed lists the scores and keeps its verdict and colour
 
     Code
-      cat(unlike$verdict, unlike$before$note, alike$before$note, sep = "\n")
+      cat(unlike$panels[[1]]$verdict, unlike$before$note, alike$before$note, sep = "\n")
     Output
       Better than similar students
       Among the 2 takers with a score on file; the matching does not use ACT.
