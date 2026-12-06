@@ -13,8 +13,10 @@ changelog:
         icon: "circle-question"
         tab: "catalog-issues"
     items:
+      - kind: easier
+        text: "Dept Trends' Degrees tab is now Graduation: the degrees a department's programs award, and under them its majors far along with no degree (the three groups, the courses they have not passed, who left), which were under Headcount, with each of its degree plans' required courses, which were on Bird's Eye > Graduation. Bird's Eye > Graduation keeps the view across colleges."
       - kind: clearer
-        text: "Graduation's The Courses Their Program Requires shows shares in place of counts: of the students who left and took each required course here, how many failed it and never passed, and how many failed it and passed later, beside how many of the program's graduates failed the same course at least once. The courses most often failed and never passed come first, so a course the students who left got stuck in stands apart from one everyone finds hard."
+        text: "The Courses Their Programs Require shows shares in place of counts: of the majors who left and took each required course here, how many failed it and never passed, and how many failed it and passed later, beside how many of the program's graduates failed the same course at least once. The courses most often failed and never passed come first, so a course the students who left got stuck in stands apart from one everyone finds hard."
       - kind: easier
         text: "Catalog Readings is now Catalog Issues, and opens on a card for each problem in the catalog instead of a table of reading items: what the problem is, the catalog's words, why it matters, what CEDAR's map does about it, who can answer, and the question to copy. Problems CEDAR settles itself are listed apart, after the catalog's."
       - kind: easier
