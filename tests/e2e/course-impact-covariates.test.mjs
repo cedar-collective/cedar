@@ -200,13 +200,19 @@ try {
   // short and what to change, never that no later course was chosen.
   await requireIds(page, ['cr_impact_seq_compare']);
   const RESULTS = '#cr_impact_sequence_results';
+  // The radio clicked itself, as lib.mjs's click() does: a click at its place
+  // on the screen lands on the sticky header when the radio is scrolled to the
+  // top of the window.
+  const pick = (value) => page.evaluate((v) => {
+    document.querySelector(`#cr_impact_seq_compare input[value="${v}"]`).click();
+  }, value);
   const barLabels = () => page.evaluate((sel) => [...(document.querySelector(sel)?.querySelectorAll('.compare-bars dt') || [])]
     .map((el) => el.textContent.trim()), LEAD);
   const secondTry = async () => {
-    await page.click('#cr_impact_seq_compare input[value="second_try"]');
+    await pick('second_try');
     ok(await waitFor(page, (sel) => {
       const root = document.querySelector(sel);
-      return !!root && (!!root.querySelector('.segment-bar') || /a second time after a first try/.test(root.innerText));
+      return !!root && (!!root.querySelector('.segment-bar') || /a second time after a first try/.test(root.textContent));
     }, { timeout: 300000, args: [RESULTS] }), 'the second-try comparison answers');
     await waitForIdle(page, { timeout: 300000 });
     return page.evaluate((sel) => {
@@ -215,7 +221,8 @@ try {
         .find((el) => /Who Took It Again/.test(el.querySelector('h1,h2,h3,h4,h5,h6')?.textContent || ''));
       return {
         drawn: !!root.querySelector('.segment-bar'),
-        text: root.innerText,
+        // textContent: innerText carries the headings' text-transform.
+        text: root.textContent,
         parts: section ? [...section.querySelectorAll('.segment-legend li')].map((li) => li.innerText.replace(/\s+/g, ' ').trim()) : [],
       };
     }, RESULTS);
@@ -226,8 +233,8 @@ try {
        !/Choose a later course/.test(short.text),
        `too few on a second try at ${COURSE_Y} is said on the page, with what to change`);
   }
-  await page.click('#cr_impact_seq_compare input[value="no_prior_pass"]');
-  ok(await waitFor(page, (sel) => /Who Is in the Comparison Group/.test(document.querySelector(sel)?.innerText || ''),
+  await pick('no_prior_pass');
+  ok(await waitFor(page, (sel) => /Who Is in the Comparison Group/.test(document.querySelector(sel)?.textContent || ''),
                    { timeout: 300000, args: [RESULTS] }),
      'switching back reads the comparison the page opened on');
   await waitForIdle(page, { timeout: 300000 });
