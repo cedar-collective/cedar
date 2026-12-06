@@ -22,17 +22,19 @@ test_that("XC01: each required course counts who passed, who tried and who has n
   expect_equal(r$programs$catalog_id, c("anth-ba", "hist-ba"))
   expect_equal(r$programs$n_students, c(2L, 2L))
   expect_equal(r$programs$n_pre_major, c(1L, 0L))
-  counts <- function(code) unlist(r$courses[r$courses$subject_course == code, c("n_passed", "n_tried", "n_none")])
+  counts <- function(code) unlist(r$courses[r$courses$subject_course == code,
+                                             c("n_passed", "n_tried", "n_none", "n_failed")])
   # The renumbered course is one course; a pass on another campus counts.
-  expect_equal(counts("HIST 1101"), c(n_passed = 2L, n_tried = 0L, n_none = 0L))
+  # X-K failed it first and passed it later: failed once, and passed.
+  expect_equal(counts("HIST 1101"), c(n_passed = 2L, n_tried = 0L, n_none = 0L, n_failed = 1L))
   # Lecture and lab are counted apart: the lecture passed, the lab failed.
-  expect_equal(counts("HIST 201"), c(n_passed = 1L, n_tried = 0L, n_none = 1L))
-  expect_equal(counts("HIST 201L"), c(n_passed = 0L, n_tried = 1L, n_none = 1L))
+  expect_equal(counts("HIST 201"), c(n_passed = 1L, n_tried = 0L, n_none = 1L, n_failed = 0L))
+  expect_equal(counts("HIST 201L"), c(n_passed = 0L, n_tried = 1L, n_none = 1L, n_failed = 1L))
   # First graded after the latest last term: unknown, never zero.
   expect_false(r$courses$readable[r$courses$subject_course == "HIST 900"])
   expect_true(all(is.na(counts("HIST 900"))))
   # An early drop is not an attempt; a pass by a student outside the plan is not counted.
-  expect_equal(counts("ANTH 101"), c(n_passed = 0L, n_tried = 1L, n_none = 1L))
+  expect_equal(counts("ANTH 101"), c(n_passed = 0L, n_tried = 1L, n_none = 1L, n_failed = 1L))
   expect_equal(r$courses$subject_course, c("ANTH 101", "HIST 1101", "HIST 201", "HIST 201L", "HIST 900"))
   expect_equal(c(r$meta$n_with_plan, r$meta$n_without_plan, r$meta$n_plans_withheld), c(4L, 0L, 0L))
 
@@ -58,6 +60,6 @@ test_that("XC01: with no student who left, the result is empty and nothing warns
   expect_equal(nrow(r$programs), 0L)
   expect_equal(nrow(r$courses), 0L)
   expect_equal(names(r$courses), c("catalog_id", "subject_course", "title", "semester", "readable",
-                                   "n_students", "n_passed", "n_tried", "n_none"))
+                                   "n_students", "n_passed", "n_tried", "n_none", "n_failed"))
   expect_equal(c(r$meta$n_students, r$meta$n_with_plan, r$meta$n_without_plan), c(0L, 0L, 0L))
 })

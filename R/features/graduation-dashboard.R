@@ -26,6 +26,7 @@
 #   graduation_headline()          the lead sentence
 #   graduation_band_table()        each band with its standing counts
 #   graduation_required_table()    each plan's required courses, counted
+#   graduation_required_shares()   one plan's courses as shares of who took each here
 #   graduation_credit_source_note(), graduation_required_lead(), graduation_plan_note()
 #   graduation_crossing_parts(), graduation_crossing_outcomes(), graduation_crossing_lead()
 #   plot_exit_series(), plot_exit_required(),
@@ -283,7 +284,9 @@ graduation_scope_parts <- function(student_terms, programs, degrees, terms, opt 
 #' @param attempts,boards Optional: `cedar_attempts` and the degree boards
 #'   (`publish_degree_drafts()`: `catalog`, `roadmaps`). With both, the
 #'   payload holds `required`: the far-along students by what they did in each
-#'   course their program's plan names (`get_exit_requirement_progress()`).
+#'   course their program's plan names (`get_exit_requirement_progress()`),
+#'   with the students who finished under the same plan beside them
+#'   (`n_finished_took`, `n_finished_failed`; NA on the attempted line).
 #' @param opt `data_edges` (required), `student_level`, `campus`, `college`,
 #'   `dept_code` (the primary major's department; needs `primary_dept_code`),
 #'   `first_exit_term`, `line` (credits that count as far along; default 90),
@@ -445,6 +448,8 @@ build_graduation_dashboard <- function(student_terms, programs, degrees, terms, 
     required$programs$label <- boards$catalog$catalogs$degree_label[at]
     required$programs$n_not_read <- dplyr::coalesce(
       plans$not_read$n_not_read[match(required$programs$catalog_id, plans$not_read$catalog_id)], 0L)
+    required <- .graduation_required_finished(required, finished, programs, attempts, plans$courses,
+                                              boards$catalog$program_codes, compares)
   }
   # How much of a far-along student's earned total was earned here; the rest
   # came from elsewhere, and its courses are not on record.
@@ -557,22 +562,26 @@ format_graduation_pace <- function(pace) {
 
 .format_graduation_required <- function(payload) {
   r <- payload$required
-  t <- graduation_required_table(payload)
   n <- function(x) ifelse(is.na(x), "--", fmt_count(dplyr::coalesce(x, 0L)))
+  p <- function(x) ifelse(is.na(x), "--", sprintf("%.1f%%", x))
   shown <- r$programs[r$programs$shown, ]
   plans <- unlist(lapply(seq_len(nrow(shown)), function(i) {
-    rows <- t[t$plan == shown$label[i], ]
+    rows <- graduation_required_shares(payload, shown$catalog_id[i])
     c("", paste0("### ", shown$label[i]), graduation_plan_note(payload, shown$catalog_id[i]),
-      sprintf("  %-22s %8s %8s %8s", "Course", "Passed", "Tried", "None"),
-      sprintf("  %-22s %8s %8s %8s", substr(rows$course, 1, 22), n(rows$n_passed), n(rows$n_tried), n(rows$n_none)))
+      sprintf("  %-12s %6s %14s %14s %6s | %8s %14s", "Course", "Took", "Never passed", "Passed later",
+              "None", "Finished", "Failed once"),
+      sprintf("  %-12s %6s %6s %7s %6s %7s %6s | %8s %6s %7s", substr(rows$subject_course, 1, 12), n(rows$n_took),
+              n(rows$n_tried), p(rows$never_pct), n(rows$n_failed_later), p(rows$later_pct), n(rows$n_none),
+              n(rows$n_finished_took), n(rows$n_finished_failed), p(rows$finished_pct)))
   }))
-  c("", "## The courses their plan names, and what they did in them here",
+  c("", "## The courses their plan names, and how often the students who took them here failed them",
     graduation_credit_source_note(payload),
     paste0(graduation_required_lead(payload), " Plans with fewer than ", r$meta$min_n,
            " such students are not listed: ", r$meta$n_plans_withheld, " (",
            fmt_count(r$meta$n_students_withheld), " students)."),
-    "Passed: a passing grade here in the course. Tried: a grade or late withdrawal here, never a pass.",
-    "None: no attempt here, which is not the same as still required. -- : no one had taken a course under this code by then.",
+    "Took: a grade or a late withdrawal here. Never passed: failed it, and no pass by the last term. Passed later: failed it, then passed.",
+    "None: no attempt here, left out of the shares. Finished: the program's students who finished and took it here; Failed once: of them, failed it at least once.",
+    paste0("A share needs ", r$meta$min_n, " students who took the course here. -- : under that, or no one had taken a course under this code by then."),
     plans)
 }
 
@@ -621,6 +630,68 @@ graduation_required_table <- function(payload) {
     transmute(plan, n_students, course = subject_course, title, semester, readable, n_passed, n_tried, n_none)
 }
 
+# The students who finished under each listed plan, beside the ones who left:
+# of those who took a course here, how many failed it at least once on the
+# way. They are the students the page sets the leavers against
+# (`exit$finished`), placed by the program of their last term at the level.
+# Everyone who finished got past every earned line; no attempted total is
+# held for them, so the attempted line has no one to set against (NA).
+.graduation_required_finished <- function(required, finished, programs, attempts, requirements,
+                                          program_catalogs, compares) {
+  required$programs$n_finished <- NA_integer_
+  required$courses$n_finished_took <- NA_integer_
+  required$courses$n_finished_failed <- NA_integer_
+  if (!compares) return(required)
+  listed <- required$programs$catalog_id[required$programs$shown]
+  done <- get_exit_requirement_progress(finished, programs, attempts,
+                                        requirements[requirements$catalog_id %in% listed, ],
+                                        program_catalogs, list(min_n = 1L))
+  required$programs$n_finished <- dplyr::coalesce(
+    done$programs$n_students[match(required$programs$catalog_id, done$programs$catalog_id)], 0L)
+  key <- function(rows) paste(rows$catalog_id, rows$subject_course)
+  at <- match(key(required$courses), key(done$courses))
+  readable <- required$courses$readable
+  required$courses$n_finished_took <- dplyr::if_else(
+    readable, dplyr::coalesce(done$courses$n_passed[at] + done$courses$n_tried[at], 0L), NA_integer_)
+  required$courses$n_finished_failed <- dplyr::if_else(
+    readable, dplyr::coalesce(done$courses$n_failed[at], 0L), NA_integer_)
+  required
+}
+
+#' One plan's required courses as shares of the students who took each here
+#'
+#' Of the students who left and took the course here (a grade or a late
+#' withdrawal), the share who failed it and never passed, and the share who
+#' failed it and passed later; of the program's students who finished and took
+#' it here, the share who failed it at least once. A share needs as many
+#' students who took the course here as a plan needs to be listed (`min_n`).
+#' The courses most often failed and never passed come first; a course no one
+#' had taken under the plan's number by then is last, with no counts.
+#' @param payload A `build_graduation_dashboard()` result holding `required`.
+#' @param catalog_id The plan.
+#' @return A tibble, one row per course the plan names: `subject_course`,
+#'   `title`, `semester`, `readable`, `n_took`, `n_tried` (failed, never
+#'   passed), `n_failed_later`, `n_failed`, `n_none`, `n_finished_took`,
+#'   `n_finished_failed`, then `never_pct`, `later_pct`, `failed_pct`,
+#'   `finished_pct` (NA under the floor or where not readable).
+graduation_required_shares <- function(payload, catalog_id) {
+  r <- payload$required
+  if (is.null(r)) stop("[graduation-dashboard.R] the payload holds no required-course counts.", call. = FALSE)
+  if (!catalog_id %in% r$programs$catalog_id[r$programs$shown]) {
+    stop("[graduation-dashboard.R] no listed plan ", catalog_id, call. = FALSE)
+  }
+  min_n <- r$meta$min_n
+  share <- function(n, of) dplyr::if_else(!is.na(of) & of >= min_n, 100 * n / of, NA_real_)
+  r$courses %>%
+    filter(catalog_id == .env$catalog_id) %>%
+    mutate(n_took = n_passed + n_tried, n_failed_later = n_failed - n_tried,
+           never_pct = share(n_tried, n_took), later_pct = share(n_failed_later, n_took),
+           failed_pct = share(n_failed, n_took), finished_pct = share(n_finished_failed, n_finished_took)) %>%
+    arrange(!readable, desc(never_pct), desc(failed_pct), semester, subject_course) %>%
+    select(subject_course, title, semester, readable, n_took, n_tried, n_failed_later, n_failed, n_none,
+           n_finished_took, n_finished_failed, never_pct, later_pct, failed_pct, finished_pct)
+}
+
 #' The sentence on where far-along students' credits were earned
 #' @param payload A `build_graduation_dashboard()` result.
 graduation_credit_source_note <- function(payload) {
@@ -657,33 +728,59 @@ graduation_plan_note <- function(payload, catalog_id) {
                                      " no one had taken under the plan's number by then") else "", ".")
 }
 
-#' One plan's required courses: tried and never passed, passed, no attempt
+#' One plan's required courses: the share of those who left who failed each
 #'
-#' One bar a course, in plan order from the top. "Tried here, never passed"
-#' sits first so its lengths compare across courses.
+#' One bar a course, of the students who left and took it here: the part who
+#' failed it and never passed, then the part who failed it and passed later.
+#' Beside it, where the page has them, a mark for the program's students who
+#' finished: the share of those who took it here who failed it at least once.
+#' A course likely to be failed by everyone has both long; one the students
+#' who left failed far more often stands apart. Every mark carries its share
+#' and its count. A course under the floor is not drawn (the table lists it).
 #' @param payload A `build_graduation_dashboard()` result holding `required`.
 #' @param catalog_id The plan.
 plot_exit_required <- function(payload, catalog_id) {
-  r <- payload$required
-  rows <- r$courses[r$courses$catalog_id == catalog_id & r$courses$readable, ]
-  if (nrow(rows) == 0L) stop("[graduation-dashboard.R] plan ", catalog_id, " has no readable course.", call. = FALSE)
-  hover <- function(count, what) paste0(rows$subject_course, " · ", rows$title, "<br>", fmt_count(count), " ", what)
-  bar <- function(fig, count, name, what, colour) {
-    plotly::add_trace(fig, y = rows$subject_course, x = count, type = "bar", orientation = "h", name = name,
-                      marker = list(color = colour), text = fmt_count(count), textposition = "inside",
-                      insidetextanchor = "middle", textangle = 0, hovertext = hover(count, what), hoverinfo = "text")
+  rows <- graduation_required_shares(payload, catalog_id)
+  rows <- rows[!is.na(rows$failed_pct), ]
+  if (nrow(rows) == 0L) {
+    stop("[graduation-dashboard.R] plan ", catalog_id, " has no course enough of these students took here.",
+         call. = FALSE)
   }
-  plotly::plot_ly(height = 140 + 26 * nrow(rows)) %>%
-    bar(rows$n_tried, "Tried here, never passed", "tried it here and never passed", CEDAR_PALETTE[[2]]) %>%
-    bar(rows$n_passed, "Passed here", "passed it here", CEDAR_SEMANTIC_COLORS[["positive"]]) %>%
-    bar(rows$n_none, "No attempt here", "have no attempt here", CEDAR_SEMANTIC_COLORS[["reference"]]) %>%
-    plotly::layout(
-      barmode = "stack",
-      yaxis = list(title = "", type = "category", categoryorder = "array",
-                   categoryarray = rev(rows$subject_course)),
-      xaxis = list(title = paste0("Students who left without a degree with ", graduation_far_words(payload$meta))),
-      legend = list(orientation = "h", y = 1.02, yanchor = "bottom", traceorder = "normal"),
-      margin = list(t = 40, b = 60))
+  pct <- function(x) sprintf("%.1f%%", x)
+  label <- function(share, n) paste0(pct(share), " \u00b7 ", fmt_count(n))
+  course <- paste0(rows$subject_course, " \u00b7 ", rows$title)
+  left <- function(n, what) paste0(course, "<br>", fmt_count(n), " of the ", fmt_count(rows$n_took),
+                                    " who left and took it here ", what)
+  bar <- function(fig, share, n, name, what, colour) {
+    plotly::add_trace(fig, y = rows$subject_course, x = share, type = "bar", orientation = "h", name = name,
+                      marker = list(color = colour), text = label(share, n), textposition = "auto",
+                      insidetextanchor = "middle", textangle = 0,
+                      hovertext = paste0(left(n, what), " (", pct(share), ")"), hoverinfo = "text")
+  }
+  fig <- plotly::plot_ly(height = 150 + 30 * nrow(rows)) %>%
+    bar(rows$never_pct, rows$n_tried, "Left: failed it, never passed", "failed it and never passed",
+        CEDAR_SEMANTIC_COLORS[["warning"]]) %>%
+    bar(rows$later_pct, rows$n_failed_later, "Left: failed it, passed later", "failed it and passed later",
+        CEDAR_SEMANTIC_COLORS[["other"]])
+  finished <- !is.na(rows$finished_pct)
+  if (any(finished)) {
+    done <- rows[finished, ]
+    fig <- fig %>% plotly::add_trace(
+      y = done$subject_course, x = done$finished_pct, type = "scatter", mode = "markers+text",
+      name = "Finished: failed it at least once",
+      marker = list(symbol = "diamond", size = 11, color = CEDAR_SEMANTIC_COLORS[["neutral"]]),
+      text = label(done$finished_pct, done$n_finished_failed), textposition = "middle right",
+      hovertext = paste0(done$subject_course, " \u00b7 ", done$title, "<br>", fmt_count(done$n_finished_failed),
+                         " of the ", fmt_count(done$n_finished_took),
+                         " who finished and took it here failed it at least once (", pct(done$finished_pct), ")"),
+      hoverinfo = "text")
+  }
+  fig %>% plotly::layout(
+    barmode = "stack",
+    yaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = rev(rows$subject_course)),
+    xaxis = list(title = "Share of the students who took it here", ticksuffix = "%", rangemode = "tozero"),
+    legend = list(orientation = "h", y = 1.02, yanchor = "bottom", traceorder = "normal"),
+    margin = list(t = 40, b = 60))
 }
 
 # The words for a pace table: first-time students are read against the

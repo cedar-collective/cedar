@@ -194,6 +194,58 @@ test_that("XC01: with attempts and boards the payload counts each plan's require
   expect_snapshot(cat(format_graduation_dashboard(p)[-(1:25)], sep = "\n"))
 })
 
+test_that("XC01: each required course is a share of those who took it here, set against those who finished", {
+  build <- function(line, min_list) build_graduation_dashboard(
+    xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, test_dims,
+    c(xc01$opt, list(line = line, min_list = min_list)), attempts = xc01$attempts, boards = xc01$boards)
+  p <- build(90, 1L)
+  hist <- graduation_required_shares(p, "hist-ba")
+  # Most often failed and never passed first; the course no one had taken by then last.
+  expect_equal(hist$subject_course, c("HIST 201L", "HIST 1101", "HIST 201", "HIST 900"))
+  expect_equal(hist$n_took, c(1L, 2L, 1L, NA))
+  # Of the two who took HIST 1101 here, X-K failed it and passed it later.
+  expect_equal(hist$never_pct, c(100, 0, 0, NA))
+  expect_equal(hist$later_pct, c(0, 50, 0, NA))
+  expect_equal(hist$failed_pct, c(100, 50, 0, NA))
+  # No one finished under the History plan: nothing to set against, and no share.
+  expect_equal(hist$n_finished_took, c(0L, 0L, 0L, NA))
+  expect_true(all(is.na(hist$finished_pct)))
+  # X-D finished under the Anthropology plan, having failed ANTH 101 once and
+  # passed it: failed at least once counts the pass after.
+  anth <- graduation_required_shares(p, "anth-ba")
+  expect_equal(c(anth$n_took, anth$n_tried, anth$n_finished_took, anth$n_finished_failed), c(1L, 1L, 1L, 1L))
+  expect_equal(c(anth$never_pct, anth$finished_pct), c(100, 100))
+  expect_equal(p$required$programs$n_finished, c(1L, 0L))
+
+  # A share needs as many students who took the course here as a plan needs
+  # to be listed; a course under it comes after the courses that have one.
+  at_floor <- build(90, 2L)
+  floor <- graduation_required_shares(at_floor, "hist-ba")
+  expect_equal(floor$subject_course, c("HIST 1101", "HIST 201", "HIST 201L", "HIST 900"))
+  expect_equal(floor$never_pct, c(0, NA, NA, NA))
+  # The chart draws only the courses with a share; the table lists the rest.
+  under <- plotly::plotly_build(plot_exit_required(at_floor, "hist-ba"))$x
+  expect_equal(as.vector(under$data[[1]]$y), "HIST 1101")
+  expect_equal(as.vector(under$layout$yaxis$categoryarray), "HIST 1101")
+
+  # The chart draws the courses with a share, in the same order, with the
+  # finishers' mark only where someone finished under the plan.
+  traces <- function(id) plotly::plotly_build(plot_exit_required(p, id))$x$data
+  drawn <- traces("hist-ba")
+  expect_equal(vapply(drawn, `[[`, "", "name"), c("Left: failed it, never passed", "Left: failed it, passed later"))
+  expect_equal(as.vector(drawn[[1]]$y), c("HIST 201L", "HIST 1101", "HIST 201"))
+  expect_equal(as.vector(drawn[[2]]$x), c(0, 50, 0))
+  marked <- traces("anth-ba")
+  expect_equal(marked[[3]]$name, "Finished: failed it at least once")
+  expect_equal(c(marked[[3]]$y, marked[[3]]$x), c("ANTH 101", "100"))
+
+  # On the attempted line no one is set against the students who left.
+  limit <- build(160, 1L)
+  expect_false(limit$meta$compares_finished)
+  expect_true(all(is.na(limit$required$courses$n_finished_took)))
+  expect_true(all(is.na(limit$required$programs$n_finished)))
+})
+
 test_that("XC01: a credit line built over the scope's shared parts is the payload built alone", {
   opt <- function(line, ...) c(xc01$opt, list(line = line, min_list = 2L, ...))
   build <- function(line, parts = NULL, ...) build_graduation_dashboard(
