@@ -158,7 +158,7 @@ cedar_stat_card <- function(value, label, note = NULL, class = NULL) {
 # its contents: a changed file has a new address, an unchanged one stays cached.
 
 cedar_asset_fingerprint <- function(files) {
-  paths <- file.path("www", files)
+  paths <- file.path(cedar_base_dir, "www", files)
   missing <- paths[!file.exists(paths)]
   if (length(missing)) {
     stop("[ui-helpers.R] cedar_asset_fingerprint(): no such file: ",
@@ -179,7 +179,7 @@ cedar_asset_dependency <- function(name, stylesheet = NULL, script = NULL) {
   fingerprint <- cedar_asset_fingerprint(c(stylesheet, script))
   htmltools::htmlDependency(
     name, paste0("1.0.", strtoi(substr(fingerprint, 1, 7), 16L)),
-    src = c(file = normalizePath("www")), stylesheet = stylesheet, script = script,
+    src = c(file = normalizePath(file.path(cedar_base_dir, "www"))), stylesheet = stylesheet, script = script,
     all_files = FALSE)
 }
 
