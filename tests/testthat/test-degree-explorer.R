@@ -707,21 +707,6 @@ test_that("catalog review connects flagged language to full immutable source con
   expect_error(catalog_review_detail(payload, program$item_id), "hash mismatch")
 })
 
-test_that("catalog evidence renderer preserves nesting and cannot execute source markup", {
-  withr::local_package("shiny")
-  withr::local_package("bslib")
-  load_funcs(cedar_base_dir, modules = TRUE)
-  html <- as.character(catalog_review_source_view('<ul onclick="bad()"><li><a href="javascript:bad()">One</a><ul><li>Two &amp; three</li></ul></li></ul><script>bad()</script><img src="x" onerror="bad()">'))
-  expect_match(html, "<ul>", fixed = TRUE)
-  expect_match(html, "Two &amp; three", fixed = TRUE)
-  expect_false(grepl("script|onclick|onerror|javascript:|src=|bad\\(", html))
-  ui <- as.character(catalogReviewUI("catalog_review", test_degree_catalog, test_degree_roadmaps))
-  expect_match(ui, "Visualization rules", fixed = TRUE)
-  # Extraction diagnostics was retired (2026-11-27); its total-credit flags are
-  # catalog questions now.
-  expect_false(grepl('data-value="diagnostics"', ui, fixed = TRUE))
-})
-
 test_that("catalog comparisons separate choice changes, formatting and missing scope", {
   config <- scan_config; old <- tempfile("catalog-before-"); new <- tempfile("catalog-after-"); diff <- tempfile("catalog-diff-")
   withr::defer(unlink(c(old, new, diff), recursive = TRUE))

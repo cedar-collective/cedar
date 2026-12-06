@@ -81,7 +81,7 @@ test_that("a compiled board takes its authored board's place on the page, labell
   # Staged, not signed off: a draft.
   status <- degree_board_review_status(drafts, f$root)
   expect_equal(paste(status$review, status$note), "draft Its catalog reading is not signed off in Catalog Issues.")
-  expect_equal(degree_board_review_status(drafts, file.path(root, "elsewhere"))$note, "Its catalog reading is not staged in Catalog Issues.")
+  expect_equal(degree_board_review_status(drafts, file.path(root, "elsewhere"))$note, "Its catalog reading is not in the catalog store yet.")
   page <- publish_degree_drafts(test_degree_catalog, test_degree_roadmaps, drafts, status)
   expect_equal(page$catalog$catalogs$catalog_id, test_degree_catalog$catalogs$catalog_id)
   expect_equal(page$status$source, ifelse(page$status$catalog_id == BIOLOGY, "compiled", "authored"))

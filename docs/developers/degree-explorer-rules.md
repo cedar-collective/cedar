@@ -39,10 +39,9 @@ optional styling suggestions. The data/API contract is in
   alternatives, prerequisite edges, enrollment conditions and policy values used
   by the selected roadmap. Do not require a second parser or an AI proposal to
   explain an existing prototype.
-- Pathways > Catalog Issues shows them under **Visualization rules** (the
-  page opens on Issues). The graph
-  exposes the same list through **Rules behind this plan**. Keep one renderer
-  and payload so these views agree; provide a readable CSV download.
+- The graph exposes them through **Rules behind this plan**, for the degree
+  and starting points in view, with a readable CSV download. (Catalog Issues'
+  Visualization rules tab showed the same list until 2026-12-05.)
 - Put captured wording and program/course links beside rules. Label each role:
   recorded catalog policy, displayed course/choice, enforced ordering/budget
   constraint, or CEDAR planning preference. Recording GPA/admission rules does
@@ -50,8 +49,7 @@ optional styling suggestions. The data/API contract is in
 - This list explains the prototype and requires no individual approvals. The
   catalog scanner's parser flags are not shown in the app (the Extraction
   diagnostics tab was retired on 2026-11-27); a degree total the catalog states
-  two ways is an issue on **Catalog Issues** for the catalog to settle. Optional
-  future ingestion proposals stay under **Draft interpretations**.
+  two ways is an issue on **Catalog Issues** for the catalog to settle.
 - Label entry routes/concentrations explicitly. Required same-level clinical
   blocks may contain more than two courses and mixed levels; retain every
   component, respect the semester maximum, and count actual components in chains.
@@ -170,7 +168,7 @@ optional styling suggestions. The data/API contract is in
   degree minimum. Fit whole area slots into existing semester allowances and
   preserve remainders. If a need cannot fit, expose it for redistribution;
   never silently drop it. Shared rules are loaded once per edition at startup
-  and passed explicitly to both Degree Explorer and Admin Visualization rules.
+  and passed explicitly to Degree Explorer.
 - Hovering an allowance explains that no course is selected. Do not invent
   prerequisite arrows, a green zero-prerequisite rating, or a catalog excerpt
   for a planning allowance. Its popup links to the relevant area or degree

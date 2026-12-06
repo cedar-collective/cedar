@@ -267,7 +267,6 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/regstats.R")
     source_file("modules/admin.R")
     source_file("modules/catalog-review.R")
-    source_file("modules/catalog-normalization.R")
     source_file("modules/catalog-issues.R")       # Catalog Issues: the list anyone can read
     source_file("modules/gen-ed.R")
     source_file("modules/dept-trends.R")

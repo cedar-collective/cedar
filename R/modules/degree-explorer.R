@@ -86,11 +86,14 @@ degreeExplorerServer <- function(id, catalog, roadmaps, sections, course_terms, 
         p("Generated from the same saved rules, courses, choices and prerequisite graph as the visualization. CEDAR planning preferences are labeled separately."),
         # The board's own note: what it leaves out, or a disagreement in its catalog record (I100).
         if (nzchar(view()$catalog$notes)) p(class = "text-hint", view()$catalog$notes),
+        filter_actions(downloadButton(session$ns("plan_rules_download"), "Download these rules")),
         reactable::reactableOutput(session$ns("plan_rules")), size = "xl", scrollable = TRUE))
     })
-    output$plan_rules <- reactable::renderReactable({
-      req(view()); degree_plan_rules_table(build_degree_plan_rules(catalog, roadmaps, view())$rows)
-    })
+    plan_rules <- reactive({ req(view()); build_degree_plan_rules(catalog, roadmaps, view())$rows })
+    output$plan_rules <- reactable::renderReactable(degree_plan_rules_table(plan_rules()))
+    output$plan_rules_download <- downloadHandler(
+      filename = function() paste0(view()$catalog$catalog_id, "-rules.csv"),
+      content = function(file) utils::write.csv(plan_rules(), file, row.names = FALSE, na = ""))
 
     # A click on a tile opens the popup. The board's own scenario travels with
     # the click, so a click on a board the inputs have since replaced is ignored.
@@ -131,7 +134,7 @@ degreeExplorerServer <- function(id, catalog, roadmaps, sections, course_terms, 
   })
 }
 
-# Same readable table in Admin and the graph's rules dialog.
+# The readable rules table under Degree Explorer's "Rules behind this plan".
 degree_plan_rules_table <- function(rows) {
   reactable::reactable(rows, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE,
     searchable = TRUE, defaultPageSize = 15L, showPageSizeOptions = TRUE, pageSizeOptions = c(15L, 30L, 100L),
@@ -141,43 +144,6 @@ degree_plan_rules_table <- function(rows) {
       source_url = reactable::colDef(name = "Source", width = 100,
         cell = function(value) if (nzchar(value)) tags$a("Catalog", href = value, target = "_blank", rel = "noopener noreferrer") else "CEDAR setting"),
       quote = reactable::colDef(name = "Catalog wording", minWidth = 230), node_ids = reactable::colDef(show = FALSE)))
-}
-
-degreePlanRulesUI <- function(id, catalog, roadmaps) {
-  ns <- NS(id)
-  if (!nrow(catalog$catalogs)) return(empty_state("No degree visualization prototypes are configured."))
-  english <- roadmaps$starts[roadmaps$starts$track == "english", ]
-  choices <- degree_catalog_choices(catalog)
-  tagList(subtab_header("Visualization rules", "The readable rules behind each hand-built Degree Explorer board, generated from its saved course lists, choices and graph. Compare catalog requirements with their source; CEDAR planning preferences are labeled separately. Maps compiled from a catalog reading are listed under Catalog Issues."),
-    fluidRow(column(5, selectInput(ns("catalog"), "Program", choices, width = "100%")),
-      column(3, selectInput(ns("math"), "Math starting point", degree_math_start_choices(roadmaps, choices[[1]]),
-                            selected = degree_start_default(roadmaps, "math"), width = "100%")),
-      column(4, selectInput(ns("english"), "English starting point", stats::setNames(english$start_id, english$label),
-                            selected = degree_start_default(roadmaps, "english"), width = "100%"))),
-    uiOutput(ns("summary")), downloadButton(ns("download"), "Download readable rules"),
-    reactable::reactableOutput(ns("table")))
-}
-
-degreePlanRulesServer <- function(id, catalog, roadmaps, shared = NULL) {
-  if (!nrow(catalog$catalogs)) return(invisible(NULL))
-  moduleServer(id, function(input, output, session) {
-    observeEvent(input$catalog, updateSelectInput(session, "math",
-      choices = degree_math_start_choices(roadmaps, input$catalog), selected = isolate(input$math)), ignoreInit = TRUE)
-    rules <- reactive({
-      req(input$catalog, input$math, input$english)
-      build_degree_plan_rules(catalog, roadmaps,
-        build_degree_roadmap_view(catalog, roadmaps, input$catalog, input$math, input$english, shared = shared))
-    })
-    output$summary <- renderUI({
-      data <- rules()
-      tagList(p(tags$strong(data$title), " · ", tags$a("Open program requirements", href = data$source_url, target = "_blank", rel = "noopener noreferrer")),
-        p(class = "text-hint", data$scenario), p(class = "text-hint", data$note),
-        p(class = "text-hint", "This explains the current prototype. It does not require per-rule approval. Recorded admission/GPA policies are shown, but student eligibility and degree completion are not evaluated."))
-    })
-    output$table <- reactable::renderReactable(degree_plan_rules_table(rules()$rows))
-    output$download <- downloadHandler(filename = function() paste0(input$catalog, "-visualization-rules.csv"),
-      content = function(file) utils::write.csv(rules()$rows, file, row.names = FALSE, na = ""))
-  })
 }
 
 # ── Semester board ───────────────────────────────────────────────────────────

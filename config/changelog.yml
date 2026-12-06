@@ -15,6 +15,8 @@ changelog:
     items:
       - kind: easier
         text: "Catalog Readings is now Catalog Issues, and opens on a card for each problem in the catalog instead of a table of reading items: what the problem is, the catalog's words, why it matters, what CEDAR's map does about it, who can answer, and the question to copy. Problems CEDAR settles itself are listed apart, after the catalog's."
+      - kind: easier
+        text: "Catalog Issues is one list. Its Draft interpretations tab, a reviewer's workbench few could follow, is gone, and so is Visualization rules: the rules a map draws are under Degree Explorer's Rules behind this plan, for the map in view, and download from there as a table."
       - kind: deeper
         text: "Degree Explorer has draft maps for Nutrition and Dietetics and for Physical Education (the B.S.Ed.), so Graduation's By Program table shows what each degree asks for. Both degrees require College Algebra and Introduction to Statistics: the map plans the math toward College Algebra from each starting point, and Statistics is one of the program's own courses."
       - kind: clearer

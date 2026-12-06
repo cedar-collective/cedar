@@ -5083,10 +5083,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # ===========================================================================
   cacheServer("cache", password = trimws(Sys.getenv("CEDAR_ADMIN_PASSWORD", unset = "")))
   # Pathways > Catalog Issues (Catalog Readings until 2026-12; Admin > Data & Usage > Catalog Review until 2026-11).
-  catalogReviewServer("catalog_review", cedar_catalog_scan_root,
-    catalog = CEDAR_DEGREE_CATALOG, roadmaps = CEDAR_DEGREE_ROADMAPS, shared = CEDAR_SHARED_REQUIREMENTS,
-    drafts = CEDAR_DEGREE_DRAFTS, boards = CEDAR_DEGREE_BOARDS,
-    active = reactive(identical(input$main_navbar, "Catalog Issues")))
+  catalogReviewServer("catalog_review", drafts = CEDAR_DEGREE_DRAFTS, boards = CEDAR_DEGREE_BOARDS)
 
   # =============================================================================
   # Pathways tab — population-aware curriculum analytics (Shiny module)
