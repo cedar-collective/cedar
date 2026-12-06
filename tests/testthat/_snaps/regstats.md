@@ -46,4 +46,9 @@
       cat(regstats_count_point_fact(mixed), "\n")
     Output
       at census, except registered so far in Fall 2021 part 2H (begins Mar 01, 2022) 
+    Code
+      cat(regstats_count_point_fact(dplyr::mutate(mixed, census_date = replace(
+        census_date, 2, NA), at_census = replace(at_census, 2, NA))), "\n")
+    Output
+      at census, except registered so far in Fall 2021 part 2H (begins Mar 01, 2022); no census date known for Fall 2021 full term 
 

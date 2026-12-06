@@ -642,16 +642,20 @@ regstats_count_point_fact <- function(count_point) {
   where <- paste0(if (several_terms) paste0(vapply(count_point$term, fmt_term, character(1)), " ") else "",
                   part(count_point$part_term))
   if (all(count_point$at_census %in% TRUE)) return("at census")
-  before <- !(count_point$at_census %in% TRUE)
+  early <- count_point$at_census %in% FALSE
+  unknown <- is.na(count_point$at_census)
   not_begun <- !is.na(count_point$start_date) & !is.na(count_point$pull_date) &
     count_point$pull_date < count_point$start_date
   why <- ifelse(not_begun, paste("begins", date(count_point$start_date)),
                 paste("census", date(count_point$census_date)))
-  so_far <- paste0(where[before], " (", why[before], ")")
-  if (!any(count_point$at_census %in% TRUE)) {
-    return(paste0("registered so far: ", paste(so_far, collapse = "; ")))
-  }
-  paste0("at census, except registered so far in ", paste(so_far, collapse = "; "))
+  lead <- if (any(count_point$at_census %in% TRUE)) "at census, except " else ""
+  clauses <- c(
+    if (any(early)) paste0("registered so far", if (nzchar(lead)) " in " else ": ",
+                           paste0(where[early], " (", why[early], ")", collapse = "; ")),
+    # A part of term whose pull, start or census date is unknown is not
+    # called either.
+    if (any(unknown)) paste0("no census date known for ", paste(where[unknown], collapse = "; ")))
+  paste0(lead, paste(clauses, collapse = "; "))
 }
 
 

@@ -741,6 +741,9 @@ test_that("the page names a count by where it sat against census (I121)", {
     cat(regstats_count_point_fact(pending_session_count_point), "\n")
     cat(regstats_count_point_fact(pending_session_count_point[2, ]), "\n")
     cat(regstats_count_point_fact(mixed), "\n")
+    # A part of term with no census date is called neither.
+    cat(regstats_count_point_fact(dplyr::mutate(mixed, census_date = replace(census_date, 2, NA),
+                                                at_census = replace(at_census, 2, NA))), "\n")
   })
 })
 
