@@ -304,8 +304,9 @@ format_registration_watch <- function(payload, n_per_pattern = 5L) {
 # registered so far, and the axes and hover say so (regstats_count_wording()).
 #
 # The three families (short of seats, demand moving with seats to spare,
-# other flags) are three charts on the same axes, so a family's courses are
-# not lost among the others'. Each keeps its family's colour, the one the
+# other flags) are three charts, so a family's courses are not lost among
+# the others'. They share the across axis and the top; each up axis starts
+# just under its own lowest course. Each keeps its family's colour, the one the
 # single chart used: rust, blue and a neutral that reads as gray on purpose.
 # The shape names the pattern, pointing down for fewer students than usual
 # and up for more; the legend and the hover name it in words, and each
@@ -361,7 +362,10 @@ REGISTRATION_WATCH_FAMILY_SENTENCES <- c(
 #'   students in any family, so the three charts' marks compare), `off_scale`,
 #'   `label`, `hover`); `not_drawn` (`family`, `reason`, `courses`: listed
 #'   courses with no usual to compare or no usable seats); `near_full_pct`;
-#'   `max_ratio`; `y_max` (one top for every family's chart); `wording`
+#'   `max_ratio`; `y_max` (one top for every family's chart); `y_floor` (each
+#'   family's bottom: ten points under its lowest course or the near-full line,
+#'   whichever is lower, so a family near full is not drawn as a thin band);
+#'   `wording`
 #'   (regstats_count_wording() of every listed course); `n_listed`.
 prepare_registration_watch_plot_data <- function(payload, opt = list()) {
   if (!all(c("courses", "meta") %in% names(payload))) {
@@ -431,9 +435,14 @@ prepare_registration_watch_plot_data <- function(payload, opt = list()) {
     dplyr::select(dplyr::all_of(.REGISTRATION_WATCH_KEY), pattern, label_text = subject_course,
                   family, symbol, x, y, size, off_scale, label, hover, students)
 
+  y_floor <- vapply(names(.REGISTRATION_WATCH_FAMILIES), function(f) {
+    y <- points$y[points$family == f]
+    floor(max(0, min(c(y, 100 * near_full)) - 10) / 10) * 10
+  }, numeric(1))
   list(points = points, not_drawn = not_drawn, near_full_pct = 100 * near_full,
        max_ratio = max_ratio,
        y_max = if (nrow(points)) max(110, ceiling(max(points$y) / 10) * 10 + 5) else 110,
+       y_floor = y_floor,
        wording = regstats_count_wording(courses$at_census), n_listed = nrow(courses))
 }
 
@@ -488,8 +497,9 @@ registration_watch_plot_note <- function(plot_data, family = NULL) {
 
 #' One family of the registration watch as a chart
 #'
-#' Each family is its own chart on the same axes and the same top, so a
-#' course sits in the same place whichever chart it is in.
+#' Each family is its own chart on the same across axis and the same top;
+#' its up axis starts just under its own lowest course (`y_floor`), so a
+#' family whose courses are all near full is not a thin band at the top.
 #'
 #' @param plot_data prepare_registration_watch_plot_data() output.
 #' @param family "short", "moving" or "other", with at least one point.
@@ -547,7 +557,8 @@ plot_registration_watch <- function(plot_data, family) {
       xaxis = list(title = plot_data$wording$across, type = "log",
                    range = x_range, tickvals = steps, ticktext = tick_text, zeroline = FALSE,
                    showgrid = FALSE),
-      yaxis = list(title = plot_data$wording$up, ticksuffix = "%", range = c(0, plot_data$y_max),
+      yaxis = list(title = plot_data$wording$up, ticksuffix = "%",
+                   range = c(plot_data$y_floor[[family]], plot_data$y_max),
                    zeroline = FALSE, gridcolor = "#ECEFEC"),
       shapes = list(
         list(type = "line", xref = "paper", x0 = 0, x1 = 1, y0 = plot_data$near_full_pct,

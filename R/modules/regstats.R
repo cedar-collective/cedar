@@ -499,8 +499,8 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
         cedar_method_panel(tagList(
           threshold_sentences(thresholds),
           tags$p("Each count is the class list at its pull: registered students plus late drops. ",
-                 "On or after a part of term's census date that is its census; before it, the ",
-                 "students registered so far, set against its earlier terms' census."),
+                 "Once a part of term has begun and its census date has passed, that is its census; ",
+                 "before then, the students registered so far, set against its earlier terms' census."),
           tags$p(paste0("Baseline: ", hist_label, "; ", baseline_label, ".")),
           if (!is.null(baseline$coverage_note)) tags$p(baseline$coverage_note),
           if (!is.null(flagged$course_key_info$note)) tags$p(flagged$course_key_info$note),
@@ -740,9 +740,9 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
                sprintf("%d %s only usually near full %s counted, not listed.", w$meta$n_usually_full,
                        if (w$meta$n_usually_full == 1) "course" else "courses",
                        if (w$meta$n_usually_full == 1) "is" else "are")),
-        tags$p("A course's count is its census enrollment; before its part of term's census date, ",
-               "the students registered so far. Its usual is the average census of its earlier ",
-               "matching terms."),
+        tags$p("A course's count is its census enrollment; before its part of term has begun and ",
+               "passed its census date, the students registered so far. Its usual is the average ",
+               "census of its earlier matching terms."),
         tags$p(registration_watch_plot_note(rs_watch_plot_data()))
       )
     })
@@ -752,8 +752,9 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       tagList(
         tags$p("Across: each course's count as a multiple of its usual, on a log scale, so half ",
                "and twice its usual sit the same distance from usual. Up: that count as a share of ",
-               "its scheduled seats, with the near-full line dashed. The three charts share both ",
-               "axes, so a course sits where it would in any of them."),
+               "its scheduled seats, with the near-full line dashed. The three charts share the ",
+               "across axis; each one's up axis starts just under its own lowest course, so read ",
+               "its percentages off its own scale."),
         tags$p("Colour: the group (short of seats in rust, demand moving in blue, other flags in gray). ",
                "Shape: the pattern, pointing down for fewer students than usual and up for more. ",
                "Size: the students behind the flag (beyond the usual range, waiting, or dropping); a ",

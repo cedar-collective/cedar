@@ -138,7 +138,7 @@ test_that("colour says the family, the shape the pattern, the size the students"
                c("BIOL 2305 ABQ", "FDMA 1520 ABQ", "HIST 1110 ABQ", "PSYC 1110 ABQ", "SPAN 1110 ABQ"))
 })
 
-test_that("each family is its own chart, on the same axes and the same top", {
+test_that("each family is its own chart, on the same across axis and the same top", {
   pd <- prepare_registration_watch_plot_data(watch_payload)
   built <- lapply(setNames(nm = c("short", "moving", "other")),
                   function(f) plotly::plotly_build(plot_registration_watch(pd, f)))
@@ -157,6 +157,12 @@ test_that("each family is its own chart, on the same axes and the same top", {
     expect_equal(b$x$layout$shapes[[1]]$y0, 90)
     expect_equal(b$x$layout$yaxis$range[2], pd$y_max)
   }
+  # Each up axis starts ten points under its lowest course or the near-full
+  # line: short of seats' lowest is FDMA 1520 at 92.3%, under it the line at
+  # 90; demand moving's HIST 1110 at 40%; the other flags' MATH 1215 at 85%.
+  expect_equal(pd$y_floor, c(short = 80, moving = 30, other = 70))
+  expect_equal(vapply(built, function(b) b$x$layout$yaxis$range[1], numeric(1)),
+               c(short = 80, moving = 30, other = 70))
   # One course over-full in one family raises every chart's top with it.
   over <- watch_flagged
   over$course_context$fill_rate[over$course_context$subject_course == "SPAN 1110" &

@@ -29,7 +29,7 @@
        $ usual : chr "Usual at census"
        $ across: chr "Registered against its usual census (log scale)"
        $ up    : chr "Seats filled"
-       $ row   : chr [1:3] "at census" "so far" "with no census date"
+       $ row   : chr [1:3] "at census" "so far" "undated"
     Code
       cat(regstats_count_point_fact(watch_regstats$count_point), "\n")
     Output
@@ -37,13 +37,13 @@
     Code
       cat(regstats_count_point_fact(pending_session_count_point), "\n")
     Output
-      at census, except registered so far in part 2H (census Mar 22, 2022) 
+      at census, except registered so far in part 2H (begins Mar 01, 2022) 
     Code
       cat(regstats_count_point_fact(pending_session_count_point[2, ]), "\n")
     Output
-      registered so far: part 2H (census Mar 22, 2022) 
+      registered so far: part 2H (begins Mar 01, 2022) 
     Code
       cat(regstats_count_point_fact(mixed), "\n")
     Output
-      at census, except registered so far in Fall 2021 part 2H (census Mar 22, 2022) 
+      at census, except registered so far in Fall 2021 part 2H (begins Mar 01, 2022) 
 

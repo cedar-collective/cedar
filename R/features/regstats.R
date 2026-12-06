@@ -524,25 +524,30 @@ regstats_course_key_info <- function(flagged) {
 #'
 #' A course's count in Regstats is the class list at its pull: registered
 #' plus late drops. Once the pull is on or after a part of term's census
-#' date that is its census enrollment; before it, it is the students
-#' registered so far. The census date is the most common `census1` among
-#' the part of term's sections (each part of term has its own), the pull
-#' the newest `as_of_date` among the term's class-list rows.
+#' date, and the part of term has begun, that is its census enrollment;
+#' before either, it is the students registered so far. The census and
+#' start dates are the most common `census1` and `start_date` among the part
+#' of term's sections, the pull the newest `as_of_date` among the term's
+#' class-list rows. The start date is read too because a schedule may give
+#' every part of term the term's census date (UNM's does): a second-half
+#' session pulled before it begins is not at its census, whatever that says.
 #'
 #' @param students The class list Regstats read (`term`, `as_of_date`).
-#' @param sections The schedule Regstats read (`term`, `part_term`, `census1`).
+#' @param sections The schedule Regstats read (`term`, `part_term`,
+#'   `start_date`, `census1`).
 #' @param flagged The flagged tables, already cut to the run's terms: the
 #'   terms and parts of term reported are the ones their rows name.
 #' @return One row per reported term and part of term: `pull_date`,
-#'   `census_date` and `at_census` (NA when either date is unknown, never
-#'   assumed).
+#'   `start_date`, `census_date` and `at_census` (FALSE when the pull is
+#'   before either date; NA when a date it needs is unknown, never assumed).
 #' @keywords internal
 regstats_count_point <- function(students, sections, flagged) {
   if (!"as_of_date" %in% names(students)) {
     stop("[regstats.R] regstats_count_point(): the class list has no as_of_date", call. = FALSE)
   }
-  if (!all(c("part_term", "census1") %in% names(sections))) {
-    stop("[regstats.R] regstats_count_point(): the schedule needs part_term and census1", call. = FALSE)
+  if (!all(c("part_term", "start_date", "census1") %in% names(sections))) {
+    stop("[regstats.R] regstats_count_point(): the schedule needs part_term, start_date and census1",
+         call. = FALSE)
   }
   reported <- dplyr::bind_rows(lapply(intersect(.REGISTRATION_COUNT_FRAMES, names(flagged)), function(nm) {
     df <- flagged[[nm]]
@@ -551,7 +556,8 @@ regstats_count_point <- function(students, sections, flagged) {
   }))
   if (nrow(reported) == 0) {
     return(tibble::tibble(term = integer(), part_term = character(), pull_date = as.Date(character()),
-                          census_date = as.Date(character()), at_census = logical()))
+                          start_date = as.Date(character()), census_date = as.Date(character()),
+                          at_census = logical()))
   }
   reported <- dplyr::distinct(reported)
   pulls <- dplyr::ungroup(students) %>%
@@ -563,11 +569,12 @@ regstats_count_point <- function(students, sections, flagged) {
   census <- dplyr::ungroup(sections) %>%
     dplyr::filter(term %in% reported$term) %>%
     dplyr::group_by(term = as.integer(term), part_term = as.character(part_term)) %>%
-    dplyr::summarize(census_date = .modal_date(census1), .groups = "drop")
+    dplyr::summarize(start_date = .modal_date(start_date), census_date = .modal_date(census1),
+                     .groups = "drop")
   reported %>%
     dplyr::left_join(pulls, by = "term", relationship = "many-to-one") %>%
     dplyr::left_join(census, by = c("term", "part_term"), relationship = "one-to-one") %>%
-    dplyr::mutate(at_census = pull_date >= census_date) %>%
+    dplyr::mutate(at_census = pull_date >= census_date & pull_date >= start_date) %>%
     dplyr::arrange(term, part_term)
 }
 
@@ -601,11 +608,11 @@ attach_regstats_count_point <- function(flagged) {
 #' @return A list: `point` ("census", "so_far" or "mixed"), `column` (the
 #'   count's column name), `usual` (the usual's column name), `across` and
 #'   `up` (the watch chart's axis titles), and `row` (each row's own words:
-#'   "at census", "so far" or "with no census date").
+#'   "at census", "so far", or "undated" when a date it needs is unknown).
 regstats_count_wording <- function(at_census) {
   at_census <- as.logical(at_census)
   row <- dplyr::case_when(at_census %in% TRUE ~ "at census", at_census %in% FALSE ~ "so far",
-                          TRUE ~ "with no census date")
+                          TRUE ~ "undated")
   point <- if (all(at_census %in% TRUE)) "census"
            else if (all(at_census %in% FALSE)) "so_far"
            else "mixed"
@@ -625,17 +632,22 @@ regstats_count_wording <- function(at_census) {
 #'
 #' @param count_point flagged$count_point.
 #' @return One short line: where the run's counts sit against census, with
-#'   the census date of each part of term counted before it.
+#'   each part of term counted before it and why: it had not begun, or its
+#'   census date had not come.
 regstats_count_point_fact <- function(count_point) {
   if (is.null(count_point) || nrow(count_point) == 0) return("no course reported")
-  date <- function(d) ifelse(is.na(d), "no census date", format(d, "%b %d, %Y"))
+  date <- function(d) ifelse(is.na(d), "date unknown", format(d, "%b %d, %Y"))
   part <- function(pt) ifelse(is.na(pt) | pt %in% c("", "1"), "full term", paste("part", pt))
   several_terms <- dplyr::n_distinct(count_point$term) > 1
   where <- paste0(if (several_terms) paste0(vapply(count_point$term, fmt_term, character(1)), " ") else "",
                   part(count_point$part_term))
   if (all(count_point$at_census %in% TRUE)) return("at census")
   before <- !(count_point$at_census %in% TRUE)
-  so_far <- paste0(where[before], " (census ", date(count_point$census_date[before]), ")")
+  not_begun <- !is.na(count_point$start_date) & !is.na(count_point$pull_date) &
+    count_point$pull_date < count_point$start_date
+  why <- ifelse(not_begun, paste("begins", date(count_point$start_date)),
+                paste("census", date(count_point$census_date)))
+  so_far <- paste0(where[before], " (", why[before], ")")
   if (!any(count_point$at_census %in% TRUE)) {
     return(paste0("registered so far: ", paste(so_far, collapse = "; ")))
   }

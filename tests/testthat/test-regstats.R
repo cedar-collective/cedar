@@ -702,6 +702,15 @@ test_that("each count says whether it was taken before its census date (I121)", 
   expect_equal(pending$census_date[pending$part_term == "1"], as.Date("2021-02-05"))
   expect_equal(pending$census_date[pending$part_term == "2H"], as.Date("2022-03-22"))
   expect_equal(pending$at_census, c(TRUE, FALSE))
+  # A schedule that gives the second half the term's census date (UNM's
+  # does): the session had not begun at the pull, so its count is still the
+  # students registered so far.
+  term_census <- dplyr::mutate(test_sections_pending_session,
+    census1 = dplyr::if_else(part_term == "2H", as.Date("2021-02-05"), census1))
+  one_census <- regstats_count_point(test_students_pending_session, term_census,
+                                     list(course_context = pending_session_course_terms))
+  expect_equal(one_census$census_date, as.Date(c("2021-02-05", "2021-02-05")))
+  expect_equal(one_census$at_census, c(TRUE, FALSE))
   attached <- attach_regstats_count_point(list(count_point = pending,
                                                course_context = pending_session_course_terms))
   expect_equal(attached$course_context$at_census[attached$course_context$part_term == "2H"], FALSE)
