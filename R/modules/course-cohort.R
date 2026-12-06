@@ -439,7 +439,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
           paste0("How does ", m$course, "'s return gap compare with every other course these students take?"),
           method = tags$p("Every course these students take in the selected terms with ", m$min_n, " or more takers who can be compared, each read against its own similar students exactly as ", m$course,
                           " is above: its gap in coming back the next semester. The typical course is the median of those gaps, and the middle half runs from the 25th to the 75th percentile. ",
-                          "The table's return trend is each course's gap ", m$trend_term_type, " to ", m$trend_term_type, ", judged as in Over Time."),
+                          paste0("The table's return trend is each course's gap ", m$trend_term_type, " to ", m$trend_term_type, ", judged as in Over Time.")),
           if (length(txt$benchmark)) plotly::plotlyOutput(ns("similar_benchmark_plot"), height = "220px"),
           if (length(txt$benchmark)) info_panel(
             "How to read this chart",
