@@ -191,13 +191,14 @@ DOWNSTREAM_GLANCE_MAX_DIFFERENCES <- 3L
   x <- sequence$course_x
   y <- paste(sequence$course_y, collapse = " or ")
   gap <- rates$pct[[1]] - rates$pct[[2]]
-  groups <- c(paste0("Passed ", x, " first"), "No prior pass")
+  groups <- course_sequence_group_labels(sequence)
   differed <- course_sequence_differences(sequence)
   things <- paste0(differed$measured, if (differed$measured == 1L) " thing" else " things", " measured beforehand")
   shown <- utils::head(differed$rows, max_differences)
   # The cone reads each group as it entered the course it is compared from
   # (its covariate terms), so the card says which course that is for each.
-  read_at <- paste0(" Read entering ", x, " for those who passed it first, and entering ", y, " for the rest.")
+  read_at <- paste0(" Read entering ", x, " for those who passed it first, and entering ",
+                    course_sequence_control_entry(sequence), " for the rest.")
   .glance_row(
     "prepared", "ready",
     measure = paste0("DFW rate in ", y),
