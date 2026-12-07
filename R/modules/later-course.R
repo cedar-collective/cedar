@@ -473,10 +473,13 @@ later_course_job <- function(tables, course_x, course_y, campus = NULL,
 
 # Did Passing It First Help? for one pair of courses (the course-sequence
 # comparison, drawn by server.R). `settings` holds what its controls hold:
-# act_min, act_max, hs_gpa_min, hs_gpa_max (NULL for no window) and min_n.
+# act_min, act_max, hs_gpa_min, hs_gpa_max (NULL for no window), min_n, and
+# compare_with (who those who passed it first are set against; the page and
+# the build ahead open on "no_prior_pass", written into the key either way).
 course_sequence_job <- function(tables, course_x, course_y, campus = NULL, settings = list()) {
   opt <- list(
     course_x    = course_x,
+    compare_with = settings$compare_with %||% "no_prior_pass",
     # Both courses by id; the shared picker lists course ids already.
     course_y    = unique(vapply(course_y, course_id_of, character(1), tbl = tables$sections,
                                 caller = "course_sequence_job", USE.NAMES = FALSE)),

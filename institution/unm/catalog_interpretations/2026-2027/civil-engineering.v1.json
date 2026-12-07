@@ -1656,9 +1656,9 @@
     ]
   },
   "triage": [
-    {"item": "question:1", "settled_by": "catalog", "headline": "Must students take the FE exam, or pass it?", "problem": "wording", "ask": "The Fundamentals of Engineering (FE) exam is required before graduating. Is the requirement to take it, or to pass it?", "why": "Failing the exam would block graduation under one reading and not the other."},
-    {"item": "question:2", "settled_by": "catalog", "headline": "Which courses belong to each sub-discipline?", "problem": "courses", "ask": "The degree asks for CE courses numbered 400 or higher in four of six sub-disciplines: construction, environmental, geotech, structures, transportation and water resources. Which courses belong to each?", "why": "Students can’t check the four-of-six rule against the courses they plan."},
-    {"item": "question:3", "settled_by": "capture", "headline": "CEDAR’s copy holds no admission requirements", "ask": "The program record’s admission field is empty. Does the B.S.C.E. have School of Engineering or departmental admission requirements?", "why": "The map can’t show what a student must do to be admitted to the major."}
+    {"item": "question:1", "headline": "Must students take the FE exam, or pass it?", "problem": "wording", "why": "Failing the exam would block graduation under one reading and not the other."},
+    {"item": "question:2", "headline": "Which courses belong to each sub-discipline?", "problem": "courses", "why": "Students can’t check the four-of-six rule against the courses they plan."},
+    {"item": "question:3", "headline": "The page states no admission requirements", "problem": "elsewhere", "why": "The map can’t show what a student must do to be admitted to the major."}
   ],
   "gen_ed_pools": [
     {"rule": "additional-gened", "area": ""}

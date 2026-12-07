@@ -164,18 +164,23 @@ GRADUATION_TABLES <- c("student_terms", "programs", "degrees", "terms", "dims", 
 # group (a tab of the page) or one credit line. The page has no department
 # box and passes a group; Dept Trends' summary is the same job for one
 # department (graduation_dept_scope()), which reads all three groups at once,
-# follows its majors from a line of its own (crossing_line) and reads what
-# the majors at the first group's line still had to pass (coursework_left).
+# follows its majors from a line of its own (crossing_line), reads what the
+# majors at the first group's line still had to pass (coursework_left) and
+# counts each of its programs' required courses (required_courses, read
+# against the degree boards; the page does not show them).
 graduation_payload_job <- function(tables, level, campus, line = GRADUATION_LINES$line[[1]], college = NULL,
-                                   dept_code = NULL, crossing_line = line, coursework_left = FALSE, group = NULL) {
+                                   dept_code = NULL, crossing_line = line, coursework_left = FALSE, group = NULL,
+                                   required_courses = FALSE) {
   .graduation_check_tables(tables)
   scope <- graduation_page_scope(level, campus, line, college, dept_code, crossing_line, coursework_left, group)
   opt <- graduation_page_opt(scope, tables$edges)
+  required_courses <- isTRUE(required_courses)
   list(key = list("graduation_dashboard", scope$level, scope$campus, scope$college, scope$dept_code, scope$line,
-                  scope$crossing_line, scope$coursework_left, scope$group),
+                  scope$crossing_line, scope$coursework_left, scope$group, required_courses),
        build = function() build_graduation_dashboard(
          tables$student_terms, tables$programs, tables$degrees, tables$terms, tables$dims, opt,
-         attempts = tables$attempts, boards = tables$boards, parts = .graduation_parts(tables, scope, opt)))
+         attempts = tables$attempts, boards = if (required_courses) tables$boards,
+         parts = .graduation_parts(tables, scope, opt)))
 }
 
 # The students enrolled each fall with no degree, by the credits they began it

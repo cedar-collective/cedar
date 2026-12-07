@@ -4868,10 +4868,10 @@
     ]
   },
   "triage": [
-    {"item": "rule:admit-footnote", "settled_by": "capture", "headline": "CEDAR’s copy of the requirement table has no footnotes", "ask": "Which courses are “the technical courses identified in Footnote 1”, in which admission requires a C or better?", "why": "Without the footnote CEDAR can’t show which courses need a C for admission."},
-    {"item": "rule:semi-credits", "settled_by": "catalog", "headline": "Semiconductor Manufacturing: 6 credits or 9?", "problem": "numbers", "ask": "Every B.S.Ch.E. concentration is 6 credits of technical electives, and the Semiconductor Manufacturing description says the same, but its requirements name CHEM 311, ECE 371 and CBE 412, 9 credits. Which is it, and do the extra 3 credits count toward the 15 additional credits?", "why": "A student in this concentration can’t tell whether it takes 3 more credits than the others."},
-    {"item": "question:1", "settled_by": "capture", "same_as": "rule:admit-footnote"},
-    {"item": "question:2", "settled_by": "catalog", "same_as": "rule:semi-credits"},
-    {"item": "question:3", "settled_by": "catalog", "headline": "Can undergraduates count the 500-level courses listed?", "problem": "wording", "ask": "The concentrations list 500-level courses (BIOL 592, BME 575, CBE 512) beside 400-level ones. May an undergraduate count a 500-level course, and is a 400/500 pair such as CBE 412 and CBE 512 one choice or two?", "why": "A student may plan a graduate course they can’t take, or count a pair twice."}
+    {"item": "rule:admit-footnote", "headline": "The admission footnote doesn’t say which courses it means", "problem": "courses", "why": "Students can’t tell which courses need a C for admission."},
+    {"item": "rule:semi-credits", "headline": "Semiconductor Manufacturing: 6 credits or 9?", "problem": "numbers", "why": "A student in this concentration can’t tell whether it takes 3 more credits than the others."},
+    {"item": "question:1", "same_as": "rule:admit-footnote"},
+    {"item": "question:2", "same_as": "rule:semi-credits"},
+    {"item": "question:3", "headline": "Can undergraduates count the 500-level courses listed?", "problem": "wording", "why": "A student may plan a graduate course they can’t take, or count a pair twice."}
   ]
 }

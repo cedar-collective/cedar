@@ -170,30 +170,34 @@ try {
     !await page.$('#catalog_review-mode') && !await page.$('#catalog_review-normalization-program') &&
     !await page.$('#catalog_review-rules-table'));
 
-  // One card per problem in the catalog, each opening on the question, the
-  // catalog's words and who can answer. An institution with no compiled
-  // readings shows the empty state instead.
+  // One card per problem in the catalog, each with where it stands for CEDAR,
+  // opening on the catalog's words and its two statuses. An institution with
+  // no compiled readings shows the empty state instead.
   if (await page.$('#catalog_review-issues-list')) {
     const cards = (sel = '#catalog_review-issues-list') => page.$$eval(`${sel} details.catalog-issue`, els => els.map(el => ({
       kind: el.querySelector('.catalog-issue-kind')?.innerText.trim(),
       headline: el.querySelector('.catalog-issue-headline')?.innerText.trim(),
-      ask: el.querySelector('.catalog-issue-ask p')?.textContent.trim(),
-      copy: el.querySelector('[data-cedar-copy]')?.getAttribute('data-cedar-copy'),
+      status: el.querySelector('.catalog-issue-statuses .catalog-issue-status')?.innerText.trim(),
+      standing: [...el.querySelectorAll('.catalog-issue-facts dt')].map(dt => dt.textContent.trim()),
       quotes: el.querySelectorAll('.catalog-issue-quote').length })));
     await page.waitForFunction(() => document.querySelectorAll('#catalog_review-issues-list details.catalog-issue').length > 0);
     const all = await cards();
-    check(`every issue for the catalog is a card with its kind, a headline, the question to copy and the catalog's words (${all.length})`,
-      all.length > 0 && all.every(c => c.kind && c.headline && c.ask && c.copy === c.ask && c.quotes > 0));
-    const kindCount = async value => Number(await page.$eval(`#catalog_review-issues-problem input[value="${value}"] + span .catalog-issue-count`, el => el.innerText));
-    check('"Every kind" counts every card', await kindCount('') === all.length);
-    const numbers = await kindCount('numbers');
+    check(`every issue is a card with its kind, a headline, its status for CEDAR, both statuses inside and the catalog's words (${all.length})`,
+      all.length > 0 && all.every(c => c.kind && c.headline && c.status && c.quotes > 0 &&
+        c.standing.includes('For CEDAR') && c.standing.includes('In the catalog')));
+    check('no card asks who can answer, or carries a question to copy',
+      !await page.$('#catalog_review-issues-list .catalog-issue-ask, #catalog_review-issues-list [data-cedar-copy]') &&
+      all.every(c => !c.standing.includes('Who can answer')));
+    const count = async (picker, value) => Number(await page.$eval(`#catalog_review-issues-${picker} input[value="${value}"] + span .catalog-issue-count`, el => el.innerText));
+    check('"Every kind" and "Any status" count every card', await count('problem', '') === all.length && await count('cedar', '') === all.length);
+    const numbers = await count('problem', 'numbers');
     await page.click('#catalog_review-issues-problem input[value="numbers"] + span');
     await page.waitForFunction(n => document.querySelectorAll('#catalog_review-issues-list details.catalog-issue').length === n, {}, numbers);
     check(`a kind keeps only its issues (${numbers} numbers that disagree)`,
       (await cards()).every(c => c.kind === 'Numbers that disagree'));
     // A degree total the catalog states two ways is one of them: found by the
     // catalog scan for programs CEDAR has not read, or joined to a reading's own issue.
-    // Every word must be somewhere in the issue: its headline, its question,
+    // Every word must be somewhere in the issue: its headline, its notes,
     // the catalog's words (in a closed card too) or its program's name.
     await page.type('#catalog_review-issues-search', 'two totals');
     await page.waitForFunction(before => {
@@ -208,9 +212,19 @@ try {
     await page.click('#catalog_review-issues-problem input[value=""] + span');
     await page.waitForFunction(n => document.querySelectorAll('#catalog_review-issues-list details.catalog-issue').length === n, {}, all.length);
     check('clearing the kind and the words shows every issue again', true);
-    const ours = await cards('#catalog_review-issues-cedar');
-    check(`CEDAR's own issues are kept apart, after the catalog's (${ours.length})`,
-      ours.every(c => c.kind === "On CEDAR's side") && !all.some(c => c.kind === "On CEDAR's side"));
+    // A status keeps only the issues that stand that way: CEDAR's guess, where
+    // the map reads the catalog one way and nobody has confirmed it.
+    const guesses = await count('cedar', 'provisional');
+    await page.click('#catalog_review-issues-cedar input[value="provisional"] + span');
+    await page.waitForFunction(n => document.querySelectorAll('#catalog_review-issues-list details.catalog-issue').length === n, {}, guesses);
+    check(`a status keeps only its issues (${guesses} CEDAR's guesses)`,
+      (await cards()).every(c => c.status === "CEDAR's guess"));
+    await page.click('#catalog_review-issues-cedar input[value=""] + span');
+    await page.waitForFunction(n => document.querySelectorAll('#catalog_review-issues-list details.catalog-issue').length === n, {}, all.length);
+    // A flag found to be no issue leaves the list and is kept, with its reason, in a fold under it.
+    const cleared = await page.$$eval('#catalog_review-issues-cleared li', lis => lis.map(li => li.textContent));
+    check(`flags found to be no issue are kept apart, off the list (${cleared.length})`,
+      cleared.every(text => !all.some(c => text.includes(c.headline))));
     const boardList = await readReactable(page, 'catalog_review-issues-boards');
     check('each map compiled from a reading is listed with what it leaves out',
       boardList.rows.length > 0 && colIndex(boardList.headers, 'What the map leaves out') >= 0);

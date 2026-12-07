@@ -3403,9 +3403,10 @@ details.cedar-method-panel .scope-bar {
 
 /* ── Catalog Issues ──────────────────────────────────────────────────────────
    One card per issue (R/modules/catalog-issues.R): a <details> whose summary
-   is the kind of problem and the headline, opening on the question, the
-   catalog's words side by side, and what it changes. Each kind's chip is an
-   alert tone with its status accent, so it reads in both themes. */
+   is the kind of problem, the headline and where it stands, opening on the
+   catalog's words side by side, what it changes and its two statuses. Each
+   kind's chip is an alert tone with its status accent, so it reads in both
+   themes; a status is a pill with a coloured dot, so it never reads as a kind. */
 .catalog-issues-program { margin: var(--space-4) 0 var(--space-3); }
 .catalog-issues-program-head {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
@@ -3446,11 +3447,9 @@ details.cedar-method-panel .scope-bar {
 .catalog-issue-kind--courses   { background: var(--alert-info-bg); border-left-color: var(--status-info); }
 .catalog-issue-kind--wording   { background: var(--cedar-plum-bg); border-left-color: var(--cedar-plum-dark); }
 .catalog-issue-kind--elsewhere { background: var(--alert-neutral-bg); border-left-color: var(--alert-neutral-border); }
-.catalog-issue-kind--cedar     { background: var(--alert-success-bg); border-left-color: var(--status-success); }
 .catalog-issue-kind--unsorted  { background: var(--surface-soft); border-left-color: var(--surface-soft-border); }
 .catalog-issue-body { padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + 1.2rem); max-width: var(--prose-measure-long); }
 .catalog-issue-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cedar-green-mid); margin-top: var(--space-2); }
-.catalog-issue-ask p { margin: var(--space-1) 0 var(--space-2); }
 .catalog-issue-quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-2); margin-top: var(--space-1); }
 .catalog-issue-quote { margin: 0; border-left: 3px solid var(--surface-soft-border); padding-left: var(--space-2); min-width: 0; }
 .catalog-issue-quote figcaption { font-size: 0.78rem; color: var(--text-secondary); }
@@ -3462,7 +3461,25 @@ details.cedar-method-panel .scope-bar {
 .catalog-issue-link { font-size: 0.85rem; }
 .catalog-issue-quote .catalog-issue-link { display: inline-block; margin-top: var(--space-1); }
 .catalog-issue-quote .text-hint { margin: var(--space-1) 0 0; }
-.cedar-copy-buffer { position: fixed; left: -9999px; top: 0; }
+.catalog-issue-statuses { margin-left: auto; display: inline-flex; flex-wrap: wrap; gap: var(--space-1); flex: 0 0 auto; }
+.catalog-issue-status {
+  display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; font-size: 0.78rem;
+  border: 1px solid var(--surface-card-border); border-radius: 999px; padding: 0 var(--space-2);
+  background: var(--surface-card); color: var(--text-heading);
+}
+.catalog-issue-status::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--status-dot, transparent); }
+.catalog-issue-status--open          { --status-dot: var(--status-warning); }
+.catalog-issue-status--provisional   { --status-dot: var(--status-info); }
+.catalog-issue-status--resolved      { --status-dot: var(--status-success); }
+.catalog-issue-status--not-an-issue  { --status-dot: var(--text-muted); }
+.catalog-issue-status--unclear       { --status-dot: var(--text-muted); }
+.catalog-issue-status--clarified     { --status-dot: var(--status-success); background: var(--alert-success-bg); }
+.catalog-issue-status--all::before   { display: none; }
+.catalog-issue-facts dt .catalog-issue-status { font-weight: 400; }
+/* The status picker: the same radio buttons, drawn as the pills the cards wear. */
+.catalog-issue-kinds .catalog-issue-status { font-size: 0.85rem; padding: var(--space-1) var(--space-3); cursor: pointer; }
+.catalog-issue-kinds input:checked + span .catalog-issue-status { box-shadow: inset 0 0 0 2px var(--text-heading); font-weight: 600; }
+.catalog-issue-kinds input:focus-visible + span .catalog-issue-status { box-shadow: var(--focus-ring); }
 @media (max-width: 600px) {
   .catalog-issue-summary { flex-wrap: wrap; gap: var(--space-1); }
   .catalog-issue-kind { min-width: 0; white-space: normal; }

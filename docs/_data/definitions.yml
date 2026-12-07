@@ -638,8 +638,32 @@ definitions:
             functions: [build_course_cohort_context, course_cohort_context_defaults]
 
   - id: course-sequence
-    current_version: "3.0.0"
+    current_version: "3.1.0"
     versions:
+      - version: "3.1.0"
+        title: Prepared for the later course
+        summary: Among the students of a later course, compares those who had passed this course in an earlier term with one of two groups, on how often each did not pass the later course. By default the other group is those who had not passed this course first. The page can instead set them against students taking the later course a second time, after a first try that did not pass, with no pass of this course before the second try. A table under the result shows how alike the two groups were beforehand. Each measured difference is called small below 0.10 standard deviations, worth a look from 0.10 through 0.25, and large above 0.25.
+        population: Students with a graded attempt at the later course and the records the comparison needs. The second-try group is students whose first graded attempt was not a pass and who made a second.
+        unit: A student, at their first graded attempt at the later course; a student in the second-try group, at their second.
+        numerator: Attempts at the later course that were not passed, in each group.
+        denominator: Graded attempts at the later course in that group.
+        campus: The campuses selected for the course set which attempts at both courses are read.
+        time_window: This course must come before the later course, in an earlier term. What is known about a student is measured before the later course, or, for the second-try group, before their first try at it. Attempts run to the last term with both settled enrollment and posted grades.
+        exclusions: Passing this course in the same term as the later course does not count as passing it first. A student who passed this course between two tries at the later course is in neither group. A student missing a record the comparison needs is left out. A high-school GPA or ACT range, when set, leaves out students with no value on file.
+        limitations:
+          - Not having passed this course first does not mean never having studied it. Transfer credit, test credit and courses before the data begins are not seen.
+          - Students placed straight into the later course are usually stronger than students who needed this course first. A higher failure rate for those who passed this course first often shows that, not the course.
+          - The second-try group holds only the students who chose to take the later course again. Those who did not try again are counted on the page and are in neither group.
+          - A first try observed in the records may not be a student's first, when an earlier one came before the data begins.
+          - The small, worth-a-look and large bands describe measured differences only. They do not make the groups alike, do not adjust the result, and say nothing about differences that are not measured.
+          - Keeping both groups inside one high-school GPA range tests how much the result depends on preparation. It is not a correction for every other difference.
+        guide: users/course-reports#course-sequence
+        implementation:
+          - file: R/cones/course-sequence-effect.R
+            functions: [get_course_sequence_effect]
+          - file: R/branches/comparison.R
+            functions: [build_comparison, classify_smd_balance, summarize_smd_balance, compute_balance]
+
       - version: "3.0.0"
         title: Prepared for the later course
         summary: Among the students of a later course, compares those who had passed this course in an earlier term with those who had not, on how often each group did not pass the later course. A table under the result shows how alike the two groups were beforehand. Each measured difference is called small below 0.10 standard deviations, worth a look from 0.10 through 0.25, and large above 0.25.

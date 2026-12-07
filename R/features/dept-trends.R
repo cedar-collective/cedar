@@ -4,7 +4,7 @@
 # and compute tab payloads. Heavy analysis stays in branches/cones.
 
 DEPT_TRENDS_PRELOAD_TABS <- c(
-  "Course Demand", "Credit Hours", "Degrees", "Demographics"
+  "Course Demand", "Credit Hours", "Graduation", "Demographics"
 )
 
 DEPT_TRENDS_CREDIT_HOUR_PLOTS <- c(
@@ -31,7 +31,7 @@ dept_trends_tab_spec <- function(tab) {
       rebuild = rebuild_dept_enrl_tab,
       campus_scoped = TRUE
     ),
-    Degrees = list(
+    Graduation = list(
       code = "deg",
       compute = compute_dept_degrees_tab,
       rebuild = rebuild_dept_degrees_tab,

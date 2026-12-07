@@ -2486,10 +2486,10 @@
     ]
   },
   "triage": [
-    {"item": "rule:gened-program-count", "settled_by": "catalog", "headline": "31 + 16 make 47, against a 48-credit requirement", "problem": "numbers", "ask": "The 48-credit requirement names 31 credits of General Education and 16 of additional program hours, which make 47. The program courses listed after it (MATH 1118, EDPY 310, a history course, a 4-credit laboratory science and an Arts and Design course) make 16. Which makes the 48th credit?", "why": "The requirement is a credit short however it is added up."},
-    {"item": "question:1", "settled_by": "catalog", "same_as": "rule:gened-program-count"},
-    {"item": "question:2", "settled_by": "catalog", "headline": "How the 24-credit teaching field counts against the degree", "problem": "wording", "ask": "How do the 24 credits of the teaching field count against the degree’s 127? General Education and program courses may count toward it with advisor approval, so the catalog leaves the field’s own share of the degree open.", "why": "The degree’s length depends on how much of the field overlaps other requirements."},
-    {"item": "question:3", "settled_by": "catalog", "headline": "Which grade point must be 2.75 for admission?", "problem": "wording", "ask": "Which grade point average must be at least 2.75 for admission: cumulative, UNM or another?", "why": "A transfer student’s grade point differs depending on which one is meant."}
+    {"item": "rule:gened-program-count", "headline": "31 + 16 make 47, against a 48-credit requirement", "problem": "numbers", "why": "The requirement is a credit short however it is added up."},
+    {"item": "question:1", "same_as": "rule:gened-program-count"},
+    {"item": "question:2", "headline": "How the 24-credit teaching field counts against the degree", "problem": "wording", "why": "The degree’s length depends on how much of the field overlaps other requirements."},
+    {"item": "question:3", "headline": "Which grade point must be 2.75 for admission?", "problem": "wording", "why": "A transfer student’s grade point differs depending on which one is meant."}
   ],
   "gen_ed_pools": [
     {"rule": "gened", "area": ""}

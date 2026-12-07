@@ -3,8 +3,14 @@
 # Do students who took course X before course Y earn better grades in Y?
 #
 #   Treatment: passed X strictly before their first classifiable Y attempt.
-#   Control:   took Y with no prior in-scope X pass.
-#   Outcome:   pass/DFW in that one selected Y attempt.
+#   Control:   took Y with no prior in-scope X pass (`compare_with =
+#              "no_prior_pass"`), or, with `compare_with = "second_try"`,
+#              took Y a second time after a first try that did not pass, with
+#              no X pass before that second try: the other way to take Y with
+#              a term behind them.
+#   Outcome:   pass/DFW in that one selected Y attempt (the first try for
+#              the treatment group and the no_prior_pass control, the second
+#              for the second_try control).
 #
 # An observational comparison, never a causal estimate. Students self-select
 # into completing prerequisites, so build_comparison() (branches/comparison.R)
@@ -13,16 +19,6 @@
 # filters (opt$filters) narrow the pool *after* group assignment, so a user can
 # watch the result move under different comparability assumptions without
 # rebuilding the groups from scratch.
-#
-# Split from the former cones/course-impact.R on 2026-09-07. The instructor
-# question that shared that file is now Later Course's gated breakdown
-# (cones/downstream-outcomes.R, cones/downstream-instructor-balance.R); the
-# two shared no code, only a filename.
-#
-#   (A RETENTION analysis, get_course_retention(), was removed 2026-08-01: it had
-#   no callers, and its private .compute_retention() was shadowed at load time by
-#   a same-named function in cones/course-retention.R. Course Dynamics > Retention
-#   is served by get_retention_trend() in that file.)
 #
 # How close can the comparison get? The groups are matched step by step on
 # more of what is known beforehand (high-school GPA, then credits already
@@ -37,14 +33,10 @@
 #             prepare_course_attempts() (branches/course-attempts.R): both
 #               courses' outcomes come off cedar_attempts (ADR-001 step 7)
 #             cedar_longitudinal_edge() (branches/data-edges.R)
+#             add_next_term_col() (trunk/utils.R): whether a first try left a
+#               term to take Y again before the edge
 
 # ── Internal helpers ──────────────────────────────────────────────────────────
-
-# NOTE: a private .advance_n_terms() lived here until 2026-08-01. It duplicated
-# add_next_term_col() (R/trunk/utils.R) and got the summer case wrong
-# (202460 + 70 = 202530, a code with no season). It went unnoticed because its
-# only caller was the removed retention analysis. The canonical helper handles
-# Summer -> Fall correctly and is what the live retention path uses.
 
 # Apply a named list of covariate equality filters to a groups tibble.
 # Students with NA in the filtered column are excluded.
@@ -182,6 +174,87 @@ SEQUENCE_CLOSENESS_MEASURES <- c(
   comparison_closeness(rows, steps, measures, min_band_n, among = among)
 }
 
+# Too few students in a group to compare: an error of its own class
+# (`sequence_too_few`), carrying both groups' sizes, so a page can say which
+# group fell short instead of reporting a failure. `after_windows` is TRUE
+# when the HS GPA or ACT windows or the covariate filters left too few.
+.sequence_too_few <- function(n_treatment, n_control, min_n, after_windows) {
+  stop(structure(
+    class = c("sequence_too_few", "error", "condition"),
+    list(message = paste0("[course-sequence-effect.R] Groups too small", if (after_windows) " after filtering",
+                          " (treatment=", n_treatment, ", control=", n_control, ", min_n=", min_n, ")."),
+         call = NULL, n_treatment = n_treatment, n_control = n_control, min_n = min_n,
+         after_windows = after_windows)))
+}
+
+# Who the students who passed X first are set against (opt$compare_with).
+SEQUENCE_COMPARE_WITH <- c("no_prior_pass", "second_try")
+
+# The two groups, one row a student: `group`, the term of the Y attempt read
+# (`term_y`) and its outcome (`y_outcome`), and the term each student is
+# described at (`covariate_term`): the X term for those who passed X first,
+# the Y term for the no_prior_pass group, and the first try's term for the
+# second_try group, where each set off on their path. A student's tries are
+# their terms with a classifiable Y attempt, oldest first; attempts on several
+# campuses in one term are one try, a DFW ahead of a pass. Also returns
+# `first` (every student's first try, with `term_x`, their first X pass),
+# `passed_x`, and for second_try, `retakes`: what became of the first tries
+# that did not pass, before matching.
+.sequence_groups <- function(scoped, course_x, course_y, compare_with, analysis_end_term) {
+  # One sort, then each student's tries numbered along it: a per-student
+  # summarize() was a third of the run for a large pair (ISSUES M71).
+  tries <- scoped %>%
+    filter(subject_course %in% course_y) %>%
+    arrange(student_id, term, outcome != "dfw") %>%
+    distinct(student_id, term, .keep_all = TRUE)
+  tries$try <- sequence(rle(tries$student_id)$lengths)
+  first_pass_x <- scoped %>%
+    filter(subject_course %in% course_x, outcome == "pass") %>%
+    arrange(student_id, term) %>%
+    distinct(student_id, .keep_all = TRUE)
+  passed_x <- tibble::tibble(student_id = first_pass_x$student_id, term_x = first_pass_x$term)
+  one <- tries[tries$try == 1L, , drop = FALSE]
+  first <- tibble::tibble(student_id = one$student_id, term_y = one$term, y_outcome = one$outcome) %>%
+    left_join(passed_x, by = "student_id") %>%
+    mutate(passed_first = !is.na(term_x) & term_x < term_y)
+  treatment <- first %>%
+    filter(passed_first) %>%
+    transmute(student_id, group = "treatment", term_y, y_outcome, covariate_term = as.integer(term_x))
+
+  if (compare_with == "no_prior_pass") {
+    control <- first %>%
+      filter(!passed_first) %>%
+      transmute(student_id, group = "control", term_y, y_outcome, covariate_term = as.integer(term_y))
+    return(list(sequence_data = bind_rows(treatment, control), first = first, passed_x = passed_x, retakes = NULL))
+  }
+
+  # A first try that did not pass, with no X pass before it, and the second
+  # try if there was one. An X pass between the two tries puts the student on
+  # neither path; one in the second try's own term is not before it.
+  two <- tries[tries$try == 2L, , drop = FALSE]
+  failed <- first %>%
+    filter(!passed_first, y_outcome == "dfw") %>%
+    left_join(tibble::tibble(student_id = two$student_id, term_y2 = two$term, y_outcome2 = two$outcome),
+              by = "student_id") %>%
+    add_next_term_col("term_y") %>%
+    mutate(retook = !is.na(term_y2),
+           x_between = retook & !is.na(term_x) & term_x < term_y2)
+  control <- failed %>%
+    filter(retook, !x_between) %>%
+    transmute(student_id, group = "control", covariate_term = as.integer(term_y),
+              term_y = term_y2, y_outcome = y_outcome2)
+  retakes <- list(
+    n_failed_first = nrow(failed),
+    # No regular term left before the edge to take it again: not counted as
+    # having chosen not to.
+    n_no_time      = sum(!failed$retook & failed$next_term > analysis_end_term),
+    n_retook       = sum(failed$retook),
+    n_x_between    = sum(failed$x_between),
+    n_second_try   = nrow(control)
+  )
+  list(sequence_data = bind_rows(treatment, control), first = first, passed_x = passed_x, retakes = retakes)
+}
+
 # ── Course Sequence Effect ────────────────────────────────────────────────────
 
 #' Course Sequence Effect
@@ -206,6 +279,11 @@ SEQUENCE_CLOSENESS_MEASURES <- c(
 #'       one course (a course and its modular or stretch forms): a student's
 #'       outcome is their earliest attempt of any of them. Required.}
 #'     \item{campus}{Character vector. Optional campus filter.}
+#'     \item{compare_with}{Who those who passed X first are set against:
+#'       `"no_prior_pass"` (default), the students who took Y with no prior
+#'       X pass, at their first try; or `"second_try"`, the students whose
+#'       first try at Y did not pass, at their second, with no X pass before
+#'       it.}
 #'     \item{min_n}{Integer. Minimum students per group (default 15).}
 #'     \item{filters}{Named list of covariate equality filters. Optional.}
 #'     \item{hs_gpa_min, hs_gpa_max, act_min, act_max}{Optional windows on
@@ -222,6 +300,13 @@ SEQUENCE_CLOSENESS_MEASURES <- c(
 #'     \item{group_profile}{Compact covariate summary per group.}
 #'     \item{balance}{From compute_balance().}
 #'     \item{n_treatment, n_control}{Group sizes.}
+#'     \item{compare_with}{The comparison group read, as in `opt`.}
+#'     \item{retakes}{For `"second_try"`, before matching: `n_failed_first`
+#'       (first tries that did not pass, no X pass before), `n_no_time`
+#'       (of those not taken again, the ones with no regular term left before
+#'       the edge), `n_retook` (taken a second time), `n_x_between` (passed X
+#'       between the two tries: in neither group) and `n_second_try` (the
+#'       comparison group before matching); NULL otherwise.}
 #'     \item{control_split}{The control group by what they did in X before Y:
 #'       `prior_x` (`attempted_not_passed`: a classified X attempt strictly
 #'       before Y, none passed; `no_prior_attempt`), `n`, `n_dfw`, `dfw_pct`.}
@@ -242,6 +327,8 @@ SEQUENCE_CLOSENESS_MEASURES <- c(
 #'     \item{n_missing_hs_gpa_excluded, n_missing_act_excluded}{Students left
 #'       out by an active window for having no value.}
 #'   }
+#'   A group under `min_n` stops with an error of class `sequence_too_few`
+#'   carrying `n_treatment`, `n_control`, `min_n` and `after_windows`.
 get_course_sequence_effect <- function(students, attempts, programs, applicants = NULL,
                                        opt = list(), student_terms = NULL,
                                        data_edges = NULL) {
@@ -252,6 +339,11 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
 
   min_n  <- as.integer(opt$min_n %||% 15L)
   campus <- opt$campus
+  compare_with <- opt$compare_with %||% "no_prior_pass"
+  if (length(compare_with) != 1L || !compare_with %in% SEQUENCE_COMPARE_WITH) {
+    stop("[course-sequence-effect.R] opt$compare_with must be one of ",
+         paste(SEQUENCE_COMPARE_WITH, collapse = ", "), ".", call. = FALSE)
+  }
   data_edges <- data_edges %||% opt$data_edges %||% cedar_data_edges(students)
   analysis_end_term <- cedar_longitudinal_edge(data_edges, grade_dependent = TRUE)
   if (is.null(analysis_end_term)) {
@@ -271,70 +363,39 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
                                                    course_campus = campus)) %>%
     filter(term <= analysis_end_term, !is.na(outcome))
 
-  # Select one Y outcome per student: the earliest in-scope term with a
-  # classifiable outcome. Attempts on several campuses in that term collapse
-  # to one outcome, with any DFW taking precedence over a pass.
-  # One sort and each student's first row: the earliest term and, within it, a
-  # DFW ahead of a pass. Asking each student in turn (a summarize() per
-  # student-term, then a slice per student) was a third of the run for a large
-  # pair (ISSUES M71).
-  first_y <- scoped %>%
-    filter(subject_course %in% course_y) %>%
-    arrange(student_id, term, outcome != "dfw") %>%
-    distinct(student_id, .keep_all = TRUE)
-  took_y <- tibble::tibble(student_id = first_y$student_id, term_y = first_y$term,
-                           y_outcome = if_else(first_y$outcome == "dfw", "dfw", "pass"))
-
-  if (nrow(took_y) == 0)
+  # The two groups (.sequence_groups()): each student once, at the Y attempt
+  # read for their group, described as of the term that put them in it.
+  sets <- .sequence_groups(scoped, course_x, course_y, compare_with, analysis_end_term)
+  if (nrow(sets$first) == 0)
     stop("[course-sequence-effect.R] No students found for course_y: ", y_label)
+  sequence_data <- sets$sequence_data
+  passed_x <- sets$passed_x
 
-  # When did each student first pass X inside the same campus and grade edge?
-  first_pass_x <- scoped %>%
-    filter(subject_course %in% course_x, outcome == "pass") %>%
-    arrange(student_id, term) %>%
-    distinct(student_id, .keep_all = TRUE)
-  passed_x <- tibble::tibble(student_id = first_pass_x$student_id, term_x = first_pass_x$term)
-
-  # Label treatment (passed X strictly before taking Y) vs. control (took Y, no prior X)
-  sequence_data <- took_y %>%
-    left_join(passed_x, by = "student_id") %>%
-    mutate(
-      group = if_else(!is.na(term_x) & term_x < term_y, "treatment", "control")
-    )
-
-  treatment_ids <- filter(sequence_data, group == "treatment") %>% pull(student_id) %>% unique()
-  pool_ids      <- filter(sequence_data, group == "control")   %>% pull(student_id) %>% unique()
+  treatment_ids <- sequence_data$student_id[sequence_data$group == "treatment"]
+  pool_ids      <- sequence_data$student_id[sequence_data$group == "control"]
 
   if (length(treatment_ids) < min_n || length(pool_ids) < min_n)
-    stop("[course-sequence-effect.R] Groups too small (min_n = ", min_n, "). ",
-         "Try a different course pair or lower min_n.")
+    .sequence_too_few(length(treatment_ids), length(pool_ids), min_n, after_windows = FALSE)
 
   # Summarize the term range and gap distribution for transparency
   term_range_x <- range(
     passed_x$term_x[passed_x$student_id %in% treatment_ids], na.rm = TRUE
   )
-  term_range_y <- range(took_y$term_y)
+  term_range_y <- range(sequence_data$term_y)
+  control_label <- if (compare_with == "second_try") paste0("Took ", y_label, " a second time after not passing it")
+                   else paste0("Took ", y_label, " without prior ", course_x)
 
   message("[course-sequence-effect.R]   Took ", course_x, " before ", y_label, ": ",
           length(treatment_ids), " students")
   message("[course-sequence-effect.R]   ", course_x, " offered: ", term_range_x[1], "–", term_range_x[2])
-  message("[course-sequence-effect.R]   ", y_label, " offered: ", term_range_y[1], "–", term_range_y[2])
-  message("[course-sequence-effect.R]   Took ", y_label, " without prior ", course_x, ": ",
-          length(pool_ids), " students")
+  message("[course-sequence-effect.R]   ", y_label, " read: ", term_range_y[1], "–", term_range_y[2])
+  message("[course-sequence-effect.R]   ", control_label, ": ", length(pool_ids), " students")
   message("[course-sequence-effect.R]   Note: treatment requires passing (not just taking) ", course_x)
 
-  # Build per-student covariate terms: treatment uses the term they took X,
-  # control uses the term they took Y. This gives a meaningful GPA/credits
-  # snapshot at the moment of comparison, not at their entry term years earlier.
-  covariate_terms <- bind_rows(
-    sequence_data %>%
-      filter(group == "treatment") %>%
-      transmute(student_id, covariate_term = as.integer(term_x)),
-    sequence_data %>%
-      filter(group == "control") %>%
-      transmute(student_id, covariate_term = as.integer(term_y))
-  ) %>%
-    distinct(student_id, .keep_all = TRUE)
+  # Each student is described as of the term that put them in their group:
+  # a meaningful GPA/credits snapshot at the moment of comparison, not at
+  # their entry term years earlier.
+  covariate_terms <- sequence_data %>% select(student_id, covariate_term)
 
   comparison <- build_comparison(
     treatment_ids   = treatment_ids,
@@ -398,8 +459,7 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
   n_t <- sum(groups$group == "treatment")
   n_c <- sum(groups$group == "control")
   if (n_t < min_n || n_c < min_n)
-    stop("[course-sequence-effect.R] Groups too small after filtering (treatment=", n_t,
-         ", control=", n_c, ", min_n=", min_n, ").")
+    .sequence_too_few(n_t, n_c, min_n, after_windows = TRUE)
 
   if (!is.null(hs_gpa_min) || !is.null(hs_gpa_max) || !is.null(act_min) || !is.null(act_max) ||
       length(filters) > 0) {
@@ -425,7 +485,7 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
   # attempt in Y's own term is not "before".
   tried_x <- scoped %>%
     filter(subject_course %in% course_x) %>%
-    inner_join(took_y %>% select(student_id, term_y), by = "student_id") %>%
+    inner_join(sequence_data %>% select(student_id, term_y), by = "student_id") %>%
     filter(term < term_y) %>%
     distinct(student_id)
   final <- sequence_data %>% filter(student_id %in% groups$student_id)
@@ -464,6 +524,7 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
   list(
     course_x                = course_x,
     course_y                = course_y,
+    compare_with            = compare_with,
     outcomes                = outcomes,
     group_profile           = .group_profile(groups),
     balance                 = comparison$balance,
@@ -475,13 +536,16 @@ get_course_sequence_effect <- function(students, attempts, programs, applicants 
     n_missing_hs_gpa_excluded = n_missing_hs_gpa_excluded,
     n_missing_act_excluded  = n_missing_act_excluded,
     control_split           = control_split,
+    retakes                 = sets$retakes,
     by_term                 = by_term,
     main_term_type          = main_term_type,
     n_min_term              = min_n,
     by_hs_gpa_band          = bands$by_band,
     by_hs_gpa_credit_band   = bands$by_cell,
     closeness               = closeness,
-    y_attempt_rule          = "earliest classifiable in-scope Y attempt per student",
+    y_attempt_rule          = if (compare_with == "second_try")
+                                "earliest classifiable in-scope Y attempt; the second for a first try that did not pass"
+                              else "earliest classifiable in-scope Y attempt per student",
     term_range_x            = term_range_x,
     term_range_y            = term_range_y,
     analysis_end_term       = analysis_end_term,

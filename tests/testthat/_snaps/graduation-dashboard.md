@@ -14,24 +14,25 @@
         Anthropology                                  2        1   66.7%        0          0      2
         History                                       2        0  100.0%        2          1      1
       
-      ## The courses their plan names, and what they did in them here
+      ## The courses their plan names, and how often the students who took them here failed them
       Half of these students left with 119 earned credits or more, and half had earned 119 or fewer of them here. 1 of 4 earned most of their credits somewhere else, so a course with no attempt here may have been met there.
       4 of the 4 students who left without a degree with 90 earned credits or more were in a program with a degree plan on file; 0 were not. Plans with fewer than 2 such students are not listed: 0 (0 students).
-      Passed: a passing grade here in the course. Tried: a grade or late withdrawal here, never a pass.
-      None: no attempt here, which is not the same as still required. -- : no one had taken a course under this code by then.
+      Took: a grade or a late withdrawal here. Never passed: failed it, and no pass by the last term. Passed later: failed it, then passed.
+      None: no attempt here, left out of the shares. Finished: the program's students who finished and took it here; Failed once: of them, failed it at least once.
+      A share needs 2 students who took the course here. -- : under that, or no one had taken a course under this code by then.
       
       ### Anthropology B.A.
       2 students in this program left without a degree with 90 earned credits or more, 1 of them pre-majors. Not read: 0 choices and elective slots.
-        Course                   Passed    Tried     None
-        ANTH 101                      0        1        1
+        Course         Took   Never passed   Passed later   None | Finished    Failed once
+        ANTH 101          1      1      --      0      --      1 |        1      1      --
       
       ### History B.A.
       2 students in this program left without a degree with 90 earned credits or more, 0 of them pre-majors. Not read: 2 choices and elective slots; 1 course no one had taken under the plan's number by then.
-        Course                   Passed    Tried     None
-        HIST 1101                     2        0        0
-        HIST 201                      1        0        1
-        HIST 201L                     0        1        1
-        HIST 900                     --       --       --
+        Course         Took   Never passed   Passed later   None | Finished    Failed once
+        HIST 1101         2      0    0.0%      1   50.0%      0 |        0      0      --
+        HIST 201          1      0      --      0      --      1 |        0      0      --
+        HIST 201L         1      1      --      0      --      1 |        0      0      --
+        HIST 900         --     --      --     --      --     -- |       --     --      --
       
       ## Each fall's first-time students: still here, and at what pace
       

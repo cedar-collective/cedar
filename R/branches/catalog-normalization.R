@@ -234,24 +234,23 @@ catalog_normalization_issues <- function(state) {
   do.call(rbind, rows)
 }
 
-#' A reading's open items, each with its catalog passage and who can settle it
+#' A reading's open items, each with its catalog passage
 #'
 #' The items are the open cases of the reading as drafted, before anyone
 #' reviews it (`catalog_normalization_issues()` on a fresh review state): each
 #' unresolved rule, each passage left unresolved with no rule, each question.
 #' The reading file's `triage`, beside its `proposal` and outside what staging
-#' reads, names who can settle each item and writes it up for a reader new to
-#' the catalog (`degree_reading_triage()`). Items that repeat one problem are
-#' one issue: each names the item that leads it in `same_as`.
+#' reads, writes each item up for a reader new to the catalog
+#' (`degree_reading_triage()`). Items that repeat one problem are one issue:
+#' each names the item that leads it in `same_as`.
 #'
 #' @param reading A reading file, parsed (`read_source_json()`).
 #' @param packet The prepared packet it was read from: its unit holds the passages.
 #' @return Tibble, one row per item: `item`, `kind` ("rule", "passage" or
 #'   "question"), `label`, `question`, `block_id`, `section`, `passage` (the
-#'   catalog text), `settled_by` (a `CATALOG_QUESTION_SETTLERS` name, or ""
-#'   when the triage does not name the item), `issue` (the item that leads
-#'   its issue: its own key, or its `same_as`), the lead's write-up
-#'   (`headline`, `problem`, `ask`, `why`, `on_map`; "" on an item that
+#'   catalog text), `sorted` (whether the triage names the item), `issue` (the
+#'   item that leads its issue: its own key, or its `same_as`), the lead's
+#'   write-up (`headline`, `problem`, `why`, `on_map`; "" on an item that
 #'   repeats another or that no triage entry names) and `scan_total`.
 degree_reading_question_rows <- function(reading, packet) {
   blocks <- degree_reading_unit_blocks(reading, packet)
@@ -263,9 +262,9 @@ degree_reading_question_rows <- function(reading, packet) {
   pick <- function(col) ifelse(is.na(hit), "", triage[[col]][hit])
   tibble::tibble(item = open$item, kind = sub(":.*$", "", open$item), label = open$label, question = open$reason,
     block_id = open$block_id, section = vapply(blocks[at], function(b) b$section, ""),
-    passage = vapply(blocks[at], function(b) b$text, ""), settled_by = pick("settled_by"),
+    passage = vapply(blocks[at], function(b) b$text, ""), sorted = !is.na(hit),
     issue = ifelse(nzchar(pick("same_as")), pick("same_as"), open$item),
-    headline = pick("headline"), problem = pick("problem"), ask = pick("ask"), why = pick("why"), on_map = pick("on_map"),
+    headline = pick("headline"), problem = pick("problem"), why = pick("why"), on_map = pick("on_map"),
     scan_total = !is.na(hit) & triage$scan_total[ifelse(is.na(hit), 1L, hit)] %in% TRUE)
 }
 
@@ -279,15 +278,14 @@ degree_reading_unit_request <- function(reading, packet) {
   unit[[1]]$request
 }
 
-#' A reading's triage, checked: who settles each item, and each issue written up
+#' A reading's triage, checked: each issue written up
 #'
-#' Every problem is named at once. An entry names an open item, once, with a
-#' `CATALOG_QUESTION_SETTLERS` name and only `CATALOG_TRIAGE_FIELDS`. An entry
-#' that leads an issue has a `headline`, an `ask` and a `why`, and, when the
-#' catalog must settle it, a `problem` (`CATALOG_PROBLEM_KINDS`); only such an
-#' issue may be the catalog scan's degree total (`scan_total`), and at most
-#' one per reading. An entry with `same_as` repeats the issue another entry
-#' leads, has its settler and carries no write-up of its own.
+#' Every problem is named at once. An entry names an open item, once, with
+#' only `CATALOG_TRIAGE_FIELDS`. An entry that leads an issue has a
+#' `headline`, a `why` and a `problem` (`CATALOG_PROBLEM_KINDS`); at most one
+#' issue per reading is the catalog scan's degree total (`scan_total`). An
+#' entry with `same_as` repeats the issue another entry leads and carries no
+#' write-up of its own.
 #'
 #' @param triage The reading's `triage` list (NULL when it has none).
 #' @param items The reading's open items' keys.
@@ -314,29 +312,20 @@ degree_reading_triage <- function(triage, items, title) {
   rows[is.na(rows)] <- ""
   wrong <- unique(c(setdiff(rows$item, items), rows$item[duplicated(rows$item)]))
   if (length(wrong)) problems <- c(problems, paste0("the triage names no open item, or names one twice: ", paste(wrong, collapse = ", ")))
-  if (!all(rows$settled_by %in% names(CATALOG_QUESTION_SETTLERS))) {
-    problems <- c(problems, paste0("settled_by must be one of ", paste(names(CATALOG_QUESTION_SETTLERS), collapse = ", ")))
-  }
   lead <- !nzchar(rows$same_as)
   for (i in which(!lead)) {
-    target <- match(rows$same_as[i], rows$item[lead])
-    leads <- rows[lead, ]
-    if (is.na(target)) problems <- c(problems, paste0(rows$item[i], ": same_as names no entry that leads an issue"))
-    else if (rows$settled_by[i] != leads$settled_by[target]) problems <- c(problems, paste0(rows$item[i], ": its settled_by differs from ", rows$same_as[i], "'s"))
-    written <- c("headline", "problem", "ask", "why", "on_map")
+    if (!rows$same_as[i] %in% rows$item[lead]) problems <- c(problems, paste0(rows$item[i], ": same_as names no entry that leads an issue"))
+    written <- c("headline", "problem", "why", "on_map")
     if (any(nzchar(unlist(rows[i, written]))) || rows$scan_total[i]) {
       problems <- c(problems, paste0(rows$item[i], ": it repeats ", rows$same_as[i], ", so it carries no write-up of its own"))
     }
   }
   for (i in which(lead)) {
-    missing <- c("headline", "ask", "why")[!nzchar(unlist(rows[i, c("headline", "ask", "why")]))]
+    missing <- c("headline", "why")[!nzchar(unlist(rows[i, c("headline", "why")]))]
     if (length(missing)) problems <- c(problems, paste0(rows$item[i], ": needs ", paste(missing, collapse = ", ")))
-    catalog <- rows$settled_by[i] == "catalog"
-    if (catalog && !rows$problem[i] %in% names(CATALOG_PROBLEM_KINDS)) {
+    if (!rows$problem[i] %in% names(CATALOG_PROBLEM_KINDS)) {
       problems <- c(problems, paste0(rows$item[i], ": problem must be one of ", paste(names(CATALOG_PROBLEM_KINDS), collapse = ", ")))
     }
-    if (!catalog && nzchar(rows$problem[i])) problems <- c(problems, paste0(rows$item[i], ": only an issue the catalog settles names a problem"))
-    if (!catalog && rows$scan_total[i]) problems <- c(problems, paste0(rows$item[i], ": only an issue the catalog settles can be the scan's total"))
   }
   if (sum(rows$scan_total) > 1L) problems <- c(problems, "only one issue can be the scan's degree total")
   if (length(problems)) stop("[catalog-normalization.R] ", title, ": ", paste(problems, collapse = "; "))

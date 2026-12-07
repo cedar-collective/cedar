@@ -260,7 +260,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/graduation-group.R")  # Graduation: one group's tab (nested in graduation.R, once a group)
     source_file("modules/graduation-three-groups.R")  # The three groups side by side (Graduation and Dept Trends)
     source_file("modules/graduation.R")  # Bird's Eye > Graduation
-    source_file("modules/graduation-summary.R")  # Dept Trends > Headcount: Leaving Without a Degree
+    source_file("modules/graduation-required.R")  # Dept Trends > Graduation: each program's required courses
+    source_file("modules/graduation-summary.R")  # Dept Trends > Graduation: the far-along majors
     source_file("modules/holds-leaving.R")  # Bird's Eye > Holds: At Registration, Holds and Leaving
     source_file("modules/holds.R")       # Bird's Eye > Holds
     source_file("modules/waitlist.R")

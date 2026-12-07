@@ -186,8 +186,8 @@ Who's taking this course? Rollcall shows the composition of students by classifi
 
 - **By Student Classification** — fall and spring bar charts showing class-year distribution
 - **By Major** — which programs send students to this course, and in what proportions
-- **Classification Trends Over Time** — how the class-year mix has shifted across terms
-- **Major Trends Over Time** — how the program-of-origin mix has shifted
+- **Classification Trends Over Time** — how the class-year mix has shifted, one term type at a time: it opens on the term type most of the course's students take it in, and **All terms** puts every term on one line
+- **Major Trends Over Time** — how the program-of-origin mix has shifted, with the same choice of term type
 - **Data Tables** — the underlying numbers for the above charts
 
 Knowing that many students in an upper-division elective come from outside the home department can change how the course's curricular role is interpreted, especially for course design, prerequisites, and advising.
@@ -406,6 +406,21 @@ counts as having taken it, and is listed as not yet graded, never as failing.
 The optional HS GPA window under **Settings** restricts both groups to a
 selected range; it is a sensitivity check, not an adjustment for unobserved differences.
 
+**Set those who passed it first against** chooses the other group. It opens
+on the students with no prior pass. The second choice is the students taking
+the later course a second time, after a first try that did not pass, with no
+pass of this course before the second try. It asks whether taking this course
+first does better than simply taking the later course again: each group
+reaches the later course with a term behind them. Those who passed this
+course first are read at their first try, the second group at their second,
+and each group is described as it set off: entering this course, or entering
+its first try at the later course. **Who Took It Again** then replaces **Who Is
+in the Comparison Group**. It draws every first try that did not pass, split
+into those who took the course again, those who passed this course in between
+(on neither path), those who did not take it again, and those whose first try
+was in the last term the records reach. Only the first part is compared, and
+students who try again are not a random share of those who failed.
+
 The result opens with both groups' DFW rates in the later course, as a
 sentence and a pair of bars, then charts them term by term under **Over
 Time**. **Who Is in the Comparison Group** splits the students without a
@@ -462,6 +477,9 @@ Two views answer two halves of this, and neither answers the whole of it.
   placed past it. On the 2026-11-04 pull, students who passed FYEX 1010 before
   ENGL 1120 did not pass ENGL 1120 14.2% of the time against 12.9%, and
   entered with 5 credits against 28. That gap describes who takes FYEX 1010.
+  To ask whether a student unready for the later course does better taking
+  FYEX 1010 first or simply taking the later course again, set those who
+  passed it first against the students on a second try.
 - **Downstream → Coming Back** shows, of the students who took the course, how many came
   back the next fall or spring, split by how they did in it. For FYEX 1010 on
   main campus, 92% of those who passed returned against 49% of those who

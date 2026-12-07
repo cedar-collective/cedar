@@ -461,7 +461,11 @@ test_that("the courses rank by their DFW grades or by their DFW rate, and every 
 test_that("the page's charts draw a trace per part they show", {
   p <- build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)
   names_of <- function(plot) vapply(plotly::plotly_build(plot)$x$data, function(t) t$name, character(1))
-  expect_equal(names_of(plot_dfw_overall(prepare_dfw_overall_plot_data(p))), unname(DFW_GRADE_KIND_LABELS))
+  overall <- plot_dfw_overall(prepare_dfw_overall_plot_data(p))
+  expect_equal(names_of(overall), unname(DFW_GRADE_KIND_LABELS))
+  # No bar outline: plotly frames each legend key with it, and a light one
+  # shows on a dark page.
+  expect_true(all(vapply(plotly::plotly_build(overall)$x$data, function(t) identical(t$marker$line$width, 0), logical(1))))
   expect_setequal(names_of(plot_dfw_course_bars(prepare_dfw_course_bars(p))), c("Rising", "Falling", "Steady"))
   expect_equal(names_of(plot_dfw_slopes(prepare_dfw_slope_plot_data(p))), c("Rising", "Falling"))
   expect_equal(names_of(plot_dfw_spread_course_bars(prepare_dfw_spread_course_bars(p))),
