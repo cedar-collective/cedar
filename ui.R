@@ -457,7 +457,6 @@ ui <- page_navbar(
     cedar_script("cedar-method-dialog.js"),  # "How this is counted" opens as a dialog
     cedar_script("cedar-navigation.js"),
     cedar_script("cedar-session-scope.js"),  # the College chosen on one page, preselected on the next
-    cedar_script("cedar-copy.js"),           # "Copy the question" and other copy buttons
     # Switch to the URL-requested tab immediately at DOM-ready, before the Shiny
     # WebSocket connects. This prevents the homepage from showing for 5-7 seconds
     # while Shiny initializes. The server observer still runs later to set filter
@@ -1296,7 +1295,14 @@ nav_panel(
 
         dashboard_subsection(
           "Classification Trends Over Time",
-          NULL,
+          "How has the course's mix of class standings changed from one term to the next?",
+          method = tags$p("Each line is a class standing's share of the course's registered students each term, for the five ",
+                          "largest standings in the terms shown. A fall class and a spring class are different students, so ",
+                          "the chart shows one term type at a time; it opens on the term type most of the course's students ",
+                          "take it in. All terms puts every term on one line."),
+          radioButtons("cr_rollcall_class_term_type", "Term type",
+                       choices = c("Fall" = "fall", "Spring" = "spring", "Summer" = "summer", "All terms" = "all"),
+                       selected = "fall", inline = TRUE),
           fluidRow(
             column(12, plotlyOutput("cr_rollcall_by_class_time_plot", height = "400px"))
           )
@@ -1304,7 +1310,14 @@ nav_panel(
 
         dashboard_subsection(
           "Major Trends Over Time",
-          NULL,
+          "How has the course's mix of majors changed from one term to the next?",
+          method = tags$p("Each line is a major's share of the course's registered students each term, for the five largest ",
+                          "majors in the terms shown. A fall class and a spring class are different students, so the chart ",
+                          "shows one term type at a time; it opens on the term type most of the course's students take it ",
+                          "in. All terms puts every term on one line."),
+          radioButtons("cr_rollcall_major_term_type", "Term type",
+                       choices = c("Fall" = "fall", "Spring" = "spring", "Summer" = "summer", "All terms" = "all"),
+                       selected = "fall", inline = TRUE),
           fluidRow(
             column(12, plotlyOutput("cr_rollcall_by_major_time_plot", height = "400px"))
           ),
@@ -1441,7 +1454,7 @@ nav_panel(
     h1("Catalog Issues")
   ),
   div(class = "text-hint",
-    "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and the question to ask."
+    "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and where it stands."
   ),
   br(),
   catalogReviewUI("catalog_review", CEDAR_DEGREE_DRAFTS, CEDAR_DEGREE_BOARDS)

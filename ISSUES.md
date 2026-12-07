@@ -38,6 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I124](#i124--a-compiled-card-shows-3-credits-for-a-requirement-whose-title-says-4) | Defect | Three compiled Degree Explorer cards show 3 credits under a title that asks for 4: "At least 4 credits from EDUC464" on both Secondary Education boards, and Special Education's "One additional Physical and Natural Sciences course with a lab (4 credits)". Found 2026-12-06 |
+| [I123](#i123--degree-explorer-called-elective-cards-any-level-that-the-colleges-upper-level-minimum-needed) | Defect | Resolved 2026-12-06: Degree Explorer's elective cards said "Any level" while the note under the board said most of that space had to be upper level (Anthropology B.A.: 27 of the 33 to 41 open credits from semester 5), and Art Studio B.F.A. asked for 21 more upper-level credits in 16 to 20 credits of open space |
 | [I122](#i122--a-browser-runs-the-script-it-cached-after-a-deploy-changes-it) | Defect | Resolved 2026-12-06: CEDAR's scripts were loaded at fixed addresses, so a browser ran the copy it had cached after a deploy changed one, and a page whose markup changed with its script behaved as neither. Each script's address now carries a fingerprint of its contents. Found 2026-12-06 |
 | [I121](#i121--regstats-called-a-count-taken-before-census-its-census) | Defect | Resolved 2026-12-06: Regstats named every count "Census" and set it against earlier terms' census, though a count pulled before a part of term begins, or before its census date, is the students registered so far. Each count now says which it is. Found 2026-12-06 |
 | [I120](#i120--a-catalog-issues-quote-was-not-on-the-page-its-link-opened) | Defect | Resolved 2026-12-05: 25 of the 118 quotes on Catalog Issues could not be found on the catalog page the card linked to: a concentration's words (closed on its program's page), record fields quoted as stored (`concentrationRequiredYes`), and the scan's degree totals in CEDAR's own words. Each quote now names its own page and is held to the live catalog by `tests/e2e/check-catalog-quotes.mjs`. Found 2026-12-05 |
@@ -72,7 +74,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M91 | Improvement | See [Improvements](#improvements) |
+| M1–M92 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -150,6 +152,111 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 # Defects
 
+## I124 — A compiled card shows 3 credits for a requirement whose title says 4
+
+**Status:** open.
+**Found:** 2026-12-06, checking every Degree Explorer board for cards whose
+credits disagree with their own words (the check behind I123).
+**Severity:** minor, Degree Explorer's compiled boards only. The degree total
+is still planned to the reading's total, so the missing credit lands on an
+elective card; but the card contradicts itself, and the plan is one credit
+short on the requirement it names.
+**Affects:** the compiler's sizing of a credit pool and of an unlisted
+condition (`R/branches/degree-compiler.R`, `degree-compiler-board.R`).
+
+### What is wrong
+
+| Board | Card title | Card credits |
+|---|---|---|
+| Secondary Education B.A.Ed. and B.S.Ed. | At least 4 credits from EDUC464 | 3 |
+| Special Education B.S.Ed. (dual license) | One additional Physical and Natural Sciences course with a lab (4 credits) | 3 |
+
+- **EDUC 464** (Student Teaching Seminar) is a 1–3 credit course that the
+  catalog asks for at least 4 credits of, so a student takes it more than
+  once. The compiler draws a one-course pool as one choice card of the
+  course's largest credits (3), whatever the pool's minimum.
+- **The lab science** is a `condition` node in the reading
+  (`special-education-dual-license.v1.json`), with its 4 credits only in the
+  label. A condition carries no minimum, so the compiler draws it as one
+  elective card of the usual 3 credits.
+
+### Reproduce
+
+Build each board as Degree Explorer does and compare a card's title with its
+credits: in `institution/unm/degree_drafts/degree_roadmap_nodes.csv` the
+`req_20_1` rows of both Secondary Education boards and the `science_1` row of
+Special Education have `credits` 3 beside a title asking for 4. In the app,
+open Degree Explorer > Secondary Education B.S.Ed.: the card reads "At least 4
+credits from EDUC464" and "3 cr".
+
+### Fix (proposed)
+
+- The compiler draws a one-course pool whose minimum exceeds the course's
+  largest credits as the pool's credits (EDUC 464: one card of 4 credits,
+  noting it is taken more than once), and stops on a pool it cannot draw.
+- A v2 Special Education reading states the lab course as a 4-credit pool
+  from the Physical and Natural Sciences list, which the compiler can size.
+  The packet is already in the store, so no catalog sync is needed for it.
+
+## I123 — Degree Explorer called elective cards "any level" that the college's upper-level minimum needed
+
+**Status:** resolved 2026-12-06 (branch `degree-explorer/upper-level-cards`).
+**Found:** 2026-12-06, by the user ("contradictory credit level need info"
+on the degree map cards), then checked across all 42 boards and every
+starting point (672 plans).
+**Severity:** moderate, Degree Explorer only. No count changed, but a card
+told a student any course would do in space the same page said had to be
+upper level, and one board asked for more upper-level credits than it had
+room for.
+**Affects:** `build_degree_allowance_tiles()`, the board's Gen Ed and
+upper-level note, the plan's rules and the elective card's course list, in
+`R/features/degree-explorer.R`.
+
+### What is wrong
+
+On the 24 boards whose college sets an upper-level minimum, the note under
+the board said, for example (Anthropology B.A.), "Standard college
+upper-level minimum: 48 credits; 21 shown in named/upper-level choice slots;
+27 more needed within the existing elective/minor space", while every open
+elective card from semester 5 read "Any level · upper level may count" and its
+popup listed lower-level courses. Most of that space had to be upper level,
+in the plan with the most open space and the one with the least: 27 of 41 to
+33 credits for Anthropology, 39 of 53 to 45 for Journalism, 33 of 47 to 39 for
+Philosophy and for Psychology B.A.
+
+On two boards the note could not be met as it read:
+
+- **Art Studio B.F.A.** (compiled): 21 more upper-level credits "within the
+  existing elective/minor space", which held 16 to 20 credits from semester 5
+  depending on the starting point, and whole cards for 15 to 18 of them.
+- **Physics B.S.**: starting at intermediate math with Composition I and II
+  already completed, 2 more upper-level credits and no open card from
+  semester 5.
+
+### Reproduce
+
+On main before the fix, open Degree Explorer > Anthropology B.A. (any
+starting point). The semester 5–8 elective cards read "Any level · upper
+level may count", and the note under the board says 27 more upper-level
+credits are needed in that space. Open Art Studio B.F.A. (College Algebra,
+Composition I, as the page opens): the note asks for 21 more, and the open cards from
+semester 5 hold 20 credits, 18 of them on whole cards.
+
+### Fix
+
+`degree_upper_level_slots()` marks whole elective cards from the upper-level
+stage, latest first, until they hold what the courses shown leave of the
+minimum. A marked card reads "Upper level · toward the 48 required", its
+popup lists upper-level courses only, and it links to the college's rule. The
+note says where each part of the minimum is: in the courses shown, on the
+cards marked Upper level, and, when the open space is too small, how many
+must come from the program's own choices taken at the upper level (Art
+Studio B.F.A.: 3 to 6 of 21, which its own Art Studio choices in semesters
+3–4 can supply at the upper level). Cards the minimum does not need still say any level.
+`test-shared-requirements.R` checks the marking, the popup and the words on
+the fixtures, and every authored board for a card left any level while the
+minimum is short; `scripts/check-test-catches.R` caught five breaks put back
+into a copy.
 ## I122 — A browser runs the script it cached after a deploy changes it
 
 **Status:** resolved 2026-12-06 (branch `regstats/anomalies-first`).
@@ -6459,7 +6566,7 @@ this table says which entries are one piece of work, and of what kind.
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6, M89, M90 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90, M92 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -6664,6 +6771,19 @@ it. `c("First Minor", "Second Minor")` is also typed out in
 `R/features/dept-dashboard.R`.
 *Done when:* each reads the constant, which moves to `R/lists/` since a
 feature and a cone read it as well as its branch.
+
+**M92 — Degree Explorer's Liberal Arts map leaves out the students
+Pathways counts with it.** Open; found 2026-12-05, when the Liberal Arts and
+Integrative Studies reading's question about it left Catalog Issues (it is
+CEDAR's question, not the catalog's). `code_history.csv` confirms LIBA →
+LAIS (and FLIB → FLAI) as one renamed program, so Pathways lists the two as
+one, but the compiled board's catalog row (`degree_reading_catalogs.csv`)
+carries only `BA-LAIS-US|BA-FLAI-US`, and its note says students declared
+under LIBA are not on the map.
+*Done when:* it is decided whether students still declared under LIBA or
+FLIB are planned on the 2026–2027 Liberal Arts and Integrative Studies map or
+on the catalog they entered under, and the catalog row (or a second board)
+follows the decision.
 
 **M57 — The fixture's major codes carry the degree.** The shared fixture's
 program and degree rows put a made-up, degree-specific code in `major_code`
@@ -7712,6 +7832,16 @@ with its mount in `compose.dev.yml`. `global.R`'s read of
 *Done when:* the UI is built once (`ui.R` returning what `global.R` built, the
 way `server.R` now does) and `server.R` no longer depends on names `ui.R`
 defines.
+
+**M92 — "How this is counted" holds how to read a chart on many pages.** Open;
+found 2026-12-06 on Course Dynamics > Downstream > Against Non-Takers, whose
+Over Time and Against Other Courses method boxes said only what the dots,
+bars and lines are (fixed there: the counting stayed, the reading moved to a
+blue "How to read this chart" fold under the chart, AGENTS.md "Under a
+chart"). Method slots elsewhere that open "Each dot is", "Each line is" or
+"Each bar" are the likely others. *Done when:* every method slot states only
+scope, denominator, exclusions, thresholds and edges, and each chart that
+needs a reading guide has its blue fold.
 
 ### Documentation and naming
 

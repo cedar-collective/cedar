@@ -42,7 +42,7 @@ test_that("create_dept_report_base requires the current term", {
 test_that("Dept Trends preloads every non-Gen-Ed analysis tab", {
   expect_identical(
     DEPT_TRENDS_PRELOAD_TABS,
-    c("Course Demand", "Credit Hours", "Degrees", "Demographics")
+    c("Course Demand", "Credit Hours", "Graduation", "Demographics")
   )
 
   specs <- lapply(DEPT_TRENDS_PRELOAD_TABS, dept_trends_tab_spec)

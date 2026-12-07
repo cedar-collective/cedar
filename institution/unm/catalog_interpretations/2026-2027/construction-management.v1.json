@@ -1778,8 +1778,8 @@
     ]
   },
   "triage": [
-    {"item": "question:1", "settled_by": "capture", "headline": "CEDAR’s copy holds no admission or graduation requirements", "ask": "The program record’s graduation field is empty and it has no admission field. Does the B.S.C.M. have School of Engineering or departmental admission or graduation requirements?", "why": "The map shows courses only, with no admission or graduation rules."},
-    {"item": "question:2", "settled_by": "catalog", "headline": "The management and construction electives list no courses", "problem": "courses", "ask": "Which courses are department-approved management electives, and which are construction electives?", "why": "Students can’t plan these electives from the catalog."}
+    {"item": "question:1", "headline": "The page states no admission or graduation requirements", "problem": "elsewhere", "why": "The map shows courses only, with no admission or graduation rules."},
+    {"item": "question:2", "headline": "The management and construction electives list no courses", "problem": "courses", "why": "Students can’t plan these electives from the catalog."}
   ],
   "gen_ed_pools": [
     {"rule": "additional-gened", "area": ""}

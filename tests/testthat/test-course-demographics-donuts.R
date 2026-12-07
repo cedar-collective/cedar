@@ -44,6 +44,9 @@ test_that("grey is reserved for Other and every other slice is distinct", {
   expect_equal(sum(cols == grey), 1)
   expect_equal(cols[labs == "Other"], grey)
   expect_equal(length(unique(cols)), length(cols))
+  # No slice outline: plotly frames each legend key with it, and a light one
+  # shows on a dark page.
+  expect_equal(tr$marker$line$width, 0)
 })
 
 test_that("a category set with no remainder produces no Other slice", {

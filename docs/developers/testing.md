@@ -913,6 +913,7 @@ rarely names its cause.
 | A library error after a package change | never `renv::deactivate()` or a bare `renv::restore()` | [Dependencies](#dependencies) |
 | Untracked `_problems/` and `testthat-problems.rds` | left by a failing run | [after a failing run](#after-a-failing-run) |
 | A parse error no `parse()` reproduces, at the end of a long run | the script was edited while it ran | [one heavy job at a time](#one-heavy-job-at-a-time) |
+| "An error has occurred" on a chart, and `is.character(txt) is not TRUE` in the app's log | a bare `validate()`, which in the app is `jsonlite::validate()`: write `shiny::validate(shiny::need(...))` (`test-architecture.R` holds it) | the chart's `render*()` |
 | A job killed with exit 137 and no R error | memory: two heavy jobs at once | [one heavy job at a time](#one-heavy-job-at-a-time) |
 | `docker ps` hangs; a build fails with "input/output error"; the app answers 500 | the disk is full | [one heavy job at a time](#one-heavy-job-at-a-time) |
 | `Cannot find package 'puppeteer-core'`; ENOENT under `data/` | a worktree lacks what git ignores | [testing a branch in a git worktree](#testing-a-branch-in-a-git-worktree) |

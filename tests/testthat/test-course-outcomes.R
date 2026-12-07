@@ -211,6 +211,30 @@ test_that("persistence counts graduates as returned and a next-term early drop a
   expect_true(all(result$n_returned <= result$n_students))
 })
 
+test_that("persistence reads two and three terms on from the anchors whose later term has settled", {
+  result <- suppressMessages(get_course_persistence(
+    test_students_rp, test_degrees_rp,
+    opt = list(course = "HIST 499", campus = "ABQ", min_n = 1L, semesters = 1:3),
+    student_terms = test_student_terms_rp
+  ))
+  one <- result[result$semesters_later == 1L, ]
+  two <- result[result$semesters_later == 2L, ]
+  # The next term is unchanged by asking for more.
+  expect_equal(one$n_returned[one$outcome == "pass"], 4L)
+  # Two on is Spring 2021, reached only from Spring 2020: 5 passers, of whom
+  # RP_GRAD (graduated) and RP_REP (enrolled) count; the failure and the early
+  # drop did not come back.
+  expect_equal(two$n_students[two$outcome == "pass"], 5L)
+  expect_equal(two$n_returned[two$outcome == "pass"], 2L)
+  expect_equal(two$n_students[two$outcome != "pass"], c(1L, 1L))
+  expect_equal(two$n_returned[two$outcome != "pass"], c(0L, 0L))
+  # Three on is past the settled edge for every anchor: no row, never a zero.
+  expect_false(3L %in% result$semesters_later)
+  expect_error(get_course_persistence(test_students_rp, test_degrees_rp,
+                                      opt = list(course = "HIST 499", semesters = 0L),
+                                      student_terms = test_student_terms_rp), "semesters")
+})
+
 test_that("persistence and the retention trend agree on who returned", {
   persistence <- suppressMessages(get_course_persistence(
     test_students_rp, test_degrees_rp,

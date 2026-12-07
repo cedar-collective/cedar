@@ -501,6 +501,6 @@
   ]
  },
  "triage": [
-  {"item": "question:1", "settled_by": "catalog", "headline": "Who approves a change to the minor isn’t stated", "problem": "elsewhere", "ask": "Who approves a deviation from the Chemistry minor’s requirements in writing: the Chemistry department, the student’s advisor, or the College of Arts & Sciences?", "why": "A student asking for a substitution doesn’t know whom to ask."}
+   {"item": "question:1", "headline": "Who approves a change to the minor isn’t stated", "problem": "elsewhere", "why": "A student asking for a substitution doesn’t know whom to ask."}
  ]
 }

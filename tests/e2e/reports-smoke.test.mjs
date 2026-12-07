@@ -313,10 +313,18 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       if (!codes.includes('Program codes:') || !codes.includes('Course subject codes:')) {
         throw new Error(`Dept Trends code scope missing: ${codes}`);
       }
-      // Just under Headcount, built with it: the department's majors in the
-      // three groups (R/modules/graduation-three-groups.R) and those who left
-      // without a degree (R/modules/graduation-summary.R), drawn, or a line
-      // saying why not.
+      const hiddenChartsRendered = await page.evaluate(() => [
+        'dept_trends-degree_summary_faceted_by_major_plot',
+        'dept_trends-pt_plot',
+      ].some((id) => document.getElementById(id)?.querySelector('svg.main-svg, img')));
+      if (hiddenChartsRendered) throw new Error('Hidden Department Trends charts rendered before opening their tabs');
+
+      // The Graduation tab, built with Headcount: under the degree charts, the
+      // department's majors in the three groups
+      // (R/modules/graduation-three-groups.R), those who left without a degree
+      // (R/modules/graduation-summary.R) and each program's required courses
+      // (R/modules/graduation-required.R), drawn, or a line saying why not.
+      await clickSubTabIn(page, 'dept_trends-tabs', 'Graduation');
       await waitForOutput(page, 'Dept Trends The Three Groups', [
         { type: 'reactable', id: 'dept_trends-graduation-groups-table' },
         { type: 'text', id: 'dept_trends-graduation-groups-status' },
@@ -403,11 +411,52 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       if (notPassed.cards === 2 && notPassed.lastTerm.length === 0) {
         throw new Error('Their Last Term: neither a card nor a line saying why not');
       }
-      const hiddenChartsRendered = await page.evaluate(() => [
-        'dept_trends-degree_summary_faceted_by_major_plot',
-        'dept_trends-pt_plot',
-      ].some((id) => document.getElementById(id)?.querySelector('svg.main-svg, img')));
-      if (hiddenChartsRendered) throw new Error('Hidden Department Trends charts rendered before opening their tabs');
+      // Each of the department's degree plans: the majors who left who failed
+      // each required course, as shares of those who took it here, beside the
+      // majors who finished; or a line saying why there is no plan to show.
+      await waitForOutput(page, 'Dept Trends The Courses Their Programs Require', [
+        { type: 'plotly', id: 'dept_trends-graduation-required-plot' },
+        { type: 'text', id: 'dept_trends-graduation-required-status' },
+      ]);
+      await page.evaluate(() => {
+        const d = document.getElementById('dept_trends-graduation-required-table')?.closest('details');
+        if (d) d.open = true;
+      });
+      await waitForIdle(page, { timeout: STEP_TIMEOUT });
+      const required = await page.evaluate(() => {
+        const el = document.getElementById('dept_trends-graduation-required-plot');
+        const p = el?.querySelector('.js-plotly-plot') || el;
+        const table = document.getElementById('dept_trends-graduation-required-table');
+        return {
+          traces: (p?.data || []).map((t) => t.name),
+          plans: [...document.querySelectorAll('#dept_trends-graduation-required-plan option')].map((o) => o.textContent),
+          status: document.getElementById('dept_trends-graduation-required-status')?.innerText.trim() ?? '',
+          rows: [...(table?.querySelectorAll('.rt-tbody .rt-tr') || [])]
+            .map((tr) => [...tr.querySelectorAll('.rt-td')].map((td) => td.innerText.trim())),
+        };
+      });
+      if ((required.traces.length > 0) === (required.status.length > 0)) {
+        throw new Error(`The Courses Their Programs Require: a chart or a line saying why not: ${JSON.stringify(required).slice(0, 300)}`);
+      }
+      if (required.traces.length > 0) {
+        // The finishers' bar is drawn where enough of them took a course here;
+        // a small program's may have none.
+        if (required.traces[0] !== 'Left: failed it, never passed' || required.traces[1] !== 'Left: failed it, passed later' ||
+            required.traces.length > 3 || (required.traces.length === 3 && required.traces[2] !== 'Finished: failed it at least once')) {
+          throw new Error(`The Courses Their Programs Require draws ${required.traces}, not the leavers beside the finishers`);
+        }
+        if (!required.plans.length || !required.plans.every((t) => /\(\d[\d,]* students\)$/.test(t))) {
+          throw new Error(`The Courses Their Programs Require lists plans without their students: ${required.plans}`);
+        }
+        // Each never-passed share is of the majors who left and took it here.
+        const num = (c) => Number(String(c).replace(/[^0-9.]/g, ''));
+        const shares = required.rows.filter((r) => r[4] !== '\u2014');
+        const off = shares.filter((r) => Math.abs(parseFloat(r[4]) - 100 * num(r[3]) / num(r[2])) > 0.051);
+        if (!required.rows.every((r) => r.length === 11) || shares.length === 0 || off.length > 0 ||
+            shares.some((r) => !Number.isFinite(parseFloat(r[4])))) {
+          throw new Error(`The Courses Their Programs Require: shares off their counts: ${JSON.stringify(required.rows.slice(0, 3))}`);
+        }
+      }
 
       await clickSubTabIn(page, 'dept_trends-tabs', 'Course Demand');
       await waitForOutput(page, 'Dept Trends Course Demand tab', [
@@ -419,8 +468,8 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         await setInput(page, 'dept_trends-dept', DEGREES_DEPT);
         await waitForIdle(page, { timeout: STEP_TIMEOUT });
       }
-      await clickSubTabIn(page, 'dept_trends-tabs', 'Degrees');
-      await waitForOutput(page, `Dept Trends Degrees tab (${DEGREES_DEPT})`, [
+      await clickSubTabIn(page, 'dept_trends-tabs', 'Graduation');
+      await waitForOutput(page, `Dept Trends Graduation tab (${DEGREES_DEPT})`, [
         { type: 'plotly', id: 'dept_trends-degree_summary_faceted_by_major_plot' },
       ]);
       if (DEGREES_DEPT !== DEPT) {
@@ -1054,6 +1103,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         { type: 'plotly', id: 'cr_retention_benchmark_diff_plot' },
         { type: 'reactable', id: 'cr_retention_dept_table' },
         { type: 'reactable', id: 'cr_retention_college_table' },
+        { type: 'reactable', id: 'cr_retention_unm_table' },
       ], { all: true });
     });
 

@@ -169,9 +169,14 @@ summarize_retention_by_term_type <- function(retention_result,
     select(-.term_type_order, -any_of("instructor_key"))
 }
 
+# A course's retention against each benchmark, one row per campus, term,
+# horizon and benchmark: "Department", "College" and, with
+# `institution_result`, the institution under `institution_label`.
 compare_retention_to_benchmarks <- function(course_result, dept_result = NULL,
                                              college_result = NULL,
-                                             n_terms = NULL) {
+                                             n_terms = NULL,
+                                             institution_result = NULL,
+                                             institution_label = "Institution") {
   if (is.null(course_result) || nrow(course_result) == 0) return(tibble::tibble())
   ret_cols <- grep("^ret_\\d+$", names(course_result), value = TRUE)
   if (length(ret_cols) == 0) return(tibble::tibble())
@@ -182,7 +187,7 @@ compare_retention_to_benchmarks <- function(course_result, dept_result = NULL,
   # fanning out and comparing a course against the wrong cohort.
   join_keys <- c("term", "horizon", "horizon_n")
   use_campus <- "campus" %in% names(course_result) &&
-    all(vapply(list(dept_result, college_result), function(d) {
+    all(vapply(list(dept_result, college_result, institution_result), function(d) {
       is.null(d) || nrow(d) == 0 || "campus" %in% names(d)
     }, logical(1)))
   if (use_campus) join_keys <- c("campus", join_keys)
@@ -215,7 +220,8 @@ compare_retention_to_benchmarks <- function(course_result, dept_result = NULL,
 
   benchmarks <- bind_rows(
     benchmark_long(dept_result, "Department"),
-    benchmark_long(college_result, "College")
+    benchmark_long(college_result, "College"),
+    benchmark_long(institution_result, institution_label)
   )
   if (is.null(benchmarks) || nrow(benchmarks) == 0) return(tibble::tibble())
 

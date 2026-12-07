@@ -877,8 +877,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   cr_retention_by_instructor <- reactiveVal(FALSE)
   cr_dept_retention_data <- reactiveVal(NULL)
   cr_college_retention_data <- reactiveVal(NULL)
+  cr_unm_retention_data <- reactiveVal(NULL)
+  # The department, college and level Coming Back's lines are drawn from
+  # (course_retention_units()).
+  cr_retention_units <- reactiveVal(NULL)
   cr_course_retention_data <- reactiveVal(NULL)
   cr_impact_sequence_data <- reactiveVal(NULL)
+  # Why the comparison has no result when a group had too few students: the
+  # sizes and courses course_sequence_too_few_text() words.
+  cr_impact_sequence_short <- reactiveVal(NULL)
 
   # Terms after the grade edge are still in progress: their "final" point is
   # current registration, so the enrollment history marks them.
@@ -900,8 +907,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     cr_retention_data(NULL)
     cr_dept_retention_data(NULL)
     cr_college_retention_data(NULL)
+    cr_unm_retention_data(NULL)
+    cr_retention_units(NULL)
     cr_course_retention_data(NULL)
     cr_impact_sequence_data(NULL)
+    cr_impact_sequence_short(NULL)
     invisible(NULL)
   }
 
@@ -1024,7 +1034,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   
   # Helper function for rollcall time series plots
   # Reduces 25+ lines of repeated code to single function calls
-  render_rollcall_time_plot <- function(data_table_name, fill_column, plot_name) {
+  render_rollcall_time_plot <- function(data_table_name, fill_column, plot_name, term_type = "all") {
     data <- course_report_data()
     cedar_debug("[server.R] ", plot_name, " renderer called")
 
@@ -1039,6 +1049,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       if (!is.null(campus_filter)) {
         rollcall_data <- rollcall_data %>%
           filter(!!sym(campus_filter$column) %in% campus_filter$values)
+      }
+
+      # One term type at a time (the section's control), or every term.
+      if (!identical(term_type, "all")) {
+        rollcall_data <- rollcall_data[get_term_type(rollcall_data$term) %in% term_type, , drop = FALSE]
+        shiny::validate(shiny::need(nrow(rollcall_data) > 0,
+                      paste0("No ", term_type, " terms of this course to show.")))
       }
 
       time_plot <- plot_time_series(rollcall_data, fill_column = fill_column)
@@ -1766,13 +1783,26 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   })
 
   # Classification time series plot with campus filtering
+  # Rollcall's trend charts open on the term type most of the course's
+  # students take it in, each time a course is run.
+  observeEvent(course_report_data(), {
+    rows <- course_report_data()$tables[["rollcall_by_class_plot_data"]]
+    if (is.null(rows)) return()
+    main <- rollcall_main_term_type(rows)
+    if (is.na(main)) return()
+    updateRadioButtons(session, "cr_rollcall_class_term_type", selected = main)
+    updateRadioButtons(session, "cr_rollcall_major_term_type", selected = main)
+  })
+
   output$cr_rollcall_by_class_time_plot <- renderPlotly({
-    render_rollcall_time_plot("rollcall_by_class_plot_data", "student_classification", "classification time series")
+    render_rollcall_time_plot("rollcall_by_class_plot_data", "student_classification", "classification time series",
+                              input$cr_rollcall_class_term_type %||% "all")
   })
 
   # Major time series plot with campus filtering
   output$cr_rollcall_by_major_time_plot <- renderPlotly({
-    render_rollcall_time_plot("rollcall_by_major_plot_data", "major_code", "major time series")
+    render_rollcall_time_plot("rollcall_by_major_plot_data", "major_code", "major time series",
+                              input$cr_rollcall_major_term_type %||% "all")
   })
   
   # The by-classification rollcall tables were removed from the Rollcall subtab:
@@ -2364,7 +2394,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     )
   })
 
-  # Next-term persistence by outcome, for the course and campus selection.
+  # Return by outcome one, two and three semesters on, for the course and
+  # campus selection.
   cr_persistence_reactive <- reactive({
     data <- course_report_data()
     req(!is.null(data))
@@ -2377,6 +2408,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         course         = course,
         campus         = if (!is.null(campus_filter)) campus_filter$values,
         min_n          = 5L,
+        semesters      = COURSE_PERSISTENCE_SEMESTERS,
         passing_grades = cr_ret_passing_grades(),
         data_edges     = data_objects[["cedar_edges"]]
       ),
@@ -2399,6 +2431,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     display <- d %>%
       dplyr::transmute(
         Campus = campus,
+        `Semesters later` = semesters_later,
         Outcome = outcome,
         Students = n_students,
         Returned = n_returned,
@@ -2406,10 +2439,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       )
     cr_cedar_reactable(
       display,
-      default_page_size = 10L,
+      default_page_size = 12L,
       searchable = FALSE,
       columns = list(
         Campus = reactable::colDef(maxWidth = 90),
+        `Semesters later` = reactable::colDef(align = "right", maxWidth = 110),
         Outcome = reactable::colDef(minWidth = 110),
         Students = reactable::colDef(align = "right", maxWidth = 90),
         Returned = reactable::colDef(align = "right", maxWidth = 90),
@@ -2670,8 +2704,16 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       ),
       dashboard_subsection(
         "Passed Against Did Not Pass",
-        paste0("How often ", course, "'s students came back the next semester, by their result here."),
-        method = tags$p("Each student's result in the course under the failing rule in Settings; a result needs 5 students to be shown."),
+        paste0("How often ", course, "'s students came back one, two and three semesters later, by their result here."),
+        method = tagList(
+          tags$p("Each student's result in the course under the failing rule in Settings; a result needs 5 students at each semester to be shown."),
+          tags$p("Two and three semesters later count fall and spring semesters only, and a student counts as back if enrolled in that one semester, whether or not they were in the semesters between, or if they had graduated by then. A later semester reads only students whose course term is far enough back for it to have settled, so its groups are smaller and earlier than the next semester's.")
+        ),
+        radioButtons("cr_persistence_semesters", label = "Came back",
+          choices = stats::setNames(COURSE_PERSISTENCE_SEMESTERS,
+                                    ifelse(COURSE_PERSISTENCE_SEMESTERS == 1L, "The next semester",
+                                           paste(COURSE_PERSISTENCE_SEMESTERS, "semesters later"))),
+          selected = isolate(input$cr_persistence_semesters) %||% 1L, inline = TRUE),
         uiOutput("cr_persistence_ui")
       ),
       dashboard_subsection(
@@ -2703,19 +2745,20 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     if (nrow(d) == 0)
       return(p("Insufficient graded students to compute persistence (need 5+ per outcome).",
                class = "text-muted"))
-    plot_height <- max(250L, 52L + 38L * nrow(d))
+    bars <- max(table(d$semesters_later))
+    plot_height <- max(250L, 52L + 38L * bars)
     tagList(
       plotlyOutput("cr_persistence_plot", height = paste0(plot_height, "px")),
       cedar_data_panel(reactable::reactableOutput("cr_outcomes_persistence"),
-                       description = "Each outcome's students and how many came back.")
+                       description = "Each outcome's students and how many came back, one, two and three semesters later.")
     )
   })
 
   output$cr_persistence_plot <- renderPlotly({
     d <- cr_persistence_reactive()
     req(!is.null(d), nrow(d) > 0)
-    plot <- build_course_persistence_plot(d)
-    req(!is.null(plot))
+    plot <- build_course_persistence_plot(d, as.integer(input$cr_persistence_semesters %||% 1L))
+    shiny::validate(shiny::need(!is.null(plot), "Too few students to show yet this many semesters later."))
     plot
   })
 
@@ -2724,7 +2767,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     dept_result    <- cr_dept_retention_data()
     college_result <- cr_college_retention_data()
     if (is.null(course_result) || nrow(course_result) == 0) return(tibble::tibble())
-    compare_retention_to_benchmarks(course_result, dept_result, college_result)
+    compare_retention_to_benchmarks(course_result, dept_result, college_result,
+                                    institution_result = cr_unm_retention_data(), institution_label = "UNM")
   })
 
   # Semesters Later runs when Coming Back is open and its question has
@@ -2746,6 +2790,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     cr_retention_data(NULL)
     cr_dept_retention_data(NULL)
     cr_college_retention_data(NULL)
+    cr_unm_retention_data(NULL)
+    cr_retention_units(NULL)
     cr_course_retention_data(NULL)
 
     students  <- cr_students
@@ -2803,22 +2849,14 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       }
       cr_course_retention_data(course_result)
 
-      # Derive dept, college, and course level from actual student rows for this
-      # course. Level ("lower"/"upper"/"grad") ensures benchmarks only include
-      # students in courses at the same level — comparing a 100-level course
-      # against all dept students including grad cohorts would be misleading.
-      course_meta <- students %>%
-        filter(subject_course == course, !is.na(department))
-      if (!is.null(campus_sel)) {
-        course_meta <- course_meta %>% filter(campus %in% campus_sel)
-      }
-      course_meta <- course_meta %>% slice(1)
-
-      dept_val    <- if (nrow(course_meta) > 0) course_meta$department[[1]] else NULL
-      college_val <- if (nrow(course_meta) > 0) course_meta$college[[1]]    else NULL
-      level_val   <- if (nrow(course_meta) > 0) course_meta$level[[1]]      else NULL
-      # "unknown" means the course number pattern didn't match — don't filter on it.
-      if (!is.null(level_val) && (is.na(level_val) || level_val == "unknown")) level_val <- NULL
+      # The department, college and level the benchmarks are drawn from: the
+      # ones most of the course's registered rows carry. Level keeps a
+      # 100-level course from being read against graduate cohorts.
+      units <- course_retention_units(students, data_objects[["cedar_dims"]], course, campus_sel)
+      cr_retention_units(units)
+      dept_val    <- if (!is.na(units$department)) units$department
+      college_val <- if (!is.na(units$college)) units$college
+      level_val   <- if (!is.na(units$level)) units$level
 
       # Restrict benchmark to the same anchor terms as the course result so
       # the tables align row-for-row.
@@ -2855,6 +2893,24 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         )
         cr_college_retention_data(college_result)
       }
+
+      # Every course at the same level and campuses: the same for every course,
+      # so built once a process for its scope and read here for the course's
+      # terms.
+      unm_key <- list("course_retention_institution", level_val, campus_sel, n_terms)
+      unm_result <- tryCatch(
+        cedar_shared_result(unm_key, function() get_dept_retention_trend(
+          students, c(bench_opt[setdiff(names(bench_opt), "terms")], list(institution = TRUE)),
+          degrees = degrees, context = retention_context)),
+        error = function(e) {
+          cedar_notify_caught("The UNM line", e, type = "warning", duration = 8)
+          NULL
+        }
+      )
+      if (!is.null(unm_result) && nrow(unm_result) > 0 && !is.null(anchor_terms)) {
+        unm_result <- unm_result[unm_result$term %in% anchor_terms, , drop = FALSE]
+      }
+      cr_unm_retention_data(unm_result)
 
     }, error = function(e) {
       showNotification(paste("Retention trend failed:", conditionMessage(e)),
@@ -2915,14 +2971,30 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       dplyr::n_distinct(stats::na.omit(diff_data$campus))
     )
     plot_height <- max(280L, 220L * campus_n + 60L)
+    units <- cr_retention_units()
+    course <- input$cr_course
+    level <- if (!is.null(units) && !is.na(units$level_label)) paste0(units$level_label, " ") else ""
+    named <- function(name, code) if (is.na(code)) NULL else if (is.na(name)) code else paste0(name, " (", code, ")")
+    caveats <- if (is.null(units)) NULL
+               else course_retention_unit_caveats(units, diff_data, course)
     dashboard_subsection(
-      "Over Time, Against the Department and College",
-      "Whether this course's students come back the next semester more or less often than the students of the department's and the college's other courses, term by term.",
-      method = tags$p("One panel per campus. Each line is the share enrolled the next fall or spring semester, term by term, for this course and for the department's and college's courses at the same campus and course level."),
+      "Over Time, Against the Department, College and UNM",
+      paste0("Whether ", course, "'s students come back the next semester more or less often than the students of its department's, its college's and all of UNM's ", level, "courses, term by term."),
+      method = tagList(
+        tags$p("One panel per campus. Each line is the share enrolled the next fall or spring semester, or graduated by then, term by term: for this course, and for every student registered in a ", level, "course of its department, of its college, and anywhere at UNM, on the same campus. Each of those lines includes this course's own students."),
+        tags$p("The department is the unit CEDAR's mapping files credit the course to: its subject's unit, or where the files say so the unit of the section's college and level (subjects.csv, units.csv). Where the course's rows carry more than one, it is the one most of them carry. The college is that unit's college. A course a college teaches directly is credited to a college-wide unit, not a department, and the page says so; so it does when the course is most of its department's students, because that line is then mostly the course itself.")
+      ),
+      if (!is.null(units)) headcount_scope_bar(list(
+        Department = named(units$department_name, units$department),
+        College = named(units$college_name, units$college),
+        UNM = paste0("every ", level, "course"))),
       plotlyOutput(
         "cr_retention_benchmark_diff_plot",
         height = paste0(plot_height, "px")
-      )
+      ),
+      if (!is.null(caveats)) lapply(seq_len(nrow(caveats)), function(i) {
+        info_panel(caveats$title[[i]], tags$p(caveats$text[[i]]), tone = "warning")
+      })
     )
   })
 
@@ -3118,22 +3190,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     course_result  <- cr_course_retention_data()
     dept_result    <- cr_dept_retention_data()
     college_result <- cr_college_retention_data()
-    req(!is.null(course_result) && nrow(course_result) > 0)
+    unm_result     <- cr_unm_retention_data()
+    units          <- cr_retention_units()
+    req(!is.null(course_result) && nrow(course_result) > 0, !is.null(units))
 
-    # Reconstruct the level and dept/college labels for display.
-    course_row <- tryCatch(
-      cr_students %>%
-        filter(subject_course == cr_course_id(), !is.na(department)) %>%
-        slice(1),
-      error = function(e) data.frame()
-    )
-    dept_code    <- if (nrow(course_row) > 0) course_row$department[[1]] else "department"
-    college_code <- if (nrow(course_row) > 0) course_row$college[[1]]    else "college"
-    level_raw    <- if (nrow(course_row) > 0) course_row$level[[1]]      else NULL
-    level_label  <- switch(level_raw %||% "",
-      lower = "lower-division", upper = "upper-division", grad = "graduate", NULL)
-
-    level_phrase <- if (!is.null(level_label)) paste0(level_label, " ") else ""
+    # The units the benchmarks were drawn from, as the run read them.
+    dept_code    <- if (is.na(units$department_name)) units$department
+                    else paste0(units$department_name, " (", units$department, ")")
+    college_code <- if (is.na(units$college_name)) units$college else units$college_name
+    level_phrase <- if (!is.na(units$level_label)) paste0(units$level_label, " ") else ""
 
     n_terms_course <- sum(startsWith(names(course_result), "ret_"))
     items <- list()
@@ -3142,7 +3207,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       items <- c(items, list(
         section_heading(paste0("Department Average — ", dept_code), level = "h6"),
         p(paste0("Retention for all students registered in any ", level_phrase,
-                 dept_code, " course, summarized by term type across the data window."),
+                 "course of ", dept_code, ", summarized by term type across the data window."),
           class = "text-note"),
         reactable::reactableOutput("cr_retention_dept_table")
       ))
@@ -3152,10 +3217,19 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       items <- c(items, list(
         section_heading(paste0("College Average — ", college_code), level = "h6"),
         p(paste0("Retention for all students registered in any ", level_phrase,
-                 "course in the ", college_code,
-                 " college, summarized by term type across the data window."),
+                 "course of ", college_code, ", summarized by term type across the data window."),
           class = "text-note"),
         reactable::reactableOutput("cr_retention_college_table")
+      ))
+    }
+
+    if (!is.null(unm_result) && nrow(unm_result) > 0) {
+      items <- c(items, list(
+        section_heading("UNM Average", level = "h6"),
+        p(paste0("Retention for all students registered in any ", level_phrase,
+                 "course at UNM on the same campuses, summarized by term type across the data window."),
+          class = "text-note"),
+        reactable::reactableOutput("cr_retention_unm_table")
       ))
     }
 
@@ -3163,15 +3237,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     info_panel(
       "Data behind the chart",
       p(
-        paste0("These tables show retention rates for other ", level_phrase,
-               "courses in the same department and college, using cohort-size-weighted
+        paste0("These tables show retention rates for ", level_phrase,
+               "courses in the same department and college and across UNM, using cohort-size-weighted
                 Fall, Spring, and Summer summaries across the same data window.
                 Restricting to the same course level makes the comparison meaningful
                 because lower-division and graduate cohorts have very different
                 retention patterns.")
       ),
       tagList(items),
-      description = "The department's and college's rates over the data window.",
+      description = "The department's, college's and UNM's rates over the data window.",
       tone = "data"
     )
   })
@@ -3186,6 +3260,14 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
   output$cr_retention_college_table <- reactable::renderReactable({
     bmark <- cr_college_retention_data()
+    course_result <- cr_course_retention_data()
+    req(!is.null(bmark), !is.null(course_result))
+    n_terms_course <- sum(startsWith(names(course_result), "ret_"))
+    .render_benchmark_reactable(bmark, n_terms_course)
+  })
+
+  output$cr_retention_unm_table <- reactable::renderReactable({
+    bmark <- cr_unm_retention_data()
     course_result <- cr_course_retention_data()
     req(!is.null(bmark), !is.null(course_result))
     n_terms_course <- sum(startsWith(names(course_result), "ret_"))
@@ -3249,8 +3331,14 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     dashboard_section(
       "Did Passing It First Help?",
       paste0("Of the later course's students, did those who passed ", course,
-             " first do better there than those who had not?"),
+             " first do better there than those who had not, or than those taking it a second time?"),
       method = tagList(cedar_definition_note("course-sequence"), cr_impact_limits()),
+      # Who they are set against is the question, not a setting: it runs as
+      # soon as it changes.
+      radioButtons("cr_impact_seq_compare", paste0("Set those who passed ", course, " first against"),
+                   choices = c("Students with no prior pass" = "no_prior_pass",
+                               "Students taking the later course a second time, after a first try that did not pass" = "second_try"),
+                   selected = "no_prior_pass", inline = TRUE),
       info_panel(
         "Settings",
         fluidRow(
@@ -3276,11 +3364,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   cr_impact_sequence_last <- reactiveVal(NULL)
   observeEvent(list(input$cr_course, input$cr_campus), {
     cr_impact_sequence_data(NULL)
+    cr_impact_sequence_short(NULL)
     cr_impact_sequence_last(NULL)
   }, ignoreInit = TRUE)
 
-  cr_run_sequence <- function(course_y) {
+  cr_run_sequence <- function(course_y, compare_with) {
     cr_impact_sequence_data(NULL)
+    cr_impact_sequence_short(NULL)
     window_value <- function(v) if (is.numeric(v) && length(v) == 1L && !is.na(v)) v else NULL
     # Shared by every session (cedar_shared_result()): one pair of courses
     # under one set of settings is compared once, by the first session to ask
@@ -3290,6 +3380,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       cr_downstream_tables, cr_course_id(), course_y,
       campus = if (length(input$cr_campus) > 0) input$cr_campus else NULL,
       settings = list(
+        compare_with = compare_with,
         act_min    = window_value(input$cr_impact_seq_act_min),
         act_max    = window_value(input$cr_impact_seq_act_max),
         min_n      = input$cr_impact_seq_min_n %||% COURSE_SEQUENCE_MIN_N,
@@ -3299,7 +3390,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       job$key,
       function() cedar_with_loading(session, "cr", label = "Building the sequence comparison…",
                                     report_type = "course_sequence", {
-        tryCatch(job$build(), error = function(e) {
+        # Too few students in a group is an answer, said on the page; any
+        # other error is a failure.
+        tryCatch(job$build(), sequence_too_few = function(e) {
+          cr_impact_sequence_short(c(list(course_x = cr_course_id(), course_y = course_y, compare_with = compare_with),
+                                     e[c("n_treatment", "n_control", "min_n", "after_windows")]))
+          NULL
+        }, error = function(e) {
           cedar_notify_caught("Sequence analysis failed", e)
           NULL
         })
@@ -3312,29 +3409,32 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         input$cr_course, nzchar(input$cr_course))
     y <- cr_later$course_y()
     req(length(y) > 0, all(nzchar(y)))
-    key <- list(cr_course_id(), input$cr_campus, y, cedar_click_count(input$cr_impact_seq_update))
+    # Who those who passed it first are set against is Next Courses' own
+    # choice; At a Glance reads the comparison the page opens on.
+    compare_with <- if (identical(cr_downstream_active(), "next_courses")) input$cr_impact_seq_compare %||% "no_prior_pass" else "no_prior_pass"
+    key <- list(cr_course_id(), input$cr_campus, y, compare_with, cedar_click_count(input$cr_impact_seq_update))
     if (identical(key, isolate(cr_impact_sequence_last()))) return()
     cr_impact_sequence_last(key)
-    isolate(cr_run_sequence(y))
+    isolate(cr_run_sequence(y, compare_with))
   })
 
   output$cr_impact_sequence_over_time <- reactable::renderReactable({
     result <- cr_impact_sequence_data()
     req(result, length(input$cr_impact_seq_term_type) > 0)
-    cr_basic_reactable(
-      result$by_term %>%
-        dplyr::filter(term_type %in% input$cr_impact_seq_term_type) %>%
-        dplyr::mutate(group = factor(group, levels = c("treatment", "control"))) %>%
-        tidyr::pivot_wider(names_from = group, values_from = c(n, n_dfw, dfw_pct), names_expand = TRUE) %>%
-        dplyr::arrange(term) %>%
-        dplyr::transmute(
-          Term = fmt_term(term),
-          `Passed first: students` = dplyr::coalesce(n_treatment, 0L),
-          `Passed first: DFW %` = round(dfw_pct_treatment, 1),
-          `No prior pass: students` = dplyr::coalesce(n_control, 0L),
-          `No prior pass: DFW %` = round(dfw_pct_control, 1),
-          `Gap, points` = round(dfw_pct_treatment - dfw_pct_control, 1)),
-      default_page_size = 12L, searchable = FALSE)
+    other <- if (result$compare_with == "second_try") "Second try" else "No prior pass"
+    rows <- result$by_term %>%
+      dplyr::filter(term_type %in% input$cr_impact_seq_term_type) %>%
+      dplyr::mutate(group = factor(group, levels = c("treatment", "control"))) %>%
+      tidyr::pivot_wider(names_from = group, values_from = c(n, n_dfw, dfw_pct), names_expand = TRUE) %>%
+      dplyr::arrange(term) %>%
+      dplyr::transmute(
+        Term = fmt_term(term),
+        first_n = dplyr::coalesce(n_treatment, 0L), first_pct = round(dfw_pct_treatment, 1),
+        other_n = dplyr::coalesce(n_control, 0L), other_pct = round(dfw_pct_control, 1),
+        `Gap, points` = round(dfw_pct_treatment - dfw_pct_control, 1))
+    names(rows)[2:5] <- c("Passed first: students", "Passed first: DFW %",
+                          paste0(other, ": students"), paste0(other, ": DFW %"))
+    cr_basic_reactable(rows, default_page_size = 12L, searchable = FALSE)
   })
 
   output$cr_impact_sequence_trend_plot <- renderPlotly({
@@ -3358,11 +3458,19 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # breakdowns, then How Far to Trust It.
   output$cr_impact_sequence_results <- renderUI({
     result <- cr_impact_sequence_data()
+    short <- cr_impact_sequence_short()
+    if (is.null(result) && !is.null(short)) {
+      return(empty_state(paste(course_sequence_too_few_text(short), collapse = " ")))
+    }
     if (is.null(result)) return(empty_state("Choose a later course at the top of this tab; the comparison follows."))
 
     x <- result$course_x
     y_label <- paste(result$course_y, collapse = " or ")
-    groups <- c(paste0("Passed ", x, " first"), "No prior pass")
+    groups <- course_sequence_group_labels(result)
+    second_try <- result$compare_with == "second_try"
+    # Where each comparison student is described from: the later course, or
+    # their first try at it.
+    entry <- course_sequence_control_entry(result)
     n_fmt <- function(v) format(as.integer(v), big.mark = ",", trim = TRUE)
     rates <- course_sequence_rates(result)
     closeness <- course_sequence_closeness(result)
@@ -3385,10 +3493,17 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
     tagList(
       dashboard_subsection(
-        paste0("Passed ", x, " First, Against Not"),
+        paste0("Passed ", x, " First, Against ", if (second_try) "a Second Try" else "Not"),
         paste0("How often each group did not pass ", y_label, "."),
-        method = tags$p(paste0("Each student counts once, at their first attempt at ", y_label,
-                               " that has a grade or a late withdrawal. Only A+ through C and CR pass; every other grade and a late withdrawal count as not passing (DFW).")),
+        method = tags$p(paste0(
+          if (second_try) {
+            paste0("Those who passed ", x, " first count once, at their first attempt at ", y_label,
+                   "; the second group counts once, at their second attempt, after a first that did not pass, with no pass in ",
+                   x, " before the second. An attempt counts when it has a grade or a late withdrawal. ")
+          } else {
+            paste0("Each student counts once, at their first attempt at ", y_label, " that has a grade or a late withdrawal. ")
+          },
+          "Only A+ through C and CR pass; every other grade and a late withdrawal count as not passing (DFW).")),
         cedar_finding_card(
           paste0("DFW rate in ", y_label),
           cedar_compare_bars(tibble::tibble(
@@ -3416,7 +3531,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         concept = "course-dynamics.sequence-closeness",
         method = tagList(
           tags$p(paste0("Each step matches the two groups on one thing more: the same high-school GPA band; then the same band of credits already taken, here and brought in, entering the term that put each student in their group (",
-                        x, " for the first group, ", y_label, " for the rest); then the same Pell and first-generation status; then the same ACT band, among the students with a score on file: ACT is on file for a minority, so this step keeps only them. Otherwise a student with no value on file is matched with others who have none.")),
+                        x, " for the first group, ", entry, " for the rest); then the same Pell and first-generation status; then the same ACT band, among the students with a score on file: ACT is on file for a minority, so this step keeps only them. Otherwise a student with no value on file is matched with others who have none.")),
           tags$p(paste0("At each step the students who passed ", x, " first are set against students on the other path who are alike on everything matched so far, each group of alike students counted by how many of the first group are in it. A group of alike students with fewer than ",
                         closeness$min_band_n, " on the other path gives no comparison, and the first group's students in it are left out of both sides: the count kept says how many remain.")),
           tags$p("The closest match is the last step that keeps at least half of the first group: a match that keeps fewer speaks for a different group of students from the one the page counts."),
@@ -3428,7 +3543,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         "Over Time",
         paste0("Has either group's DFW rate in ", y_label, " risen or fallen from one term to the next?"),
         method = tags$p(paste0("Each group's DFW rate by the term of its ", y_label,
-               " attempt. Read one term type at a time: a Fall holds mostly new students placed straight into ",
+               " attempt", if (second_try) " (the second try, for the second group)", ". Read one term type at a time: a Fall holds mostly new students placed straight into ",
                y_label, ", a Spring mostly students who passed ", x,
                " the term before. A group under ", result$n_min_term,
                " students in a term keeps its count and shows no rate. Each line's name in the legend gives its verdict across all of its terms: rising or falling when its slope a year is beyond what chance and the terms' own scatter would give with no trend, no clear trend when it is not, and too few terms under three.")),
@@ -3442,7 +3557,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         cedar_data_panel(reactable::reactableOutput("cr_impact_sequence_over_time"),
                          description = "Each term's rates and the gap between them.")
       ),
-      dashboard_subsection(
+      if (second_try) dashboard_subsection(
+        "Who Took It Again",
+        paste0("What became of every first try at ", y_label, " that did not pass, with no pass in ", x, " before it."),
+        method = tags$p(paste0("Only the students who took ", y_label,
+                               " again are in the comparison, so the figure shows the whole they are drawn from. Taking it again means another attempt with a grade or a late withdrawal, on the campuses chosen, through ",
+                               fmt_term(result$analysis_end_term), "; an attempt dropped early is not one. A student whose first try was in the last term the records reach had no term left to take it again.")),
+        cedar_segment_figure(course_sequence_retake_parts(result),
+                             description = format_course_sequence_retakes(result)[[1]], shares = TRUE)
+      ) else dashboard_subsection(
         "Who Is in the Comparison Group",
         paste0("The students without a prior pass in ", x, ": those who tried it earlier and did not pass, and those who never sat it before ", y_label, "."),
         method = tags$p(paste0("Those who never sat ", x, " were placed past it, brought it in as transfer credit, or skipped it. Each student's one ",
@@ -3459,7 +3582,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         "The same outcome among students who arrived with similar high-school GPAs and had taken a similar number of credits.",
         method = tagList(
           tags$p(paste0("Credits are the total credits a student had taken here and brought in as transfer credit on entering the term that put them in their group: the term they took ",
-                 x, " for the first group, ", y_label, " for the comparison group. They come in bands of 30, about a year of full-time study. A student with no high-school GPA on file, or whose credits cannot be rebuilt from the class lists, is in a band of their own.")),
+                 x, " for the first group, ", entry, " for the comparison group. They come in bands of 30, about a year of full-time study. A student with no high-school GPA on file, or whose credits cannot be rebuilt from the class lists, is in a band of their own.")),
           tags$p(paste0("How Close Can We Get reads these cells: the comparison group's rate in each, weighted by how many of the first group are in it, using cells with at least ",
                  closeness$min_band_n, " comparison students."))
         ),
@@ -3487,12 +3610,16 @@ for (.download_key in names(.enrl_desr_view_ids)) {
               else paste0("All ", n_fmt(result$n_treatment), " are in the comparison.")
             ),
             tags$li(
-              tags$strong(groups[[2]]), ": students who took ", y_label, " with no prior passing record in ", x, ". ",
+              tags$strong(groups[[2]]), ": ",
+              if (second_try) paste0("students whose first try at ", y_label, " did not pass and who took it again, with no pass in ", x,
+                                     " before the second try. ")
+              else paste0("students who took ", y_label, " with no prior passing record in ", x, ". "),
               paste0(n_fmt(result$n_took_y_without_x), " students across "),
               fmt_term(result$term_range_y[1]), "–", fmt_term(result$term_range_y[2]),
               paste0("; ", n_fmt(result$n_control), " in the comparison after program matching.")
             ),
-            tags$li("A later retake cannot move a student between groups or overwrite their outcome."),
+            tags$li(if (second_try) "A third try cannot move a student between groups or overwrite their outcome."
+                    else "A later retake cannot move a student between groups or overwrite their outcome."),
             if (result$n_missing_act_excluded > 0L) tags$li(
               n_fmt(result$n_missing_act_excluded), " students with no ACT score were left out because an ACT window was active."),
             if (result$n_missing_hs_gpa_excluded > 0L) tags$li(
@@ -3501,7 +3628,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         ),
         cedar_alike_block(
           result$balance, groups,
-          paste0("Each student's record entering the term they took ", x, " (the first group) or ", y_label, " (the comparison group)."),
+          paste0("Each student's record entering the term they took ", x, " (the first group) or ", entry, " (the comparison group)."),
           described = current_gpa,
           method = tagList(
             tags$p("GPA and credits entering exclude that term's own grade, which is the outcome being measured, and are rebuilt from the per-term class list: these are the figures matched on. High-school GPA and ACT are fixed admissions values."),
@@ -5173,9 +5300,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
   # Course Dynamics > Downstream > At a Glance: one card a step, each read off
   # the subtab named on it (R/features/downstream-glance.R). Opening it runs
-  # Against Non-Takers, Next Courses and Prepared for It on their defaults
-  # (each runs on "glance" as on its own subtab); the course's DFW rate and
-  # Coming Back's pass/fail return need no run.
+  # Against Non-Takers, Next Courses (for each of the later courses the most
+  # students took) and Prepared for It on their defaults (each runs on
+  # "glance" as on its own subtab); Coming Back's pass/fail return needs no
+  # run.
   output$cr_downstream_glance_ui <- renderUI({
     course <- input$cr_course
     if (is.null(course) || !nzchar(course) || is.null(course_report_data()))
@@ -5186,14 +5314,16 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     failed <- NULL
     rows <- tryCatch(
       downstream_glance(
-        dfw_by_term = cr_dfw_by_term_reactive(),
         persistence = tryCatch(cr_persistence_reactive(), error = function(e) {
           if (inherits(e, "shiny.silent.error")) NULL else stop(e)
         }),
         similar = cr_cohort$similar(),
         similar_available = !is.null(data_objects[["cedar_applicants"]]),
-        later = cr_later$result(),
-        sequence = cr_impact_sequence_data()
+        later_courses = cr_later$most_taken(),
+        sequence = {
+          sequence <- cr_impact_sequence_data()
+          if (!is.null(sequence) && sequence$compare_with == "no_prior_pass") sequence
+        }
       ),
       error = function(e) {
         # Not ready yet (a req() upstream) is not a failure: the output waits.
@@ -5205,11 +5335,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     tagList(
       subtab_header(
         "At a Glance",
-        paste0("What happens to ", course, "'s students, step by step: in the course, coming back, against students who skipped it, in the next course, and whether it prepared them."),
+        paste0("What happens to ", course, "'s students in the semesters after it: coming back, against students who skipped it, in the courses they take next, and whether it prepared them."),
         method = tagList(
           tags$p("Each step is read off the view named on it, on that view's defaults, and opens it: there the same numbers come with their change over time, their breakdowns and how far to trust them. A step reads the one campus with the most students, named on it, so its numbers are never a blend of campuses."),
-          tags$p("A step that compares two groups lists what was measured about them beforehand and differed, each group's value in its own column, the largest difference first and three at most. Against Non-Takers checks ACT scores, which its matching does not use and the course cannot have changed, among takers with a score on file; Did Passing It First Help? checks everything known about the students beforehand, read as each group entered the course it is compared from: this course for those who passed it first, the later course for the rest. Differed means a standardized difference of 0.10 or more: the gap between the two groups' values in units of their pooled standard deviation. A gap between groups that differed is partly who was in each group, so it takes no colour on Against Non-Takers."),
-          tags$p("The first two steps follow this course's own students; Against Non-Takers sets them beside similar students who did not take it. The last two steps read one later course, the one Next Courses shows; both are on that subtab. The In the Course step uses the DFW tab's grade rule and Coming Back its own; every other step the standard rule.")
+          tags$p("A step that compares two groups lists what was measured about them beforehand and differed, each group's value in its own column, the largest difference first and three at most. Against Non-Takers lists ACT scores, which its matching does not use because only some students have one on file, among takers with a score; Did Passing It First Help? checks everything known about the students beforehand, read as each group entered the course it is compared from: this course for those who passed it first, the later course for the rest. Differed means a standardized difference of 0.10 or more: the gap between the two groups' values in units of their pooled standard deviation."),
+          tags$p("Coming Back and Against Non-Takers follow the course's students one, two and three fall or spring semesters on: back means enrolled in that semester, whether or not they were in the ones between. Coming Back counts a student who had graduated as back, as its subtab does; Against Non-Takers does not, as its subtab does not. A later semester reads only students whose course term is far enough back for it to have settled."),
+          tags$p("Next Courses shows the ", DOWNSTREAM_GLANCE_LATER_COURSES, " later courses taken by the most students within three regular terms, whatever their department: how many took each, of those who could have, and how many of them passed it. Did Passing It First Help? reads the one later course Next Courses opens on, its own department's sequel where there is one. Both are on that subtab."),
+          tags$p("Coming Back uses its own failing rule, set on its subtab; every other step uses the standard rule.")
         )
       ),
       if (!is.null(rows)) div(class = "downstream-glance", lapply(seq_along(rows), function(i) .downstream_glance_card(i, rows[[i]])))
@@ -5217,35 +5349,44 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     )
   })
 
-  .downstream_glance_targets <- c(in_course = "DFW", coming_back = "coming_back", non_takers = "non_takers",
+  .downstream_glance_targets <- c(coming_back = "coming_back", non_takers = "non_takers",
                                   next_courses = "next_courses", prepared = "next_courses")
 
-  # A ready step is its figure: what the bars measure, the bars, the verdict
-  # they do not show, and what the two groups differed on beforehand.
+  # A ready step is its figure: what the bars measure, a panel for each
+  # comparison, and what the two groups differed on beforehand.
   .downstream_glance_card <- function(i, row) {
     ready <- row$status == "ready"
-    open_label <- if (row$step == "in_course") "Open the DFW tab \u2192"
-                  else if (row$step == "prepared") "Open Next Courses \u2192"
-                  else paste0("Open ", row$title, " \u2192")
+    open_label <- if (row$step == "prepared") "Open Next Courses \u2192" else paste0("Open ", row$title, " \u2192")
     cedar_finding_card(
       paste0(i, ". ", row$title),
       scope = row$scope,
       class = paste0("downstream-glance-step downstream-glance-step--", row$status),
       if (ready) tags$p(class = "downstream-glance-measure", row$measure) else tags$p(class = "text-note", row$note),
-      if (ready && !is.null(row$bars)) cedar_compare_bars(row$bars),
-      if (ready && !is.na(row$verdict)) tags$p(
-        class = paste(c("stat-compare", if (!is.na(row$tone)) paste0("stat-compare--", row$tone)), collapse = " "),
-        row$verdict),
+      if (ready) lapply(row$panels, .downstream_glance_panel),
       if (ready && !is.null(row$before)) cedar_difference_table(row$before$rows, row$before$groups, note = row$before$note),
       actionLink(paste0("cr_glance_go_", row$step), open_label, class = "downstream-glance-open")
     )
   }
 
+  # One comparison: under a heading, with its verdict on the heading's line,
+  # where the card holds several; the verdict under the bars where it holds
+  # one.
+  .downstream_glance_panel <- function(panel) {
+    verdict <- if (!is.na(panel$verdict)) span(
+      class = paste(c("stat-compare", if (!is.na(panel$tone)) paste0("stat-compare--", panel$tone)), collapse = " "),
+      panel$verdict)
+    if (is.na(panel$heading)) {
+      return(tagList(if (!is.null(panel$bars)) cedar_compare_bars(panel$bars),
+                     if (!is.null(verdict)) tags$p(class = "downstream-glance-verdict", verdict)))
+    }
+    div(class = "downstream-glance-panel",
+        tags$p(class = "downstream-glance-panel-heading", span(panel$heading), verdict),
+        if (!is.null(panel$bars)) cedar_compare_bars(panel$bars))
+  }
+
   lapply(names(.downstream_glance_targets), function(step) {
     observeEvent(input[[paste0("cr_glance_go_", step)]], {
-      target <- .downstream_glance_targets[[step]]
-      if (identical(target, "DFW")) nav_select("cr_tabs", "DFW")
-      else nav_select("cr_downstream_view", target)
+      nav_select("cr_downstream_view", .downstream_glance_targets[[step]])
     })
   })
 

@@ -117,12 +117,20 @@ const checkAnthropologyCoverage = async () => {
     els.reduce((sum, el) => sum + Number(el.dataset.credits), 0) === 15) &&
     await page.$$eval('[data-purpose="elective"]', els => els.length > 0 &&
       els.every(el => Number(el.dataset.credits) < 3 || el.innerText.includes(
-        el.dataset.allowancePhase === 'advanced' ? 'upper level may count' : 'Gen Ed not required'))),
+        el.dataset.upperLevel === 'true' ? 'Upper level · toward the 48 required'
+          : el.dataset.allowancePhase === 'advanced' ? 'upper level may count' : 'Gen Ed not required'))),
     'Anthropology identifies five Gen Ed areas; other cards are elective/minor space, upper level later');
+  // The college's 48 upper-level credits: 21 in the courses shown, the other
+  // 27 on the latest elective cards, which say so (I123).
+  const upperCards = await page.$$eval('[data-purpose="elective"][data-upper-level="true"]', els =>
+    els.map(el => ({ node: el.dataset.node, credits: Number(el.dataset.credits), semester: Number(el.dataset.semester),
+      phase: el.dataset.allowancePhase })));
+  const marked = upperCards.reduce((sum, card) => sum + card.credits, 0);
   check(await page.$eval('.cedar-roadmap-coverage', el => el.innerText.includes('16 of 31') &&
-    el.innerText.includes('48 credits') && el.innerText.includes('27 more needed')) &&
+    el.innerText.includes('48 credits; 21 in the courses shown; the other 27 on the elective cards marked Upper level')) &&
+    marked >= 27 && marked - 3 < 27 && upperCards.every(card => card.phase === 'advanced') &&
     await page.$eval('[data-node="antharch"]', el => el.innerText.includes('Also Gen Ed')),
-    'the plan explains overlapping major/Gen Ed credits and the standard college upper-level balance');
+    'the plan explains overlapping major/Gen Ed credits, and the cards hold the rest of the college upper-level minimum');
   const electiveId = await page.$$eval('[data-purpose="elective"]', els =>
     els.find(el => Number(el.dataset.credits) >= 3).dataset.node);
   await popup(electiveId);
@@ -134,6 +142,16 @@ const checkAnthropologyCoverage = async () => {
   check(!options.error && levelColumn >= 0 && options.rows.some(row => row[levelColumn] === 'upper') &&
     await page.$eval('.cedar-roadmap-dialog-summary', el => el.innerText.includes('does not have to be Gen Ed or lower division')),
     'elective options include upper-level courses and clearly state that Gen Ed is optional');
+  await closePopup();
+  // A card marked upper level offers upper-level courses only.
+  const upperId = upperCards.sort((a, b) => b.semester - a.semester)[0].node;
+  await popup(upperId);
+  const upperOptions = await readReactable(page, 'degree_explorer-course_history_table');
+  const upperLevelColumn = colIndex(upperOptions.headers, 'Level');
+  check(!upperOptions.error && upperLevelColumn >= 0 && upperOptions.rows.length > 0 &&
+    upperOptions.rows.every(row => row[upperLevelColumn] === 'upper') &&
+    await page.$eval('.cedar-roadmap-dialog-summary', el => el.innerText.includes('upper-level credits this plan still needs')),
+    'an elective card marked upper level lists upper-level courses only');
   await closePopup();
   await page.screenshot({ path: '/tmp/cedar-degree-anthropology-coverage.png', fullPage: true });
   await choose('degree_explorer-dx_english_start', prior.english);
@@ -258,7 +276,7 @@ const checkDegreeExplorer = async () => {
     'upper-level degree courses begin in year three or later');
   check(await page.$$eval('[data-card-type="allowance"][data-purpose="elective"][data-allowance-phase="advanced"]', els =>
     els.length > 0 && els.every(el => el.innerText.includes('Elective / minor') &&
-      (el.innerText.includes('upper level may count') || Number(el.dataset.credits) < 3))),
+      (el.innerText.includes('upper level may count') || el.dataset.upperLevel === 'true' || Number(el.dataset.credits) < 3))),
     'later semesters show elective/minor space as full-size cards, with upper-level options');
   check(await page.$$eval('[data-card-type="allowance"]', els => els.length > 0 && els.every(el =>
     el.tagName === 'BUTTON' && el.getAttribute('aria-haspopup') === 'dialog')),

@@ -191,15 +191,12 @@ try {
     const crossingNext = await page.evaluate(plotTraces, `${G}crossing_outcomes_plot`);
     ok(crossingNext?.[0] === 'Awarded a degree' && crossingNext.length === 3, `${label}: what happened next has three outcomes (${crossingNext?.length})`);
 
-    const plans = await page.$$eval(`#${G}plan option`, (os) => os.map((o) => o.textContent));
-    ok(plans.length > 0 && plans.every((t) => /\(\d[\d,]* students\)$/.test(t)), `${label}: degree plans are listed with their students (${plans.length})`);
-    await waitFor(page, withPlot((id) => plot(id)?.data?.length === 3), { timeout: 300000, args: [`${G}required_plot`] });
-    const required = await page.evaluate(plotTraces, `${G}required_plot`);
-    ok(required?.[0] === 'Tried here, never passed', `${label}: the required-course chart leads with tried and never passed (${required})`);
-    const courses = await readReactable(page, `${G}required_table`, { limit: 5 });
-    ok(courses.rows?.length > 0 && courses.rows.every((r) => r.length === 5), `${label}: the plan's courses are listed (${courses.rows?.length})`);
+    // Each program's required courses are read for a department, on Dept
+    // Trends > Graduation (reports-smoke.test.mjs), not on a group's tab.
+    ok(!(await page.$(`#${G}required-plot, #${G}required_plot, #${G}plan`)),
+       `${label}: the group's tab has no per-plan section`);
 
-    const methods = await page.evaluate((g) => ['method', 'method_series', 'method_groups', 'method_crossing', 'method_required']
+    const methods = await page.evaluate((g) => ['method', 'method_series', 'method_groups', 'method_crossing']
       .map((id) => document.getElementById(g + id)?.textContent.trim().length || 0), G);
     ok(methods.every((n) => n > 80), `${label}: every section's method is filled (${methods})`);
     const inError = await outputsInError(page, G);

@@ -600,9 +600,9 @@ test_that("conflicting total-credit mentions are flagged without claiming which 
   saved <- read.csv(file.path(out, "analysis", "source-issues.csv"), colClasses = "character", check.names = FALSE)
   landing <- catalog_capture_manifest(out, verify_sources = FALSE)$settings$source$landing_url
   item <- catalog_total_conflict_questions(saved, landing)
-  expect_identical(names(item), CEDAR_CONFIG_FILE_SPECS$degree_reading_questions)
-  expect_identical(item[c("reading", "program_id", "settled_by")],
-    data.frame(reading = "", program_id = "biology", settled_by = "catalog"))
+  expect_identical(names(item), CATALOG_ISSUE_ITEM_COLUMNS)
+  expect_identical(item[c("reading", "program_id", "problem")],
+    data.frame(reading = "", program_id = "biology", problem = "numbers"))
   testthat::local_edition(3)
   # The catalog's words, as the compile quotes them from the analysis's records:
   # the Degree Hours field under its heading, and the description's line.
@@ -610,7 +610,8 @@ test_that("conflicting total-credit mentions are flagged without claiming which 
   said <- catalog_total_conflict_quotes(records, item, landing)
   expect_equal(said$quote, c("120", "Grand Total Credits: 130"))
   quote <- data.frame(reading = "", issue = item$issue, block_id = "", said)
-  expect_snapshot(cat(format_catalog_issues(catalog_issue_rows(item, quote, degree_board_status_demo), catalog_issue_scope())))
+  expect_snapshot(cat(format_catalog_issues(catalog_issue_rows(item, quote, degree_board_status_demo, catalog_issue_status_designed[0, ]),
+                                            catalog_issue_scope())))
   reworded <- saved
   reworded$detail[reworded$issue == "total_credit_conflict"] <- "Two totals."
   expect_error(catalog_total_conflict_questions(reworded, landing), "not in the analyser's form")
