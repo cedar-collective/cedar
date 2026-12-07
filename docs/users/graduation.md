@@ -106,27 +106,11 @@ the line in their first term on record, cannot be placed and is counted in the
 section's method. For the same reason the number reaching it each term is not
 shown as a trend.
 
-### The Courses Their Program Requires
+### The courses each program requires
 
-For the group's students who left from a program with a degree plan on file,
-choose a plan to see each course it names and how many of those students:
-
-- **tried it here and never passed**: a grade or a late withdrawal, and no
-  passing grade. This is the count to read. It says a student met the course
-  and did not get through it. Everyone counted left without a degree, so it
-  is how many of the leavers had failed the course, not how many of the
-  course's students went on to leave, and not a claim that the course is why;
-- **passed it here**;
-- **have no attempt here**. This is not the same as still required. Many
-  students who leave far along earned much of their credit somewhere else, and
-  the class lists begin in 2019, so the course may have been met by transfer or
-  test credit, or in an earlier term. The section says how many credits these
-  students earned here.
-
-The plan is the current catalog's, not the one each student entered under.
-Choices, elective space, general education and the math and English starting
-courses are not read. A course no one had taken under the plan's number by
-then shows a dash. A plan with fewer than 10 such students is not listed.
+Each program's required courses, and how often the students who left failed
+them against those who finished, are read for one department at a time, on
+[Dept Trends](department-reports) > Graduation.
 
 ## Has the Credits: past 120
 
@@ -161,5 +145,5 @@ were required to take: the data holds registrations, not degree audits.
 
 ## Not yet on the page
 
-Programs with no degree plan on file, and a plan's choices and elective space;
-see the roadmap.
+Programs with no degree plan on file, and a plan's choices and elective space,
+in the required courses on Dept Trends; see the roadmap.

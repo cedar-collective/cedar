@@ -45,8 +45,8 @@ deptTrendsUI <- function(id, sections, dept_choices, current_term = NULL) {
           cached_default = 5,
           loading_label = "Preparing department trends…",
           loading_detail = paste(
-            "Loading Headcount, who leaves without a degree, Course Demand, Credit Hours,",
-            "Degrees, and Demographics now so those tabs are ready when you open them."
+            "Loading Headcount, Course Demand, Credit Hours, Graduation (degrees and who leaves without one)",
+            "and Demographics now so those tabs are ready when you open them."
           ),
           uiOutput(ns("profile"))
         )
@@ -69,7 +69,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     # hides itself when this is absent rather than substituting a credit source
     # that cannot answer the question. See R/features/gen-ed.R.
     student_terms <- data_objects[["cedar_student_terms"]]
-    # Headcount's Leaving Without a Degree is the Graduation page's payload for
+    # The Graduation tab's far-along sections are the Graduation page's payload for
     # the department (graduation_payload_job(), graduation_dept_scope()), so it
     # reads the tables that page reads.
     graduation_tables <- list(student_terms = student_terms, programs = programs, degrees = degrees,
@@ -92,7 +92,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     demo_data <- reactiveVal(NULL)
     mcu_data  <- reactiveVal(NULL)   # Courses Taken; computed on open, never cached
     mcu_programs <- reactiveVal(NULL) # the unit's programs, for the tab's picker
-    grad_data <- reactiveVal(NULL)    # Leaving Without a Degree; NULL after a failed build
+    grad_data <- reactiveVal(NULL)    # Graduation's far-along sections; NULL after a failed build
     last_request <- reactiveVal(NULL)
 
     # The department and campus this page actually ran with, committed by
@@ -134,7 +134,8 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     }
 
     graduationSummaryServer("graduation", payload = grad_data, courses = data_objects[["cedar_courses"]],
-                            course_codes = data_objects[["cedar_course_codes"]])
+                            course_codes = data_objects[["cedar_course_codes"]],
+                            active = reactive(identical(input$tabs, "Graduation")))
 
     deptProfileGenEdServer("gen_ed",
       students = students,
@@ -186,7 +187,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     tab_value <- function(tab) {
       switch(tab,
         `Course Demand` = enrl_data,
-        Degrees = deg_data,
+        Graduation = deg_data,
         `Credit Hours` = ch_data,
         Demographics = demo_data,
         NULL
@@ -279,7 +280,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
 
         finish_base_load <- function(base, cache_context, cached) {
           # Built once per department for every session, behind this overlay,
-          # so the Headcount tab opens with it. A failure is shown and leaves
+          # so the Graduation tab opens with it. A failure is shown and leaves
           # the rest of the page standing.
           grad_data(graduation_summary_payload(graduation_tables, dept))
           dept_data(base)
@@ -764,7 +765,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         tabPanel("Headcount",
           subtab_header(
             "Headcount",
-            "How many students hold this department's majors and minors each term, and how many leave without a degree."
+            "How many students hold this department's majors and minors each term?"
           ),
           fluidRow(
             column(12,
@@ -804,10 +805,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                     )
                   )
                 )
-              ),
-              # Just under Headcount: the department's majors who leave
-              # without a degree (R/modules/graduation-summary.R).
-              graduationSummaryUI(ns("graduation"))
+              )
             )
           )
         ),
@@ -1032,10 +1030,10 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
             current_term = current_term
           )
         ),
-        tabPanel("Degrees",
+        tabPanel("Graduation",
           subtab_header(
-            "Degrees",
-            "Completions awarded in this department's programs, by term and degree type."
+            "Graduation",
+            "How many degrees do this department's programs award, and of its majors far along with no degree, who finishes and who leaves?"
           ),
           fluidRow(
             column(12,
@@ -1055,7 +1053,11 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   "Degree counts stacked by program for a compact comparison.",
                   plotlyOutput(ns("degree_summary_filtered_program_stacked_plot"))
                 )
-              )
+              ),
+              # The department's majors far along with no degree: the three
+              # groups, the courses they carry, who left, and each program's
+              # required courses (R/modules/graduation-summary.R).
+              graduationSummaryUI(ns("graduation"))
             )
           )
         ),

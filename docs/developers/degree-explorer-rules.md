@@ -141,7 +141,12 @@ optional styling suggestions. The data/API contract is in
   filters the captured area memberships. Elective/minor slots say **Any level ·
   Gen Ed not required** (from the upper-level semester on, **Any level · upper
   level may count**) and include lower- and upper-level undergraduate
-  offerings, with a visible Level column. Keep titles, credits, campus/college/
+  offerings, with a visible Level column. A slot the college's upper-level
+  minimum needs is never any level (I123): what the courses shown leave of the
+  minimum is marked on whole slots from the upper-level stage, latest first
+  (`degree_upper_level_slots()`); a marked slot says **Upper level**, offers
+  upper-level courses only and links to the college's rule, and the board's
+  note names any credits no open slot can hold. Keep titles, credits, campus/college/
   session, matching-season history, seats and first-day fills. Exclude entry
   routes, fixed requirements and enumerated pools already represented.
 - A course can contribute to its major, Gen Ed and college requirements while

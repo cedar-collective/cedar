@@ -14,6 +14,10 @@ changelog:
         tab: "catalog-issues"
     items:
       - kind: easier
+        text: "Dept Trends' Degrees tab is now Graduation: the degrees a department's programs award, and under them its majors far along with no degree (the three groups, the courses they have not passed, who left), which were under Headcount, with each of its degree plans' required courses, which were on Bird's Eye > Graduation. Bird's Eye > Graduation keeps the view across colleges."
+      - kind: clearer
+        text: "The Courses Their Programs Require shows shares in place of counts: of the majors who left and took each required course here, how many failed it and never passed, and how many failed it and passed later, beside how many of the program's graduates failed the same course at least once. The courses most often failed and never passed come first, so a course the students who left got stuck in stands apart from one everyone finds hard."
+      - kind: easier
         text: "Catalog Readings is now Catalog Issues, and opens on a card for each problem in the catalog instead of a table of reading items: what the problem is, the catalog's words, and why it matters."
       - kind: clearer
         text: "Each issue on Catalog Issues says where it stands, two ways. For CEDAR it is open, CEDAR's guess (the map reads it one way, unconfirmed) or resolved, with how CEDAR reads it; in the catalog it is still unclear, or clarified in a later edition. A resolved issue stays on the list, so the catalog's wording can still be put right, and a passage found to be clear after all leaves the list, kept with the reason in a fold under it."
@@ -21,12 +25,20 @@ changelog:
         text: "Catalog Issues is one list. Its Draft interpretations tab, a reviewer's workbench few could follow, is gone, and so is Visualization rules: the rules a map draws are under Degree Explorer's Rules behind this plan, for the map in view, and download from there as a table."
       - kind: deeper
         text: "Degree Explorer has draft maps for Nutrition and Dietetics and for Physical Education (the B.S.Ed.), so Graduation's By Program table shows what each degree asks for. Both degrees require College Algebra and Introduction to Statistics: the map plans the math toward College Algebra from each starting point, and Statistics is one of the program's own courses."
+      - kind: new
+        text: "Did Passing It First Help?, under Course Dynamics > Downstream > Next Courses, can set the students who passed this course first against students taking the later course a second time after a first try that did not pass. It asks, for a student not yet ready for MATH 1215, whether taking FYEX 1010 first does better than simply taking MATH 1215 again: both groups come to the later course with a term behind them, and they are matched step by step on what was known about them beforehand. A figure shows what became of every first try that did not pass, so you can see how many took the course again."
       - kind: clearer
         text: "Degree Explorer's Dental Hygiene and Emergency Medical Services maps lay out the route most students take, Track I and Option 1, course by course, in place of one list mixing both routes; the other route is on the program's catalog page."
       - kind: deeper
         text: "Degree Explorer has a draft map for Nursing's R.N. to B.S.N., the degree completion program for registered nurses who hold an associate degree, so its students are on a map and Graduation's By Program table shows what the degree asks for: 120 credits, 55 of them from the associate degree and other transferable coursework."
       - kind: clearer
         text: "Every quote on Catalog Issues has its own link, and the link opens the catalog page where those words are: a concentration's words open with that concentration showing, and are named by it (\"Earth Science Education · Concentration Requirements\"). A catalog field reads as the page prints it (\"Concentration Required: Yes\"), and a degree total as the page states it. Every quote is checked against the live catalog before a change ships."
+      - kind: easier
+        text: "Course Dynamics > Rollcall's two trend charts, class standing and major, show one term type at a time and open on the one most of the course's students take it in, so a course taken mostly in the fall no longer jumps between a large fall class and a small spring one. All terms puts every term on one line."
+      - kind: clearer
+        text: "In dark mode, the colour keys beside Rollcall's donuts and the DFW page's stacked bars are plain squares, without a white frame."
+      - kind: clearer
+        text: "Degree Explorer's elective cards say Upper level where the college's upper-level minimum needs them, and list only upper-level courses, instead of calling every open card any level while the note under the map asked for upper-level credits there. The note says where each part of the minimum is: in the courses shown, on the cards marked Upper level, or, when the map has too little open space, in the program's own choices taken at the upper level."
 
   - version: "v2.4.0"
     date: "2026-11-24"

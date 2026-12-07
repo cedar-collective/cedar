@@ -3,7 +3,7 @@
 # The Graduation payload's `left` (build_graduation_dashboard() with
 # opt$coursework_left): the students who reached the far-along line, had two
 # years to finish and were awarded a degree, and what they still passed here
-# on the way. Dept Trends > Headcount > Leaving Without a Degree shows it for
+# on the way. Dept Trends > Graduation > Leaving Without a Degree shows it for
 # a department's majors. This file lays the reading out: whether there is
 # enough to describe, the headline numbers, each figure's parts, the course
 # rows, and one text rendering, format_coursework_left(), the only place a

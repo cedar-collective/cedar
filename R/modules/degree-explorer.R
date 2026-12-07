@@ -299,11 +299,12 @@ degree_allowance_tile <- function(allowance) {
     `data-credits` = allowance$credits, `data-row` = allowance$row,
     `data-row-group` = paste0("allowance_", allowance$semester), `data-purpose` = allowance$purpose,
     `data-gen-ed-area` = allowance$area, `data-allowance-phase` = allowance$phase,
+    `data-upper-level` = if (allowance$upper_level) "true",
     `data-title` = paste(allowance$code, "·", allowance$credits, "credits"),
     `aria-pressed` = "false", `aria-haspopup` = "dialog",
     tags$span(class = "cedar-roadmap-course-code", allowance$code),
     tags$span(class = "cedar-roadmap-course-title", allowance$title),
-    tags$span(class = "cedar-roadmap-category", if (allowance$purpose == "gen_ed") "Gen Ed area · confirm overlap" else "Flexible degree credit"),
+    tags$span(class = "cedar-roadmap-category", allowance$category),
     tags$span(class = "cedar-roadmap-chain-badge", paste("Browse", allowance$season_label, "courses")),
     tags$span(class = "cedar-roadmap-course-meta", paste(allowance$credits, "cr planned")))
 }

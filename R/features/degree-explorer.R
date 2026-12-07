@@ -284,11 +284,13 @@ build_degree_plan_rules <- function(catalog, roadmaps, view) {
     }
     add("Shared allocation limits", view$shared$note, "Planned coverage only. Grades, approvals and transfer are not evaluated.")
     if (!is.null(view$shared$upper)) add("Shared college requirement", view$shared$upper$statement,
-      paste(view$shared$upper$planned, "upper-level credits shown;", view$shared$upper$remaining,
-        "more to fit within existing elective/minor space. Conditional alternatives are not automatically selected."), view$shared$upper$source_url)
+      paste(degree_upper_level_note(view$shared$upper, view$allowances),
+        "Conditional alternatives are not automatically selected."), view$shared$upper$source_url,
+      ids = paste(view$allowances$node_id[view$allowances$upper_level], collapse = "|"))
   }
-  for (label in unique(view$allowances$code)) {
-    slots <- view$allowances[view$allowances$code == label, ]
+  purposes <- paste0(view$allowances$code, ifelse(view$allowances$upper_level, " · upper level", ""))
+  for (label in unique(purposes)) {
+    slots <- view$allowances[purposes == label, ]
     add("Allowance purpose", paste(label, "—", sum(slots$credits), "credits reserved."), slots$detail[1],
       slots$source_url[1], ids = paste(slots$node_id, collapse = "|"))
   }
@@ -378,9 +380,7 @@ build_degree_roadmap_view <- function(catalog, roadmaps, catalog_id, math_start,
     if (inside > 0) " The program's extra credits in its Gen Ed areas also count as the flexible Gen Ed choices.",
     " Other boxes do not have to be Gen Ed. Flexible-area coverage is provisional because catalog wording needs clarification. This is illustrative coverage, not a degree audit.")
   if (!is.null(view$shared$upper)) view$coverage_note <- paste(view$coverage_note,
-    paste0("Standard college upper-level minimum: ", view$shared$upper$minimum, " credits; ",
-      view$shared$upper$planned, " shown in named/upper-level choice slots; ", view$shared$upper$remaining,
-      " more needed within the existing elective/minor space or approved overlapping choices. Conditional alternatives need advising."))
+    degree_upper_level_note(view$shared$upper, view$allowances), "Conditional alternatives need advising.")
   if (!is.null(view$unplaced_gen_ed) && nrow(view$unplaced_gen_ed) > 0L) view$coverage_note <- paste(view$coverage_note,
     paste(sum(view$unplaced_gen_ed$credits), "Gen Ed credits could not fit a whole slot; redistribute existing allowances with an advisor."))
   view$workload_note <- paste0("Planning workload: ", view$degree_credits, " degree credits − ",
@@ -426,7 +426,57 @@ build_degree_allowance_tiles <- function(view) {
     paste(slots$credits, "unallocated degree credits. This does not have to be Gen Ed or lower division.",
       "It can contribute to a minor or the upper-level minimum. An upper-level course with no prerequisites could fit; verify its catalog entry conditions."))
   slots$source_url[slots$purpose != "gen_ed"] <- view$catalog$source_url
+  slots$category <- ifelse(slots$purpose == "gen_ed", "Gen Ed area · confirm overlap", "Flexible degree credit")
+  slots$upper_level <- degree_upper_level_slots(slots, view$shared$upper, slot_credits)
+  if (any(slots$upper_level)) {
+    upper <- view$shared$upper
+    slots$title[slots$upper_level] <- paste("Upper level · toward the", upper$minimum, "required")
+    slots$category[slots$upper_level] <- "Upper-level degree credit"
+    slots$detail[slots$upper_level] <- paste0(slots$credits[slots$upper_level], " of the ", upper$remaining,
+      " upper-level credits this plan still needs: the college asks for ", upper$minimum, " and the courses shown give ",
+      upper$planned, ". Choose an upper-level course here, from a minor or any subject whose entry conditions you meet.")
+    slots$source_url[slots$upper_level] <- upper$source_url
+  }
   slots
+}
+
+#' The open cards that must be upper level (ISSUES I123)
+#'
+#' The upper-level credits the college asks for beyond the courses shown are
+#' earmarked on whole elective cards from the upper-level stage, latest first,
+#' until they are covered: such a card is never "any level". A card is a whole
+#' course, so the last one may hold more than the credits still needed.
+#' @param slots The board's allowance cards, with `purpose`, `phase`,
+#'   `semester`, `row` and `credits`.
+#' @param upper The college's upper-level rule as `degree_shared_coverage()`
+#'   counts it (`remaining`), or NULL when the program's college has none.
+#' @param slot_credits A whole card's credits; a smaller remainder holds no course.
+#' @return A logical vector over `slots`.
+degree_upper_level_slots <- function(slots, upper, slot_credits) {
+  marked <- rep(FALSE, nrow(slots))
+  if (is.null(upper) || upper$remaining <= 0) return(marked)
+  open <- which(slots$purpose == "elective" & slots$phase == "advanced" & slots$credits >= slot_credits)
+  open <- open[order(-slots$semester[open], -slots$row[open])]
+  before <- cumsum(slots$credits[open]) - slots$credits[open]
+  marked[open[before < upper$remaining]] <- TRUE
+  marked
+}
+
+#' The board's account of the college's upper-level minimum (ISSUES I123)
+#'
+#' What the courses shown give, what the elective cards marked upper level
+#' hold, and any credits neither covers, which must come from the program's
+#' own choices taken at the upper level.
+degree_upper_level_note <- function(upper, allowances) {
+  marked <- sum(allowances$credits[allowances$upper_level])
+  short <- max(0, upper$remaining - marked)
+  on_cards <- upper$remaining - short
+  paste0("Standard college upper-level minimum: ", upper$minimum, " credits; ", upper$planned,
+    " in the courses shown",
+    if (on_cards > 0) paste0("; the other ", on_cards, " on the elective cards marked Upper level") else "", ".",
+    if (short > 0) paste0(" The plan has no open space from the upper-level stage for the ",
+      if (on_cards > 0) "last " else "other ", short,
+      ": they must come from the program's own choices taken at the upper level.") else "")
 }
 
 #' One pinned annual bundle, read at startup, rather than on every card click
@@ -583,8 +633,10 @@ format_degree_explorer_preview <- function(view) {
     tiles <- ifelse(courses$option_count > 0L,
       paste(courses$option_label, courses$option_codes, courses$title, sep = " · "),
       paste(courses$code, courses$title, sep = " · "))
+    upper <- sum(view$allowances$credits[view$allowances$semester == semester & view$allowances$upper_level])
     paste(c(paste("Semester", semester, "·", term$planned_credits, "credits planned"), tiles,
-            paste(term$other_label, ":", term$other_credits, "credits")), collapse = "\n")
+            paste(term$other_label, ":", term$other_credits, "credits",
+                  if (upper > 0) paste0("(", upper, " marked upper level)") else "")), collapse = "\n")
   }, character(1))
   paste(c(view$title, view$math_note, view$change_note, view$timing_note, semesters,
           view$workload_note, view$note, view$program_codes_note), collapse = "\n\n")
@@ -653,14 +705,15 @@ build_degree_popup_history <- function(sections, course_terms, edges, catalog, r
     if (slot$credits >= 4) pool <- pool[as.numeric(members$credits) >= slot$credits, ]
     levels <- c("lower", "upper")
   } else {
-    # The pool is all undergraduate offerings, not just the Gen Ed subset.
-    pool <- unique(sections[sections$level %in% c("lower", "upper"), "subject_course", drop = FALSE])
+    # The pool is all undergraduate offerings, not just the Gen Ed subset; a
+    # card marked upper level offers upper-level courses only (I123).
+    levels <- if (slot$upper_level) "upper" else c("lower", "upper")
+    pool <- unique(sections[sections$level %in% levels, "subject_course", drop = FALSE])
     membership <- if (is.null(view$shared)) gen_ed else transform(view$shared$memberships, area_label = paste("Area", area))
     pool$area_label <- vapply(pool$subject_course, function(course) {
       labels <- unique(membership$area_label[membership$subject_course == course])
       if (length(labels)) paste(labels, collapse = "; ") else "No listed area · optional"
     }, character(1))
-    levels <- c("lower", "upper")
   }
   pool <- pool[!pool$subject_course %in% represented, ]
   history <- get_course_planning_history(sections, course_terms, pool$subject_course, edges)
