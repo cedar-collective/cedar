@@ -101,7 +101,7 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
   # add up to the attempted credits the ceiling reads.
   sources <- .past_degree_sources(now)
   # A graduate's credit brought from elsewhere, for the programs' middle.
-  grads_brought <- .past_degree_graduates_brought(graduates, programs, min_n)
+  grads_brought <- .past_degree_graduates_brought(graduates, programs, min_n, opt$student_level)
   outcome_counts <- function(rows) {
     rows %>% summarize(n = n(), n_followed = sum(!is.na(outcome)), n_degree = sum(outcome %in% "degree"),
                        n_enrolled = sum(outcome %in% "enrolled"), n_gone = sum(outcome %in% "gone"), .groups = "drop")
@@ -208,11 +208,13 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
 
 # The middle graduate's credit brought from elsewhere, by major, over the
 # graduates by_major counts (the recent degree terms): among the graduates
-# with it on record (`n_brought`), and NA under `min_n` of them.
-.past_degree_graduates_brought <- function(graduates, programs, min_n) {
+# with it on record (`n_brought`), and NA under `min_n` of them. Read from the
+# rows at the degree's level: a graduate who went on has later graduate pulls
+# (ISSUES I125).
+.past_degree_graduates_brought <- function(graduates, programs, min_n, level) {
   recent <- graduates$graduates %>% filter(term %in% graduates$meta$recent_terms)
   recent %>%
-    left_join(credit_brought_from_elsewhere(programs, recent$student_id), by = "student_id",
+    left_join(credit_brought_from_elsewhere(programs, recent$student_id, level), by = "student_id",
               relationship = "many-to-one") %>%
     group_by(primary_major_code = major_code) %>%
     summarize(n_brought = sum(!is.na(brought)),

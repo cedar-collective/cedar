@@ -2800,7 +2800,7 @@ ec01 <- local({
                            rep("First Time/Beginning Freshman", 3), "Summer First Time/Beg Freshman",
                            "First Time/Beginning Freshman", "Continuing")) %>%
     # EC-E, the new transfer, brought 45 credits; no one else brought any.
-    dplyr::mutate(inst_credits_attempted = 15,
+    dplyr::mutate(student_level = "Undergraduate", inst_credits_attempted = 15,
                   overall_credits_attempted = dplyr::if_else(student_id == "EC-E", 60, 15))
   # Credits completed each enrolled term, and the running total. EC-A 15 a
   # term; EC-B 9 a term; EC-F3 12 then 3 then 15; everyone else 15. EC-P's
@@ -2884,7 +2884,7 @@ xc01 <- local({
   stamp <- function(id, term, earned, attempted, gpa, pell, as_of = "2022-06-01",
                     program = if (id %in% c("X-K", "X-B")) "BA-HIST-AS" else if (id == "X-J") "BA-ANTH-AS"
                               else "BA-FANT-AS") tibble::tibble(
-    student_id = id, term = term, student_population = "Continuing",
+    student_id = id, term = term, student_population = "Continuing", student_level = "Undergraduate",
     program_code = program, program_type = "Major", dept_code = if (program == "BA-HIST-AS") "HIST" else "ANTH",
     # X-A brought 60 credits from elsewhere; everyone else earned all of theirs here.
     inst_credits_earned = if (id == "X-A") earned - 60 else earned, overall_credits_earned = earned,
@@ -3091,7 +3091,8 @@ cc01 <- local({
                  `C-G` = 0, `C-H` = 0, `C-J` = 10)
   earned_elsewhere <- replace(elsewhere, "C-A", 60)
   list(student_terms = student_terms,
-       programs = tibble::tibble(student_id = names(elsewhere), inst_credits_attempted = 30,
+       programs = tibble::tibble(student_id = names(elsewhere), student_level = "Undergraduate",
+                                 inst_credits_attempted = 30,
                                  overall_credits_attempted = 30 + unname(elsewhere), inst_credits_earned = 30,
                                  overall_credits_earned = 30 + unname(earned_elsewhere)),
        degrees = tibble::tibble(student_id = c("C-A", "C-C", "C-G"), term = c(202210L, 202180L, 202080L)),
@@ -3425,8 +3426,8 @@ cs01 <- local({
     dplyr::mutate(attempted_unm_credits = cumulative_attempted_unm_credits - unm_credits_entering)
   programs <- dplyr::bind_rows(
     cc01$programs,
-    tibble::tibble(student_id = "C-K", inst_credits_attempted = 30, overall_credits_attempted = 195,
-                   inst_credits_earned = 30, overall_credits_earned = 130))
+    tibble::tibble(student_id = "C-K", student_level = "Undergraduate", inst_credits_attempted = 30,
+                   overall_credits_attempted = 195, inst_credits_earned = 30, overall_credits_earned = 130))
   took <- tibble::tribble(
     ~student_id, ~subject_course, ~campus, ~department, ~level, ~outcome_category,
     "C-B", "HIST 301", "ABQ", "HIST", "upper", "pass",

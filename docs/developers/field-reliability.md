@@ -198,6 +198,13 @@ transfer block recovered as `overall_credits_attempted - inst_credits_attempted`
 at one instant and so immune to the freeze), with `timeline_valid` marking students whose UNM history
 predates the data window. `attach_credit_position()` joins it onto any event table.
 
+**The pair is read at one level** (`opt$student_level`, by default the institution's first level;
+`credit_brought_from_elsewhere()` takes it as an argument). A student's academic-studies rows at
+another level carry that level's own totals: a graduate pull's two totals are usually equal. Read
+together, a student who went on to graduate study had their undergraduate pair outvoted and read as
+bringing nothing: 12.6% of bachelor's graduates read more than 3 credits off, and graduates with 25
+or more later graduate credits read a median of 0 against 21.5 ([ISSUES I125](../../ISSUES.md)).
+
 **These are attempted credits.** A failed or withdrawn course counts, here and elsewhere. That is
 the right figure for the attempted-credit ceiling and the wrong one to set against a degree's
 credits or against classification, which the registrar sets on earned hours: on attempted credits

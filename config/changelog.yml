@@ -14,6 +14,8 @@ changelog:
         tab: "catalog-issues"
     items:
       - kind: deeper
+        text: "Graduation's credit brought from elsewhere is read from a student's undergraduate record. A graduate who went on to graduate study was read as bringing nothing, because their graduate record, where the two totals are equal, outweighed it: programs whose graduates often go on, such as Electrical Engineering and Nutrition/Dietetics, show more credit brought, and less earned here, than before."
+      - kind: deeper
         text: "Course Dynamics > Downstream > At a Glance keeps to the semesters after a course: Coming Back and Against Non-Takers show who was enrolled one, two and three semesters later, and Next Courses shows the three later courses the most students took, each with how many took and passed it. The course's own DFW rate is on the DFW tab."
       - kind: deeper
         text: "Coming Back's chart over time sets the course beside UNM as well as its department and college, names the department, college and level it reads, says how the department is chosen, and flags a department that is a college-wide unit or mostly the course's own students. Passed Against Did Not Pass reads one, two or three semesters later."

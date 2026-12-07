@@ -280,8 +280,27 @@ test_that("the credit position moves across a student's terms on both axes", {
 
 test_that("credit brought from elsewhere: the earned pair's gap, a row only where it is on record", {
   # CS01: C-A brought 60 and C-K 100; DC01's graduates have no program record.
-  b <- credit_brought_from_elsewhere(cs01$programs, c("C-K", "C-A", "C-A", "D-A"))
+  b <- credit_brought_from_elsewhere(cs01$programs, c("C-K", "C-A", "C-A", "D-A"), "UG")
   expect_equal(b$student_id, c("C-A", "C-K"))
   expect_equal(b$brought, c(60, 100))
-  expect_error(credit_brought_from_elsewhere(NULL, "C-A"), "programs is required")
+  expect_error(credit_brought_from_elsewhere(NULL, "C-A", "UG"), "programs is required")
+})
+
+test_that("CT01: the pair is read at one level, so later graduate pulls do not outvote it (ISSUES I125)", {
+  # CT_D: one undergraduate pull with 60 brought, two graduate pulls whose
+  # own pairs are equal.
+  expect_equal(credit_brought_from_elsewhere(cedar_programs_ct, "CT_D", "UG")$brought, 60)
+  expect_equal(credit_brought_from_elsewhere(cedar_programs_ct, "CT_D", "GR")$brought, 0)
+  tl <- build_credit_timeline(cedar_student_terms_ct, cedar_programs_ct, opt = list(earned = TRUE))
+  d <- dplyr::filter(tl, student_id == "CT_D")
+  expect_equal(c(unique(d$transfer_credits), unique(d$transfer_earned)), c(60, 60))
+  expect_equal(d$total_earned_entering, c(60, 72))
+  # Read at another level, the undergraduate pull is not that level's.
+  gr <- build_credit_timeline(cedar_student_terms_ct, cedar_programs_ct, opt = list(student_level = "GR"))
+  expect_equal(unique(gr$transfer_credits[gr$student_id == "CT_D"]), 0)
+  expect_false(any(gr$transfer_credits_known[gr$student_id == "CT_A"]))
+  # A level the institution's file does not name stops the read.
+  odd <- dplyr::mutate(cedar_programs_ct, student_level = dplyr::if_else(student_id == "CT_A", "Postdoc", student_level))
+  expect_error(build_credit_timeline(cedar_student_terms_ct, odd), "does not name: Postdoc")
+  expect_error(credit_brought_from_elsewhere(cedar_programs_ct, "CT_D", "Undergraduate"), "one level code")
 })

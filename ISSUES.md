@@ -39,7 +39,7 @@ fix each needs, and which of them are one piece of work, are under
 | ID | Kind | Summary |
 |---|---|---|
 | [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | A student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
-| [I125](#i125--credit-brought-from-elsewhere-is-read-from-graduate-rows-for-a-student-who-went-on) | Defect | Credit brought from elsewhere is the middle of every pair of totals on a student's academic-studies rows, at every level, so for a graduate who went on to graduate study the graduate rows (where the two totals are equal) outvote the undergraduate one: 12.6% of bachelor's graduates read more than 3 credits off. Feeds Has the Credits and every credit position. Found 2026-12-07 |
+| [I125](#i125--credit-brought-from-elsewhere-is-read-from-graduate-rows-for-a-student-who-went-on) | Defect | Resolved 2026-12-07: credit brought from elsewhere is the middle of every pair of totals on a student's academic-studies rows, at every level, so for a graduate who went on to graduate study the graduate rows (where the two totals are equal) outvote the undergraduate one: 12.6% of bachelor's graduates read more than 3 credits off. Feeds Has the Credits and every credit position. Found 2026-12-07 |
 | [I124](#i124--a-compiled-card-shows-3-credits-for-a-requirement-whose-title-says-4) | Defect | Three compiled Degree Explorer cards show 3 credits under a title that asks for 4: "At least 4 credits from EDUC464" on both Secondary Education boards, and Special Education's "One additional Physical and Natural Sciences course with a lab (4 credits)". Found 2026-12-06 |
 | [I123](#i123--degree-explorer-called-elective-cards-any-level-that-the-colleges-upper-level-minimum-needed) | Defect | Resolved 2026-12-06: Degree Explorer's elective cards said "Any level" while the note under the board said most of that space had to be upper level (Anthropology B.A.: 27 of the 33 to 41 open credits from semester 5), and Art Studio B.F.A. asked for 21 more upper-level credits in 16 to 20 credits of open space |
 | [I122](#i122--a-browser-runs-the-script-it-cached-after-a-deploy-changes-it) | Defect | Resolved 2026-12-06: CEDAR's scripts were loaded at fixed addresses, so a browser ran the copy it had cached after a deploy changed one, and a page whose markup changed with its script behaved as neither. Each script's address now carries a fingerprint of its contents. Found 2026-12-06 |
@@ -226,7 +226,10 @@ the use. A student with no pull total keeps the window rule. Bump
 
 ## I125 — Credit brought from elsewhere is read from graduate rows for a student who went on
 
-**Status:** open.
+**Status:** resolved 2026-12-07 (branch `credits/brought-by-level`): the block
+reads the rows at one level, `opt$student_level` for the timeline and an
+argument of `credit_brought_from_elsewhere()`; CT01's CT_D in
+`designed_test_data.R` holds it.
 **Found:** 2026-12-07, in the same reading as I126: a bachelor's degree record
 seemed to hold far more UNM credit than the class lists for graduates who went
 on to graduate study.
@@ -269,11 +272,13 @@ with the same call on the programs rows whose
 enrolled `cedar_student_terms` rows at graduate level after the degree and
 for those with none.
 
-### Fix (proposed)
+### Fix
 
-Read a student's pair of totals only from rows at the level asked for
+A student's pair of totals is read only from rows at the level asked for
 (`cedar_level_code_from_source()`): `credit_brought_from_elsewhere()` takes the
-level, and `build_credit_timeline()` reads each row's own level.
+level, `build_credit_timeline()` reads `opt$student_level` (default the
+institution's first level), and a level `student_levels.csv` does not name
+stops the read. Graduation's Has the Credits passes the page's level.
 
 ## I124 — A compiled card shows 3 credits for a requirement whose title says 4
 

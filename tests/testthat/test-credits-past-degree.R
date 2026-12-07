@@ -125,7 +125,7 @@ test_that("PC01: a program's credit brought from elsewhere is its own graduates'
   # Give D-D, an Anthropology graduate (Spring 2022), a program record: 30
   # credits brought. History's two with one on record stay at 105.
   programs <- dplyr::bind_rows(pc01$programs, tibble::tibble(
-    student_id = "D-D", inst_credits_attempted = 150, overall_credits_attempted = 190,
+    student_id = "D-D", student_level = "Undergraduate", inst_credits_attempted = 150, overall_credits_attempted = 190,
     inst_credits_earned = 150, overall_credits_earned = 180))
   p <- build_credits_past_degree(pc01$student_terms, programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
   t <- past_degree_program_table(p)
