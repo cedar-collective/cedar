@@ -226,6 +226,17 @@ way — truncated students shift *left* — so an unguarded map shows coursework
 career than it does, and the contamination worsens across the bands (32% of records in 0–30, **71%
 in 150+**).
 
+**The window is not the only gap.** A student who studied here before the class lists begin, was
+away while they opened and came back first appears inside the window, and their running total
+starts at zero too. `build_student_terms()` reads the registrar's UNM credit earned
+(`inst_credits_earned`) on the student's undergraduate pulls, the largest, since totals only grow,
+and marks the student unreadable when it is more than one term's load (18) above everything the
+class lists hold at that level. This is a check that the class lists hold the whole record, not a
+per-term claim: the stamped total is compared once with a whole-record total and never placed on a
+term. It set aside 4.8% of the students the window rule read as whole; more than 18 credits were
+missing for 27% of the readable students first seen in Spring 2020 and 2.1% of those first seen in
+Fall 2025 ([ISSUES I126](../../ISSUES.md)).
+
 Any surface placing students on a credit axis must drop `timeline_valid == FALSE` rows (failing
 closed on NA) and **say how many it dropped**. `get_course_timing()` does this for all three credit
 axes and reports the count as `timing_meta$n_truncated`, which the Pathways scope bar prints.

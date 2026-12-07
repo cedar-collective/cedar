@@ -84,8 +84,9 @@
 #'   student's first pull is and a student who left before the next pull stays),
 #'   `total_credits_entering`,
 #'   `total_credits_after`, and `timeline_valid` (FALSE when the student's first
-#'   term in the data is the first term of the data, so their earlier
-#'   coursework is invisible and the running total starts too low). All of
+#'   term in the data is the first term of the data, or the registrar holds
+#'   more of their UNM credit than the class lists do (ISSUES I126), so their
+#'   earlier coursework is invisible and the running total starts too low). All of
 #'   these are ATTEMPTED credits. With `opt$earned`, before `timeline_valid`:
 #'   `unm_earned_entering`, `unm_earned_after` (completed here, before and
 #'   after the term), `transfer_earned`, `transfer_earned_known` (as
@@ -174,76 +175,6 @@ build_credit_timeline <- function(student_terms, programs = NULL, opt = list()) 
       total_earned_after    = transfer_earned + unm_earned_after
     ) %>%
     dplyr::relocate(timeline_valid, .after = dplyr::last_col())
-}
-
-
-#' Which Students Have a Readable Credit Timeline
-#'
-#' The `timeline_valid` rule over a raw (student, term) frame, for the one
-#' reader that still builds its own running series from class-list rows:
-#' [build_gpa_timeline()]. The credit position itself no longer needs this —
-#' `cedar_student_terms` carries `timeline_valid`, set by
-#' `build_student_terms()` over the whole data — and a reader with that table
-#' in hand reads the column rather than re-deriving it. Kept so there is still
-#' exactly one definition of "we can see this student's whole record" for a
-#' series built from rows; a second local rule is how the two drift apart.
-#'
-#' Needs only `student_id` and `term`.
-#'
-#' @param rows Data frame with `student_id` and `term`, **unsliced by term**
-#'   where possible — see `opt$student_first_terms`.
-#' @param opt List of options:
-#'   \describe{
-#'     \item{`student_ids`}{Character vector. Restrict to these students.}
-#'     \item{`min_data_term`}{Integer. First term present in the data. Defaults
-#'       to the earliest term in `rows`.}
-#'     \item{`student_first_terms`}{Data frame with `student_id` and
-#'       `first_unm_term`. **Required if you pre-filtered `rows` by term.**
-#'       Filtering to `term >= X` hides exactly the early rows that make a
-#'       student invalid, and every one of them would then be marked valid.}
-#'   }
-#' @return Tibble of `student_id` and `timeline_valid`.
-credit_timeline_validity <- function(rows, opt = list()) {
-
-  missing_cols <- setdiff(c("student_id", "term"), names(rows))
-  if (length(missing_cols) > 0) {
-    stop("[credit-timeline.R] rows is missing required column(s): ",
-         paste(missing_cols, collapse = ", "))
-  }
-
-  tc <- rows
-  if (!is.null(opt$student_ids) && length(opt$student_ids) > 0) {
-    tc <- dplyr::filter(tc, student_id %in% opt$student_ids)
-  }
-
-  # Read from the FULL table, not the population slice: the window opens where
-  # the data opens, not where this cohort happens to start.
-  min_data_term <- opt$min_data_term %||%
-    suppressWarnings(min(rows$term, na.rm = TRUE))
-
-  # First terms come from the caller when supplied, and otherwise from the input
-  # itself. See the student_first_terms note above for why the distinction
-  # matters: read off a term-filtered slice this guard fails open, marking every
-  # student valid, which is the one direction it must never fail.
-  first_terms <- opt$student_first_terms
-  if (!is.null(first_terms)) {
-    if (!all(c("student_id", "first_unm_term") %in% names(first_terms))) {
-      stop("[credit-timeline.R] opt$student_first_terms needs columns ",
-           "student_id and first_unm_term.")
-    }
-    first_terms <- dplyr::filter(first_terms, student_id %in% unique(tc$student_id))
-  } else {
-    first_terms <- tc %>%
-      dplyr::group_by(student_id) %>%
-      dplyr::summarize(first_unm_term = min(term, na.rm = TRUE), .groups = "drop")
-  }
-
-  tibble::tibble(student_id = unique(tc$student_id)) %>%
-    dplyr::left_join(first_terms, by = "student_id") %>%
-    # NA first term means the caller supplied a lookup that does not cover this
-    # student. Unknown is not the same as fine — fail closed.
-    dplyr::mutate(timeline_valid = !is.na(first_unm_term) & first_unm_term > min_data_term) %>%
-    dplyr::select(student_id, timeline_valid)
 }
 
 

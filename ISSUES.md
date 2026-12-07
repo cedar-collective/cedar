@@ -38,7 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | A student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
+| [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | Resolved 2026-12-07: a student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
 | [I125](#i125--credit-brought-from-elsewhere-is-read-from-graduate-rows-for-a-student-who-went-on) | Defect | Credit brought from elsewhere is the middle of every pair of totals on a student's academic-studies rows, at every level, so for a graduate who went on to graduate study the graduate rows (where the two totals are equal) outvote the undergraduate one: 12.6% of bachelor's graduates read more than 3 credits off. Feeds Has the Credits and every credit position. Found 2026-12-07 |
 | [I124](#i124--a-compiled-card-shows-3-credits-for-a-requirement-whose-title-says-4) | Defect | Three compiled Degree Explorer cards show 3 credits under a title that asks for 4: "At least 4 credits from EDUC464" on both Secondary Education boards, and Special Education's "One additional Physical and Natural Sciences course with a lab (4 credits)". Found 2026-12-06 |
 | [I123](#i123--degree-explorer-called-elective-cards-any-level-that-the-colleges-upper-level-minimum-needed) | Defect | Resolved 2026-12-06: Degree Explorer's elective cards said "Any level" while the note under the board said most of that space had to be upper level (Anthropology B.A.: 27 of the 33 to 41 open credits from semester 5), and Art Studio B.F.A. asked for 21 more upper-level credits in 16 to 20 credits of open space |
@@ -156,7 +156,11 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 ## I126 — A student who studied at UNM before the class lists begin reads as whole
 
-**Status:** open.
+**Status:** resolved 2026-12-07 (branch `credits/returners-unreadable`,
+student-terms build 5): the builder sets these students aside and says how
+many; the ST01 test "a student the class lists do not hold whole is not
+readable" holds it. On the local data it sets aside 4.8% of the students the
+window rule read as whole.
 **Found:** 2026-12-07, explaining why graduates furthest past their degree's
 total carry far more credit on the degree record than the class lists hold.
 **Severity:** moderate. Every reader that trusts `timeline_valid` places these
@@ -213,16 +217,20 @@ is `"UG"`, and its `inst_credits_earned`; sum `completed_unm_credits` from
 `timeline_valid` and undergraduate terms only, count those whose registrar
 total leads by more than 18.
 
-### Fix (proposed)
+### Fix
 
-`build_student_terms()` also marks a student unreadable when the UNM credit
-earned on their latest undergraduate academic-studies pull exceeds the completed credits
-the class lists hold through the last graded term by more than one full
-term's load, and counts how many it marked. The pull-stamped total is read
-only to test that the class lists hold the whole record, never placed on a
-term; [field-reliability.md](docs/developers/field-reliability.md) records
-the use. A student with no pull total keeps the window rule. Bump
-`STUDENT_TERMS_BUILD_VERSION`.
+`build_student_terms()` also marks a student unreadable when the largest UNM
+credit earned on any of their academic-studies pulls at the institution's
+first level exceeds the completed credits the class lists hold at that level
+by more than one full term's load
+(`STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE`, 18), and says how many it
+marked. The largest is read because totals only grow, so an older pull runs
+behind. The pull-stamped total is read only to test that the class lists
+hold the whole record, never placed on a term;
+[field-reliability.md](docs/developers/field-reliability.md) records the use.
+A student with no pull total keeps the window rule. Build version 5, so the
+deploy gate rebuilds the table. The unused row-based rule,
+`credit_timeline_validity()`, which knew only the window, is retired.
 
 ## I125 — Credit brought from elsewhere is read from graduate rows for a student who went on
 

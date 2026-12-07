@@ -1914,24 +1914,7 @@ Build a Per-Term Credit Position for Students  One row per student-term giving h
 - `programs` - Data frame or NULL. `cedar_programs`, used only to recover each student's transfer block. NULL yields a UNM-only timeline with `transfer_credits = 0` and `total_*` equal to `unm_*`, which is honest but understates anyone who arrived with credit.
 - `opt` - List of options: \describe{ \item{`student_ids`}{Character vector. Restrict to these students. Strongly recommended — the full table is ~520k rows.} }
 
-**Returns:** Tibble with `student_id`, `term`, `unm_credits_entering`, `unm_credits_after`, `transfer_credits`, `total_credits_entering`, `total_credits_after`, and `timeline_valid` (FALSE when the student's first term in the data is the first term of the data, so their earlier coursework is invisible and the running total starts too low).
-
----
-
-### `credit_timeline_validity()`
-
-*Source: credit-timeline.R*
-
-**Which Students Have a Readable Credit Timeline**
-
-Which Students Have a Readable Credit Timeline  The `timeline_valid` rule over a raw (student, term) frame, for the one reader that still builds its own running series from class-list rows: [build_gpa_timeline()]. The credit position itself no longer needs this — `cedar_student_terms` carries `timeline_valid`, set by `build_student_terms()` over the whole data — and a reader with that table in hand reads the column rather than re-deriving it. Kept so there is still exactly one definition of "we can see this student's whole record" for a series built from rows; a second local rule is how the two drift apart.  Needs only `student_id` and `term`.
-
-**Parameters:**
-
-- `rows` - Data frame with `student_id` and `term`, **unsliced by term** where possible — see `opt$student_first_terms`.
-- `opt` - List of options: \describe{ \item{`student_ids`}{Character vector. Restrict to these students.} \item{`min_data_term`}{Integer. First term present in the data. Defaults to the earliest term in `rows`.} \item{`student_first_terms`}{Data frame with `student_id` and `first_unm_term`. **Required if you pre-filtered `rows` by term.** Filtering to `term >= X` hides exactly the early rows that make a student invalid, and every one of them would then be marked valid.} }
-
-**Returns:** Tibble of `student_id` and `timeline_valid`.
+**Returns:** Tibble with `student_id`, `term`, `unm_credits_entering`, `unm_credits_after`, `transfer_credits`, `total_credits_entering`, `total_credits_after`, and `timeline_valid` (FALSE when the student's first term in the data is the first term of the data, or the registrar holds more of their UNM credit than the class lists do (ISSUES I126), so their earlier coursework is invisible and the running total starts too low).
 
 ---
 
