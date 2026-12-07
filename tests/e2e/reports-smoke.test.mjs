@@ -1082,6 +1082,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         { type: 'plotly', id: 'cr_retention_benchmark_diff_plot' },
         { type: 'reactable', id: 'cr_retention_dept_table' },
         { type: 'reactable', id: 'cr_retention_college_table' },
+        { type: 'reactable', id: 'cr_retention_unm_table' },
       ], { all: true });
     });
 

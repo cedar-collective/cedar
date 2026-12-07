@@ -407,8 +407,37 @@ definitions:
             functions: [get_stopout, compute_stopout_for_group, build_next_term_lookup]
 
   - id: course-retention
-    current_version: "2.1.0"
+    current_version: "2.2.0"
     versions:
+      - version: "2.2.0"
+        title: Course retention and persistence, one to three semesters on
+        summary: Among students who took a course, returning means being enrolled anywhere at UNM in a later fall or spring (registered, or registered and withdrawn after census), or a degree awarded by then. Persistence by result in the course is read one, two and three regular semesters on; each is enrolled in that semester, whether or not in the ones between. Enrolled is read from the student-term table, the one definition CEDAR uses everywhere, so this page and Pathways Roadblocks agree on who returned. The cohort is everyone registered in the course, concurrent-enrollment (dual-credit) high-school students included. The course's line is set beside its department's, its college's and all of UNM's, each every student registered in a course at the same level on the same campus.
+        population: Students in the selected course and anchor term, whatever their classification. The retention trend takes registered students; the persistence table splits them by course outcome (pass, fail, late drop) and adds early drops as their own group. The department is the unit the mapping files credit the course's rows to (subjects.csv, units.csv), the one most of them carry; the college is that unit's college. A course a college teaches directly is credited to a college-wide unit, and the page says so, as it does when the course is most of its department's students.
+        unit: Student within an anchor course/term; a student who took the course in two terms counts once per term.
+        numerator: Students enrolled at UNM in the target term or graduating between the anchor and target terms. A target-term row that is only an early drop or a waitlist is not a return; a late withdrawal is, because that student was enrolled at census.
+        denominator: Eligible anchors with an observable target term. A later target term is observable for fewer, earlier anchors.
+        campus: Course delivery campus selects the cohort and each benchmark's courses; follow-up spans all UNM campuses.
+        time_window: The target term must be observable through the enrollment-complete edge; persistence anchors also stop at last_graded because they read a grade.
+        exclusions: Future follow-up is missing, not zero. Persistence outcomes come from the canonical classifier; anchors with no classifiable outcome (blank grade, audit) are excluded.
+        limitations:
+          - This is a course cohort, not the first-time degree-seeking cohort used for official institutional retention reporting.
+          - Differences between outcome groups do not establish that a course caused departure.
+          - Each benchmark line includes the course's own students.
+          - Concurrent-enrollment students return on the high-school calendar, not the college's. Where they are most of a cohort, as in a branch-campus first-year course, a +1 rate can sit far below the +2 rate. Nothing in the rate itself says so; the course's classification mix does.
+        guide: users/course-reports
+        implementation:
+          - file: R/branches/retention-context.R
+            functions: [build_retention_context, .compute_retention]
+          - file: R/branches/student-terms.R
+            functions: [build_student_terms]
+          - file: R/cones/course-retention.R
+            functions: [get_retention_trend, get_dept_retention_trend, get_retention_comparison]
+          - file: R/cones/retention-summaries.R
+            functions: [compare_retention_to_benchmarks]
+          - file: R/cones/course-outcomes.R
+            functions: [get_course_persistence, next_term_persistence]
+          - file: R/features/course-report.R
+            functions: [course_retention_units, course_retention_unit_caveats]
       - version: "2.1.0"
         title: Course retention and next-term persistence
         summary: Among students who took a course, returning means being enrolled anywhere at UNM in the next fall or spring (registered, or registered and withdrawn after census), or a degree awarded in between. Enrolled is read from the student-term table, the one definition CEDAR uses everywhere, so this page and Pathways Roadblocks agree on who returned. The cohort is everyone registered in the course, concurrent-enrollment (dual-credit) high-school students included.
@@ -497,8 +526,37 @@ definitions:
             functions: [get_course_persistence, next_term_persistence]
 
   - id: course-cohort-effect
-    current_version: "2.1.0"
+    current_version: "2.2.0"
     versions:
+      - version: "2.2.0"
+        title: Takers against non-takers
+        summary: Sets the students who took a course beside similar students who did not, and asks whether the takers came back the next semester and were enrolled two and three semesters later, what share of their attempts in their other courses that semester were DFW, and what GPA they earned the next semester. Similar means the same term, home campus, high-school GPA band, full- or part-time status, Pell eligibility, first-generation status and credits already earned here, which is what the records hold reliably for nearly every student. A second, simpler comparison with no matching sets the course's passers beside students who never took it, and reads that lead against the same lead for other courses.
+        population: Enrolled students of the selected classification(s) in the selected terms, by home campus, one row per student and term.
+        unit: A student in a term.
+        numerator: Takers enrolled the next regular term, and two and three regular terms on; their attempts in other courses that term that were DFW; their next-term GPA.
+        denominator: Takers whose enrollment in that term can be read; their graded attempts in other courses that term; takers who came back and have a GPA.
+        campus: The student's home campus, not the campus that taught the course. A student who took the course on any campus is a taker.
+        time_window: Terms run to the most recent term whose enrollment has settled; a later term is read only for takers whose that term has settled. Grades are read through the most recent graded term. Summer is not a step.
+        exclusions: A student who dropped the course early, or has no posted grade in it, is neither a taker nor a non-taker. Takers with fewer than the minimum number of similar students are left out and counted. A group under the minimum keeps its count and shows no rate. A student who graduated and left counts as not enrolled.
+        limitations:
+          - This shows who takes the course and how they fare, not what the course causes. The matching makes the two groups alike on what it names only; placement, advising, major and motivation are not among them.
+          - ACT scores are held out of the matching because only some students have one on file, a shrinking share since the ACT became optional. The page reports the takers' average beside the similar students' among takers with a score, and states the figures without a reading of them.
+          - Because a graduate who left counts as not enrolled, enrollment two and three semesters on reads low for a course taken late in a degree.
+          - The unmatched comparison's benchmark is the typical course, counting a small course as much as a large one; raise the minimum to read only well-attended courses.
+          - A classification is what the record says that term, which for a branch-campus course can be mostly high-school students taking college courses.
+        guide: users/course-reports#takers-vs-non-takers
+        implementation:
+          - file: R/cones/course-similar-students.R
+            functions: [get_course_similar_students]
+          - file: R/branches/comparison.R
+            functions: [student_term_aid, applicant_hs_gpa, hs_gpa_band]
+          - file: R/features/course-similar-students.R
+            functions: [build_course_similar_students, course_similar_students_alike, course_similar_students_act_row]
+          - file: R/cones/course-cohort-effect.R
+            functions: [get_course_cohort_effect]
+          - file: R/features/course-cohort-context.R
+            functions: [build_course_cohort_context, course_cohort_context_defaults]
+
       - version: "2.1.0"
         title: Takers against non-takers
         summary: Sets the students who took a course beside similar students who did not, and asks whether the takers came back the next semester, passed their other courses that semester, and earned a higher GPA the next semester. Similar means the same term, home campus, high-school GPA band, full- or part-time status, Pell eligibility, first-generation status and credits already earned here, which is what the records hold reliably for nearly every student. A second, simpler comparison with no matching sets the course's passers beside students who never took it, and reads that lead against the same lead for other courses.

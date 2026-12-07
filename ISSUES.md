@@ -7749,6 +7749,16 @@ with its mount in `compose.dev.yml`. `global.R`'s read of
 way `server.R` now does) and `server.R` no longer depends on names `ui.R`
 defines.
 
+**M92 — "How this is counted" holds how to read a chart on many pages.** Open;
+found 2026-12-06 on Course Dynamics > Downstream > Against Non-Takers, whose
+Over Time and Against Other Courses method boxes said only what the dots,
+bars and lines are (fixed there: the counting stayed, the reading moved to a
+blue "How to read this chart" fold under the chart, AGENTS.md "Under a
+chart"). Method slots elsewhere that open "Each dot is", "Each line is" or
+"Each bar" are the likely others. *Done when:* every method slot states only
+scope, denominator, exclusions, thresholds and edges, and each chart that
+needs a reading guide has its blue fold.
+
 ### Documentation and naming
 
 **M20 — Function reference can go stale.** *Done when:* CI regenerates it or

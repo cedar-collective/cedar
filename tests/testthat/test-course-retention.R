@@ -45,6 +45,11 @@ test_that("retention benchmark differences are expressed in percentage points", 
   diffs <- compare_retention_to_benchmarks(course, dept, college)
 
   expect_setequal(diffs$benchmark, c("Department", "College"))
+  # The institution line is a third benchmark, under the name it is given.
+  with_unm <- compare_retention_to_benchmarks(course, dept, college, institution_result = college,
+                                              institution_label = "UNM")
+  expect_setequal(with_unm$benchmark, c("Department", "College", "UNM"))
+  expect_equal(with_unm$diff_pct[with_unm$benchmark == "UNM"], with_unm$diff_pct[with_unm$benchmark == "College"])
   expect_equal(
     diffs$diff_pct[diffs$term == 202310L & diffs$benchmark == "Department" & diffs$horizon_n == 1L],
     8
@@ -89,13 +94,18 @@ test_that("retention benchmark plot separates campuses and uses campus joins", {
     c("x", "x2")
   )
   expect_true(any(grepl("Campus: ABQ", unlist(course_traces[[1]]$text))))
-  expect_true(any(grepl("vs Dept: 10 pts", unlist(course_traces[[1]]$text))))
+  expect_true(any(grepl("vs Department: 10 pts", unlist(course_traces[[1]]$text))))
   expect_true(any(grepl("Campus: GA", unlist(course_traces[[2]]$text))))
-  expect_true(any(grepl("vs Dept: 30 pts", unlist(course_traces[[2]]$text))))
+  expect_true(any(grepl("vs Department: 30 pts", unlist(course_traces[[2]]$text))))
   expect_setequal(
     unique(vapply(traces[seq_len(3)], function(trace) trace$line$color, character(1))),
     unname(CEDAR_PALETTE[seq_len(3)])
   )
+  # Each panel names its campus with no box behind it: a box keeps its colour
+  # in dark mode while the theme lightens the text.
+  labels <- Filter(function(a) grepl("^Campus: ", a$text %||% ""), built$x$layout$annotations)
+  expect_setequal(vapply(labels, `[[`, character(1), "text"), c("Campus: ABQ", "Campus: GA"))
+  expect_true(all(vapply(labels, function(a) is.null(a$bgcolor), logical(1))))
 })
 
 test_that("retention benchmark plot fails closed without campus data", {
@@ -368,6 +378,69 @@ test_that("a students frame with no campus column fails loudly", {
       student_terms = test_student_terms_mcret)),
     "campus"
   )
+})
+
+test_that("the UNM line is every course at the level, and a line is drawn for one scope only", {
+  b <- coming_back_hist_1110
+  expect_equal(b$department$n[b$department$term == 202010L], 21L)
+  expect_equal(b$college$n[b$college$term == 202010L], 21L)
+  expect_equal(b$unm$n[b$unm$term == 202010L], 93L)
+  opt <- list(n_terms = 2L, min_n = 1L, campus = "ABQ", level = "lower")
+  expect_error(get_dept_retention_trend(test_students, c(opt, list(dept_code = "HIST", institution = TRUE)),
+                                        degrees = test_degrees, student_terms = test_student_terms), "exactly one")
+  expect_error(get_dept_retention_trend(test_students, opt, degrees = test_degrees, student_terms = test_student_terms),
+               "exactly one")
+
+  # Drawn beside the department and college, each named in the course's hover.
+  diffs <- compare_retention_to_benchmarks(b$course, b$department, b$college, institution_result = b$unm,
+                                           institution_label = "UNM")
+  traces <- plotly::plotly_build(build_retention_benchmark_plot(diffs))$x$data
+  names <- vapply(traces, function(t) t$name %||% "", character(1))
+  expect_true(all(c("Course", "Department", "College", "UNM") %in% names))
+  course_text <- unlist(traces[[which(names == "Course")[1]]]$text)
+  expect_true(any(grepl("vs UNM:", course_text)) && any(grepl("vs Department:", course_text)))
+})
+
+test_that("Coming Back names the department most of the course's rows carry", {
+  u <- course_retention_units(test_students, test_dims, "HIST 1110", "ABQ")
+  expect_equal(u[c("department", "department_name", "department_kind", "college", "level", "level_label", "n_rows")],
+               list(department = "HIST", department_name = "History", department_kind = "department",
+                    college = "ARTS", level = "lower", level_label = "lower-division", n_rows = 27L))
+  # The most rows, not the first: the course's first row credited elsewhere.
+  first <- which(test_students$subject_course == "HIST 1110" &
+                   test_students$registration_status_code %in% STATUS_REGISTERED)[1]
+  relabeled <- test_students
+  relabeled$department[first] <- "ANTH"
+  moved <- course_retention_units(relabeled, test_dims, "HIST 1110", "ABQ")
+  expect_equal(moved$department, "HIST")
+  expect_equal(moved$n_rows_department, 26L)
+  # A course whose rows carry no unit has no department line, and says so.
+  orphan <- test_students
+  orphan$department[orphan$subject_course == "HIST 1110"] <- NA_character_
+  none <- course_retention_units(orphan, test_dims, "HIST 1110", "ABQ")
+  expect_true(is.na(none$department))
+  expect_equal(course_retention_unit_caveats(none, NULL, "HIST 1110")$title,
+               "No department for this course")
+  expect_error(course_retention_units(dplyr::select(test_students, -department), test_dims, "HIST 1110"), "department")
+})
+
+test_that("the department line is flagged when it is a college-wide unit or mostly the course itself", {
+  b <- coming_back_hist_1110
+  u <- course_retention_units(test_students, test_dims, "HIST 1110", "ABQ")
+  diffs <- compare_retention_to_benchmarks(b$course, b$department, b$college, institution_result = b$unm,
+                                           institution_label = "UNM")
+  # HIST 1110 is every lower-division HIST student on the campus.
+  caveats <- course_retention_unit_caveats(u, diffs, "HIST 1110")
+  expect_equal(caveats$title, "HIST 1110 is most of its department line")
+  testthat::local_edition(3)
+  expect_snapshot(cat(caveats$text, sep = "\n"))
+  # Under half of the department's students: no flag.
+  diluted <- diffs %>% dplyr::mutate(n_benchmark = n_benchmark * 3L)
+  expect_equal(nrow(course_retention_unit_caveats(u, diluted, "HIST 1110")), 0L)
+  # A college-wide unit is named as one, whatever its share.
+  u$department_kind <- "college"
+  expect_equal(course_retention_unit_caveats(u, diluted, "HIST 1110")$title,
+               "Its department is a college-wide unit")
 })
 
 test_that("benchmark comparison joins on campus and does not fan out", {

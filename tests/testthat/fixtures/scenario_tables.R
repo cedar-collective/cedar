@@ -740,6 +740,26 @@ pending_session_terms <- course_terms_for(test_students_pending_session, test_se
 planning_gen_ed <- data.frame(subject_course = c("SOCI 100", "SOCI 101", "SOCI 104"),
   area_label = c("4: Social sciences", "4: Social sciences", "5: Humanities"))
 
+# ── test-course-retention.R ─────────────────────────────────────────────────────
+
+# Coming Back's lines for HIST 1110 on the ABQ campus, lower division, one and
+# two terms on, as cr_run_retention builds them. In Spring 2020 the course has
+# 21 students, all of HIST's and of ARTS's lower-division ones, and 93 are in
+# a lower-division course anywhere.
+coming_back_hist_1110 <- local({
+  opt <- list(n_terms = 2L, min_n = 1L, campus = "ABQ", level = "lower")
+  bench <- function(scope) {
+    get_dept_retention_trend(test_students, c(opt, scope), degrees = test_degrees, student_terms = test_student_terms)
+  }
+  list(
+    course = get_retention_trend(test_students, list(course = "HIST 1110", n_terms = 2L, min_n = 1L, campus = "ABQ"),
+                                 degrees = test_degrees, student_terms = test_student_terms),
+    department = bench(list(dept_code = "HIST")),
+    college = bench(list(college = "ARTS")),
+    unm = bench(list(institution = TRUE))
+  )
+})
+
 # ── test-course-similar-students.R ──────────────────────────────────────────────
 
 ss_attempts <- keyed_attempts(test_students_rp, rp01_edges)

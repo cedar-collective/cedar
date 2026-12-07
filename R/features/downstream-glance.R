@@ -1,15 +1,15 @@
-# Course Dynamics > Downstream > At a Glance: the story of a course's
-# students in five steps, one row each, read off the results the other views
-# already computed. No step is recomputed here: each reads one payload.
+# Course Dynamics > Downstream > At a Glance: what becomes of a course's
+# students in the terms after it, in four steps, one card each, read off the
+# results the other views already computed. No step is recomputed here: each
+# reads one payload.
 #
-#   in_course     the course's DFW rate across its terms and its trend
-#                 (get_course_outcome_rates() by campus and term, the DFW tab's)
-#   coming_back   next-semester return, passed against did not pass
-#                 (get_course_persistence(), Coming Back's chart)
-#   non_takers    return against similar students who did not take it
-#                 (build_course_similar_students(), Against Non-Takers)
-#   next_courses  took the later course, and passed it
-#                 (build_later_course(), Next Courses)
+#   coming_back   came back 1, 2 and 3 semesters on, passed against did not
+#                 pass (get_course_persistence(), Coming Back's chart)
+#   non_takers    enrolled 1, 2 and 3 semesters on, against similar students
+#                 who did not take it (build_course_similar_students(),
+#                 Against Non-Takers)
+#   next_courses  the later courses the most students took, each: took it,
+#                 and passed it (build_later_course() for each, Next Courses)
 #   prepared      DFW in the later course, passed this one first against not
 #                 (get_course_sequence_effect(), Prepared for It)
 #
@@ -18,16 +18,19 @@
 # campus it reads, the one with the most students, so its numbers are one
 # campus's and never a blend (AGENTS.md, Campus).
 #
-# A ready step is a figure and no sentence: what its bars measure, the bars,
-# a verdict the bars do not show (the gap, or the trend), and, where the step
-# compares two groups, what was measured about them beforehand and differed,
-# each group's value beside the other's. A card never calls a comparison
-# unfair: it shows the difference and leaves the reading to the reader.
+# A ready step is a figure and no sentence: what its bars measure, then one
+# panel per comparison (a semester on, or a later course), each its bars
+# under a heading with a verdict the bars do not show (the gap); and, where
+# the step compares two groups, what was measured about them beforehand and
+# differed, each group's value beside the other's. A card never calls a
+# comparison unfair: it shows the difference and leaves the reading to the
+# reader.
 #
-# Exported: downstream_glance(), DOWNSTREAM_GLANCE_STEPS.
+# Exported: downstream_glance(), DOWNSTREAM_GLANCE_STEPS,
+#           DOWNSTREAM_GLANCE_LATER_COURSES.
 
 DOWNSTREAM_GLANCE_STEPS <- c(
-  in_course = "In the Course", coming_back = "Coming Back", non_takers = "Against Non-Takers",
+  coming_back = "Coming Back", non_takers = "Against Non-Takers",
   next_courses = "Next Courses", prepared = "Did Passing It First Help?"
 )
 
@@ -35,13 +38,27 @@ DOWNSTREAM_GLANCE_STEPS <- c(
 # were.
 DOWNSTREAM_GLANCE_MAX_DIFFERENCES <- 3L
 
+# How many later courses the Next Courses step shows: those the most students
+# took (downstream_most_taken_courses()).
+DOWNSTREAM_GLANCE_LATER_COURSES <- 3L
+
 .glance_pct <- function(x) sprintf("%.1f%%", x)
 
-.glance_row <- function(step, status, note = NA_character_, measure = NA_character_, bars = NULL,
-                        verdict = NA_character_, tone = NA_character_, scope = NA_character_,
-                        before = NULL) {
+.glance_row <- function(step, status, note = NA_character_, measure = NA_character_, panels = list(),
+                        scope = NA_character_, before = NULL) {
   list(step = step, title = DOWNSTREAM_GLANCE_STEPS[[step]], status = status, note = note,
-       measure = measure, bars = bars, verdict = verdict, tone = tone, scope = scope, before = before)
+       measure = measure, panels = panels, scope = scope, before = before)
+}
+
+# One comparison on a card: its heading (NA for a card with one), its bars (a
+# tibble for cedar_compare_bars(), or NULL when there is nothing to draw), the
+# verdict the bars do not show and its tone ("better", "worse" or NA).
+.glance_panel <- function(heading = NA_character_, bars = NULL, verdict = NA_character_, tone = NA_character_) {
+  list(heading = heading, bars = bars, verdict = verdict, tone = tone)
+}
+
+.glance_semesters_on <- function(k) {
+  ifelse(k == 1L, "The next semester", paste(k, "semesters later"))
 }
 
 # `of_what` names what each bar's count is out of ("2,487 who could have").
@@ -67,90 +84,84 @@ DOWNSTREAM_GLANCE_MAX_DIFFERENCES <- 3L
   }
 }
 
-# The DFW rate over every term on the campus with the most attempts, and the
-# fitted line through the term type with the most attempts there.
-.glance_in_course <- function(dfw_by_term) {
-  .glance_need(dfw_by_term, c("campus", "term", "n_attempts", "n_dfw"), "the DFW-by-term table")
-  by_term <- dfw_by_term %>%
-    dplyr::filter(!is.na(n_attempts), n_attempts > 0) %>%
-    dplyr::group_by(campus, term) %>%
-    dplyr::summarize(n = sum(n_attempts), k = sum(n_dfw), .groups = "drop")
-  if (nrow(by_term) == 0L) return(.glance_row("in_course", "none", "No graded attempt of this course to read."))
-  campus_n <- by_term %>% dplyr::count(campus, wt = n, sort = TRUE)
-  main <- campus_n$campus[[1]]
-  rows <- by_term %>% dplyr::filter(campus == main) %>% dplyr::mutate(term_type = get_term_type(term))
-  type <- rows %>% dplyr::count(term_type, wt = n, sort = TRUE) %>% dplyr::pull(term_type)
-  type <- type[[1]]
-  trend <- compute_rate_trend(rows %>% dplyr::filter(term_type == type), "term_type")
-  pooled <- 100 * sum(rows$k) / sum(rows$n)
-  .glance_row(
-    "in_course", "ready",
-    measure = paste0("DFW rate across ", nrow(rows), if (nrow(rows) == 1L) " term" else " terms"),
-    bars = .glance_bars("All terms", pooled, sum(rows$k), sum(rows$n), reference = FALSE,
-                        of_what = "graded attempts"),
-    # The bar is every term pooled; the trend it cannot show is said here,
-    # with the first and last rate of the term type it was fitted through.
-    verdict = if (trend$direction == "too_few_terms") paste0("Too few ", type, " terms to read a trend") else paste0(
-      c(rising = "DFW rising ", falling = "DFW falling ", steady = "DFW steady ")[[trend$direction]],
-      type, " to ", type, ": ", .glance_pct(trend$first_pct), " in ", fmt_term(trend$first_term), ", ",
-      .glance_pct(trend$last_pct), " in ", fmt_term(trend$last_term)),
-    tone = c(rising = "worse", falling = "better", steady = NA, too_few_terms = NA)[[trend$direction]],
-    scope = main
-  )
-}
-
-# Next-semester return, students who passed against those who did not (a
-# failing grade or a late withdrawal; an early drop is neither).
+# Return, students who passed against those who did not (a failing grade or a
+# late withdrawal; an early drop is neither), at each semester on the table
+# holds. The campus is the one with the most students the next semester, and
+# every panel reads it.
 .glance_coming_back <- function(persistence) {
-  .glance_need(persistence, c("campus", "outcome", "n_students", "n_returned"), "the persistence table")
+  .glance_need(persistence, c("campus", "outcome", "semesters_later", "n_students", "n_returned"),
+               "the persistence table")
   rows <- persistence %>%
     dplyr::filter(outcome != "early drop") %>%
     dplyr::mutate(passed = outcome == "pass") %>%
-    dplyr::group_by(campus, passed) %>%
-    dplyr::summarize(n = sum(n_students), k = sum(n_returned), .groups = "drop")
+    dplyr::group_by(campus, semesters_later, passed) %>%
+    dplyr::summarize(n = sum(n_students), back = sum(n_returned), .groups = "drop")
   if (nrow(rows) == 0L) return(.glance_row("coming_back", "none", "Too few graded students to read who came back."))
-  main <- rows %>% dplyr::count(campus, wt = n, sort = TRUE) %>% dplyr::pull(campus)
+  first_k <- min(rows$semesters_later)
+  main <- rows %>% dplyr::filter(semesters_later == first_k) %>%
+    dplyr::count(campus, wt = n, sort = TRUE) %>% dplyr::pull(campus)
   main <- main[[1]]
-  p <- rows %>% dplyr::filter(campus == main, passed)
-  f <- rows %>% dplyr::filter(campus == main, !passed)
-  if (nrow(p) == 0L || nrow(f) == 0L) {
+  panel <- function(k) {
+    p <- rows %>% dplyr::filter(campus == main, semesters_later == .env$k, passed)
+    f <- rows %>% dplyr::filter(campus == main, semesters_later == .env$k, !passed)
+    if (nrow(p) == 0L || nrow(f) == 0L) {
+      return(.glance_panel(.glance_semesters_on(k), verdict = "Too few students to compare yet"))
+    }
+    .glance_panel(
+      .glance_semesters_on(k),
+      bars = .glance_bars(c("Passed", "Did not pass"), 100 * c(p$back / p$n, f$back / f$n), c(p$back, f$back), c(p$n, f$n)),
+      verdict = sprintf("%+.1f points for passing", 100 * (p$back / p$n - f$back / f$n))
+    )
+  }
+  first <- panel(first_k)
+  if (is.null(first$bars)) {
     return(.glance_row("coming_back", "none",
                        paste0("Students on ", main, " either all passed or none did, so the two cannot be compared."),
                        scope = main))
   }
-  gap <- 100 * (p$k / p$n - f$k / f$n)
+  later <- setdiff(COURSE_PERSISTENCE_SEMESTERS, first_k)
   .glance_row(
     "coming_back", "ready",
-    measure = "Came back the next semester",
-    bars = .glance_bars(c("Passed", "Did not pass"), 100 * c(p$k / p$n, f$k / f$n), c(p$k, f$k), c(p$n, f$n)),
-    verdict = sprintf("%+.1f points for passing", gap),
+    measure = "Came back, or had graduated",
+    panels = c(list(first), lapply(later, panel)),
     scope = main
   )
 }
 
+# Enrollment 1, 2 and 3 semesters on, the takers against similar students who
+# did not take it. Similar students are matched across home campuses, so the
+# step names no campus.
 .glance_non_takers <- function(similar) {
   findings <- course_similar_students_findings(similar)
-  r <- findings[findings$outcome == "return", , drop = FALSE]
-  if (nrow(r) == 0L) {
+  returns <- findings[!is.na(findings$semesters_later), , drop = FALSE]
+  if (!1L %in% returns$semesters_later) {
     return(.glance_row("non_takers", "none", "Too few takers had similar students to compare with."))
   }
-  # The check outside the matching (ACT, which the course cannot have
-  # changed): where the two groups differed on it the card shows each
-  # group's score and colours nothing, since part of the gap is the students.
+  # The check outside the matching (ACT, which only some students have on
+  # file): where the two groups differed on it the card lists each group's
+  # score, and draws no conclusion from it.
   alike <- course_similar_students_alike(similar)
   differed <- alike$status %in% c("somewhat_apart", "apart")
   groups <- c("Took it", "Similar students")
   act <- sprintf("%.1f", c(alike$taker, alike$similar))
   with_score <- paste0("the ", fmt_count(alike$n), if (alike$n == 1L) " taker" else " takers", " with a score on file")
+  panel <- function(k) {
+    r <- returns[returns$semesters_later == k, , drop = FALSE]
+    if (nrow(r) == 0L) return(.glance_panel(.glance_semesters_on(k), verdict = "Not yet known"))
+    .glance_panel(
+      .glance_semesters_on(k),
+      bars = tibble::tibble(label = groups, share = c(r$taker, r$similar) / 100,
+                            text = c(paste0(.glance_pct(r$taker), " of ", fmt_count(r$n)), .glance_pct(r$similar)),
+                            reference = c(FALSE, TRUE)),
+      verdict = c(better = "Better than similar students", worse = "Worse than similar students",
+                  same = "About the same as similar students", unclear = "Too few to judge")[[r$verdict]],
+      tone = c(better = "better", worse = "worse", same = NA, unclear = NA)[[r$verdict]]
+    )
+  }
   .glance_row(
     "non_takers", "ready",
-    measure = "Came back the next semester",
-    bars = tibble::tibble(label = groups, share = c(r$taker, r$similar) / 100,
-                          text = c(paste0(.glance_pct(r$taker), " of ", fmt_count(r$n)), .glance_pct(r$similar)),
-                          reference = c(FALSE, TRUE)),
-    verdict = c(better = "Better than similar students", worse = "Worse than similar students",
-                same = "About the same as similar students", unclear = "Too few to judge")[[r$verdict]],
-    tone = if (differed) NA_character_ else c(better = "better", worse = "worse", same = NA, unclear = NA)[[r$verdict]],
+    measure = "Came back (a graduate who left does not count)",
+    panels = lapply(c(1L, SIMILAR_LATER_RETURNS), panel),
     before = if (differed) {
       .glance_before(groups, "ACT score", act[[1]], act[[2]],
                      note = paste0("Among ", with_score, "; the matching does not use ACT."))
@@ -161,28 +172,44 @@ DOWNSTREAM_GLANCE_MAX_DIFFERENCES <- 3L
   )
 }
 
-.glance_next_courses <- function(later) {
-  heads <- later_course_headline(later)
-  if (length(heads) == 0L) return(.glance_row("next_courses", "none", "No student could have taken the later course yet."))
-  main <- heads[[which.max(vapply(heads, function(h) as.numeric(h$n_eligible), numeric(1)))]]
-  y <- later$course_y_label
-  if (is.na(main$pct_took_y)) {
-    return(.glance_row("next_courses", "none",
-                       paste0("Fewer than ", later$min_n, " students on ", main$campus, " could have taken ", y, "."),
-                       scope = main$campus))
+# The later courses the most students took, in that order, each read on one
+# campus: the one with the most students who could have taken the first.
+.glance_next_courses <- function(later_courses) {
+  if (length(later_courses) == 0L) {
+    return(.glance_row("next_courses", "none", "No later course was taken by enough of its students to show."))
   }
-  window <- paste0(later$window_terms, " regular term", if (later$window_terms == 1L) "" else "s")
-  graded <- !is.na(main$pct_pass)
+  heads <- lapply(later_courses, later_course_headline)
+  if (length(heads[[1]]) == 0L) {
+    return(.glance_row("next_courses", "none", "No student could have taken a later course yet."))
+  }
+  main <- heads[[1]][[which.max(vapply(heads[[1]], function(h) as.numeric(h$n_eligible), numeric(1)))]]$campus
+  window_terms <- later_courses[[1]]$window_terms
+  panel <- function(later, head) {
+    y <- later$course_y_label
+    h <- Filter(function(x) identical(x$campus, main), head)
+    if (length(h) == 0L || is.na(h[[1]]$pct_took_y)) {
+      return(.glance_panel(y, verdict = paste0("Fewer than ", later$min_n, " on ", main, " could have taken it")))
+    }
+    h <- h[[1]]
+    graded <- !is.na(h$pct_pass)
+    .glance_panel(
+      y,
+      bars = .glance_bars(c("Took it", "Passed it"),
+                          c(h$pct_took_y, h$pct_pass %||% NA_real_),
+                          c(h$n_took_y, h$n_pass), c(h$n_eligible, h$n_graded),
+                          reference = c(TRUE, FALSE),
+                          of_what = c("who could have", "with a grade"))[if (graded) 1:2 else 1L, ],
+      verdict = if (graded) NA_character_ else "Too few have a grade in it yet"
+    )
+  }
+  n <- length(later_courses)
   .glance_row(
     "next_courses", "ready",
-    measure = paste0(y, " within ", window),
-    bars = .glance_bars(c("Took it", "Passed it"),
-                        c(main$pct_took_y, main$pct_pass %||% NA_real_),
-                        c(main$n_took_y, main$n_pass), c(main$n_eligible, main$n_graded),
-                        reference = c(TRUE, FALSE),
-                        of_what = c("who could have", "with a grade"))[if (graded) 1:2 else 1L, ],
-    verdict = if (graded) NA_character_ else paste0("Too few have a grade in ", y, " yet"),
-    scope = main$campus
+    measure = paste0(if (n == 1L) "The later course" else paste("The", n, "later courses"),
+                     " taken by the most students, within ", window_terms, " regular term",
+                     if (window_terms == 1L) "" else "s"),
+    panels = Map(panel, later_courses, heads),
+    scope = main
   )
 }
 
@@ -202,9 +229,10 @@ DOWNSTREAM_GLANCE_MAX_DIFFERENCES <- 3L
   .glance_row(
     "prepared", "ready",
     measure = paste0("DFW rate in ", y),
-    bars = .glance_bars(groups, rates$pct, rates$dfw, rates$total),
-    verdict = if (abs(gap) < 0.05) "No gap in DFW" else sprintf("%+.1f points DFW", gap),
-    tone = if (abs(gap) < 0.05) NA_character_ else if (gap < 0) "better" else "worse",
+    panels = list(.glance_panel(
+      bars = .glance_bars(groups, rates$pct, rates$dfw, rates$total),
+      verdict = if (abs(gap) < 0.05) "No gap in DFW" else sprintf("%+.1f points DFW", gap),
+      tone = if (abs(gap) < 0.05) NA_character_ else if (gap < 0) "better" else "worse")),
     before = if (differed$measured == 0L) {
       .glance_before(groups, note = "Nothing measured beforehand could be compared.")
     } else if (nrow(shown) == 0L) {
@@ -220,40 +248,43 @@ DOWNSTREAM_GLANCE_MAX_DIFFERENCES <- 3L
   )
 }
 
-#' The five steps of At a Glance
+#' The four steps of At a Glance
 #'
-#' @param dfw_by_term `get_course_outcome_rates()` by campus and term, or NULL.
-#' @param persistence `get_course_persistence()` output, or NULL.
+#' @param persistence `get_course_persistence()` output at
+#'   COURSE_PERSISTENCE_SEMESTERS, or NULL.
 #' @param similar `build_course_similar_students()` output, or NULL.
 #' @param similar_available FALSE when the institution has no admissions
 #'   records, so Against Non-Takers can never read similar students.
-#' @param later `build_later_course()` output, or NULL.
+#' @param later_courses A list of `build_later_course()` outputs, one per
+#'   later course, those the most students took first
+#'   (downstream_most_taken_courses()); an empty list when no later course
+#'   has enough students; NULL while they are being built.
 #' @param sequence `get_course_sequence_effect()` output, or NULL.
 #' @param max_differences The most differences a step lists, the largest
 #'   first.
-#' @return A list of five rows in story order, each a list: `step`, `title`,
+#' @return A list of four rows in story order, each a list: `step`, `title`,
 #'   `status` ("ready", "pending" or "none"), `note` (what a pending or none
 #'   step says; NA when ready), `measure` (what a ready step's bars measure),
-#'   `bars` (a tibble for cedar_compare_bars(), or NULL), `verdict`, `tone`
-#'   ("better", "worse" or NA), `scope` (the campus read, or NA) and `before`
-#'   (NULL, or what the two compared groups differed on beforehand: `groups`,
-#'   the bars' two labels; `rows`, one characteristic a row with `measure`,
-#'   `first` and `second`; and `note`. No row means nothing to list, and the
-#'   note says which: alike, or nothing measured).
-downstream_glance <- function(dfw_by_term = NULL, persistence = NULL, similar = NULL,
-                              similar_available = TRUE, later = NULL, sequence = NULL,
+#'   `panels` (a ready step's comparisons, each a list: `heading`, NA for a
+#'   step with one; `bars`, a tibble for cedar_compare_bars(), or NULL when
+#'   there is nothing to draw; `verdict` and `tone`, "better", "worse" or
+#'   NA), `scope` (the campus read, or NA) and `before` (NULL, or what the
+#'   two compared groups differed on beforehand: `groups`, the bars' two
+#'   labels; `rows`, one characteristic a row with `measure`, `first` and
+#'   `second`; and `note`. No row means nothing to list, and the note says
+#'   which: alike, or nothing measured).
+downstream_glance <- function(persistence = NULL, similar = NULL, similar_available = TRUE,
+                              later_courses = NULL, sequence = NULL,
                               max_differences = DOWNSTREAM_GLANCE_MAX_DIFFERENCES) {
   pending <- function(step, what) .glance_row(step, "pending", paste0(what, "…"))
   list(
-    if (is.null(dfw_by_term)) pending("in_course", "Reading the course's grades")
-    else .glance_in_course(dfw_by_term),
-    if (is.null(persistence)) pending("coming_back", "Following its students to the next semester")
+    if (is.null(persistence)) pending("coming_back", "Following its students into the semesters after it")
     else .glance_coming_back(persistence),
     if (!isTRUE(similar_available)) .glance_row("non_takers", "none", "Needs admissions records, which this installation does not have.")
     else if (is.null(similar)) pending("non_takers", "Matching its students with similar students")
     else .glance_non_takers(similar),
-    if (is.null(later)) pending("next_courses", "Following its students into the later course")
-    else .glance_next_courses(later),
+    if (is.null(later_courses)) pending("next_courses", "Following its students into the later courses")
+    else .glance_next_courses(later_courses),
     if (is.null(sequence)) pending("prepared", "Comparing the later course's students")
     else .glance_prepared(sequence, max_differences)
   )
