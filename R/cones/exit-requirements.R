@@ -2,8 +2,10 @@
 #
 # One question: for a set of students who left without a degree, and for each
 # course their program's degree plan names as required, how many passed it
-# here, how many tried it here and never passed, and how many have no attempt
-# on record?
+# here, how many tried it here and never passed, how many failed it here at
+# least once, and how many have no attempt on record? The same question is
+# asked of the students who finished, to set the two against each other: the
+# students are the caller's.
 #
 #   Program       the student's Banner program on their last term's
 #                 declaration (`BA-HIST-AS`), matched to a degree plan through
@@ -16,6 +18,10 @@
 #   Passed here   a passing attempt (cedar_attempts' `outcome`, the default
 #                 pass policy), on any campus, at or before the last term.
 #   Tried here    a graded attempt or late withdrawal, and never a pass.
+#   Failed here   at least one attempt that did not pass (a DFW grade or a
+#                 late withdrawal), whether or not a later one passed: every
+#                 student who tried and never passed, and those who failed and
+#                 then passed.
 #   No attempt    nothing graded here. NOT "still required": most students who
 #                 leave far along brought credit from elsewhere, and a record
 #                 that began before the data did is not seen whole, so the
@@ -48,8 +54,8 @@
 #' @return list(`programs` one row per plan with a student: `catalog_id`,
 #'   `n_students`, `n_pre_major`, `shown`; `courses` one row per shown plan
 #'   and course, in plan order: `catalog_id`, `subject_course`, `title`,
-#'   `semester`, `readable`, `n_students`, `n_passed`, `n_tried`, `n_none`
-#'   (the three NA where not readable); `meta`).
+#'   `semester`, `readable`, `n_students`, `n_passed`, `n_tried`, `n_none`,
+#'   `n_failed` (the four NA where not readable); `meta`).
 get_exit_requirement_progress <- function(students, programs, attempts, requirements, program_catalogs,
                                           opt = list()) {
   need <- list(
@@ -119,7 +125,7 @@ get_exit_requirement_progress <- function(students, programs, attempts, requirem
     inner_join(declared %>% distinct(student_id, exit_term), by = "student_id") %>%
     filter(as.integer(term) <= exit_term) %>%
     group_by(student_id, course_id = subject_course) %>%
-    summarize(passed = any(outcome == "pass"), .groups = "drop")
+    summarize(passed = any(outcome == "pass"), failed = any(outcome == "dfw"), .groups = "drop")
 
   per_student <- declared %>%
     filter(catalog_id %in% shown_ids) %>%
@@ -130,15 +136,15 @@ get_exit_requirement_progress <- function(students, programs, attempts, requirem
   counts <- per_student %>%
     group_by(catalog_id, course_id) %>%
     summarize(n_students = n(), n_passed = sum(passed %in% TRUE), n_tried = sum(passed %in% FALSE),
-              n_none = sum(is.na(passed)), .groups = "drop")
+              n_none = sum(is.na(passed)), n_failed = sum(failed %in% TRUE), .groups = "drop")
   cedar_debug("[exit-requirements.R] ", nrow(declared), " student-plans in ", nrow(program_rows),
               " plans; ", length(shown_ids), " shown")
 
   courses <- required %>%
     left_join(counts, by = c("catalog_id", "course_id"), relationship = "many-to-one") %>%
-    mutate(across(c(n_passed, n_tried, n_none), ~ if_else(readable, .x, NA_integer_))) %>%
+    mutate(across(c(n_passed, n_tried, n_none, n_failed), ~ if_else(readable, .x, NA_integer_))) %>%
     arrange(match(catalog_id, shown_ids), semester, subject_course) %>%
-    select(catalog_id, subject_course, title, semester, readable, n_students, n_passed, n_tried, n_none)
+    select(catalog_id, subject_course, title, semester, readable, n_students, n_passed, n_tried, n_none, n_failed)
 
   list(
     programs = program_rows, courses = courses,

@@ -34,27 +34,6 @@ These are counts for each observed program term, not just counts of new entrants
 For course registrations, see [Enrollment](enrollment-tab); the dashboard's
 headline headcounts also use program records.
 
-### Far along with no degree
-
-Under the program charts, the department's undergraduate majors who are far
-along and have no degree, in the three groups
-[Graduation](graduation) follows: **Close to a Degree** (90 to 119 earned
-credits), **Has the Credits** (120 earned credits or more) and **Past the Aid
-Limit** (160 attempted credits or more, whatever they earned). A student
-counts under their primary major in the term counted, on every home campus;
-the Campus box does not apply here.
-
-- **The Three Groups.** How many of the department's majors are enrolled in
-  each group this fall, where the majors in each group in the latest fall that
-  can be followed were a year later, and how many have left in each. A small
-  department has few students in a group, so a share needs 10 students behind
-  it; the counts are always shown.
-- **Leaving Without a Degree.** The majors in the three groups who left, term
-  by term and by major, set against the majors who finished. Its counts add up
-  to the table above. It also shows what majors who reached 90 credits and
-  went on to a degree still passed here, and what happened to every major who
-  reached 120 credits with no degree.
-
 ---
 
 ## Course Demand
@@ -77,7 +56,7 @@ Useful for seeing whether the mix of students entering a program is changing —
 
 ---
 
-## Degrees
+## Graduation
 
 Degrees awarded by programs in the department over time:
 
@@ -85,6 +64,44 @@ Degrees awarded by programs in the department over time:
 - **By program stacked** — combined view showing the relative contribution of each program to total degree output
 
 Degree production often lags behind enrollment changes by several years, so this view is best read alongside headcount, entry mix, and curriculum context.
+
+### Far along with no degree
+
+Under the degree charts, the department's undergraduate majors who are far
+along and have no degree, in the three groups
+[Graduation](graduation) follows: **Close to a Degree** (90 to 119 earned
+credits), **Has the Credits** (120 earned credits or more) and **Past the Aid
+Limit** (160 attempted credits or more, whatever they earned). A student
+counts under their primary major in the term counted, on every home campus;
+the Campus box does not apply here.
+
+- **The Three Groups.** How many of the department's majors are enrolled in
+  each group this fall, where the majors in each group in the latest fall that
+  can be followed were a year later, and how many have left in each. A small
+  department has few students in a group, so a share needs 10 students behind
+  it; the counts are always shown.
+- **Courses Not Yet Passed.** The department's own courses its majors in the
+  groups have tried and not passed.
+- **Leaving Without a Degree.** The majors in the three groups who left, term
+  by term and by major, set against the majors who finished. Its counts add up
+  to the table above. It also shows what majors who reached 90 credits and
+  went on to a degree still passed here, and what happened to every major who
+  reached 120 credits with no degree.
+- **The Courses Their Programs Require.** Choose one of the department's
+  degree plans to see each course it names. One bar per course: of the majors
+  who left and took it here, the share who failed it and never passed (darker)
+  and who failed it and passed later. Under it, a bar for the program's majors
+  who finished: of those who took it here, the share who failed it at least
+  once on the way. A course both often fail is hard for everyone; one the
+  majors who left failed far more often stands apart. Every bar shows its
+  share and its number of students, and the courses most often failed and
+  never passed come first. Majors with no attempt here are left out of the
+  bars and counted in the table under the chart: the course may have been met
+  by transfer or test credit, or before the class lists begin in 2019. The
+  plan is the current catalog's, and its choices, elective space, general
+  education and the math and English starting courses are not read. A plan
+  with fewer than 10 such majors is not listed, and a course fewer than 10 of
+  them took here has no share and is not drawn.
 
 ---
 

@@ -1,6 +1,6 @@
 # dept-courses-not-passed.R — the department's courses its majors in the three groups have not passed
 #
-# Dept Trends > Headcount, for one department's undergraduate majors in the
+# Dept Trends > Graduation, for one department's undergraduate majors in the
 # three groups Graduation follows (GRADUATION_GROUPS): which of the
 # department's own courses they have tried and not passed, whether the majors
 # carrying one were found a year later less often, and how the last term of
