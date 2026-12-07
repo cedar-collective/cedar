@@ -9,7 +9,7 @@ changelog:
     type: "minor"
     highlights:
       - title: "Catalog Issues"
-        text: "Every place a program's page in the catalog is unclear or contradicts itself, one card each: the problem in a line, the catalog's own words side by side, why it matters to a student, and the question to send, ready to copy. Choose a kind of problem, a program or a word to narrow the list, and download the questions for a department or the catalog office."
+        text: "Every place a program's page in the catalog is unclear or contradicts itself, one card each: the problem in a line, the catalog's own words side by side, why it matters to a student, and where it stands, for CEDAR and in the catalog. Choose a kind of problem, a status, a program or a word to narrow the list, and download it as a document."
         icon: "circle-question"
         tab: "catalog-issues"
     items:
@@ -18,7 +18,9 @@ changelog:
       - kind: clearer
         text: "The Courses Their Programs Require shows shares in place of counts: of the majors who left and took each required course here, how many failed it and never passed, and how many failed it and passed later, beside how many of the program's graduates failed the same course at least once. The courses most often failed and never passed come first, so a course the students who left got stuck in stands apart from one everyone finds hard."
       - kind: easier
-        text: "Catalog Readings is now Catalog Issues, and opens on a card for each problem in the catalog instead of a table of reading items: what the problem is, the catalog's words, why it matters, what CEDAR's map does about it, who can answer, and the question to copy. Problems CEDAR settles itself are listed apart, after the catalog's."
+        text: "Catalog Readings is now Catalog Issues, and opens on a card for each problem in the catalog instead of a table of reading items: what the problem is, the catalog's words, and why it matters."
+      - kind: clearer
+        text: "Each issue on Catalog Issues says where it stands, two ways. For CEDAR it is open, CEDAR's guess (the map reads it one way, unconfirmed) or resolved, with how CEDAR reads it; in the catalog it is still unclear, or clarified in a later edition. A resolved issue stays on the list, so the catalog's wording can still be put right, and a passage found to be clear after all leaves the list, kept with the reason in a fold under it."
       - kind: easier
         text: "Catalog Issues is one list. Its Draft interpretations tab, a reviewer's workbench few could follow, is gone, and so is Visualization rules: the rules a map draws are under Degree Explorer's Rules behind this plan, for the map in view, and download from there as a table."
       - kind: deeper

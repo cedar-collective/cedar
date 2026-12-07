@@ -1,5 +1,5 @@
 # Pathways > Catalog Issues (Catalog Readings until 2026-12): one list, every
-# open issue in the catalog (catalog-issues.R). Sources and decisions remain
+# issue in the catalog and where it stands (catalog-issues.R). Sources and decisions remain
 # files. Its Extraction diagnostics tab (the older parser's flags) was retired
 # on 2026-11-27, and its Draft interpretations and Visualization rules tabs on
 # 2026-12-05: the reviewer's workbench was the page nobody could follow, and
@@ -8,10 +8,10 @@
 # catalog_review_detail() remain for inspecting an analysis from the console
 # and for the tests of the parser.
 
-# One row per open issue (NULL with no compiled readings).
+# One row per issue, with where it stands (NULL with no compiled readings).
 catalog_review_issues <- function(drafts, boards) {
   if (is.null(drafts)) return(NULL)
-  catalog_issue_rows(drafts$questions, drafts$quotes, boards$status)
+  catalog_issue_rows(drafts$questions, drafts$quotes, boards$status, drafts$issue_status)
 }
 
 catalogReviewUI <- function(id, drafts = NULL, boards = NULL) {

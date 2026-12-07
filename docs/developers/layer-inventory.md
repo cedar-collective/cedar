@@ -275,17 +275,23 @@ Degree Explorer, or after the authored boards for a program with none. See [cata
 `catalog_total_conflict_quotes(records, totals, landing_url)` (the page's own
 words for each total) and `join_catalog_total_conflicts(questions, totals, total_quotes)`
 (the scan's degree totals, each joined to the reading's issue that asks the
-same, or written up alone),
-`catalog_issue_rows(questions, quotes, status)` (one row per issue: its side,
-write-up, who can answer, its program's map and the catalog's words, programs
-sorted by subject), `filter_catalog_issues(issues, program, problem, search)`,
-`catalog_issue_program_choices()` / `catalog_issue_kind_counts()` (the pickers,
-with counts), `catalog_issue_scope()`, `format_catalog_issues(issues, scope)`
-(the issues as a Markdown document for the catalog office) and
-`degree_draft_board_rows(boards)` (each compiled board, its reading's status
-and what it leaves out). `modules/catalog-issues.R`
+same, or written up alone); `read_catalog_issue_status(dir)` (the status
+table beside the readings), `catalog_issue_status_problems(status, questions)`
+(the table checked against the list) and
+`carry_catalog_issues(status, latest, earlier, earlier_quotes)` (an issue an
+earlier reading raised and the table decided, kept on the list);
+`catalog_issue_rows(questions, quotes, status, issue_status)` (one row per issue: its
+write-up, where it stands for CEDAR and in the catalog, its program's map and
+the catalog's words, programs sorted by subject), `catalog_issue_listed()`
+(all but those found to be no issue),
+`filter_catalog_issues(issues, program, problem, cedar, search)`,
+`catalog_issue_program_choices()` / `catalog_issue_kind_counts()` /
+`catalog_issue_status_counts()` (the pickers, with counts),
+`catalog_issue_scope()`, `format_catalog_issues(issues, scope)` (the issues as
+a Markdown document) and `degree_draft_board_rows(boards)` (each compiled
+board, its reading's status and what it leaves out). `modules/catalog-issues.R`
 (`catalogIssuesUI(id, drafts, issues)` / `catalogIssuesServer(id, drafts, issues, boards)`)
-is the Issues tab; `www/cedar-copy.js` is its "Copy the question" button. See [catalog-normalization.md](catalog-normalization.md#open-questions-and-who-can-settle-them).
+is the Issues tab. See [catalog-normalization.md](catalog-normalization.md#open-questions-and-where-each-issue-stands).
 
 `features/degree-explorer.R`: `build_degree_course_history(sections, course_terms, edges, roadmaps, catalog_id, node_id)` resolves exact tile
 components and assembles one typed popup table without guessing historical equivalences, over `cedar_course_terms`.

@@ -71,7 +71,7 @@ write_degree_drafts <- function(boards, manifest, dir, authored_evidence, questi
 }
 
 # A reading file's own bytes, hashed: its triage is outside the proposal, so a
-# change to who settles a question changes this and not the proposal's hash.
+# change to an issue's write-up changes this and not the proposal's hash.
 degree_reading_file_sha256 <- function(path) source_sha256(readBin(path, "raw", file.size(path)))
 
 #' The staged proposal a reading became in Catalog Issues
@@ -92,11 +92,12 @@ degree_reading_proposal_key <- function(root, program, reading) {
 #'   program codes are checked against (degree_catalog_program_codes()).
 #' @return NULL when the institution has no drafts folder; otherwise a list of
 #'   the draft tables (named as in `DEGREE_DRAFT_TABLES`), `manifest`,
-#'   `program_codes`, `questions` (`degree_reading_questions`), `quotes`
-#'   (`degree_reading_quotes`) and
-#'   `questions_stale`: the readings, by path, edited or removed since the
-#'   questions were compiled (the folder sits in the institution's directory,
-#'   and each `reading` is a path from there).
+#'   `program_codes`, `questions` (`degree_reading_questions`, `still_open`
+#'   logical), `quotes` (`degree_reading_quotes`), `issue_status` (the status
+#'   table beside the readings, `read_catalog_issue_status()`, checked against
+#'   the questions) and `questions_stale`: the readings, by path, edited or
+#'   removed since the questions were compiled (the folder sits in the
+#'   institution's directory, and each `reading` is a path from there).
 read_degree_drafts <- function(dir, programs) {
   if (!dir.exists(dir)) return(NULL)
   drafts <- lapply(DEGREE_DRAFT_TABLES, read_institution_file, dir = dir)
@@ -106,9 +107,10 @@ read_degree_drafts <- function(dir, programs) {
   }
   drafts$program_codes <- degree_catalog_program_codes(drafts$catalogs, programs)
   drafts$questions <- read_institution_file("degree_reading_questions", dir)
-  if (!all(drafts$questions$settled_by %in% c("", names(CATALOG_QUESTION_SETTLERS)))) {
-    stop("[degree-drafts.R] ", dir, ": degree_reading_questions.csv has an unknown settled_by")
+  if (!all(drafts$questions$still_open %in% c("TRUE", "FALSE"))) {
+    stop("[degree-drafts.R] ", dir, ": degree_reading_questions.csv's still_open must be TRUE or FALSE")
   }
+  drafts$questions$still_open <- drafts$questions$still_open == "TRUE"
   if (!all(drafts$questions$problem %in% c("", names(CATALOG_PROBLEM_KINDS)))) {
     stop("[degree-drafts.R] ", dir, ": degree_reading_questions.csv has an unknown problem")
   }
@@ -133,6 +135,11 @@ read_degree_drafts <- function(dir, programs) {
       !all(nzchar(drafts$quotes$quote[drafts$quotes$quote_kind == "passage"]))) {
     stop("[degree-drafts.R] ", dir, ": every row of degree_reading_quotes.csv is a passage, with words, or a record field (quote_kind)")
   }
+  # Where each issue stands, beside the readings; it must agree with the list.
+  readings <- file.path(dirname(dir), "catalog_interpretations")
+  drafts$issue_status <- read_catalog_issue_status(readings)
+  disagree <- catalog_issue_status_problems(drafts$issue_status, drafts$questions)
+  if (length(disagree)) stop("[degree-drafts.R] ", file.path(readings, "catalog_issue_status.csv"), ": ", paste(disagree, collapse = "; "))
   # The catalog scan's own items name no reading (catalog_total_conflict_questions()).
   compiled <- unique(drafts$questions[nzchar(drafts$questions$reading), c("reading", "reading_file_sha256")])
   paths <- file.path(dirname(dir), compiled$reading)

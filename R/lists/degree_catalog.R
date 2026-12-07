@@ -18,30 +18,44 @@ CEDAR_DEGREE_AREA_LABELS <- c(entry = "Entering the program", core = "Required c
 CEDAR_DEGREE_OPERATORS <- c("all", "choose_n", "course", "credits", "condition", "none",
                            "prior", "concurrent", "prior_or_concurrent")
 
-# Who can settle an open question in a catalog reading. Each reading's `triage`
-# names one for every question and unresolved rule (degree_reading_question_rows()):
-#   catalog  the catalog contradicts itself, is unclear or names nothing: the
-#            department or the catalog office answers, and the catalog changes
-#   capture  the catalog says it on a linked page or footnote that CEDAR's copy
-#            did not keep: the catalog scan is fixed
-#   reading  the catalog leaves a choice and CEDAR's reading planned it one way:
-#            a reviewer confirms or changes the reading
-CATALOG_QUESTION_SETTLERS <- c(catalog = "The catalog", capture = "CEDAR's copy of the catalog",
-                               reading = "CEDAR's reading")
-
 # What kind of problem in the catalog an issue is, for a reader who has never
-# seen one: each issue the catalog must settle names one in its triage's
-# `problem` (degree_reading_triage()).
+# seen one: every issue names one in its reading's triage (`problem`,
+# degree_reading_triage()).
 CATALOG_PROBLEM_KINDS <- c(numbers = "Numbers that disagree", courses = "Courses it doesn't name",
                            wording = "Wording that reads two ways", elsewhere = "Rules stated elsewhere, or not at all")
 
 # The fields of a triage entry. An item that leads an issue is written up for
-# a reader new to the catalog: `headline` (the problem in a line), `ask` (the
-# question to send, whole), `why` (what it changes for a student), `problem`
-# (for an issue the catalog must settle), and optionally `on_map` (what
-# CEDAR's map does about it) and `scan_total` (the catalog scan flags the same
-# two degree totals). An item that repeats another names it in `same_as`.
-CATALOG_TRIAGE_FIELDS <- c("item", "settled_by", "same_as", "headline", "problem", "ask", "why", "on_map", "scan_total")
+# a reader new to the catalog: `headline` (the problem in a line), `problem`
+# (its kind), `why` (what it changes for a student), and optionally `on_map`
+# (how CEDAR's map reads it for now, which makes the issue CEDAR's guess) and
+# `scan_total` (the catalog scan flags the same two degree totals). An item
+# that repeats another names it in `same_as`.
+CATALOG_TRIAGE_FIELDS <- c("item", "same_as", "headline", "problem", "why", "on_map", "scan_total")
+
+# Where each catalog issue stands, two ways (Pathways > Catalog Issues). The
+# codes, and what each means, are shown on the page. An issue's status is a
+# row of catalog_interpretations/catalog_issue_status.csv
+# (read_catalog_issue_status()); an issue with no row is open, or CEDAR's
+# guess when its triage says how the map reads it (`on_map`), and unclear.
+# `label` stands alone (a card's badge); `short` follows "For CEDAR" or "In the
+# catalog". `recorded` marks the codes a row may set; the others are what no
+# row means.
+CATALOG_ISSUE_CEDAR_STATUSES <- data.frame(
+  code = c("open", "provisional", "resolved", "not_an_issue"),
+  label = c("Open for CEDAR", "CEDAR's guess", "Resolved for CEDAR", "Not an issue"),
+  short = c("Open", "CEDAR's guess", "Resolved", "Not an issue"),
+  meaning = c("CEDAR's map does not settle it yet.",
+              "CEDAR's map reads it one way, and nobody has confirmed that reading.",
+              "Decided: CEDAR's reading of the catalog settles it, as the note says.",
+              "Not a problem in the catalog: CEDAR misread a clear passage, or the question is CEDAR's own. Off the list, kept with the reason."),
+  recorded = c(FALSE, FALSE, TRUE, TRUE))
+CATALOG_ISSUE_CATALOG_STATUSES <- data.frame(
+  code = c("unclear", "clarified"),
+  label = c("Unclear in the catalog", "Clarified in the catalog"),
+  short = c("Unclear", "Clarified"),
+  meaning = c("The catalog still says it this way.",
+              "A later edition of the catalog says it plainly, as the note says."),
+  recorded = c(FALSE, TRUE))
 
 # The record fields Catalog Issues may quote, as the catalog's page shows them:
 # under `heading`, the stored value as written, or, for a field that stores a

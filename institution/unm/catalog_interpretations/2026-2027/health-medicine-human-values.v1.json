@@ -5149,82 +5149,17 @@
     ]
   },
   "triage": [
-    {
-      "item": "rule:hmhv2993-credits",
-      "settled_by": "catalog",
-      "problem": "numbers",
-      "headline": "HMHV 2993: at least 4 credits, or 2? HMHV 498: 3 credits, or 1 to 3?",
-      "ask": "The requirement list asks for at least 4 credits of HMHV 2993 (1 to 3 credits a term) under Community Health Practica; the graduation requirements list it at 2 credits among the Seminars and Workshops, taken in the fall and spring of the first year. They also list HMHV 498 at 3 credits as School of Medicine Transition preparation, where the requirement list gives it 1 to 3 credits as Special Topics. How many credits of HMHV 2993 and of HMHV 498 does the degree require?",
-      "why": "Students can't tell how many credits of the program's own workshops and transition course to plan for."
-    },
-    {
-      "item": "rule:concentration-required",
-      "settled_by": "catalog",
-      "problem": "wording",
-      "headline": "Is Option I a route to this B.A., or another degree with the HMHV minor?",
-      "ask": "The record requires a concentration, and the description says Option I is for students who wish to receive a B.A. or B.S. in a liberal arts field, with a minor in Health, Medicine and Human Values. The requirement list lets a student elect an Arts and Sciences major (Option I) instead of a concentration, and asks for at least 33 credits in the option, where Option I's departmental major has a minimum subtotal of 32+. Is Option I a route to this B.A., or another degree with the HMHV minor?",
-      "why": "A student taking Option I can't tell which degree they will finish with."
-    },
-    {
-      "item": "rule:degree-total",
-      "settled_by": "catalog",
-      "problem": "numbers",
-      "headline": "The degree's total is given five ways",
-      "ask": "The record gives no single total for the B.A.: the degree hours say 120-124; the requirement list's Grand Total Credits say 124 - 140; and the graduation requirements give a Minimum Total of 123-137+ for Option I (an Arts and Sciences major), 124-138 for Option II (Health, Humanities and Society) and 140-143 for Option III (Biomedical Sciences). How many credits does the degree require, and does the total differ by option?",
-      "why": "Students can't tell how many credits the degree takes, or whether their option takes more."
-    },
-    {
-      "item": "rule:biomedical-total",
-      "settled_by": "catalog",
-      "problem": "numbers",
-      "headline": "Biomedical Sciences: 36-37 credits, or the 36-38 its courses make?",
-      "ask": "The Biomedical Sciences concentration's list closes with 36 - 37 credits, but its groups make 36 to 38 (a 3- or 4-credit math course and a 3- or 4-credit biology course), as the graduation requirements' Option III subtotal of 36-38 does, and its description gives 19 credits of distributed coursework and 18 of upper-division electives. What is the concentration's total?",
-      "why": "Students in the concentration can't tell whether choosing the 4-credit courses takes them past its total."
-    },
-    {
-      "item": "question:1",
-      "settled_by": "catalog",
-      "same_as": "rule:degree-total"
-    },
-    {
-      "item": "question:2",
-      "settled_by": "catalog",
-      "same_as": "rule:hmhv2993-credits"
-    },
-    {
-      "item": "question:3",
-      "settled_by": "catalog",
-      "problem": "wording",
-      "headline": "Physics: does the calculus-based sequence count?",
-      "ask": "The requirement list lets Physics I and II be algebra-based (PHYS 1230, 1240) or calculus-based (PHYS 1310, 1320), with the lecture and the laboratory chosen separately; the Pre-Medical Science Core in the graduation requirements names only PHYS 1230/1230L and 1240/1240L. Do the calculus-based courses count, and is each lecture taken with its own laboratory?",
-      "why": "A student who took calculus-based physics can't tell whether it meets the pre-medical core."
-    },
-    {
-      "item": "question:4",
-      "settled_by": "catalog",
-      "same_as": "rule:concentration-required"
-    },
-    {
-      "item": "question:5",
-      "settled_by": "catalog",
-      "same_as": "rule:biomedical-total"
-    },
-    {
-      "item": "question:6",
-      "settled_by": "catalog",
-      "problem": "elsewhere",
-      "headline": "How students are chosen for the B.A./M.D. is not stated",
-      "ask": "The program is open to 28 qualified freshmen each Fall, but the record has no admission requirements and does not say how students are selected for the Combined B.A./M.D. Degree Program. What are the admission requirements?",
-      "why": "Applicants can't tell from the catalog what admission takes."
-    },
-    {
-      "item": "question:7",
-      "settled_by": "catalog",
-      "problem": "elsewhere",
-      "headline": "Good standing is defined in a handbook the catalog doesn't include",
-      "ask": "To stay in good standing, students maintain the standards described in the BA/MD Program Handbook, which the catalog does not include. What are those standards, and can the catalog state them or link to the handbook?",
-      "why": "Students can't tell from the catalog what keeps them in the program."
-    }
+    {"item": "rule:hmhv2993-credits", "headline": "HMHV 2993: at least 4 credits, or 2? HMHV 498: 3 credits, or 1 to 3?", "problem": "numbers", "why": "Students can't tell how many credits of the program's own workshops and transition course to plan for."},
+    {"item": "rule:concentration-required", "headline": "Is Option I a route to this B.A., or another degree with the HMHV minor?", "problem": "wording", "why": "A student taking Option I can't tell which degree they will finish with."},
+    {"item": "rule:degree-total", "headline": "The degree's total is given five ways", "problem": "numbers", "why": "Students can't tell how many credits the degree takes, or whether their option takes more."},
+    {"item": "rule:biomedical-total", "headline": "Biomedical Sciences: 36-37 credits, or the 36-38 its courses make?", "problem": "numbers", "why": "Students in the concentration can't tell whether choosing the 4-credit courses takes them past its total."},
+    {"item": "question:1", "same_as": "rule:degree-total"},
+    {"item": "question:2", "same_as": "rule:hmhv2993-credits"},
+    {"item": "question:3", "headline": "Physics: does the calculus-based sequence count?", "problem": "wording", "why": "A student who took calculus-based physics can't tell whether it meets the pre-medical core."},
+    {"item": "question:4", "same_as": "rule:concentration-required"},
+    {"item": "question:5", "same_as": "rule:biomedical-total"},
+    {"item": "question:6", "headline": "How students are chosen for the B.A./M.D. is not stated", "problem": "elsewhere", "why": "Applicants can't tell from the catalog what admission takes."},
+    {"item": "question:7", "headline": "Good standing is defined in a handbook the catalog doesn't include", "problem": "elsewhere", "why": "Students can't tell from the catalog what keeps them in the program."}
   ],
   "gen_ed_pools": [
     {
