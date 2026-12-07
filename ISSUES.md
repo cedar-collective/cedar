@@ -254,8 +254,8 @@ On the local data (bachelor's graduates since Fall 2019):
   undergraduate rows are read.
 - Graduates who later earned 25 graduate credits or more read a median of 0
   brought, against 21.5 from their undergraduate rows.
-- Program medians move by up to 28 credits: Nutrition/Dietetics from 28 to
-  56, Electrical Engineering from 18 to 37, History from 32 to 49.
+- Program medians move, most for the programs whose graduates most often go
+  on to graduate study.
 
 The degree record's total itself is sound: graduates who went on finish at the
 same median total as those who did not, within a major as well (0.1 credits
