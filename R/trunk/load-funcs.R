@@ -103,7 +103,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("branches/registration-dates.R")    # when a term's registration opened, and when each student registered
   source_file("branches/student-terms.R")         # one row per student-term; one definition of enrolled and returned (ADR-001 step 2)
   source_file("branches/credit-timeline.R")  # per-term credit position; see the field reliability contract in AGENTS.md
-  source_file("branches/gpa-timeline.R")     # per-term cumulative GPA; shares credit_timeline_validity(), so must load after it
+  source_file("branches/gpa-timeline.R")     # per-term cumulative GPA, read off cedar_student_terms
   source_file("branches/degrees.R")
   source_file("branches/course-attempts.R")
   source_file("branches/dfw-scope.R")            # the DFW dashboard's scoped attempts and counts

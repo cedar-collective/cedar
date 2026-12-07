@@ -119,13 +119,14 @@ table (since 2026-11-04) instead of deriving them from
 | `cumulative_completed_unm_credits` | num | the same running sum of `completed_unm_credits`: the basis of Pathways' `unm_credit_band` axis and the Major Changes credit medians |
 | `unm_credits_entering` | num | the running attempted sum before this term |
 | `cumulative_quality_points`, `cumulative_graded_hours` | num | the running sums of `quality_points` and `graded_hours`: `build_gpa_timeline()` divides them (`gpa_after`), and less the term's own (`gpa_entering`), the covariate `build_comparison()` matches on. Posted grades only: a reader claiming a GPA *at* a term bounds its terms at `last_graded` |
-| `timeline_valid` | lgl | the student's first term in the data (any row, enrolled or declared) is after the data's first term, so the running sum started at zero for a reason. **Set here, over the whole data, so a slice of the table keeps the right answer; readers read it, never re-derive it.** Readers placing students on a credit axis or a GPA filter on it and say how many they dropped. |
+| `timeline_valid` | lgl | the student's first term in the data (any row, enrolled or declared) is after the data's first term, so the running sum started at zero for a reason, **and** the registrar's UNM credit earned on their undergraduate academic-studies pulls is no more than `STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE` (18, one term's load) above what the class lists hold at that level: a student who studied here before the class lists begin and came back first appears inside the window (build 5, ISSUES I126). **Set here, over the whole data, so a slice of the table keeps the right answer; readers read it, never re-derive it.** Readers placing students on a credit axis or a GPA filter on it and say how many they dropped. |
 
 Transfer credits stay in `build_credit_timeline()`'s per-student block, since
 they are recovered from two banned fields and are per-student, not per-term.
 `build_gpa_timeline()` reads the grade-point columns and the flag off this
 table since 2026-11-08 (ADR-001 step 7 group 4); the class-list series and
-its own `credit_timeline_validity()` call are gone.
+its own `credit_timeline_validity()` call are gone, and the function with
+them (2026-12-07).
 
 ### Return: did they come back
 

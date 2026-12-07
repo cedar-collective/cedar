@@ -3003,6 +3003,7 @@ gen_ed_assoc_programs <- cedar_programs[0, ] %>%
     inst_gpa = c(3.2, 3.1, 3.0, 3.0, 2.8),
     sem_gpa = c(3.2, 3.1, 3.0, 3.0, 2.8),
     inst_credits_attempted = c(30, 24, 12, 15, 18),
+    inst_credits_earned = NA_real_,   # no pull total on record (ISSUES I126)
     program_id = paste0("GE-PROG-", 1:5),
     program_classification = c("Major", "Major", "Major", "Major", "Major"),
     student_classification = c("Sophomore", "Sophomore", "Freshman", "Freshman", "Freshman"),
@@ -3733,7 +3734,8 @@ cedar_registrations_rw <- dplyr::bind_rows(
     student_campus = "Albuquerque/Main", student_level = "Undergraduate",
     student_classification = classification, residency = "Resident",
     is_pre_major = FALSE, academic_standing = standing, time_status = "FT",
-    sem_gpa = 3.0, as_of_date = as.Date("2020-11-20")
+    sem_gpa = 3.0, as_of_date = as.Date("2020-11-20"),
+    inst_credits_earned = NA_real_   # no pull total on record (ISSUES I126)
   )
 }
 cedar_programs_rw <- dplyr::bind_rows(
@@ -3810,7 +3812,7 @@ cedar_registrations_st <- dplyr::bind_rows(
 )
 .st_program <- function(sid, major_code, term = 202010L, program_type = "Major",
                         classification = "Sophomore, 2nd Yr", standing = "Good Standing",
-                        sem_gpa = 3.5) {
+                        sem_gpa = 3.5, inst_earned = NA_real_) {
   tibble::tibble(
     student_id = sid, term = as.integer(term),
     program_type = program_type, program_name = major_code,
@@ -3822,7 +3824,10 @@ cedar_registrations_st <- dplyr::bind_rows(
     student_level = "Undergraduate", student_classification = classification,
     student_campus = "Albuquerque/Main", residency = "Resident",
     academic_standing = standing, time_status = "FT", sem_gpa = sem_gpa,
-    as_of_date = as.Date("2021-02-15")
+    as_of_date = as.Date("2021-02-15"),
+    # The pull's UNM credit earned: NA, no total on record, unless a test
+    # gives one (ISSUES I126).
+    inst_credits_earned = inst_earned
   )
 }
 cedar_programs_st <- dplyr::bind_rows(

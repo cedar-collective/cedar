@@ -73,7 +73,20 @@ STUDENT_TERMS_ATTACHED_COLUMNS <- unname(CEDAR_STUDENT_TERM_UNIT_COLS)
 #     reads (ADR-001 step 7 group 4).
 #   4 (2026-11-30): completed credits count every grade that earns credit,
 #     C- to D- included (GRADES_EARN_CREDIT, ISSUES I107).
-STUDENT_TERMS_BUILD_VERSION <- 4L
+#   5 (2026-12-07): a student whose undergraduate academic-studies pulls
+#     hold more UNM credit than the class lists, by more than
+#     STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE, is not readable
+#     (timeline_valid FALSE; ISSUES I126).
+STUDENT_TERMS_BUILD_VERSION <- 5L
+
+# The UNM credit a student's academic-studies pulls may hold beyond
+# what the class lists hold, at the first level, before the class lists are judged
+# not to hold their whole record: one full term's load (ISSUES I126). Under
+# it are grades posted after the class lists' pull and the odd restated
+# total; over it, the student studied here before the class lists begin. The
+# registrar's total is read only for this test, never placed on a term
+# (field-reliability.md).
+STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE <- 18
 
 
 #' Build the student-term table
@@ -119,7 +132,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
   required_programs <- c("student_id", "term", "program_type", "major_code",
                          "source_college_code", "source_college", "is_pre_major", "student_level",
                          "student_classification", "student_campus", "academic_standing",
-                         "residency", "time_status", "sem_gpa", "as_of_date")
+                         "residency", "time_status", "sem_gpa", "as_of_date", "inst_credits_earned")
   if (is.null(programs)) {
     message("[student-terms.R] no programs supplied: no row is declared, and every row is described by the class list.")
     programs <- .empty_programs()
@@ -227,6 +240,16 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
       timeline_valid = min(term) > min_data_term
     ) %>%
     dplyr::ungroup()
+  # A student who studied here before the class lists begin, was away while
+  # they opened and came back, has a first row inside the window but a record
+  # the class lists do not hold: the registrar's total says so (ISSUES I126).
+  unrecorded <- .unrecorded_unm_credit(st, programs)
+  n_window <- dplyr::n_distinct(st$student_id[st$timeline_valid])
+  st$timeline_valid <- st$timeline_valid & !st$student_id %in% unrecorded
+  message(sprintf(
+    "[student-terms.R] %s of the %s students whose rows begin inside the window hold more UNM credit on an academic-studies pull than the class lists, by more than %s credits at the first level: not readable (ISSUES I126).",
+    format(n_window - dplyr::n_distinct(st$student_id[st$timeline_valid]), big.mark = ","),
+    format(n_window, big.mark = ","), STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE))
 
   # ── Return: enrolled in the next regular term, where that term is settled ─
   # ...and has a class list at all. A Fall or Spring with no pull between the
@@ -514,8 +537,36 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
     is_pre_major = logical(), student_level = character(),
     student_classification = character(), student_campus = character(),
     academic_standing = character(), residency = character(), time_status = character(),
-    sem_gpa = double(), as_of_date = as.Date(character())
+    sem_gpa = double(), as_of_date = as.Date(character()), inst_credits_earned = double()
   )
+}
+
+
+# The students the class lists do not hold whole (ISSUES I126): the largest
+# UNM credit earned on any of their academic-studies pulls at the
+# institution's first level exceeds the completed credits the class lists
+# hold at that level by more than `tolerance`. Only the registrar running
+# ahead is evidence (an older pull runs behind, and totals only grow), so the
+# largest is read. A student with no pull total, or no class-list row at the
+# level, is not judged. Read at the first level alone because that is where
+# it was measured; a level the file does not name is reported above and
+# stored as NA, so it is not read.
+.unrecorded_unm_credit <- function(st, programs, tolerance = STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE) {
+  level <- names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
+  pulls <- dplyr::filter(programs, !is.na(inst_credits_earned),
+                         cedar_level_code_from_source(student_level) %in% level)
+  if (nrow(pulls) == 0L) return(character())
+  registrar <- pulls %>%
+    dplyr::group_by(student_id) %>%
+    dplyr::summarize(registrar = max(inst_credits_earned), .groups = "drop")
+  held <- st %>%
+    dplyr::filter(student_level %in% level) %>%
+    dplyr::group_by(student_id) %>%
+    dplyr::summarize(class_lists = sum(completed_unm_credits), .groups = "drop")
+  registrar %>%
+    dplyr::inner_join(held, by = "student_id") %>%
+    dplyr::filter(registrar - class_lists > tolerance) %>%
+    dplyr::pull(student_id)
 }
 
 
