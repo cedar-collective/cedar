@@ -187,7 +187,8 @@ test_that("the Course Sequence definition documents the measured-difference band
     collapse = " "
   )
 
-  expect_identical(definition$version, "3.0.0")
+  expect_identical(definition$version, "3.1.0")
+  expect_match(copy, "a second time, after a first try that did not pass", fixed = TRUE)
   expect_match(copy, "below 0.10", fixed = TRUE)
   expect_match(copy, "0.10 through 0.25", fixed = TRUE)
   expect_match(copy, "above 0.25", fixed = TRUE)
@@ -366,6 +367,82 @@ test_that("the control group splits into attempted-not-passed and never-sat X", 
   expect_equal(split$n, c(1L, 3L))
   expect_equal(split$n_dfw, c(1L, 0L))
   expect_equal(split$dfw_pct, c(100, 0))
+})
+
+test_that("a second try is read at the second attempt, described as the student set off", {
+  # `.sequence_retake_fixture`: SEQ_T1 and SEQ_T2 passed SEQ 101 first (2
+  # DFW in 2); SEQ_RT1, SEQ_RT2 and SEQ_RS are on a second try (1 DFW in 3).
+  result <- .run_sequence_bands(.sequence_retake_fixture, course_y = "SEQ 201", compare_with = "second_try")
+  expect_equal(result$compare_with, "second_try")
+  expect_equal(c(result$n_treatment, result$n_control), c(2L, 3L))
+  outcomes <- result$outcomes
+  expect_equal(outcomes$n[outcomes$group == "control" & outcomes$outcome == "dfw"], 1L)
+  expect_equal(outcomes$n[outcomes$group == "control" & outcomes$outcome == "pass"], 2L)
+  # Each by the term of the attempt read: SEQ_RT2's second try (Fall 2020, a
+  # DFW), never its third (Spring 2021, an A); SEQ_RT1's second, Spring 2021.
+  expect_equal(result$by_term$term, c(202080L, 202080L, 202110L))
+  expect_equal(result$by_term$group, c("treatment", "control", "control"))
+  expect_equal(result$by_term$n, c(2L, 2L, 1L))
+  expect_equal(result$by_term$n_dfw, c(2L, 1L, 0L))
+  # Described entering the first try (Spring 2020, not Pell), never the second
+  # (Fall 2020 or later, Pell).
+  profile <- result$group_profile
+  expect_equal(profile$pct_pell[profile$group == "control"], 0)
+  # What became of the seven first tries that did not pass.
+  expect_equal(result$retakes, list(n_failed_first = 7L, n_no_time = 1L, n_retook = 4L,
+                                    n_x_between = 1L, n_second_try = 3L))
+  expect_equal(sum(course_sequence_retake_parts(result)$n), result$retakes$n_failed_first)
+
+  # The default comparison is the one the page opens on, and reads no retakes.
+  first <- .run_sequence_bands(.sequence_retake_fixture, course_y = "SEQ 201")
+  expect_equal(first$compare_with, "no_prior_pass")
+  expect_null(first$retakes)
+  expect_equal(first$n_control, 10L)
+  expect_error(.run_sequence_bands(.sequence_retake_fixture, course_y = "SEQ 201", compare_with = "retake"),
+               "compare_with")
+})
+
+test_that("the second-try view names its groups and says what became of the first tries", {
+  testthat::local_edition(3)
+  second <- .run_sequence_bands(.sequence_retake_fixture, course_y = "SEQ 201", compare_with = "second_try")
+  first <- .run_sequence_bands(.sequence_retake_fixture, course_y = "SEQ 201")
+  expect_equal(course_sequence_group_labels(second), c("Passed SEQ 101 first", "Second try at SEQ 201"))
+  expect_equal(course_sequence_group_labels(first), c("Passed SEQ 101 first", "No prior pass"))
+  expect_equal(course_sequence_control_entry(second), "their first try at SEQ 201")
+  expect_equal(course_sequence_control_entry(first), "SEQ 201")
+  expect_equal(course_sequence_retake_parts(second)$n, c(3L, 1L, 2L, 1L))
+  expect_error(course_sequence_retake_parts(first), "second-try")
+  expect_snapshot({
+    cat(course_sequence_headline(second)[[1]], sep = "\n")
+    cat(format_course_sequence_retakes(second), sep = "\n")
+  })
+})
+
+test_that("a group too small to compare is a condition of its own, said in a sentence", {
+  testthat::local_edition(3)
+  fixture <- .sequence_retake_fixture
+  short <- function(...) tryCatch(suppressMessages(get_course_sequence_effect(
+    fixture$students, keyed_attempts(fixture$students, .impact_edges), fixture$programs,
+    applicants = fixture$applicants,
+    opt = c(list(course_x = "SEQ 101", course_y = "SEQ 201", campus = "ABQ", compare_with = "second_try"), list(...)),
+    data_edges = .impact_edges)), sequence_too_few = function(e) e)
+  # Two passed SEQ 101 first and three are on a second try: both under four.
+  both <- short(min_n = 4L)
+  expect_s3_class(both, "sequence_too_few")
+  expect_equal(both[c("n_treatment", "n_control", "min_n", "after_windows")],
+               list(n_treatment = 2L, n_control = 3L, min_n = 4L, after_windows = FALSE))
+  # A high-school GPA window from 3.1 leaves no one who passed SEQ 101 first.
+  windowed <- short(min_n = 1L, hs_gpa_min = 3.1)
+  expect_s3_class(windowed, "sequence_too_few")
+  expect_equal(c(windowed$n_treatment, windowed$after_windows), c(0, 1))
+  text <- function(e, compare_with = "second_try") course_sequence_too_few_text(c(
+    list(course_x = "SEQ 101", course_y = "SEQ 201", compare_with = compare_with),
+    e[c("n_treatment", "n_control", "min_n", "after_windows")]))
+  expect_snapshot({
+    cat(text(both), sep = "\n")
+    cat(text(windowed), sep = "\n")
+    cat(text(both, "no_prior_pass")[[1]], sep = "\n")
+  })
 })
 
 test_that("the sequence over time is one row per term, never per calendar year", {
