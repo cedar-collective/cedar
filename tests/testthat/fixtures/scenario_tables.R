@@ -3462,6 +3462,11 @@ cs01 <- local({
 #        does not move an undergraduate total. Home campus EA.
 #   D-J  Spring 2022, 160, with no undergraduate term on record.
 #   D-K  Fall 2022, 125: past the degree edge.
+# Where they started: every record is whole (timeline_valid) but D-H's and
+# D-K's. D-D's first term is filed under History and their last under
+# Anthropology: an Anthropology graduate who started in another department.
+# D-B's Anthropology major is counted against their department at the degree,
+# History, where they started.
 dc01 <- local({
   degrees <- tibble::tribble(
     ~student_id, ~term, ~graduation_status, ~award_category, ~major_code, ~cumulative_credits,
@@ -3481,7 +3486,7 @@ dc01 <- local({
     "D-K", 202280L, "Awarded", "Baccalaureate Degree", "HIST", 125)
   row <- function(id, term, level = "UG", campus = "ABQ", college = "AS", dept = "HIST") tibble::tibble(
     student_id = id, term = term, enrolled = TRUE, student_level = level, student_campus = campus,
-    primary_college_code = college, primary_dept_code = dept)
+    primary_college_code = college, primary_dept_code = dept, timeline_valid = !id %in% c("D-H", "D-K"))
   student_terms <- dplyr::bind_rows(
     row("D-A", 202210L), row("D-B", 202210L),
     row("D-C", 202210L, college = "EN", dept = "ME"), row("D-C", 202280L, college = "EN", dept = "ME"),

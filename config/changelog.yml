@@ -14,6 +14,8 @@ changelog:
         tab: "catalog-issues"
     items:
       - kind: deeper
+        text: "Graduation > Has the Credits > By Program separates where a program's graduates' extra credits come from. Beside the middle graduate's credits are those of its graduates who brought no credit from elsewhere, and how far past the degree's total they finished: credit all taken here. A program whose middle graduate brought half a degree is marked degree completion, and two new columns say how many of its graduates started in another department and which department most of them left."
+      - kind: deeper
         text: "Graduation's credit brought from elsewhere is read from a student's undergraduate record. A graduate who went on to graduate study was read as bringing nothing, because their graduate record, where the two totals are equal, outweighed it: programs whose graduates often go on, such as Electrical Engineering and Nutrition/Dietetics, show more credit brought, and less earned here, than before."
       - kind: deeper
         text: "Every page that places students by the credits they have, among them Graduation's Has the Credits and Past the Aid Limit, now also sets aside a student who studied at UNM before Fall 2019, was away when CEDAR's records begin and came back: their earlier credit is on no class list, so they read as further from their degree than they are. About one in twenty of the students once counted is set aside, and each page's count of students it cannot read includes them."

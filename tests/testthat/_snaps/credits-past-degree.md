@@ -14,6 +14,11 @@
         Anthropology                       ANTH        2     145       -- 120 to 128      --   50.0%      0      --      --      --      --
         History                            HIST        6     132      105        122      10   33.3%      1  100.0%   50.0%   50.0%    0.0%
       
+      WHERE GRADUATES' CREDITS PAST THE TOTAL COME FROM (1 marked degree completion; 0 with a middle for those who brought nothing; 2 with where they started)
+        Program                            Code   Completion  Brought  Beyond None: mid None: bey  Elsewhere  Most often from
+        Anthropology                       ANTH                    --      --        --        --      50.0%  History (100.0%)
+        History                            HIST   yes             105      10        --        --       0.0%  --
+      
       CREDITS AT GRADUATION (7 graduates; left out: 2 enrolled again, 1 no total, 1 no term on record; 1 under 120)
         Spring 2021  Under 120           1 of      1  100.0%
         Spring 2021  120 to 134          0 of      1  0.0%

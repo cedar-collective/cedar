@@ -156,7 +156,12 @@ concepts:
     their credit with them arrived far along. A large difference means graduates
     carry many credits the degree did not ask for: credit from elsewhere
     that did not count toward it, a second major or a minor, or a change of
-    major. The rest of the row is the program's students enrolled
+    major. Beside them are the program's graduates who brought nothing: every
+    credit they hold was taken here, so how far past the total they finished
+    is credit taken here. A program whose middle graduate brought half a
+    degree is marked degree completion. Where its graduates started says how
+    many began in another department, and which one most of them left. The
+    rest of the row is the program's students enrolled
     past 120 credits now, how usual that is among its students near the end,
     and where its students past 120 were a year later.
   graduation.past-120-courses: >-
