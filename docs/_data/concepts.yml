@@ -128,15 +128,6 @@ concepts:
     the students who stopped there holding a degree: of the two, what share
     left. The columns to the right show how many of those who left had a low
     GPA and how many had ever been eligible for a Pell grant.
-  graduation.required-courses: >-
-    For the students who left in this group, this looks at each course their
-    degree plan names and asks, of those who took it here, how many failed it:
-    some never passed it, others passed it later. Beside them are the
-    program's students who finished a degree, and how many of those failed the
-    same course at least once on the way. A course both groups often fail is
-    hard for everyone; one the students who left failed far more often is a
-    place where students who were close got stuck. It does not show the course
-    is why they left.
   graduation.reaching-the-line: >-
     This starts from every student who reached the credits this group begins
     at with no degree yet, not only those who left, and follows them: in the
@@ -214,6 +205,15 @@ concepts:
     many of the majors who left without a degree were carrying it when they
     stopped. Courses taken before the class lists begin are not on record, so
     every count here is the least it could be.
+  dept-trends.required-courses: >-
+    For the department's majors who left in the three groups, this looks at
+    each course their degree plan names and asks, of those who took it here,
+    how many failed it: some never passed it, others passed it later. Beside
+    them are the program's majors who finished a degree, and how many of those
+    failed the same course at least once on the way. A course both often fail
+    is hard for everyone; one the majors who left failed far more often is a
+    place where students who were close got stuck. It does not show the course
+    is why they left.
   dept-trends.leaving-without-a-degree: >-
     These are the department's majors in the three groups who stopped
     enrolling and have no degree. The first chart shows how many stopped after

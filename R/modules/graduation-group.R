@@ -3,9 +3,10 @@
 # The page follows three groups of students who are far along with no degree
 # (GRADUATION_GROUPS, lists/aid_progress.R), and each has a tab with the same
 # sections: the students who left in it, term by term and by college,
-# department and major; the students who reached the credits the group begins
-# at, and what happened to them; and the courses their program requires that
-# the ones who left had tried and never passed. Where its students are a year
+# department and major; and the students who reached the credits the group
+# begins at, and what happened to them. The courses each program requires are
+# read for a department, on Dept Trends > Graduation
+# (modules/graduation-required.R). Where its students are a year
 # later is the page's own section, over the tabs: one fall, the three groups
 # side by side (build_graduation_groups() says why not a line of falls).
 #
@@ -63,17 +64,6 @@ graduationGroupUI <- function(id, group, concept) {
         "What happened next",
         "By each term after they reached it, how many had a degree, were still enrolled, or were not enrolled?",
         plotly::plotlyOutput(ns("crossing_outcomes_plot"), height = "380px"))
-    ),
-    dashboard_section(
-      "The Courses Their Program Requires",
-      if (g$basis == "attempted") "Of the students who left in this group and took each course their program requires here, what share failed it?"
-      else "Of the students who left in this group and took each course their program requires here, what share failed it, against the program's students who finished?",
-      method = uiOutput(ns("method_required")), concept = "graduation.required-courses",
-      uiOutput(ns("required_status")),
-      selectInput(ns("plan"), "Degree plan (this section only)", choices = NULL, width = "100%"),
-      plotly::plotlyOutput(ns("required_plot"), height = "auto"),
-      cedar_data_panel(reactable::reactableOutput(ns("required_table")),
-                       description = "Each required course: who took it here and how many failed it, then who had no attempt here.")
     )
   )
 }
@@ -229,101 +219,6 @@ graduationGroupServer <- function(id, group, tables, shown, active, overlay) {
                        fmt_term(m$settled_edge), ", degrees through ", fmt_term(m$degree_edge),
                        "), so each bar has its own number of students, in the hover. A bar with fewer than ",
                        GRADUATION_CROSSING_MIN_N, " is not drawn. Terms of reaching it run through ", fmt_term(m$edge), ".")))
-    })
-
-    # ── The courses their program requires ───────────────────────────────────
-    # The plans with enough students to list, largest first.
-    plans <- reactive({
-      p <- payload(); req(has_rows(p))
-      shown <- p$required$programs[p$required$programs$shown, ]
-      # No plan to show: an empty list, not a label pasted from nothing.
-      if (nrow(shown) == 0L) return(character(0))
-      stats::setNames(shown$catalog_id, paste0(shown$label, " (", n(shown$n_students), " students)"))
-    })
-    # The plan list follows the scope, and waits while another tab is open.
-    observeEvent(if (isTRUE(active())) plans(), {
-      keep <- if (isTRUE(input$plan %in% plans())) input$plan else if (length(plans()) > 0L) plans()[[1]] else character(0)
-      updateSelectInput(session, "plan", choices = plans(), selected = keep)
-    })
-    plan <- reactive({ req(length(plans()) > 0L, input$plan %in% plans()); input$plan })
-    shares <- reactive({ p <- payload(); id <- plan(); graduation_required_shares(p, id) })
-    output$required_status <- renderUI({
-      p <- payload(); req(has_rows(p))
-      if (length(plans()) == 0L) return(empty_state("No degree plan has enough of these students to list."))
-      if (isTRUE(input$plan %in% plans()) && all(is.na(shares()$failed_pct))) {
-        empty_state(paste0("No course in this plan was taken here by ", p$required$meta$min_n,
-                           " or more of these students."))
-      }
-    })
-    output$required_plot <- plotly::renderPlotly({
-      req(any(!is.na(shares()$failed_pct)))
-      plot_exit_required(payload(), plan())
-    })
-    output$required_table <- reactable::renderReactable({
-      rows <- shares()
-      shown <- data.frame(course = rows$subject_course, title = rows$title, took = rows$n_took,
-                          never = rows$n_tried, never_pct = rows$never_pct / 100,
-                          later = rows$n_failed_later, later_pct = rows$later_pct / 100, none = rows$n_none,
-                          finished_took = rows$n_finished_took, finished_failed = rows$n_finished_failed,
-                          finished_pct = rows$finished_pct / 100, stringsAsFactors = FALSE)
-      compared <- !all(is.na(shown$finished_took))
-      if (!compared) shown <- shown[, setdiff(names(shown), c("finished_took", "finished_failed", "finished_pct"))]
-      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,
-        # Eleven columns: narrow enough that the finishers' share is on the page.
-        columns = c(list(
-          course = reactable::colDef(name = "Course", minWidth = 95),
-          title = reactable::colDef(name = "Title", minWidth = 160),
-          took = cedar_count_coldef("Left: took it here", minWidth = 80),
-          never = cedar_count_coldef("Students", minWidth = 75), never_pct = cedar_percent_coldef("Share", minWidth = 70),
-          later = cedar_count_coldef("Students", minWidth = 75), later_pct = cedar_percent_coldef("Share", minWidth = 70),
-          none = cedar_count_coldef("Left: no attempt here", minWidth = 80)),
-          if (compared) list(
-            finished_took = cedar_count_coldef("Took it here", minWidth = 80),
-            finished_failed = cedar_count_coldef("Failed it at least once", minWidth = 85),
-            finished_pct = cedar_percent_coldef("Share", minWidth = 70))),
-        columnGroups = c(list(
-          reactable::colGroup(name = "Left: failed, never passed", columns = c("never", "never_pct")),
-          reactable::colGroup(name = "Left: failed, passed later", columns = c("later", "later_pct"))),
-          if (compared) list(reactable::colGroup(name = "Finished",
-                                                 columns = c("finished_took", "finished_failed", "finished_pct")))))
-    })
-    output$method_required <- renderUI({
-      p <- payload(); req(has_rows(p))
-      m <- p$required$meta
-      tags$ul(
-        tags$li(graduation_required_lead(p)),
-        if (isTRUE(input$plan %in% plans())) tags$li(paste("In this plan:", graduation_plan_note(p, input$plan))),
-        tags$li(graduation_credit_source_note(p)),
-        tags$li(paste0("The students who left are those who left without a degree with ", who, ". A share is of ",
-                       "those who took the course here: how many of them failed it, not how many of the course's ",
-                       "students went on to leave, and it does not say the course is why they left.")),
-        if (isTRUE(p$meta$compares_finished)) {
-          tags$li(paste0("Set against them: the students in this scope who stopped at this level holding a degree, ",
-                         "under the same plan in their last term, and of those who took the course here, the share ",
-                         "who failed it at least once on the way. Everyone who finished got past every earned ",
-                         "line. A course both groups often fail is hard for everyone; one the students who left ",
-                         "failed far more often is where they got stuck."))
-        } else {
-          tags$li(paste0("No one is set against this group: it is counted by attempted credits, which are not held ",
-                         "for students who finished."))
-        },
-        tags$li(paste0("A student's program is the one on their last term's record, matched to its degree plan; a ",
-                       "pre-major counts under the plan it leads to, and a student with two majors under each. The ",
-                       "plan is the current catalog's, not the one a student entered under.")),
-        tags$li(paste0("Each course the plan names is counted by itself, a lab apart from its lecture. Took it here ",
-                       "means a grade or a late withdrawal here, on any campus. Failed means at least one attempt that ",
-                       "did not pass: a grade below the passing line or a late withdrawal. Never passed means no ",
-                       "passing grade by the student's last term; passed later, a pass after a failed attempt.")),
-        tags$li(paste0("Students with no attempt here are left out of every share and counted in the table. It is not ",
-                       "the same as still required: the course may have been met by transfer or test credit, or ",
-                       "before the class lists begin.")),
-        tags$li(paste0("The courses most often failed and never passed come first. A share needs ", m$min_n,
-                       " students who took the course here; a course under that is not drawn and shows a dash.")),
-        tags$li(paste0("Choices, elective space, general education and the math and English starting courses are not ",
-                       "read. A course no one had taken under the plan's number by these students' last terms shows a dash.")),
-        tags$li(paste0("A plan with fewer than ", m$min_n, " such students is not listed: ", n(m$n_plans_withheld),
-                       if (m$n_plans_withheld == 1L) " plan, " else " plans, ", n(m$n_students_withheld),
-                       if (m$n_students_withheld == 1L) " student." else " students.")))
     })
 
     payload

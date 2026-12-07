@@ -1,4 +1,5 @@
-# Dept Trends > Headcount: The Three Groups, Courses Not Yet Passed, and Leaving Without a Degree
+# Dept Trends > Graduation: The Three Groups, Courses Not Yet Passed, Leaving
+# Without a Degree, and The Courses Their Programs Require
 #
 # A department's undergraduate majors who are far along with no degree, in the
 # three groups the Graduation page follows (GRADUATION_GROUPS,
@@ -9,6 +10,9 @@
 # asks for. Between them, the department's own courses those majors have
 # tried and not passed, and under Leaving, how the last term of the ones who
 # left ended (build_dept_courses_not_passed(), features/dept-courses-not-passed.R).
+# Last, each of the department's degree plans: how often the majors who left
+# failed its courses, beside the majors who finished
+# (modules/graduation-required.R).
 #
 # The first and last are the Graduation page's results for one department
 # (graduation_dept_scope(): its undergraduate majors on every home campus, far
@@ -25,7 +29,7 @@
 #
 # Exported functions:
 #   graduationSummaryUI(id)
-#   graduationSummaryServer(id, payload, courses, course_codes)
+#   graduationSummaryServer(id, payload, courses, course_codes, active)
 #   graduation_summary_payload(tables, dept_code)   the three payloads, for Dept Trends' load
 
 # One department's three results: the three groups (`groups`), the courses
@@ -59,7 +63,7 @@ graduation_summary_payload <- function(tables, dept_code) {
     }),
     summary = shared("Leaving Without a Degree", function() {
       graduation_payload_job(tables, scope$level, scope$campus, scope$line, scope$college, scope$dept_code,
-                             scope$crossing_line, scope$coursework_left, scope$group)
+                             scope$crossing_line, scope$coursework_left, scope$group, required_courses = TRUE)
     }))
 }
 
@@ -111,15 +115,22 @@ graduationSummaryUI <- function(id) {
     dashboard_subsection(
       "By Major", "The students in the three groups who left, by their major in their last term, beside the majors who finished.",
       reactable::reactableOutput(ns("major_table")))
-  ))
+  ),
+  graduationRequiredUI(
+    ns("required"),
+    paste("Of the department's majors who left in the three groups and took each course their program requires",
+          "here, what share failed it, against the program's majors who finished?"),
+    concept = "dept-trends.required-courses"))
 }
 
 # payload   reactive: graduation_summary_payload() for one department, or
 #           NULL before one is loaded. Each part is NULL when its build failed
 #           (the notification says why).
 # courses, course_codes   the course dimension, for titles.
-graduationSummaryServer <- function(id, payload, courses, course_codes) {
+# active    reactive: TRUE while the tab holding these sections is open.
+graduationSummaryServer <- function(id, payload, courses, course_codes, active) {
   moduleServer(id, function(input, output, session) {
+    graduationRequiredServer("required", reactive({ req(payload()); payload()$summary }), active)
     graduationThreeGroupsServer("groups", reactive({ req(payload()); payload()$groups }), who = paste0(
       "The department's undergraduate majors: a student's primary major in the term counted (the fall enrolled, ",
       "the last term for those who left) is one of the department's, whose department the mapping files give it, ",
