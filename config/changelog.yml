@@ -33,6 +33,8 @@ changelog:
         text: "Course Dynamics > Rollcall's two trend charts, class standing and major, show one term type at a time and open on the one most of the course's students take it in, so a course taken mostly in the fall no longer jumps between a large fall class and a small spring one. All terms puts every term on one line."
       - kind: clearer
         text: "In dark mode, the colour keys beside Rollcall's donuts and the DFW page's stacked bars are plain squares, without a white frame."
+      - kind: clearer
+        text: "Degree Explorer's elective cards say Upper level where the college's upper-level minimum needs them, and list only upper-level courses, instead of calling every open card any level while the note under the map asked for upper-level credits there. The note says where each part of the minimum is: in the courses shown, on the cards marked Upper level, or, when the map has too little open space, in the program's own choices taken at the upper level."
 
   - version: "v2.4.0"
     date: "2026-11-24"

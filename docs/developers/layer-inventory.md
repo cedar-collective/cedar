@@ -443,3 +443,7 @@ in `lists/degree_catalog.R`; `degree_shared_gen_ed_areas()` lists the areas a pl
 adding credits. `features/degree-explorer.R` loads the annual bundle at startup
 and assembles cards/rules/popups from that same coverage. Elective examples can
 include upper-level courses; prerequisites are not inferred from section history.
+`degree_upper_level_slots(slots, upper, slot_credits)` marks the elective cards
+the college's upper-level minimum needs, latest first, and
+`degree_upper_level_note(upper, allowances)` says where each part of the minimum
+is (I123).

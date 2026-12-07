@@ -80,7 +80,8 @@ follow the same rule. The board reads top to bottom from breadth to the major:
 Gen Ed area cards first, then math and writing, then elective/minor cards, then
 the program's own courses, with its upper-level work in the lower right. Every
 semester's elective space is a full-size card; later ones say **upper level may
-count**. These are planning spaces, not verified Gen Ed or upper-division credit
+count**, or **Upper level** when the college's upper-level minimum needs them.
+These are planning spaces, not verified Gen Ed or upper-division credit
 totals. Prerequisites and the 16-credit ceiling still apply, so a sequence can
 extend the plan.
 
@@ -237,7 +238,14 @@ Flexible-area coverage is provisional pending catalog wording clarification.
 Other boxes say **Elective / minor — Any level · Gen Ed not required**. An
 upper-level course can use this space when its prerequisites and restrictions
 allow. The popup includes course level, seasonal offerings and first-day seat
-counts; it does not verify eligibility. The plan summary shows the standard
-college upper-level minimum and remaining credits where configured. These
-credits overlap the degree total. Grades, transfer, approvals and the final
+counts; it does not verify eligibility.
+
+Where the college sets an upper-level minimum (48 credits numbered 300 and
+above in Arts & Sciences, for example), the courses on the board count toward
+it first. The rest is marked on the latest elective cards, which say **Upper
+level · toward the 48 required** and list only upper-level courses in their
+popup. The note under the board says how the minimum is made up. When the open
+space after semester 4 is too small to hold the rest, the note says how many
+credits must come from the program's own choices taken at the upper level.
+These credits overlap the degree total. Grades, transfer, approvals and the final
 degree audit still require advising.
