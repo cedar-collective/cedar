@@ -2757,7 +2757,9 @@ ec01 <- local({
 #            one open choice tile (not read).
 #   anth-ba  ANTH 101: X-A failed it (tried); X-J dropped it early (none).
 # X-A also passed HIST 1101, which is not in their plan, and X-C (under 30
-# credits) passed ANTH 101.
+# credits) passed ANTH 101. X-D, who finished under the Anthropology plan, is
+# who the students who left are set against: X-D failed ANTH 101 in Fall 2020
+# and passed it in Spring 2021, so failed it once and passed it.
 xc01 <- local({
   last <- c(`X-A` = 202110L, `X-B` = 202110L, `X-C` = 202080L, `X-D` = 202110L, `X-E` = 202210L,
             `X-F` = 202280L, `X-H` = 202110L, `X-I` = 202110L, `X-J` = 202110L, `X-K` = 202110L)
@@ -2810,6 +2812,8 @@ xc01 <- local({
       "X-A",       202080L, "ABQ",   "HIST 101",      "HIST 101",   "pass",
       "X-J",       202010L, "ABQ",   "ANTH 101",      "ANTH 101",   NA,
       "X-C",       202080L, "ABQ",   "ANTH 101",      "ANTH 101",   "pass",
+      "X-D",       202080L, "ABQ",   "ANTH 101",      "ANTH 101",   "dfw",
+      "X-D",       202110L, "ABQ",   "ANTH 101",      "ANTH 101",   "pass",
       "X-F",       202280L, "ABQ",   "HIST 900",      "HIST 900",   "pass") %>%
       # Each course's department and level, as cedar_attempts carries them.
       dplyr::mutate(department = sub(" .*", "", subject_course), level = "lower"),

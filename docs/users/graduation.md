@@ -109,24 +109,36 @@ shown as a trend.
 ### The Courses Their Program Requires
 
 For the group's students who left from a program with a degree plan on file,
-choose a plan to see each course it names and how many of those students:
+choose a plan to see each course it names. One bar a course, of the students
+who left and took it here (a grade or a late withdrawal):
 
-- **tried it here and never passed**: a grade or a late withdrawal, and no
-  passing grade. This is the count to read. It says a student met the course
-  and did not get through it. Everyone counted left without a degree, so it
-  is how many of the leavers had failed the course, not how many of the
-  course's students went on to leave, and not a claim that the course is why;
-- **passed it here**;
-- **have no attempt here**. This is not the same as still required. Many
-  students who leave far along earned much of their credit somewhere else, and
-  the class lists begin in 2019, so the course may have been met by transfer or
-  test credit, or in an earlier term. The section says how many credits these
-  students earned here.
+- **failed it and never passed**, the darker part. This is the share to read.
+  It says a student met the course and did not get through it. Everyone
+  counted left without a degree, so it is how many of the leavers had failed
+  the course, not how many of the course's students went on to leave, and not
+  a claim that the course is why;
+- **failed it and passed later**, the lighter part.
+
+Beside each bar, a mark for the program's students who finished a degree: of
+those who took the course here, the share who failed it at least once on the
+way. A course both groups often fail is hard for everyone; one the students
+who left failed far more often stands apart. Every mark shows its share and
+its number of students. The courses most often failed and never passed come
+first. Past the Aid Limit has no mark: it is counted by attempted credits,
+which are not held for students who finished.
+
+Students with **no attempt here** are left out of the bars and counted in the
+table under the chart. That is not the same as still required. Many students
+who leave far along earned much of their credit somewhere else, and the class
+lists begin in 2019, so the course may have been met by transfer or test
+credit, or in an earlier term. The section says how many credits these
+students earned here.
 
 The plan is the current catalog's, not the one each student entered under.
 Choices, elective space, general education and the math and English starting
 courses are not read. A course no one had taken under the plan's number by
-then shows a dash. A plan with fewer than 10 such students is not listed.
+then shows a dash. A plan with fewer than 10 such students is not listed, and
+a course fewer than 10 of them took here has no share and is not drawn.
 
 ## Has the Credits: past 120
 

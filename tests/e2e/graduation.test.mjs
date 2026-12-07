@@ -193,11 +193,30 @@ try {
 
     const plans = await page.$$eval(`#${G}plan option`, (os) => os.map((o) => o.textContent));
     ok(plans.length > 0 && plans.every((t) => /\(\d[\d,]* students\)$/.test(t)), `${label}: degree plans are listed with their students (${plans.length})`);
-    await waitFor(page, withPlot((id) => plot(id)?.data?.length === 3), { timeout: 300000, args: [`${G}required_plot`] });
+    await waitFor(page, withPlot((id) => plot(id)?.data?.length >= 2), { timeout: 300000, args: [`${G}required_plot`] });
     const required = await page.evaluate(plotTraces, `${G}required_plot`);
-    ok(required?.[0] === 'Tried here, never passed', `${label}: the required-course chart leads with tried and never passed (${required})`);
-    const courses = await readReactable(page, `${G}required_table`, { limit: 5 });
-    ok(courses.rows?.length > 0 && courses.rows.every((r) => r.length === 5), `${label}: the plan's courses are listed (${courses.rows?.length})`);
+    // The students who left, as shares of those who took each course here;
+    // past the limit no one is set against them, since no attempted total is
+    // held for a student who finished.
+    const finishedMark = 'Finished: failed it at least once';
+    ok(required?.[0] === 'Left: failed it, never passed' && required?.[1] === 'Left: failed it, passed later' &&
+       (group === 'limit' ? !required.includes(finishedMark) : required[2] === finishedMark),
+       `${label}: the required-course chart draws who failed each course, ${group === 'limit' ? 'set against no one' : 'against the finishers'} (${required})`);
+    // The table is in the closed data fold: a closed fold's cells have no text to read.
+    await page.evaluate((id) => { const d = document.getElementById(id)?.closest('details'); if (d) d.open = true; },
+                        `${G}required_table`);
+    const courses = await readReactable(page, `${G}required_table`, { limit: 60 });
+    const share = (c) => (c === '\u2014' ? null : parseFloat(c));
+    const never = (courses.rows || []).map((r) => share(r[4]));
+    const off = (courses.rows || []).filter((r) => share(r[4]) !== null &&
+      Math.abs(share(r[4]) - 100 * num(r[3]) / num(r[2])) > 0.051);
+    ok(courses.rows?.length > 0 && courses.rows.every((r) => r.length === (group === 'limit' ? 8 : 11)) &&
+       never.some((v) => v !== null) && never.every((v) => v === null || Number.isFinite(v)) && off.length === 0,
+       `${label}: each course's share who never passed is of the students who left and took it here (${courses.rows?.length} courses, ${off.length} off)`);
+    const firstNone = never.indexOf(null);
+    ok(never.filter((v) => v !== null).every((v, k, a) => k === 0 || v <= a[k - 1]) &&
+       (firstNone === -1 || never.slice(firstNone).every((v) => v === null)),
+       `${label}: the plan's courses open with the largest share who never passed (${never.slice(0, 4)})`);
 
     const methods = await page.evaluate((g) => ['method', 'method_series', 'method_groups', 'method_crossing', 'method_required']
       .map((id) => document.getElementById(g + id)?.textContent.trim().length || 0), G);

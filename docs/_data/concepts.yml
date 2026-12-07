@@ -130,10 +130,13 @@ concepts:
     GPA and how many had ever been eligible for a Pell grant.
   graduation.required-courses: >-
     For the students who left in this group, this looks at each course their
-    degree plan names and asks what they had done in it: passed it here, tried
-    it here and never passed, or never took it here. A course many of them
-    tried and never passed is a place where students who were close got stuck.
-    It does not show the course is why they left.
+    degree plan names and asks, of those who took it here, how many failed it:
+    some never passed it, others passed it later. Beside them are the
+    program's students who finished a degree, and how many of those failed the
+    same course at least once on the way. A course both groups often fail is
+    hard for everyone; one the students who left failed far more often is a
+    place where students who were close got stuck. It does not show the course
+    is why they left.
   graduation.reaching-the-line: >-
     This starts from every student who reached the credits this group begins
     at with no degree yet, not only those who left, and follows them: in the
