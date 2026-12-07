@@ -122,6 +122,8 @@ courseSectionSpreadServer <- function(id, course, campus, term_type, active, att
       p <- payload(); req(p)
       t <- section_term_table(p, shown_type())
       req(nrow(t) > 0L)
+      t <- t[c("term", "n_sections", "n_small_sections", "dfw_pct", "lo_pct", "hi_pct", "n_above", "n_below",
+               "spread_pts")]
       rate <- function(name) reactable::colDef(name = name, align = "right", na = "\u2014",
                                                format = reactable::colFormat(suffix = "%", digits = 1))
       reactable::reactable(

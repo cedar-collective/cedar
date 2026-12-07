@@ -55,14 +55,16 @@
 #          graded through Fall 2021; Spring 2022 in progress. The per-topic
 #          counts are worked out beside the rows below.
 #
-#   DF01 — cedar_registrations_df (591 rows). Four lower-division
+#   DF01 — cedar_registrations_df (1,111 rows). Four lower-division
 #          course-campuses over Fall 2019-2022 (graded edge Fall 2022,
 #          df01_edges) for Bird's Eye > DFW: one rising whose sections move
 #          apart (MATH 1220 ABQ), one falling (ENGL 1110 ABQ, with an NR), one steady
 #          on EA, one that swings (PSYC 1110 ABQ), plus rows outside the scope.
 #          MATH 1220 ABQ's sections a, b and c are taught by Abbott, Baker
-#          and Cole; no other DF01 section has an instructor recorded.
-#          Pinned values beside the rows.
+#          and Cole; no other lower-division DF01 section has an instructor
+#          recorded. HIST 3110 ABQ (upper division) holds three instructors
+#          whose gap closes fall by fall, one teaching two sections, beside a
+#          section with no instructor. Pinned values beside the rows.
 #
 #   CM01 — cedar_registrations_cm (56 rows). CHEM 1215 on ABQ, Fall 2020 and
 #          Fall 2021 (settled edge Fall 2021), for the courses taken alongside
@@ -4975,7 +4977,29 @@ cedar_registrations_cm <- dplyr::bind_rows(
 #     PSYC 1110 ABQ have one section a fall and are not read.
 #   Instructors: MATH 1220 ABQ's section a is Abbott, Ada's every term, b
 #     Baker, Ben's, c Cole, Cy's (Fall 2021's highest section, 8 of 10, is
-#     Cole's; its lowest, 0 of 10, Abbott's). No other section has one.
+#     Cole's; its lowest, 0 of 10, Abbott's). No other lower-division section
+#     has one.
+#
+# Instructors term by term (get_dfw_section_spread(unit = "instructor"),
+# Course Dynamics > DFW): HIST 3110 ABQ, upper division, so the dashboard
+# never reads it. Each fall 2019-2022: Dalton, Dee teaches sections a and b
+# (20 each), Ellis, Eve section c (40), Flores, Fay section d (40), and
+# section e (10) has no instructor recorded, 5 DFW each fall.
+#
+#   fall   Dalton (a + b)    Ellis    Flores   course (instructors read)
+#   2019   0 + 4 = 4 (10%)   20 (50%) 12 (30%) 36 of 120 (30%)
+#   2020   2 + 4 = 6 (15%)   18 (45%) 12       36 of 120
+#   2021   4 + 4 = 8 (20%)   16 (40%) 12       36 of 120
+#   2022   6 + 6 = 12 (30%)  12 (30%) 12       36 of 120
+#
+#   By instructor, every fall: 3 read, weight 120 - 3 * 40^2 / 120 = 80, so a
+#   unit of 30 * 70 / 80 = 26.25 squared points; chance alone 2 units, 52.5
+#   (7.25 points). Measured: 400, 225, 100, 0 (20, 15, 10 and 0 points);
+#   beyond chance 347.5, 172.5, 47.5, -52.5 (18.6, 13.1, 6.9 and 0 points).
+#   Pooled: measured 181.25 (13.5), chance 52.5 (7.2), beyond 128.75 (11.3):
+#   71% of the measured spread is beyond chance. Section e's 10 attempts a
+#   fall are left out (40 in all). By section, Fall 2019 reads five: a at 0%
+#   and b at 20% where Dalton reads once, at 10%.
 .df_section <- function(course, term, campus, sec, n, dfw, college, level = "lower", nr = 0L,
                         instructor = NA_character_) {
   cycle <- c("F", "W", "D")
@@ -5004,6 +5028,10 @@ cedar_registrations_cm <- dplyr::bind_rows(
   }))
 }
 .df_math_instructors <- c("Abbott, Ada", "Baker, Ben", "Cole, Cy")
+.df_hist_falls <- c(201980L, 202080L, 202180L, 202280L)
+.df_hist_sizes <- c(20L, 20L, 40L, 40L, 10L)
+.df_hist_instructors <- c("Dalton, Dee", "Dalton, Dee", "Ellis, Eve", "Flores, Fay", NA_character_)
+.df_hist_dfw <- list(c(0, 4, 20, 12, 5), c(2, 4, 18, 12, 5), c(4, 4, 16, 12, 5), c(6, 6, 12, 12, 5))
 cedar_registrations_df <- dplyr::bind_rows(
   .df_course("MATH 1220", "ABQ", "AS", 10L, list(c(2, 2, 2), c(3, 3, 3), c(0, 4, 8), c(2, 4, 10)),
              instructors = .df_math_instructors),
@@ -5014,6 +5042,14 @@ cedar_registrations_df <- dplyr::bind_rows(
   .df_section("HIST 3010", 202280L, "ABQ", "a", 10L, 5L, "AS", level = "upper"),
   .df_section("MATH 1220", 202110L, "ABQ", "a", 10L, 9L, "AS", instructor = .df_math_instructors[[1]]),
   .df_section("MATH 1220", 202380L, "ABQ", "a", 10L, 0L, "AS", instructor = .df_math_instructors[[1]]),
+  # HIST 3110 ABQ: the instructors' gap that closes (the header's table).
+  dplyr::bind_rows(lapply(seq_along(.df_hist_falls), function(t) {
+    dfw <- .df_hist_dfw[[t]]
+    dplyr::bind_rows(lapply(seq_along(.df_hist_sizes), function(s) {
+      .df_section("HIST 3110", .df_hist_falls[[t]], "ABQ", letters[s], .df_hist_sizes[[s]], dfw[[s]], "AS",
+                  level = "upper", instructor = .df_hist_instructors[[s]])
+    }))
+  })),
   .mc_row("DF_EARLY_DROP", 202080L, "MATH 1220", "ABQ", "MATH", instructor = .df_math_instructors[[1]]) %>%
     dplyr::mutate(registration_status_code = "DR", college = "AS", student_college = "AS",
                   crn = "DFMATHABQ2080a", section_id = "DFSEC-MATH1220-202080-ABQ-a",

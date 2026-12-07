@@ -290,6 +290,20 @@ concepts:
     that is growing or shrinking. It cannot say why: sections meet at
     different times, are taught in different ways and draw different students,
     and none of that is in the grades.
+  course-dynamics.instructor-gap: >-
+    Each instructor's students in a term are read together, at the share who
+    got a D or an F or withdrew. Instructors never match exactly, and some of
+    the difference between them is chance: a class of thirty can land well
+    above or below the course's rate in a term when nothing about the teaching
+    changed. The dashed line is how far apart chance alone would put classes
+    of their sizes. The solid line is the gap left once chance is taken out.
+    Where the solid line runs above the dashed one, the instructors differ by
+    more than chance, and closing that gap means bringing the solid line down.
+    Each dot below is one instructor in one term, coloured only when it sits
+    further from the course's rate than chance would put a class its size.
+    The gap cannot say why instructors differ: they teach at different times
+    and in different ways and draw different students, and none of that is in
+    the grades.
   holds.codes: >-
     Every kind of hold students have had, and whether it stops a student
     registering. The answer for each kind comes from the institution's own

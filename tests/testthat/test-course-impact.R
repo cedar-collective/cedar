@@ -651,8 +651,9 @@ test_that("every table that names an instructor beside outcomes waits for the in
   expect_true(grepl("isTRUE(input$cr_ret_by_instructor) && isTRUE(dfw_authenticated())", server, fixed = TRUE))
   # The modules that name instructors, show the rates of a topic one
   # instructor taught (Topics), or write a section's CRN beside its rate
-  # (Overview's Grading Across Sections), are handed the shared flag.
-  expect_equal(lengths(regmatches(server, gregexpr("instructor_access = dfw_authenticated", server, fixed = TRUE))), 5L)
+  # (Overview's Grading Across Sections), or draw an instructor's rate as a
+  # dot (DFW's Instructors Term by Term), are handed the shared flag.
+  expect_equal(lengths(regmatches(server, gregexpr("instructor_access = dfw_authenticated", server, fixed = TRUE))), 6L)
   # Grading Across Sections names a section's instructor only while the gate
   # is open: in a dot's hover text, and in the table that sits where the gate
   # was.
@@ -662,6 +663,14 @@ test_that("every table that names an instructor beside outcomes waits for the in
                     sections, fixed = TRUE))
   expect_true(grepl("output$taught_table <- reactable::renderReactable({\n      req(isTRUE(instructor_access()))", sections, fixed = TRUE))
   expect_identical(lengths(regmatches(sections, gregexpr("section_instructor_table(", sections, fixed = TRUE))), 1L)
+  # Instructors Term by Term: a dot is one instructor's rate, named the same
+  # way, only while the gate is open.
+  gap <- paste(readLines("../../R/modules/course-instructor-gap.R", warn = FALSE), collapse = "\n")
+  expect_true(grepl("section_strip_data(p, shown_type(), with_instructor = isTRUE(instructor_access()))", gap, fixed = TRUE))
+  expect_true(grepl("if (isTRUE(instructor_access())) reactable::reactableOutput(session$ns(\"taught_table\"))\n      else instructorGateUI(session$ns(\"instructor_gate\"))",
+                    gap, fixed = TRUE))
+  expect_true(grepl("output$taught_table <- reactable::renderReactable({\n      req(isTRUE(instructor_access()))", gap, fixed = TRUE))
+  expect_identical(lengths(regmatches(gap, gregexpr("section_instructor_table(", gap, fixed = TRUE))), 1L)
   # Later Course: the breakdown and its balance check render only while open.
   later <- paste(readLines("../../R/modules/later-course.R", warn = FALSE), collapse = "\n")
   expect_true(grepl("if (access) .later_course_instructor_reactable(later_course_instructor_table(r), r)\n      else instructorGateUI(ns(\"instructor_gate\"))",
