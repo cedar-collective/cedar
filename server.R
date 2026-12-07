@@ -2107,6 +2107,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           cedar_data_panel(uiOutput("cr_dfw_trend_ui"),
                            description = "Each term's attempts and outcomes under the grade rule above; early drops are not attempts.")
         ),
+        courseInstructorGapUI("cr_instructor_gap"),
         uiOutput("cr_dfw_context_ui"),
         uiOutput("cr_dfw_demographics_ui"),
         hr(),
@@ -5405,6 +5406,26 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     campus = reactive(if (length(input$cr_campus) > 0) input$cr_campus else NULL),
     term_type = reactive(input$cr_overview_term_type),
     active = reactive(identical(input$cr_tabs, "Overview")),
+    attempts = data_objects[["cedar_attempts"]],
+    edges = data_objects[["cedar_edges"]],
+    instructor_access = dfw_authenticated, instructor_password = dfw_password
+  )
+
+  # Course Dynamics > DFW > Instructors Term by Term: how far apart the
+  # course's instructors sit on DFW each term, beside what chance alone gives
+  # classes their sizes (R/modules/course-instructor-gap.R). It reads the
+  # course the report was run for while the DFW tab is open, under the tab's
+  # grade rule. A dot names no one; who it is shows only with the instructor
+  # gate open.
+  courseInstructorGapServer(
+    "cr_instructor_gap",
+    course = reactive({
+      data <- course_report_data()
+      if (is.null(data)) NULL else data$course_code
+    }),
+    campus = reactive(if (length(input$cr_campus) > 0) input$cr_campus else NULL),
+    passing_grades = dfw_passing_grades,
+    active = reactive(identical(input$cr_tabs, "DFW")),
     attempts = data_objects[["cedar_attempts"]],
     edges = data_objects[["cedar_edges"]],
     instructor_access = dfw_authenticated, instructor_password = dfw_password

@@ -194,3 +194,133 @@ test_that("the section's words: the finding and what a dot says", {
     cat(gsub("<br>", "\n", named$sections$hover[1]), "\n")
   })
 })
+
+# Course Dynamics > DFW > Instructors Term by Term: the same cone with an
+# instructor as the unit, on HIST 3110 ABQ (designed_test_data.R, DF01): each
+# fall Dalton teaches sections a and b (20 each), Ellis c (40), Flores d (40),
+# and section e (10) has no instructor recorded. The gap closes fall by fall:
+# Dalton 10, 15, 20, 30%; Ellis 50, 45, 40, 30%; Flores 30% every fall.
+
+test_that("an instructor's sections are pooled, and attempts with no instructor are left out and counted", {
+  hist_fall <- modifyList(df01_fall_opt, list(course = "HIST 3110", sections = TRUE))
+  by_instructor <- get_dfw_section_spread(df_attempts, modifyList(hist_fall, list(unit = "instructor")))
+  t <- by_instructor$read_terms
+  expect_identical(t$term, c(201980L, 202080L, 202180L, 202280L))
+  expect_identical(t$n_sections, rep(3L, 4))
+  expect_identical(t$n_attempts, rep(120L, 4))
+  expect_identical(t$n_unattributed, rep(10L, 4))
+  expect_identical(by_instructor$meta$n_unattributed, 40L)
+  expect_identical(by_instructor$meta$unit, "instructor")
+  expect_equal(t$dfw_pct, rep(30, 4))
+  # Each fall's weight is 120 - 3 * 40^2 / 120 = 80, a unit of 30 * 70 / 80
+  # squared points. Measured: 400, 225, 100, 0; chance alone 2 units, 52.5.
+  expect_equal(t$observed_var, c(400, 225, 100, 0))
+  expect_equal(t$chance_var, rep(52.5, 4))
+  expect_equal(t$spread_var, c(347.5, 172.5, 47.5, -52.5))
+  expect_equal(t$observed_pts, c(20, 15, 10, 0))
+  expect_equal(t$chance_pts, rep(sqrt(52.5), 4))
+  expect_equal(t$spread_pts, c(sqrt(347.5), sqrt(172.5), sqrt(47.5), 0))
+  # They add as squares, never as points.
+  expect_equal(t$observed_pts[1:3]^2, t$chance_pts[1:3]^2 + t$spread_pts[1:3]^2)
+  c1 <- by_instructor$spread_courses
+  expect_equal(c(c1$observed_var, c1$chance_var, c1$spread_var), c(181.25, 52.5, 128.75))
+  expect_identical(c1$direction, "falling")
+
+  # Fall 2019: Dalton's two sections (0 and 4 of 20) are one rate, 4 of 40.
+  sec <- by_instructor$sections[by_instructor$sections$term == 201980L, ]
+  expect_identical(sec$instructor_name, c("Ellis, Eve", "Flores, Fay", "Dalton, Dee"))
+  expect_identical(sec$n_crns, c(1L, 1L, 2L))
+  expect_identical(sec$n_attempts, rep(40L, 3))
+  expect_equal(sec$dfw_pct, c(50, 30, 10))
+  expect_identical(sec$position, c("above", "within", "below"))
+  expect_false("crn" %in% names(sec))
+
+  # By section the same fall is five rates: Dalton's 0 and 20%, and section e.
+  by_section <- get_dfw_section_spread(df_attempts, hist_fall)
+  s19 <- by_section$sections[by_section$sections$term == 201980L, ]
+  expect_identical(nrow(s19), 5L)
+  expect_equal(sort(s19$dfw_pct), c(0, 20, 30, 50, 50))
+  expect_false("n_unattributed" %in% names(by_section$read_terms))
+  expect_identical(by_section$meta$n_unattributed, NA_integer_)
+  expect_error(get_dfw_section_spread(df_attempts, modifyList(hist_fall, list(unit = "course"))),
+               "must be \"section\" or \"instructor\"")
+
+  # The page's opt-in grade rule: a D passes, so Fall 2019's DFW grades,
+  # cycling F, W, D, lose their Ds: Ellis 14 of 40, Flores 8, Dalton 3.
+  opt_in <- get_dfw_section_spread(df_attempts, modifyList(hist_fall, list(
+    unit = "instructor", passing_grades = GRADES_PASS_SUB_C_OPT_IN)))
+  expect_equal(opt_in$sections$dfw_pct[opt_in$sections$term == 201980L], c(35, 20, 7.5))
+})
+
+test_that("each term's gap beyond chance is drawn beside what chance alone gives", {
+  p <- build_course_section_spread(df_attempts, list(course = "HIST 3110", data_edges = df01_edges,
+                                                     unit = "instructor"))
+  expect_identical(p$meta$unit, "instructor")
+  expect_identical(p$meta$n_unattributed, 40L)
+  expect_identical(section_spread_default_type(p), "fall")
+
+  lines <- section_spread_lines(p, "fall")
+  expect_identical(lines$when, c("Fall 2019", "Fall 2020", "Fall 2021", "Fall 2022"))
+  expect_identical(lines$series, rep("", 4))
+  expect_equal(lines$spread_pts, c(sqrt(347.5), sqrt(172.5), sqrt(47.5), 0))
+  expect_equal(lines$chance_pts, rep(sqrt(52.5), 4))
+  expect_identical(lines$n_above, c(1L, 1L, 0L, 0L))
+  expect_identical(lines$direction, rep("falling", 4))
+  expect_error(section_spread_lines(p, "all"), "within one term type")
+  expect_identical(nrow(section_spread_lines(p, "spring")), 0L)
+
+  # Pooled over the four falls: 11.3 points beyond chance against 7.2 from
+  # chance alone, so most of the difference is more than chance.
+  f <- section_spread_findings(p, "fall")
+  expect_equal(c(f$spread_pts, f$chance_pts), c(sqrt(128.75), sqrt(52.5)))
+  expect_identical(f$verdict, "beyond_chance")
+  # 128.75 of 181.25 squared points is beyond chance: 71%, past two thirds.
+  # A gap of 6.2 beside 5.9 is about half (52%), 3 beside 7 mostly chance
+  # (16%), and 11 beside 7 most (71%).
+  expect_identical(section_spread_verdict(c(0, 3, 6.2, 11, NA), c(7, 7, 5.9, 7, 7)),
+                   c("chance", "mostly_chance", "about_half", "beyond_chance", NA))
+
+  # The table behind it: the attempts with no instructor, by term.
+  table <- section_term_table(p, "fall")
+  expect_identical(table$n_unattributed, rep(10L, 4))
+  expect_equal(table$chance_pts, rep(sqrt(52.5), 4))
+  taught <- section_instructor_table(p, "fall")
+  expect_identical(taught$n_crns[taught$term == "Fall 2019"], c(1L, 1L, 2L))
+
+  # A dot is an instructor, named only when asked; the axis says so.
+  strip <- section_strip_data(p, "fall")
+  expect_identical(strip$axis_title, "Instructor's DFW rate")
+  expect_false(any(grepl("Dalton|Ellis|Flores|Taught by|DFHIST", strip$sections$hover)))
+  named <- section_strip_data(p, "fall", with_instructor = TRUE)
+  expect_true(any(grepl("<br>Taught by Dalton, Dee<br>Their 40 students in 2 sections", named$sections$hover)))
+
+  built <- plotly::plotly_build(plot_section_spread_lines(lines, "instructor"))$x
+  expect_identical(vapply(built$data, `[[`, character(1), "name"),
+                   c("Gap beyond chance · falling", "What chance alone gives classes this size"))
+  expect_identical(unlist(built$layout$xaxis$categoryarray), lines$when)
+  expect_error(plot_section_spread_lines(lines[0, ]), "no term to draw")
+
+  # The tab's opt-in grade rule reaches the view: Fall 2019 loses its Ds
+  # (Ellis 14 of 40, Flores 8, Dalton 3), so the instructors read closer.
+  o <- build_course_section_spread(df_attempts, list(course = "HIST 3110", data_edges = df01_edges,
+                                                     unit = "instructor", passing_grades = GRADES_PASS_SUB_C_OPT_IN))
+  expect_equal(o$sections$dfw_pct[o$sections$term == 201980L], c(35, 20, 7.5))
+  expect_error(plot_section_spread_lines(lines["when"]), "lines lack")
+
+  # The opening term type is the one with the most students: MATH 1220 ran
+  # four falls of sections and one spring.
+  m <- build_course_section_spread(df_attempts, list(course = "MATH 1220", data_edges = df01_edges))
+  expect_identical(m$meta$n_attempts_by_type[["fall"]] > m$meta$n_attempts_by_type[["spring"]], TRUE)
+  expect_identical(section_spread_default_type(m), "fall")
+  ea <- build_course_section_spread(df_attempts, list(course = "MATH 1220", campus = "EA", data_edges = df01_edges))
+  expect_identical(section_spread_default_type(ea), NA_character_)
+  expect_error(build_course_section_spread(df_attempts, list(course = "HIST 3110", unit = "course")),
+               "must be \"section\" or \"instructor\"")
+})
+
+test_that("the instructors' gap as text", {
+  testthat::local_edition(3)
+  p <- build_course_section_spread(df_attempts, list(course = "HIST 3110", data_edges = df01_edges,
+                                                     unit = "instructor"))
+  expect_snapshot(cat(format_course_section_spread(p, "fall"), sep = "\n"))
+})

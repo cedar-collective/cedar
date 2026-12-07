@@ -13,6 +13,16 @@
 // says who taught it and the panel lists the sections drawn. Reads
 // institutional data.
 //
+// Then Course Dynamics > DFW > Instructors Term by Term
+// (R/modules/course-instructor-gap.R), the same payload with an instructor as
+// the unit: it opens on one term type, the one with the most students; its
+// line chart draws the gap beyond chance and what chance alone gives for that
+// type's terms, the same terms as its dots and its table; the card gives the
+// gap in points, both figures drawn under it and a verdict; the term type
+// switches the lines; the tab's grade rule redraws it without losing the term
+// type; no dot names anyone with the gate closed; and the one-section course
+// has no instructors to set side by side.
+//
 //   node tests/e2e/course-sections.test.mjs
 //   CEDAR_SECTIONS_COURSE=... CEDAR_ONE_SECTION_COURSE=... node tests/e2e/course-sections.test.mjs
 
@@ -22,6 +32,7 @@ import { launch, connect, waitFor, waitForIdle, requireIds, waitForSelector, rea
 const COURSE = process.env.CEDAR_SECTIONS_COURSE || 'ENGL 1110';
 const ONE_SECTION_COURSE = process.env.CEDAR_ONE_SECTION_COURSE || 'MATH 321';
 const NS = 'cr_sections-';
+const GAP = 'cr_instructor_gap-';
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
 const num = (s) => Number(String(s).replace(/[^0-9.]/g, ''));
@@ -44,7 +55,7 @@ async function loadCourse(page, course) {
 }
 
 // The chart as drawn: its rows, the dots of each legend entry, the course's marks.
-const readStrip = (page) => page.evaluate((id) => {
+const readStrip = (page, stripId = `${NS}strip`) => page.evaluate((id) => {
   const el = document.getElementById(id);
   if (!el || !el.data) return null;
   const marks = el.data.find((t) => t.name === "The course's rate that term");
@@ -57,7 +68,36 @@ const readStrip = (page) => page.evaluate((id) => {
     hover: [marks, ...dots].flatMap((t) => [...(t?.hovertext || [])]).join(' | '),
     dotHover: dots.flatMap((t) => [...(t.hovertext || [])]),
   };
-}, `${NS}strip`);
+}, stripId);
+
+// A radio is clicked as an element: a page click on one scrolled to the top
+// lands on the sticky header.
+const clickRadio = async (page, selector) => {
+  await page.$eval(selector, (el) => el.click());
+  await waitForIdle(page, { timeout: 120000 });
+};
+const checkedType = (page) => page.evaluate((id) =>
+  document.querySelector(`#${id} input:checked`)?.value || '', `${GAP}term_type`);
+
+// Course Dynamics' DFW tab, opened as a reader does.
+async function openDfwTab(page) {
+  const found = await page.evaluate(() => {
+    const link = [...document.querySelectorAll('a.nav-link, a[data-toggle="tab"], a[data-bs-toggle="tab"]')]
+      .find((a) => a.textContent.trim() === 'DFW');
+    if (link) link.click();
+    return !!link;
+  });
+  if (!found) throw new Error('Course Dynamics has no DFW tab');
+  await waitForSelector(page, `#${GAP}body`, { timeout: 120000 });
+  await waitForIdle(page, { timeout: 300000 });
+}
+
+// The instructors' gap lines as drawn.
+const readLines = (page) => page.evaluate((id) => {
+  const data = document.getElementById(id)?.data || [];
+  const pick = (re) => data.filter((d) => re.test(d.name)).map((t) => ({ name: t.name, x: [...t.x] }));
+  return { names: data.map((d) => d.name), gap: pick(/^Gap beyond chance/), chance: pick(/^What chance alone gives/) };
+}, `${GAP}lines`);
 
 const setTermType = async (page, type) => {
   await page.click(`#cr_overview_term_type input[value="${type}"]`);
@@ -159,6 +199,100 @@ try {
        `the panel lists the sections drawn, each with its instructor and no CRN (${taught.rows} rows)`);
   }
 
+  // ── DFW > Instructors Term by Term ──────────────────────────────────────
+  await openDfwTab(page);
+  ok(await waitFor(page, (id) => !!document.querySelector(`#${id} svg.main-svg`), { timeout: 120000, args: [`${GAP}lines`] }),
+     `the instructors' gap chart rendered for ${COURSE}`);
+  await requireIds(page, [`${GAP}controls`, `${GAP}body`, `${GAP}lines`, `${GAP}strip`, `${GAP}terms`, `${GAP}method`]);
+  const opened = await checkedType(page);
+  ok(['fall', 'spring', 'summer'].includes(opened), `it opens on one term type (${opened})`);
+  const typeWord = opened.charAt(0).toUpperCase() + opened.slice(1);
+  // A pair of lines a campus drawn (the deep link asks for ABQ and EA).
+  const lines = await readLines(page);
+  const points = lines.gap.reduce((a, t) => a + t.x.length, 0);
+  ok(lines.gap.length > 0 && lines.gap.length === lines.chance.length,
+     `it draws the gap beyond chance and what chance alone gives, a pair a campus (${lines.names.join(' | ')})`);
+  ok(lines.gap.every((t) => /^Gap beyond chance( \([^)]+\))? · (rising|falling|no clear trend|too few terms to judge)$/.test(t.name)),
+     `each gap line names its direction (${lines.gap.map((t) => t.name).join(' | ')})`);
+  ok(points > 0 && lines.gap.every((t, i) => t.x.every((x) => x.startsWith(typeWord)) &&
+                                     JSON.stringify(t.x) === JSON.stringify(lines.chance[i].x)),
+     `each pair is the same ${opened} terms (${points} points)`);
+  const gapStrip = await readStrip(page, `${GAP}strip`);
+  ok(gapStrip.rows.length === points && gapStrip.rows.every((r) => r.startsWith(typeWord)),
+     `the dots are drawn for the lines' terms (${gapStrip.rows.length} rows)`);
+  // The gate is the session's: open here only when the Overview part opened it.
+  const gateOpen = !!process.env.CEDAR_E2E_INSTRUCTOR_PASSWORD;
+  if (gateOpen) {
+    ok(gapStrip.dotHover.length > 0 && gapStrip.dotHover.every((h) => /<br>Taught by [^<]+<br>/.test(h)),
+       'with the gate open, every dot names its instructor');
+  } else {
+    ok(!/Taught by|No instructor recorded/.test(gapStrip.hover), 'no dot names anyone while the gate is closed');
+  }
+  ok(!/CRN/.test(gapStrip.hover), 'no CRN is written');
+  ok(gapStrip.dotHover.every((h) => /<br>Their [0-9,]+ students/.test(h)), 'a dot is an instructor\'s students');
+
+  const gapCards = await page.$$eval(`#${GAP}body .finding-card`, (cs) => cs.map((c) => ({
+    figure: c.querySelector('.finding-card-headline .stat-num')?.textContent.trim() || '',
+    bars: c.querySelectorAll('.compare-bars dt').length,
+    notes: [...c.querySelectorAll('.stat-compare')].map((n) => n.textContent.replace(/\s+/g, ' ').trim()).join(' | '),
+  })));
+  ok(gapCards.length >= 1 && gapCards.every((c) => /^[0-9]+\.[0-9]$/.test(c.figure) && c.bars === 2),
+     `a card gives the gap in points with both figures drawn under it (${gapCards.map((c) => c.figure).join(', ')})`);
+  ok(gapCards.every((c) => /(Most of the difference is more than chance|About half of the difference is more than chance|Most of the difference is chance|no more than chance)/.test(c.notes)),
+     `and says how much of it is chance (${gapCards[0]?.notes})`);
+
+  await page.evaluate((id) => { const d = document.getElementById(id)?.closest('details'); if (d) d.open = true; }, `${GAP}terms`);
+  const gapTable = await readReactable(page, `${GAP}terms`, { limit: 60 });
+  const gat = (name) => colIndex(gapTable.headers, name);
+  ok(gapTable.rows?.length === points, `the table lists the lines' terms (${gapTable.rows?.length})`);
+  const gsum = (name) => (gapTable.rows || []).reduce((a, r) => a + num(r[gat(name)]), 0);
+  const gapDots = Object.values(gapStrip.dots).reduce((a, b) => a + b, 0);
+  ok(gsum('Instructors drawn') === gapDots, `its instructors are the dots drawn (${gsum('Instructors drawn')} and ${gapDots})`);
+  ok(gsum('Higher than chance allows') === (gapStrip.dots['Higher than chance allows'] || 0),
+     'its instructors above chance are the dots coloured so');
+  const rateBefore = (gapTable.rows || []).map((r) => r[gat("The course's DFW rate")]).join();
+
+  await page.evaluate((id) => { const d = document.getElementById(id)?.closest('details'); if (d) d.open = true; }, `${GAP}taught`);
+  if (gateOpen) {
+    ok(await waitFor(page, (ns) => !!document.querySelector(`#${ns}taught_table .rt-tbody .rt-tr`),
+      { timeout: 60000, args: [GAP] }), 'with the gate open, the panel lists the instructors');
+  } else {
+    ok(await waitFor(page, (ns) => !!document.querySelector(`#${ns}taught #${ns}instructor_gate-gate .alert`),
+      { timeout: 60000, args: [GAP] }), 'the panel for the instructors\' names holds the instructor gate');
+    ok(!(await page.$(`#${GAP}taught_table .rt-tbody .rt-tr`)), 'and no instructor is listed');
+  }
+
+  const gapMethod = await page.$eval(`#${GAP}method`, (el) => el.textContent.replace(/\s+/g, ' '));
+  ok(/combine as squares/.test(gapMethod) && /rule chosen at the top of this tab/.test(gapMethod) &&
+     /behind the instructor password/.test(gapMethod),
+     'the method note says how the two figures combine, that the grade rule applies, and where the names are');
+
+  // Another term type moves both lines; the grade rule keeps it.
+  const other = (await page.$$eval(`#${GAP}term_type input`, (els) => els.map((el) => el.value))).find((v) => v !== opened);
+  if (other) {
+    await clickRadio(page, `#${GAP}term_type input[value="${other}"]`);
+    const otherWord = other.charAt(0).toUpperCase() + other.slice(1);
+    ok(await waitFor(page, ([id, w]) => {
+      const ts = (document.getElementById(id)?.data || []).filter((d) => /^Gap beyond chance/.test(d.name));
+      return ts.length > 0 && ts.every((t) => t.x.length > 0 && [...t.x].every((x) => x.startsWith(w)));
+    }, { timeout: 120000, args: [[`${GAP}lines`, otherWord]] }), `${otherWord} draws the ${other} terms`);
+    await clickRadio(page, '#cr_dfw_threshold input[value="f_only"]');
+    await waitForIdle(page, { timeout: 120000 });
+    ok(await waitFor(page, (id) => !!document.querySelector(`#${id} svg.main-svg`), { timeout: 120000, args: [`${GAP}lines`] }),
+       'the opt-in grade rule redraws the section');
+    ok((await checkedType(page)) === other, `and keeps the term type (${await checkedType(page)})`);
+    await clickRadio(page, `#${GAP}term_type input[value="${opened}"]`);
+    await waitForIdle(page, { timeout: 120000 });
+    await page.evaluate((id) => { const d = document.getElementById(id)?.closest('details'); if (d) d.open = true; }, `${GAP}terms`);
+    const optIn = await readReactable(page, `${GAP}terms`, { limit: 60 });
+    const rateAfter = (optIn.rows || []).map((r) => r[colIndex(optIn.headers, "The course's DFW rate")]).join();
+    ok(rateAfter && rateAfter !== rateBefore, 'under the opt-in rule the course\'s DFW rates differ');
+    await clickRadio(page, '#cr_dfw_threshold input[value="below_c"]');
+    await waitForIdle(page, { timeout: 120000 });
+  }
+  const gapErrors = await outputsInError(page, GAP);
+  ok(gapErrors.length === 0, `no output of the instructors' gap is in error (${gapErrors.join('; ')})`);
+
   // A course with one section a term has nothing to set side by side, and says so.
   await loadCourse(page, ONE_SECTION_COURSE);
   await waitForSelector(page, `#${NS}body`, { timeout: 120000 });
@@ -167,6 +301,11 @@ try {
   ok(/No term shown here had 3 sections of 10 or more graded students/.test(empty),
      `${ONE_SECTION_COURSE} says it has no sections to set side by side`);
   ok(!(await page.$(`#${NS}strip svg.main-svg`)), 'and draws no chart');
+  await openDfwTab(page);
+  ok(await waitFor(page, (id) => /No term had 3 instructors with 10 or more graded students each/.test(
+    document.getElementById(id)?.textContent || ''), { timeout: 120000, args: [`${GAP}body`] }),
+     `${ONE_SECTION_COURSE} has no instructors to set side by side`);
+  ok(!(await page.$(`#${GAP}lines svg.main-svg`)), 'and draws no line');
 
   ok(jsErrors.length === 0, `no uncaught JS errors (${jsErrors.join(' ; ') || 'none'})`);
 } finally {

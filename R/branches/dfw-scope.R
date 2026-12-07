@@ -6,7 +6,9 @@
 # The rows are cedar_attempts' (the outcome hub's prepare_course_attempts()),
 # flagged with attempt_outcome_flags() under the default policy: A+ through C
 # and CR pass; every other recorded grade and every late withdrawal is DFW;
-# an early drop is in no denominator. The cones count them with the hub's
+# an early drop is in no denominator. A page with a visible control for it
+# may pass GRADES_PASS_SUB_C_OPT_IN as `opt$passing_grades` (Course Dynamics >
+# DFW's "What counts as non-passing?"); Bird's Eye's dashboard never does. The cones count them with the hub's
 # one counter, summarize_attempt_outcomes(), whose columns say what the DFW
 # grades were (W, F, D, C-, other nonpassing) and how many were NR, a grade
 # the instructor did not post, counted as DFW like any other: a term with
@@ -27,7 +29,8 @@ DFW_TERM_TYPES <- c("fall", "spring", "summer")
 #'   own), `campus` (teaching campus codes; NULL for every campus),
 #'   `from_term` and `to_term` (the first and last terms read; NULL for the
 #'   whole history to the graded edge), `data_edges` (optional; must agree
-#'   with the table's graded edge).
+#'   with the table's graded edge), `passing_grades` (default GRADES_PASS;
+#'   only from a page's visible grade-rule control).
 #' @return The denominator attempts of that term type (graded or late
 #'   withdrawn), with attempt_outcome_flags()' columns; attribute
 #'   `graded_edge`.
@@ -44,7 +47,7 @@ prepare_dfw_attempts <- function(attempts, opt = list()) {
     min_term = opt$from_term, max_term = opt$to_term))
   rows <- scoped %>%
     dplyr::filter(get_term_type(term) == .env$term_type) %>%
-    attempt_outcome_flags() %>%
+    attempt_outcome_flags(passing_values = opt$passing_grades %||% GRADES_PASS) %>%
     dplyr::filter(is_denominator_attempt)
   cedar_debug("[dfw-scope.R] ", nrow(rows), " ", level %||% "every", "-division ", term_type,
               " attempts graded through ", edge)

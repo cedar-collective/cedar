@@ -35,6 +35,8 @@ changelog:
         text: "Degree Explorer has draft maps for Nutrition and Dietetics and for Physical Education (the B.S.Ed.), so Graduation's By Program table shows what each degree asks for. Both degrees require College Algebra and Introduction to Statistics: the map plans the math toward College Algebra from each starting point, and Statistics is one of the program's own courses."
       - kind: new
         text: "Did Passing It First Help?, under Course Dynamics > Downstream > Next Courses, can set the students who passed this course first against students taking the later course a second time after a first try that did not pass. It asks, for a student not yet ready for MATH 1215, whether taking FYEX 1010 first does better than simply taking MATH 1215 again: both groups come to the later course with a term behind them, and they are matched step by step on what was known about them beforehand. A figure shows what became of every first try that did not pass, so you can see how many took the course again."
+      - kind: new
+        text: "Course Dynamics > DFW has Instructors Term by Term: how far apart the course's instructors' DFW rates sit each term, drawn beside how far apart chance alone would put classes of their sizes, so you can see whether the gap between instructors is more than chance and whether it is closing, and set a goal of closing it. Each term's instructors are dots that name no one; the names stay behind the instructor password."
       - kind: clearer
         text: "Degree Explorer's Dental Hygiene and Emergency Medical Services maps lay out the route most students take, Track I and Option 1, course by course, in place of one list mixing both routes; the other route is on the program's catalog page."
       - kind: deeper

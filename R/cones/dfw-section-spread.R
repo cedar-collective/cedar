@@ -47,6 +47,20 @@
 # instructor's rate, so the caller shows the name only behind the instructor
 # gate.
 #
+# With `opt$unit = "instructor"` the unit is not a section but an instructor:
+# each instructor's sections of the course that term pooled into one rate
+# (Course Dynamics > DFW > Instructors Term by Term). Everything above holds
+# with "instructor" for "section"; the floors count an instructor's students,
+# and attempts with no instructor recorded are left out of the course's rate
+# and counted (`n_unattributed`).
+#
+# Every course-term read also carries the spread split in two, on the same
+# scale as `spread_pts`: `observed_pts`, how far the units' own rates sit
+# from the course's (the weighted standard deviation, chisq times the unit
+# below), and `chance_pts`, how far chance alone puts units of their sizes
+# ((sections - 1) times it). They add as squares, observed^2 = chance^2 +
+# spread^2, never as points, so a page that shows them says so.
+#
 # Exported functions:
 #   get_dfw_section_spread(attempts, opt)
 
@@ -64,11 +78,15 @@
       n_dfw = sum(n_dfw),
       .pooled_var = sum(spread_weight * spread_var) / sum(spread_weight),
       spread_se = sqrt(sum((spread_weight * spread_se)^2)) / sum(spread_weight),
+      observed_var = sum(spread_weight * observed_var) / sum(spread_weight),
+      chance_var = sum(spread_weight * chance_var) / sum(spread_weight),
       .groups = "drop"
     ) %>%
     dplyr::mutate(dfw_pct = 100 * n_dfw / n_attempts, spread_var = .pooled_var,
-                  spread_pts = sqrt(pmax(spread_var, 0))) %>%
+                  spread_pts = sqrt(pmax(spread_var, 0)),
+                  observed_pts = sqrt(observed_var), chance_pts = sqrt(chance_var)) %>%
     dplyr::select(-.pooled_var) %>%
+    dplyr::relocate(observed_var, chance_var, .after = spread_pts) %>%
     dplyr::relocate(dfw_pct, .after = n_dfw) %>%
     dplyr::relocate(spread_var, .before = spread_se)
 }
@@ -95,17 +113,24 @@
 #'   `level`, `campus`, `from_term`, `to_term`, `data_edges`), plus
 #'   `min_section_n` (default 10), `min_sections` (default 3),
 #'   `min_trend_terms` (default 4: a spread read in fewer terms gets no
-#'   direction) and `sections` (TRUE also returns each section read; default
-#'   FALSE).
+#'   direction), `sections` (TRUE also returns each section read; default
+#'   FALSE) and `unit` ("section", the default, or "instructor": each
+#'   instructor's sections in a course-term pooled, and every "section" below
+#'   is an instructor; attempts with no instructor recorded are left out).
 #' @return A list, all of it over every term in scope: `spread_terms` (one row
 #'   per course-term read: `campus`, `subject_course`, `term`, `n_sections`,
 #'   `n_small_sections` (left out under `min_section_n`), `lo_pct`, `hi_pct`
 #'   (its lowest and highest section), `chisq`, `n_attempts`, `n_dfw`,
 #'   `dfw_pct`, and `spread_weight`, `spread_var`, `spread_se` (squared
-#'   points), `spread_pts`), `spread_courses` (one row per campus-course:
+#'   points), `spread_pts`, and the spread before chance is taken out split
+#'   in two: `observed_var`, `chance_var` (squared points) and
+#'   `observed_pts`, `chance_pts`; with `unit = "instructor"`, also
+#'   `n_unattributed`: the attempts left out for having no instructor
+#'   recorded), `spread_courses` (one row per campus-course:
 #'   `terms_read`, `sections_per_term`, `lo_pct` and `hi_pct` (its lowest and
 #'   highest section, averaged over its terms), `n_attempts`, `n_dfw`,
-#'   `dfw_pct`, `spread_var`, `spread_se`, `spread_pts` (its terms pooled),
+#'   `dfw_pct`, `spread_var`, `spread_se`, `spread_pts`, `observed_var`,
+#'   `chance_var`, `observed_pts`, `chance_pts` (its terms pooled),
 #'   and its direction: `first_term`, `last_term`, `first_spread_pts`,
 #'   `last_spread_pts` (the fitted line's ends, NA without one), `slope`,
 #'   `slope_se` (squared points a year), `direction` ("rising" is spreading,
@@ -125,20 +150,39 @@
 #'   pooled), `band_lo`, `band_hi` (0-100: what chance gives a section its
 #'   size), `position` ("above", "within", "below") and `instructor_name`
 #'   (who taught it, several names joined with "; "; NA where none is
-#'   recorded); and `read_terms`:
+#'   recorded); with `unit = "instructor"` the row is an instructor, keyed
+#'   `instructor_id` in place of `crn`, with `n_crns` (their sections pooled);
+#'   and `read_terms`:
 #'   `spread_terms`' columns for every course-term read, the spread's NA
 #'   where the rate is 0 or 100%.
 get_dfw_section_spread <- function(attempts, opt = list()) {
   min_section_n <- as.integer(opt$min_section_n %||% 10L)
   min_sections <- as.integer(opt$min_sections %||% 3L)
   min_trend_terms <- as.integer(opt$min_trend_terms %||% 4L)
+  unit <- opt$unit %||% "section"
+  if (length(unit) != 1L || !unit %in% c("section", "instructor")) {
+    stop("[dfw-section-spread.R] opt$unit must be \"section\" or \"instructor\".", call. = FALSE)
+  }
+  by_instructor <- unit == "instructor"
   rows <- prepare_dfw_attempts(attempts, opt)
   if (nrow(rows) == 0L) {
     stop("[dfw-section-spread.R] no attempt is in scope, so there is no section to read.", call. = FALSE)
   }
   ct_key <- c("campus", "subject_course", "term")
+  scope_terms <- dplyr::distinct(rows, dplyr::across(dplyr::all_of(ct_key)))
+  # An instructor is their id, and an attempt with no instructor recorded
+  # (no name, or Banner's placeholder for an unstaffed section) is no one's:
+  # it carries one shared id, so it is left out, and counted.
+  unattributed <- NULL
+  if (by_instructor) {
+    named <- !is.na(rows$instructor_name) & !trimws(rows$instructor_name) %in% NO_INSTRUCTOR_NAMES
+    unattributed <- dplyr::count(rows[!named, , drop = FALSE], dplyr::across(dplyr::all_of(ct_key)),
+                                 name = "n_unattributed")
+    rows <- rows[named, , drop = FALSE]
+  }
+  unit_col <- if (by_instructor) "instructor_id" else "crn"
 
-  all_sections <- summarize_attempt_outcomes(rows, c(ct_key, "crn"))
+  all_sections <- summarize_attempt_outcomes(rows, c(ct_key, unit_col))
   small <- all_sections %>%
     dplyr::filter(n_attempts < min_section_n) %>%
     dplyr::count(campus, subject_course, term, name = "n_small_sections")
@@ -174,17 +218,29 @@ get_dfw_section_spread <- function(attempts, opt = list()) {
       # times a section's chance variance per unit of weight.
       .unit = dfw_pct * (100 - dfw_pct) / spread_weight,
       .has_spread = dfw_pct > 0 & dfw_pct < 100,
-      spread_var = dplyr::if_else(.has_spread, (chisq - (n_sections - 1L)) * .unit, NA_real_),
+      # The spread as the sections show it, and the part chance alone gives
+      # sections of their sizes (the chi-square's expectation).
+      observed_var = dplyr::if_else(.has_spread, chisq * .unit, NA_real_),
+      chance_var = dplyr::if_else(.has_spread, (n_sections - 1L) * .unit, NA_real_),
+      spread_var = observed_var - chance_var,
       spread_se = dplyr::if_else(
         .has_spread, sqrt(2 * ((n_sections - 1L) + 2 * pmax(chisq - (n_sections - 1L), 0))) * .unit, NA_real_),
-      spread_pts = sqrt(pmax(spread_var, 0))
+      spread_pts = sqrt(pmax(spread_var, 0)),
+      observed_pts = sqrt(observed_var),
+      chance_pts = sqrt(chance_var)
     ) %>%
     dplyr::select(-.unit, -.has_spread) %>%
     dplyr::relocate(spread_weight, .before = spread_var) %>%
+    dplyr::relocate(observed_var, chance_var, .after = spread_pts) %>%
     dplyr::left_join(small, by = ct_key) %>%
     dplyr::mutate(n_small_sections = dplyr::coalesce(n_small_sections, 0L)) %>%
     dplyr::relocate(n_small_sections, .after = n_sections) %>%
     dplyr::arrange(campus, subject_course, term)
+  if (by_instructor) {
+    course_terms <- course_terms %>%
+      dplyr::left_join(unattributed, by = ct_key) %>%
+      dplyr::mutate(n_unattributed = dplyr::coalesce(n_unattributed, 0L))
+  }
 
   # A course's terms pooled, and its line.
   spread_terms <- dplyr::filter(course_terms, !is.na(spread_var))
@@ -213,13 +269,15 @@ get_dfw_section_spread <- function(attempts, opt = list()) {
     # attempt table has: require_attempts_build()), Banner's placeholders for
     # an unstaffed section (NO_INSTRUCTOR_NAMES) left out. A section is its
     # CRN within a campus, course and term: the registrar uses a CRN again in
-    # another term, for a section someone else teaches.
-    sec_key <- c(ct_key, "crn")
+    # another term, for a section someone else teaches. An instructor is
+    # named as their attempts name them (an id whose name changed carries
+    # both), with how many sections of theirs were pooled.
+    sec_key <- c(ct_key, unit_col)
     taught <- rows %>%
       dplyr::filter(!is.na(instructor_name), !trimws(instructor_name) %in% NO_INSTRUCTOR_NAMES) %>%
-      dplyr::distinct(dplyr::across(dplyr::all_of(c(sec_key, "instructor_name")))) %>%
-      dplyr::arrange(instructor_name) %>%
-      dplyr::summarize(instructor_name = paste(instructor_name, collapse = "; "), .by = dplyr::all_of(sec_key))
+      dplyr::summarize(instructor_name = paste(sort(unique(instructor_name), method = "radix"), collapse = "; "),
+                       n_crns = dplyr::n_distinct(crn), .by = dplyr::all_of(sec_key))
+    if (!by_instructor) taught$n_crns <- NULL
     sized %>%
       dplyr::left_join(taught, by = sec_key) %>%
       dplyr::mutate(
@@ -230,7 +288,7 @@ get_dfw_section_spread <- function(attempts, opt = list()) {
         position = dplyr::case_when(dfw_pct > band_hi ~ "above", dfw_pct < band_lo ~ "below", TRUE ~ "within")
       ) %>%
       dplyr::select(-.p, -.half) %>%
-      dplyr::arrange(campus, subject_course, term, dplyr::desc(dfw_pct), crn)
+      dplyr::arrange(campus, subject_course, term, dplyr::desc(dfw_pct), .data[[unit_col]])
   }
 
   cedar_debug("[dfw-section-spread.R] ", nrow(spread_terms), " course-terms with a spread in ",
@@ -246,7 +304,8 @@ get_dfw_section_spread <- function(attempts, opt = list()) {
                 # Course-terms of enough sections at a rate of 0 or 100%: no
                 # spread to read.
                 n_without_spread = sum(is.na(course_terms$spread_var)),
-                n_course_terms = nrow(dplyr::distinct(all_sections, campus, subject_course, term)))
+                n_course_terms = nrow(scope_terms), unit = unit,
+                n_unattributed = if (by_instructor) sum(unattributed$n_unattributed) else NA_integer_)
   )
   if (isTRUE(opt$sections)) {
     out$sections <- sections
