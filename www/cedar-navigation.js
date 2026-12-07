@@ -135,3 +135,33 @@
     home.click();
   });
 })();
+
+// A card that opens a tab (Regstats' tab cards): a click shows the tab its
+// data-cedar-tab names in the tabset its data-cedar-tabset names, and the card
+// for the tab on show is marked aria-current. Both happen here, at once: the
+// server draws the cards on each run, marked for the tab open then, and never
+// waits on a tab change to redraw them.
+(() => {
+  const cardsFor = (tabsetId) => [...document.querySelectorAll('[data-cedar-tabset]')]
+    .filter((card) => card.dataset.cedarTabset === tabsetId);
+  const mark = (tabsetId, value) => cardsFor(tabsetId).forEach((card) => {
+    if (card.dataset.cedarTab === value) card.setAttribute('aria-current', 'true');
+    else card.removeAttribute('aria-current');
+  });
+  document.addEventListener('click', (event) => {
+    const card = event.target.closest('[data-cedar-tabset][data-cedar-tab]');
+    if (!card) return;
+    const tabset = document.getElementById(card.dataset.cedarTabset);
+    const link = tabset && [...tabset.querySelectorAll('a[data-value]')]
+      .find((a) => a.getAttribute('data-value') === card.dataset.cedarTab);
+    if (!link) return;
+    link.click();
+    mark(card.dataset.cedarTabset, card.dataset.cedarTab);
+  });
+  // A tab opened any other way: its own link, a restored link, the server.
+  if (window.jQuery) {
+    window.jQuery(document).on('shiny:inputchanged', (event) => {
+      if (cardsFor(event.name).length) mark(event.name, event.value);
+    });
+  }
+})();

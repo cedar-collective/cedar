@@ -11,8 +11,7 @@ degreeExplorerUI <- function(id, catalog, roadmaps, status = NULL, colleges = NU
   english <- roadmaps$starts[roadmaps$starts$track == "english", ]
   choices <- degree_catalog_choices(catalog, status)
   tagList(
-    htmltools::htmlDependency("cedar-roadmap", "2.2.0", src = c(href = ""),
-      stylesheet = "cedar-roadmap.css", script = "cedar-roadmap.js"),
+    cedar_asset_dependency("cedar-roadmap", stylesheet = "cedar-roadmap.css", script = "cedar-roadmap.js"),
     filter_bar("Build your degree roadmap", "Choose a degree and your starting courses. Watch the sequence change.",
       fluidRow(
         if (!is.null(colleges)) column(4, selectInput(ns("dx_college"), "College", choices = degree_college_choices(colleges))),

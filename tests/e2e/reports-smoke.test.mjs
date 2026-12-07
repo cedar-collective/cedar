@@ -718,25 +718,46 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
           text.includes('distinct prior comparison term') &&
           text.includes('class-list census proxy');
       }, { timeout: STEP_TIMEOUT, polling: 500 });
-      // Worth a Look opens first: the screens read together, as a chart and a
-      // ranked list (features/registration-watch.R).
+      // The summary bar says where the counts sat against census (ISSUES I121).
+      assert.match(await page.$eval('#regstats-rs_filter_summary', el => el.innerText),
+        /COUNTS:\s*(at census|registered so far)/i);
+      // Worth a Look opens first: the screens read together, a chart and a
+      // ranked list for each group of patterns (features/registration-watch.R).
       await page.waitForFunction(() => {
-        const plot = document.querySelector('#regstats-rs_watch_plot .main-svg');
+        const drawn = ['short', 'moving', 'other']
+          .some((f) => document.querySelector(`#regstats-rs_watch_plot_${f} .main-svg`));
         const empty = document.body.innerText.includes('No course in this scope was flagged by a Regstats screen.');
-        return !!plot || empty;
+        return drawn || empty;
       }, { timeout: STEP_TIMEOUT, polling: 500 });
+      // A card for each screen tab sits above the tabs.
+      await page.waitForFunction(() =>
+        document.querySelectorAll('#regstats-rs_tab_highlights .rs-tab-card').length === 6,
+        { timeout: STEP_TIMEOUT, polling: 500 });
       if (synthetic) {
-        await waitForOutput(page, 'registration watch', [
-          { type: 'plotly', id: 'regstats-rs_watch_plot' },
-          { type: 'reactable', id: 'regstats-rs_watch_table' },
-        ]);
-        assert.match(await page.$eval('#regstats-rs_watch_table', el => el.innerText), /SOCI 100/);
-        await clickSubTabIn(page, 'regstats-rs_tabs', 'Enrollment Bumps');
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll('[id^="regstats-rs_watch_table_"]')]
+            .some((el) => /SOCI 100/.test(el.innerText)),
+          { timeout: STEP_TIMEOUT, polling: 500 });
+        // A card opens its tab and is marked, in the browser (www/cedar-navigation.js).
+        await page.evaluate(() => {
+          document.querySelector('#regstats-rs_tab_highlights .rs-tab-card[data-cedar-tab="Enrollment Bumps"]').click();
+        });
+        await page.waitForFunction(() =>
+          document.querySelector('.rs-tab-card[data-cedar-tab="Enrollment Bumps"]')?.getAttribute('aria-current') === 'true' &&
+          window.Shiny?.shinyapp?.$inputValues?.['regstats-rs_tabs'] === 'Enrollment Bumps',
+          { timeout: STEP_TIMEOUT, polling: 250 });
+        assert.match(await page.$eval('#regstats-rs_tab_highlights .rs-tab-card[data-cedar-tab="Enrollment Bumps"]',
+          el => el.innerText), /SOCI 100/);
         await waitForOutput(page, 'fixture enrollment bump', [
           { type: 'reactable', id: 'regstats-rs_bumps_table' },
         ]);
         assert.match(await page.$eval('#regstats-rs_bumps_table', el => el.innerText), /SOCI 100/);
         await clickSubTabIn(page, 'regstats-rs_tabs', 'Enrollment Dips');
+        // A tab opened by its own link moves the mark too.
+        await page.waitForFunction(() =>
+          document.querySelector('.rs-tab-card[data-cedar-tab="Enrollment Dips"]')?.getAttribute('aria-current') === 'true' &&
+          !document.querySelector('.rs-tab-card[data-cedar-tab="Enrollment Bumps"]')?.hasAttribute('aria-current'),
+          { timeout: STEP_TIMEOUT, polling: 250 });
         await waitForOutput(page, 'fixture enrollment dip', [
           { type: 'reactable', id: 'regstats-rs_dips_table' },
         ]);

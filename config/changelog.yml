@@ -47,6 +47,14 @@ changelog:
         text: "In dark mode, the colour keys beside Rollcall's donuts and the DFW page's stacked bars are plain squares, without a white frame."
       - kind: clearer
         text: "Degree Explorer's elective cards say Upper level where the college's upper-level minimum needs them, and list only upper-level courses, instead of calling every open card any level while the note under the map asked for upper-level credits there. The note says where each part of the minimum is: in the courses shown, on the cards marked Upper level, or, when the map has too little open space, in the program's own choices taken at the upper level."
+      - kind: easier
+        text: "Regstats opens on a card for each screen, Enrollment Bumps through Late Drops: how many courses it flagged and the three with the most behind the flag. Click a card to open its tab."
+      - kind: easier
+        text: "Regstats' Worth a Look draws its courses in three charts, Short of seats, Demand moving with seats to spare, and Other flags, each with its own ranked list, where one crowded chart held them all."
+      - kind: clearer
+        text: "Regstats says when a course was counted before census. A part of term that had not begun, or whose census date had not come, by the day the class list was pulled is counted as the students registered so far: the summary bar names it and why, and every table and chart calls its count \"Registered so far\" against its usual at census."
+      - kind: hood
+        text: "A change to how a page works reaches your browser the first time you open CEDAR after it ships; your browser used to keep running its saved copy of CEDAR's scripts until it let them go."
 
   - version: "v2.4.0"
     date: "2026-11-24"

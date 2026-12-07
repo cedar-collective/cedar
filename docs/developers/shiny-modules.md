@@ -346,6 +346,20 @@ cross-department combinations leave it unselected. The returned rows follow the
 primary filter (major > minor > concentration). See the versioned
 `program-headcount` record and the EC-10 fixture.
 
+**A page's own scripts are addressed by their contents.** A browser runs the
+copy of a script it cached, so a deploy that changes `www/<file>.js` would
+leave readers on the old one (ISSUES I122). Load a script in `www/` with
+`cedar_script("<file>.js")`, which adds a fingerprint of the file to its
+address, and a page's own stylesheet and script with
+`cedar_asset_dependency()`, whose version Shiny puts in the address;
+`test-architecture.R` fails on a `tags$script(src = …)` or an `htmlDependency()`
+served from the site root.
+
+**A card that opens a tab** carries `data-cedar-tabset` (the tabset's
+namespaced id) and `data-cedar-tab` (the tab's value); `www/cedar-navigation.js`
+opens the tab on a click and marks the open tab's card `aria-current`, so a
+tab change never waits on the server to redraw the cards (Regstats' tab cards).
+
 **Primary navigation targets.** `www/cedar-navigation.js` runs before URL navigation at DOM-ready.
 bslib's independently random four-digit nav-menu prefixes can collide: an Admin
 link once opened the Gen Ed panel because both had `tab-7367-3`. The shared

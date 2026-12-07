@@ -138,19 +138,69 @@ test_that("colour says the family, the shape the pattern, the size the students"
                c("BIOL 2305 ABQ", "FDMA 1520 ABQ", "HIST 1110 ABQ", "PSYC 1110 ABQ", "SPAN 1110 ABQ"))
 })
 
-test_that("the chart draws one trace per pattern on a log axis centred on usual", {
+test_that("each family is its own chart, on the same across axis and the same top", {
   pd <- prepare_registration_watch_plot_data(watch_payload)
-  b <- plotly::plotly_build(plot_registration_watch(pd))
-  # Drawn other flags first, so they sit under the rest; listed by family.
-  traces <- b$x$data[order(vapply(b$x$data, function(t) t$legendrank, numeric(1)))]
-  expect_equal(vapply(traces, function(t) t$name, character(1)),
-               c("Seats cut", "Students waiting", "Growth near capacity",
-                 "Falling demand", "Rising demand", "Drop spike", "Fuller than usual"))
-  expect_equal(vapply(b$x$data, function(t) t$legendgroup, character(1))[1:2], c("other", "other"))
-  expect_equal(b$x$layout$xaxis$type, "log")
-  expect_equal(sum(b$x$layout$xaxis$range), 0)
-  expect_equal(b$x$layout$shapes[[1]]$y0, 90)
-  expect_error(plot_registration_watch(list(points = pd$points[0, ])), "no course to draw")
+  built <- lapply(setNames(nm = c("short", "moving", "other")),
+                  function(f) plotly::plotly_build(plot_registration_watch(pd, f)))
+  trace_names <- function(b) vapply(b$x$data, function(t) t$name, character(1))
+  expect_equal(trace_names(built$short), c("Seats cut", "Students waiting", "Growth near capacity"))
+  expect_equal(trace_names(built$moving), c("Falling demand", "Rising demand"))
+  expect_equal(trace_names(built$other), c("Drop spike", "Fuller than usual"))
+  # Each chart holds its own family's courses and no other's.
+  for (f in names(built)) {
+    drawn <- unlist(lapply(built[[f]]$x$data, function(t) t$x))
+    expect_setequal(drawn, pd$points$x[pd$points$family == f])
+  }
+  for (b in built) {
+    expect_equal(b$x$layout$xaxis$type, "log")
+    expect_equal(sum(b$x$layout$xaxis$range), 0)
+    expect_equal(b$x$layout$shapes[[1]]$y0, 90)
+    expect_equal(b$x$layout$yaxis$range[2], pd$y_max)
+  }
+  # Each up axis starts ten points under its lowest course or the near-full
+  # line: short of seats' lowest is FDMA 1520 at 92.3%, under it the line at
+  # 90; demand moving's HIST 1110 at 40%; the other flags' MATH 1215 at 85%.
+  expect_equal(pd$y_floor, c(short = 80, moving = 30, other = 70))
+  expect_equal(vapply(built, function(b) b$x$layout$yaxis$range[1], numeric(1)),
+               c(short = 80, moving = 30, other = 70))
+  # One course over-full in one family raises every chart's top with it.
+  over <- watch_flagged
+  over$course_context$fill_rate[over$course_context$subject_course == "SPAN 1110" &
+                                  over$course_context$campus == "EA"] <- 1.3
+  pd_over <- prepare_registration_watch_plot_data(build_registration_watch(over))
+  expect_equal(pd_over$y_max, 135)
+  expect_equal(plotly::plotly_build(plot_registration_watch(pd_over, "moving"))$x$layout$yaxis$range[2], 135)
+  expect_error(plot_registration_watch(pd), "draws one family")
+  expect_error(plot_registration_watch(list(points = pd$points[0, ]), "short"), "no course to draw")
+})
+
+test_that("each family's chart names its own courses", {
+  # One name a chart: Seats cut's SPAN 1110 (60 below its usual range) and
+  # Falling demand's HIST 1110 (30); the other flags are too near their usual.
+  pd <- prepare_registration_watch_plot_data(watch_payload, list(n_labels = 1L))
+  named <- pd$points[pd$points$label, ]
+  expect_equal(sort(paste(named$label_text, named$campus)), c("HIST 1110 ABQ", "SPAN 1110 ABQ"))
+})
+
+test_that("a course counted before its census date says so on the chart (I121)", {
+  testthat::local_edition(3)
+  # HIST 1110's count stated as taken before its census date.
+  flagged <- watch_flagged
+  flagged$course_context$at_census[flagged$course_context$subject_course == "HIST 1110"] <- FALSE
+  payload <- build_registration_watch(flagged)
+  expect_false(payload$courses$at_census[payload$courses$subject_course == "HIST 1110"])
+  pd <- prepare_registration_watch_plot_data(payload)
+  expect_equal(pd$wording$point, "mixed")
+  b <- plotly::plotly_build(plot_registration_watch(pd, "moving"))
+  expect_equal(b$x$layout$xaxis$title, pd$wording$across)
+  expect_snapshot({
+    cat(pd$points$hover[pd$points$label_text == "HIST 1110"], "\n")
+    cat(.registration_watch_line(payload$courses[payload$courses$subject_course == "HIST 1110", ]), "\n")
+  })
+  # A payload without the count point is refused, not read as census.
+  no_point <- watch_flagged
+  no_point$course_context$at_census <- NULL
+  expect_error(build_registration_watch(no_point), "lacks at_census")
 })
 
 test_that("the watch reads the fixture Regstats run's context", {

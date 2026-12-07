@@ -16,7 +16,13 @@ Regstats shows courses where something is a bit out of the ordinary — waitlist
 
 It is most useful during active registration, when current patterns can still inform scheduling conversations, capacity checks, or outreach to departments.
 
-Set your filters, click **Get Stats**, and the dashboard assembles across seven signal categories, opening on **Worth a Look**, which reads them together. A summary bar at the top shows the scope and the count in each category; its **How courses are flagged** panel opens to the thresholds the run used, in words, the comparison baseline, and whether the run came from cache.
+Set your filters, click **Get Stats**, and the dashboard assembles across seven signal categories, opening on **Worth a Look**, which reads them together. A summary bar at the top shows the scope and, under **Counts**, whether the counts were taken at census or before it (below); its **How courses are flagged** panel opens to the thresholds the run used, in words, the comparison baseline, and whether the run came from cache.
+
+Above the tabs, a card for each screen (Enrollment Bumps through Late Drops) gives how many courses it flagged and the three with the most behind the flag: the most students beyond the usual range, the most waiting, the fullest, the most extra drops. A course is named with its campus when the run covers more than one, and with its part of term when it is not the full term. Click a card to open its tab; the card of the tab you are on is marked.
+
+### Census, or registered so far
+
+Each course is counted from the class list at its pull: the students registered, plus those who dropped late. Once a part of term has begun and its census date has passed, that is its census enrollment. Before then it is the students **registered so far**, and Regstats says so: the summary bar names each part of term counted early and why ("registered so far in part 2H (begins Oct 12, 2026)"), and the tables name the column **Registered so far** and its comparison **Usual at census**. When a run mixes the two, the column reads **Registered** and each count taken early is marked *so far*. A course still registering sits below its usual because registration has not finished, so read a dip for such a course with that in mind.
 
 ---
 
@@ -100,19 +106,27 @@ A course that is only **usually near full** (near full in most earlier terms,
 with nothing else unusual) is counted in the method panel but not listed:
 that is a known state, not news.
 
-**The chart** places each course by two measures:
+The patterns fall in three groups, and **each group is its own chart**, with
+its own list under it: **Short of seats** (seats cut, students waiting, growth
+near capacity), **Demand moving, seats to spare** (falling and rising demand)
+and **Other flags** (growth with churn, drop spikes, fuller than usual). Each
+chart places its courses by two measures:
 
-- **Across:** its census enrollment as a multiple of its average in earlier
-  matching terms, on a log scale, so half and twice its usual sit the same
-  distance from **usual**.
-- **Up:** the share of its seats filled at census, with the **near full** line
-  drawn at the Chronic Fill Rate (90% unless you change it).
+- **Across:** its census enrollment (or its students registered so far) as a
+  multiple of its average census in earlier matching terms, on a log scale, so
+  half and twice its usual sit the same distance from **usual**.
+- **Up:** the share of its seats filled, with the **near full** line drawn at
+  the Chronic Fill Rate (90% unless you change it).
 
-Courses short of seats sit at the top, left of usual when they shrank and
-right of it when they grew. Courses with room sit below the line.
+The three charts share the across axis and the top, so a course sits as far
+from usual in one as in another. Each chart's up axis starts just under its
+own lowest course, so a group whose courses are all near full is not squeezed
+into a band at the top: read its percentages off its own scale. Courses short
+of seats sit near the top, left of usual when they shrank and right of it when
+they grew; courses with room sit below the line.
 
-- **Colour:** whether the course is short of seats (rust), has demand moving
-  with seats to spare (blue), or carries another flag (gray).
+- **Colour:** the group: short of seats (rust), demand moving with seats to
+  spare (blue), or another flag (gray).
 - **Shape:** the pattern. Triangles point down for fewer students than usual
   and up for more.
 - **Size:** the students behind the flag: those beyond the usual range, those
@@ -122,8 +136,9 @@ right of it when they grew. Courses with room sit below the line.
 A course more than four times or less than a quarter of its usual is drawn at
 the chart's edge, and its hover gives its actual multiple. A course with no
 earlier offering, or no usable seat count, can't be placed, so it is left off
-the chart. The method panel counts both. **The list under the chart has every
-course**, ranked by pattern, then by the students behind it.
+the chart. The method panel counts both. **The list under each chart has every
+course in its group**, ranked by pattern, then by the students behind it, ten
+to a page.
 
 "Near full" is not "full": CEDAR calls a course full at 98% of its seats on the
 first day. The Saturation tab's **Full now** and **Chronically full** badges

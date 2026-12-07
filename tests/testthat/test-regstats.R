@@ -277,11 +277,9 @@ test_that("Regstats follows a course across its codes (ADR-001 step 4)", {
     expect_true("former_codes" %in% names(result[[nm]]), info = nm)
   }
   # The proposed renumbering assigns nothing: PHIL 150 and PHIL 1115 stay two
-  # courses, and the Fall 2020 snapshot counts the schedule's courses by id.
+  # courses.
   fall <- get_reg_stats(rn$cedar_registrations, rn$cedar_sections, regstats_history_opt(term = 202080L),
                         course_terms = rn_terms)
-  expect_equal(fall$summary$lower$n_courses, 1L)
-  expect_equal(fall$summary$upper$n_courses, 2L)
   expect_equal(fall$course_key_info$n_renamed_courses, 0L)
   expect_match(fall$course_key_info$note, "no flagged course ran under another code", fixed = TRUE)
 
@@ -307,10 +305,6 @@ test_that("Regstats excludes a course the list names by a former code, on every 
   raw <- get_reg_stats(rn$cedar_registrations, rn$cedar_sections, opt, course_terms = rn_terms)
   expect_false("HIST 3201" %in% raw$all_flagged_courses)
   expect_equal(sort(raw$sat$subject_course), c("LING 2110", "SOCI 2315"))
-  # HIST 3201 is Spring 2021's only upper-division course, so the snapshot
-  # has no upper-division row once its course is excluded (1 by code).
-  expect_null(raw$summary$upper$n_courses)
-  expect_equal(raw$summary$lower$n_courses, 2L)
 })
 
 test_that("the schedule's old code joins the class list's new one in Regstats saturation (I45)", {
@@ -691,4 +685,85 @@ test_that("get_reg_stats handles course filter — returns character all_flagged
   result <- get_reg_stats(test_students, test_sections, opt, course_terms = test_course_terms)
 
   expect_type(result$all_flagged_courses, "character")
+})
+
+test_that("each count says whether it was taken before its census date (I121)", {
+  # EC-11: every census date is before the 2022-01-15 pull.
+  ec11 <- watch_regstats$count_point
+  expect_true(all(ec11$at_census))
+  expect_equal(unique(ec11$census_date), as.Date("2020-02-05"))
+  expect_equal(unique(ec11$pull_date), as.Date("2022-01-15"))
+  for (nm in c("bumps", "dips", "sat", "early_drops", "late_drops", "course_context")) {
+    expect_true(all(watch_regstats[[nm]]$at_census), info = nm)
+  }
+  # EC-11c: each part of term is judged by its own census date, and the
+  # second half's, 2022-03-22, is after the pull.
+  pending <- pending_session_count_point
+  expect_equal(pending$census_date[pending$part_term == "1"], as.Date("2021-02-05"))
+  expect_equal(pending$census_date[pending$part_term == "2H"], as.Date("2022-03-22"))
+  expect_equal(pending$at_census, c(TRUE, FALSE))
+  # A schedule that gives the second half the term's census date (UNM's
+  # does): the session had not begun at the pull, so its count is still the
+  # students registered so far.
+  term_census <- dplyr::mutate(test_sections_pending_session,
+    census1 = dplyr::if_else(part_term == "2H", as.Date("2021-02-05"), census1))
+  one_census <- regstats_count_point(test_students_pending_session, term_census,
+                                     list(course_context = pending_session_course_terms))
+  expect_equal(one_census$census_date, as.Date(c("2021-02-05", "2021-02-05")))
+  expect_equal(one_census$at_census, c(TRUE, FALSE))
+  attached <- attach_regstats_count_point(list(count_point = pending,
+                                               course_context = pending_session_course_terms))
+  expect_equal(attached$course_context$at_census[attached$course_context$part_term == "2H"], FALSE)
+  expect_error(regstats_count_point(dplyr::select(test_students_pending_session, -as_of_date),
+                                    test_sections_pending_session, list()), "no as_of_date")
+
+  # A run whose census date is after the pull says so on every row: EC-11's
+  # Fall 2021 census moved past the 2022-01-15 pull.
+  sections <- dplyr::mutate(test_sections_regstats,
+    census1 = dplyr::if_else(term == 202180L, as.Date("2022-02-05"), census1))
+  fall21 <- get_reg_stats(test_students_regstats, sections, regstats_history_opt(term = 202180L),
+                          course_terms = test_course_terms_regstats)
+  expect_gt(nrow(fall21$course_context), 0)
+  expect_false(any(fall21$count_point$at_census))
+  for (nm in c("bumps", "dips", "course_context")) {
+    expect_false(any(fall21[[nm]]$at_census), info = nm)
+  }
+})
+
+test_that("the page names a count by where it sat against census (I121)", {
+  testthat::local_edition(3)
+  mixed <- dplyr::bind_rows(watch_regstats$count_point[1, ], pending_session_count_point)
+  expect_snapshot({
+    str(regstats_count_wording(watch_regstats$course_context$at_census))
+    str(regstats_count_wording(FALSE))
+    str(regstats_count_wording(c(TRUE, FALSE, NA)))
+    cat(regstats_count_point_fact(watch_regstats$count_point), "\n")
+    cat(regstats_count_point_fact(pending_session_count_point), "\n")
+    cat(regstats_count_point_fact(pending_session_count_point[2, ]), "\n")
+    cat(regstats_count_point_fact(mixed), "\n")
+    # A part of term with no census date is called neither.
+    cat(regstats_count_point_fact(dplyr::mutate(mixed, census_date = replace(census_date, 2, NA),
+                                                at_census = replace(at_census, 2, NA))), "\n")
+  })
+})
+
+test_that("each screen tab's card counts its courses and names the most behind the flag", {
+  h <- regstats_tab_highlights(watch_regstats)
+  expect_equal(h$tab, c("Enrollment Bumps", "Enrollment Dips", "High Waitlists", "Saturation",
+                        "Early Drops", "Late Drops"))
+  keys <- c("term", "campus", "college", "subject_course", "part_term")
+  for (i in seq_len(nrow(h))) {
+    frame <- watch_regstats[[REGSTATS_TAB_HIGHLIGHTS$frame[i]]]
+    measure <- REGSTATS_TAB_HIGHLIGHTS$measure[i]
+    expect_equal(h$courses[i], nrow(dplyr::distinct(frame, dplyr::across(dplyr::all_of(keys)))),
+                 info = h$tab[i])
+    # The most behind the flag first, at most three.
+    expect_equal(h$top[[i]]$value,
+                 utils::head(sort(as.numeric(frame[[measure]]), decreasing = TRUE), 3),
+                 info = h$tab[i])
+  }
+  # Bumps span ABQ and EA and two parts of term: each name says which.
+  expect_equal(h$top[[1]]$label, c("SOCI 100 (EA)", "SOCI 100 (ABQ)", "SOCI 100 (ABQ, 1H)"))
+  expect_error(regstats_tab_highlights(watch_regstats[setdiff(names(watch_regstats), "dips")]),
+               "no `dips` table")
 })

@@ -28,7 +28,10 @@ cedar_course_neighbors_cache_version <- 7L
 #    whichever screen raised it (the registration watch's two axes).
 # v10 adds waits_by_course: the waiting students by course, each once, which
 #    the registration watch reads (a topics course has a `waits` row per title).
-cedar_regstats_cache_version <- 10L
+# v11 adds count_point (each reported part of term's pull and census dates)
+#    and `at_census` on every reported row, and drops the overview cards'
+#    `summary`.
+cedar_regstats_cache_version <- 11L
 
 course_neighbors_content_hash <- function(df, relevant_cols) {
   cols <- intersect(relevant_cols, names(df))
