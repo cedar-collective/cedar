@@ -413,10 +413,9 @@ plot_demographics_summary <- function(demographics_data, fill_column = "student_
                               "Avg Percentage: %{customdata}%<br>",
                               "<extra></extra>"),
       customdata     = ~avg_pct,
-      marker         = list(
-        line   = list(color = "white", width = 2),
-        colors = plot_colors
-      )
+      # No slice outline: plotly draws a slice's outline around its legend
+      # key too, and a white one shows as a frame on a dark page.
+      marker         = list(colors = plot_colors, line = list(width = 0))
     ) %>%
       layout(
         # No plot title: the page supplies the heading and the methodology note
@@ -543,6 +542,34 @@ get_course_demographics <- function(students, student_terms, course_terms, opt =
 #' @param value_column Column to use for y-axis values (default: "term_pct")
 #' @param top_n Number of top categories to display (default: 5)
 #' @return A plotly object showing time series lines.
+#' The term type most of a course's students take it in
+#'
+#' Rollcall's trend charts open on it: a fall class and a spring class are
+#' different students, so a trend is read one term type at a time.
+#'
+#' @param demographics_data A Rollcall plot table (`rollcall_by_class_plot_data`
+#'   or `rollcall_by_major_plot_data`): one row per campus, course, term and
+#'   category, with the course-term's `registered` count on every row.
+#' @return "fall", "spring" or "summer"; NA when the table has no rows. A tie
+#'   goes to fall, then spring.
+rollcall_main_term_type <- function(demographics_data) {
+  missing <- setdiff(c("campus", "subject_course", "term", "registered"), names(demographics_data))
+  if (length(missing) > 0L) {
+    stop("[course-demographics.R] rollcall_main_term_type(): missing ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  if (nrow(demographics_data) == 0L) return(NA_character_)
+  sizes <- demographics_data %>%
+    ungroup() %>%
+    distinct(campus, subject_course, term, registered) %>%
+    mutate(term_type = factor(get_term_type(term), levels = c("fall", "spring", "summer"))) %>%
+    filter(!is.na(term_type)) %>%
+    group_by(term_type) %>%
+    summarize(registered = sum(registered, na.rm = TRUE), .groups = "drop") %>%
+    arrange(desc(registered), term_type)
+  if (nrow(sizes) == 0L) return(NA_character_)
+  as.character(sizes$term_type[[1]])
+}
+
 plot_time_series <- function(demographics_data, fill_column = "student_classification", value_column = "term_pct", top_n = 5) {
   message("[course-demographics.R] Creating time series plot for ", fill_column, ".")
 

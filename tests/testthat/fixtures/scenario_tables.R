@@ -344,6 +344,13 @@ multi_campus_demo <- local({
   filter(subject_course == "HIST 1110",
          registration_status_code %in% STATUS_REGISTERED)
 
+# HIST 1110's Rollcall table by classification, as create_course_base_data()
+# builds it: registered 21 in 202010, 2 in 202060, 2 in 202080, 2 in 202110.
+rollcall_hist_1110 <- suppressMessages(get_course_demographics(
+  test_students, test_student_terms, test_course_terms,
+  list(course = "HIST 1110", registration_status_code = STATUS_REGISTERED,
+       group_cols = c("campus", "college", "term", "term_type", "student_classification", "subject_course", "level"))))
+
 # ── test-course-impact.R ────────────────────────────────────────────────────────
 
 # The two cones read outcomes off cedar_attempts (ADR-001 step 7): MC02's

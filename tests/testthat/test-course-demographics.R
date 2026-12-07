@@ -113,6 +113,16 @@ test_that("plot_time_series uses actual term percentages, not term-type averages
   expect_equal(as.numeric(built$x$data[[1]]$y), c(10, 30))
 })
 
+test_that("Rollcall's trends open on the term type most of the course's students take it in", {
+  # HIST 1110: 23 registered in spring terms (21 + 2), 2 in fall, 2 in summer.
+  expect_equal(rollcall_main_term_type(rollcall_hist_1110), "spring")
+  # A tie goes to fall: 23 in fall as in spring.
+  tied <- rollcall_hist_1110 %>% dplyr::mutate(registered = dplyr::if_else(term == 202080L, 23L, as.integer(registered)))
+  expect_equal(rollcall_main_term_type(tied), "fall")
+  expect_true(is.na(rollcall_main_term_type(rollcall_hist_1110[0, ])))
+  expect_error(rollcall_main_term_type(dplyr::select(dplyr::ungroup(rollcall_hist_1110), -registered)), "registered")
+})
+
 test_that("multi-campus trend denominators include campuses where a category is absent", {
   demo <- tibble::tibble(
     campus = c("ABQ", "EA"),
