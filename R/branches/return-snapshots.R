@@ -55,7 +55,7 @@ RETURN_SNAPSHOT_INPUT_COLUMNS <- c(
   "student_id", "term", "classlist_as_of", "programs_as_of",
   "class_list_rows", "enrolled", "registered_courses", "late_withdrawals",
   "waitlisted_only", "dfw_grades", "graded_rows",
-  "student_campus", "student_level", "student_classification", "academic_standing",
+  "student_campus", "student_level", "classification_as_pulled", "academic_standing",
   "primary_major_code", "primary_dept_code", "primary_college_code"
 )
 
@@ -135,7 +135,11 @@ build_return_snapshot <- function(student_terms, opt = list()) {
 
   snapshot <- anchor_rows %>%
     transmute(
-      student_id, student_campus, student_level, student_classification,
+      # The saved snapshots are compared year on year, and their files carry
+      # no schema in their names: they keep the classification as pulled, the
+      # meaning schema 1's files have. The term's classification at its start
+      # (ISSUES I92) is a schema change of its own.
+      student_id, student_campus, student_level, student_classification = classification_as_pulled,
       academic_standing,
       major_code = primary_major_code, dept_code = primary_dept_code,
       college_code = primary_college_code,

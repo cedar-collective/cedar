@@ -489,7 +489,8 @@ test_that("inspect_waitlist counts a course's waitlist across its live codes (RN
   # The description table is scaffolding: one row per class-list student-term.
   student_terms <- rn$cedar_registrations %>%
     distinct(student_id, term) %>%
-    mutate(student_classification = "Junior", primary_major_code = "SOCI")
+    mutate(student_classification = "Junior", classification_source = "previous_term",
+           primary_major_code = "SOCI")
   opt <- create_test_opt(list(term = 202010, uel = FALSE))
   rn_terms <- course_terms_for(rn$cedar_registrations, rn$cedar_sections)
   out <- inspect_waitlist(rn$cedar_registrations, opt, sections = rn$cedar_sections,

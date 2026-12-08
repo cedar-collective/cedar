@@ -61,6 +61,8 @@ changelog:
         text: "Regstats' Worth a Look draws its courses in three charts, Short of seats, Demand moving with seats to spare, and Other flags, each with its own ranked list, where one crowded chart held them all."
       - kind: clearer
         text: "Regstats says when a course was counted before census. A part of term that had not begun, or whose census date had not come, by the day the class list was pulled is counted as the students registered so far: the summary bar names it and why, and every table and chart calls its count \"Registered so far\" against its usual at census."
+      - kind: clearer
+        text: "A student's classification is where they stood when the term began, their standing at the end of the term before, on every page. Before, a term whose records were read after its grades placed students a step ahead of one read before them, so two terms could disagree about the same students. A student's first term here has no earlier standing and is its own group, First term here: in Rollcall, the Waitlists page, the DFW page's split by classification and Course Cohort, and as a column before Freshman in Pathways' Course Timing, which now starts from students who began here first-time or arrived as transfers. Gen Ed's graduates are split by whether they started here first-time or arrived as transfers."
       - kind: hood
         text: "A change to how a page works reaches your browser the first time you open CEDAR after it ships; your browser used to keep running its saved copy of CEDAR's scripts until it let them go."
 

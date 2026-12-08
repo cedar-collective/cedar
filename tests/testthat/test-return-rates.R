@@ -29,6 +29,21 @@ test_that("RR01: each home campus is its own row, and a small one gets no rate",
   expect_equal(fall20$return_pct, c(70, NA))
 })
 
+test_that("RR01: by classification, a first term is its own group, never blank (I92)", {
+  # Mark the ABQ freshmen's terms as their first, as the student-term table
+  # does for a student whose record says they arrived that term.
+  first <- rr01$student_terms$student_classification %in% "Freshman, 1st Yr, 1st Sem"
+  st <- dplyr::mutate(rr01$student_terms,
+                      classification_source = dplyr::if_else(first, "first_term_first_time", "previous_term"),
+                      student_classification = dplyr::if_else(first, NA_character_, student_classification))
+  r <- get_return_rates(st, c(list(term_type = "fall", student_level = "UG", data_edges = rr01_edges),
+                              list(group_cols = "student_classification")))$rates
+  fall20 <- r[r$term == 202080L, ]
+  expect_true(CLASSIFICATION_FIRST_TERM %in% fall20$student_classification)
+  expect_false(anyNA(r$student_classification))
+  expect_equal(sum(fall20$n_observable), 60L)
+})
+
 test_that("RR01: the DFW sign is unknown without a posted grade and past the graded edge", {
   r <- get_return_rates(rr01$student_terms, c(list(term_type = "fall", student_level = "UG", data_edges = rr01_edges), list(group_cols = "dfw")))$rates
   fall22 <- r[r$term == 202280L, ]

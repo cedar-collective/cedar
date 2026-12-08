@@ -44,8 +44,9 @@
 # record says who is new, so nothing is left out.
 # `opt$time_status` keeps students with one of the given time statuses in
 # their entering term (full-time, for the federal cohort).
-# `opt$classification` narrows the class to students holding one of the
-# given classifications in their entering term.
+# An entering term is the student's first, which has no classification
+# (ISSUES I92): who arrived first-time or as a transfer is `opt$entry`, and
+# `opt$classification` is refused.
 # `opt$arrival_credits` (`c(low, high)`) keeps the entering students who
 # brought at least `low` and fewer than `high` credits from elsewhere
 # (build_credit_timeline()'s `transfer_credits`, the sanctioned read), so
@@ -100,8 +101,7 @@
 #' @param opt `term_type` (the entering classes' term type; NULL keeps every
 #'   regular term type), `student_level` (level codes; NULL keeps every
 #'   level, each student entering once), `campus` (home campuses in the
-#'   entering term; NULL keeps every campus), `classification` (entering-term
-#'   classifications to keep; NULL keeps all), `n_terms` (steps followed;
+#'   entering term; NULL keeps every campus), `n_terms` (steps followed;
 #'   default 4), `min_n` (smallest entering class given a rate; default 30),
 #'   `data_edges` (`cedar_data_edges()` output, required), `entry` (`"all"`,
 #'   the default, `"first_time"` or `"transfer"`: see the header; the last
@@ -137,7 +137,6 @@ get_entering_class_retention <- function(student_terms, degrees = NULL, opt = li
   }
   needed <- c("student_id", "term", "enrolled", "student_level", "student_campus",
               if (!is.null(pace)) c("cumulative_completed_unm_credits", "completed_unm_credits", "timeline_valid"),
-              if (!is.null(opt$classification)) "student_classification",
               if (!is.null(opt$time_status)) "time_status")
   missing <- setdiff(needed, names(student_terms))
   if (length(missing) > 0L) {

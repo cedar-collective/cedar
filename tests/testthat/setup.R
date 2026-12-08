@@ -41,6 +41,8 @@ test_programs_rw     <<- cedar_programs_rw      # RW01
 test_students_st     <<- cedar_registrations_st      # ST01: the student-term table, one rule per student
 test_programs_st     <<- cedar_programs_st      # ST01
 test_degrees_st      <<- cedar_degrees_st       # ST01
+test_students_st02   <<- cedar_registrations_st02    # ST02: classification at the start of the term (I92)
+test_programs_st02   <<- cedar_programs_st02    # ST02
 test_students_rp     <<- cedar_registrations_rp       # RP01: next-term return, graduates and next-term drops
 test_degrees_rp      <<- cedar_degrees_rp        # RP01
 test_sections_topics <<- cedar_sections_topics  # rotating-topics history (test-low-enrollment.R)

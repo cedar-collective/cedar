@@ -6,12 +6,12 @@
 #
 # Fixture: 5 students, 3 non-summer terms (202410 Spring, 202480 Fall, 202510 Spring)
 #
-#   Student   Start    Terms                   Classification at first term
-#   S001      202410   202410, 202480, 202510   Freshman
-#   S002      202410   202410, 202480, 202510   Freshman
-#   S003      202410   202410, 202480            Freshman (stops after 2 terms)
-#   S004      202410   202410, 202480, 202510   Freshman
-#   S005      202480   202480, 202510            Sophomore (late start)
+#   Student   Start    Terms                   How they started (pathway_programs)
+#   S001      202410   202410, 202480, 202510   first-time
+#   S002      202410   202410, 202480, 202510   first-time
+#   S003      202410   202410, 202480            first-time (stops after 2 terms)
+#   S004      202410   202410, 202480, 202510   first-time
+#   S005      202480   202480, 202510            transfer (late start)
 #
 #   Enrollments (all RE):
 #     CHEM 1215 at 202410: S001, S002, S003, S004   (NOT S005)
@@ -152,7 +152,7 @@ test_that("timing suppresses thin bands and thin course cells separately", {
   )
   student_terms <- tibble::tibble(
     student_id = paste0("S", 1:6), term = 202410L,
-    student_classification = "Freshman", enrolled = TRUE
+    student_classification = "Freshman", classification_source = "previous_term", enrolled = TRUE
   )
 
   thin_cell <- suppressMessages(get_course_timing(
@@ -181,12 +181,12 @@ test_that("get_course_timing start_classification excludes S005 from counts and 
   result <- get_course_timing(
     pathway_students, pathway_population,
     opt = list(min_n = 1, start_classification = "Freshman"),
-    student_terms = pathway_student_terms
+    student_terms = pathway_student_terms, programs = pathway_programs
   ) %>%
     filter(subject_course %in% c("BIOL 2310", "CHEM 1215")) %>%
     arrange(subject_course, relative_term)
 
-  # S005 entered as a Sophomore: BIOL at RT1 disappears, leaving four eligible
+  # S005 arrived as a transfer: BIOL at RT1 disappears, leaving four eligible
   # Freshmen who all take CHEM at RT1 and BIOL at RT2.
   expected <- tibble::tribble(
     ~subject_course, ~relative_term, ~n_students, ~n_eligible, ~pct_pop,
@@ -625,15 +625,29 @@ test_that("unm_credit_band carries the same guard as the other credit axes", {
 
 test_that("classification axis reads the student-term table, not the course row", {
   # Every course row says Senior; the table keeps the fixture's progression,
-  # and the axis follows the table.
+  # and the axis follows the table. A first term has a column of its own (0,
+  # First term here): CHEM 1215 is every taker's first term (ISSUES I92).
   rows <- dplyr::mutate(pathway_students, student_classification = "Senior")
   result <- suppressMessages(get_course_timing(
     rows, pathway_population,
     opt = list(min_n = 1, x_axis = "classification"),
     student_terms = pathway_student_terms
   ))
-  expect_setequal(result$relative_term[result$subject_course == "CHEM 1215"], 1L)
+  expect_setequal(result$relative_term[result$subject_course == "CHEM 1215"], 0L)
+  expect_setequal(result$relative_term[result$subject_course == "BIOL 2310"], c(0L, 2L))
   expect_setequal(result$relative_term[result$subject_course == "ENGL 1110"], 3L)
+  expect_equal(attr(result, "timing_meta")$n_classification_not_known, 0L)
+
+  # A term whose start is not known is left off the axis and counted: S003's
+  # first term with no arrival on record takes its CHEM 1215 out.
+  unknown <- pathway_student_terms
+  s003 <- unknown$student_id == "S003" & unknown$term == 202410L
+  unknown$classification_source[s003] <- "no_earlier_term"
+  fewer <- suppressMessages(get_course_timing(
+    rows, pathway_population, opt = list(min_n = 1, x_axis = "classification"),
+    student_terms = unknown))
+  expect_equal(attr(fewer, "timing_meta")$n_classification_not_known, 1L)
+  expect_equal(fewer$n_students[fewer$subject_course == "CHEM 1215"], 3L)
 
   # Without the table neither the axis nor the start filter can be read.
   expect_error(get_course_timing(pathway_students, pathway_population,
@@ -642,16 +656,26 @@ test_that("classification axis reads the student-term table, not the course row"
   expect_error(get_course_timing(pathway_students, pathway_population,
                                  opt = list(min_n = 1, start_classification = "Freshman")),
                "need cedar_student_terms")
-  # The start filter reads the first enrolled term on the table: S005 enters as
-  # a Sophomore there, and a table calling that term Freshman keeps S005.
-  st <- pathway_student_terms
-  st$student_classification[st$student_id == "S005" & st$term == 202480L] <- "Freshman"
+  # The start filter reads the arrival on the first enrolled term on the table:
+  # S005 arrives as a transfer there, and a record calling that arrival
+  # first-time keeps S005. A first term has no classification, so a start of
+  # Sophomore cannot be read, and first-time needs the record of arrivals.
+  arrivals <- pathway_programs
+  arrivals$student_population[arrivals$student_id == "S005"] <- "First Time Freshman"
   kept <- suppressMessages(get_course_timing(
     pathway_students, pathway_population,
     opt = list(min_n = 1, start_classification = "Freshman"),
-    student_terms = st
+    student_terms = pathway_student_terms, programs = arrivals
   ))
   expect_equal(unique(kept$n_eligible[kept$relative_term == 1L]), 5L)
+  expect_error(get_course_timing(pathway_students, pathway_population,
+                                 opt = list(min_n = 1, start_classification = "Sophomore"),
+                                 student_terms = pathway_student_terms, programs = pathway_programs),
+               "first term has no classification")
+  expect_error(get_course_timing(pathway_students, pathway_population,
+                                 opt = list(min_n = 1, start_classification = "Freshman"),
+                                 student_terms = pathway_student_terms),
+               "Pass programs")
 })
 
 test_that("classification axis excludes nobody for truncation", {

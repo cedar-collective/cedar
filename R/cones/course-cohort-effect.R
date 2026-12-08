@@ -77,7 +77,7 @@ get_course_cohort_effect <- function(student_terms, attempts, opt = list(),
   if (is.null(classification) || length(classification) == 0L) {
     stop("[course-cohort-effect.R] opt$classification is required.", call. = FALSE)
   }
-  needed_st <- c("student_id", "term", "enrolled", "student_classification", "student_campus",
+  needed_st <- c("student_id", "term", "enrolled", "student_classification", "classification_source", "student_campus",
                  "next_regular_term", "returned_next_regular_term", "return_observable")
   missing_st <- setdiff(needed_st, names(student_terms))
   if (length(missing_st) > 0) {
@@ -106,7 +106,8 @@ get_course_cohort_effect <- function(student_terms, attempts, opt = list(),
   }
 
   # ── The population: every member, with its next-term outcomes ─────────────
-  members <- student_terms %>%
+  # A first term is the group "First term here" (shown_classification(), ISSUES I92).
+  members <- with_shown_classification(student_terms) %>%
     filter(enrolled, student_classification %in% classification, term <= edge)
   if (!is.null(opt$term)) members <- members %>% filter(term %in% as.integer(opt$term))
   if (!is.null(opt$campus)) members <- members %>% filter(student_campus %in% opt$campus)

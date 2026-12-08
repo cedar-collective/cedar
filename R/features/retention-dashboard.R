@@ -12,8 +12,8 @@
 # 2026-11-26: "overall rates obscure too much and everything gets washed
 # out"; "first semester retention over time, 2nd, 3rd"), first-time and
 # transfer students apart (student_term_semesters(), branches/population.R).
-# Not by classification: a term pulled before its grades places students a
-# step lower than the terms pulled after theirs (ISSUES I92).
+# Not by classification: a student's first term has none of its own, where
+# the semester since arrival counts every student who arrived (ISSUES I92).
 # Every student stays on the page, seniors included, and the rate for every
 # student together is drawn faint behind.
 #

@@ -25,9 +25,21 @@
 #   RW_B registered with no grade: a taker whose outcome is unknown, left out;
 #   RW_F early-dropped and is not enrolled; RW_E is a Junior.
 
-test_that("RP01: passed, DFW and never-took groups with their returns and next-term outcomes", {
+test_that("RP01: a term whose start is not known is a group of its own, never dropped (I92)", {
+  # On the table as built, every RP01 student's first term on record (Spring
+  # 2020) has no earlier term, so where they stood is Not known; the later
+  # terms read the end of Spring 2020.
   res <- get_course_cohort_effect(
     test_student_terms_rp, keyed_attempts(test_students_rp, rp01_edges),
+    list(course = "HIST 499", classification = CLASSIFICATION_NOT_KNOWN, min_n = 1L, data_edges = rp01_edges)
+  )
+  expect_equal(unique(res$rates$term), 202010L)
+  expect_equal(sum(res$rates$n_students), 6L)
+})
+
+test_that("RP01: passed, DFW and never-took groups with their returns and next-term outcomes", {
+  res <- get_course_cohort_effect(
+    cohort_student_terms_rp, keyed_attempts(test_students_rp, rp01_edges),
     list(course = "HIST 499", classification = "Freshman", min_n = 1L, data_edges = rp01_edges)
   )
   r <- res$rates
@@ -62,7 +74,7 @@ test_that("RP01: passed, DFW and never-took groups with their returns and next-t
 
 test_that("MC02: home campus beside the group; a next-term DFW is counted; campus scopes", {
   res <- get_course_cohort_effect(
-    test_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
+    cohort_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
     list(course = "SPAN 101", classification = "Freshman", min_n = 1L, data_edges = mc02_edges)
   )
   r <- res$rates
@@ -77,7 +89,7 @@ test_that("MC02: home campus beside the group; a next-term DFW is counted; campu
   expect_equal(r$share_of_population, c(1, 1, 1, 1))
 
   ga <- get_course_cohort_effect(
-    test_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
+    cohort_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
     list(course = "SPAN 101", classification = "Freshman", min_n = 1L, campus = "GA", data_edges = mc02_edges)
   )
   expect_equal(ga$rates$student_campus, "GA")
@@ -86,7 +98,7 @@ test_that("MC02: home campus beside the group; a next-term DFW is counted; campu
 
 test_that("MC02: the balance table compares takers with never-takers at their first anchor", {
   res <- get_course_cohort_effect(
-    test_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
+    cohort_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
     list(course = "SPAN 101L", classification = "Freshman", min_n = 1L, data_edges = mc02_edges),
     programs = test_programs_mc
   )
@@ -100,7 +112,7 @@ test_that("MC02: the balance table compares takers with never-takers at their fi
   expect_true(all(res$balance$smd_table$n_control <= 4L))
 
   expect_error(get_course_cohort_effect(
-    test_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
+    cohort_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
     list(course = "SPAN 101", classification = "Freshman", min_n = 1L, term = 202010L, data_edges = mc02_edges),
     programs = test_programs_mc
   ), "never-takers")
@@ -108,7 +120,7 @@ test_that("MC02: the balance table compares takers with never-takers at their fi
 
 test_that("RW01: nothing observable gives counts and NA rates; a late drop is DFW; an ungraded taker is left out", {
   res <- get_course_cohort_effect(
-    test_student_terms_rw, keyed_attempts(test_students_rw, rw01_edges),
+    cohort_student_terms_rw, keyed_attempts(test_students_rw, rw01_edges),
     list(course = "HIST 1110", classification = "Sophomore", min_n = 1L, data_edges = rw01_edges)
   )
   r <- res$rates
@@ -127,7 +139,7 @@ test_that("RW01: nothing observable gives counts and NA rates; a late drop is DF
   expect_equal(res$n_population_student_terms, 6L)
 
   two <- get_course_cohort_effect(
-    test_student_terms_rw, keyed_attempts(test_students_rw, rw01_edges),
+    cohort_student_terms_rw, keyed_attempts(test_students_rw, rw01_edges),
     list(course = "HIST 1110", classification = "Sophomore", min_n = 2L, data_edges = rw01_edges)
   )
   expect_equal(two$rates$group, c("passed", "dfw"))
@@ -137,25 +149,25 @@ test_that("RW01: nothing observable gives counts and NA rates; a late drop is DF
 
 test_that("get_course_cohort_effect() stops without a course, a classification, an edge or the columns", {
   att <- keyed_attempts(test_students_rp, rp01_edges)
-  expect_error(get_course_cohort_effect(test_student_terms_rp, att,
+  expect_error(get_course_cohort_effect(cohort_student_terms_rp, att,
                                         list(classification = "Freshman", data_edges = rp01_edges)), "course")
-  expect_error(get_course_cohort_effect(test_student_terms_rp, att,
+  expect_error(get_course_cohort_effect(cohort_student_terms_rp, att,
                                         list(course = "HIST 499", data_edges = rp01_edges)), "classification")
-  expect_error(get_course_cohort_effect(test_student_terms_rp, att,
+  expect_error(get_course_cohort_effect(cohort_student_terms_rp, att,
                                         list(course = "HIST 499", classification = "Freshman")),
                "last_enrolled_complete")
-  expect_error(get_course_cohort_effect(test_student_terms_rp, att,
+  expect_error(get_course_cohort_effect(cohort_student_terms_rp, att,
                                         list(course = "HIST 499", classification = "Freshman",
                                              data_edges = list(last_enrolled_complete = 202110L))),
                "last_graded")
-  expect_error(get_course_cohort_effect(test_student_terms_rp %>% select(-return_observable), att,
+  expect_error(get_course_cohort_effect(cohort_student_terms_rp %>% select(-return_observable), att,
                                         list(course = "HIST 499", classification = "Freshman",
                                              data_edges = rp01_edges)), "return_observable")
 })
 
 test_that("several courses at once: each course against the same population, no balance", {
   res <- get_course_cohort_effect(
-    test_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
+    cohort_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
     list(course = c("SPAN 101L", "PHIL 105"), classification = "Freshman", min_n = 1L, data_edges = mc02_edges)
   )
   r <- res$rates
@@ -180,7 +192,7 @@ test_that("several courses at once: each course against the same population, no 
   expect_equal(tot$n, tot$pop)
 
   expect_error(get_course_cohort_effect(
-    test_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
+    cohort_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
     list(course = c("SPAN 101L", "PHIL 105"), classification = "Freshman", min_n = 1L, data_edges = mc02_edges),
     programs = test_programs_mc
   ), "one course")

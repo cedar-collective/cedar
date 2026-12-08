@@ -31,12 +31,12 @@ test_that("EC01: without the degrees a graduate reads as gone, and the scope nar
   every <- get_entering_class_retention(ec01$student_terms, ec01$degrees,
                                         list(term_type = "fall", min_n = 1L, data_edges = ec01$edges))
   expect_equal(every$n_entering[every$term == 202180L][1], 4L)
-  # One entering classification: EC-E (a sophomore at entry) is out.
-  fresh <- get_entering_class_retention(ec01$student_terms, ec01$degrees,
-                                        list(term_type = "fall", student_level = "UG", min_n = 1L,
-                                             classification = "Freshman, 1st Yr, 1st Sem", data_edges = ec01$edges))
-  expect_equal(fresh$n_entering[fresh$term == 202080L][1], 5L)
-  expect_equal(fresh$n_here[fresh$term == 202080L], c(4L, 3L, 2L, 2L))
+  # An entering term has no classification (ISSUES I92): who is new is opt$entry.
+  expect_error(get_entering_class_retention(ec01$student_terms, ec01$degrees,
+                                            list(term_type = "fall", student_level = "UG", min_n = 1L,
+                                                 classification = "Freshman, 1st Yr, 1st Sem",
+                                                 data_edges = ec01$edges)),
+               "opt\\$entry")
   # A class under the guard keeps its counts and has no rate.
   guarded <- get_entering_class_retention(ec01$student_terms, ec01$degrees,
                                           list(term_type = "fall", student_level = "UG", min_n = 5L, data_edges = ec01$edges))

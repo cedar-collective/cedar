@@ -1380,10 +1380,9 @@ deptProfileGenEdServer <- function(id, students, attempts, sections, programs, d
       d <- grad_ge_data()
       req(d, !is.null(d$by_entry), nrow(d$by_entry) > 0)
       dept <- d$cohort_meta$dept_code
-      labels <- c(freshman = "Started here as a freshman",
-                  sophomore = "Arrived as a sophomore",
-                  junior_senior = "Arrived as a junior or senior",
-                  other = "Other / not classified")
+      labels <- c(first_time = "Started here as a first-time student",
+                  transfer = "Arrived as a transfer",
+                  other = "Not recorded as new here")
 
       gen_ed_render_table(
         d$by_entry %>%

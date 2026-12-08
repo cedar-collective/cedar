@@ -311,13 +311,15 @@ dfw_demo_student_terms <- list(
   demo = tibble::tibble(
     student_id = dfw_demo_rows$demo$student_id, term = as.integer(dfw_demo_rows$demo$term),
     student_classification = c(rep("Freshman", 4), "Sophomore", "Sophomore"),
+    classification_source = "previous_term",
     primary_major_code = c(rep("ZZHIST", 4), "ZZBIOL", "ZZBIOL"),
     is_pre_major = c(rep(FALSE, 4), TRUE, TRUE)
   ),
   threshold = tibble::tibble(
     student_id = dfw_demo_rows$threshold$student_id,
     term = as.integer(dfw_demo_rows$threshold$term),
-    student_classification = "Sophomore", primary_major_code = "ZZBIOL", is_pre_major = FALSE
+    student_classification = "Sophomore", classification_source = "previous_term",
+    primary_major_code = "ZZBIOL", is_pre_major = FALSE
   )
 )
 
@@ -794,7 +796,28 @@ ss_attempts_unclassified <- bind_rows(
                              NA_character_, outcome))
 )
 
-ss_student_terms2 <- test_student_terms_rp %>%
+# ── Course Cohort populations of a known classification ─────────────────────
+# get_course_cohort_effect(), get_course_similar_students(),
+# build_course_cohort_context() and the Downstream glance scope a population
+# by classification. Most rows of RP01, MC02 and RW01 are a student's first
+# term on record, which has no classification at its start (ISSUES I92), so
+# these tables take each term's as its class list printed it, as a
+# continuing student's would read: the cones' counting is tested over them,
+# and the rule that reads a start from the term before in ST02
+# (test-student-terms.R).
+cohort_student_terms_rp <- dplyr::mutate(test_student_terms_rp, student_classification = classification_as_pulled,
+                                         classification_source = "previous_term")
+cohort_student_terms_mc <- dplyr::mutate(test_student_terms_mc, student_classification = classification_as_pulled,
+                                         classification_source = "previous_term")
+cohort_student_terms_rw <- dplyr::mutate(test_student_terms_rw, student_classification = classification_as_pulled,
+                                         classification_source = "previous_term")
+# RW01 with its settled edge moved to Spring 2021, so Fall 2020 returns are
+# observable (build_course_cohort_context()'s RW01 tests).
+cohort_student_terms_rw_settled <- suppressMessages(build_student_terms(
+  cedar_registrations_rw, cedar_programs_rw, edges = list(last_enrolled_complete = 202110L))) %>%
+  dplyr::mutate(student_classification = classification_as_pulled, classification_source = "previous_term")
+
+ss_student_terms2 <- cohort_student_terms_rp %>%
   mutate(sem_gpa = case_when(
     term == 202080L & student_id == "RP_BACK" ~ 3.0,
     term == 202080L & student_id == "RP_FAIL" ~ 2.0,
@@ -1763,9 +1786,10 @@ ep_students <- tibble(
 )
 
 # The S00x students' student-term rows as typed: 15 credits attempted and
-# completed each term, and the classification each student carried that term,
-# as pathway_students records it; the classification axis and the start filter
-# read it from here, never from the course row.
+# completed each term, and where each student stood when the term began
+# (ISSUES I92): a first term has no classification and is marked first-time
+# (S001-S004) or a transfer (S005), as pathway_programs records the arrival.
+# The classification axis reads it from here, never from the course row.
 pathway_term_rows <- tibble(
   student_id = c("S001", "S001", "S001",
                  "S002", "S002", "S002",
@@ -1779,12 +1803,25 @@ pathway_term_rows <- tibble(
            202480L, 202510L),
   attempted_unm_credits = rep(15, 13),
   completed_unm_credits = rep(15, 13),
-  student_classification = c("Freshman", "Sophomore", "Junior",
-                             "Freshman", "Sophomore", "Junior",
-                             "Freshman", "Sophomore",
-                             "Freshman", "Sophomore", "Junior",
-                             "Sophomore", "Junior"),
+  student_classification = c(NA, "Sophomore", "Junior",
+                             NA, "Sophomore", "Junior",
+                             NA, "Sophomore",
+                             NA, "Sophomore", "Junior",
+                             NA, "Junior"),
+  classification_source = c("first_term_first_time", "previous_term", "previous_term",
+                            "first_term_first_time", "previous_term", "previous_term",
+                            "first_term_first_time", "previous_term",
+                            "first_term_first_time", "previous_term", "previous_term",
+                            "first_term_transfer", "previous_term"),
   enrolled = TRUE
+)
+
+# Who the registrar's record calls new, and when: S001-S004 first-time in
+# 202410, S005 a transfer in 202480. The start filter reads it.
+pathway_programs <- tibble(
+  student_id = c("S001", "S002", "S003", "S004", "S005"),
+  term = c(rep(202410L, 4), 202480L),
+  student_population = c(rep("First Time Freshman", 4), "New Transfer")
 )
 
 # Those rows with the position columns of cedar_student_terms. The table opens

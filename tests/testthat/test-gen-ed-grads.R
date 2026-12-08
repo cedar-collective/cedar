@@ -743,8 +743,8 @@ test_that("graduate degrees are excluded by default", {
 
   terms_mixed <- dplyr::bind_rows(
     cedar_student_terms_gg,
-    tibble::tibble(student_id = "GG_IN1b", term = 202110L,
-                   student_classification = "Freshman", enrolled = TRUE))
+    tibble::tibble(student_id = "GG_IN1b", term = 202110L, student_classification = NA_character_,
+                   classification_source = "first_term_first_time", enrolled = TRUE))
   cohort <- get_gen_ed_grad_cohort(students_mixed, degrees_mixed, terms_mixed, gg_opt())
   expect_false("GG_IN1b" %in% cohort$student_id)
   expect_equal(attr(cohort, "cohort_meta")$n_graduate_degrees, 1)
@@ -762,8 +762,8 @@ test_that("undergraduate_only = FALSE keeps every award level", {
     cedar_registrations_gg, .gg_row("GG_IN1b", 202110, "LING 300"))
   terms_mixed <- dplyr::bind_rows(
     cedar_student_terms_gg,
-    tibble::tibble(student_id = "GG_IN1b", term = 202110L,
-                   student_classification = "Freshman", enrolled = TRUE))
+    tibble::tibble(student_id = "GG_IN1b", term = 202110L, student_classification = NA_character_,
+                   classification_source = "first_term_first_time", enrolled = TRUE))
 
   cohort <- get_gen_ed_grad_cohort(students_mixed, degrees_mixed, terms_mixed,
                                    gg_opt(undergraduate_only = FALSE))
@@ -773,19 +773,25 @@ test_that("undergraduate_only = FALSE keeps every award level", {
 test_that("the cohort records how each graduate arrived at UNM, read off the student-term table", {
   cohort <- get_gen_ed_grad_cohort(cedar_registrations_gg, cedar_degrees_gg, cedar_student_terms_gg, gg_opt())
   expect_true("entry_standing" %in% names(cohort))
-  # The GG01 fixture rows are all Freshman at first appearance.
-  expect_setequal(unique(cohort$entry_standing), "freshman")
+  # The GG01 fixture's graduates all arrived first-time.
+  expect_setequal(unique(cohort$entry_standing), "first_time")
 
-  # The standing is the table's for the first term, not the class-list row's:
-  # calling GG_IN1 a Junior in Fall 2020 on the table moves them, and calling
-  # every class-list row Senior moves nobody.
+  # How they arrived is the table's mark on the first term, never a
+  # classification (ISSUES I92): marking GG_IN1's Fall 2020 a transfer's
+  # arrival moves them, and calling every class-list row Senior, or the first
+  # term a Junior's, moves nobody.
   st <- cedar_student_terms_gg
-  st$student_classification[st$student_id == "GG_IN1" & st$term == 202080L] <- "Junior"
+  first <- st$student_id == "GG_IN1" & st$term == 202080L
+  st$classification_source[first] <- "first_term_transfer"
   moved <- get_gen_ed_grad_cohort(cedar_registrations_gg, cedar_degrees_gg, st, gg_opt())
-  expect_equal(moved$entry_standing[moved$student_id == "GG_IN1"], "junior_senior")
+  expect_equal(moved$entry_standing[moved$student_id == "GG_IN1"], "transfer")
   rows <- dplyr::mutate(cedar_registrations_gg, student_classification = "Senior")
   same <- get_gen_ed_grad_cohort(rows, cedar_degrees_gg, cedar_student_terms_gg, gg_opt())
-  expect_setequal(unique(same$entry_standing), "freshman")
+  expect_setequal(unique(same$entry_standing), "first_time")
+  junior <- cedar_student_terms_gg
+  junior$student_classification[junior$student_id == "GG_IN1" & junior$term == 202080L] <- "Junior"
+  expect_setequal(unique(get_gen_ed_grad_cohort(cedar_registrations_gg, cedar_degrees_gg, junior,
+                                                gg_opt())$entry_standing), "first_time")
 
   # A graduate whose first term the table lacks is an error, never "other".
   expect_error(

@@ -150,24 +150,27 @@ test_that("multi-campus trend denominators include campuses where a category is 
 
 # -----------------------------------------------------------------------------
 # Who a student is comes from cedar_student_terms (ADR-001 step 2). The fixture
-# table describes every HIST 1110 registered student-term as a Sophomore with
-# no primary major (the roster's major_code is NA too); the tests below stamp
-# the table and the roster separately to show which one the summary reads.
+# table has no programs rows, and every HIST 1110 registered student-term is
+# the student's first on record, so where they stood when it began is Not known
+# (ISSUES I92), with no primary major (the roster's major_code is NA too); the
+# tests below stamp the table and the roster separately to show which one the
+# summary reads.
 # -----------------------------------------------------------------------------
 
 test_that("classification is read off the student-term table, not the course row", {
-  # Roster says Senior everywhere; the table still says Sophomore.
+  # Roster says Senior everywhere; the table still says Not known.
   relabelled_roster <- .hist_1110_registered %>%
     mutate(student_classification = "Senior")
   result <- summarize_student_demographics(relabelled_roster, test_student_terms, test_course_terms, .class_opt)
-  expect_setequal(unique(result$student_classification), "Sophomore")
+  expect_setequal(unique(result$student_classification), CLASSIFICATION_NOT_KNOWN)
   expect_equal(sum(result$count), 27)
 
   # Move one student-term to Junior on the table: the summary follows the table.
   one <- .hist_1110_registered %>% distinct(student_id, term) %>% slice(1)
+  hit <- test_student_terms$student_id == one$student_id & test_student_terms$term == one$term
   relabelled_table <- test_student_terms %>%
-    mutate(student_classification = if_else(
-      student_id == one$student_id & term == one$term, "Junior", student_classification))
+    mutate(student_classification = if_else(hit, "Junior", student_classification),
+           classification_source = if_else(hit, "previous_term", classification_source))
   result <- summarize_student_demographics(.hist_1110_registered, relabelled_table, test_course_terms, .class_opt)
   junior <- result %>% filter(student_classification == "Junior", count > 0)
   expect_equal(nrow(junior), 1L)

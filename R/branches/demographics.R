@@ -157,6 +157,8 @@ summarize_student_demographics <- function(filtered_students, student_terms, cou
 #' readers pivot and plot on them.
 DEMOGRAPHIC_STUDENT_TERM_COLS <- c(
   student_classification = "student_classification",
+  # The report's value, for the projections alone (ISSUES I92).
+  classification_as_pulled = "classification_as_pulled",
   major_code             = "primary_major_code",
   is_pre_major           = "is_pre_major",
   student_campus         = "student_campus"
@@ -167,7 +169,8 @@ DEMOGRAPHIC_STUDENT_TERM_COLS <- c(
 #' @param rows Class-list rows with `student_id` and `term`.
 #' @param student_terms The `cedar_student_terms` table.
 #' @param cols Names of `DEMOGRAPHIC_STUDENT_TERM_COLS` to attach.
-#' @return `rows` with each named column read off the student-term table.
+#' @return `rows` with each named column read off the student-term table,
+#'   `student_classification` as a page shows it (shown_classification()).
 #' @keywords internal
 attach_student_descriptions <- function(rows, student_terms, cols) {
   term_cols <- DEMOGRAPHIC_STUDENT_TERM_COLS[cols]
@@ -175,7 +178,9 @@ attach_student_descriptions <- function(rows, student_terms, cols) {
     stop("[demographics.R] Grouping by ", paste(cols, collapse = ", "),
          " reads cedar_student_terms. Pass student_terms = cedar_student_terms.")
   }
-  missing <- setdiff(c("student_id", "term", unname(term_cols)), names(student_terms))
+  missing <- setdiff(c("student_id", "term", unname(term_cols),
+                       if ("student_classification" %in% cols) "classification_source"),
+                     names(student_terms))
   if (length(missing) > 0L) {
     stop("[demographics.R] student_terms is missing required column(s): ",
          paste(missing, collapse = ", "))
@@ -185,6 +190,13 @@ attach_student_descriptions <- function(rows, student_terms, cols) {
     mutate(term = as.integer(term))
   # Only the key and the attached columns are copied out of the table.
   source <- student_terms[c("student_id", "term", unname(term_cols))]
+  # A classification is what a page shows: a first term at the level is its
+  # own group, "First term here", and an unknown start is "Not known", never
+  # a blank group (shown_classification(), ISSUES I92).
+  if ("student_classification" %in% cols) {
+    source$student_classification <- with_shown_classification(
+      student_terms[c("student_classification", "classification_source")])$student_classification
+  }
   source$term <- as.integer(source$term)
   source$.st_matched <- TRUE
   joined <- attach_student_term(rows, source, c(unname(term_cols), ".st_matched"))

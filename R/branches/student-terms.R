@@ -25,6 +25,12 @@
 #   - A return is read only where the next regular term is settled AND has a
 #     class list; past the edge, or into a Fall or Spring the data has no pull
 #     for, it is NA, never FALSE.
+#   - `student_classification` is where the student stood when the term
+#     began: their classification at the end of their previous term at the
+#     same level, from a report pulled after that term's grades (ISSUES I92).
+#     A first term at the level has none; `classification_source` says why.
+#     `classification_as_pulled` is the report's value, which counts the
+#     term's own credits once its grades post: never read it as a term's.
 #   - No pull-stamped field (inst_*, overall_*, inst_gpa) is on this table.
 #   - The table stores the primary major's KEYS -- its code and the source's
 #     college for it -- never its unit or college: those are attached at load
@@ -41,7 +47,8 @@ STUDENT_TERMS_COLUMNS <- c(
   "student_id", "term", "classlist_as_of", "programs_as_of",
   "description_source", "description_conflict",
   # description
-  "student_level", "student_classification", "student_campus", "academic_standing",
+  "student_level", "student_classification", "classification_source",
+  "classification_as_pulled", "student_campus", "academic_standing",
   "residency", "time_status", "primary_major_code", "primary_source_college_code",
   "primary_source_college", "is_pre_major", "n_declarations", "declared",
   # enrollment
@@ -77,7 +84,27 @@ STUDENT_TERMS_ATTACHED_COLUMNS <- unname(CEDAR_STUDENT_TERM_UNIT_COLS)
 #     hold more UNM credit than the class lists, by more than
 #     STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE, is not readable
 #     (timeline_valid FALSE; ISSUES I126).
-STUDENT_TERMS_BUILD_VERSION <- 5L
+#   6 (2026-12-08): student_classification is where the student stood when
+#     the term began; the report's value moves to classification_as_pulled,
+#     and classification_source says where each came from (ISSUES I92).
+STUDENT_TERMS_BUILD_VERSION <- 6L
+
+# Where each student_classification comes from (ISSUES I92):
+#   previous_term           the end of the student's previous term at the level
+#   previous_term_ungraded  no report of that term pulled after its grades
+#                           carries a classification, so where it left the
+#                           student is not known
+#   first_term_first_time   none earlier at the level, and the registrar's
+#   first_term_transfer     record says the student arrived that term, as a
+#                           first-time student or a transfer
+#                           (student_term_entry_type())
+#   no_earlier_term         none earlier at the level, and no arrival recorded:
+#                           a record that begins before the data, a readmission,
+#                           a level change
+STUDENT_TERMS_CLASSIFICATION_SOURCES <- c("previous_term", "previous_term_ungraded",
+                                          "first_term_first_time", "first_term_transfer",
+                                          "no_earlier_term")
+STUDENT_TERMS_FIRST_TERM_SOURCES <- c("first_term_first_time", "first_term_transfer")
 
 # The UNM credit a student's academic-studies pulls may hold beyond
 # what the class lists hold, at the first level, before the class lists are judged
@@ -132,7 +159,8 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
   required_programs <- c("student_id", "term", "program_type", "major_code",
                          "source_college_code", "source_college", "is_pre_major", "student_level",
                          "student_classification", "student_campus", "academic_standing",
-                         "residency", "time_status", "sem_gpa", "as_of_date", "inst_credits_earned")
+                         "residency", "time_status", "sem_gpa", "as_of_date", "inst_credits_earned",
+                         "sem_credits_earned", "student_population")
   if (is.null(programs)) {
     message("[student-terms.R] no programs supplied: no row is declared, and every row is described by the class list.")
     programs <- .empty_programs()
@@ -189,6 +217,9 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
 
   # ── Precedence: programs wins, class list fills, disagreement is flagged ──
   st <- .student_terms_resolve_description(st)
+
+  # ── Classification at the start of the term (ISSUES I92) ─────────────────
+  st <- .student_terms_start_classification(st, students, programs)
 
   # ── Primary major where academic studies has no row: the class list's ────
   # Banner stamps a major and home college on every roster row, and a fifth of
@@ -528,6 +559,75 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
 }
 
 
+# Where the student stood when the term began (ISSUES I92). A report's
+# classification counts the term's own credits once its grades post and never
+# a later term's, so a term pulled after its grades says where the student
+# stood at its END, one pulled before them (or while it runs) where they stood
+# at its START. CEDAR's classification is the start: the end of the student's
+# previous term at the same level, from a report pulled after that term's
+# grades, academic studies first and the class list where academic studies
+# was pulled before them. A pull counts as after its term's grades when most
+# of its rows for the term carry them: academic studies' term credits earned,
+# the class list's grades on registered rows. Judged per pull, since one term
+# can be pulled on two dates. The previous term is the one just before, never
+# an older one with a known end: an older end misses a term's credits.
+.student_terms_start_classification <- function(st, students, programs) {
+  graded_pulls <- function(rows) {
+    rows %>%
+      dplyr::mutate(term = as.integer(term), .pull = as.Date(as_of_date)) %>%
+      dplyr::group_by(term, .pull) %>%
+      dplyr::summarize(.after = mean(.graded) > 0.5, .groups = "drop")
+  }
+  p_after <- programs %>%
+    dplyr::mutate(.graded = !is.na(sem_credits_earned)) %>%
+    graded_pulls() %>%
+    dplyr::rename(programs_as_of = .pull, .p_after = .after)
+  cl_after <- students %>%
+    dplyr::filter(registration_status_code %in% STATUS_REGISTERED) %>%
+    dplyr::mutate(.graded = !is.na(final_grade) & nzchar(final_grade)) %>%
+    graded_pulls() %>%
+    dplyr::rename(classlist_as_of = .pull, .cl_after = .after)
+  arrivals <- student_term_entry_type(programs) %>%
+    dplyr::transmute(student_id, term, .arrival = entry_type)
+  if (anyDuplicated(arrivals[c("student_id", "term")]) > 0L) {
+    stop("[student-terms.R] the registrar's record calls a student both first-time and a transfer ",
+         "in one term; the first-term mark cannot be one of them.")
+  }
+
+  st <- st %>%
+    dplyr::left_join(p_after, by = c("term", "programs_as_of")) %>%
+    dplyr::left_join(cl_after, by = c("term", "classlist_as_of")) %>%
+    dplyr::left_join(arrivals, by = c("student_id", "term")) %>%
+    dplyr::mutate(.end = dplyr::case_when(
+      .p_after %in% TRUE & !is.na(p_student_classification) ~ p_student_classification,
+      .cl_after %in% TRUE & !is.na(cl_student_classification) ~ cl_student_classification,
+      TRUE ~ NA_character_)) %>%
+    dplyr::arrange(student_id, term) %>%
+    dplyr::group_by(student_id, student_level) %>%
+    dplyr::mutate(.has_previous = dplyr::row_number() > 1L,
+                  .at_start = dplyr::lag(.end)) %>%
+    dplyr::ungroup() %>%
+    dplyr::mutate(
+      classification_as_pulled = student_classification,
+      student_classification = .at_start,
+      classification_source = dplyr::case_when(
+        !is.na(.at_start) ~ "previous_term",
+        .has_previous ~ "previous_term_ungraded",
+        .arrival %in% "first_time" ~ "first_term_first_time",
+        .arrival %in% "transfer" ~ "first_term_transfer",
+        TRUE ~ "no_earlier_term")) %>%
+    dplyr::select(-.p_after, -.cl_after, -.arrival, -.end, -.has_previous, -.at_start)
+  counts <- table(factor(st$classification_source, STUDENT_TERMS_CLASSIFICATION_SOURCES))
+  message(sprintf(
+    "[student-terms.R] classification at the start of the term: %s from the previous term, %s whose previous term has no graded pull, %s first terms (%s first-time, %s transfer), %s with no earlier term on record (ISSUES I92).",
+    format(counts[["previous_term"]], big.mark = ","), format(counts[["previous_term_ungraded"]], big.mark = ","),
+    format(counts[["first_term_first_time"]] + counts[["first_term_transfer"]], big.mark = ","),
+    format(counts[["first_term_first_time"]], big.mark = ","), format(counts[["first_term_transfer"]], big.mark = ","),
+    format(counts[["no_earlier_term"]], big.mark = ",")))
+  st
+}
+
+
 # A programs table with no rows, typed as the build requires, so class lists
 # alone take the same path as class lists with academic studies.
 .empty_programs <- function() {
@@ -537,7 +637,8 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
     is_pre_major = logical(), student_level = character(),
     student_classification = character(), student_campus = character(),
     academic_standing = character(), residency = character(), time_status = character(),
-    sem_gpa = double(), as_of_date = as.Date(character()), inst_credits_earned = double()
+    sem_gpa = double(), as_of_date = as.Date(character()), inst_credits_earned = double(),
+    sem_credits_earned = double(), student_population = character()
   )
 }
 
@@ -625,6 +726,12 @@ validate_student_terms <- function(st) {
   if (anyDuplicated(st[c("student_id", "term")]) > 0L) {
     stop("[student-terms.R] student-term table repeats a (student_id, term) key.")
   }
+  if (!all(st$classification_source %in% STUDENT_TERMS_CLASSIFICATION_SOURCES) ||
+      any(is.na(st$student_classification) != (st$classification_source != "previous_term"))) {
+    stop("[student-terms.R] student_classification must be read from the previous term exactly where ",
+         "classification_source says so, and the source must be one of: ",
+         paste(STUDENT_TERMS_CLASSIFICATION_SOURCES, collapse = ", "), ".")
+  }
   if (any(st$enrolled & st$class_list_rows == 0L)) {
     stop("[student-terms.R] an enrolled student-term has no class-list rows.")
   }
@@ -684,6 +791,46 @@ name_program_codes <- function(codes, dims, is_pre_major = NULL) {
   labels[named$program_code] <- named$program_name
   labels[flagged] <- paste0(labels[flagged], " (pre-major)")
   labels
+}
+
+# What a page groups and filters a student-term by when it reads
+# classification (ISSUES I92): the term's classification where it has one,
+# "First term here" on the first term at the level of a student whose record
+# says they arrived that term (first-time or transfer, one group), and "Not known" where
+# the previous term has no graded pull or no earlier term is on record. The
+# table keeps NA and the reason (`classification_source`); a reader shows the
+# group rather than dropping the rows.
+CLASSIFICATION_FIRST_TERM <- "First term here"
+CLASSIFICATION_NOT_KNOWN  <- "Not known"
+
+shown_classification <- function(classification, source) {
+  if (length(classification) != length(source)) {
+    stop("[student-terms.R] shown_classification() needs one source per classification.")
+  }
+  unknown <- setdiff(unique(source), STUDENT_TERMS_CLASSIFICATION_SOURCES)
+  if (length(unknown) > 0L) {
+    stop("[student-terms.R] not a classification source: ", paste(unknown, collapse = ", "),
+         ". Read classification_source off cedar_student_terms (build ", STUDENT_TERMS_BUILD_VERSION, ").")
+  }
+  dplyr::case_when(
+    source == "previous_term" ~ classification,
+    source %in% STUDENT_TERMS_FIRST_TERM_SOURCES ~ CLASSIFICATION_FIRST_TERM,
+    TRUE                      ~ CLASSIFICATION_NOT_KNOWN)
+}
+
+# The student-term rows with student_classification replaced by what a page
+# shows (shown_classification()), for a reader that groups or filters the
+# table itself.
+with_shown_classification <- function(student_terms) {
+  missing <- setdiff(c("student_classification", "classification_source"), names(student_terms))
+  if (length(missing) > 0L) {
+    stop("[student-terms.R] student_terms is missing required column(s): ",
+         paste(missing, collapse = ", "), " (cedar_student_terms build ",
+         STUDENT_TERMS_BUILD_VERSION, ", ISSUES I92).")
+  }
+  student_terms$student_classification <- shown_classification(
+    student_terms$student_classification, student_terms$classification_source)
+  student_terms
 }
 
 attach_student_term <- function(rows, student_terms, cols) {

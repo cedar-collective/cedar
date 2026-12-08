@@ -445,7 +445,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                            if (m$term_type == "fall") "In a fall, the odd semesters are students who started in a fall or the summer before it, the even ones students who started in a spring. "
                            else "In a spring, the odd semesters are students who started in a spring, the even ones students who started in a fall or the summer before it. ",
                            "The switch over the chart draws one of the two at a time. ",
-                           "Not by classification: its meaning changed from Summer 2025. The dotted line is every student together.")),
+                           "Not by classification: a student's first semester here has none of its own, and the semester since they arrived counts every student who arrived. The dotted line is every student together.")),
             tags$li(paste0("In the dotted line only, counted over the terms: ", fmt_count(st$unplaced$n_no_start),
                            " with no start on record (readmitted, moved from another level, or here before the records begin); ",
                            fmt_count(st$unplaced$n_beyond), " after their ", .retention_ordinal(st$last), " semester; and ",

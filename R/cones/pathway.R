@@ -97,10 +97,11 @@
 #' @param opt List of options:
 #'   \describe{
 #'     \item{`start_classification`}{Character vector. Restrict to students
-#'       whose first enrollment had this classification. Common values:
-#'       `"Freshman"` (matches "Freshman, 1st Yr, 1st Sem" and "Freshman, 1st
-#'       Yr, 2nd Sem"), `"Sophomore"`, `"Junior"`, `"Transfer"`. Partial
-#'       matching is used. Default: no restriction (all students included).}
+#'       by how they started here: `"Freshman"` (their first enrolled term is
+#'       one the registrar's record calls them a first-time student, read
+#'       through `programs`) and `"Transfer"` (the population's origin). A
+#'       first term has no classification (ISSUES I92), so no other value is
+#'       taken. Default: no restriction (all students included).}
 #'     \item{`include_summer`}{Logical. Whether to count summer as a separate
 #'       relative term. If `FALSE` (default), summer enrollments are included
 #'       in the surrounding term's count but summer itself does not advance
@@ -183,10 +184,10 @@
 #'   [build_credit_timeline()], and `unm_credit_band` reads the table's
 #'   completed-credit running total directly — **and by the `classification`
 #'   axis and `opt$start_classification`**, which read its
-#'   `student_classification` (the programs value where the student has one
-#'   that term, else the class list's; ADR-001 step 2) and, for the start
-#'   filter, its `enrolled` rows for the student's first term. Ignored by
-#'   `relative_term` without a start filter.
+#'   `student_classification` (where the student stood when the term began,
+#'   ISSUES I92) and `classification_source` and, for the start filter, its
+#'   `enrolled` rows for the student's first term. Ignored by `relative_term`
+#'   without a start filter.
 #'
 #'   None of them may read the Academic Studies cumulative columns on
 #'   `cedar_programs`. Those are stamped as of the data pull onto every
@@ -259,8 +260,8 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
     distinct()
 
   # The classification axis and the start-classification filter read the
-  # student-term table's `student_classification`: the programs value where
-  # the student has one that term, else the class list's.
+  # student-term table's `student_classification`, where the student stood
+  # when the term began, and `classification_source` (ISSUES I92).
   reads_classification <- x_axis == "classification" ||
     (!is.null(opt$start_classification) && length(opt$start_classification) > 0)
   if (reads_classification) {
@@ -268,13 +269,14 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
       stop("[pathway.R] the classification axis and start_classification need ",
            "cedar_student_terms. Pass student_terms = cedar_student_terms to get_course_timing().")
     }
-    needed <- c("student_id", "term", "student_classification", "enrolled")
+    needed <- c("student_id", "term", "student_classification", "classification_source", "enrolled")
     missing_cols <- setdiff(needed, names(student_terms))
     if (length(missing_cols) > 0) {
       stop("[pathway.R] student_terms is missing required column(s): ",
            paste(missing_cols, collapse = ", "))
     }
-    enrolled <- attach_student_term(enrolled, student_terms, "student_classification")
+    enrolled <- attach_student_term(enrolled, student_terms,
+                                    c("student_classification", "classification_source"))
     unmatched <- !(paste(enrolled$student_id, enrolled$term) %in%
                      paste(student_terms$student_id, student_terms$term))
     if (any(unmatched)) {
@@ -288,26 +290,28 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
     return(data.frame())
   }
 
-  # --- Step 2: Optionally restrict to students who started at a given classification ---
-  # "Start classification" = the student's classification in their VERY FIRST
-  # enrolled term. This is useful for separating traditional freshmen from
-  # transfer students, who arrive in their junior year and distort timing.
+  # --- Step 2: Optionally restrict to students by how they started here ---
+  # Useful for separating students who began here from transfer students, who
+  # arrive part way through and distort timing, and for the relative-term
+  # axis, whose term 1 is only a real first term for a student seen arriving.
   #
-  # Special case: "Transfer" is NOT a Banner student_classification value — it
-  # lives in student_population → population$origin. Attempting to
-  # grepl("Transfer", student_classification) always returns 0 matches. We
-  # detect "Transfer" explicitly and resolve it from the population instead.
-  #
-  # For all other values (Freshman, Sophomore, Junior, Senior), we check
-  # student_classification at the student's earliest enrolled term, read off
-  # cedar_student_terms: it holds every term the student was enrolled, not the
-  # windowed rows passed as `students`, so a History major's "first term" isn't
-  # their Sophomore year just because their Freshman enrollment preceded their
-  # focal-program declaration.
+  # "Freshman" is a student whose first enrolled term, read off
+  # cedar_student_terms (every term the student was enrolled, not the windowed
+  # rows passed as `students`), is one the registrar's record calls them a
+  # first-time student (student_term_entry_type()). A first term has no
+  # classification of its own (ISSUES I92): where a student stands is known
+  # from the end of a previous term, so it is the arrival that is read.
+  # "Transfer" is the population's origin.
   if (!is.null(opt$start_classification) && length(opt$start_classification) > 0) {
 
+    unreadable <- setdiff(opt$start_classification, c("Freshman", "Transfer"))
+    if (length(unreadable) > 0) {
+      stop("[pathway.R] start_classification takes \"Freshman\" or \"Transfer\", not ",
+           paste(unreadable, collapse = ", "), ": a student's first term has no classification ",
+           "(ISSUES I92).", call. = FALSE)
+    }
     wants_transfer  <- "Transfer" %in% opt$start_classification
-    other_class     <- setdiff(opt$start_classification, "Transfer")
+    wants_first_time <- "Freshman" %in% opt$start_classification
 
     # Resolve transfer students via population$origin
     transfer_ids <- if (wants_transfer && "origin" %in% names(population)) {
@@ -317,17 +321,22 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
       character(0)
     }
 
-    # Resolve other classifications via student_classification in first enrolled term
-    class_ids <- if (length(other_class) > 0) {
-      pattern  <- paste(other_class, collapse = "|")
-      ref_data <- student_terms %>%
+    # First-time students: the first enrolled term is a first-time arrival.
+    class_ids <- if (wants_first_time) {
+      if (is.null(programs)) {
+        stop("[pathway.R] start_classification \"Freshman\" reads who arrived first-time from ",
+             "cedar_programs. Pass programs to get_course_timing().", call. = FALSE)
+      }
+      first_time <- student_term_entry_type(dplyr::filter(programs, student_id %in% pop_ids)) %>%
+        filter(entry_type == "first_time") %>%
+        select(student_id, term)
+      student_terms %>%
         filter(student_id %in% pop_ids, enrolled) %>%
-        select(student_id, term, student_classification)
-      ref_data %>%
+        mutate(term = as.integer(term)) %>%
         group_by(student_id) %>%
         slice_min(order_by = term, n = 1, with_ties = FALSE) %>%
         ungroup() %>%
-        filter(grepl(pattern, student_classification, ignore.case = TRUE)) %>%
+        semi_join(first_time, by = c("student_id", "term")) %>%
         pull(student_id) %>%
         unique()
     } else {
@@ -357,9 +366,14 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
   # n_eligible_df is computed here too — it counts how many students "reached"
   # each x-axis position, and is used as the denominator for pct_pop later.
 
-  # Only the credit-band axes drop students for left truncation; the others read
-  # a per-term Banner value that does not depend on seeing the earlier record.
+  # Only the credit-band axes drop students for left truncation. The
+  # classification axis reads where the student stood when each term began,
+  # known from the previous term; a term whose start is not known is left off
+  # that axis and counted.
   n_truncated <- 0L
+  # Course-takings left off the classification axis because where the student
+  # stood when the term began is not known (ISSUES I92). Zero on every other axis.
+  n_classification_not_known <- 0L
 
   if (x_axis == "relative_term") {
 
@@ -408,13 +422,20 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
 
   } else if (x_axis == "classification") {
 
-    # Map the student's classification at time of enrollment to an integer:
-    # Freshman=1, Sophomore=2, Junior=3, Senior=4.
-    # Graduate/other classifications are dropped (NA filtered out).
+    # Map where the student stood when the term began to an integer:
+    # a first term here=0, Freshman=1, Sophomore=2, Junior=3, Senior=4. A
+    # first term has no classification of its own and is its own column
+    # (ISSUES I92). Graduate and professional ladders are dropped, and so are
+    # terms whose start is not known: no earlier term on record, or a
+    # previous term with no report pulled after its grades. Those are counted.
     message("[pathway.R] Using student classification as x-axis...")
+    n_classification_not_known <- enrolled %>%
+      filter(classification_source %in% c("no_earlier_term", "previous_term_ungraded")) %>%
+      nrow()
     enrolled <- enrolled %>%
       mutate(
         relative_term = case_when(
+          classification_source %in% STUDENT_TERMS_FIRST_TERM_SOURCES ~ 0L,
           startsWith(student_classification, "Freshman")  ~ 1L,
           startsWith(student_classification, "Sophomore") ~ 2L,
           startsWith(student_classification, "Junior")    ~ 3L,
@@ -699,7 +720,8 @@ get_course_timing <- function(students, population, programs = NULL, opt = list(
     # Students dropped because their record starts at the edge of the data, so a
     # credit position could not be established for them. Zero on every non-credit
     # axis. The UI states this rather than letting the cohort silently shrink.
-    n_truncated          = n_truncated
+    n_truncated          = n_truncated,
+    n_classification_not_known = n_classification_not_known
   )
   return(timing)
 }
@@ -840,7 +862,7 @@ plot_curriculum_map <- function(timing_data, opt = list()) {
     {
       x_breaks <- sort(unique(plot_data$relative_term))
       if (x_axis == "classification") {
-        class_labels <- c("1" = "Freshman", "2" = "Sophomore",
+        class_labels <- c("0" = CLASSIFICATION_FIRST_TERM, "1" = "Freshman", "2" = "Sophomore",
                           "3" = "Junior",   "4" = "Senior")
         ggplot2::scale_x_continuous(
           breaks = x_breaks,

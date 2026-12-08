@@ -41,7 +41,7 @@
 # ── Entry shape ───────────────────────────────────────────────────────────────
 #
 #   id           stable slug, referenced by tests and surfaces
-#   kind         "semantic_break" | "intent_coding" | "join_hazard"
+#   kind         "semantic_break" | "intent_coding" | "join_hazard" | "pull_snapshot"
 #   summary      one line, safe to show a reader verbatim
 #   scope        list(table, column, values) -- what the entry is about
 #   terms        list(from, through) -- inclusive bounds, NA for open-ended
@@ -132,6 +132,47 @@ CEDAR_DATA_SEMANTICS <- list(
       "for 1,007 distinct students across three award categories."
     ),
     recorded_on = "2026-09-09"
+  ),
+
+  list(
+    id = "classification-counts-graded-terms",
+    kind = "pull_snapshot",
+    summary = paste(
+      "A report's classification counts the term's own credits once its grades",
+      "post: a term pulled after its grades says where students stood at its",
+      "end, one pulled before them where they stood at its start, a step lower."
+    ),
+    # The undergraduate labels: the registrar's step is its 30/60/90
+    # earned-hour thresholds. Listed, so a note asked for by program code
+    # never carries it.
+    scope = list(table = "cedar_programs", column = "student_classification",
+                 values = c("Freshman, 1st Yr, 1st Sem", "Freshman, 1st Yr, 2nd Sem", "Sophomore, 2nd Yr",
+                            "Junior, 3rd Yr", "Senior, 4th Yr")),
+    terms = list(from = NA_integer_, through = NA_integer_),
+    effect = "warn",
+    detail = paste(
+      "The registrar classifies on the hours a student has earned through the",
+      "term, as far as its grades have posted when the report is pulled, and",
+      "never a later term's: Fall 2023 rows pulled in 2026 still say where",
+      "students stood at the end of Fall 2023. Academic studies and the class",
+      "list print it alike. As pulled for production, measured 2026-12-08:",
+      "academic studies for Summer 2025 (pulled 2025-05-31) and Fall 2025",
+      "(2025-11-06) before their grades, every other past term after; the class",
+      "lists of 201880, 201910, 201960 and 202680 before theirs. The build",
+      "judges each pull from its own rows (term credits earned, final grades),",
+      "so this list is a record, not an input. cedar_student_terms reads every",
+      "term at its start, the end of the student's previous term from a pull",
+      "after that term's grades (student_classification, classification_source),",
+      "and keeps the report's value as classification_as_pulled. ISSUES I92."
+    ),
+    evidence = paste(
+      "Rows pulled after their term's grades match the registrar's 30/60/90",
+      "earned-hour thresholds on hours earned through the term 87-97%; rows",
+      "pulled before them match the hours at the start 82-92%. Among students",
+      "who fell four or more credits short of their load, hours earned through",
+      "the term fit 91-97% against hours registered 76-89%."
+    ),
+    recorded_on = "2026-12-08"
   )
 )
 
