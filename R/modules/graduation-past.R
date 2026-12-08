@@ -160,22 +160,48 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
       # Graduates first, the program whose middle graduate finished with the
       # most credits at the top (the payload's order). With no degree plan on
       # file for any listed program, the two columns that read one are left out.
-      # Twelve number columns: each narrow enough for the three groups to sit
-      # side by side on a desktop window, its heading on two or three lines.
+      # Fifteen number columns, each as narrow as its heading's longest word
+      # allows, on two or three lines: on a window under about 1,700 pixels
+      # wide the table scrolls sideways.
       w <- 84
-      credits <- function(name, show = TRUE) reactable::colDef(
-        name = name, align = "right", na = "—", show = show, minWidth = w, format = reactable::colFormat(digits = 0))
+      wide <- 98
+      credits <- function(name, show = TRUE, minWidth = w) reactable::colDef(
+        name = name, align = "right", na = "—", show = show, minWidth = minWidth,
+        format = reactable::colFormat(digits = 0))
       has_totals <- m$n_with_total > 0L
-      table(as.data.frame(t), defaultPageSize = 15, searchable = TRUE, columns = list(
-        label = reactable::colDef(name = "Program", minWidth = 190),
+      # The started-elsewhere rate shows with the graduates it is out of, and
+      # under it the department most of them left.
+      shown <- as.data.frame(t)
+      table(shown, defaultPageSize = 15, searchable = TRUE, columns = list(
+        label = reactable::colDef(name = "Program", minWidth = 190, cell = function(value, index) {
+          if (!isTRUE(shown$completion[[index]])) return(value)
+          htmltools::tagList(value, htmltools::div(class = "text-sub", "Degree completion"))
+        }),
         code = reactable::colDef(name = "Code", minWidth = 64),
-        n_graduates = cedar_count_coldef("Graduates", minWidth = w),
-        median_credits = credits("Middle graduate's credits"),
+        completion = reactable::colDef(show = FALSE),
+        n_origin = reactable::colDef(show = FALSE),
+        top_origin_share = reactable::colDef(show = FALSE),
+        n_graduates = cedar_count_coldef("Graduates", minWidth = wide),
+        median_credits = credits("Middle graduate's credits", minWidth = wide),
         median_brought = credits("Brought from elsewhere", show = m$n_with_brought > 0L),
         asks_for = reactable::colDef(name = "The degree asks for", align = "right", na = "—", show = has_totals,
                                      minWidth = w),
         beyond = credits("Credits past that", show = has_totals),
         past_30_share = cedar_percent_coldef(paste(max(p$graduates$meta$breaks), "credits or more"), minWidth = w),
+        median_credits_none = credits("Middle graduate's credits", show = m$n_with_none > 0L, minWidth = wide),
+        beyond_none = credits("Credits past the total", show = has_totals && m$n_with_none > 0L),
+        started_elsewhere_share = reactable::colDef(
+          name = "Started in another department", minWidth = 160, align = "right", show = m$n_with_origin > 0L,
+          cell = function(value, index) {
+            if (is.na(value)) return("\u2014")
+            pct <- function(x) paste0(formatC(100 * x, format = "f", digits = 1), "%")
+            from <- shown$top_origin[[index]]
+            htmltools::tagList(
+              htmltools::span(class = "text-nowrap", paste(pct(value), "of", n(shown$n_origin[[index]]))),
+              if (!is.na(from)) htmltools::div(class = "text-sub", paste0(
+                "most from ", from, ", ", pct(shown$top_origin_share[[index]]))))
+          }),
+        top_origin = reactable::colDef(show = FALSE),
         n_past = cedar_count_coldef(paste("Past", m$line), minWidth = w),
         past_share = cedar_percent_coldef(paste("Of its students past", m$near), minWidth = w),
         n_then = cedar_count_coldef("Students", minWidth = w),
@@ -187,6 +213,8 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
                                 paste0("Graduates, ", fmt_term(recent[[1]]), " to ", fmt_term(recent[[length(recent)]])),
                               columns = c("n_graduates", "median_credits", "median_brought", "asks_for", "beyond",
                                           "past_30_share")),
+          reactable::colGroup(name = "Graduates who brought nothing", columns = c("median_credits_none", "beyond_none")),
+          reactable::colGroup(name = "Where its graduates started", columns = "started_elsewhere_share"),
           reactable::colGroup(name = paste("Enrolled in", fmt_term(m$latest_term)),
                               columns = c("n_past", "past_share")),
           reactable::colGroup(name = if (is.null(m$followed_term)) "A year later" else
@@ -339,6 +367,20 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
                          "difference, because the table does not separate their graduates. "),
                        "It is not a count of wasted credits: credit brought from elsewhere, a second major or ",
                        "a minor, and a change of major are all in it.")),
+        tags$li(paste0("Graduates who brought nothing are the program's graduates with no credit from other ",
+                       "institutions on record: every credit on their degree record was taken here, so their ",
+                       "credits past the total were taken here too. It needs ", m$min_n, " of them to show, ",
+                       "and the difference needs one total, as above.")),
+        tags$li(paste0("Degree completion marks a program whose middle graduate brought ",
+                       PAST_DEGREE_COMPLETION_BROUGHT, " credits or more from elsewhere, half of the ", m$line,
+                       " a bachelor's degree asks for: most of its students begin their degree somewhere else. ",
+                       n(m$n_completion), " of the programs listed are marked.")),
+        tags$li(paste0("Where its graduates started reads the department of each graduate's first major on record ",
+                       "(a pre-major counts as its department's), for the graduates whose whole record is in the ",
+                       "class lists; for anyone else the first major on record need not be their first. Started in ",
+                       "another department is the share whose first department was not their department at the ",
+                       "degree, out of the graduates it can be read for; under it is the department most of them ",
+                       "started in, and its share of them. Each needs ", m$min_n, " graduates.")),
         tags$li(paste0("Listed: a program with ", m$min_list, " students in this group or ", m$min_list,
                        " graduates. ", n(m$n_majors_unlisted), " more programs hold ", n(m$n_past_unlisted),
                        " of the group's students.")))

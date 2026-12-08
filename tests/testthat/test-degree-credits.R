@@ -23,6 +23,23 @@ test_that("DC01: each graduate once, at their last bachelor's degree, with who i
                                   utils::modifyList(dc01$opt, list(min_n = 3L)))$meta$n_majors_small, 1L)
 })
 
+test_that("DC01: where each graduate started, for those whose whole record is on file", {
+  r <- get_degree_credits(dc01$degrees, dc01$student_terms, dc01$opt)
+  g <- r$graduates
+  started <- function(id) unique(g$started_dept_code[g$student_id == id])
+  # D-D started in History and finished in Anthropology; D-H's record is not whole.
+  expect_equal(c(started("D-D"), started("D-A"), started("D-H")), c("HIST", "HIST", NA))
+  # History: D-A, D-B and D-I are read, all started there. Anthropology: D-B
+  # (History at the degree, as they started) and D-D, who came from History.
+  expect_equal(r$by_major$major_code, c("HIST", "ANTH"))
+  expect_equal(r$by_major$n_origin, c(3L, 2L))
+  expect_equal(r$by_major$n_started_elsewhere, c(0L, 1L))
+  expect_equal(r$by_major$top_origin_dept_code, c(NA, "HIST"))
+  expect_equal(r$by_major$n_top_origin, c(0L, 1L))
+  expect_error(get_degree_credits(dc01$degrees, dplyr::select(dc01$student_terms, -timeline_valid), dc01$opt),
+               "student_terms lacks timeline_valid")
+})
+
 test_that("DC01: scope is the graduate's last term, and the counts of who is left out are the scope's", {
   run <- function(...) get_degree_credits(dc01$degrees, dc01$student_terms, utils::modifyList(dc01$opt, list(...)))
   expect_equal(run(campus = "EA")$graduates$student_id, "D-I")

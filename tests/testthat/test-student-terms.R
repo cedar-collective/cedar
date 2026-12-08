@@ -252,6 +252,31 @@ test_that("the credit window opens with the class lists, not with the programs",
   expect_false(any(st$timeline_valid[st$student_id == "ST_A"]))
 })
 
+test_that("ST01: a student the class lists do not hold whole is not readable (ISSUES I126)", {
+  # ST_I first registers in 202110, inside the window, and the class lists
+  # hold no completed credit for them (that term is ungraded). Their pull's
+  # UNM total is the test: more than a term's load (18) ahead of the class
+  # lists says they studied here before the class lists begin.
+  pull <- function(earned) {
+    dplyr::mutate(test_programs_st, inst_credits_earned = dplyr::if_else(student_id == "ST_I", earned, inst_credits_earned))
+  }
+  valid_i <- function(programs) {
+    st <- suppressMessages(build_student_terms(test_students_st, programs, test_degrees_st))
+    unique(st$timeline_valid[st$student_id == "ST_I"])
+  }
+  expect_false(valid_i(pull(21)))
+  # One term's load is not evidence: grades posted after the class lists.
+  expect_true(valid_i(pull(18)))
+  # A total at another level is not read: a graduate pull of 40 beside the
+  # undergraduate one, which has no total.
+  grad <- dplyr::mutate(.st_program("ST_I", "HIST", term = 202180L, inst_earned = 40),
+                        student_level = "Graduate/GASM")
+  expect_true(valid_i(dplyr::bind_rows(test_programs_st, grad)))
+  # The pull total is required, even when every value is unknown.
+  expect_error(suppressMessages(build_student_terms(test_students_st, dplyr::select(test_programs_st, -inst_credits_earned),
+                                                    test_degrees_st)), "inst_credits_earned")
+})
+
 test_that("the build fails loudly without a settled edge or with a missing column", {
   e <- cedar_data_edges(test_students_st, degrees = test_degrees_st)
   e$last_enrolled_complete <- NULL

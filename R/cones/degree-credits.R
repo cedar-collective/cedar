@@ -29,6 +29,14 @@
 #   Major         the degree row's own `major_code`. A graduate with two
 #                 majors is counted under each in `by_major` and once
 #                 everywhere else.
+#   Started       the department of the graduate's first primary major on
+#                 record at the level (`started_dept_code`; a pre-major's is
+#                 its target's, from programs.csv), read only for a graduate
+#                 whose whole record is in the data (`timeline_valid`): for
+#                 anyone else the first major on record need not be their
+#                 first. Set against `dept_code`, their department at the
+#                 degree, `by_major` counts who started in another one and
+#                 the department most of them left.
 #   Under the line  a total under `opt$line` on a degree that asks for that
 #                 many is a record that is not whole. It is counted
 #                 (`n_under_line`) and kept: dropping the low records alone
@@ -48,7 +56,7 @@ DEGREE_CREDITS_AWARD_CATEGORY <- "Baccalaureate Degree"
 #' @param degrees `cedar_degrees`, with `graduation_status`, `award_category`,
 #'   `major_code` and `cumulative_credits`.
 #' @param student_terms `cedar_student_terms`, with `primary_college_code`
-#'   and `primary_dept_code` (attached at load).
+#'   and `primary_dept_code` (attached at load) and `timeline_valid`.
 #' @param opt `data_edges` (required: the degree edge), `student_level`
 #'   (required: the level the degree was earned at), `campus`, `college`,
 #'   `dept_code` (NULL keeps all), `award_category` (default
@@ -59,15 +67,19 @@ DEGREE_CREDITS_AWARD_CATEGORY <- "Baccalaureate Degree"
 #'   listed major needs; default 10).
 #' @return list(`graduates` one row per graduate and major: `student_id`,
 #'   `term`, `major_code`, `credits`, `college`, `dept_code`,
-#'   `student_campus`; `by_term` one row per degree term: `term`, `n`,
+#'   `student_campus`, `started_dept_code` (NA where it cannot be read);
+#'   `by_term` one row per degree term: `term`, `n`,
 #'   `median`, `q1`, `q3`, `n_under_line`, and `n_<break>` for each break
 #'   (graduates at or past it); `by_major` the same columns per `major_code`
-#'   over the recent terms, majors with `min_n` graduates or more; `meta`).
+#'   over the recent terms, majors with `min_n` graduates or more, and where
+#'   they started: `n_origin` (graduates it can be read for),
+#'   `n_started_elsewhere`, `top_origin_dept_code` and `n_top_origin` (the
+#'   department most of those started in, NA and 0 with none); `meta`).
 get_degree_credits <- function(degrees, student_terms, opt = list()) {
   need <- list(degrees = c("student_id", "term", "graduation_status", "award_category", "major_code",
                            "cumulative_credits"),
                student_terms = c("student_id", "term", "enrolled", "student_level", "student_campus",
-                                 "primary_college_code", "primary_dept_code"))
+                                 "primary_college_code", "primary_dept_code", "timeline_valid"))
   have <- list(degrees = degrees, student_terms = student_terms)
   for (name in names(need)) {
     missing <- setdiff(need[[name]], names(have[[name]]))
@@ -109,6 +121,13 @@ get_degree_credits <- function(degrees, student_terms, opt = list()) {
   scoped <- scope_student_terms(final_term, NULL, opt$campus, opt$college, opt$dept_code) %>%
     transmute(student_id, student_campus, college = primary_college_code, dept_code = primary_dept_code) %>%
     inner_join(last, by = "student_id", relationship = "one-to-one")
+  # The department a readable graduate's first primary major on record
+  # belonged to, at or before the degree.
+  started <- at_level %>%
+    filter(st_term <= term, !is.na(primary_dept_code), timeline_valid %in% TRUE) %>%
+    arrange(student_id, st_term) %>%
+    distinct(student_id, .keep_all = TRUE) %>%
+    transmute(student_id, started_dept_code = primary_dept_code)
   n_no_record <- nrow(last) - nrow(final_term)
   n_earlier_degree <- nrow(totals %>% semi_join(scoped, by = "student_id")) - nrow(scoped)
   n_enrolled_after <- sum(scoped$student_id %in% after$student_id)
@@ -131,8 +150,24 @@ get_degree_credits <- function(degrees, student_terms, opt = list()) {
   graduates <- placed %>%
     inner_join(rows %>% select(student_id, term, major_code), by = c("student_id", "term"),
                relationship = "one-to-many") %>%
-    select(student_id, term, major_code, credits, college, dept_code, student_campus)
+    left_join(started, by = "student_id", relationship = "many-to-one") %>%
+    select(student_id, term, major_code, credits, college, dept_code, student_campus, started_dept_code)
+  # Where a major's recent graduates started, among those it can be read for.
+  origins <- graduates %>%
+    filter(term %in% recent) %>%
+    mutate(.read = !is.na(started_dept_code) & !is.na(dept_code),
+           .elsewhere = .read & started_dept_code != dept_code)
+  top_origin <- origins %>%
+    filter(.elsewhere) %>%
+    count(major_code, top_origin_dept_code = started_dept_code, name = "n_top_origin") %>%
+    arrange(major_code, desc(n_top_origin), top_origin_dept_code) %>%
+    distinct(major_code, .keep_all = TRUE)
   majors <- graduates %>% filter(term %in% recent) %>% group_by(major_code) %>% counted() %>%
+    left_join(origins %>% group_by(major_code) %>%
+                summarize(n_origin = sum(.read), n_started_elsewhere = sum(.elsewhere), .groups = "drop"),
+              by = "major_code", relationship = "one-to-one") %>%
+    left_join(top_origin, by = "major_code", relationship = "one-to-one") %>%
+    mutate(n_top_origin = dplyr::coalesce(n_top_origin, 0L)) %>%
     arrange(desc(n), major_code)
 
   list(graduates = graduates, by_term = by_term, by_major = majors %>% filter(n >= min_n),

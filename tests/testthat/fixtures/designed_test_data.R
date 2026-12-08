@@ -3003,6 +3003,7 @@ gen_ed_assoc_programs <- cedar_programs[0, ] %>%
     inst_gpa = c(3.2, 3.1, 3.0, 3.0, 2.8),
     sem_gpa = c(3.2, 3.1, 3.0, 3.0, 2.8),
     inst_credits_attempted = c(30, 24, 12, 15, 18),
+    inst_credits_earned = NA_real_,   # no pull total on record (ISSUES I126)
     program_id = paste0("GE-PROG-", 1:5),
     program_classification = c("Major", "Major", "Major", "Major", "Major"),
     student_classification = c("Sophomore", "Sophomore", "Freshman", "Freshman", "Freshman"),
@@ -3733,7 +3734,8 @@ cedar_registrations_rw <- dplyr::bind_rows(
     student_campus = "Albuquerque/Main", student_level = "Undergraduate",
     student_classification = classification, residency = "Resident",
     is_pre_major = FALSE, academic_standing = standing, time_status = "FT",
-    sem_gpa = 3.0, as_of_date = as.Date("2020-11-20")
+    sem_gpa = 3.0, as_of_date = as.Date("2020-11-20"),
+    inst_credits_earned = NA_real_   # no pull total on record (ISSUES I126)
   )
 }
 cedar_programs_rw <- dplyr::bind_rows(
@@ -3810,7 +3812,7 @@ cedar_registrations_st <- dplyr::bind_rows(
 )
 .st_program <- function(sid, major_code, term = 202010L, program_type = "Major",
                         classification = "Sophomore, 2nd Yr", standing = "Good Standing",
-                        sem_gpa = 3.5) {
+                        sem_gpa = 3.5, inst_earned = NA_real_) {
   tibble::tibble(
     student_id = sid, term = as.integer(term),
     program_type = program_type, program_name = major_code,
@@ -3822,7 +3824,10 @@ cedar_registrations_st <- dplyr::bind_rows(
     student_level = "Undergraduate", student_classification = classification,
     student_campus = "Albuquerque/Main", residency = "Resident",
     academic_standing = standing, time_status = "FT", sem_gpa = sem_gpa,
-    as_of_date = as.Date("2021-02-15")
+    as_of_date = as.Date("2021-02-15"),
+    # The pull's UNM credit earned: NA, no total on record, unless a test
+    # gives one (ISSUES I126).
+    inst_credits_earned = inst_earned
   )
 }
 cedar_programs_st <- dplyr::bind_rows(
@@ -4050,6 +4055,11 @@ cedar_student_terms_gg <- tibble::tribble(
 #   CT_B  starts 202010 = the FIRST term in the fixture data, so their earlier
 #         coursework is invisible -> timeline_valid = FALSE on the table.
 #   CT_C  no program record at all -> transfer block 0, total == unm.
+#   CT_D  (ISSUES I125) two undergraduate terms from 202080, 12 credits each;
+#         an undergraduate pull with the pair 24/84 (60 brought, attempted and
+#         earned), then two later graduate pulls whose own pairs are 6/6 and
+#         12/12. Read at UG the block is 60; read across every level the
+#         middle of {60, 0, 0} would be 0. Read at GR it is 0.
 #
 # The frozen columns say 15/45 for CT_A at every term — the number they ended
 # with — which is what makes lag() on them subtract zero.
@@ -4072,18 +4082,32 @@ cedar_student_terms_ct <- tibble::tribble(
   "CT_B",      202010L,  12,  12,   0, FALSE, 12, 12,
   "CT_B",      202080L,  12,  24,  12, FALSE, 12, 24,
   "CT_C",      202080L,   9,   9,   0, TRUE,   9,  9,
-  "CT_C",      202110L,   9,  18,   9, TRUE,   6, 15
+  "CT_C",      202110L,   9,  18,   9, TRUE,   6, 15,
+  "CT_D",      202080L,  12,  12,   0, TRUE,  12, 12,
+  "CT_D",      202110L,  12,  24,  12, TRUE,  12, 24
 )
 
-cedar_programs_ct <- tibble::tibble(
-  student_id = rep(c("CT_A", "CT_B"), times = c(4, 2)),
-  term = c(202080L, 202110L, 202180L, 202210L, 202010L, 202080L),
-  # Frozen: the same totals on every row, as Academic Studies actually returns.
-  inst_credits_attempted    = rep(c(48, 24), times = c(4, 2)),
-  overall_credits_attempted = rep(c(78, 54), times = c(4, 2)),
-  inst_credits_earned       = rep(c(45, NA), times = c(4, 2)),
-  overall_credits_earned    = rep(c(70, NA), times = c(4, 2)),
-  program_name = "Test Program"
+cedar_programs_ct <- dplyr::bind_rows(
+  tibble::tibble(
+    student_id = rep(c("CT_A", "CT_B"), times = c(4, 2)),
+    term = c(202080L, 202110L, 202180L, 202210L, 202010L, 202080L),
+    student_level = "Undergraduate",
+    # Frozen: the same totals on every row, as Academic Studies actually returns.
+    inst_credits_attempted    = rep(c(48, 24), times = c(4, 2)),
+    overall_credits_attempted = rep(c(78, 54), times = c(4, 2)),
+    inst_credits_earned       = rep(c(45, NA), times = c(4, 2)),
+    overall_credits_earned    = rep(c(70, NA), times = c(4, 2)),
+    program_name = "Test Program"),
+  # CT_D: one undergraduate pull, then two graduate pulls with their own pairs.
+  tibble::tibble(
+    student_id = "CT_D",
+    term = c(202080L, 202110L, 202180L, 202210L),
+    student_level = c("Undergraduate", "Undergraduate", "Graduate/GASM", "Graduate/GASM"),
+    inst_credits_attempted    = c(24, 24, 6, 12),
+    overall_credits_attempted = c(84, 84, 6, 12),
+    inst_credits_earned       = c(24, 24, 6, 12),
+    overall_credits_earned    = c(84, 84, 6, 12),
+    program_name = "Test Program")
 )
 
 

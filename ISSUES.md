@@ -38,6 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | Resolved 2026-12-07: a student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
+| [I125](#i125--credit-brought-from-elsewhere-is-read-from-graduate-rows-for-a-student-who-went-on) | Defect | Resolved 2026-12-07: credit brought from elsewhere is the middle of every pair of totals on a student's academic-studies rows, at every level, so for a graduate who went on to graduate study the graduate rows (where the two totals are equal) outvote the undergraduate one: 12.6% of bachelor's graduates read more than 3 credits off. Feeds Has the Credits and every credit position. Found 2026-12-07 |
 | [I124](#i124--a-compiled-card-shows-3-credits-for-a-requirement-whose-title-says-4) | Defect | Three compiled Degree Explorer cards show 3 credits under a title that asks for 4: "At least 4 credits from EDUC464" on both Secondary Education boards, and Special Education's "One additional Physical and Natural Sciences course with a lab (4 credits)". Found 2026-12-06 |
 | [I123](#i123--degree-explorer-called-elective-cards-any-level-that-the-colleges-upper-level-minimum-needed) | Defect | Resolved 2026-12-06: Degree Explorer's elective cards said "Any level" while the note under the board said most of that space had to be upper level (Anthropology B.A.: 27 of the 33 to 41 open credits from semester 5), and Art Studio B.F.A. asked for 21 more upper-level credits in 16 to 20 credits of open space |
 | [I122](#i122--a-browser-runs-the-script-it-cached-after-a-deploy-changes-it) | Defect | Resolved 2026-12-06: CEDAR's scripts were loaded at fixed addresses, so a browser ran the copy it had cached after a deploy changed one, and a page whose markup changed with its script behaved as neither. Each script's address now carries a fingerprint of its contents. Found 2026-12-06 |
@@ -151,6 +153,140 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I126 — A student who studied at UNM before the class lists begin reads as whole
+
+**Status:** resolved 2026-12-07 (branch `credits/returners-unreadable`,
+student-terms build 5): the builder sets these students aside and says how
+many; the ST01 test "a student the class lists do not hold whole is not
+readable" holds it. On the local data it sets aside 4.8% of the students the
+window rule read as whole.
+**Found:** 2026-12-07, explaining why graduates furthest past their degree's
+total carry far more credit on the degree record than the class lists hold.
+**Severity:** moderate. Every reader that trusts `timeline_valid` places these
+students too low: Has the Credits and Past the Aid Limit (`get_credit_standing()`),
+the credit crossings, the GPA timeline (`gpa_entering`) and the cones that
+compare students by credits earned.
+**Affects:** `build_student_terms()` (`R/branches/student-terms.R`), which
+writes `timeline_valid` into `cedar_student_terms`.
+
+### What is wrong
+
+`timeline_valid` is FALSE only when a student's first row in the data is in
+the first term of the data (Fall 2019 for the class lists; academic studies
+rows reach back to Fall 2018 and count too). A student who studied at UNM
+before Fall 2018, was not enrolled or declared from Fall 2018 to Summer 2019,
+and came back later has a first row after the window opens and is read as
+whole, though their earlier credit and grades are on no class list.
+
+On the local data (pulled through Fall 2026), comparing each readable
+undergraduate's UNM earned credits on their latest undergraduate
+academic-studies pull (`inst_credits_earned`) with the completed credits the
+class lists hold through the last graded term (students with undergraduate
+terms only):
+
+| Registrar ahead of the class lists by | Share of readable undergraduates |
+|---|---|
+| more than 6 credits | 15.4% |
+| more than 18 credits | 6.7% |
+| more than 30 credits | 5.2% |
+| more than 60 credits | 3.2% |
+
+- The share falls with how late a student first appears, and is highest
+  among spring arrivals: more than 18 credits are missing for 27% of the
+  readable students first seen in Spring 2020, 9.4% of those first seen in
+  Fall 2020, and 2.1% of those first seen in Fall 2025. Students who came back
+  after a long absence fit that pattern; grade timing does not.
+- Counting UNM credit alone (no transfer credit on either side), 29% more
+  Fall 2026 students are past 120 credits by the registrar's total than by
+  the class lists.
+- Among readable bachelor's graduates, 17% hold more than 18 credits of UNM
+  credit on the degree record that the class lists do not. They are most of
+  the graduates who seem furthest past their degree's total.
+
+The registrar's total also runs behind the class lists for some students (a
+pull older than their last terms), so only the registrar running ahead is
+evidence of earlier study.
+
+### Reproduce
+
+In `scripts/cedar-repl.R`: take each student's academic-studies row with the
+latest `as_of_date` among those whose `cedar_level_code_from_source(student_level)`
+is `"UG"`, and its `inst_credits_earned`; sum `completed_unm_credits` from
+`cedar_student_terms` through `last_graded`; among students with
+`timeline_valid` and undergraduate terms only, count those whose registrar
+total leads by more than 18.
+
+### Fix
+
+`build_student_terms()` also marks a student unreadable when the largest UNM
+credit earned on any of their academic-studies pulls at the institution's
+first level exceeds the completed credits the class lists hold at that level
+by more than one full term's load
+(`STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE`, 18), and says how many it
+marked. The largest is read because totals only grow, so an older pull runs
+behind. The pull-stamped total is read only to test that the class lists
+hold the whole record, never placed on a term;
+[field-reliability.md](docs/developers/field-reliability.md) records the use.
+A student with no pull total keeps the window rule. Build version 5, so the
+deploy gate rebuilds the table. The unused row-based rule,
+`credit_timeline_validity()`, which knew only the window, is retired.
+
+## I125 — Credit brought from elsewhere is read from graduate rows for a student who went on
+
+**Status:** resolved 2026-12-07 (branch `credits/brought-by-level`): the block
+reads the rows at one level, `opt$student_level` for the timeline and an
+argument of `credit_brought_from_elsewhere()`; CT01's CT_D in
+`designed_test_data.R` holds it.
+**Found:** 2026-12-07, in the same reading as I126: a bachelor's degree record
+seemed to hold far more UNM credit than the class lists for graduates who went
+on to graduate study.
+**Severity:** moderate. Has the Credits' "Brought" column and its "where the
+credits came from" figures read it, and so does every credit position
+`build_credit_timeline()` gives a student with academic-studies rows at
+another level.
+**Affects:** `.credit_timeline_transfer_block()` (`R/branches/credit-timeline.R`),
+and so `credit_brought_from_elsewhere()` and `build_credit_timeline()`.
+
+### What is wrong
+
+The block takes, for each student, the median of overall minus UNM credit
+over every distinct pair of totals on their academic-studies rows, at every
+level. A graduate-level row carries the graduate-level totals, where the two
+are usually equal. For a student who went on to graduate study, the graduate
+pulls outnumber the undergraduate one and the median reads nothing brought.
+
+On the local data (bachelor's graduates since Fall 2019):
+
+- 12.6% of graduates read more than 3 credits differently when only their
+  undergraduate rows are read.
+- Graduates who later earned 25 graduate credits or more read a median of 0
+  brought, against 21.5 from their undergraduate rows.
+- Program medians move, most for the programs whose graduates most often go
+  on to graduate study.
+
+The degree record's total itself is sound: graduates who went on finish at the
+same median total as those who did not, within a major as well (0.1 credits
+apart), as [field-reliability.md](docs/developers/field-reliability.md)
+measured on 2026-11-30. Read from undergraduate rows, the record's UNM credit
+and the class lists agree for these graduates (a median difference of 0).
+
+### Reproduce
+
+In `scripts/cedar-repl.R`, for the bachelor's graduates of
+`get_degree_credits()`: compare `credit_brought_from_elsewhere(programs, ids)`
+with the same call on the programs rows whose
+`cedar_level_code_from_source(student_level)` is `"UG"`, for graduates with
+enrolled `cedar_student_terms` rows at graduate level after the degree and
+for those with none.
+
+### Fix
+
+A student's pair of totals is read only from rows at the level asked for
+(`cedar_level_code_from_source()`): `credit_brought_from_elsewhere()` takes the
+level, `build_credit_timeline()` reads `opt$student_level` (default the
+institution's first level), and a level `student_levels.csv` does not name
+stops the read. Graduation's Has the Credits passes the page's level.
 
 ## I124 — A compiled card shows 3 credits for a requirement whose title says 4
 

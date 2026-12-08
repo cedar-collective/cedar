@@ -198,6 +198,13 @@ transfer block recovered as `overall_credits_attempted - inst_credits_attempted`
 at one instant and so immune to the freeze), with `timeline_valid` marking students whose UNM history
 predates the data window. `attach_credit_position()` joins it onto any event table.
 
+**The pair is read at one level** (`opt$student_level`, by default the institution's first level;
+`credit_brought_from_elsewhere()` takes it as an argument). A student's academic-studies rows at
+another level carry that level's own totals: a graduate pull's two totals are usually equal. Read
+together, a student who went on to graduate study had their undergraduate pair outvoted and read as
+bringing nothing: 12.6% of bachelor's graduates read more than 3 credits off, and graduates with 25
+or more later graduate credits read a median of 0 against 21.5 ([ISSUES I125](../../ISSUES.md)).
+
 **These are attempted credits.** A failed or withdrawn course counts, here and elsewhere. That is
 the right figure for the attempted-credit ceiling and the wrong one to set against a degree's
 credits or against classification, which the registrar sets on earned hours: on attempted credits
@@ -225,6 +232,17 @@ mid-career reading zero. Measured on current data: **30.1%** of students are lef
 way — truncated students shift *left* — so an unguarded map shows coursework happening earlier in a
 career than it does, and the contamination worsens across the bands (32% of records in 0–30, **71%
 in 150+**).
+
+**The window is not the only gap.** A student who studied here before the class lists begin, was
+away while they opened and came back first appears inside the window, and their running total
+starts at zero too. `build_student_terms()` reads the registrar's UNM credit earned
+(`inst_credits_earned`) on the student's undergraduate pulls, the largest, since totals only grow,
+and marks the student unreadable when it is more than one term's load (18) above everything the
+class lists hold at that level. This is a check that the class lists hold the whole record, not a
+per-term claim: the stamped total is compared once with a whole-record total and never placed on a
+term. It set aside 4.8% of the students the window rule read as whole; more than 18 credits were
+missing for 27% of the readable students first seen in Spring 2020 and 2.1% of those first seen in
+Fall 2025 ([ISSUES I126](../../ISSUES.md)).
 
 Any surface placing students on a credit axis must drop `timeline_valid == FALSE` rows (failing
 closed on NA) and **say how many it dropped**. `get_course_timing()` does this for all three credit

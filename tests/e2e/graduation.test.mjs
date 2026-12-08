@@ -245,9 +245,31 @@ try {
     const col = (name) => colIndex(programs.headers, name);
     const [middleAt, broughtAt, asksAt, pastAt] = [col("Middle graduate's credits"), col('Brought from elsewhere'),
                                                    col('The degree asks for'), col('Credits past that')];
-    ok(programs.rows?.length > 0 && programs.rows[0].length === 14 && col('Graduates') === 2 && middleAt === 3 &&
+    ok(programs.rows?.length > 0 && programs.rows[0].length === 17 && col('Graduates') === 2 && middleAt === 3 &&
        broughtAt === 4 && asksAt === 5 && pastAt === 6,
        `programs are listed graduates first, then students in the group and a year later (${programs.headers?.length} columns)`);
+    // Beside them, the graduates who brought nothing (their middle is the
+    // second column of that name), then where the graduates started.
+    const noneAt = programs.headers.map((h) => h.toLowerCase()).lastIndexOf("middle graduate's credits");
+    const [nonePastAt, startedAt] = [col('Credits past the total'), col('Started in another department')];
+    ok(noneAt === 8 && nonePastAt === 9 && startedAt === 10,
+       `the graduates who brought nothing and where they started follow the graduates (${programs.headers.slice(8, 11)})`);
+    const noneWithTotal = programs.rows.filter((r) => /^\d+$/.test(r[asksAt]) && /^\d+$/.test(r[noneAt]));
+    ok(noneWithTotal.length > 0 &&
+       noneWithTotal.every((r) => Math.abs(num(r[noneAt]) - num(r[asksAt]) - num(r[nonePastAt])) <= 1),
+       `those who brought nothing are set against the same total (${noneWithTotal.length} of ${programs.rows.length})`);
+    // The share who started in another department, out of the graduates it
+    // is read for; under it, where there are enough, the department most left.
+    const started = programs.rows.map((r) => r[startedAt]);
+    const share = /^\d+\.\d% of \d[\d,]*(\nmost from .+, \d+\.\d%)?$/;
+    ok(started.some((v) => share.test(v)) && started.every((v) => v === '\u2014' || share.test(v)),
+       `the share who started in another department shows the graduates it is out of (${started.slice(0, 3).map((v) => v.replace(/\n/, ' / '))})`);
+    ok(started.some((v) => /\nmost from /.test(v)),
+       `the department most of them left is named with its share of them (${started.filter((v) => /\n/.test(v)).length} on the first page)`);
+    // Degree completion marks exactly the programs whose middle graduate brought 60 or more.
+    const marked = programs.rows.filter((r) => /\nDegree completion$/.test(r[0]));
+    ok(programs.rows.every((r) => /\nDegree completion$/.test(r[0]) === (/^\d+$/.test(r[broughtAt]) && num(r[broughtAt]) >= 60)),
+       `degree completion marks the programs whose graduates brought half a degree (${marked.length} on the first page)`);
     const brought = programs.rows.filter((r) => /^\d+$/.test(r[broughtAt]));
     ok(brought.length > 0 && brought.every((r) => num(r[broughtAt]) <= num(r[middleAt])),
        `the middle graduate's credit brought from elsewhere sits beside their credits, never above them (${brought.length} of ${programs.rows.length})`);

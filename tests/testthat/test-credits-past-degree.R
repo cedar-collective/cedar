@@ -97,6 +97,16 @@ test_that("PC01: programs side by side: graduates' credits first, beside what th
   expect_equal(c(t$n_then[[2]], t$degree_share[[2]], t$enrolled_share[[2]], t$gone_share[[2]]), c(2, 1 / 2, 1 / 2, 0))
   # Anthropology is listed for its graduates, with no one enrolled past the line.
   expect_equal(c(t$n_past[[1]], t$n_then[[1]]), c(0L, NA))
+  # History's middle graduate brought 105, half a degree or more: marked
+  # degree completion. Anthropology has no credit brought on record.
+  expect_equal(t$completion, c(FALSE, TRUE))
+  expect_equal(p$meta$n_completion, 1L)
+  # Where they started: Anthropology's D-D came from History and D-B started
+  # in History, their department at the degree. History's graduates who can
+  # be read all started in History.
+  expect_equal(t$started_elsewhere_share, c(1 / 2, 0))
+  expect_equal(t$top_origin, c("History", NA))
+  expect_equal(t$top_origin_share, c(1, NA))
   # With no plans given, the order is the same and no program has a total.
   bare <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
                                     opt = pc01$opt)
@@ -113,6 +123,10 @@ test_that("PC01: programs side by side: graduates' credits first, beside what th
   g <- past_degree_program_table(guarded)
   expect_equal(g$code, "HIST")
   expect_true(is.na(g$past_share) && is.na(g$degree_share) && is.na(g$median_brought))
+  # History's graduates who can be read number four or more, none started
+  # elsewhere: a share, and no department to name.
+  expect_equal(g$started_elsewhere_share, 0)
+  expect_true(is.na(g$top_origin))
   expect_equal(c(guarded$meta$n_majors_unlisted, guarded$meta$n_past_unlisted), c(0L, 0L))
   # History itself falls under a higher bar: its student with the credits is counted, not listed.
   none <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
@@ -125,7 +139,7 @@ test_that("PC01: a program's credit brought from elsewhere is its own graduates'
   # Give D-D, an Anthropology graduate (Spring 2022), a program record: 30
   # credits brought. History's two with one on record stay at 105.
   programs <- dplyr::bind_rows(pc01$programs, tibble::tibble(
-    student_id = "D-D", inst_credits_attempted = 150, overall_credits_attempted = 190,
+    student_id = "D-D", student_level = "Undergraduate", inst_credits_attempted = 150, overall_credits_attempted = 190,
     inst_credits_earned = 150, overall_credits_earned = 180))
   p <- build_credits_past_degree(pc01$student_terms, programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
   t <- past_degree_program_table(p)
@@ -133,6 +147,34 @@ test_that("PC01: a program's credit brought from elsewhere is its own graduates'
   expect_equal(p$programs$n_brought, c(1L, 2L))
   # The earned pair: 30 brought and earned, not the 40 attempted.
   expect_equal(t$median_brought, c(30, 105))
+})
+
+test_that("PC01: the middle of the graduates who brought nothing, and the degree completion mark", {
+  nothing <- function(ids, credits) tibble::tibble(
+    student_id = ids, student_level = "Undergraduate", inst_credits_attempted = credits,
+    overall_credits_attempted = credits, inst_credits_earned = credits, overall_credits_earned = credits)
+  run <- function(programs, ...) {
+    past_degree_program_table(build_credits_past_degree(
+      pc01$student_terms, programs, pc01$degrees, pc01$attempts, test_dims,
+      degree_totals = degree_credit_totals(pc01$boards), opt = utils::modifyList(pc01$opt, list(...))))
+  }
+  # D-A (124) brought nothing: History's credit brought is 0, 60 and 150. The
+  # middle, 60, is half a degree, so History is still marked; D-A finished 2
+  # past the 122 its degree asks for.
+  one <- run(dplyr::bind_rows(pc01$programs, nothing("D-A", 124)))
+  expect_equal(c(one$median_brought[[2]], one$median_credits_none[[2]], one$beyond_none[[2]]), c(60, 124, 2))
+  expect_equal(one$completion, c(FALSE, TRUE))
+  # D-B (140, History and Anthropology) and D-H (118) too: History's middle
+  # brought is 0, and its three who brought nothing finished at 118, 124 and
+  # 140. Anthropology's one, D-B, finished at 140, and with two totals no
+  # difference is taken.
+  three <- run(dplyr::bind_rows(pc01$programs, nothing(c("D-A", "D-B", "D-H"), c(124, 140, 118))))
+  expect_equal(three$completion, c(FALSE, FALSE))
+  expect_equal(three$median_credits_none, c(140, 124))
+  expect_equal(three$beyond_none, c(NA, 2))
+  # Under the guard the middle is withheld.
+  expect_equal(run(dplyr::bind_rows(pc01$programs, nothing(c("D-A", "D-B", "D-H"), c(124, 140, 118))),
+                   min_n = 4L)$median_credits_none, c(NA_real_, NA_real_))
 })
 
 test_that("PC01: What They Took for every program, or narrowed to one", {

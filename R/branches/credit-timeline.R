@@ -29,6 +29,13 @@
 # the time. Adding that block to the UNM running total gives a per-term position
 # that includes transfer credit.
 #
+# The pair is read from rows at one level (`opt$student_level`, by default the
+# first level the institution lists, its bachelor's level). A graduate-level
+# row carries the graduate-level totals, where the two are usually equal: read
+# beside the undergraduate rows, a student who went on to graduate study
+# outvoted their own undergraduate pair and read as bringing nothing (ISSUES
+# I125: 12.6% of bachelor's graduates read more than 3 credits off).
+#
 # WHAT THIS IS STILL NOT
 #
 #   * The transfer block is as of the pull. Credit transferred in mid-career is
@@ -75,6 +82,9 @@
 #'       (below), and then needs `completed_unm_credits` and
 #'       `cumulative_completed_unm_credits` on `student_terms` and
 #'       `inst_credits_earned` and `overall_credits_earned` on `programs`.}
+#'     \item{`student_level`}{A level code (`student_levels.csv`): the level
+#'       whose `programs` rows give the transfer block. Default the first level
+#'       the file lists. Every row carries that level's block.}
 #'   }
 #'
 #' @return Tibble with `student_id`, `term`, `unm_credits_entering`,
@@ -84,8 +94,9 @@
 #'   student's first pull is and a student who left before the next pull stays),
 #'   `total_credits_entering`,
 #'   `total_credits_after`, and `timeline_valid` (FALSE when the student's first
-#'   term in the data is the first term of the data, so their earlier
-#'   coursework is invisible and the running total starts too low). All of
+#'   term in the data is the first term of the data, or the registrar holds
+#'   more of their UNM credit than the class lists do (ISSUES I126), so their
+#'   earlier coursework is invisible and the running total starts too low). All of
 #'   these are ATTEMPTED credits. With `opt$earned`, before `timeline_valid`:
 #'   `unm_earned_entering`, `unm_earned_after` (completed here, before and
 #'   after the term), `transfer_earned`, `transfer_earned_known` (as
@@ -139,7 +150,8 @@ build_credit_timeline <- function(student_terms, programs = NULL, opt = list()) 
     ) %>%
     dplyr::arrange(student_id, term)
 
-  transfer <- .credit_timeline_transfer_block(programs, unique(timeline$student_id))
+  level <- opt$student_level %||% names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
+  transfer <- .credit_timeline_transfer_block(programs, unique(timeline$student_id), level)
 
   out <- timeline %>%
     dplyr::left_join(transfer, by = "student_id") %>%
@@ -161,7 +173,7 @@ build_credit_timeline <- function(student_terms, programs = NULL, opt = list()) 
     dplyr::transmute(student_id, term,
                      unm_earned_entering = cumulative_completed_unm_credits - completed_unm_credits,
                      unm_earned_after = cumulative_completed_unm_credits)
-  brought <- .credit_timeline_transfer_block(programs, unique(timeline$student_id),
+  brought <- .credit_timeline_transfer_block(programs, unique(timeline$student_id), level,
                                              inst = "inst_credits_earned", overall = "overall_credits_earned") %>%
     dplyr::rename(transfer_earned = transfer_credits)
   out %>%
@@ -177,76 +189,6 @@ build_credit_timeline <- function(student_terms, programs = NULL, opt = list()) 
 }
 
 
-#' Which Students Have a Readable Credit Timeline
-#'
-#' The `timeline_valid` rule over a raw (student, term) frame, for the one
-#' reader that still builds its own running series from class-list rows:
-#' [build_gpa_timeline()]. The credit position itself no longer needs this —
-#' `cedar_student_terms` carries `timeline_valid`, set by
-#' `build_student_terms()` over the whole data — and a reader with that table
-#' in hand reads the column rather than re-deriving it. Kept so there is still
-#' exactly one definition of "we can see this student's whole record" for a
-#' series built from rows; a second local rule is how the two drift apart.
-#'
-#' Needs only `student_id` and `term`.
-#'
-#' @param rows Data frame with `student_id` and `term`, **unsliced by term**
-#'   where possible — see `opt$student_first_terms`.
-#' @param opt List of options:
-#'   \describe{
-#'     \item{`student_ids`}{Character vector. Restrict to these students.}
-#'     \item{`min_data_term`}{Integer. First term present in the data. Defaults
-#'       to the earliest term in `rows`.}
-#'     \item{`student_first_terms`}{Data frame with `student_id` and
-#'       `first_unm_term`. **Required if you pre-filtered `rows` by term.**
-#'       Filtering to `term >= X` hides exactly the early rows that make a
-#'       student invalid, and every one of them would then be marked valid.}
-#'   }
-#' @return Tibble of `student_id` and `timeline_valid`.
-credit_timeline_validity <- function(rows, opt = list()) {
-
-  missing_cols <- setdiff(c("student_id", "term"), names(rows))
-  if (length(missing_cols) > 0) {
-    stop("[credit-timeline.R] rows is missing required column(s): ",
-         paste(missing_cols, collapse = ", "))
-  }
-
-  tc <- rows
-  if (!is.null(opt$student_ids) && length(opt$student_ids) > 0) {
-    tc <- dplyr::filter(tc, student_id %in% opt$student_ids)
-  }
-
-  # Read from the FULL table, not the population slice: the window opens where
-  # the data opens, not where this cohort happens to start.
-  min_data_term <- opt$min_data_term %||%
-    suppressWarnings(min(rows$term, na.rm = TRUE))
-
-  # First terms come from the caller when supplied, and otherwise from the input
-  # itself. See the student_first_terms note above for why the distinction
-  # matters: read off a term-filtered slice this guard fails open, marking every
-  # student valid, which is the one direction it must never fail.
-  first_terms <- opt$student_first_terms
-  if (!is.null(first_terms)) {
-    if (!all(c("student_id", "first_unm_term") %in% names(first_terms))) {
-      stop("[credit-timeline.R] opt$student_first_terms needs columns ",
-           "student_id and first_unm_term.")
-    }
-    first_terms <- dplyr::filter(first_terms, student_id %in% unique(tc$student_id))
-  } else {
-    first_terms <- tc %>%
-      dplyr::group_by(student_id) %>%
-      dplyr::summarize(first_unm_term = min(term, na.rm = TRUE), .groups = "drop")
-  }
-
-  tibble::tibble(student_id = unique(tc$student_id)) %>%
-    dplyr::left_join(first_terms, by = "student_id") %>%
-    # NA first term means the caller supplied a lookup that does not cover this
-    # student. Unknown is not the same as fine — fail closed.
-    dplyr::mutate(timeline_valid = !is.na(first_unm_term) & first_unm_term > min_data_term) %>%
-    dplyr::select(student_id, timeline_valid)
-}
-
-
 # Transfer credit, recovered as the gap between the two frozen cumulative
 # columns. Both are stamped at the same pull instant, so the difference between
 # them is not affected by the freeze even though neither value is usable alone.
@@ -254,20 +196,32 @@ credit_timeline_validity <- function(rows, opt = list()) {
 # student's records 93% of the time and a median ignores the odd restated row.
 # Negative results are floored at zero: overall < institution is a data error,
 # not negative transfer credit.
+# Only the rows at `level` (a level code) are read: each level carries its own
+# pair, and a row with no level is at none (ISSUES I125).
 # `inst` and `overall` name the pair: attempted by default, the earned pair
 # for the earned position.
-.credit_timeline_transfer_block <- function(programs, student_ids, inst = "inst_credits_attempted",
+.credit_timeline_transfer_block <- function(programs, student_ids, level, inst = "inst_credits_attempted",
                                             overall = "overall_credits_attempted") {
   empty <- tibble::tibble(student_id = character(), transfer_credits = numeric())
   if (is.null(programs)) return(empty)
 
-  if (!all(c("student_id", inst, overall) %in% names(programs))) {
-    stop("[credit-timeline.R] programs must have student_id, ",
+  if (!all(c("student_id", "student_level", inst, overall) %in% names(programs))) {
+    stop("[credit-timeline.R] programs must have student_id, student_level, ",
          inst, " and ", overall, " to recover ",
          "transfer credit. Pass programs = NULL for a UNM-only timeline.")
   }
+  if (length(level) != 1L || is.na(level) || !level %in% names(CEDAR_STUDENT_LEVEL_LABELS)) {
+    stop("[credit-timeline.R] level must be one level code from student_levels.csv, not ",
+         paste(level, collapse = ", "), ".", call. = FALSE)
+  }
+  codes <- cedar_level_code_from_source(programs$student_level)
+  unnamed <- unique(programs$student_level[is.na(codes) & !is.na(programs$student_level)])
+  if (length(unnamed) > 0L) {
+    stop("[credit-timeline.R] programs carries student levels student_levels.csv does not name: ",
+         paste(utils::head(unnamed, 5L), collapse = ", "), call. = FALSE)
+  }
 
-  block <- programs %>%
+  block <- programs[codes %in% level, , drop = FALSE] %>%
     dplyr::filter(student_id %in% student_ids,
                   !is.na(.data[[inst]]), !is.na(.data[[overall]])) %>%
     dplyr::distinct(student_id, inst_value = .data[[inst]], overall_value = .data[[overall]]) %>%
@@ -287,14 +241,18 @@ credit_timeline_validity <- function(rows, opt = list()) {
 #' reads it for the earned position (`transfer_earned`), for students read
 #' without a timeline: a graduate's, say, whose running total is not needed.
 #'
-#' @param programs `cedar_programs`, with `student_id`,
+#' @param programs `cedar_programs`, with `student_id`, `student_level`,
 #'   `inst_credits_earned` and `overall_credits_earned`.
 #' @param student_ids The students to read.
+#' @param level The level code whose rows give the pair (a bachelor's
+#'   graduate's is the level the degree was earned at): a later graduate
+#'   pull's totals are not the undergraduate pair (ISSUES I125).
 #' @return Tibble of `student_id` and `brought`, one row per student with the
-#'   pair on record; a student without it has no row (not on record, never 0).
-credit_brought_from_elsewhere <- function(programs, student_ids) {
+#'   pair on record at that level; a student without it has no row (not on
+#'   record, never 0).
+credit_brought_from_elsewhere <- function(programs, student_ids, level) {
   if (is.null(programs)) stop("[credit-timeline.R] programs is required to read credit brought from elsewhere.", call. = FALSE)
-  .credit_timeline_transfer_block(programs, unique(student_ids), inst = "inst_credits_earned",
+  .credit_timeline_transfer_block(programs, unique(student_ids), level, inst = "inst_credits_earned",
                                   overall = "overall_credits_earned") %>%
     dplyr::rename(brought = transfer_credits)
 }
