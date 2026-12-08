@@ -104,8 +104,12 @@ get_past_total_courses <- function(graduates, attempts, student_terms, opt = lis
   # program (or a pre-major leading to it) as their primary major.
   one <- grouped %>% filter(one, major_code %in% shown$major_code) %>%
     select(student_id, degree_term = term, major_code, dept_code, top)
-  declared <- student_terms %>%
-    filter(student_level %in% level, student_id %in% one$student_id, !is.na(primary_major_code)) %>%
+  # The two whole tables are cut to the graduates' rows and the columns read
+  # by index first: a filter over every column of every row costs the app's
+  # process far more memory than the few rows it keeps.
+  declared <- student_terms[student_terms$student_id %in% one$student_id,
+                            c("student_id", "term", "student_level", "primary_major_code")] %>%
+    filter(student_level %in% level, !is.na(primary_major_code)) %>%
     transmute(student_id, term = as.integer(term),
               major_code = dplyr::coalesce(unname(leads_to[as.character(primary_major_code)]),
                                            as.character(primary_major_code))) %>%
@@ -113,8 +117,9 @@ get_past_total_courses <- function(graduates, attempts, student_terms, opt = lis
     arrange(student_id, major_code, term) %>%
     distinct(student_id, major_code, .keep_all = TRUE) %>%
     rename(first_in_major = term)
-  took <- attempts %>%
-    filter(student_id %in% one$student_id, outcome_category != "early_drop") %>%
+  took <- attempts[attempts$student_id %in% one$student_id,
+                   c("student_id", "term", "campus", "subject_course", "department", "outcome_category")] %>%
+    filter(outcome_category != "early_drop") %>%
     select(student_id, term, campus, subject_course, department) %>%
     mutate(term = as.integer(term)) %>%
     inner_join(one, by = "student_id", relationship = "many-to-many") %>%
