@@ -67,6 +67,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I128](#i128--the-local-apps-r-process-was-killed-for-memory-after-six-browser-suites) | Defect | The local app's R process was killed for memory partway through the sixth of ten browser suites run against one process; the suite then lost its page and the next met a process still preloading. After preload the app holds 2.85–2.9 GiB of the container's 3.83 GiB, on main as on the I92 branch |
 | [I127](#i127--a-browser-suite-read-a-table-in-a-closed-fold-as-empty) | Defect | Resolved 2026-12-08: since tables under charts moved into closed folds (2026-11-30), a browser suite reading one found its rows but read every header and cell as empty, so Course Timing's and DFW Rates' table checks failed on every run; `readReactable()` opens the folds around a table while it reads |
 | [I55](#i55--the-instructor-gate-password-stopped-reaching-the-app) | Defect | Resolved 2026-12-08: the instructor-gate password stopped reaching the app when `.Renviron` left the image (2026-09-05); fixed in code 2026-11-12, and production's `.env` sets `CEDAR_DFW_PASSWORD` |
 | [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | Resolved 2026-12-07: a student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
@@ -154,6 +155,40 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I128 — The local app's R process was killed for memory after six browser suites
+
+**Status:** open. Cause not established.
+**Found:** 2026-12-08, running ten browser suites in a row against one app
+process for the I92 change.
+**Severity:** moderate for testing on this Mac: a suite that meets the kill
+fails with "Execution context was destroyed" or "detached Frame", which reads
+like a broken page. Production's limit was not checked.
+**Affects:** the local `cedar-shiny` container (3.83 GiB), and any long run
+of suites against one process.
+
+### What was seen
+
+Ten suites ran one after another against one process (course-cohort,
+gen-ed-grads, gen-ed-deeplink, downstream-glance and course-impact-covariates
+among them). During the sixth, `dfw-rates`, the container reported
+`OOMKilled=true` and a new R process started (`[load-funcs.R] Welcome` in the
+log at 17:53 UTC): `dfw-rates` failed "Execution context was destroyed", and
+`retention-dashboard`, which ran while the new process preloaded, failed
+"Attempted to use detached Frame". On a fresh process the same two suites
+passed, peaking at 2.94 GiB.
+
+After its preload the app held 2.895 and 2.850 GiB on the I92 branch, and
+2.826 and 2.863 GiB on main, over the same data: about 1 GiB of headroom,
+which results kept per process (Downstream by course, Course Cohort, the
+built-ahead pages) spend as sessions open more pages.
+
+### Reproduction
+
+Start the local app, wait for `[preload] 25 of 25`, then run the suites above
+one after another with `node tests/e2e/<suite>.test.mjs`, sampling
+`docker stats` every few seconds; read `docker inspect cedar-shiny
+--format '{{.State.OOMKilled}}'` at the end.
 
 ## I127 — A browser suite read a table in a closed fold as empty
 
