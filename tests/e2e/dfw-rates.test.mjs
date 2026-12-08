@@ -151,7 +151,8 @@ try {
   const points = (sectionTable.rows || []).map((r) => parseFloat(r[2]));
   ok(points.length > 1 && points.every((v, i) => i === 0 || v <= points[i - 1]),
      `the section table runs from the course furthest apart (${points.slice(0, 3)})`);
-  const sectionPages = await page.$eval('#dfw_rates-section_table .rt-page-info', (el) => el.innerText).catch(() => '');
+  // textContent: the table is in a closed fold, where innerText reads nothing (I127).
+  const sectionPages = await page.$eval('#dfw_rates-section_table .rt-page-info', (el) => el.textContent).catch(() => '');
   ok(new RegExp(`of ${listedCourses} rows`).test(sectionPages.replace(/,/g, '')),
      `the section table lists the ${listedCourses} courses the direction card counts (${sectionPages})`);
 

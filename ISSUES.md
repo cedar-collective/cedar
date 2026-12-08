@@ -67,6 +67,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I127](#i127--a-browser-suite-read-a-table-in-a-closed-fold-as-empty) | Defect | Resolved 2026-12-08: since tables under charts moved into closed folds (2026-11-30), a browser suite reading one found its rows but read every header and cell as empty, so Course Timing's and DFW Rates' table checks failed on every run; `readReactable()` opens the folds around a table while it reads |
 | [I55](#i55--the-instructor-gate-password-stopped-reaching-the-app) | Defect | Resolved 2026-12-08: the instructor-gate password stopped reaching the app when `.Renviron` left the image (2026-09-05); fixed in code 2026-11-12, and production's `.env` sets `CEDAR_DFW_PASSWORD` |
 | [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | Resolved 2026-12-07: a student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
 | [I125](#i125--credit-brought-from-elsewhere-is-read-from-graduate-rows-for-a-student-who-went-on) | Defect | Resolved 2026-12-07: credit brought from elsewhere is the middle of every pair of totals on a student's academic-studies rows, at every level, so for a graduate who went on to graduate study the graduate rows (where the two totals are equal) outvote the undergraduate one: 12.6% of bachelor's graduates read more than 3 credits off. Feeds Has the Credits and every credit position. Found 2026-12-07 |
@@ -153,6 +154,39 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I127 — A browser suite read a table in a closed fold as empty
+
+**Status:** resolved 2026-12-08 (branch `classification/start-of-term`):
+`readReactable()` (`tests/e2e/lib.mjs`) opens each closed fold around a table
+while it reads, then closes it, and DFW Rates' suite reads the section table's
+page count with `textContent`.
+**Found:** 2026-12-08, running the Course Timing and DFW Rates suites for the
+I92 change.
+**Severity:** minor (tests only), but it hid every table check on those two
+pages: a check that cannot pass says nothing about the table.
+**Affects:** every browser check that reads a table under a chart. Since
+"Under a chart, only the chart shows" (2026-11-30) that table sits in a
+closed brown fold (`cedar_data_panel()`).
+
+### What was wrong
+
+The table under a chart renders while its fold is closed: its rows are in the
+page. But `innerText`, which `readReactable()` read, returns nothing for an
+element that is not drawn, so the headers came back as an empty list and
+every cell as an empty string. `credit-timeline` failed "has a populated
+timing table" on both credit axes, and `dfw-rates` failed six checks on its
+course and section tables ("ranked from the course with the most DFW grades
+()", "the section table lists the … courses (…)"), on every run.
+
+### Evidence and reproduction
+
+On the institutional data, History's population, Course Timing on UNM
+credits: with the fold closed the table read 25 rows and 0 headers; with the
+fold opened, 25 rows and 9 headers. Run `node tests/e2e/credit-timeline.test.mjs`
+against an app at any commit from 2026-11-30 to this fix: "inst_credit_band has
+a populated timing table" fails. A check that reads a closed fold's text
+directly, as DFW Rates' page count did, reads `textContent`.
 
 ## I126 — A student who studied at UNM before the class lists begin reads as whole
 
