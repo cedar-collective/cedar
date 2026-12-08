@@ -11,8 +11,9 @@
 // program requires, with every method slot filled. A student who left is in
 // one tab only, so the three tabs add to the overview. The middle tab adds
 // the past-120 sections (R/modules/graduation-past.R): its two figures, the
-// program table with its graduates' credit from elsewhere, the courses for
-// every program and narrowed to one, and each spring's graduates by credits;
+// program table with its graduates' credit from elsewhere, what a program's
+// graduates furthest past its total took more often (graduation-past-total.R),
+// the courses for every program and narrowed to one, and each spring's graduates by credits;
 // Past the Aid Limit adds where its students' credits came from, the same
 // students the overview counts. Then the
 // summer finishers' tab; a college, run on one tab and read again on another;
@@ -279,6 +280,48 @@ try {
     const withTotal = programs.rows.filter((r) => /^\d+$/.test(r[asksAt]));
     ok(withTotal.length > 0 && withTotal.every((r) => Math.abs(num(r[middleAt]) - num(r[asksAt]) - num(r[pastAt])) <= 1),
        `a program with a degree plan shows what the degree asks for and the credits past it (${withTotal.length} of ${programs.rows.length} on the first page)`);
+    // What Took Them Past It: a program at a time, the courses the quarter of
+    // its graduates who finished with the most took more often than its others.
+    const T = `${P}past_total-`;
+    const ptOffered = await page.evaluate((p) => {
+      const sel = document.getElementById(`${p}program`);
+      if (sel?.selectize) return Object.values(sel.selectize.options).sort((x, y) => x.$order - y.$order).map((o) => o.value);
+      return [...(sel?.options || [])].map((o) => o.value);
+    }, T);
+    if (ptOffered.length === 0) {
+      const why = await page.$eval(`#${T}status`, (el) => el.textContent.trim());
+      ok(/No program in this scope/.test(why), `What Took Them Past It says why no program is read (${why})`);
+    } else {
+      await waitFor(page, (p) => document.querySelectorAll(`#${p}cards .finding-card`).length === 2,
+                    { timeout: 120000, args: [T] });
+      const ptCards = await page.$$eval(`#${T}cards .finding-card-headline .stat-num`, (els) => els.map((el) => el.textContent.trim()));
+      ok(ptCards.length === 2 && ptCards.every((t) => /^\d[\d,]*$/.test(t)),
+         `two cards for ${ptOffered[0]}: credits more at graduation, a second major (${ptCards})`);
+      const pt = await readReactable(page, `${T}table`, { limit: 10 });
+      const at = (name) => colIndex(pt.headers, name);
+      const [tookAt, topAt, restAt, gapAt, beforeAt] = [at('Took it'), at('Of those who finished with the most'),
+                                                         at('Of its other graduates'), at('Difference (points)'),
+                                                         at('Of them, before the program')];
+      ok(pt.rows?.length > 0 && pt.rows[0].length === 9 && [tookAt, topAt, restAt, gapAt, beforeAt].every((k) => k > 2),
+         `${ptOffered[0]}'s courses are listed with both shares (${pt.headers?.join('|').slice(0, 120)})`);
+      ok(pt.rows.every((r) => Math.abs(num(r[topAt]) - num(r[restAt]) - num(r[gapAt])) <= 0.15 && num(r[gapAt]) > 0),
+         `the difference is the two shares apart, and every course listed was taken more often (${pt.rows.length} rows)`);
+      const gaps = pt.rows.map((r) => num(r[gapAt]));
+      ok(gaps.every((v, k) => k === 0 || v <= gaps[k - 1]), `the largest difference comes first (${gaps.slice(0, 5)})`);
+      ok(pt.rows.every((r) => num(r[beforeAt]) <= num(r[tookAt])),
+         'those who took a course before the program are some of those who took it');
+      if (ptOffered.length > 1) {
+        const first = pt.rows.map((r) => r[0]).join('|');
+        await setInput(page, `${T}program`, ptOffered[1]);
+        const moved = await waitFor(page, (p, was) => {
+          const rows = [...document.querySelectorAll(`#${p}table .rt-tbody .rt-tr`)].map((r) => r.querySelector('.rt-td')?.textContent.trim());
+          return rows.length > 0 && rows.join('|') !== was;
+        }, { timeout: 120000, args: [T, first] });
+        ok(moved, `choosing ${ptOffered[1]} lists that program's courses`);
+        const ptErr = await outputsInError(page, T);
+        ok(ptErr.length === 0, `no What Took Them Past It output in error with another program chosen (${ptErr.join('; ')})`);
+      }
+    }
     const taken = await readReactable(page, `${P}course_table`, { limit: 5 });
     ok(taken.rows?.length > 0 && taken.rows[0].length === 6, `the courses they took are listed, with titles (${taken.rows?.length})`);
     const meters = await page.$$eval(`#${P}course_mix .meter-list dt`, (els) => els.map((el) => el.textContent.trim()));
@@ -313,7 +356,8 @@ try {
     const gradParts = await page.evaluate(plotTraces, `${P}graduates_plot`);
     ok(gradParts?.length === 4 && /^150 or more credits/.test(gradParts[3]),
        `each spring's graduates are drawn by credits at the degree (${gradParts})`);
-    const pastMethods = await page.evaluate((p) => ['method_enrolled', 'method_programs', 'method_courses', 'method_graduates']
+    const pastMethods = await page.evaluate((p) => ['method_enrolled', 'method_programs', 'past_total-method', 'method_courses',
+                                                    'method_graduates']
       .map((id) => document.getElementById(p + id)?.textContent.trim().length || 0), P);
     ok(pastMethods.every((n) => n > 80), `every past-120 section has its method filled (${pastMethods})`);
     const pastInError = await outputsInError(page, P);

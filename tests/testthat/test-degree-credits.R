@@ -36,6 +36,11 @@ test_that("DC01: where each graduate started, for those whose whole record is on
   expect_equal(r$by_major$n_started_elsewhere, c(0L, 1L))
   expect_equal(r$by_major$top_origin_dept_code, c(NA, "HIST"))
   expect_equal(r$by_major$n_top_origin, c(0L, 1L))
+  # Whose record is whole, and how many majors each degree has: D-B two, the rest one.
+  expect_equal(unique(g$readable[g$student_id == "D-H"]), FALSE)
+  expect_true(all(g$readable[g$student_id != "D-H"]))
+  expect_equal(unique(g$n_majors[g$student_id == "D-B"]), 2L)
+  expect_true(all(g$n_majors[g$student_id != "D-B"] == 1L))
   expect_error(get_degree_credits(dc01$degrees, dplyr::select(dc01$student_terms, -timeline_valid), dc01$opt),
                "student_terms lacks timeline_valid")
 })

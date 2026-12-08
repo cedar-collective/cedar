@@ -5,7 +5,9 @@
 # (modules/graduation-group.R), this adds what is particular to it: how far
 # past 120 this fall's students are and where their credits came from; the
 # programs, by the credits their graduates finished with beside what each
-# degree asks for, and the students each has in the group now; what the
+# degree asks for, and the students each has in the group now; what a
+# program's graduates furthest past its total took more often than its others
+# (graduationPastTotalUI(), modules/graduation-past-total.R); what the
 # group's students took, for every program or one; and each spring's
 # graduates by the credits on their degree record. Past the Aid Limit gets
 # one section from the same payload: where this fall's students past the
@@ -40,6 +42,7 @@ graduationPastUI <- function(id) {
       method = uiOutput(ns("method_programs")), concept = "graduation.past-120-programs",
       reactable::reactableOutput(ns("program_table"))
     ),
+    graduationPastTotalUI(ns("past_total")),
     dashboard_section(
       "What They Took",
       "Which courses did this group's students take most, and were those courses in their own major's department?",
@@ -119,6 +122,7 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
     at_level <- reactive({ s <- shown(); req(s, s$level); identical(as.character(s$level), level) })
 
     payload <- .graduation_past_payload(session, tables, shown, active, overlay, at_level)
+    graduationPastTotalServer("past_total", payload, tables$dims, courses, course_codes)
     has_students <- function(p) !is.null(p) && p$meta$n_placed > 0L
     has_graduates <- function(p) !is.null(p) && nrow(p$grad_series) > 0L
     table <- function(shown, columns, ...) {

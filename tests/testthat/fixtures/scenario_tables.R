@@ -3498,6 +3498,62 @@ dc01 <- local({
        opt = list(student_level = "UG", min_n = 1L, data_edges = list(last_degree = 202210L)))
 })
 
+# PT01: what a program's graduates furthest past its total took
+# (get_past_total_courses(), test-past-total-courses.R). History graduates of
+# Spring 2022, every one with a whole record unless named:
+#   read      P-R1..P-R6 (one major; 120, 122, 124, 126, 128, 130 credits),
+#             P-T1 (150) and P-T2 (160), one major, and P-D (170), History
+#             and Anthropology. Nine read: three quarters of them reach 150,
+#             so P-T1, P-T2 and P-D are the group furthest past, P-D a
+#             second major; the six others are the rest, none a double major.
+#   left out  P-NR (not whole), P-BR (brought 45), P-BU (nothing on record of
+#             credit brought), P-OLD (a Spring 2021 degree, outside the terms).
+# What the one-major graduates took (the campus that taught it):
+#   CHEM 1215  ABQ: P-T1 in Spring 2020 and again in Fall 2020 (once), P-T2 in
+#              Fall 2019; P-R1 too, and P-R2 dropped it early, which is not
+#              taking it. 2 of 2 furthest past, 1 of 6 others.
+#   UHON 301   ABQ: P-T1, P-T2, and P-R1..P-R3: 2 of 2 against 3 of 6.
+#   HIST 300   ABQ: everyone: no more often, not listed.
+#   PSYC 1110  P-T1 at ABQ and P-T2 at EA: one taker at each campus.
+#   MATH 1512  P-T1 in Fall 2022, after the degree: not counted.
+#   ANTH 1115  P-D alone: a second major's course, not compared.
+# When they declared History: P-T1 was undeclared in Fall 2019 and took the
+#   pre-major FHIS from Spring 2020 (History from then); P-T2 was in
+#   Psychology in Fall 2019 and History from Spring 2020. So P-T2 took
+#   CHEM 1215 before History and P-T1 did not.
+pt01 <- local({
+  grad <- function(id, credits, readable = TRUE, brought = 0, term = 202210L, major = "HIST", n_majors = 1L)
+    tibble::tibble(student_id = id, term = term, major_code = major, credits = credits, dept_code = "HIST",
+                   readable = readable, n_majors = n_majors, brought = brought)
+  graduates <- dplyr::bind_rows(
+    grad(paste0("P-R", 1:6), c(120, 122, 124, 126, 128, 130)),
+    grad("P-T1", 150), grad("P-T2", 160),
+    grad("P-D", 170, n_majors = 2L), grad("P-D", 170, major = "ANTH", n_majors = 2L),
+    grad("P-NR", 165, readable = FALSE), grad("P-BR", 165, brought = 45), grad("P-BU", 165, brought = NA),
+    grad("P-OLD", 165, term = 202110L))
+  attempt <- function(id, course, term, campus = "ABQ", dept = sub(" .*", "", course), outcome = "pass")
+    tibble::tibble(student_id = id, term = term, campus = campus, subject_course = course, department = dept,
+                   outcome_category = outcome)
+  attempts <- dplyr::bind_rows(
+    attempt(c("P-T1", "P-T1", "P-T2", "P-R1"), "CHEM 1215", c(202010L, 202080L, 201980L, 202010L)),
+    attempt("P-R2", "CHEM 1215", 202010L, outcome = "early_drop"),
+    attempt(c("P-T1", "P-T2", "P-R1", "P-R2", "P-R3"), "UHON 301", 202110L),
+    attempt(c(paste0("P-R", 1:6), "P-T1", "P-T2", "P-D"), "HIST 300", 202180L),
+    attempt(c("P-T1", "P-T2"), "PSYC 1110", 202010L, campus = c("ABQ", "EA")),
+    attempt("P-T1", "MATH 1512", 202280L),
+    attempt("P-D", "ANTH 1115", 202010L))
+  major <- function(id, term, code) tibble::tibble(student_id = id, term = term, student_level = "UG",
+                                                    primary_major_code = code)
+  student_terms <- dplyr::bind_rows(
+    major("P-T1", c(201980L, 202010L, 202080L), c(NA, "FHIS", "HIST")),
+    major("P-T2", c(201980L, 202010L), c("PSY", "HIST")),
+    major(paste0("P-R", 1:6), 201980L, "HIST"),
+    major("P-D", 201980L, "HIST"))
+  list(graduates = graduates, attempts = attempts, student_terms = student_terms,
+       opt = list(student_level = "UG", terms = c(202210L), min_n = 2L,
+                  premajor_leads_to = c(FHIS = "HIST")))
+})
+
 # PC01: the past-120 payload (test-credits-past-degree.R). CS01's
 # students and DC01's graduates in one set of tables, with every edge at Fall
 # 2022. CS01's three degrees become bachelor's degrees in History with a

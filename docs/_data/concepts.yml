@@ -164,6 +164,19 @@ concepts:
     rest of the row is the program's students enrolled
     past 120 credits now, how usual that is among its students near the end,
     and where its students past 120 were a year later.
+  graduation.past-total-courses: >-
+    Every graduate of a program had the same total to reach, so the quarter
+    who finished with the most credits went furthest past it. Choose a
+    program to set them beside its other graduates. The first card says how
+    many more credits the middle of them finished with; the second, how many
+    of them also finished a second major, which is extra credit by design.
+    The list is the courses those furthest past took more often than the
+    program's other graduates, the largest difference first, with how many
+    of them took it before the program was their major and whether it is the
+    program's own department's. Only
+    graduates whose whole record is in the class lists and who brought little
+    credit from elsewhere are read, so what they took here is nearly all
+    they took.
   graduation.past-120-courses: >-
     These are the courses the students past 120 credits took most in the
     latest fall with grades. The two bars above the list say how much of

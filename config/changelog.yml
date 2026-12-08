@@ -13,6 +13,8 @@ changelog:
         icon: "circle-question"
         tab: "catalog-issues"
     items:
+      - kind: new
+        text: "Graduation > Has the Credits > What Took Them Past It: choose a program to see what the quarter of its recent graduates who finished with the most credits took more often than its other graduates, course by course, with how many took each before the program was their major and whether it is the program's own. Two cards say how many more credits they finished with and how many also finished a second major."
       - kind: deeper
         text: "Graduation > Has the Credits > By Program separates where a program's graduates' extra credits come from. Beside the middle graduate's credits are those of its graduates who brought no credit from elsewhere, and how far past the degree's total they finished: credit all taken here. A program whose middle graduate brought half a degree is marked degree completion, and two new columns say how many of its graduates started in another department and which department most of them left."
       - kind: deeper
