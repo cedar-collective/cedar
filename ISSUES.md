@@ -47,7 +47,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
 | [I96](#i96--the-demo-browser-suites-dept-trends-step-can-read-the-course-list-before-the-server-has-filtered-it) | Defect | The demo browser suite's Dept Trends step failed twice in three runs: it read the course list after "Other departments" was set and still found the department's own course; the page filters correctly by hand |
 | [I94](#i94--retention-reads-no-graduate-start-so-it-says-graduate-students-have-none-on-record) | Defect | Retention reads no graduate start: `student_term_entry_type()` knows freshman and new-transfer codes only, so the page says graduate students have no start on record while about a quarter of a fall's graduate declarations say first-time graduate |
-| [I92](#i92--classification-is-counted-as-of-the-pull-a-term-pulled-before-its-grades-places-students-a-step-lower-than-one-pulled-after) | Defect | Classification is computed from the hours a student had earned on the day of the pull, so a term pulled before its grades (Summer and Fall 2025's academic studies, the term in progress) places students at its start and every other past term at its end, a step apart; corrected 2026-12-08 from "changed meaning from Summer 2025" |
+| [I92](#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower) | Defect | A term's classification counts the hours earned through that term once its grades post, so a term pulled before them (Summer and Fall 2025's academic studies, the term in progress) places students at its start and every other past term at its end, a step apart; corrected 2026-12-08 from "changed meaning from Summer 2025" |
 | [I68](#i68--the-compiled-computer-science-board-plans-composition-i-twice) | Defect | The compiled CS board plans Composition I twice: the English route's ENGL 1110 (`engl1`) and the reading's "Composition I: ENGL1110Y, ENGL1110Z or ENGL1110" choice (`composition_one_1`), 3 credits too many |
 | [I67](#i67--a-compiled-business-board-plans-its-writing-choice-before-composition-ii) | Defect | With stretch English, the compiled Business board plans "3 credits: ENGL2120 or ENGL2210" (`writing_1`) in semester 2, before Composition II in semester 3, though both options require it: a compiled choice tile carries no prerequisite its options share |
 | [I61](#i61--summer-2025-holds-nr-grades-where-summer-2024-held-none-and-reads-as-a-dfw-spike) | Defect | Summer 2025 holds 1,479 NR grades in 336 sections (Summer 2024: none), so it reads 22.5% DFW against about 13% for other summers; suspected an early pull before grades rolled |
@@ -1846,7 +1846,7 @@ graduate case; RR01 the not-settled line.
 
 ---
 
-## I92 — Classification is counted as of the pull: a term pulled before its grades places students a step lower than one pulled after
+## I92 — A term's classification counts its own credits once its grades post: a term pulled before them places students a step lower
 
 **Status:** open. Diagnosis corrected 2026-12-08: this entry first read the
 step as a change of rule from Summer 2025. The rule did not change; the step
@@ -1880,12 +1880,14 @@ to Fall 2026, except two:
 
 ### What it is
 
-Both reports print the classification the registrar's system computes from a
-student's earned hours on the day of the pull: sophomore from about 30,
-junior from about 60, senior from about 90. A term pulled after its grades
-posted counts its own credits, so its rows say where each student stood at
-the **end** of the term. A term pulled before its grades, or while it runs,
-says where they stood at its **start**. The pulls behind the rows
+Both reports print the classification the registrar's system computes from
+the hours a student has earned through that term: sophomore from about 30,
+junior from about 60, senior from about 90. A term's own credits count once
+its grades post, and a later term's never do: Fall 2023's rows, pulled in
+August 2026, still place students where they stood at the end of Fall 2023.
+So a term pulled after its grades says where each student stood at the
+**end** of the term, and a term pulled before its grades, or while it runs,
+where they stood at its **start**. The pulls behind the rows
 (`as_of_date`; academic studies as production holds them, the class list on
 the 2026-11-04 tables):
 
@@ -1964,11 +1966,14 @@ dplyr::group_by(cedar_programs, term) |>
 In CEDAR a classification means where the student stood when the term
 began (decided 2026-12-08: the reports CEDAR serves read a student's standing
 as they started). `cedar_student_terms$student_classification` holds that: the
-student's classification at the end of their previous term on record, from a
-pull taken after that term's grades; the term's own value where the term was
-pulled before its grades (most of its rows carry no `sem_credits_earned`); and
-a stated rule for a student's first term. The value as pulled stays beside it,
-never rewritten. Which side of its grades each term was pulled is recorded in
+student's classification at the end of their previous term at the same level,
+read from a report pulled after that term's grades (most rows of a term pulled
+before them carry no `sem_credits_earned`, nor final grades). A student's first
+term at the level has none, and is marked as a first term (first-time or
+transfer) or as having no earlier term on record (decided 2026-12-08, against
+reading it from the credit brought, right for three in four, or from the value
+as pulled after the term, right for three in five first-time students). The
+value as pulled stays beside it, never rewritten. Which side of its grades each term was pulled is recorded in
 `CEDAR_DATA_SEMANTICS` (`R/lists/data_semantics.R`), and every reading by
 classification reads the table's column, never a report row's.
 Retention reads each semester since arrival instead

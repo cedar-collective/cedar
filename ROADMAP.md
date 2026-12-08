@@ -44,7 +44,7 @@ Course-anchored retention across courses is built but hidden.
 
 The order work is taken in (set 2026-12-08).
 
-1. **Classification on one footing** ([I92](ISSUES.md#i92--classification-is-counted-as-of-the-pull-a-term-pulled-before-its-grades-places-students-a-step-lower-than-one-pulled-after)): a
+1. **Classification on one footing** ([I92](ISSUES.md#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower)): a
    classification means where the student stood when the term began, on
    `cedar_student_terms`, and every reading by classification reads it.
 2. **Which courses take graduates past their degree's total.** Per program on
