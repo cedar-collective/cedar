@@ -38,45 +38,28 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | Resolved 2026-12-07: a student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
-| [I125](#i125--credit-brought-from-elsewhere-is-read-from-graduate-rows-for-a-student-who-went-on) | Defect | Resolved 2026-12-07: credit brought from elsewhere is the middle of every pair of totals on a student's academic-studies rows, at every level, so for a graduate who went on to graduate study the graduate rows (where the two totals are equal) outvote the undergraduate one: 12.6% of bachelor's graduates read more than 3 credits off. Feeds Has the Credits and every credit position. Found 2026-12-07 |
 | [I124](#i124--a-compiled-card-shows-3-credits-for-a-requirement-whose-title-says-4) | Defect | Three compiled Degree Explorer cards show 3 credits under a title that asks for 4: "At least 4 credits from EDUC464" on both Secondary Education boards, and Special Education's "One additional Physical and Natural Sciences course with a lab (4 credits)". Found 2026-12-06 |
-| [I123](#i123--degree-explorer-called-elective-cards-any-level-that-the-colleges-upper-level-minimum-needed) | Defect | Resolved 2026-12-06: Degree Explorer's elective cards said "Any level" while the note under the board said most of that space had to be upper level (Anthropology B.A.: 27 of the 33 to 41 open credits from semester 5), and Art Studio B.F.A. asked for 21 more upper-level credits in 16 to 20 credits of open space |
-| [I122](#i122--a-browser-runs-the-script-it-cached-after-a-deploy-changes-it) | Defect | Resolved 2026-12-06: CEDAR's scripts were loaded at fixed addresses, so a browser ran the copy it had cached after a deploy changed one, and a page whose markup changed with its script behaved as neither. Each script's address now carries a fingerprint of its contents. Found 2026-12-06 |
-| [I121](#i121--regstats-called-a-count-taken-before-census-its-census) | Defect | Resolved 2026-12-06: Regstats named every count "Census" and set it against earlier terms' census, though a count pulled before a part of term begins, or before its census date, is the students registered so far. Each count now says which it is. Found 2026-12-06 |
-| [I120](#i120--a-catalog-issues-quote-was-not-on-the-page-its-link-opened) | Defect | Resolved 2026-12-05: 25 of the 118 quotes on Catalog Issues could not be found on the catalog page the card linked to: a concentration's words (closed on its program's page), record fields quoted as stored (`concentrationRequiredYes`), and the scan's degree totals in CEDAR's own words. Each quote now names its own page and is held to the live catalog by `tests/e2e/check-catalog-quotes.mjs`. Found 2026-12-05 |
 | [I119](#i119--a-compiled-board-plans-past-eight-semesters-when-a-chain-of-upper-division-courses-starts-in-semester-5) | Defect | A compiled degree board starts every 300-level course in semester 5 or later, so a program whose requisites chain five upper-division courses (Nutrition and Dietetics B.S.: CHEM 301 → NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428) is planned over 9 semesters. Found 2026-12-05 |
 | [I118](#i118--a-completion-programs-credit-from-elsewhere-is-drawn-as-elective-tiles-across-eight-semesters) | Defect | The R.N. to B.S.N. board draws the 55 credits a licensed nurse brings from an associate degree as 18 elective tiles. A one-year completion program then reads as an eight-semester plan. Found 2026-12-05 |
-| [I117](#i117--fnap-the-rn-to-bsn-pre-major-leads-to-the-pre-licensure-major) | Defect | Resolved 2026-12-05: `programs.csv` gave FNAP (pre-major, `BSN-FNAP-NU`) `leads_to = NURS`, the pre-licensure B.S.N., though its students take the R.N. to B.S.N. courses, so a Nursing population picked up FNAP pre-majors and a NUAP population missed them. FNAP now leads to NUAP. Found 2026-12-05 |
-| [I116](#i116--the-catalog-store-copy-fails-partway-and-a-failed-copy-reads-as-nothing-to-copy) | Defect | Resolved 2026-12-05: `sync-catalog-store.sh` opened six ssh connections, so production's firewall refused one partway, and a failed copy still printed "0 to copy". Every step now uses one connection, and a failed copy stops the script |
-| [I115](#i115--a-reading-that-requires-two-shared-math-courses-stops-the-compile) | Defect | Resolved 2026-12-05: a reading that requires two of the shared math courses (MATH 1220 and MATH 1350) stopped the degree compile; the routes now lead to College Algebra and Statistics is the program's own tile, and Nutrition/Dietetics B.S. and Physical Education B.S.Ed. have boards. Found 2026-12-04 |
-| [I114](#i114--a-choice-between-whole-tracks-is-drawn-as-one-choice-of-every-course) | Defect | Resolved 2026-12-05: a degree that is a choice between whole tracks (Dental Hygiene's Track I or II, EMS's Option 1 or 2) was drawn as one choice holding every course of both. The board now draws the first track, and the catalog note says where the other is |
-| [I113](#i113--low-enrollment-stopped-with-an-error-when-a-threshold-box-was-typed-past-its-range) | Defect | Courses > Low Enrollment's threshold boxes advertised 1 to 100 but accepted any typed number: a graduate threshold of 0 stopped the run with an error naming no box, and 9999 ran. Found 2026-12-01; a run now names the box and what it takes |
 | [I112](#i112--a-refresh-run-in-the-evening-finds-no-file-from-today-and-stops-after-the-fetch) | Defect | `update-data.sh` looks for exports named with the server's date (UTC) while MyReports names them with its own (Mountain time), so a refresh started between 00:00 and 07:00 UTC downloads every report, finds "no file from today" and parses nothing. The daily 10:05 UTC run is outside those hours |
 | [I110](#i110--the-pull-requests-synthetic-checks-rebuild-their-image-from-nothing-once-the-build-cache-is-full) | Defect | "Synthetic checks" on a pull request spent 28 minutes in "Build test image" and never finished (the whole check used to take 10): the repository's Actions cache is at its 10 GB limit, and each deploy's cache pushes the pull-request scope's layers out |
-| [I107](#i107--credit-earned-with-a-c--to-d--grade-is-not-counted-as-earned) | Defect | Resolved 2026-11-30: `completed_unm_credits` counted only A+ through C and CR, so every earned-credit position (pace, credit bands, the earned timeline) left out credit UNM grants for C- to D- grades; 44% of readable leavers had some |
-| [I108](#i108--a-leavers-credit-total-can-count-their-last-term-twice) | Defect | Resolved 2026-11-30: `get_exit_credits()` added the last term to a stamp taken before the next term began, though grades posted before the stamp, counting a spring term twice for some leavers |
-| [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | Resolved in the test driver: `runAndWait()` returned before the server had read a click made while R was building results ahead, so `downstream-glance.test.mjs` read Course Dynamics before Analyze Course ran; it now waits for the server to start on the click. The page was right |
 | [I105](#i105--next-courses-browser-suite-reads-the-term-table-before-it-redraws) | Defect | `later-course.test.mjs` reads the per-term table before it redraws after a term-type change, so it fails about one run in two on main |
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
 | [I96](#i96--the-demo-browser-suites-dept-trends-step-can-read-the-course-list-before-the-server-has-filtered-it) | Defect | The demo browser suite's Dept Trends step failed twice in three runs: it read the course list after "Other departments" was set and still found the department's own course; the page filters correctly by hand |
 | [I94](#i94--retention-reads-no-graduate-start-so-it-says-graduate-students-have-none-on-record) | Defect | Retention reads no graduate start: `student_term_entry_type()` knows freshman and new-transfer codes only, so the page says graduate students have no start on record while about a quarter of a fall's graduate declarations say first-time graduate |
-| [I92](#i92--classification-changed-meaning-from-summer-2025-a-student-now-sits-a-step-lower-and-every-reading-by-classification-crosses-the-change-unmarked) | Defect | Classification changed meaning from Summer 2025: academic studies places a quarter of Fall 2025 undergraduates a step lower than the class list (agreement 99%+ in every other term), so first-semester freshmen read 1.7 times as many and seniors 18% fewer; Pathways Course Timing and Regstats' fall sophomores read across it unmarked (Retention no longer reads it) |
+| [I92](#i92--classification-is-counted-as-of-the-pull-a-term-pulled-before-its-grades-places-students-a-step-lower-than-one-pulled-after) | Defect | Classification is computed from the hours a student had earned on the day of the pull, so a term pulled before its grades (Summer and Fall 2025's academic studies, the term in progress) places students at its start and every other past term at its end, a step apart; corrected 2026-12-08 from "changed meaning from Summer 2025" |
 | [I68](#i68--the-compiled-computer-science-board-plans-composition-i-twice) | Defect | The compiled CS board plans Composition I twice: the English route's ENGL 1110 (`engl1`) and the reading's "Composition I: ENGL1110Y, ENGL1110Z or ENGL1110" choice (`composition_one_1`), 3 credits too many |
 | [I67](#i67--a-compiled-business-board-plans-its-writing-choice-before-composition-ii) | Defect | With stretch English, the compiled Business board plans "3 credits: ENGL2120 or ENGL2210" (`writing_1`) in semester 2, before Composition II in semester 3, though both options require it: a compiled choice tile carries no prerequisite its options share |
 | [I61](#i61--summer-2025-holds-nr-grades-where-summer-2024-held-none-and-reads-as-a-dfw-spike) | Defect | Summer 2025 holds 1,479 NR grades in 336 sections (Summer 2024: none), so it reads 22.5% DFW against about 13% for other summers; suspected an early pull before grades rolled |
-| [I55](#i55--the-instructor-gate-password-stopped-reaching-the-app) | Defect | The instructor-gate password stopped reaching the app: since 2026-09-05 `.Renviron` is kept out of the image and nothing else passed `CEDAR_DFW_PASSWORD`, so every instructor gate on production reads "not configured" (fixed in code 2026-11-12; production needs the password in its `.env`) |
 | [I45](#i45--the-class-list-and-the-schedule-name-the-same-section-with-different-course-codes) | Defect | The class list and the schedule name the same section with different course codes for renamed subjects (SOC to SOCI, PSY to PSYC): SOCI 371 had class-list history from Fall 2019 but no sections before Fall 2021 (fixed for every reader by keying the loaded tables on the course, 2026-11-07; open until the remaining successions are confirmed) |
-| [I38](#i38--a-pathways-program-population-misses-pre-majors-whose-name-differs-from-their-major) | Defect | A Pathways program population misses pre-majors whose name differs from their major: "Film and Digital Arts" holds 1 of the 1,016 Film pre-majors who never declared the major, because `FFDA` is named "FDMA" (fixed 2026-11-11 through `leads_to`; open for the eleven names in `programs.csv`) |
 | [I37](#i37--renumbered-courses-lose-their-history) | Defect | Renumbered courses lose their history: ACCT 3401 (was MGMT 340) and the other Fall 2026 ACCT, BUSA and POPH courses read as new (every reader follows a confirmed renumbering; 277 of the 320 title matches confirmed 2026-11-07, 6 deleted, 37 held for review with the reason on each row) |
 | [I33](#i33--a-crashed-myreports-download-is-recorded-as-a-successful-fetch) | Defect | A crashed MyReports download is recorded as a successful fetch: on Oct 23 class lists and applicants were never downloaded, and every step reported ✅ (fixed in CEDAR 2026-11-11: the fetch is judged per report by its files and parse stops on a named report with no file; mrgather exits 1 on a missing report since 2026-11-22, in production since 2026-11-29; open for two limits of the file check) |
-| [I32](#i32--a-scheduled-refresh-waits-forever-when-myreports-asks-for-a-2fa-code) | Defect | A scheduled refresh waits forever when MyReports asks for a 2FA code: the Oct 11 run sat 12 days at the prompt, unreported (fixed in CEDAR 2026-11-11: the fetch is stopped at the prompt when no one can answer, and after a time limit) |
 | [I24](#i24--cis-demo-browser-run-intermittently-loses-the-app-at-open-seats) | Defect | CI's demo browser run intermittently loses the app at Open Seats (probably fixed 2026-10-23: a test race) |
 | [I23](#i23--student-ids-are-hashed-with-the-built-in-default-salt) | Defect | Student IDs are hashed with the built-in default salt: the salt protects nothing |
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M92 | Improvement | See [Improvements](#improvements) |
+| M1–M93 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -84,6 +67,23 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I55](#i55--the-instructor-gate-password-stopped-reaching-the-app) | Defect | Resolved 2026-12-08: the instructor-gate password stopped reaching the app when `.Renviron` left the image (2026-09-05); fixed in code 2026-11-12, and production's `.env` sets `CEDAR_DFW_PASSWORD` |
+| [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | Resolved 2026-12-07: a student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
+| [I125](#i125--credit-brought-from-elsewhere-is-read-from-graduate-rows-for-a-student-who-went-on) | Defect | Resolved 2026-12-07: credit brought from elsewhere is the middle of every pair of totals on a student's academic-studies rows, at every level, so for a graduate who went on to graduate study the graduate rows (where the two totals are equal) outvote the undergraduate one: 12.6% of bachelor's graduates read more than 3 credits off. Feeds Has the Credits and every credit position. Found 2026-12-07 |
+| [I123](#i123--degree-explorer-called-elective-cards-any-level-that-the-colleges-upper-level-minimum-needed) | Defect | Resolved 2026-12-06: Degree Explorer's elective cards said "Any level" while the note under the board said most of that space had to be upper level (Anthropology B.A.: 27 of the 33 to 41 open credits from semester 5), and Art Studio B.F.A. asked for 21 more upper-level credits in 16 to 20 credits of open space |
+| [I122](#i122--a-browser-runs-the-script-it-cached-after-a-deploy-changes-it) | Defect | Resolved 2026-12-06: CEDAR's scripts were loaded at fixed addresses, so a browser ran the copy it had cached after a deploy changed one, and a page whose markup changed with its script behaved as neither. Each script's address now carries a fingerprint of its contents. Found 2026-12-06 |
+| [I121](#i121--regstats-called-a-count-taken-before-census-its-census) | Defect | Resolved 2026-12-06: Regstats named every count "Census" and set it against earlier terms' census, though a count pulled before a part of term begins, or before its census date, is the students registered so far. Each count now says which it is. Found 2026-12-06 |
+| [I120](#i120--a-catalog-issues-quote-was-not-on-the-page-its-link-opened) | Defect | Resolved 2026-12-05: 25 of the 118 quotes on Catalog Issues could not be found on the catalog page the card linked to: a concentration's words (closed on its program's page), record fields quoted as stored (`concentrationRequiredYes`), and the scan's degree totals in CEDAR's own words. Each quote now names its own page and is held to the live catalog by `tests/e2e/check-catalog-quotes.mjs`. Found 2026-12-05 |
+| [I117](#i117--fnap-the-rn-to-bsn-pre-major-leads-to-the-pre-licensure-major) | Defect | Resolved 2026-12-05: `programs.csv` gave FNAP (pre-major, `BSN-FNAP-NU`) `leads_to = NURS`, the pre-licensure B.S.N., though its students take the R.N. to B.S.N. courses, so a Nursing population picked up FNAP pre-majors and a NUAP population missed them. FNAP now leads to NUAP. Found 2026-12-05 |
+| [I116](#i116--the-catalog-store-copy-fails-partway-and-a-failed-copy-reads-as-nothing-to-copy) | Defect | Resolved 2026-12-05: `sync-catalog-store.sh` opened six ssh connections, so production's firewall refused one partway, and a failed copy still printed "0 to copy". Every step now uses one connection, and a failed copy stops the script |
+| [I115](#i115--a-reading-that-requires-two-shared-math-courses-stops-the-compile) | Defect | Resolved 2026-12-05: a reading that requires two of the shared math courses (MATH 1220 and MATH 1350) stopped the degree compile; the routes now lead to College Algebra and Statistics is the program's own tile, and Nutrition/Dietetics B.S. and Physical Education B.S.Ed. have boards. Found 2026-12-04 |
+| [I114](#i114--a-choice-between-whole-tracks-is-drawn-as-one-choice-of-every-course) | Defect | Resolved 2026-12-05: a degree that is a choice between whole tracks (Dental Hygiene's Track I or II, EMS's Option 1 or 2) was drawn as one choice holding every course of both. The board now draws the first track, and the catalog note says where the other is |
+| [I113](#i113--low-enrollment-stopped-with-an-error-when-a-threshold-box-was-typed-past-its-range) | Defect | Resolved 2026-12-03 (#490): Courses > Low Enrollment's threshold boxes advertised 1 to 100 but accepted any typed number, so a graduate threshold of 0 stopped the run with an error |
+| [I107](#i107--credit-earned-with-a-c--to-d--grade-is-not-counted-as-earned) | Defect | Resolved 2026-11-30: `completed_unm_credits` counted only A+ through C and CR, so every earned-credit position (pace, credit bands, the earned timeline) left out credit UNM grants for C- to D- grades; 44% of readable leavers had some |
+| [I108](#i108--a-leavers-credit-total-can-count-their-last-term-twice) | Defect | Resolved 2026-11-30: `get_exit_credits()` added the last term to a stamp taken before the next term began, though grades posted before the stamp, counting a spring term twice for some leavers |
+| [I106](#i106--downstreams-browser-suite-finds-no-course-dynamics-sub-tabs-after-another-session-loaded-the-same-course) | Defect | Resolved in the test driver: `runAndWait()` returned before the server had read a click made while R was building results ahead, so `downstream-glance.test.mjs` read Course Dynamics before Analyze Course ran; it now waits for the server to start on the click. The page was right |
+| [I38](#i38--a-pathways-program-population-misses-pre-majors-whose-name-differs-from-their-major) | Defect | Resolved 2026-11-11: a Pathways program population missed pre-majors whose name differs from their major (Film and Digital Arts held 1 of the 1,016 Film pre-majors); the eleven pre-major names left in `programs.csv` change no count and are a mapping decision |
+| [I32](#i32--a-scheduled-refresh-waits-forever-when-myreports-asks-for-a-2fa-code) | Defect | Resolved 2026-11-11 in CEDAR: a scheduled refresh waited forever when MyReports asked for a 2FA code (the Oct 11 run sat 12 days at the prompt); mrgather run by hand, without CEDAR's script, still waits |
 | [I111](#i111--three-course-dynamics-browser-suites-have-failed-since-the-page-changes-of-2026-11-30) | Defect | Resolved 2026-12-02: the `course-dynamics-deeplink`, `course-topics` and `course-impact-covariates` browser suites had failed since 2026-11-30, when two page changes folded the tables two of them read and removed a sentence the third asked for; each reads the page as it is now |
 | [I95](#i95--retention-looks-dead-for-most-of-a-minute-on-its-first-visit-after-a-start) | Defect | Resolved 2026-12-01: Retention's first visit after a start took most of a minute with nothing saying it was working past the first part; its seven results are built at start for falls and springs, and a view not built ahead builds each part behind the overlay |
 | [I102](#i102--every-refresh-of-draft-interpretations-restages-every-reading-and-the-admin-browser-suite-times-out-waiting) | Defect | Resolved 2026-12-01: opening Draft interpretations, or its Refresh, checked every reading against its catalog pages again, about a minute in the app with nothing on the page, and no other page answered meanwhile. It checks once per process for the files as they stand, behind a loading notice |
@@ -783,7 +783,7 @@ Composition I still shows twice on both boards (I68).
 
 ## I113 — Low Enrollment stopped with an error when a threshold box was typed past its range
 
-**Status:** resolved 2026-12-03 (branch `courses/low-enrollment-threshold-range`).
+**Status:** resolved 2026-12-03 (branch `courses/low-enrollment-threshold-range`, #490).
 **Found:** 2026-12-01, typing values into the page's "Adjust thresholds" boxes.
 **Severity:** low. No number was wrong; a reader got an error they could not
 act on, or a list run on a threshold the boxes said they could not hold.
@@ -1846,18 +1846,21 @@ graduate case; RR01 the not-settled line.
 
 ---
 
-## I92 — Classification changed meaning from Summer 2025: a student now sits a step lower, and every reading by classification crosses the change unmarked
+## I92 — Classification is counted as of the pull: a term pulled before its grades places students a step lower than one pulled after
 
-**Status:** open. The change is in the data; what CEDAR lacks is the record
-of it and a mark on the readings that cross it.
+**Status:** open. Diagnosis corrected 2026-12-08: this entry first read the
+step as a change of rule from Summer 2025. The rule did not change; the step
+is when each term's rows were pulled. What CEDAR lacks is a classification on
+one footing for every term.
 **Found:** 2026-11-26, drawing the Retention page's return rate at each
 classification (branch `retention/stage-headline`, held for it).
-**Affects:** every comparison by `student_classification` across Summer 2025:
-Retention's By Classification table (removed with the semester lines), Pathways Course
-Timing (classification is its default axis), Regstats' fall sophomore
-courses (`classification = "Sophomore, 2nd Yr"`), the entering-class reading
-by classification, the course demographics by classification, and the
+**Affects:** every comparison by `student_classification` across terms:
+Pathways Course Timing (classification is its default axis), Regstats' fall
+sophomore courses (`classification = "Sophomore, 2nd Yr"`), the entering-class
+reading by classification, the course demographics by classification, and the
 projections' cohort composition. About two dozen files read the column.
+Retention no longer does: its By Classification table came off with the
+semester lines.
 
 ### What was seen
 
@@ -1875,30 +1878,62 @@ to Fall 2026, except two:
 | Spring 2026 | 100.0% | 0.0% |
 | Fall 2026 | 99.6% | 0.0% |
 
-Enrolled undergraduates each fall, as stored against the class list's own
-value: through Fall 2024 the two counts of each classification agree within
-1%. In Fall 2025 the stored first-semester freshmen are 1.7 times the class
-list's, the second-semester freshmen 42% fewer and the seniors 18% fewer. In
-Fall 2026 the two agree again, and both look like Fall 2025 as stored: about
-as many first-semester freshmen, and as few seniors.
+### What it is
 
-### What it most likely is
+Both reports print the classification the registrar's system computes from a
+student's earned hours on the day of the pull: sophomore from about 30,
+junior from about 60, senior from about 90. A term pulled after its grades
+posted counts its own credits, so its rows say where each student stood at
+the **end** of the term. A term pulled before its grades, or while it runs,
+says where they stood at its **start**. The pulls behind the rows
+(`as_of_date`; academic studies as production holds them, the class list on
+the 2026-11-04 tables):
 
-A change in how a student is classified, in effect by late May 2025, that
-places a student a step lower; and a class list that carries the
-classification a student had when they registered. Fall 2025's registrations
-were made in Spring 2025, under the earlier rule; academic studies' Fall 2025
-rows (pulled 2025-11-06) carry the new one; by Spring 2026 both are under the
-new rule. Earned credits fit it: in Fall 2024 the middle second-semester
-freshman had earned about 6 credits; in Fall 2025, as stored, about 21. One
-reading is that the earlier rule counted hours in progress and the new one
-counts earned hours only. **Not confirmed with the registrar.**
+| Term | Academic studies | Class list |
+|---|---|---|
+| Fall 2024 | 2025-05-27, after its grades | 2025-04-11, after |
+| Spring 2025 | 2025-06-05, after | 2025-06-05, after |
+| Summer 2025 | 2025-05-31, **before the term began** | 2025-08-04, after |
+| Fall 2025 | 2025-11-06, **mid-term** | 2026-03-07, after |
+| Spring 2026 | 2026-08-06, after | 2026-08-13, after |
+| Fall 2026 | 2026-12-08, **in progress** | in progress |
 
-What it does to a reading: on Retention, first-semester freshmen came back
-next term at 77.8% in Fall 2024 and 87.6% in Fall 2025, and second-semester
-freshmen at 90.1% and 85.6%. Most or all of both moves is who the
-classification holds, not whether students came back. A trend fitted across
-the change reads it as one.
+The two disagreements are the two academic-studies pulls taken before their
+grades, set against a class list pulled after. Spring 2026 and Fall 2026
+agree because each term's two pulls fell on the same side of its grades.
+
+Measured on the 2026-11-04 tables, on undergraduates whose record is whole
+(`timeline_valid`, I126) and who brought no credit, with earned hours counted
+from the class list:
+
+- On every row pulled after its grades, the class at 30/60/90 hours earned
+  through the end of the term matches 87% to 97% of rows; at the hours earned
+  before the term, 52% to 89%.
+- On a row pulled before its grades, the hours before the term match best:
+  82% of Summer 2025's academic-studies rows, 92% of Fall 2025's, 89% of
+  Fall 2026's.
+- The hours are earned, not registered: among students who earned at least
+  4 credits fewer than they registered for, the earned count matches 91% to
+  97% of rows pulled after their grades, the registered count 76% to 89%.
+- A student who starts a fall with 54 to 56 earned credits is a junior on
+  78% of Fall 2024's rows and 90% of Fall 2025's class list, and a sophomore
+  on 95% of Fall 2025's academic-studies rows.
+
+The rows say which side of its grades a term was pulled: almost every row of
+a term pulled after them carries `sem_credits_earned`. None of Summer 2025's
+academic-studies rows does, nor 99% of Fall 2026's, nor 80% of Fall 2025's
+(the rest are courses that ended early in the term). A class list pulled
+months after its term (I47) is the same thing seen from the other side.
+
+What it does to a reading: every past term but Summer and Fall 2025 places
+students at the end of the term; those two, and the term in progress, at its
+start. On Retention, first-semester freshmen came back next term at 77.8% in
+Fall 2024 and 87.6% in Fall 2025, and second-semester freshmen at 90.1% and
+85.6%: each pair counts different students, not the same students coming
+back at different rates. On most past terms Pathways Course Timing places a
+student a step ahead of where they stood when they took the course: a
+first-year student who passed 15 credits in the fall reads as a sophomore in
+their first spring.
 
 ### Reproduction
 
@@ -1916,16 +1951,30 @@ dplyr::inner_join(a, b, by = c("student_id", "term")) |>
   dplyr::summarize(agree = mean(d == 0), as_lower = mean(d < 0))
 ```
 
+The pull dates of the terms around the step:
+
+```r
+dplyr::distinct(cedar_programs, term, as_of_date) |> dplyr::filter(term >= 202480)
+dplyr::group_by(cedar_programs, term) |>
+  dplyr::summarize(no_term_credits = mean(is.na(sem_credits_earned)))
+```
+
 ### Done when
 
-The change is confirmed (its first term and what it counts) and recorded as
-an entry in `CEDAR_DATA_SEMANTICS` (`R/lists/data_semantics.R`), annotated,
-never recoded; and every reading that follows classification across terms
-either marks the break on its chart and fits no trend across it, or reads a
-measure the change does not touch (credits earned, semesters here).
-Retention has done the second: its first section reads each semester since
-arrival (`student_term_semesters()`), and its By Classification table is
-gone. Pathways Course Timing and Regstats' fall sophomores remain.
+In CEDAR a classification means where the student stood when the term
+began (decided 2026-12-08: the reports CEDAR serves read a student's standing
+as they started). `cedar_student_terms$student_classification` holds that: the
+student's classification at the end of their previous term on record, from a
+pull taken after that term's grades; the term's own value where the term was
+pulled before its grades (most of its rows carry no `sem_credits_earned`); and
+a stated rule for a student's first term. The value as pulled stays beside it,
+never rewritten. Which side of its grades each term was pulled is recorded in
+`CEDAR_DATA_SEMANTICS` (`R/lists/data_semantics.R`), and every reading by
+classification reads the table's column, never a report row's.
+Retention reads each semester since arrival instead
+(`student_term_semesters()`); Pathways Course Timing, Regstats' fall
+sophomores, the entering-class and demographic readings and the projections'
+cohort composition remain.
 
 ## I91 — The running credit total counts attempted credits, and read as earned it disagrees with classification
 
@@ -3399,8 +3448,8 @@ and every table grouped by the campus that taught X.
 
 ## I55 — The instructor-gate password stopped reaching the app
 
-**Status:** fixed in code 2026-11-12; in effect on production once
-`CEDAR_DFW_PASSWORD` is set in the host's `.env` and the app is deployed.
+**Status:** resolved 2026-12-08. Fixed in code 2026-11-12, and in effect on
+production, whose `.env` sets `CEDAR_DFW_PASSWORD` (checked 2026-12-08).
 **Found:** 2026-11-12, on production: every instructor gate read
 "CEDAR_DFW_PASSWORD is not configured", where the password had worked before.
 **Severity:** moderate. Nothing wrong was shown: the gate fails closed. But
@@ -4189,7 +4238,7 @@ user guide says the column describes the same season last year.
 
 ## I38 — A Pathways program population misses pre-majors whose name differs from their major
 
-**Status:** fixed 2026-11-11 for every program population: `build_population()`
+**Status:** resolved 2026-11-11 for every program population: `build_population()`
 adds the pre-major codes whose `leads_to` is a focal code
 (`pre_major_codes_leading_to()`, shared with `population_group_major_codes()`).
 Fixture EC-38 is a pre-major named unlike its major; the test in
@@ -4542,9 +4591,9 @@ transform|Update Finished|Update Complete" /var/log/cedar-update-$(date -u
 
 ## I32 — A scheduled refresh waits forever when MyReports asks for a 2FA code
 
-**Status:** fixed in CEDAR 2026-11-11 (see Fix); takes effect in production
-at the deploy that carries it. mrgather still waits at the prompt when run
-without CEDAR's script.
+**Status:** resolved 2026-11-11 in CEDAR (see Fix), in production since the
+deploy that carried it. mrgather still waits at the prompt when run without
+CEDAR's script.
 **Found:** 2026-10-23, while starting a manual production refresh
 **Severity:** moderate. No number is wrong. Later runs fetch normally, but a
 run that hits the prompt never ends and never reports failure. It keeps its
@@ -6693,10 +6742,10 @@ this table says which entries are one piece of work, and of what kind.
 
 | Kind of fix | Entries | How |
 |---|---|---|
-| A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I38, I55, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
-| mrgather on production | M65 (and defects I32, I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
+| A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
+| mrgather on production | M65 (and defect I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
 | One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85, M91. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
-| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
+| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77, M86 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
@@ -7969,7 +8018,7 @@ with its mount in `compose.dev.yml`. `global.R`'s read of
 way `server.R` now does) and `server.R` no longer depends on names `ui.R`
 defines.
 
-**M92 — "How this is counted" holds how to read a chart on many pages.** Open;
+**M93 — "How this is counted" holds how to read a chart on many pages.** Open;
 found 2026-12-06 on Course Dynamics > Downstream > Against Non-Takers, whose
 Over Time and Against Other Courses method boxes said only what the dots,
 bars and lines are (fixed there: the counting stayed, the reading moved to a
@@ -7981,8 +8030,10 @@ needs a reading guide has its blue fold.
 
 ### Documentation and naming
 
-**M20 — Function reference can go stale.** *Done when:* CI regenerates it or
-fails on stale output.
+**M20 — Function reference can go stale.** It has: `docs/developers/functions.md`
+was last regenerated 2026-11-18, and regenerating it on 2026-12-07 rewrote
+about 1,600 lines (one retired function's entry was removed by hand then).
+*Done when:* CI regenerates it or fails on stale output.
 
 **M21 — Install docs unverified.** *Done when:* a fresh install has been done
 from the docs alone, and the docs corrected.
