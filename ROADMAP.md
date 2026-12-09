@@ -42,11 +42,23 @@ Course-anchored retention across courses is built but hidden.
 
 ## Now
 
-The order work is taken in.
+The order work is taken in (set 2026-12-08).
 
-1. **Projection adjustments.** The open items under [Section-needs
-   projections](#section-needs-projections).
-2. **Degree maps.** The open items under [Degree Explorer](#degree-explorer-and-curriculum-informed-demand).
+1. **Classification on one footing** ([I92](ISSUES.md#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower)): a
+   classification means where the student stood when the term began, on
+   `cedar_student_terms`, and every reading by classification reads it.
+2. **Which courses take graduates past their degree's total.** Per program on
+   Graduation > Has the Credits: what the graduates furthest past the total
+   took that their classmates did not, read with I125 and I126 fixed.
+3. **Projection adjustments.** The open items under [Section-needs
+   projections](#section-needs-projections); the first is the pilot with
+   chairs and associate deans.
+4. **Degree maps.** The open items under [Degree Explorer](#degree-explorer-and-curriculum-informed-demand).
+
+Since 2026-11-20 most of the work has gone to Bird's Eye (Graduation, Holds,
+Retention), course outcomes (Course Dynamics' Downstream and DFW, DFW Rates)
+and Catalog Issues, as readers asked for them; projections and degree maps
+have waited.
 
 The domain data model ([ADR-001](docs/developers/architecture-decisions.md#adr-001-move-cedars-tables-from-report-shaped-to-domain-shaped))
 closed its migration on 2026-11-09: the transform builds every table, the app
@@ -58,7 +70,8 @@ loads, and the cones read the measure tables. What remains of it is under
 programs and subjects still proposed (Admin → Data & Usage → Mappings,
 `scripts/mapping-review.R`). Whether FYEX 1110's *Starts Here* is *Success Starts
 Here* and *Fndmntl / Found. / Foundatnl Math Transition* one seminar
-(`institution/unm/topic_titles.csv`).
+(`institution/unm/topic_titles.csv`). The eleven pre-major names in
+`programs.csv` that read oddly where a pre-major is shown ([I38](ISSUES.md)).
 
 ---
 
@@ -428,9 +441,9 @@ deletes it.
 - **A course's entering students, years on** (from the 2026-11-20 Downstream audit). For the first-term students who took a course: return a year later, second-year GPA and graduation in four years, against similar students of the same entering class, with the alike check. Against Non-Takers reads one semester ahead only, so it cannot answer "does this course raise graduation?".
 - **Placement scores in the admissions table** (wanted; the data is being requested, 2026-11-20). A course students are placed into (developmental math, reading) cannot be compared like for like without the score that placed them: matched on everything the records hold, its students still start behind. With the score, compare students just either side of the cut.
 - **Retained early, then spinning their wheels?** (meeting notes, 2026-11-21). Built on Bird's Eye > Graduation: each fall's first-time class as each year begins, split into a degree, enrolled on a four-year pace, on a six-year pace, slower, and not enrolled; and the middle enrolled student's credits term by term (`get_entering_class_retention()` with `opt$pace`). Open: the first class the lists hold has no readable credits (`timeline_valid`); credit brought from elsewhere is not counted; completed against attempted credits; where the line between Retention and Graduation should fall.
-- **Where students are when they pass 160 attempted credits** (asked 2026-11-21). Built on Bird's Eye > Graduation (`get_credit_ceiling_crossings()`): where the credits came from and what happened in the terms after. Open: students whose record began before the class lists cannot be placed (a backward count from the latest stamped total, less the class-list credits since, might recover them; unvalidated); their majors and colleges; the same reading at 120 earned credits.
+- **Where students are when they pass 160 attempted credits** (asked 2026-11-21). Built on Bird's Eye > Graduation (`get_credit_ceiling_crossings()`): where the credits came from and what happened in the terms after. It is Graduation's Past the Aid Limit tab (#488). Open: students whose record began before the class lists cannot be placed (a backward count from the latest stamped total, less the class-list credits since, might recover them; unvalidated); their majors and colleges. The same reading at 120 earned credits is Has the Credits.
 - **Five-year and six-year degree maps** (asked 2026-11-21; later). A slower map per program for students who need more time or summer terms. Cost: every map is a second and third schedule to keep in step with the catalog; a generated slower schedule from the same requirements would avoid hand upkeep.
-- **Where students are when they reach 120 credits, and what is missing** (meeting notes, 2026-11-21). Of the students who reach 120: awarded a degree that term, within a year, still enrolled, gone. For those whose whole record is here (started here, little credit from elsewhere), a course with no attempt really was not taken, so the plan's named courses can be read as missing, which they cannot for leavers in general (Graduation's required-courses section). Measured 2026-11-26 on students enrolled in one fall ([I91](ISSUES.md)): it needs a position in earned credits, which no function gives (`build_credit_timeline()` counts attempted); on earned credits about a third of seniors are at 120 or more; three in four of those brought 30 or more credits from elsewhere and about one in fourteen brought none, so "whole record here" covers few of them; and the plans on file cover about half. So the first build is the earned position, then a Graduation section on students *enrolled* at 120 or more: where the credits came from, the terms already spent past 120, what they take (level, own department, a course taken before), and where they are a year on. Whether a course counts toward a degree is the degree audit's to say, and CEDAR does not hold it.
+- **Where students are when they reach 120 credits, and what is missing** (meeting notes, 2026-11-21). Of the students who reach 120: awarded a degree that term, within a year, still enrolled, gone. For those whose whole record is here (started here, little credit from elsewhere), a course with no attempt really was not taken, so the plan's named courses can be read as missing, which they cannot for leavers in general (Graduation's required-courses section). Measured 2026-11-26 on students enrolled in one fall ([I91](ISSUES.md)): it needs a position in earned credits, which no function gives (`build_credit_timeline()` counts attempted); on earned credits about a third of seniors are at 120 or more; three in four of those brought 30 or more credits from elsewhere and about one in fourteen brought none, so "whole record here" covers few of them; and the plans on file cover about half. Built: Graduation > Has the Credits (#468, #488, #515), on students *enrolled* at 120 earned credits or more: where the credits came from, what they take, where they are a year on, and by program, the surplus split into credit brought and credit earned here. Open: what a student whose whole record is here has not yet taken. Whether a course counts toward a degree is the degree audit's to say, and CEDAR does not hold it.
 - **What a leaver's credits could still be good for** (meeting notes, 2026-11-21). How many left with 120 credits or more and a GPA of 2.0 or better; how many past 60. Whether those credits complete another credential (an associate degree, Liberal Arts) needs that credential's rules on file and a way to see transfer coursework, which the data does not hold.
 - **Transfer students as their own population** (2026-11-21). Built: transfer classes on Graduation's pace section, by credits brought, read by credits earned here a term (`opt$arrival_credits`). Next: the same split on the leavers views (credit bands, majors, required courses); spring transfer classes; degree within two, three and four years of arriving as a headline; transfer articulation records (which courses the credit counted for), a data request, without which "what is missing" cannot be read for them; transfer degree maps.
 - **More entering populations on Retention**: transfer students by standing at entry (lower-division, upper-division or with an associate degree), and a table per class of who is counted and who is not (first-time, transfer, readmitted, high-school students, non-degree). The first-time and transfer choices are built.
@@ -440,7 +453,6 @@ deletes it.
 - **Graduation tab (Bird's Eye): what each far-along student's major still required** (asked 2026-11-20). Shipped: the count (`get_exit_credits()`) and the page (credit bands, last terms, Pell and the two general standards for aid, colleges and majors). The counting for what was left is built (`get_exit_requirement_progress()`, text preview in `format_graduation_dashboard()`): per named course of the program's board, who passed it here, who tried and never passed, who has no attempt. Most far-along leavers brought most of their credit from elsewhere, so "no attempt" cannot be read as "still required"; the dependable signal is "tried and never passed". Its section is on the page (a chart and table per plan, led by "tried here, never passed"). Next: choices and elective space; plans whose course numbers are newer than the students (needs confirmed renames in `code_history.csv`); then the requirement-file rounds below.
 - **Requirement files for every major, ingested and approved in rounds** (2026-11-20): the Graduation tab's "what was left" needs a reviewed requirement file per program. Work out the kinks on the pilot samples first, then show the round: scan, extract, review, sign off, and what the page shows for a program not yet signed off.
 - **Reassess field reliability** (2026-11-20): the page states verdicts more firmly than it documents how each was measured. Restate each field's verdict with its measurement, re-measure on two current pulls, and test the departed-student exception against a second pull.
-- **Retention built before the first reader arrives**: the page is shared by every session once built, and the first reader after a start still waits about 25 seconds. Build it at start or at deploy.
 - **Prepared for It on the same footing as Against Non-Takers** ([M60](ISSUES.md)): the same matching cells and the same check of the matching.
 - **A summer page?** (to-do, 2026-11-23). Summer is read in pieces today: finishing in the summer on Graduation, catching up on credits in the summer on Retention, and a Summer term type on DFW Rates. Open: what one page would answer that those do not (who takes summer courses, what they take, what it changes for them), and for whom.
 - **Degree Map: cards for the key figures in place of prose** (to-do, 2026-11-23). Open: which figures lead (total credits, semesters, the first math and writing courses, credits left to choose), and what prose stays.

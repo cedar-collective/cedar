@@ -443,7 +443,7 @@ student_term_entry_type <- function(programs) {
 #' enrolled, as an entering class's semesters are counted
 #' (get_entering_class_retention()): a student away for a year comes back in
 #' their 5th semester, not their 3rd. Unlike classification it does not move
-#' when the registrar's rules do (ISSUES I92).
+#' with when a term's rows were pulled (ISSUES I92).
 #'
 #' @param student_terms Rows with `student_id`, `term` and `student_level`
 #'   (a level code).
