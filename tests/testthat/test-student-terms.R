@@ -78,7 +78,8 @@ test_that("ST_E: a declaration with no class list is a row with enrolled FALSE",
 test_that("ST_F: the newest class-list pull is read, programs wins, and the conflict is flagged", {
   st <- st01()
   f <- student_term_row(st, "ST_F", 202010L)
-  expect_equal(f$student_classification, "Sophomore, 2nd Yr")
+  # The report's value, as pulled; the term's own classification is ST02's.
+  expect_equal(f$classification_as_pulled, "Sophomore, 2nd Yr")
   expect_equal(f$description_source, "programs")
   expect_true(f$description_conflict)
   expect_equal(f$classlist_as_of, as.Date("2021-02-15"))
@@ -277,6 +278,71 @@ test_that("ST01: a student the class lists do not hold whole is not readable (IS
                                                     test_degrees_st)), "inst_credits_earned")
 })
 
+# ST02 (fixtures/designed_test_data.R): classification at the start of the term.
+test_that("ST02: a term's classification is where its previous term at the level left the student (I92)", {
+  st <- st02()
+  at <- function(sid, term) student_term_row(st, sid, term)
+  expect_equal(nrow(st), 12L)
+  expect_equal(as.vector(table(factor(st$classification_source, STUDENT_TERMS_CLASSIFICATION_SOURCES))),
+               c(4L, 2L, 1L, 1L, 4L))
+  # Academic studies' graded pull of Spring 2020 is read over the class list's.
+  expect_equal(at("ST2_A", 202080L)$student_classification, "Freshman, 1st Yr, 2nd Sem")
+  # Academic studies pulled Fall 2020 before its grades: the class list's graded pull is read.
+  expect_equal(at("ST2_A", 202110L)$student_classification, "Sophomore, 2nd Yr")
+  # The report's own value stays beside it, never read as the term's.
+  expect_equal(at("ST2_A", 202010L)$classification_as_pulled, "Freshman, 1st Yr, 2nd Sem")
+  expect_equal(at("ST2_B", 202110L)$student_classification, "Junior, 3rd Yr")
+  expect_equal(at("ST2_C", 202110L)$student_classification, "Sophomore, 2nd Yr")
+  # Spring 2021 has no graded pull, so Summer's start is unknown, never an older term's end.
+  expect_equal(at("ST2_A", 202160L)$classification_source, "previous_term_ungraded")
+  expect_true(is.na(at("ST2_A", 202160L)$student_classification))
+  # A pull before the term's grades is judged on its own, beside the graded pull of that term.
+  expect_equal(at("ST2_E", 202080L)$classification_source, "previous_term_ungraded")
+  # A first term has no classification; an arrival is marked as one.
+  expect_equal(at("ST2_A", 202010L)$classification_source, "first_term_first_time")
+  expect_equal(at("ST2_B", 202080L)$classification_source, "first_term_transfer")
+  expect_true(all(is.na(st$student_classification[st$classification_source != "previous_term"])))
+  # A level change starts the level over: the senior term is not the graduate term's previous one.
+  expect_equal(at("ST2_D", 202080L)$classification_source, "no_earlier_term")
+  expect_equal(at("ST2_C", 202080L)$classification_source, "no_earlier_term")
+})
+
+test_that("ST02: a pull is after its term's grades only when most of its rows carry them (I92)", {
+  # Academic studies' Spring 2020 pull loses its term credits: the class list's graded pull is read.
+  ungraded <- dplyr::mutate(test_programs_st02, sem_credits_earned = NA_real_)
+  expect_equal(student_term_row(st02(programs = ungraded), "ST2_A", 202080L)$student_classification,
+               "Freshman, 1st Yr, 1st Sem")
+  # The class list's Fall 2020 grades are removed too: nothing says where Fall 2020 left ST2_A.
+  no_grades <- dplyr::mutate(test_students_st02,
+                             final_grade = dplyr::if_else(term == 202080L, NA_character_, final_grade))
+  row <- student_term_row(st02(students = no_grades), "ST2_A", 202110L)
+  expect_equal(row$classification_source, "previous_term_ungraded")
+  expect_true(is.na(row$student_classification))
+  expect_error(suppressMessages(build_student_terms(
+    test_students_st02, dplyr::select(test_programs_st02, -sem_credits_earned))), "sem_credits_earned")
+})
+
+test_that("ST02: a page shows a first term as First term here and an unknown start as Not known (I92)", {
+  st <- st02()
+  rows <- dplyr::distinct(test_students_st02, student_id, term) %>% dplyr::mutate(term = as.integer(term))
+  shown <- attach_student_descriptions(rows, st, "student_classification")
+  at <- function(sid, term) shown$student_classification[shown$student_id == sid & shown$term == term]
+  expect_equal(at("ST2_A", 202010L), CLASSIFICATION_FIRST_TERM)
+  expect_equal(at("ST2_B", 202080L), CLASSIFICATION_FIRST_TERM)
+  expect_equal(at("ST2_C", 202080L), CLASSIFICATION_NOT_KNOWN)
+  expect_equal(at("ST2_A", 202160L), CLASSIFICATION_NOT_KNOWN)
+  expect_equal(at("ST2_A", 202080L), "Freshman, 1st Yr, 2nd Sem")
+  expect_false(anyNA(shown$student_classification))
+  # The projections read the value as pulled, named for what it is.
+  pulled <- attach_student_descriptions(rows, st, "classification_as_pulled")
+  expect_equal(pulled$classification_as_pulled[pulled$student_id == "ST2_A" & pulled$term == 202010L],
+               "Freshman, 1st Yr, 2nd Sem")
+  # A table without the source, or a source not on the list, is refused.
+  expect_error(attach_student_descriptions(rows, dplyr::select(st, -classification_source), "student_classification"),
+               "classification_source")
+  expect_error(shown_classification("Junior", "guessed"), "not a classification source")
+})
+
 test_that("the build fails loudly without a settled edge or with a missing column", {
   e <- cedar_data_edges(test_students_st, degrees = test_degrees_st)
   e$last_enrolled_complete <- NULL
@@ -426,6 +492,7 @@ test_that("a classification filter selects on the student-term's value, not the 
   st <- test_student_terms
   hit <- st$student_id == key$student_id & st$term == as.integer(key$term)
   st$student_classification[hit] <- "Designed, Only Here"
+  st$classification_source[hit] <- "previous_term"
   out <- suppressMessages(get_course_demographics(
     test_students, st, test_course_terms,
     list(classification = "Designed, Only Here",

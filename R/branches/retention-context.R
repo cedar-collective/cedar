@@ -182,11 +182,17 @@ between_term_finishers <- function(anchors, degrees, degree_edge) {
 #' @param programs `cedar_programs`, for `entry` other than `"all"`.
 #' @param edge The settled enrollment edge.
 #' @param opt `entry`, `student_level`, `term_type`, `campus` (home campus in
-#'   the entering term), `classification`, `time_status`; NULL keeps all.
+#'   the entering term), `time_status`; NULL keeps all. A `classification` is
+#'   refused: an entering term is a first term, which has none (ISSUES I92).
 #' @return list(`entering` (one student-term row a student: their entering
 #'   term's row), `enrolled` (every enrolled student-term to the edge),
 #'   `first_term`, `n_first_term`, `n_summer_starts`).
 entering_students <- function(student_terms, programs, edge, opt = list()) {
+  if (!is.null(opt$classification)) {
+    stop("[retention-context.R] entering_students: an entering term is the student's first, which has ",
+         "no classification (ISSUES I92). Say who arrived with opt$entry (\"first_time\" or \"transfer\").",
+         call. = FALSE)
+  }
   enrolled <- student_terms %>% filter(enrolled, term <= edge) %>% mutate(term = as.integer(term))
   if (nrow(enrolled) == 0L) {
     stop("[retention-context.R] entering_students: no enrolled student-term at or before the settled edge.", call. = FALSE)
@@ -226,7 +232,6 @@ entering_students <- function(student_terms, programs, edge, opt = list()) {
   if (!is.null(opt$term_type)) entering <- entering %>% filter(get_term_type(term) %in% opt$term_type)
   entering <- entering %>% filter(get_term_type(term) %in% c("fall", "spring", "summer"))
   if (!is.null(opt$campus)) entering <- entering %>% filter(student_campus %in% opt$campus)
-  if (!is.null(opt$classification)) entering <- entering %>% filter(student_classification %in% opt$classification)
   if (!is.null(opt$time_status)) entering <- entering %>% filter(time_status %in% opt$time_status)
   list(entering = entering, enrolled = enrolled, first_term = first_term, n_first_term = n_first_term,
        n_summer_starts = n_summer_starts)

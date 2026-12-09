@@ -42,7 +42,8 @@
 #'   enrollment bookends that decide whether a graduate's record is complete.
 #' @param degrees Data frame. The `cedar_degrees` table.
 #' @param student_terms Data frame. The `cedar_student_terms` table, read for
-#'   each graduate's `student_classification` in their first term here.
+#'   how each graduate arrived: its `classification_source` in their first
+#'   term here marks a first-time student or a transfer (ISSUES I92).
 #' @param opt List of options:
 #'   \describe{
 #'     \item{`dept_code`}{Character. Department code (e.g. `"HIST"`). Required.}
@@ -184,11 +185,13 @@ get_gen_ed_grad_cohort <- function(students, degrees, student_terms, opt = list(
   # History, 13.4 courses against 2.5. A single average over both describes
   # nobody.
   #
-  # The classification is the student-term table's for the student's first
-  # term here (ADR-001 step 2): the programs value where they have one, else
-  # the class list's. The table covers every student-term with a class-list
-  # row, so a graduate whose first term it lacks is an error, not "other".
-  needed_st <- c("student_id", "term", "student_classification")
+  # How they arrived is the student-term table's mark on their first term
+  # here: a first-time student or a transfer, as the registrar's record says.
+  # A first term has no classification of its own (ISSUES I92), so a
+  # transfer's standing on arrival is not read. The table covers every
+  # student-term with a class-list row, so a graduate whose first term it
+  # lacks is an error, not "other".
+  needed_st <- c("student_id", "term", "classification_source")
   missing_st <- setdiff(needed_st, names(student_terms))
   if (length(missing_st) > 0) {
     stop("[gen-ed-grads.R] student_terms is missing required column(s): ",
@@ -208,12 +211,11 @@ get_gen_ed_grad_cohort <- function(students, degrees, student_terms, opt = list(
       stop("[gen-ed-grads.R] ", sum(unmatched), " graduates' first term has no row on ",
            "cedar_student_terms; the two tables were not built from the same class lists.")
     }
-    attach_student_term(first_terms, student_terms, "student_classification") %>%
+    attach_student_term(first_terms, student_terms, "classification_source") %>%
       dplyr::transmute(student_id, entry_standing = dplyr::case_when(
-        grepl("^Freshman",           student_classification) ~ "freshman",
-        grepl("^Sophomore",          student_classification) ~ "sophomore",
-        grepl("^Junior|^Senior",     student_classification) ~ "junior_senior",
-        TRUE                                                 ~ "other"
+        classification_source == "first_term_first_time" ~ "first_time",
+        classification_source == "first_term_transfer"   ~ "transfer",
+        TRUE                                             ~ "other"
       ))
   }
 
@@ -453,8 +455,7 @@ get_gen_ed_grad_uptake <- function(students, cohort, gen_ed_lu, opt = list()) {
         median_courses = stats::median(n_courses),
         .groups = "drop"
       ) %>%
-      dplyr::arrange(match(entry_standing,
-                           c("freshman", "sophomore", "junior_senior", "other")))
+      dplyr::arrange(match(entry_standing, c("first_time", "transfer", "other")))
   }
 
   list(

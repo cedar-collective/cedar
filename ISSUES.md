@@ -47,7 +47,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I104](#i104--a-catalog-scan-on-the-mac-stops-at-its-first-request-r-cannot-verify-catalogunmedus-certificate) | Defect | A catalog scan run on the Mac stops at its first request: R's curl cannot verify catalog.unm.edu's certificate, though the system's curl and the app image's R can |
 | [I96](#i96--the-demo-browser-suites-dept-trends-step-can-read-the-course-list-before-the-server-has-filtered-it) | Defect | The demo browser suite's Dept Trends step failed twice in three runs: it read the course list after "Other departments" was set and still found the department's own course; the page filters correctly by hand |
 | [I94](#i94--retention-reads-no-graduate-start-so-it-says-graduate-students-have-none-on-record) | Defect | Retention reads no graduate start: `student_term_entry_type()` knows freshman and new-transfer codes only, so the page says graduate students have no start on record while about a quarter of a fall's graduate declarations say first-time graduate |
-| [I92](#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower) | Defect | A term's classification counts the hours earned through that term once its grades post, so a term pulled before them (Summer and Fall 2025's academic studies, the term in progress) places students at its start and every other past term at its end, a step apart; corrected 2026-12-08 from "changed meaning from Summer 2025" |
+| [I92](#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower) | Defect | A term's classification counts the hours earned through that term once its grades post, so a term pulled before them (Summer and Fall 2025's academic studies, the term in progress) places students at its start and every other past term at its end, a step apart; corrected 2026-12-08 from "changed meaning from Summer 2025". Fixed on branch `classification/start-of-term` (build 6: where the student stood when the term began); the projections, the saved return snapshots and the balance covariate stay on the value as pulled |
 | [I68](#i68--the-compiled-computer-science-board-plans-composition-i-twice) | Defect | The compiled CS board plans Composition I twice: the English route's ENGL 1110 (`engl1`) and the reading's "Composition I: ENGL1110Y, ENGL1110Z or ENGL1110" choice (`composition_one_1`), 3 credits too many |
 | [I67](#i67--a-compiled-business-board-plans-its-writing-choice-before-composition-ii) | Defect | With stretch English, the compiled Business board plans "3 credits: ENGL2120 or ENGL2210" (`writing_1`) in semester 2, before Composition II in semester 3, though both options require it: a compiled choice tile carries no prerequisite its options share |
 | [I61](#i61--summer-2025-holds-nr-grades-where-summer-2024-held-none-and-reads-as-a-dfw-spike) | Defect | Summer 2025 holds 1,479 NR grades in 336 sections (Summer 2024: none), so it reads 22.5% DFW against about 13% for other summers; suspected an early pull before grades rolled |
@@ -67,6 +67,8 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I128](#i128--the-local-apps-r-process-was-killed-for-memory-after-six-browser-suites) | Defect | The local app's R process was killed for memory partway through the sixth of ten browser suites run against one process; the suite then lost its page and the next met a process still preloading. After preload the app holds 2.85–2.9 GiB of the container's 3.83 GiB, on main as on the I92 branch |
+| [I127](#i127--a-browser-suite-read-a-table-in-a-closed-fold-as-empty) | Defect | Resolved 2026-12-08: since tables under charts moved into closed folds (2026-11-30), a browser suite reading one found its rows but read every header and cell as empty, so Course Timing's and DFW Rates' table checks failed on every run; `readReactable()` opens the folds around a table while it reads |
 | [I55](#i55--the-instructor-gate-password-stopped-reaching-the-app) | Defect | Resolved 2026-12-08: the instructor-gate password stopped reaching the app when `.Renviron` left the image (2026-09-05); fixed in code 2026-11-12, and production's `.env` sets `CEDAR_DFW_PASSWORD` |
 | [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | Resolved 2026-12-07: a student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
 | [I125](#i125--credit-brought-from-elsewhere-is-read-from-graduate-rows-for-a-student-who-went-on) | Defect | Resolved 2026-12-07: credit brought from elsewhere is the middle of every pair of totals on a student's academic-studies rows, at every level, so for a graduate who went on to graduate study the graduate rows (where the two totals are equal) outvote the undergraduate one: 12.6% of bachelor's graduates read more than 3 credits off. Feeds Has the Credits and every credit position. Found 2026-12-07 |
@@ -153,6 +155,73 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I128 — The local app's R process was killed for memory after six browser suites
+
+**Status:** open. Cause not established.
+**Found:** 2026-12-08, running ten browser suites in a row against one app
+process for the I92 change.
+**Severity:** moderate for testing on this Mac: a suite that meets the kill
+fails with "Execution context was destroyed" or "detached Frame", which reads
+like a broken page. Production's limit was not checked.
+**Affects:** the local `cedar-shiny` container (3.83 GiB), and any long run
+of suites against one process.
+
+### What was seen
+
+Ten suites ran one after another against one process (course-cohort,
+gen-ed-grads, gen-ed-deeplink, downstream-glance and course-impact-covariates
+among them). During the sixth, `dfw-rates`, the container reported
+`OOMKilled=true` and a new R process started (`[load-funcs.R] Welcome` in the
+log at 17:53 UTC): `dfw-rates` failed "Execution context was destroyed", and
+`retention-dashboard`, which ran while the new process preloaded, failed
+"Attempted to use detached Frame". On a fresh process the same two suites
+passed, peaking at 2.94 GiB.
+
+After its preload the app held 2.895 and 2.850 GiB on the I92 branch, and
+2.826 and 2.863 GiB on main, over the same data: about 1 GiB of headroom,
+which results kept per process (Downstream by course, Course Cohort, the
+built-ahead pages) spend as sessions open more pages.
+
+### Reproduction
+
+Start the local app, wait for `[preload] 25 of 25`, then run the suites above
+one after another with `node tests/e2e/<suite>.test.mjs`, sampling
+`docker stats` every few seconds; read `docker inspect cedar-shiny
+--format '{{.State.OOMKilled}}'` at the end.
+
+## I127 — A browser suite read a table in a closed fold as empty
+
+**Status:** resolved 2026-12-08 (branch `classification/start-of-term`):
+`readReactable()` (`tests/e2e/lib.mjs`) opens each closed fold around a table
+while it reads, then closes it, and DFW Rates' suite reads the section table's
+page count with `textContent`.
+**Found:** 2026-12-08, running the Course Timing and DFW Rates suites for the
+I92 change.
+**Severity:** minor (tests only), but it hid every table check on those two
+pages: a check that cannot pass says nothing about the table.
+**Affects:** every browser check that reads a table under a chart. Since
+"Under a chart, only the chart shows" (2026-11-30) that table sits in a
+closed brown fold (`cedar_data_panel()`).
+
+### What was wrong
+
+The table under a chart renders while its fold is closed: its rows are in the
+page. But `innerText`, which `readReactable()` read, returns nothing for an
+element that is not drawn, so the headers came back as an empty list and
+every cell as an empty string. `credit-timeline` failed "has a populated
+timing table" on both credit axes, and `dfw-rates` failed six checks on its
+course and section tables ("ranked from the course with the most DFW grades
+()", "the section table lists the … courses (…)"), on every run.
+
+### Evidence and reproduction
+
+On the institutional data, History's population, Course Timing on UNM
+credits: with the fold closed the table read 25 rows and 0 headers; with the
+fold opened, 25 rows and 9 headers. Run `node tests/e2e/credit-timeline.test.mjs`
+against an app at any commit from 2026-11-30 to this fix: "inst_credit_band has
+a populated timing table" fails. A check that reads a closed fold's text
+directly, as DFW Rates' page count did, reads `textContent`.
 
 ## I126 — A student who studied at UNM before the class lists begin reads as whole
 
@@ -1848,10 +1917,19 @@ graduate case; RR01 the not-settled line.
 
 ## I92 — A term's classification counts its own credits once its grades post: a term pulled before them places students a step lower
 
-**Status:** open. Diagnosis corrected 2026-12-08: this entry first read the
-step as a change of rule from Summer 2025. The rule did not change; the step
-is when each term's rows were pulled. What CEDAR lacks is a classification on
-one footing for every term.
+**Status:** fixed on branch `classification/start-of-term` (pull request
+open), `cedar_student_terms` build 6: `student_classification` is where the
+student stood when the term began, the end of their previous term at the level
+from a report pulled after that term's grades; `classification_source` says
+where it came from, and the report's value is `classification_as_pulled`.
+Three readers stay on the value as pulled until each moves on its own: the
+projections' incoming first-semester signal and cohort composition (a model
+change), the saved return snapshots (a schema change: their files are compared
+year on year and carry no schema in their names), and the classification
+covariate of `compute_balance()` (`R/branches/comparison.R`), which reads a
+declarations row rather than the table. Diagnosis corrected 2026-12-08: this
+entry first read the step as a change of rule from Summer 2025. The rule did
+not change; the step is when each term's rows were pulled.
 **Found:** 2026-11-26, drawing the Retention page's return rate at each
 classification (branch `retention/stage-headline`, held for it).
 **Affects:** every comparison by `student_classification` across terms:
@@ -1977,9 +2055,13 @@ value as pulled stays beside it, never rewritten. Which side of its grades each 
 `CEDAR_DATA_SEMANTICS` (`R/lists/data_semantics.R`), and every reading by
 classification reads the table's column, never a report row's.
 Retention reads each semester since arrival instead
-(`student_term_semesters()`); Pathways Course Timing, Regstats' fall
-sophomores, the entering-class and demographic readings and the projections'
-cohort composition remain.
+(`student_term_semesters()`). Done 2026-12-08 for every reader of the table's
+column: a page shows a first term as First term here and an unknown start as
+Not known (`shown_classification()`), Pathways Course Timing gives a first
+term a column of its own and starts from first-time or transfer students, Gen
+Ed's graduates are split by how the record says they arrived, and an entering
+class, always in its first term, refuses a classification. The three readers
+under Status remain.
 
 ## I91 — The running credit total counts attempted credits, and read as earned it disagrees with classification
 

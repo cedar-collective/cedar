@@ -289,9 +289,9 @@ definitions:
         denominator: By default, distinct eligible students reaching that position, computed before subject/course filtering. The explicit population option instead divides by all selected population IDs.
         campus: Population membership uses student campus; course records use the separate course-campus filter.
         time_window: Observed course history through the analysis edge, respecting each student's population window.
-        exclusions: Credit axes drop unknown/invalid timelines and report the excluded count. The four-way classification axis excludes classifications outside Freshman/Sophomore/Junior/Senior.
+        exclusions: Credit axes drop unknown/invalid timelines and report the excluded count. The classification axis reads where each student stood when the term began, gives a student's first term here a column of its own, and leaves out classifications outside Freshman/Sophomore/Junior/Senior and terms whose start is not known, with a count.
         limitations:
-          - Relative term measures observed time at UNM, not total degree progress. Starting-classification filters can restrict incomplete histories.
+          - Relative term measures observed time at UNM, not total degree progress. Restricting to students who started here first-time removes incomplete histories.
           - The axis-specific note beneath the chart describes the measure used in that run.
         guide: users/pathways#course-timing
         implementation:
@@ -543,7 +543,7 @@ definitions:
           - ACT scores are held out of the matching because only some students have one on file, a shrinking share since the ACT became optional. The page reports the takers' average beside the similar students' among takers with a score, and states the figures without a reading of them.
           - Because a graduate who left counts as not enrolled, enrollment two and three semesters on reads low for a course taken late in a degree.
           - The unmatched comparison's benchmark is the typical course, counting a small course as much as a large one; raise the minimum to read only well-attended courses.
-          - A classification is what the record says that term, which for a branch-campus course can be mostly high-school students taking college courses.
+          - A classification is where the student stood when the term began, the registrar's standing at the end of their previous term; a student's first term here is its own group, First term here. For a branch-campus course that group can be mostly high-school students taking college courses.
         guide: users/course-reports#takers-vs-non-takers
         implementation:
           - file: R/cones/course-similar-students.R
@@ -573,7 +573,7 @@ definitions:
           - Taking almost any course goes with coming back, so a course's gap is read against the gaps of the other courses these students take, never against zero.
           - A course students are placed into shows its placement. A course whose students started behind will look worse than it is.
           - The unmatched comparison's benchmark is the typical course, counting a small course as much as a large one; raise the minimum to read only well-attended courses.
-          - A classification is what the record says that term, which for a branch-campus course can be mostly high-school students taking college courses.
+          - A classification is where the student stood when the term began, the registrar's standing at the end of their previous term; a student's first term here is its own group, First term here. For a branch-campus course that group can be mostly high-school students taking college courses.
         guide: users/course-reports#takers-vs-non-takers
         implementation:
           - file: R/cones/course-similar-students.R
@@ -603,7 +603,7 @@ definitions:
           - Taking almost any course goes with coming back, so a course's gap is read against the gaps of the other courses these students take, never against zero.
           - A course students are placed into shows its placement. A course whose students started behind will look worse than it is.
           - The unmatched comparison's benchmark is the typical course, counting a small course as much as a large one; raise the minimum to read only well-attended courses.
-          - A classification is what the record says that term, which for a branch-campus course can be mostly high-school students taking college courses.
+          - A classification is where the student stood when the term began, the registrar's standing at the end of their previous term; a student's first term here is its own group, First term here. For a branch-campus course that group can be mostly high-school students taking college courses.
         guide: users/course-reports#takers-vs-non-takers
         implementation:
           - file: R/cones/course-similar-students.R
@@ -629,7 +629,7 @@ definitions:
           - Passing any course goes with returning, so the gap over never-takers is mostly who takes and passes courses. The benchmark gives the college's typical gap; the course's distance from it is the number to read, and it is still descriptive.
           - The balance table compares takers with never-takers on measured covariates at each student's first anchor term. A substantial difference says the gap describes placement, and a small one does not establish comparability on unmeasured factors.
           - A benchmark is a median over courses, not over students, so small courses count as much as large ones; raise the minimum to read only well-attended courses.
-          - A classification scope is a classification as the student-term table records it, which for a branch-campus course can be mostly concurrent-enrollment students.
+          - A classification is where the student stood when the term began, the registrar's standing at the end of their previous term; a student's first term here is its own group, First term here, which for a branch-campus course can be mostly concurrent-enrollment students.
         guide: users/course-reports#takers-vs-non-takers
         implementation:
           - file: R/cones/course-cohort-effect.R

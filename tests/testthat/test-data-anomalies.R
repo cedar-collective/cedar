@@ -26,13 +26,16 @@ test_that("the registry annotates a scope and stays out of everything else", {
   expect_length(
     cedar_semantic_notes("cedar_programs", values = "BIOL", terms = 202410L), 0L
   )
+  # A classification note is asked for by a classification, never by a code.
+  expect_equal(vapply(cedar_semantic_notes("cedar_programs", values = "Sophomore, 2nd Yr"),
+                      function(n) n$id, character(1)), "classification-counts-graded-terms")
   expect_error(cedar_semantic_notes(NA_character_), "One table name is required")
 })
 
 test_that("registry entries carry what a reader and a maintainer both need", {
   for (entry in cedar_data_semantics()) {
     expect_true(nzchar(entry$id), info = entry$id)
-    expect_true(entry$kind %in% c("semantic_break", "intent_coding", "join_hazard"),
+    expect_true(entry$kind %in% c("semantic_break", "intent_coding", "join_hazard", "pull_snapshot"),
                 info = entry$id)
     expect_true(entry$effect %in% c("warn", "exclude"), info = entry$id)
     # Evidence is what makes an entry re-checkable rather than folklore.

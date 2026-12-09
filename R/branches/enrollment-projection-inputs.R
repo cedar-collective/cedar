@@ -497,14 +497,20 @@ prepare_projection_student_inputs <- function(students, student_terms, target_co
   )
   projection_require_columns(
     student_terms,
-    c("student_id", "term", "student_classification", "primary_major_code"),
+    c("student_id", "term", "classification_as_pulled", "primary_major_code"),
     "prepare_projection_student_inputs() student_terms"
   )
+  # The projections read the classification as pulled, the value they were
+  # fitted and their accuracy published on, not the term's classification at
+  # its start (ISSUES I92): an entering student's first term has none, which
+  # would empty the incoming first-semester signal. Moving them is a model
+  # change of its own.
   describe <- function(rows) {
     attach_student_descriptions(
       dplyr::distinct(rows, student_id, term),
-      student_terms, c("major_code", "student_classification")
-    )
+      student_terms, c("major_code", "classification_as_pulled")
+    ) %>%
+      dplyr::rename(student_classification = classification_as_pulled)
   }
 
   all_classlist_rows <- students %>%

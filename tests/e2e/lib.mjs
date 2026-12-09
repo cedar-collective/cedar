@@ -570,13 +570,25 @@ export function readReactable(page, outputId, { limit = 30 } = {}) {
   return page.evaluate((id, lim) => {
     const root = document.getElementById(id);
     if (!root) return { error: `no #${id}` };
-    // Column headers only: a heading over a group of columns is not a column,
-    // and counting it would shift every index (see COLUMN_HEADER below).
-    const headers = [...root.querySelectorAll('.rt-th:not(.rt-th-group):not(.rt-th-group-none)')]
-      .map((h) => h.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    const rows = [...root.querySelectorAll('.rt-tbody .rt-tr')].slice(0, lim)
-      .map((tr) => [...tr.querySelectorAll('.rt-td')].map((td) => td.innerText.trim()));
-    return { headers, rows };
+    // A table under a chart sits in a closed fold, where innerText reads
+    // every cell as empty though the rows are there (I127). Open each closed
+    // fold around it while reading, and close it again, so the page is left
+    // as the reader would find it.
+    const opened = [];
+    for (let d = root.closest('details'); d; d = d.parentElement?.closest('details')) {
+      if (!d.open) { d.open = true; opened.push(d); }
+    }
+    try {
+      // Column headers only: a heading over a group of columns is not a column,
+      // and counting it would shift every index (see COLUMN_HEADER below).
+      const headers = [...root.querySelectorAll('.rt-th:not(.rt-th-group):not(.rt-th-group-none)')]
+        .map((h) => h.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const rows = [...root.querySelectorAll('.rt-tbody .rt-tr')].slice(0, lim)
+        .map((tr) => [...tr.querySelectorAll('.rt-td')].map((td) => td.innerText.trim()));
+      return { headers, rows };
+    } finally {
+      opened.forEach((d) => { d.open = false; });
+    }
   }, outputId, limit);
 }
 

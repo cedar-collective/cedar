@@ -303,12 +303,13 @@ test_that("course-market capacity pools campus and part-term components", {
 
 test_that("projection student signals read each student-term's description off cedar_student_terms (0.29.0)", {
   # The loaded class list carries no classification or major; the incoming
-  # first-semester counts and the market's majors are the student-term table's.
-  # Mark every student-term in 202080 a first-semester freshman with a designed
-  # major, and the signals follow the table.
+  # first-semester counts and the market's majors are the student-term table's,
+  # the classification as pulled (ISSUES I92). Mark every student-term in
+  # 202080 a first-semester freshman with a designed major, and the signals
+  # follow the table; the term's classification at its start moves nothing.
   st <- test_student_terms
   fall <- st$term == 202080L
-  st$student_classification[fall] <- "Freshman, 1st Yr, 1st Sem"
+  st$classification_as_pulled[fall] <- "Freshman, 1st Yr, 1st Sem"
   st$primary_major_code[fall] <- "ZZDESIGNED"
   inputs <- suppressMessages(prepare_projection_student_inputs(
     test_students, st, target_courses = "MATH 1215Z", campuses = "ABQ",
@@ -317,6 +318,15 @@ test_that("projection student signals read each student-term's description off c
   uni <- inputs$university_term_signals
   expect_equal(uni$university_incoming_first_sem[uni$term == 202080L],
                uni$university_students[uni$term == 202080L])
+  started <- test_student_terms
+  started$student_classification[started$term == 202080L] <- "Freshman, 1st Yr, 1st Sem"
+  started$classification_source[started$term == 202080L] <- "previous_term"
+  unmoved <- suppressMessages(prepare_projection_student_inputs(
+    test_students, started, target_courses = "MATH 1215Z", campuses = "ABQ", through_term = 202110L))
+  expect_equal(unmoved$university_term_signals,
+               suppressMessages(prepare_projection_student_inputs(
+                 test_students, test_student_terms, target_courses = "MATH 1215Z", campuses = "ABQ",
+                 through_term = 202110L))$university_term_signals)
   market <- inputs$student_terms
   expect_true(all(market$major_code[market$term == 202080L] == "ZZDESIGNED"))
   expect_false("ZZDESIGNED" %in% market$major_code[market$term != 202080L])
@@ -337,7 +347,7 @@ test_that("intersession is left out of every projection input (IS01)", {
   # campuses in one pull would stop build_student_terms()); one row each.
   intersession_student_terms <- test_students_intersession %>%
     dplyr::distinct(student_id, term) %>%
-    dplyr::mutate(term = as.integer(term), student_classification = NA_character_,
+    dplyr::mutate(term = as.integer(term), classification_as_pulled = NA_character_,
                   primary_major_code = NA_character_)
   prepare <- function(parts) {
     prepare_enrollment_projection_inputs(

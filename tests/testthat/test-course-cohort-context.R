@@ -76,7 +76,7 @@ test_that("MC02: campus and level scope the benchmark and the population alike",
 })
 
 test_that("RW01: a focal gap is placed among the benchmark's gaps", {
-  st <- suppressMessages(build_student_terms(cedar_registrations_rw, cedar_programs_rw, edges = rw01_settled_edges))
+  st <- cohort_student_terms_rw_settled
   att <- keyed_attempts(test_students_rw, rw01_settled_edges)
   p <- build_course_cohort_context(st, att, list(
     course = "HIST 1110", classification = "Sophomore", college = "ARTS", level = "lower",
@@ -97,7 +97,7 @@ test_that("RW01: a focal gap is placed among the benchmark's gaps", {
 })
 
 test_that("RW01: the Gen Ed benchmark is the Gen Ed courses the population itself took most", {
-  st <- suppressMessages(build_student_terms(cedar_registrations_rw, cedar_programs_rw, edges = rw01_settled_edges))
+  st <- cohort_student_terms_rw_settled
   att <- keyed_attempts(test_students_rw, rw01_settled_edges)
   gen_ed <- function(course, classification, ...) build_course_cohort_context(st, att, list(
     course = course, classification = classification, benchmark = "gen_ed",
@@ -132,22 +132,22 @@ test_that("the MC02 words", {
 
 test_that("build_course_cohort_context() stops without a focal course, a college, an edge or the columns", {
   att <- keyed_attempts(test_students_mc, mc02_edges)
-  expect_error(build_course_cohort_context(test_student_terms_mc, att,
+  expect_error(build_course_cohort_context(cohort_student_terms_mc, att,
     list(classification = "Freshman", college = "ARTS", data_edges = mc02_edges)), "opt\\$course")
-  expect_error(build_course_cohort_context(test_student_terms_mc, att,
+  expect_error(build_course_cohort_context(cohort_student_terms_mc, att,
     list(course = c("SPAN 101", "PHIL 105"), classification = "Freshman", college = "ARTS",
          data_edges = mc02_edges)), "one focal course")
-  expect_error(build_course_cohort_context(test_student_terms_mc, att,
+  expect_error(build_course_cohort_context(cohort_student_terms_mc, att,
     list(course = "SPAN 101", classification = "Freshman", data_edges = mc02_edges)), "college")
-  expect_error(build_course_cohort_context(test_student_terms_mc, att,
+  expect_error(build_course_cohort_context(cohort_student_terms_mc, att,
     list(course = "SPAN 101", classification = "Freshman", college = "ARTS")), "edge")
-  expect_error(build_course_cohort_context(test_student_terms_mc, att %>% select(-level),
+  expect_error(build_course_cohort_context(cohort_student_terms_mc, att %>% select(-level),
     list(course = "SPAN 101", classification = "Freshman", college = "ARTS", data_edges = mc02_edges)), "level")
   expect_error(format_course_cohort_context(list()), "build_course_cohort_context")
 })
 
 test_that("the page's defaults are read off the data: classification, college, level, terms, campus", {
-  d <- course_cohort_context_defaults("SPAN 101", test_student_terms_mc,
+  d <- course_cohort_context_defaults("SPAN 101", cohort_student_terms_mc,
                                       keyed_attempts(test_students_mc, mc02_edges), mc02_edges,
                                       list(campus = c("ABQ", "EA")))
   expect_equal(d$classification, "Freshman")
@@ -160,11 +160,11 @@ test_that("the page's defaults are read off the data: classification, college, l
   expect_equal(d$terms, c(202010L, 202110L))
   expect_equal(d$choices$terms, c(202010L, 202080L, 202110L))
   expect_equal(d$choices$term_types, c("fall", "spring"))
-  both <- course_cohort_context_defaults("SPAN 101", test_student_terms_mc,
+  both <- course_cohort_context_defaults("SPAN 101", cohort_student_terms_mc,
                                          keyed_attempts(test_students_mc, mc02_edges), mc02_edges,
                                          list(term_type = c("fall", "spring")))
   expect_equal(both$terms, c(202010L, 202080L, 202110L))
-  expect_error(course_cohort_context_defaults("SPAN 101", test_student_terms_mc,
+  expect_error(course_cohort_context_defaults("SPAN 101", cohort_student_terms_mc,
                                               keyed_attempts(test_students_mc, mc02_edges), mc02_edges,
                                               list(term_type = "summer")),
                "names no term in the data: summer")
@@ -172,9 +172,9 @@ test_that("the page's defaults are read off the data: classification, college, l
   expect_equal(d$campus, "ABQ")
   expect_equal(d$choices$campuses, stats::setNames(c("ABQ", "GA"), CEDAR_CAMPUS_LABELS[c("ABQ", "GA")]))
   expect_equal(d$choices$classifications$student_classification, "Freshman")
-  expect_null(course_cohort_context_defaults("SPAN 101", test_student_terms_mc,
+  expect_null(course_cohort_context_defaults("SPAN 101", cohort_student_terms_mc,
                                              keyed_attempts(test_students_mc, mc02_edges), mc02_edges)$campus)
-  expect_error(course_cohort_context_defaults("NOPE 101", test_student_terms_mc,
+  expect_error(course_cohort_context_defaults("NOPE 101", cohort_student_terms_mc,
                                               keyed_attempts(test_students_mc, mc02_edges), mc02_edges),
                "no graded attempt")
 })
@@ -183,7 +183,7 @@ test_that("the opening classification is read off the takers in the home campuse
   # SPAN 101's two GA takers (MC_G1, MC_G2) are stated here as
   # concurrent-enrollment students; its four ABQ takers stay Freshman, the
   # commonest classification of the course's takers on every campus.
-  st <- test_student_terms_mc %>%
+  st <- cohort_student_terms_mc %>%
     mutate(student_classification = if_else(student_campus %in% "GA",
                                             "Concurrent Enrollment", student_classification))
   att <- keyed_attempts(test_students_mc, mc02_edges)
@@ -215,7 +215,7 @@ test_that("the opening classification is read off the takers in the home campuse
 
 test_that("with programs the payload carries the focal course's balance table", {
   p <- build_course_cohort_context(
-    test_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
+    cohort_student_terms_mc, keyed_attempts(test_students_mc, mc02_edges),
     list(course = "SPAN 101L", classification = "Freshman", college = "ARTS", level = "lower",
          min_n = 1L, data_edges = mc02_edges),
     programs = test_programs_mc

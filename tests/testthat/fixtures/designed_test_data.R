@@ -163,6 +163,12 @@
 #          1 degree awarded (ST_J). Each student guards one rule; see the
 #          table in docs/developers/student-terms.md and test-student-terms.R.
 #
+#   ST02 — cedar_registrations_st02 (12 rows) + cedar_programs_st02 (5 rows).
+#          Five students ST2_A..ST2_E, settled through Fall 2020: the
+#          classification at the start of each term (ISSUES I92). 12
+#          student-terms: 4 read from the previous term, 2 first terms (1 first-time, 1 transfer), 4 with
+#          no earlier term on record, 2 whose previous term has no graded pull.
+#
 # === CEDAR_SECTIONS (85 total: 71 base + 14 XL rows merged in) ===
 #
 # Base sections (non-XL):
@@ -3004,6 +3010,7 @@ gen_ed_assoc_programs <- cedar_programs[0, ] %>%
     sem_gpa = c(3.2, 3.1, 3.0, 3.0, 2.8),
     inst_credits_attempted = c(30, 24, 12, 15, 18),
     inst_credits_earned = NA_real_,   # no pull total on record (ISSUES I126)
+    sem_credits_earned = NA_real_,    # pulled before the term's grades (ISSUES I92)
     program_id = paste0("GE-PROG-", 1:5),
     program_classification = c("Major", "Major", "Major", "Major", "Major"),
     student_classification = c("Sophomore", "Sophomore", "Freshman", "Freshman", "Freshman"),
@@ -3735,7 +3742,9 @@ cedar_registrations_rw <- dplyr::bind_rows(
     student_classification = classification, residency = "Resident",
     is_pre_major = FALSE, academic_standing = standing, time_status = "FT",
     sem_gpa = 3.0, as_of_date = as.Date("2020-11-20"),
-    inst_credits_earned = NA_real_   # no pull total on record (ISSUES I126)
+    inst_credits_earned = NA_real_,  # no pull total on record (ISSUES I126)
+    # A continuing student, pulled before the term's grades (ISSUES I92).
+    student_population = "Continuing Student", sem_credits_earned = NA_real_
   )
 }
 cedar_programs_rw <- dplyr::bind_rows(
@@ -3812,7 +3821,9 @@ cedar_registrations_st <- dplyr::bind_rows(
 )
 .st_program <- function(sid, major_code, term = 202010L, program_type = "Major",
                         classification = "Sophomore, 2nd Yr", standing = "Good Standing",
-                        sem_gpa = 3.5, inst_earned = NA_real_) {
+                        sem_gpa = 3.5, inst_earned = NA_real_,
+                        population = "Continuing Student", sem_earned = NA_real_,
+                        as_of = "2021-02-15") {
   tibble::tibble(
     student_id = sid, term = as.integer(term),
     program_type = program_type, program_name = major_code,
@@ -3824,10 +3835,13 @@ cedar_registrations_st <- dplyr::bind_rows(
     student_level = "Undergraduate", student_classification = classification,
     student_campus = "Albuquerque/Main", residency = "Resident",
     academic_standing = standing, time_status = "FT", sem_gpa = sem_gpa,
-    as_of_date = as.Date("2021-02-15"),
+    as_of_date = as.Date(as_of),
     # The pull's UNM credit earned: NA, no total on record, unless a test
     # gives one (ISSUES I126).
-    inst_credits_earned = inst_earned
+    inst_credits_earned = inst_earned,
+    # Who the student was that term, and the term's credits earned: NA on a
+    # pull taken before the term's grades (ISSUES I92).
+    student_population = population, sem_credits_earned = sem_earned
   )
 }
 cedar_programs_st <- dplyr::bind_rows(
@@ -3842,6 +3856,55 @@ cedar_programs_st <- dplyr::bind_rows(
 cedar_degrees_st <- tibble::tibble(
   student_id = "ST_J", term = 202010L, graduation_status = "Awarded",
   degree = "BA", major_code = "HIST", major = "HIST", program_name = "History"
+)
+
+# ── ST02 — classification at the start of the term (ISSUES I92) ─────────────
+# build_student_terms()'s student_classification: where the student stood
+# when the term began, the end of their previous term at the same level, read
+# from a report pulled after that term's grades (academic studies first). The
+# class lists are pulled 2021-02-15, graded for 202010 and 202080 and not for
+# 202110 or 202160, except ST2_E's 202010 list, pulled 2020-03-01 before its
+# grades. Academic studies' 202010 pull is after its grades (term credits on
+# the row); its 202080 pull (2020-11-06) and 202110 pull are before theirs.
+#
+#   student  terms                              student_classification (source)
+#   ST2_A    202010 first-time, 202080,         NA (first_term_first_time); "Freshman, 1st Yr, 2nd Sem",
+#            202110, 202160                     academic studies' end of 202010 over the
+#                                               class list's "1st Sem"; "Sophomore, 2nd Yr",
+#                                               the class list's end of 202080, academic
+#                                               studies' pull being before its grades;
+#                                               NA (previous_term_ungraded)
+#   ST2_B    202080 new transfer, 202110        NA (first_term_transfer); "Junior, 3rd Yr"
+#   ST2_C    202080, 202110, class list only    NA (no_earlier_term); "Sophomore, 2nd Yr"
+#   ST2_D    202010 UG senior, 202080 GR        NA (no_earlier_term) both: the senior term
+#                                               is another level's
+#   ST2_E    202010 pulled before its grades,   NA (no_earlier_term); NA
+#            202080                             (previous_term_ungraded), though the other
+#                                               students' 202010 pull is graded
+cedar_registrations_st02 <- dplyr::bind_rows(
+  .st_row("ST2_A", 202010L, "HIST 1110", "RE", "A", classification = "Freshman, 1st Yr, 1st Sem"),
+  .st_row("ST2_A", 202080L, "HIST 2110", "RE", "B"),
+  .st_row("ST2_A", 202110L, "ENGL 1110", "RE"),
+  .st_row("ST2_A", 202160L, "MATH 1215", "RE"),
+  .st_row("ST2_B", 202080L, "HIST 2110", "RE", "A", classification = "Junior, 3rd Yr"),
+  .st_row("ST2_B", 202110L, "ENGL 1110", "RE", classification = "Junior, 3rd Yr"),
+  .st_row("ST2_C", 202080L, "HIST 2110", "RE", "A"),
+  .st_row("ST2_C", 202110L, "ENGL 1110", "RE"),
+  .st_row("ST2_D", 202010L, "HIST 1110", "RE", "A", classification = "Senior, 4th Yr"),
+  .st_row("ST2_D", 202080L, "HIST 2110", "RE", "A", classification = "Graduate") %>%
+    dplyr::mutate(student_level = "GR"),
+  .st_row("ST2_E", 202010L, "HIST 1110", "RE", as_of = "2020-03-01"),
+  .st_row("ST2_E", 202080L, "HIST 2110", "RE", "B")
+)
+cedar_programs_st02 <- dplyr::bind_rows(
+  .st_program("ST2_A", "HIST", term = 202010L, classification = "Freshman, 1st Yr, 2nd Sem",
+              population = "First Time Freshman", sem_earned = 15),
+  .st_program("ST2_A", "HIST", term = 202080L, classification = "Freshman, 1st Yr, 2nd Sem",
+              as_of = "2020-11-06"),
+  .st_program("ST2_A", "HIST", term = 202110L),
+  .st_program("ST2_B", "HIST", term = 202080L, classification = "Junior, 3rd Yr",
+              population = "New Transfer", as_of = "2020-11-06"),
+  .st_program("ST2_B", "HIST", term = 202110L, classification = "Junior, 3rd Yr")
 )
 
 # ── RP01 — next-term return: one definition for persistence and retention ───
@@ -4022,8 +4085,9 @@ cedar_degrees_gg <- tibble::tibble(
 # the table's flag, set over the whole data: GG_TRUNC's first term is the
 # first term in the data (201980), so their running total is unreadable.
 # Carries the description columns get_gen_ed_grad_cohort() reads too
-# (student_classification, enrolled): every GG class-list row is Freshman and
-# registered, so entry standing is "freshman" throughout.
+# (classification_source, enrolled): every GG student's first term is marked
+# a first-time arrival, so entry standing is "first_time" throughout, and
+# every later term starts as a Freshman.
 cedar_student_terms_gg <- tibble::tribble(
   ~student_id, ~term,   ~completed_unm_credits, ~cumulative_completed_unm_credits, ~timeline_valid,
   "GG_IN1",    202080L,  3,   3,   TRUE,   # entering:  0 -> band 1
@@ -4038,7 +4102,12 @@ cedar_student_terms_gg <- tibble::tribble(
   "GG_PEND",   202080L,  3,   3,   TRUE,
   "GG_OTHER",  202080L,  3,   3,   TRUE
 ) %>%
-  dplyr::mutate(student_classification = "Freshman", enrolled = TRUE)
+  dplyr::group_by(student_id) %>%
+  dplyr::mutate(
+    classification_source = dplyr::if_else(term == min(term), "first_term_first_time", "previous_term"),
+    student_classification = dplyr::if_else(term == min(term), NA_character_, "Freshman")) %>%
+  dplyr::ungroup() %>%
+  dplyr::mutate(enrolled = TRUE)
 
 
 # ── CT01 — per-term credit position (credit-timeline.R) ─────────────────────

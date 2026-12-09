@@ -31,7 +31,7 @@ test_that("coming back sets the passers' return beside the non-passers', one, tw
   persistence <- suppressMessages(get_course_persistence(
     test_students_rp, test_degrees_rp,
     opt = list(course = "HIST 499", campus = "ABQ", min_n = 1L, semesters = COURSE_PERSISTENCE_SEMESTERS),
-    student_terms = test_student_terms_rp))
+    student_terms = cohort_student_terms_rp))
   row <- downstream_glance(persistence = persistence)[[1]]
   expect_equal(row$status, "ready")
   expect_equal(row$scope, "ABQ")
@@ -91,7 +91,7 @@ test_that("prepared for it reads the two DFW rates and lists what the groups dif
   sequence <- suppressMessages(get_course_sequence_effect(
     test_students_mc, .impact_attempts, test_programs_mc, NULL,
     opt = list(course_x = "SPAN 101", course_y = "SPAN 201", campus = "ABQ", min_n = 1L),
-    student_terms = test_student_terms_mc, data_edges = .impact_edges))
+    student_terms = cohort_student_terms_mc, data_edges = .impact_edges))
   row <- downstream_glance(sequence = sequence)[[4]]
   panel <- row$panels[[1]]
   expect_equal(row$status, "ready")
@@ -124,7 +124,7 @@ test_that("groups that did not differ, or that nothing was measured about, say s
   sequence <- suppressMessages(get_course_sequence_effect(
     test_students_mc, .impact_attempts, test_programs_mc, NULL,
     opt = list(course_x = "SPAN 101", course_y = "SPAN 201", campus = "ABQ", min_n = 1L),
-    student_terms = test_student_terms_mc, data_edges = .impact_edges))
+    student_terms = cohort_student_terms_mc, data_edges = .impact_edges))
   # The same result with every difference banded small, then with no band.
   banded <- function(band) {
     sequence$balance$smd_table$balance_band <- band

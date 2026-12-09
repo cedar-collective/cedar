@@ -221,7 +221,7 @@ build_course_cohort_context <- function(student_terms, attempts, opt = list(), p
 #' @noRd
 course_cohort_gen_ed_candidates <- function(student_terms, attempts, opt, edge, min_n) {
   benchmark_n <- as.integer(opt$benchmark_n %||% 25L)
-  members <- student_terms %>%
+  members <- with_shown_classification(student_terms) %>%
     filter(enrolled, student_classification %in% opt$classification, term <= edge)
   if (!is.null(opt$term)) members <- members %>% filter(term %in% as.integer(opt$term))
   if (!is.null(opt$campus)) members <- members %>% filter(student_campus %in% opt$campus)
@@ -301,9 +301,13 @@ course_cohort_context_defaults <- function(course, student_terms, attempts, edge
   for (col in c("student_id", "term", "subject_course", "college", "level")) {
     if (!col %in% names(attempts)) stop("[course-cohort-context.R] attempts lacks ", col, call. = FALSE)
   }
-  for (col in c("student_id", "term", "enrolled", "student_classification", "student_campus")) {
+  for (col in c("student_id", "term", "enrolled", "student_classification", "classification_source",
+                "student_campus")) {
     if (!col %in% names(student_terms)) stop("[course-cohort-context.R] student_terms lacks ", col, call. = FALSE)
   }
+  # A first term is its own group, "First term here", so a course taken in
+  # students' first term opens on them (ISSUES I92).
+  student_terms <- with_shown_classification(student_terms)
   edge <- cedar_longitudinal_edge(edges)
   if (is.null(edge)) {
     stop("[course-cohort-context.R] edges has no settled enrollment edge.", call. = FALSE)

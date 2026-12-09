@@ -517,12 +517,11 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
                             selected = "classification")
               ),
               column(2,
-                selectizeInput(ns("ct_start_class"), "Starting classification",
+                selectizeInput(ns("ct_start_class"), "How they started here",
                               choices  = c(
                                 "All students" = "",
-                                "Freshman"     = "Freshman",
-                                "Transfer"     = "Transfer",
-                                "Sophomore"    = "Sophomore"
+                                "First-time"   = "Freshman",
+                                "Transfer"     = "Transfer"
                               ),
                               selected = "",
                               options  = list(allowEmptyOption = TRUE))
@@ -1064,6 +1063,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         x_axis,
         relative_term = paste0("Term ", df$relative_term),
         classification = dplyr::case_when(
+          df$relative_term == 0L ~ CLASSIFICATION_FIRST_TERM,
           df$relative_term == 1L ~ "Freshman",
           df$relative_term == 2L ~ "Sophomore",
           df$relative_term == 3L ~ "Junior",
@@ -2039,7 +2039,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         ),
         classification = tagList(
           tags$strong("X-axis: student classification. "),
-          "Students are grouped by Freshman/Sophomore/Junior/Senior classification at the time they took the course."
+          "Students are grouped by where they stood when the term they took the course began: their first term here, or Freshman, Sophomore, Junior or Senior."
         ),
         tagList(
           tags$strong("X-axis: selected stage. "),
@@ -2088,20 +2088,20 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         opt$start_classification <- "Freshman"
         updateSelectInput(session, "ct_start_class", selected = "Freshman")
         showModal(cedar_info_modal(
-          title = "Filtered to Freshman-start students",
+          title = "Filtered to students who started here first-time",
           p("The ", tags$strong("Relative term"), " axis assigns term 1 based on each student's
              first appearance in CEDAR — not their actual first semester at UNM. Students who were
              already enrolled when the data begins (Fall 2018) look like first-semester students
              even if they were seniors. This is called ", tags$em("left truncation"), "."),
           p("To prevent misleading results, this analysis has been automatically restricted to
-             students classified as ", tags$strong("Freshman"), " at their first enrollment record.
-             This is the best available proxy for a genuine first semester in this data window."),
-          p("You can change this in the ", tags$strong("Starting classification"), " dropdown.
+             students whose first term in CEDAR's records is one the registrar's record calls them a ",
+             tags$strong("first-time"), " student: their term 1 is their real first semester."),
+          p("You can change this in the ", tags$strong("How they started here"), " dropdown.
              The ", tags$strong("Classification"), " x-axis removes the restriction entirely — it
-             reads each student's standing in the term they took the course, so it does not depend
-             on seeing their earlier record. The credit-band axes handle the same problem a
-             different way: they exclude left-truncated students automatically and report how many
-             were set aside.",
+             reads where each student stood when the term they took the course began, and gives a
+             student's first term here a column of its own. The credit-band axes handle the same
+             problem a different way: they exclude left-truncated students automatically and report
+             how many were set aside.",
             class = "cedar-body"),
           close_label = "Got it"
         ))
@@ -2170,7 +2170,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       axis <- input$ct_x_axis %||% "classification"
       title <- switch(axis,
         relative_term = "Terms enrolled counts time here, not progress through a degree",
-        classification = "Classification is a four-step ladder, and students on professional ladders are left out",
+        classification = "Classification is where a student stood when the term began, and a first term here has a column of its own",
         inst_credit_band = "UNM credits leave out credit a student arrived with",
         overall_credit_band = "Total credits estimates transfer credit, as if it all arrived before the first term",
         NULL)
@@ -2179,18 +2179,27 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           tags$strong("Terms enrolled"),
           " counts from each student's first term in CEDAR's records. For students who were
            already enrolled when the records begin, term 1 is not their real first term — which
-           is why this axis restricts to students classified as Freshman at their first record.
+           is why this axis restricts to students the registrar's record calls first-time in their
+           first term here.
            It measures time at UNM, not progress through a degree: a transfer student's term 1
            is whatever standing they arrived with."
         ),
         classification = tagList(
-          tags$strong("Classification"), " is the registrar's own standing for that term —
-           Freshman, Sophomore, Junior, Senior. It is recorded per term, survives a re-pull
-           unchanged, and never moves backwards, so it is the most dependable answer to
-           \u201chow far along were they\u201d that this data holds. Its limits are real and
-           narrow: it is a four-step ladder rather than a continuous measure, and students on
-           professional ladders (Nursing Lvl I-V, Law, the Graduate family) do not map onto it
-           and are left out of the chart."
+          tags$strong("Classification"), " is where the student stood when the term began:
+           the registrar's standing (Freshman, Sophomore, Junior, Senior) at the end of their
+           previous term, read from a report pulled after that term's grades. A student's first
+           term here has no earlier standing to read and is its own column, ",
+          tags$strong(CLASSIFICATION_FIRST_TERM), ". It is a four-step ladder rather than a
+           continuous measure, and students on professional ladders (Nursing Lvl I-V, Law, the
+           Graduate family) do not map onto it and are left out of the chart, as are terms whose
+           start is not known: a student whose record begins with CEDAR's, or whose previous term
+           had no report pulled after its grades.",
+          {
+            not_known <- attr(ct_data(), "timing_meta")$n_classification_not_known %||% 0L
+            if (not_known > 0L) tags$p(sprintf(
+              "%s course enrollments are left out because where the student stood when the term began is not known.",
+              format(not_known, big.mark = ",")))
+          }
         ),
         inst_credit_band = tagList(
           tags$strong("UNM credits"), " counts credit attempted at UNM only, rebuilt from

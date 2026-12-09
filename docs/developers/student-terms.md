@@ -68,7 +68,9 @@ in `cedar_programs`; "degrees" means `cedar_degrees`.
 | column | type | source | definition |
 |---|---|---|---|
 | `student_level` | chr | programs, else class list | code vocabulary (`UG`, `GR`, …). The class list carries the code; academic studies carries a name (`Undergraduate`, `Graduate/GASM`), translated through `institution/<id>/student_levels.csv`. A name the file does not list is `NA` and the build reports it |
-| `student_classification` | chr | programs, else class list | as Banner recorded it |
+| `student_classification` | chr | the previous term | **where the student stood when the term began**: the classification at the end of their previous term at the same level, from a report pulled after that term's grades, academic studies first and the class list where academic studies was pulled before them. `NA` on a first term at the level, or where the previous term has no graded pull; `classification_source` says which ([ISSUES I92](../../ISSUES.md#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower)) |
+| `classification_source` | chr | — | where `student_classification` comes from: `previous_term`; `previous_term_ungraded` (no report of the previous term pulled after its grades carries one); `first_term_first_time` or `first_term_transfer` (the first term at the level, which the registrar's record calls the student's arrival, `student_term_entry_type()`); `no_earlier_term` (a record that begins with CEDAR's, a readmission, a level change) |
+| `classification_as_pulled` | chr | programs, else class list | the report's value, as Banner printed it. It counts the term's own credits once its grades post, so a term pulled after its grades reads a step ahead of one pulled before: never read it as the term's. The projections and the saved return snapshots read it until each moves |
 | `student_campus` | chr | programs, else class list | home campus code |
 | `academic_standing` | chr | programs | as recorded; `NA` when no programs row |
 | `residency` | chr | programs, else class list | |
@@ -80,6 +82,15 @@ in `cedar_programs`; "degrees" means `cedar_degrees`.
 | `is_pre_major` | lgl | programs, else class list | the primary row's flag, from the file |
 | `n_declarations` | int | programs | program rows that term (majors, minors, concentrations) |
 | `declared` | lgl | programs | `n_declarations > 0` |
+
+**Classification at the start of the term** (build 6, [ISSUES I92](../../ISSUES.md#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower)). A pull counts as after
+its term's grades when most of its rows for the term carry them: academic studies' term credits
+earned, the class list's final grades on registered rows. It is judged per pull, since one term can
+be pulled on two dates. The previous term is the one just before at the level, never an older one
+whose end is known: an older end misses a term's credits. A reader that groups or filters by
+classification shows a first term as **First term here** and an unknown start as **Not known**
+(`shown_classification()`, `with_shown_classification()`; `attach_student_descriptions()` does it
+for every page that attaches the column), so no group is dropped and none is blank.
 
 **Precedence when both sources carry a column.** The programs row wins. It is
 the student-level report, and every measured disagreement (111 student-terms
@@ -203,6 +214,17 @@ Each student exists to make exactly one rule fail if it is broken:
 | ST_I | registered in 202110 only (the last term) | `return_observable` FALSE, `returned_next_regular_term` NA |
 | ST_J | registered 202010 with an Awarded degree in 202010; nothing after | `degree_awarded` TRUE, returned FALSE |
 | ST_K | registered 202010 and 202080, no programs rows | description from the class list, `description_source = "class_list"`, `declared` FALSE |
+
+ST02 (`cedar_registrations_st02`, `cedar_programs_st02`) guards the classification at the start of
+the term, one rule per student:
+
+| student | rows | asserts |
+|---|---|---|
+| ST2_A | first-time in 202010; 202080, 202110, 202160 | 202080 reads academic studies' graded 202010 pull over the class list's; 202110 reads the class list's graded 202080 pull, academic studies' being before its grades; 202160 is `previous_term_ungraded`, never an older term's end |
+| ST2_B | new transfer in 202080; 202110 | `first_term_transfer`, then the previous term's end |
+| ST2_C | class list only, 202080 and 202110 | `no_earlier_term`, then the previous term's end |
+| ST2_D | 202010 an undergraduate senior, 202080 a graduate student | a level change starts the level over: `no_earlier_term` both |
+| ST2_E | 202010 pulled before its grades, beside the graded pull of the others | `previous_term_ungraded`: a pull is judged on its own |
 
 The test file `test-student-terms.R` pins every column for every student,
 and the mutation check in its header records that each of these breaks the
