@@ -2417,10 +2417,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     )
   })
 
-  # The same return, within the group each student began the term in
-  # (Coming Back > By Classification). Every count comes back; the view
-  # guards its own rates.
-  cr_persistence_groups_reactive <- reactive({
+  # The same return, within each group of the split Coming Back > Group by
+  # Group compares by. Called inside the module's reactive, so the reactives
+  # read here are its dependencies. Every count comes back; the view guards
+  # its own rates.
+  cr_persistence_groups <- function(split) {
     data <- course_report_data()
     req(!is.null(data))
     course <- data$opt[["course"]]
@@ -2435,13 +2436,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         semesters      = COURSE_PERSISTENCE_SEMESTERS,
         passing_grades = cr_ret_passing_grades(),
         data_edges     = data_objects[["cedar_edges"]],
-        split          = "classification"
+        split          = split
       ),
       context = cr_retention_context(),
       student_terms = data_objects[["cedar_student_terms"]]
     )
-  })
-  comingBackGroupsServer("cr_ret_groups", cr_persistence_groups_reactive,
+  }
+  comingBackGroupsServer("cr_ret_groups", cr_persistence_groups,
                          reactive(as.integer(input$cr_persistence_semesters %||% 1L)))
 
   cr_ret_passing_grades <- reactive({

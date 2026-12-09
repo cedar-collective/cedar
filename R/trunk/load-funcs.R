@@ -276,7 +276,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/pathways.R")
     source_file("modules/retention.R")
     source_file("modules/instructor-gate.R") # the password gates: instructor names (CEDAR_DFW_PASSWORD), admin actions (CEDAR_ADMIN_PASSWORD)
-    source_file("modules/coming-back-groups.R")  # Course Dynamics > Downstream > Coming Back > By Classification
+    source_file("modules/coming-back-groups.R")  # Course Dynamics > Downstream > Coming Back > Group by Group
     source_file("modules/course-cohort.R")   # Course Dynamics > Downstream > Against Non-Takers
     source_file("modules/later-course.R")    # Course Dynamics > Downstream > Later Course
     source_file("modules/concurrent-by-major.R")  # Course Dynamics > Other Courses > Courses Taken Alongside

@@ -940,6 +940,15 @@ build_course_persistence_plot <- function(persistence, semesters_later = 1L) {
 # their return rate to show.
 COURSE_PERSISTENCE_GROUP_MIN_N <- 10L
 
+# The ways Coming Back sets a course's students side by side: each a split of
+# student_term_group() (`STUDENT_TERM_SPLITS`), with the name its switch
+# shows and the heading of its table's group column. The first is what the
+# section opens on.
+COURSE_PERSISTENCE_SPLITS <- list(
+  classification = list(label = "Classification", column = "When the term began"),
+  first_term     = list(label = "First term here or continuing", column = "When the term began"),
+  arrival        = list(label = "How they arrived", column = "How they arrived"))
+
 #' Coming Back's groups side by side: who passed and who did not, and who came back
 #'
 #' One row a campus and group, from get_course_persistence() run with a

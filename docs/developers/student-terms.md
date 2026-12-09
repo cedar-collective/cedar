@@ -92,15 +92,27 @@ classification shows a first term as **First term here** and an unknown start as
 (`shown_classification()`, `with_shown_classification()`; `attach_student_descriptions()` does it
 for every page that attaches the column), so no group is dropped and none is blank.
 
-**Splitting an analysis by where students stood.** `student_term_group(rows, student_terms, by)`
-sets each row's student in the group they began the row's term in, a factor in the order a page
-lists the groups. With `by = "classification"` the groups are First term here, then the stages of
-`institution/<id>/student_classifications.csv` in its order under its names (an institution with
-six freshman-to-senior codes, or a program classified by its own levels, says there which codes
-are one stage), then a classification in no stage under its own name, then Not known. A row with
-no student-term stops it. A new split is a new value of `by` here (`STUDENT_TERM_SPLITS`), so every
-reader that splits by it lists the same groups; the first reader is Course Dynamics > Coming Back
-(`get_course_persistence()`'s `opt$split`).
+**Splitting an analysis into groups of students.** `student_term_group(rows, student_terms, by)`
+sets each row's student in one group for the row's term, a factor in the order a page lists the
+groups. `by` is one of `STUDENT_TERM_SPLITS`:
+
+- `"classification"`: First term here, then the stages of
+  `institution/<id>/student_classifications.csv` in its order under its names (an institution with
+  six freshman-to-senior codes, or a program classified by its own levels, says there which codes
+  are one stage), then a classification in no stage under its own name, then Not known.
+- `"first_term"`: a first term here, apart for a student who arrived first-time and one who arrived
+  as a transfer; Continuing where an earlier term at the level is on record, graded or not; Not
+  known where none is and the record shows no arrival that term.
+- `"arrival"`: how the record says the student arrived at the level, carried to every later term
+  of theirs there. It is read from the student's first term at the level **on the table passed
+  in**, so a student whose first term there shows no arrival (a record that begins before the
+  table does, a readmission, a change of level) has none on record. The app trims the table to
+  `cedar_min_term`, so a student who arrived before it is in that group.
+
+A row with no student-term stops the call, and so does a `classification_source` the table does
+not define. A new split is a new value of `by` here, so every reader that splits by it lists the
+same groups; the first reader is Course Dynamics > Coming Back (`get_course_persistence()`'s
+`opt$split`, `COURSE_PERSISTENCE_SPLITS`).
 
 **Precedence when both sources carry a column.** The programs row wins. It is
 the student-level report, and every measured disagreement (111 student-terms

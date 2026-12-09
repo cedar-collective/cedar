@@ -55,25 +55,41 @@ test_that("CB01: groups side by side, passed against did not pass, each rate und
                                                   student_terms = cb01$student_terms))
   t <- course_persistence_by_group(rows, semesters_later = 1L, min_n = 1L)
   expect_equal(as.character(t$group), c("First term here", "Juniors", "Seniors", "Not known"))
-  expect_equal(t$n_passed, c(1L, 3L, 2L, 0L))
-  expect_equal(t$passed_back, c(1L, 1L, 2L, NA))
+  expect_equal(t$n_passed, c(2L, 2L, 1L, 1L))
+  expect_equal(t$passed_back, c(1L, 1L, 1L, 1L))
   expect_equal(t$n_not_passed, c(0L, 1L, 0L, 0L))
+  expect_equal(t$not_passed_back, c(NA, 1L, NA, NA))
   expect_equal(t$n_early_drop, c(0L, 0L, 0L, 1L))
-  expect_equal(t$passed_rate, c(1, 1 / 3, 1, NA))
+  expect_equal(t$passed_rate, c(0.5, 0.5, 1, 1))
   expect_equal(t$not_passed_rate, c(NA, 1, NA, NA))
-  # Juniors alone have both rates: passers came back 66.7 points less often.
-  expect_equal(t$gap_pts, c(NA, 100 * (1 / 3 - 1), NA, NA))
-  # With 2 needed, Juniors' one student who did not pass has no rate, and no gap.
+  # Juniors alone have both rates: passers came back 50 points less often.
+  expect_equal(t$gap_pts, c(NA, -50, NA, NA))
+  # With 2 needed, the groups with one passer and Juniors' one student who
+  # did not pass have no rate, and no group has a difference.
   guarded <- course_persistence_by_group(rows, semesters_later = 1L, min_n = 2L)
-  expect_equal(guarded$passed_rate, c(NA, 1 / 3, 1, NA))
+  expect_equal(guarded$passed_rate, c(0.5, 0.5, NA, NA))
   expect_true(all(is.na(guarded$not_passed_rate)) && all(is.na(guarded$gap_pts)))
   # Under the guard a group keeps its students and not how many came back.
+  expect_equal(guarded$n_passed, t$n_passed)
   expect_equal(guarded$n_not_passed, t$n_not_passed)
-  expect_equal(guarded$passed_back, c(NA, 1L, 2L, NA))
+  expect_equal(guarded$passed_back, c(1L, 1L, NA, NA))
   expect_true(all(is.na(guarded$not_passed_back)))
   # No group reaches three semesters on; rows without a split are refused.
   expect_equal(nrow(course_persistence_by_group(rows, semesters_later = 3L, min_n = 1L)), 0L)
   expect_error(course_persistence_by_group(dplyr::select(rows, -group)), "run get_course_persistence\\(\\) with opt\\$split")
+})
+
+test_that("the page's splits are splits CEDAR has, each with a name and a column heading", {
+  expect_setequal(names(COURSE_PERSISTENCE_SPLITS), STUDENT_TERM_SPLITS)
+  expect_true(all(vapply(COURSE_PERSISTENCE_SPLITS, function(x) nzchar(x$label) && nzchar(x$column), logical(1))))
+  # Each lays out through the same view: the arrival split's groups, in its order.
+  rows <- suppressMessages(get_course_persistence(
+    test_students_rp, test_degrees_rp, utils::modifyList(cb01$opt, list(split = "arrival")),
+    student_terms = cb01$student_terms))
+  t <- course_persistence_by_group(rows, semesters_later = 1L, min_n = 1L)
+  expect_equal(as.character(t$group), c("Arrived first-time", "Arrived as a transfer", "Arrival not on record"))
+  expect_equal(t$passed_rate, c(0, 1, 2 / 3))
+  expect_equal(t$gap_pts, c(NA, NA, 100 * (2 / 3 - 1)))
 })
 
 test_that("CB01: the chart draws a pair of bars a group, only where a rate shows", {
@@ -86,13 +102,15 @@ test_that("CB01: the chart draws a pair of bars a group, only where a rate shows
   not_passed <- built$x$data[[1]]
   passed <- built$x$data[[2]]
   expect_equal(as.character(not_passed$y), "Juniors")
-  expect_setequal(as.character(passed$y), c("First term here", "Juniors", "Seniors"))
+  expect_equal(as.character(passed$y), c("First term here", "Juniors", "Seniors", "Not known"))
   expect_identical(c(not_passed$marker$color, passed$marker$color), unname(CEDAR_COLORS[c("red", "green")]))
-  # Each bar names its rate and the students it is out of.
+  # Each bar names its rate, to one decimal, and the students it is out of.
   expect_equal(as.character(not_passed$text), "100.0% of 1")
-  expect_true("33.3% of 3" %in% as.character(passed$text))
-  # Not known has no rate and is not drawn; nothing to draw is NULL.
-  expect_false("Not known" %in% c(as.character(passed$y), as.character(not_passed$y)))
+  expect_equal(as.character(passed$text), c("50.0% of 2", "50.0% of 2", "100.0% of 1", "100.0% of 1"))
+  # Under a guard of 2 the one-passer groups are not drawn; nothing to draw is NULL.
+  guarded <- plotly::plotly_build(build_course_persistence_group_plot(
+    course_persistence_by_group(rows, 1L, min_n = 2L), 1L))
+  expect_equal(as.character(guarded$x$data[[1]]$y), c("First term here", "Juniors"))
   expect_null(build_course_persistence_group_plot(course_persistence_by_group(rows, 1L, min_n = 50L), 1L))
 })
 
@@ -113,12 +131,12 @@ test_that("CB01: a second campus is a second panel on the same list of groups", 
   expect_equal(vapply(traces, function(tr) tr$xaxis, character(1)), c("x", "x", "x2"))
   expect_equal(as.character(traces[[3]]$y), "Seniors")
   # Both panels list the groups in the page's order, top to bottom.
-  expect_equal(unlist(built$x$layout$yaxis$categoryarray), c("Seniors", "Juniors", "First term here"))
+  expect_equal(unlist(built$x$layout$yaxis$categoryarray), c("Not known", "Seniors", "Juniors", "First term here"))
   expect_equal(vapply(built$x$layout$annotations, function(a) a$text, character(1)), c("<b>ABQ</b>", "<b>EA</b>"))
-  # A line a group, whatever the campuses in a row: three groups stay at
-  # the chart's least height, and a fourth row of panels' worth adds to it.
+  # A line a group, whatever the campuses in a row; a second row of panels
+  # is as tall again.
+  expect_equal(course_persistence_group_plot_height(t), 95L + 46L * 4L)
   expect_equal(course_persistence_group_plot_height(two), course_persistence_group_plot_height(t))
-  expect_equal(course_persistence_group_plot_height(t), 240L)
   four <- dplyr::bind_rows(t, dplyr::mutate(second, campus = "GA"), dplyr::mutate(second, campus = "LA"), second)
-  expect_equal(course_persistence_group_plot_height(four), 2L * (95L + 46L * 3L))
+  expect_equal(course_persistence_group_plot_height(four), 2L * (95L + 46L * 4L))
 })
