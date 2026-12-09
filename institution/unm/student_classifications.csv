@@ -1,0 +1,12 @@
+classification,stage,stage_label
+"Freshman, 1st Yr, 1st Sem",1,"Freshmen, first-semester standing"
+"Freshman, 1st Yr, 2nd Sem",2,"Freshmen, second-semester standing"
+"Sophomore, 2nd Yr",3,Sophomores
+"Junior, 3rd Yr",4,Juniors
+"Senior, 4th Yr",5,Seniors
+"Nursing, Lvl I",6,Nursing students (levels I to V)
+"Nursing, Lvl II",6,Nursing students (levels I to V)
+"Nursing, Lvl III",6,Nursing students (levels I to V)
+"Nursing, Lvl IV",6,Nursing students (levels I to V)
+"Nursing, Lvl V",6,Nursing students (levels I to V)
+Concurrent Enrollment,,

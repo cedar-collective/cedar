@@ -818,6 +818,65 @@ shown_classification <- function(classification, source) {
     TRUE                      ~ CLASSIFICATION_NOT_KNOWN)
 }
 
+# The splits a page can set a course's students side by side in, by where
+# each stood when the term began (student_term_group()).
+STUDENT_TERM_SPLITS <- c("classification")
+
+#' The group each row's student was in when its term began
+#'
+#' For a page that sets a course's students side by side by where they stood.
+#' `by = "classification"`: the stage of study the student's classification
+#' belongs to, under the stage's name and in the stages' order
+#' (student_classifications.csv). A student's first term at the level is its
+#' own group, first ("First term here"); a classification the file puts in no
+#' stage keeps its own name, after the stages; a start that is not known is
+#' "Not known", last (shown_classification(), ISSUES I92).
+#'
+#' @param rows Rows with `student_id` and the term in `term_col`.
+#' @param student_terms `cedar_student_terms`, with `student_classification`
+#'   and `classification_source`.
+#' @param by One of `STUDENT_TERM_SPLITS`.
+#' @param term_col The column of `rows` that holds the term.
+#' @param stages `classification`, `stage`, `stage_label` (default
+#'   `CEDAR_STUDENT_STAGES`).
+#' @return `rows` with `group`, a factor whose levels are the groups in the
+#'   order a page lists them. A row with no student-term stops the call.
+student_term_group <- function(rows, student_terms, by = "classification", term_col = "term",
+                               stages = CEDAR_STUDENT_STAGES) {
+  if (length(by) != 1L || !by %in% STUDENT_TERM_SPLITS) {
+    stop("[student-terms.R] student_term_group(): `by` is one of ", paste(STUDENT_TERM_SPLITS, collapse = ", "), ".")
+  }
+  if (is.null(student_terms)) {
+    stop("[student-terms.R] student_term_group() reads cedar_student_terms. Pass student_terms = cedar_student_terms.")
+  }
+  need <- c("student_id", "term", "student_classification", "classification_source")
+  missing <- c(setdiff(need, names(student_terms)), setdiff(c("student_id", term_col), names(rows)))
+  if (length(missing) > 0L) {
+    stop("[student-terms.R] student_term_group(): missing column(s): ", paste(missing, collapse = ", "))
+  }
+  missing <- setdiff(c("classification", "stage", "stage_label"), names(stages))
+  if (length(missing) > 0L) {
+    stop("[student-terms.R] student_term_group(): stages lacks ", paste(missing, collapse = ", "))
+  }
+  # Only the rows' students and the columns read are copied out of the table.
+  st <- student_terms[student_terms$student_id %in% rows$student_id, need]
+  shown <- shown_classification(st$student_classification, st$classification_source)
+  staged <- stages[!is.na(stages$stage), , drop = FALSE]
+  staged <- staged[order(staged$stage), , drop = FALSE]
+  label <- dplyr::coalesce(staged$stage_label[match(shown, staged$classification)], shown)
+  special <- c(CLASSIFICATION_FIRST_TERM, CLASSIFICATION_NOT_KNOWN)
+  levels <- c(CLASSIFICATION_FIRST_TERM, unique(staged$stage_label),
+              sort(setdiff(unique(label), c(staged$stage_label, special))), CLASSIFICATION_NOT_KNOWN)
+  key <- paste(st$student_id, as.integer(st$term))
+  at <- match(paste(rows$student_id, as.integer(rows[[term_col]])), key)
+  if (anyNA(at)) {
+    stop("[student-terms.R] student_term_group(): ", sum(is.na(at)), " row(s) have no row on ",
+         "cedar_student_terms; the two tables were not built from the same class lists.")
+  }
+  rows$group <- factor(label[at], levels = levels)
+  rows
+}
+
 # The student-term rows with student_classification replaced by what a page
 # shows (shown_classification()), for a reader that groups or filters the
 # table itself.

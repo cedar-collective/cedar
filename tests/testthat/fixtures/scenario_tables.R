@@ -817,6 +817,42 @@ cohort_student_terms_rw_settled <- suppressMessages(build_student_terms(
   cedar_registrations_rw, cedar_programs_rw, edges = list(last_enrolled_complete = 202110L))) %>%
   dplyr::mutate(student_classification = classification_as_pulled, classification_source = "previous_term")
 
+# CB01: Coming Back by classification (test-course-outcomes.R,
+# test-course-report.R). RP01's HIST 499 students, each with a stated start of
+# term; the stages file lists Senior, then a classification in no stage,
+# then Junior, the stage before Senior's.
+#   Seniors          RP_GRAD (graduated: back), RP_BACK (back): passed 2, back 2.
+#   Juniors          RP_DROP and RP_GONE passed and did not come back; RP_REP's
+#                    Fall 2020 term passed and came back: passed 3, back 1.
+#                    RP_FAIL failed and came back: did not pass 1, back 1.
+#   First term here  RP_REP's Spring 2020 term, arrived as a transfer: passed
+#                    1, back 1.
+#   Not known        RP_EDROP, whose previous term has no graded report:
+#                    dropped early 1, back 1.
+# Every other student-term is no HIST 499 term and has no start on record.
+cb01 <- local({
+  start <- tibble::tribble(
+    ~student_id, ~term,   ~student_classification, ~classification_source,
+    "RP_GRAD",   202010L, "Senior",                "previous_term",
+    "RP_BACK",   202010L, "Senior",                "previous_term",
+    "RP_DROP",   202010L, "Junior",                "previous_term",
+    "RP_GONE",   202010L, "Junior",                "previous_term",
+    "RP_REP",    202010L, NA_character_,           "first_term_transfer",
+    "RP_REP",    202080L, "Junior",                "previous_term",
+    "RP_FAIL",   202010L, "Junior",                "previous_term",
+    "RP_EDROP",  202010L, NA_character_,           "previous_term_ungraded")
+  student_terms <- test_student_terms_rp %>%
+    dplyr::select(-student_classification, -classification_source) %>%
+    dplyr::mutate(term = as.integer(term)) %>%
+    dplyr::left_join(start, by = c("student_id", "term"), relationship = "one-to-one") %>%
+    dplyr::mutate(classification_source = dplyr::coalesce(classification_source, "no_earlier_term"))
+  # The file's rows are not in stage order: the order is the stage's.
+  stages <- tibble::tibble(classification = c("Senior", "Concurrent", "Junior"), stage = c(2L, NA, 1L),
+                           stage_label = c("Seniors", NA, "Juniors"))
+  list(student_terms = student_terms, stages = stages,
+       opt = list(course = "HIST 499", campus = "ABQ", min_n = 1L, split = "classification", stages = stages))
+})
+
 ss_student_terms2 <- cohort_student_terms_rp %>%
   mutate(sem_gpa = case_when(
     term == 202080L & student_id == "RP_BACK" ~ 3.0,

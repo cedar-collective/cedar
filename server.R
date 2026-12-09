@@ -2417,6 +2417,33 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     )
   })
 
+  # The same return, within the group each student began the term in
+  # (Coming Back > By Classification). Every count comes back; the view
+  # guards its own rates.
+  cr_persistence_groups_reactive <- reactive({
+    data <- course_report_data()
+    req(!is.null(data))
+    course <- data$opt[["course"]]
+    req(!is.null(course) && nzchar(course))
+    campus_filter <- get_campus_filter()
+    get_course_persistence(
+      data_objects[["cedar_registrations"]], data_objects[["cedar_degrees"]],
+      opt = list(
+        course         = course,
+        campus         = if (!is.null(campus_filter)) campus_filter$values,
+        min_n          = 1L,
+        semesters      = COURSE_PERSISTENCE_SEMESTERS,
+        passing_grades = cr_ret_passing_grades(),
+        data_edges     = data_objects[["cedar_edges"]],
+        split          = "classification"
+      ),
+      context = cr_retention_context(),
+      student_terms = data_objects[["cedar_student_terms"]]
+    )
+  })
+  comingBackGroupsServer("cr_ret_groups", cr_persistence_groups_reactive,
+                         reactive(as.integer(input$cr_persistence_semesters %||% 1L)))
+
   cr_ret_passing_grades <- reactive({
     threshold <- input$cr_ret_threshold %||% "below_c"
     if (identical(threshold, "f_only")) {
@@ -2717,6 +2744,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           selected = isolate(input$cr_persistence_semesters) %||% 1L, inline = TRUE),
         uiOutput("cr_persistence_ui")
       ),
+      comingBackGroupsUI("cr_ret_groups", course),
       dashboard_subsection(
         "Semesters Later",
         "How many of the course's students are still enrolled one, two and more semesters on, against the department's and the college's other courses.",

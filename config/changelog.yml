@@ -14,6 +14,8 @@ changelog:
         tab: "catalog-issues"
     items:
       - kind: deeper
+        text: "Course Dynamics > Downstream > Coming Back has a By Classification section: the course's students side by side by where they stood when the term began (in their first term here, or freshman through senior), each group with how often its students who passed came back beside how often those who did not pass did. Each bar says how many students it is out of, and the table under the chart has every group's counts and the difference between the two rates."
+      - kind: deeper
         text: "Graduation > Has the Credits > By Program separates where a program's graduates' extra credits come from. Beside the middle graduate's credits are those of its graduates who brought no credit from elsewhere, and how far past the degree's total they finished: credit all taken here. A program whose middle graduate brought half a degree is marked degree completion, and two new columns say how many of its graduates started in another department and which department most of them left."
       - kind: deeper
         text: "Graduation's credit brought from elsewhere is read from a student's undergraduate record. A graduate who went on to graduate study was read as bringing nothing, because their graduate record, where the two totals are equal, outweighed it: programs whose graduates often go on, such as Electrical Engineering and Nutrition/Dietetics, show more credit brought, and less earned here, than before."

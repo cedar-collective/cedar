@@ -229,6 +229,14 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   # every other spelling the exports use (academic studies says "Graduate/GASM"
   # where the class list says GR). A value may name only one level.
   student_levels = c("level_code", "level_name", "source_names"),
+  # Each student classification as cedar_student_terms carries it, and the
+  # stage of study it belongs to: stage is the stage's place in order (1 the
+  # earliest), stage_label its name as a reader sees it, the same on every row
+  # of the stage. Several classifications may share a stage. A classification
+  # with a blank stage is in none (high-school students taking a course); one
+  # the file does not list is in none either, and a page lists both under
+  # their own names. Read by student_term_group().
+  student_classifications = c("classification", "stage", "stage_label"),
   # One row for each leading digit 0-9 of a course number; level is one of
   # CEDAR_COURSE_LEVELS. The rule is keyed on the leading digit, whatever the
   # number's length (ISSUES.md I5).
@@ -401,6 +409,45 @@ validate_student_levels <- function(df) {
   if (length(problems)) {
     stop("[institution_files.R] Invalid student_levels.csv:\n  ", paste(problems, collapse = "\n  "))
   }
+  df
+}
+
+
+#' Check student_classifications.csv
+#'
+#' @return The table with `stage` as an integer (NA for a classification in no
+#'   stage), if valid. Stops listing every problem otherwise.
+validate_student_classifications <- function(df) {
+  problems <- character(0)
+  blank <- function(x) is.na(x) | !nzchar(x)
+  if (any(blank(df$classification))) problems <- c(problems, "student_classifications.csv: blank classification")
+  d <- unique(df$classification[duplicated(df$classification)])
+  if (length(d)) problems <- c(problems, paste("student_classifications.csv: duplicate classification", paste(d, collapse = ", ")))
+  stage <- suppressWarnings(as.integer(df$stage))
+  bad <- !blank(df$stage) & (is.na(stage) | stage < 1L | as.character(stage) != df$stage)
+  if (any(bad)) problems <- c(problems, paste("student_classifications.csv: stage must be a whole number from 1:",
+                                              paste(df$classification[bad], collapse = ", ")))
+  if (any(blank(df$stage) & !blank(df$stage_label))) {
+    problems <- c(problems, paste("student_classifications.csv: a label with no stage:",
+                                  paste(df$classification[blank(df$stage) & !blank(df$stage_label)], collapse = ", ")))
+  }
+  if (any(!blank(df$stage) & blank(df$stage_label))) {
+    problems <- c(problems, paste("student_classifications.csv: a stage with no label:",
+                                  paste(df$classification[!blank(df$stage) & blank(df$stage_label)], collapse = ", ")))
+  }
+  staged <- df[!is.na(stage) & !bad, , drop = FALSE]
+  staged$stage <- stage[!is.na(stage) & !bad]
+  labels <- tapply(staged$stage_label, staged$stage, function(x) length(unique(x)))
+  if (any(labels > 1L)) problems <- c(problems, paste("student_classifications.csv: more than one label for stage",
+                                                      paste(names(labels)[labels > 1L], collapse = ", ")))
+  named <- tapply(staged$stage, staged$stage_label, function(x) length(unique(x)))
+  if (any(named > 1L)) problems <- c(problems, paste("student_classifications.csv: one label on more than one stage:",
+                                                     paste(names(named)[named > 1L], collapse = ", ")))
+  if (length(problems)) {
+    stop("[institution_files.R] Invalid student_classifications.csv:\n  ", paste(problems, collapse = "\n  "))
+  }
+  df$stage <- stage
+  df$stage_label[is.na(stage)] <- NA_character_
   df
 }
 

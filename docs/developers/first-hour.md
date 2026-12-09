@@ -167,6 +167,7 @@ the files to replace are exactly the CSVs under `institution/<id>/` (ADR-002):
 |---|---|
 | `units.csv`, `colleges.csv`, `subjects.csv`, `programs.csv`, `source_departments.csv`, `settings.csv` | every department and college assignment, which programs are pre-majors, and the institution's settings |
 | `campuses.csv`, `student_levels.csv`, `course_levels.csv` | campus codes, default scope and the spellings the exports use for them; student level codes and their spellings; course-level bands |
+| `student_classifications.csv` | each student classification's stage of study, in order, and the stage's name: the groups, and their order, a page sets students in when it splits them by classification (Course Dynamics > Coming Back) |
 | `gen_ed_courses.csv`, `excluded_courses.csv` | Gen Ed areas; courses excluded from course lists |
 | `population_groups.csv`, `projection_groups.csv`, `projection_courses.csv` | named population groups; projection monitoring scopes |
 | `program_names.csv`, `program_name_aliases.csv` | name → code and name → canonical name text maps |

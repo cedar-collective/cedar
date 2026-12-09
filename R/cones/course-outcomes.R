@@ -194,6 +194,11 @@ get_course_persistence <- function(students, degrees, opt = list(), context = NU
 #' The unit is a student's course term: a student who took the course in two
 #' terms counts once per term, as in the retention trend.
 #'
+#' With `opt$split`, each course term is set in the group its student was in
+#' when that term began (student_term_group(); "classification" is the stage
+#' of study, a first term here and an unknown start their own groups), and
+#' every count is within the group. `min_n` then guards each group's outcome.
+#'
 #' @param filtered One row per student, course, and term (dedup_enrollment(level =
 #'   "course")) for the target course(s): registered, early-drop, and late-drop
 #'   rows.
@@ -202,14 +207,18 @@ get_course_persistence <- function(students, degrees, opt = list(), context = NU
 #' @param opt `min_n` (default 5; a group needs it at each horizon),
 #'   `semesters` (the regular terms on to read, whole numbers of 1 or more;
 #'   default 1, the next regular term), `passing_grades` (default GRADES_PASS;
-#'   the page's opt-in uses GRADES_PASS_SUB_C_OPT_IN), and `data_edges` or
-#'   `observation_end_term`.
+#'   the page's opt-in uses GRADES_PASS_SUB_C_OPT_IN), `data_edges` or
+#'   `observation_end_term`, and `split` (one of `STUDENT_TERM_SPLITS`; needs
+#'   `student_terms`) with `stages` (default `CEDAR_STUDENT_STAGES`).
 #' @param context Optional build_retention_context() output.
 #' @param student_terms `cedar_student_terms`, read for the `enrolled` lookup
-#'   when no `context` is passed.
+#'   when no `context` is passed, and for each student's group with
+#'   `opt$split`.
 #' @return Tibble: campus, subject_course, outcome, semesters_later,
 #'   n_students, n_returned, pct_returned (a proportion, unrounded); sorted by
-#'   campus, subject_course, semesters_later, outcome.
+#'   campus, subject_course, semesters_later, outcome. With `opt$split`, also
+#'   `group` (a factor in the order a page lists the groups), after
+#'   subject_course in the columns and the sort.
 next_term_persistence <- function(filtered, all_students, degrees, opt = list(),
                                   context = NULL, student_terms = NULL) {
   min_n <- opt$min_n %||% 5L
@@ -262,6 +271,14 @@ next_term_persistence <- function(filtered, all_students, degrees, opt = list(),
          "one course term; deduplicate with dedup_enrollment(level = \"course\") first.")
   }
 
+  # Each course term in the group its student was in when the term began.
+  split_cols <- character(0)
+  if (!is.null(opt$split)) {
+    cohort <- student_term_group(cohort, student_terms, by = opt$split, term_col = "anchor_term",
+                                 stages = opt$stages %||% CEDAR_STUDENT_STAGES)
+    split_cols <- "group"
+  }
+
   # One retained_<k> column per regular term on; NA means that term is beyond
   # the observation edge, and the anchor is left out of that horizon.
   returned <- .compute_retention(cohort, context$enrolled_lookup, max(semesters),
@@ -273,7 +290,7 @@ next_term_persistence <- function(filtered, all_students, degrees, opt = list(),
     mutate(semesters_later = as.integer(semesters_later))
 
   result <- returned %>%
-    group_by(campus, subject_course, outcome, semesters_later) %>%
+    group_by(campus, subject_course, across(all_of(split_cols)), outcome, semesters_later) %>%
     summarize(
       n_students = n(),
       n_returned = sum(retained),
@@ -282,9 +299,10 @@ next_term_persistence <- function(filtered, all_students, degrees, opt = list(),
     mutate(pct_returned = n_returned / n_students) %>%
     filter(n_students >= min_n) %>%
     mutate(outcome = factor(outcome, levels = c("early drop", "late drop", "fail", "pass"))) %>%
-    arrange(campus, subject_course, semesters_later, outcome) %>%
+    arrange(campus, subject_course, across(all_of(split_cols)), semesters_later, outcome) %>%
     mutate(outcome = as.character(outcome)) %>%
-    select(campus, subject_course, outcome, semesters_later, n_students, n_returned, pct_returned)
+    select(campus, subject_course, all_of(split_cols), outcome, semesters_later, n_students, n_returned,
+           pct_returned)
 
   message("[course-outcomes.R] Persistence table: ", nrow(result), " outcome groups.")
   result

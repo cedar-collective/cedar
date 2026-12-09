@@ -934,6 +934,145 @@ build_course_persistence_plot <- function(persistence, semesters_later = 1L) {
 }
 
 
+# ── Coming Back, group by group ──────────────────────────────────────────────
+
+# A group's passers, or its students who did not pass, need this many for
+# their return rate to show.
+COURSE_PERSISTENCE_GROUP_MIN_N <- 10L
+
+#' Coming Back's groups side by side: who passed and who did not, and who came back
+#'
+#' One row a campus and group, from get_course_persistence() run with a
+#' `split` and `min_n = 1`: its students who passed and who did not pass
+#' (failed or withdrew late; an early drop is neither and is counted apart),
+#' how many of each came back `semesters_later` regular terms on, and the
+#' difference between the two rates in percentage points. A rate needs `min_n`
+#' students and the difference needs both rates. Under the guard a group
+#' keeps how many students it has, and neither how many came back nor a rate.
+#'
+#' @param persistence get_course_persistence() rows with `group`.
+#' @param semesters_later The regular terms on to read.
+#' @param min_n Students a rate needs (default
+#'   `COURSE_PERSISTENCE_GROUP_MIN_N`).
+#' @return Tibble: `campus`, `group` (a factor, in the page's order),
+#'   `n_passed`, `passed_back`, `passed_rate`, `n_not_passed`,
+#'   `not_passed_back`, `not_passed_rate` (rates are proportions; they and
+#'   the two `_back` counts are NA under the guard), `gap_pts` (passed less
+#'   did not pass), `n_early_drop`; sorted
+#'   by campus and group. No rows when no group reaches that term.
+course_persistence_by_group <- function(persistence, semesters_later = 1L,
+                                        min_n = COURSE_PERSISTENCE_GROUP_MIN_N) {
+  required <- c("campus", "group", "outcome", "semesters_later", "n_students", "n_returned")
+  missing <- setdiff(required, names(persistence))
+  if (length(missing) > 0L) {
+    stop("[course-report.R] course_persistence_by_group(): persistence lacks ", paste(missing, collapse = ", "),
+         "; run get_course_persistence() with opt$split.", call. = FALSE)
+  }
+  not_passed <- c("fail", "late drop")
+  persistence %>%
+    dplyr::filter(semesters_later == .env$semesters_later) %>%
+    dplyr::group_by(campus, group) %>%
+    dplyr::summarize(
+      n_passed = sum(n_students[outcome == "pass"]), passed_back = sum(n_returned[outcome == "pass"]),
+      n_not_passed = sum(n_students[outcome %in% not_passed]),
+      not_passed_back = sum(n_returned[outcome %in% not_passed]),
+      n_early_drop = sum(n_students[outcome == "early drop"]), .groups = "drop") %>%
+    dplyr::mutate(
+      passed_back = ifelse(n_passed >= min_n, passed_back, NA_integer_),
+      not_passed_back = ifelse(n_not_passed >= min_n, not_passed_back, NA_integer_),
+      passed_rate = passed_back / n_passed, not_passed_rate = not_passed_back / n_not_passed,
+      gap_pts = 100 * (passed_rate - not_passed_rate)) %>%
+    dplyr::arrange(campus, group) %>%
+    dplyr::select(campus, group, n_passed, passed_back, passed_rate, n_not_passed, not_passed_back, not_passed_rate,
+                  gap_pts, n_early_drop)
+}
+
+#' Coming Back's chart of groups: two bars a group, passed and did not pass
+#'
+#' Campus is a panel: one campus is one chart, several are panels side by
+#' side (three to a row) that share the list of groups, so a group sits on
+#' the same line in each.
+#'
+#' @param by_group course_persistence_by_group() rows.
+#' @param semesters_later The regular terms on the rows read, for the axis.
+#' @return A plotly figure, a pair of bars a group for every group with a
+#'   rate to draw, each labelled with its rate and the students it is out of;
+#'   NULL when no group has one.
+build_course_persistence_group_plot <- function(by_group, semesters_later = 1L) {
+  required <- c("campus", "group", "n_passed", "passed_back", "passed_rate", "n_not_passed", "not_passed_back",
+                "not_passed_rate")
+  missing <- setdiff(required, names(by_group))
+  if (length(missing) > 0L) {
+    stop("[course-report.R] build_course_persistence_group_plot(): by_group lacks ", paste(missing, collapse = ", "),
+         call. = FALSE)
+  }
+  drawn <- by_group[!is.na(by_group$passed_rate) | !is.na(by_group$not_passed_rate), , drop = FALSE]
+  if (nrow(drawn) == 0L) return(NULL)
+  when <- if (semesters_later == 1L) "the next semester" else paste(semesters_later, "semesters later")
+  groups <- course_persistence_groups_drawn(by_group)
+  campuses <- unique(drawn$campus)
+  several <- length(campuses) > 1L
+  # A legend entry is shown once, on the first panel that draws the bar.
+  first_with <- function(rate) campuses[campuses %in% drawn$campus[!is.na(drawn[[rate]])]][[1]]
+  panel <- function(campus) {
+    d <- drawn[drawn$campus == campus, , drop = FALSE]
+    bar <- function(plot, rate, back, n, name, colour) {
+      d <- d[!is.na(d[[rate]]), , drop = FALSE]
+      if (nrow(d) == 0L) return(plot)
+      pct <- sprintf("%.1f%%", 100 * d[[rate]])
+      plotly::add_trace(
+        plot, x = d[[rate]], y = as.character(d$group), type = "bar", orientation = "h", name = name,
+        legendgroup = name, showlegend = identical(campus, first_with(rate)),
+        marker = list(color = colour, line = list(width = 0)),
+        text = paste0(pct, " of ", fmt_count(d[[n]])), textposition = "outside", cliponaxis = FALSE,
+        hovertext = paste0(if (several) paste0(campus, " \u00b7 "), d$group, "<br>", name, ": ",
+                           fmt_count(d[[back]]), " of ", fmt_count(d[[n]]), " came back ", when, " (", pct, ")"),
+        hoverinfo = "text")
+    }
+    # Did not pass is added first: in a grouped horizontal bar the last trace
+    # is drawn on top, so each group reads passed, then did not pass.
+    plotly::plot_ly() %>%
+      bar("not_passed_rate", "not_passed_back", "n_not_passed", "Did not pass", unname(CEDAR_COLORS["red"])) %>%
+      bar("passed_rate", "passed_back", "n_passed", "Passed", unname(CEDAR_COLORS["green"])) %>%
+      plotly::layout(
+        xaxis = list(title = paste0("Came back ", when), tickformat = ".0%", tickvals = seq(0, 1, by = 0.25),
+                     range = c(0, if (several) 1.4 else 1.22), showgrid = TRUE, zeroline = FALSE),
+        yaxis = list(title = "", automargin = TRUE, categoryorder = "array", categoryarray = rev(groups)),
+        annotations = if (several) list(list(
+          text = paste0("<b>", campus, "</b>"), x = 0, y = 1, xref = "paper", yref = "paper", xanchor = "left",
+          yanchor = "bottom", showarrow = FALSE)))
+  }
+  panels <- lapply(campuses, panel)
+  figure <- if (!several) panels[[1]] else {
+    plotly::subplot(panels, nrows = ceiling(length(panels) / COURSE_PERSISTENCE_GROUP_PANELS_A_ROW),
+                    shareY = TRUE, titleX = TRUE, margin = c(0.02, 0.02, 0.1, 0.1))
+  }
+  plotly::layout(figure, barmode = "group", bargap = 0.3,
+                 legend = list(orientation = "h", x = 1, xanchor = "right", y = 1.03, yanchor = "bottom",
+                               traceorder = "reversed"),
+                 margin = list(l = 105, r = 30, t = 40, b = 45))
+}
+
+# Campus panels to a row on the chart of groups, and the height the chart
+# needs: a line a group in each row of panels.
+COURSE_PERSISTENCE_GROUP_PANELS_A_ROW <- 3L
+
+# The groups with a rate to draw on any campus, in the page's order.
+course_persistence_groups_drawn <- function(by_group) {
+  drawn <- by_group[!is.na(by_group$passed_rate) | !is.na(by_group$not_passed_rate), , drop = FALSE]
+  if (is.factor(drawn$group)) levels(droplevels(drawn$group)) else unique(as.character(drawn$group))
+}
+
+#' The height, in pixels, build_course_persistence_group_plot() needs
+#' @param by_group course_persistence_by_group() rows.
+#' @return A whole number: a line a group for each row of campus panels.
+course_persistence_group_plot_height <- function(by_group) {
+  drawn <- by_group[!is.na(by_group$passed_rate) | !is.na(by_group$not_passed_rate), , drop = FALSE]
+  panel_rows <- ceiling(dplyr::n_distinct(drawn$campus) / COURSE_PERSISTENCE_GROUP_PANELS_A_ROW)
+  as.integer(max(240, panel_rows * (95 + 46 * length(course_persistence_groups_drawn(by_group)))))
+}
+
+
 # Build the Course Dynamics next-term retention benchmark chart. Campus is a
 # panel, not a color or an implicit aggregation: every course line must be
 # compared only with the department and college cohorts from the same campus.

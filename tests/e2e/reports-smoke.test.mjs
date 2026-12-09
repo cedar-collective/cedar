@@ -1094,6 +1094,31 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         { type: 'plotly', id: 'cr_persistence_plot' },
         { type: 'reactable', id: 'cr_outcomes_persistence' },
       ], { all: true });
+      // By Classification: a pair of bars a group in a panel a campus, or the reason no group has
+      // enough students; the counts behind it never have more back than began.
+      await page.waitForFunction(
+        () => document.querySelector('#cr_ret_groups-body .js-plotly-plot .main-svg, #cr_ret_groups-body .empty-state'),
+        { timeout: 120000, polling: 500 },
+      ).catch(() => { throw new Error('Coming Back, By Classification: neither a chart nor a reason rendered'); });
+      const groups = await page.evaluate(() => {
+        const plot = document.querySelector('#cr_ret_groups-plot');
+        return {
+          traces: plot?.data ? plot.data.map((t) => t.name) : null,
+          bars: plot?.data ? plot.data.reduce((n, t) => n + (t.y?.length || 0), 0) : 0,
+          labelled: plot?.data ? plot.data.every((t) => [].concat(t.text || []).every((x) => /^\d+\.\d% of \d[\d,]*$/.test(x))) : null,
+          reason: document.querySelector('#cr_ret_groups-body .empty-state')?.textContent.trim() || null,
+          errors: [...document.querySelectorAll('[id^="cr_ret_groups-"].shiny-output-error')].map((el) => el.id),
+        };
+      });
+      assert.deepEqual(groups.errors, [], `By Classification outputs in error: ${groups.errors}`);
+      if (groups.traces) {
+        // A panel a campus: each draws one or both of the two bars.
+        assert.ok(groups.traces.length > 0 && groups.traces.every((n) => ['Did not pass', 'Passed'].includes(n)),
+          `By Classification draws passed and did not pass (${groups.traces})`);
+        assert.ok(groups.bars > 0 && groups.labelled, `each By Classification bar names its rate and its students (${groups.bars} bars)`);
+      } else {
+        assert.match(groups.reason || '', /No group has/, `By Classification says why it draws nothing (${groups.reason})`);
+      }
       await setInput(page, 'cr_ret_campus', CAMPUSES);
       await setInput(page, 'cr_ret_min_n', 1);
       await click(page, 'cr_ret_run');

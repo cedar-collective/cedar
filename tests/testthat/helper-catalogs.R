@@ -30,7 +30,7 @@ unit_of <- function(code, college = rep("", length(code))) {
   resolve_program_units(code, college, unm_programs)
 }
 
-write_config_dir <- function(campuses, course_levels, student_levels = NULL) {
+write_config_dir <- function(campuses, course_levels, student_levels = NULL, student_classifications = NULL) {
   dir <- tempfile("institution-config-")
   dir.create(dir)
   if (!"source_names" %in% names(campuses)) campuses$source_names <- ""
@@ -38,6 +38,9 @@ write_config_dir <- function(campuses, course_levels, student_levels = NULL) {
   utils::write.csv(course_levels, file.path(dir, "course_levels.csv"), row.names = FALSE)
   if (!is.null(student_levels)) {
     utils::write.csv(student_levels, file.path(dir, "student_levels.csv"), row.names = FALSE)
+  }
+  if (!is.null(student_classifications)) {
+    utils::write.csv(student_classifications, file.path(dir, "student_classifications.csv"), row.names = FALSE)
   }
   dir
 }

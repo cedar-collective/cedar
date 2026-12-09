@@ -92,6 +92,16 @@ classification shows a first term as **First term here** and an unknown start as
 (`shown_classification()`, `with_shown_classification()`; `attach_student_descriptions()` does it
 for every page that attaches the column), so no group is dropped and none is blank.
 
+**Splitting an analysis by where students stood.** `student_term_group(rows, student_terms, by)`
+sets each row's student in the group they began the row's term in, a factor in the order a page
+lists the groups. With `by = "classification"` the groups are First term here, then the stages of
+`institution/<id>/student_classifications.csv` in its order under its names (an institution with
+six freshman-to-senior codes, or a program classified by its own levels, says there which codes
+are one stage), then a classification in no stage under its own name, then Not known. A row with
+no student-term stops it. A new split is a new value of `by` here (`STUDENT_TERM_SPLITS`), so every
+reader that splits by it lists the same groups; the first reader is Course Dynamics > Coming Back
+(`get_course_persistence()`'s `opt$split`).
+
 **Precedence when both sources carry a column.** The programs row wins. It is
 the student-level report, and every measured disagreement (111 student-terms
 on the class list, 116 across the two tables, all adjacent classifications)

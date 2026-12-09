@@ -235,6 +235,55 @@ test_that("persistence reads two and three terms on from the anchors whose later
                                       student_terms = test_student_terms_rp), "semesters")
 })
 
+test_that("CB01: persistence by classification counts each course term in the group its student began it in", {
+  result <- suppressMessages(get_course_persistence(test_students_rp, test_degrees_rp, cb01$opt,
+                                                    student_terms = cb01$student_terms))
+  # The groups in the order a page lists them: a first term, the stages in the
+  # file's order, an unknown start last.
+  expect_equal(levels(result$group), c("First term here", "Juniors", "Seniors", "Not known"))
+  expect_equal(paste(result$group, result$outcome),
+               c("First term here pass", "Juniors fail", "Juniors pass", "Seniors pass", "Not known early drop"))
+  expect_equal(result$n_students, c(1L, 1L, 3L, 2L, 1L))
+  expect_equal(result$n_returned, c(1L, 1L, 1L, 2L, 1L))
+  # The groups add to the course's own counts: 6 passing course terms, 4 back.
+  whole <- suppressMessages(get_course_persistence(
+    test_students_rp, test_degrees_rp, cb01$opt[c("course", "campus", "min_n")], student_terms = cb01$student_terms))
+  expect_equal(c(sum(result$n_students[result$outcome == "pass"]), sum(result$n_returned[result$outcome == "pass"])),
+               c(whole$n_students[whole$outcome == "pass"], whole$n_returned[whole$outcome == "pass"]))
+  expect_false("group" %in% names(whole))
+  # The guard is each group's outcome's: with 2, Juniors' passers and the Seniors stay.
+  guarded <- suppressMessages(get_course_persistence(test_students_rp, test_degrees_rp,
+                                                     utils::modifyList(cb01$opt, list(min_n = 2L)),
+                                                     student_terms = cb01$student_terms))
+  expect_equal(paste(guarded$group, guarded$outcome), c("Juniors pass", "Seniors pass"))
+})
+
+test_that("CB01: a classification in no stage keeps its own name, after the stages", {
+  # With Senior taken out of the stages file, it is listed under its own name.
+  opt <- cb01$opt
+  opt$stages <- cb01$stages[cb01$stages$classification != "Senior", ]
+  result <- suppressMessages(get_course_persistence(test_students_rp, test_degrees_rp, opt,
+                                                    student_terms = cb01$student_terms))
+  expect_equal(levels(result$group), c("First term here", "Juniors", "Senior", "Not known"))
+  expect_equal(result$n_students[result$group == "Senior"], 2L)
+  # A split needs the student-term table, names a split CEDAR has, and stops
+  # on a course term with no student-term.
+  expect_error(suppressMessages(get_course_persistence(
+    test_students_rp, test_degrees_rp, cb01$opt,
+    context = build_retention_context(test_students_rp, test_degrees_rp, list(),
+                                      student_terms = cb01$student_terms))),
+    "reads cedar_student_terms")
+  expect_error(suppressMessages(get_course_persistence(
+    test_students_rp, test_degrees_rp, utils::modifyList(cb01$opt, list(split = "shoe_size")),
+    student_terms = cb01$student_terms)), "`by` is one of")
+  expect_error(suppressMessages(get_course_persistence(
+    test_students_rp, test_degrees_rp, cb01$opt,
+    context = build_retention_context(test_students_rp, test_degrees_rp, list(),
+                                      student_terms = cb01$student_terms),
+    student_terms = cb01$student_terms[cb01$student_terms$student_id != "RP_GONE", ])),
+    "have no row on cedar_student_terms")
+})
+
 test_that("persistence and the retention trend agree on who returned", {
   persistence <- suppressMessages(get_course_persistence(
     test_students_rp, test_degrees_rp,
