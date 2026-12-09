@@ -59,7 +59,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M93 | Improvement | See [Improvements](#improvements) |
+| M1–M97 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -6832,13 +6832,13 @@ this table says which entries are one piece of work, and of what kind.
 | A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
 | mrgather on production | M65 (and defect I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
 | One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85, M91. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
-| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
+| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93, M94, M95, M96 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77, M86 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6, M89, M90, M92 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90, M92, M97 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -7033,6 +7033,37 @@ page follow the decision.
 *Done when:* one helper in trunk does it (not in `R/trunk/utils.R`, which is
 projection model source, unless a rebuild is planned; the two projection
 files are model source too and change with one).
+
+**M96 — A page's terms are chosen four ways.** Open; found 2026-12-09 moving
+Against Non-Takers' terms onto one control (branch
+`downstream/non-takers-settings`). The four: `cedar_section_scope_inputs()`'s
+Term, a multi-select of `fall`, `spring`, `summer` and term codes shown as
+raw values, on the six section pages; `cedar_rate_scope_inputs()`'s From
+term, To term and Term type, one type at a time, on DFW Rates, Retention
+(the Term type) and Gen Ed (the two terms); a Term types checkbox group
+written by hand, which picks the term types a result shows, in
+`later-course.R`, `course-topics.R`, `dept-trends.R` and `gen-ed.R`; and
+`cedar_terms_input()`, the first one's values under a reader's labels
+("Every Fall term", "Fall 2025"), on Against Non-Takers. The term types
+themselves are typed as `c("fall", "spring", "summer")` in
+`branches/dfw-scope.R`, `features/later-course.R`,
+`features/course-topics.R`, `features/course-cohort-context.R`,
+`features/gen-ed.R`, three modules (`gen-ed.R`, `concurrent-by-major.R`,
+`dfw-rates.R`) and `trunk/filter.R`.
+*Done when:* the section bar's Term takes its choices and labels from
+`cedar_term_choices()`, the hand-written Term types groups come from one
+builder, and the term types are one constant in `R/lists/`.
+
+**M97 — A course level's label is typed by hand in seven files.** Open;
+found 2026-12-09 labelling Against Non-Takers' course levels.
+`c("Lower" = "lower", "Upper" = "upper", "Graduate" = "grad")` and its
+variants ("Lower div", "Lower division", "lower-division") are written in
+`dept-trends.R`, `observed-course-paths.R`, `pathways.R`,
+`low-enrollment.R`, `features/low-enrollment.R`, `features/course-report.R`
+and `features/dfw-dashboard-view.R`, most of them more than once; the section
+bar's Level and Against Non-Takers show the values themselves.
+*Done when:* one labelled constant beside `CEDAR_COURSE_LEVELS`
+(`R/lists/institution_files.R`) serves each.
 
 **M91 — The minor declaration types are written by hand beside their
 constant.** Open; found 2026-12-02 reading minors for what a major still has
@@ -8114,6 +8145,41 @@ chart"). Method slots elsewhere that open "Each dot is", "Each line is" or
 "Each bar" are the likely others. *Done when:* every method slot states only
 scope, denominator, exclusions, thresholds and edges, and each chart that
 needs a reading guide has its blue fold.
+
+**M94 — At a Glance's Against Non-Takers card does not say which students it covers.**
+Open; found 2026-12-09 reading `R/features/downstream-glance.R`. The card reads
+Against Non-Takers' own result (`cr_cohort$similar()` in `server.R`), which
+runs on that page's settings: the classifications chosen there (the course's
+usual one when the page opens), a home campus, a term type and its terms.
+`.glance_non_takers()` passes no `scope`, so the card prints its rates and
+"of N" with nothing naming those settings, beside cards that cover every
+student of the course at one campus and name that campus (Coming Back, Next
+Courses). To see it: open Course Dynamics > Downstream for a course with
+enough takers; the second card has no scope line, and its count of takers is
+smaller than the first card's students. *Done when:* the card names the
+classification, home campus and terms its figures cover, as the page it opens
+does.
+
+**M95 — Coming Back's Over Time lines set a course against students at other class standings.**
+Open; found 2026-12-09 from a reader's question, then measured on the local
+tables. `get_dept_retention_trend()` narrows the department, college and UNM
+lines to the course's level band (`course_levels.csv`: lower, upper, grad) and
+campus. The band is the course's number, not the students' standing: the
+lower-division line counts every junior and senior registered in a
+lower-division course, and the non-degree and concurrent-enrollment students,
+while a first-year course is mostly first-term students and freshmen. Coming
+back the next semester differs by standing within one band, so part of each gap
+on the chart is the difference in who is counted. On the courses measured it
+ran both ways: the gap of a course whose students are earlier in the degree
+than its lines' was understated, and the gap of one whose students are further
+along was overstated; and one gap for every student covered gaps of opposite
+sign at different standings. To see it: for a course, group its students and
+each line's by `student_term_group(by = "classification")`, term by term;
+weight the line's rate at each standing by the course's students at that
+standing, and set the result beside the line as charted. *Done when:* the page
+sets the course against students at the same standings (lines made up of the
+course's own mix, or a Classification control over all four lines), and says
+which students each line counts.
 
 ### Documentation and naming
 
