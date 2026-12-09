@@ -13,6 +13,12 @@ changelog:
         icon: "circle-question"
         tab: "catalog-issues"
     items:
+      - kind: clearer
+        text: "Against Non-Takers' Settings open with what the page does in plain words, and its settings are in three groups, each naming the sections it changes: which students are compared (every section), which non-takers count as similar (the sections that compare with similar students), and which other courses the course is set beside (Before Matching only)."
+      - kind: easier
+        text: "Against Non-Takers has one Terms list where it had a list of terms and a row of term types that rewrote it. Choose Every Fall term, Every Spring term or single terms; the page opens on one choice, Every Fall term for a course taken mostly in the fall, instead of a chip for each fall."
+      - kind: clearer
+        text: "Enrollment's Term list reads two term types chosen together (fall and spring), and a term type chosen with a term. Before, two term types found no course and a term type with a term read the term alone."
       - kind: new
         text: "Graduation > Has the Credits > What Took Them Past It: choose a program to see what the quarter of its recent graduates who finished with the most credits took more often than its other graduates, course by course, with how many took each before the program was their major and whether it is the program's own. Two cards say how many more credits they finished with and how many also finished a second major."
       - kind: deeper

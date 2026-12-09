@@ -933,6 +933,31 @@ cedar_rate_scope_inputs <- function(ns, prefix, fields, choices, selected = list
          function(field) column(width_of(field), input_for(field)))
 }
 
+# ── A Terms control: every term of a type, or the terms themselves ──────────
+# One multi-select that offers each term type ("Every Fall term") above the
+# terms themselves, newest first, so a page that reads a set of terms opens on
+# one chip, not on a chip a term. Its values are the ones filter_by_term()
+# reads ("fall", "spring", "summer" and term codes): a page hands the selection
+# to the shared filter, or to resolve_term_selection() for the codes it names.
+# A term type is offered only when `terms` holds a term of it.
+#   terms        the term codes on offer.
+#   selected     what it opens on: term types, term codes or both.
+#   placeholder  what the empty control reads: what none picked means on the page.
+cedar_term_choices <- function(terms) {
+  terms <- sort(unique(as.integer(terms[!is.na(terms)])), decreasing = TRUE)
+  if (length(terms) == 0) stop("cedar_term_choices(): no terms to offer.")
+  types <- intersect(names(TERM_TYPE_CODE_ENDS), get_term_type(terms))
+  list(
+    "Every term of one type" = as.list(stats::setNames(types, paste0("Every ", tools::toTitleCase(types), " term"))),
+    "One term" = as.list(stats::setNames(as.character(terms), vapply(terms, fmt_term, character(1))))
+  )
+}
+
+cedar_terms_input <- function(id, terms, selected = NULL, label = "Terms", placeholder = "Every term") {
+  selectizeInput(id, label, choices = cedar_term_choices(terms), selected = selected, multiple = TRUE,
+                 options = list(placeholder = placeholder))
+}
+
 # ── Folded thresholds ────────────────────────────────────────────────────────
 # A page's thresholds are a reader's adjustment, not a filter: they stay folded
 # under one line that says whether the standard values are in force, so a

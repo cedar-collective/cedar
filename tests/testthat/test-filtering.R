@@ -375,6 +375,47 @@ test_that("filter_by_term handles 'fall' keyword", {
   expect_true(all(substring(as.character(filtered$term), 5, 6) == "80"))
 })
 
+test_that("filter_by_term reads several term types, and a term type beside a term (I129)", {
+  # A Terms control is a multi-select of term types and terms. Two types, or
+  # a type with a term, used to match no row or the term alone.
+  ends <- function(rows) sort(unique(substring(as.character(rows$term), 5, 6)))
+
+  # Fall (38) + Spring (57).
+  both <- filter_by_term(test_sections, c("fall", "spring"), "term")
+  expect_equal(nrow(both), 95)
+  expect_equal(ends(both), c("10", "80"))
+
+  # Fall (38) + Summer 2020 (14).
+  with_term <- filter_by_term(test_sections, c("fall", "202060"), "term")
+  expect_equal(nrow(with_term), 52)
+  expect_equal(sort(unique(with_term$term)), c(202060, 202080))
+
+  # A term of a type already named is counted once: Spring is still 57.
+  expect_equal(nrow(filter_by_term(test_sections, c("spring", "202010"), "term")), 57)
+
+  # As a list, which is how some callers hold a selection.
+  expect_equal(nrow(filter_by_term(test_sections, list("fall", "spring"), "term")), 95)
+
+  expect_error(filter_by_term(test_sections, c("fall", "next year"), "term"),
+               "six-digit term codes only; got next year")
+})
+
+test_that("resolve_term_selection names the terms a selection covers", {
+  terms <- sort(unique(test_sections$term))
+  expect_equal(terms, c(201910, 202010, 202060, 202080, 202110))
+
+  expect_equal(resolve_term_selection("fall", terms), 202080L)
+  expect_equal(resolve_term_selection("spring", terms), c(201910L, 202010L, 202110L))
+  expect_equal(resolve_term_selection(c("fall", "summer"), terms), c(202060L, 202080L))
+  expect_equal(resolve_term_selection(c("summer", "202110"), terms), c(202060L, 202110L))
+  expect_equal(resolve_term_selection(c("202110", "202010"), terms), c(202010L, 202110L))
+  # A term not on offer is not invented, and an empty selection names none:
+  # the caller says what an empty control means.
+  expect_equal(resolve_term_selection("202280", terms), integer(0))
+  expect_equal(resolve_term_selection(NULL, terms), integer(0))
+  expect_equal(resolve_term_selection(character(0), terms), integer(0))
+})
+
 # =============================================================================
 # Student/Class List Filtering Tests
 # =============================================================================

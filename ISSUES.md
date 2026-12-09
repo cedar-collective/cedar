@@ -67,6 +67,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I129](#i129--two-term-types-chosen-in-a-term-control-read-no-term-at-all) | Defect | Resolved 2026-12-09: `filter_by_term()` read a term type only when it was the one value chosen, so on a page whose Term control offers term types beside terms (Enrollment, Regstats, Open Seats, Waitlists, Low Enrollment, Cancellations), two term types read no term and a term type with a term read the term alone, with no message; the filter reads any mix of term types and terms |
 | [I128](#i128--the-local-apps-r-process-was-killed-for-memory-after-six-browser-suites) | Defect | The local app's R process was killed for memory partway through the sixth of ten browser suites run against one process; the suite then lost its page and the next met a process still preloading. After preload the app holds 2.85–2.9 GiB of the container's 3.83 GiB, on main as on the I92 branch |
 | [I127](#i127--a-browser-suite-read-a-table-in-a-closed-fold-as-empty) | Defect | Resolved 2026-12-08: since tables under charts moved into closed folds (2026-11-30), a browser suite reading one found its rows but read every header and cell as empty, so Course Timing's and DFW Rates' table checks failed on every run; `readReactable()` opens the folds around a table while it reads |
 | [I55](#i55--the-instructor-gate-password-stopped-reaching-the-app) | Defect | Resolved 2026-12-08: the instructor-gate password stopped reaching the app when `.Renviron` left the image (2026-09-05); fixed in code 2026-11-12, and production's `.env` sets `CEDAR_DFW_PASSWORD` |
@@ -155,6 +156,46 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I129 — Two term types chosen in a Term control read no term at all
+
+**Status:** resolved 2026-12-09 (branch `downstream/non-takers-settings`):
+`filter_by_term()` (`R/trunk/filter.R`) reads term types alone, several
+together or beside term codes: every term of a type named, and each term
+named. Beside a term type, a value that is not a six-digit term code stops
+the call.
+**Found:** 2026-12-09, reading the shared term filter before moving Against
+Non-Takers' Terms control onto its values.
+**Severity:** moderate: a page shows an empty result, or a narrower one than
+its scope bar names, with no message.
+**Affects:** every page whose Term control comes from
+`cedar_section_scope_inputs()`, a multi-select that offers `fall`, `spring`
+and `summer` above the terms: Regstats, Open Seats, Waitlists, Low
+Enrollment, Cancellations and Enrollment. Seen on Enrollment; the others hand
+the same control's value to the same filter.
+
+### What was wrong
+
+`filter_by_term()` read a term type only when it was the one value chosen.
+Two types, or a type with a term, fell through to the term-code match, which
+turns each value into a number: a type became `NA` and matched no row. So
+`c("fall", "spring")` kept nothing, and `c("fall", "202410")` kept Spring
+2024 alone, while the page's scope bar named both.
+
+### Evidence and reproduction
+
+`filter_by_term(test_sections, c("fall", "spring"), "term")` returned no row
+(Fall is 38 of the fixture's rows and Spring 57), and `c("fall", "202060")`
+returned Summer 2020's 14. On the Enrollment page: Department History, Term
+`fall` and `spring`, Gather Enrollments. The bar reads "Term fall, spring"
+and "0 courses, 0 rows", with no message.
+
+### Fix
+
+One branch of `filter_by_term()` for any selection that names a term type.
+`test-filtering.R` holds two types, a type beside a term, a term of a type
+already named, and the refusal of a value that is neither.
+`resolve_term_selection()` gives a page the term codes a selection names.
 
 ## I128 — The local app's R process was killed for memory after six browser suites
 

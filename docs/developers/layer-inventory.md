@@ -431,7 +431,8 @@ is projection model source.
 | `filter_attempts(attempts, opt)` | The class list's options over `cedar_attempts` (ADR-001 step 7); an option the table cannot answer is an error, never ignored |
 | `filter_course_terms(course_terms, opt)` | The class list's options over `cedar_course_terms` (`course`, `subj`, `dept_code`, `term`, `term_type`, `course_campus`, `course_college`, `level`, `pt`, `uel`); a section or student option (`crn`, `inst`, `im`, `classification`, …) is an error, and `status` is accepted only as `"A"`, the table's own scope |
 | `filter_by_col(data, col, val)` | Generic single-column filter |
-| `filter_by_term(data, term, term_col)` | Filter to specific term(s) |
+| `filter_by_term(data, term, term_col)` | Keeps the rows whose term a selection names: term codes, term types (`fall`, `spring`, `summer`: every term of the type), several of either or both together, or one range |
+| `resolve_term_selection(selection, terms)` | The term codes among `terms` that a selection names, for a page that reads a set of terms and offers them through `cedar_terms_input()`; none for an empty selection |
 | `filter_out_summer(data, term_col)` | Remove summer terms |
 | `filter_data(df, opt, opt_col_map)` | General-purpose opt-driven filter |
 | `drop_excluded_courses(df, excl = excluded_courses)` | The `uel` rule: drops the excluded-course list's rows, by code on a table without `listed_code` (an aggregate) and by course on a loaded table (every row of a course the list names under any code it carries there; ISSUES M39) |

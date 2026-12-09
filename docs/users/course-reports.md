@@ -282,10 +282,24 @@ is): every term of the term type most of them took it in (every Fall, for a
 course taken mostly in Fall), the classification most of them held, and the
 course's own college and level. So a main-campus page asks about
 main-campus students, even for a course most of whose takers are dual-credit
-students on a branch campus. A Fall cohort and a
-Spring one are different students, so read one term type at a time: **Term
-types** selects every term of the types you tick, and **Terms** narrows them.
-Change any of them under **Settings** and click **Update Results**.
+students on a branch campus.
+
+**Settings** says what the page does and holds its settings in three groups,
+each naming the sections it changes:
+
+- **Which students** changes every section: the classification, the home
+  campus and the terms. **Terms** offers every term of one type (Every Fall
+  term) above the single terms, and opens on the type most of the course's
+  students took it in. A Fall cohort and a Spring one are different students,
+  so read one term type at a time; choose single terms to read fewer.
+- **Which non-takers count as similar** changes the sections that compare
+  with similar students: every student who did not take the course, or only
+  those in a Gen Ed course that term.
+- **Which other courses it is set beside** changes Before Matching only: a
+  college's courses at the levels ticked, or the Gen Ed courses these
+  students take most, and the students a group needs to show a rate.
+
+Change any of them and click **Update Results**.
 
 Read the gap against the benchmark, not on its own. Passing any course goes
 with returning, so the view runs the same comparison for every other course of
