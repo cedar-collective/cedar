@@ -34,20 +34,31 @@ try {
   await waitForSelector(page, '#cr_cohort-benchmark_table .rt-table', { timeout: 300000 });
   ok(true, 'the comparison ran when its subtab opened');
   await requireIds(page, ['cr_cohort-classification', 'cr_cohort-college', 'cr_cohort-terms',
-                          'cr_cohort-term_type', 'cr_cohort-min_n', 'cr_cohort-comparison', 'cr_cohort-run']);
+                          'cr_cohort-min_n', 'cr_cohort-comparison', 'cr_cohort-run']);
 
   // The controls open filled from the data, never empty.
   const defaults = await page.evaluate(() => ({
     classification: $('#cr_cohort-classification')[0].selectize.getValue(),
     college: $('#cr_cohort-college')[0].selectize.getValue(),
     terms: $('#cr_cohort-terms')[0].selectize.getValue(),
+    termOptions: Object.keys($('#cr_cohort-terms')[0].selectize.options),
   }));
   ok(defaults.classification.length > 0, `classification defaults to the takers' (${defaults.classification})`);
   ok(defaults.college.length > 0, `benchmark college defaults to the course's (${defaults.college})`);
-  ok(defaults.terms.length > 0, `terms default to every term of the course's main term type (${defaults.terms.length})`);
-  // Term codes end in the term type's two digits: the default is one type.
-  ok(new Set(defaults.terms.map((t) => t.slice(4))).size === 1,
-     `the default terms are of one term type (${defaults.terms.join(', ')})`);
+  // Terms offers every term of a type above the terms themselves, and opens
+  // on the course's main term type as one choice, not on a chip a term.
+  const TERM_TYPES = ['fall', 'spring', 'summer'];
+  ok(defaults.terms.length === 1 && TERM_TYPES.includes(defaults.terms[0]),
+     `terms open on every term of the course's main term type (${defaults.terms.join(', ')})`);
+  ok(defaults.termOptions.includes(defaults.terms[0]) && defaults.termOptions.some((v) => /^\d{6}$/.test(v)),
+     `terms offers term types and single terms (${defaults.termOptions.length} choices)`);
+
+  // The settings say what each group of them changes.
+  const settings = await page.evaluate(() =>
+    document.getElementById('cr_cohort-terms').closest('details').textContent);
+  ok(/Changes every section below/.test(settings) && /Changes Before Matching only/.test(settings) &&
+     /Changes Against Similar Students, Over Time/.test(settings),
+     'each group of settings names the sections it changes');
 
   const definition = await page.evaluate(() => {
     const note = document.querySelector('[data-definition-id="course-cohort-effect"]');
@@ -100,6 +111,23 @@ try {
   ok(await page.evaluate(() => /Return trend/.test(
        document.querySelector('#cr_cohort-similar_courses_table .rt-thead')?.textContent || '')),
      'every course carries its return-gap trend');
+
+  // Narrowing Terms to one term reads that term alone; the term type is then
+  // put back for the runs below.
+  const typeEnd = { fall: '80', spring: '10', summer: '60' }[defaults.terms[0]];
+  const oneTerm = defaults.termOptions.filter((v) => /^\d{6}$/.test(v) && v.endsWith(typeEnd)).sort()[0];
+  await setInput(page, 'cr_cohort-terms', [oneTerm]);
+  await runAndWait(page, 'cr_cohort-run', { timeout: 300000 });
+  await page.evaluate(() => {
+    document.querySelectorAll('#cr_cohort-results details.cedar-info-panel').forEach((d) => { d.open = true; });
+  });
+  await waitForSelector(page, '#cr_cohort-population_table .rt-tbody .rt-tr', { timeout: 60000 });
+  await waitForIdle(page);
+  const populationTerms = await page.evaluate(() => [...new Set(
+    [...document.querySelectorAll('#cr_cohort-population_table .rt-tbody .rt-tr')]
+      .map((row) => row.querySelector('.rt-td')?.textContent.trim()))]);
+  ok(populationTerms.length === 1, `one term chosen in Terms is the one term read (${populationTerms.join(', ')})`);
+  await setInput(page, 'cr_cohort-terms', defaults.terms);
 
   // Comparing with similar students in Gen Ed courses: the run says so.
   ok(!/took a Gen Ed course instead/.test(body), 'the default compares with everyone else');

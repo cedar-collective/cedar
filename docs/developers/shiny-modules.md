@@ -546,6 +546,19 @@ controls (`filter_scope_stripe()`).
   credit line, Gen Ed's area) after them. Never hand-write one of the five.
 - A page that also asks the section questions (Gen Ed) puts
   `cedar_section_scope_inputs()` first, then these.
+- **A page that reads a set of terms it lists itself asks with
+  `cedar_terms_input(id, terms, selected)`** (`ui-helpers.R`): one
+  multi-select that offers every term of a type ("Every Fall term") above the
+  terms, so it opens on one choice and not on a chip a term. Its values are
+  the ones `filter_by_term()` reads (`fall`, `spring`, `summer`, term codes);
+  `resolve_term_selection(selection, terms)` (`R/trunk/filter.R`) gives the
+  term codes they name. Against Non-Takers' Settings uses it. Never pair a
+  Terms list with a Term types control that rewrites it.
+- **A Settings fold with more than one kind of setting groups them by what
+  they change**: a plain account of what the page does, then a
+  `section_block(level = "h6")` per group whose line names the sections the
+  group changes ("Changes every section below."), then the Update Results
+  button (Against Non-Takers).
 
 ### A section page's filter bar
 
@@ -689,7 +702,7 @@ CEDAR has no sign-in, so the choice belongs to the browser, not the person.
 | `regstats.R` | `regstatsUI/Server` | Regstats |
 | `retention.R` | `retentionUI/Server` | **Hidden** — UI commented out in ui.R pending cross-course comparison (`retentionServer` is still wired in server.R); course-level retention lives in Course Dynamics |
 | `dept-trends.R` | `deptTrendsUI/Server` | Dept Trends: Headcount, Enrollment, Credit Hours, Courses Taken (where the unit's majors take their courses; computed on open from `compute_dept_course_units_tab()`, never cached), Gen Ed, Degrees, Demographics; the four main tabs preload through `DEPT_CACHE_TABLES` |
-| `course-cohort.R` | `courseCohortUI/Server` | Course Dynamics > Downstream > Against Non-Takers: the analysed course's passers and never-takers by home campus, against the college's other courses and against similar students; controls (under Settings) open on `course_cohort_context_defaults()`, every number from `build_course_cohort_context()`; takes `course`, `campus` and `view` reactives from the page, runs when `view()` is its subtab or At a Glance, and returns `list(result, similar)` |
+| `course-cohort.R` | `courseCohortUI/Server` | Course Dynamics > Downstream > Against Non-Takers: the analysed course's passers and never-takers by home campus, against the college's other courses and against similar students; controls (under Settings, in three groups by the sections each changes; Terms is `cedar_terms_input()`) open on `course_cohort_context_defaults()`, every number from `build_course_cohort_context()`; takes `course`, `campus` and `view` reactives from the page, runs when `view()` is its subtab or At a Glance, and returns `list(result, similar)` |
 | `later-course.R` | `laterCoursePickerUI`, `laterCourseUI/Server` | Course Dynamics > Downstream > Next Courses, and the later-course picker it shares with Prepared for It (`laterCoursePickerUI(id, slot)`, one per subtab, both on one `chosen` value that opens on the list's first course); runs when `view()` is Next Courses or At a Glance; the server returns `list(course_y, result, options)`, and server.R's sequence comparison (Prepared for It) runs on `course_y`, so the two views never read different later courses |
 | `course-topics.R` | `courseTopicsUI/Server` | Course Dynamics > Topics: one course number's topics by term and side by side, with the titles behind each; shown only for a course that offers topics in the campuses picked (the server returns `has_topics`, and `server.R` shows or hides the tab); rates of one-instructor topics behind the instructor gate (`dfw_authenticated`); every number from `build_course_topics()` |
 | `course-section-spread.R` | `courseSectionSpreadUI/Server` | Course Dynamics > Overview > Grading Across Sections: the course's sections against its own DFW rate, a row a term, under Overview's Term type control; one `build_course_section_spread()` payload a course and campus set, every term type, built while Overview is open; findings, strip chart and the table behind it from `features/course-section-spread.R`; the dots are open and name no one, and a section's CRN is never shown; who taught a section is behind the shared instructor gate, mounted in a second data fold under the chart: while it is open the hover text names the instructor and the fold lists each section with its instructor (`section_instructor_table()`) |

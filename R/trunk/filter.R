@@ -110,23 +110,29 @@ filter_by_col <- function(data, col, val) {
 }
 
 
+# The term types a term selection may name beside term codes, and the two
+# digits a term code of each ends in (get_term_type() reads the same digits).
+TERM_TYPE_CODE_ENDS <- c(fall = "80", spring = "10", summer = "60")
+
 #' Filter a Data Frame by Term(s)
 #'
-#' Filters rows in a data frame to include only those matching the specified term or terms in a given column.
+#' Keeps the rows whose term a selection names. A selection is what a Terms
+#' control returns (cedar_terms_input(), cedar_section_scope_inputs()): term
+#' codes, term types (every term of the type), or both; or one range.
 #'
-#' @param df A data frame to filter.
-#' @param term A single term value or a vector of term values to filter by (e.g., "202510" or c("202510", "202520")).
-#' @param term_col The name of the column in `df` containing term values. Default is "TERM".
+#' @param data A data frame to filter.
+#' @param term Term codes ("202510", c("202510", "202520")); term types
+#'   ("fall", "spring", "summer"), alone, several, or beside term codes; or one
+#'   range ("202280-202480", or "202280-" for that term on).
+#' @param term_col_name The name of the column in `data` holding the term.
 #'
-#' @return A filtered data frame containing only rows where `term_col` matches one of the values in `term`.
+#' @return The rows of `data` whose term is one of the codes named or of one
+#'   of the types named.
 #'
 #' @examples
-#' # Filter for a single term:
-#' filter_by_term(df, "202510")
-#' # Filter for multiple terms:
-#' filter_by_term(df, c("202510", "202520"))
-#' # Specify a custom term column:
-#' filter_by_term(df, "202510", term_col = "Academic Period Code")
+#' filter_by_term(df, "202510", "term")
+#' filter_by_term(df, c("202510", "202520"), "term")
+#' filter_by_term(df, c("fall", "202510"), "term")   # every Fall term, and Spring 2025
 filter_by_term <- function(data, term, term_col_name) {
   cedar_debug("[filter.R] Welcome to filter_by_term!")
 
@@ -154,15 +160,21 @@ filter_by_term <- function(data, term, term_col_name) {
 
       data <- data %>% filter (!!rlang::parse_expr(term_str))
     } # end if not list
-    else if (length(term) == 1 && term == "fall") {
+    else if (any(unlist(term) %in% names(TERM_TYPE_CODE_ENDS))) {
+      # Term types, alone or beside term codes: every term of a type named,
+      # and each term named. Two types, or a type with a term, used to reach
+      # the code match below, which read a type as no term at all (ISSUES I129).
+      picked <- as.character(unlist(term))
+      types <- intersect(picked, names(TERM_TYPE_CODE_ENDS))
+      codes <- setdiff(picked, types)
+      not_codes <- codes[!grepl("^[0-9]{6}$", codes)]
+      if (length(not_codes) > 0) {
+        stop("[filter.R] filter_by_term(): beside a term type, a term selection holds six-digit ",
+             "term codes only; got ", paste(not_codes, collapse = ", "), ".")
+      }
+      values <- as.character(data[[term_col_name]])
       # Use base R subsetting for portability
-      data <- data[substring(as.character(data[[term_col_name]]), 5, 6) == "80", , drop = FALSE]
-    }
-    else if (length(term) == 1 && term == "spring") {
-      data <- data[substring(as.character(data[[term_col_name]]), 5, 6) == "10", , drop = FALSE]
-    }
-    else if (length(term) == 1 && term == "summer") {
-      data <- data[substring(as.character(data[[term_col_name]]), 5, 6) == "60", , drop = FALSE]
+      data <- data[substring(values, 5, 6) %in% TERM_TYPE_CODE_ENDS[types] | values %in% codes, , drop = FALSE]
     }
     else {  # convert param to list and filter
       term_list <- convert_param_to_list(term)
@@ -189,6 +201,24 @@ filter_by_term <- function(data, term, term_col_name) {
 
   cedar_debug("[filter.R] Term filtering done! Returning ",nrow(data)," rows.")
   return (data)
+}
+
+
+#' The terms a term selection names
+#'
+#' For a page that reads a set of terms and offers them as filter_by_term()
+#' reads them: each term type (every term of it) and each term.
+#'
+#' @param selection Term types and term codes, as a Terms control returns
+#'   them (cedar_terms_input()).
+#' @param terms The term codes on offer.
+#' @return The codes among `terms` that the selection names, oldest first, as
+#'   integers; none for an empty selection, which the caller gives its own
+#'   meaning (a control left empty usually reads every term).
+resolve_term_selection <- function(selection, terms) {
+  terms <- sort(unique(as.integer(terms[!is.na(terms)])))
+  if (length(selection) == 0L) return(integer(0))
+  filter_by_term(data.frame(term = terms), selection, "term")$term
 }
 
 

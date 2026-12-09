@@ -184,13 +184,14 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
       })
       if (is.null(d)) return(empty_state(paste0("No graded attempt of ", crs, " to read.")))
 
-      term_choices <- stats::setNames(d$choices$terms, fmt_term(d$choices$terms))
       college_choices <- stats::setNames(names(college_names), paste0(college_names, " (", names(college_names), ")"))
       if (!is.na(d$college) && !d$college %in% names(college_names)) {
         college_choices <- c(college_choices, stats::setNames(d$college, d$college))
       }
-      level_choices <- sort(unique(attempts$level[!is.na(attempts$level)]))
-      term_type_choices <- stats::setNames(d$choices$term_types, tools::toTitleCase(d$choices$term_types))
+      # Lower, upper, grad, then any level the table holds beside them.
+      taught <- unique(attempts$level[!is.na(attempts$level)])
+      taught <- c(intersect(CEDAR_COURSE_LEVELS, taught), sort(setdiff(taught, CEDAR_COURSE_LEVELS)))
+      level_choices <- stats::setNames(taught, tools::toTitleCase(taught))
 
       tagList(
         subtab_header(
@@ -202,55 +203,68 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
             tags$p("A Fall cohort and a Spring one are different students, so read one term type at a time. Students are counted by home campus, and a student who took the course on any campus is a taker.")
           )
         ),
+        # The settings in three groups, by the sections each one changes
+        # (course_cohort_job(): the first group feeds both comparisons, the
+        # second the similar students, the third the unmatched benchmark).
         info_panel(
           "Settings",
-          description = "This course's usual classification, home campus, term type and terms; its own college and level to compare with (or the Gen Ed courses its students take most); 10 students per group.",
-        fluidRow(
-          column(3, selectizeInput(ns("classification"), "Classification",
-                                   choices = d$choices$classifications$student_classification,
-                                   selected = d$classification, multiple = TRUE)),
-          column(2, selectizeInput(ns("campus"), "Home campus", choices = d$choices$campuses,
-                                   selected = d$campus, multiple = TRUE,
-                                   options = list(placeholder = "Every home campus"))),
-          column(3, selectizeInput(ns("terms"), "Terms", choices = term_choices,
-                                   selected = d$terms, multiple = TRUE)),
-          column(4, radioButtons(ns("benchmark"), "Courses to compare with",
-                                 choices = c("A college's courses" = "college",
-                                             "The Gen Ed courses these students take most" = "gen_ed"),
-                                 selected = "college"))
-        ),
-        conditionalPanel(
-          condition = "input.benchmark == 'college'", ns = ns,
-          fluidRow(
-            column(3, selectizeInput(ns("college"), "Their college", choices = college_choices,
-                                     selected = d$college)),
-            column(3, checkboxGroupInput(ns("level"), "Their course levels", choices = level_choices,
-                                         selected = d$level, inline = TRUE))
-          )
-        ),
-        fluidRow(
-          column(2, checkboxGroupInput(ns("term_type"), "Term types", choices = term_type_choices,
-                                       selected = d$term_type, inline = TRUE)),
-          column(2, numericInput(ns("min_n"), "Min students per group:", value = COURSE_COHORT_MIN_N, min = 1, max = 1000)),
-          column(2, selectInput(ns("comparison"), "Similar students compared",
-                                choices = stats::setNames(names(course_similar_comparisons()),
-                                                          c("Everyone else", "In a Gen Ed course")),
-                                selected = COURSE_COHORT_COMPARISON)),
-          column(4, helpText(
-            "Choosing term types selects every term of those types; narrow them in Terms. Change a setting, then click Update Results."
-          )),
-          column(2, br(), actionButton(ns("run"), "Update Results", icon = icon("rotate"), class = "btn-primary"))
-        )
+          description = paste0("Which students are compared, and what ", crs, " is set beside. The page opens on the classification and the term type most of ", crs, "'s students share."),
+          tags$p(paste0("This page starts from one pool of students: those of the classification, home campus and terms chosen here. It divides the pool into the students who took ", crs, " that term and those who did not, and every section below compares how the two did afterwards.")),
+          tags$p("The settings are in three groups, by what they change. Change any of them, then click Update Results."),
+          section_block(
+            "Which students",
+            "Changes every section below.",
+            fluidRow(
+              column(4, selectizeInput(ns("classification"), "Classification",
+                                       choices = d$choices$classifications$student_classification,
+                                       selected = d$classification, multiple = TRUE)),
+              column(3, selectizeInput(ns("campus"), "Home campus", choices = d$choices$campuses,
+                                       selected = d$campus, multiple = TRUE,
+                                       options = list(placeholder = "Every home campus"))),
+              column(5, cedar_terms_input(ns("terms"), d$choices$terms, selected = d$term_type))
+            ),
+            level = "h6"
+          ),
+          section_block(
+            "Which non-takers count as similar",
+            paste0("Changes Against Similar Students, Over Time, ", crs, " by Instructor and Against Other Courses."),
+            fluidRow(
+              column(5, selectInput(ns("comparison"), "Similar students are drawn from",
+                                    choices = stats::setNames(names(course_similar_comparisons()),
+                                                              c("Every student who did not take it",
+                                                                "Only those in a Gen Ed course that term")),
+                                    selected = COURSE_COHORT_COMPARISON)),
+              column(7, tags$p(class = "text-note", paste0("A similar student is one who did not take ", crs, " that term and was like a student who did before the term began. Against Similar Students says what they are alike on.")))
+            ),
+            level = "h6"
+          ),
+          section_block(
+            "Which other courses it is set beside",
+            "Changes Before Matching only, the comparison with no matching further down the page.",
+            fluidRow(
+              column(5, radioButtons(ns("benchmark"), "Courses to compare with",
+                                     choices = c("A college's courses" = "college",
+                                                 "The Gen Ed courses these students take most" = "gen_ed"),
+                                     selected = "college")),
+              column(3, numericInput(ns("min_n"), "Min students per group", value = COURSE_COHORT_MIN_N, min = 1, max = 1000)),
+              column(4, tags$p(class = "text-note", paste0("Passing almost any course goes with coming back, so Before Matching reads ", crs, "'s lead beside the same lead for each of these courses. A group under the minimum keeps its count and shows no rate.")))
+            ),
+            conditionalPanel(
+              condition = "input.benchmark == 'college'", ns = ns,
+              fluidRow(
+                column(5, selectizeInput(ns("college"), "College", choices = college_choices,
+                                         selected = d$college)),
+                column(7, checkboxGroupInput(ns("level"), "Course levels", choices = level_choices,
+                                             selected = d$level, inline = TRUE))
+              )
+            ),
+            level = "h6"
+          ),
+          tags$div(class = "mt-3 mb-2", actionButton(ns("run"), "Update Results", icon = icon("rotate"), class = "btn-primary"))
         ),
         uiOutput(ns("results"))
       )
     })
-
-    # A term type selects every term of that type; Terms then narrows them.
-    observeEvent(input$term_type, {
-      terms <- defaults()$choices$terms
-      updateSelectizeInput(session, "terms", selected = terms[get_term_type(terms) %in% input$term_type])
-    }, ignoreInit = TRUE)
 
     # Run when this view is wanted and its question has changed: another
     # course, or Update Results after a setting. Before the settings are
@@ -267,14 +281,18 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
 
     run_comparison <- function(crs) {
       shown <- !is.null(input$run)
-      d <- if (!shown) tryCatch(defaults(), error = function(e) {
+      d <- tryCatch(defaults(), error = function(e) {
         cedar_notify_caught("Comparison with non-takers", e)
         NULL
       })
-      if (!shown && is.null(d)) return()
+      if (is.null(d)) return()
+      # Terms names term types and terms (cedar_terms_input()): the job reads
+      # the term codes they name, so "Every Fall term" is the run the page
+      # opened on and the one built ahead.
       settings <- if (shown) {
         list(classification = input$classification, benchmark = input$benchmark, college = input$college,
-             campus = input$campus, terms = input$terms, level = input$level)
+             campus = input$campus, terms = resolve_term_selection(input$terms, d$choices$terms),
+             level = input$level)
       } else course_cohort_opening_settings(d)
       req(course_cohort_settings_complete(settings))
       result(NULL)
