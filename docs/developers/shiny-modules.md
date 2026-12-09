@@ -461,6 +461,10 @@ fold whose colour says what it holds (`info_panel(tone =)`):
 | a column guide, a how-to-read, any other explanation | blue, `info` | `info_panel(title, …)` | the guide's title |
 | a caveat | yellow, `warning` | `info_panel(title, …, tone = "warning")` | the caveat itself, in one line |
 
+- **Closed, a blue fold and a brown one are the same band, two lines tall**:
+  the title in bold, and under it, on a line of its own, what the fold holds
+  (`description =`: "Dots, bars and the dashed line.", "Each term's gaps.").
+  Every fold under a chart gets the line.
 - **The data fold is a header, not a box.** Closed, it is a full-width bar in
   the table header's colours. Open, the table hangs from it at the page's full
   width with no inset, and the bar reads as the table's title. A table behind

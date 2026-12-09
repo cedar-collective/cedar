@@ -2996,7 +2996,10 @@ details.cedar-info-panel a              { color: var(--status-info); }
    docs/developers/shiny-modules.md#below-a-chart. Info (blue) is the panel
    above. Data (brown) is a full-width bar in the table header's colours: open,
    the table hangs from it at the page's width and the bar reads as the table's
-   title. Warning (yellow) is the info panel in the warning colours. */
+   title. Warning (yellow) is the info panel in the warning colours.
+   Closed, a blue fold and a brown one are the same band: the title in bold and
+   what the fold holds on a line of its own under it, the two starting at the
+   same place. */
 details.cedar-fold-data {
   background: transparent;
   border-left: 0;
@@ -3008,7 +3011,9 @@ details.cedar-fold-data {
 details.cedar-fold-data > summary {
   background: var(--table-header-bg);
   border-radius: var(--radius-sm);
-  padding: 4px 12px;
+  /* The info panel's box: 3px above and below, and its text 15px in (a 3px
+     rule and 12px of padding there). */
+  padding: 3px 12px 3px 15px;
   font-size: 0.84em;
 }
 details.cedar-fold-data[open] > summary { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
@@ -3019,12 +3024,6 @@ details.cedar-fold-data > summary .cedar-info-summary-description {
   color: var(--table-header-text);
 }
 details.cedar-fold-data > summary:hover .cedar-info-summary-title { text-decoration: underline; }
-details.cedar-fold-data > summary .cedar-info-summary-copy {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
-}
 details.cedar-fold-data > .panel-body {
   margin-top: 0;
   color: inherit;
