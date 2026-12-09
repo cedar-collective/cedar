@@ -818,6 +818,125 @@ shown_classification <- function(classification, source) {
     TRUE                      ~ CLASSIFICATION_NOT_KNOWN)
 }
 
+# The splits a page can set a course's students side by side in
+# (student_term_group()): what each one's groups are, in the order a page
+# lists them.
+#   classification  where the student stood when the term began: a first term
+#                   here, the stages of student_classifications.csv, a
+#                   classification in no stage, a start that is not known
+#   first_term      a first term here (apart for a student who arrived
+#                   first-time and one who arrived as a transfer), or a later
+#                   one (Continuing: an earlier term at the level is on
+#                   record, graded or not); Not known where no earlier term
+#                   is on record and the record shows no arrival that term
+#   arrival         how the record says the student arrived at the level,
+#                   carried to every later term: the source of their first
+#                   term at the level on the table. A student whose first
+#                   term there shows no arrival (a record that begins before
+#                   the data, a readmission, a change of level) has none on
+#                   record
+STUDENT_TERM_SPLITS <- c("classification", "first_term", "arrival")
+STUDENT_TERM_FIRST_TERM_GROUPS <- c(
+  first_term_first_time  = "First term here, first-time",
+  first_term_transfer    = "First term here, transfer",
+  previous_term          = "Continuing",
+  previous_term_ungraded = "Continuing",
+  no_earlier_term        = CLASSIFICATION_NOT_KNOWN)
+STUDENT_TERM_ARRIVAL_GROUPS <- c(
+  first_term_first_time  = "Arrived first-time",
+  first_term_transfer    = "Arrived as a transfer",
+  previous_term          = "Arrival not on record",
+  previous_term_ungraded = "Arrival not on record",
+  no_earlier_term        = "Arrival not on record")
+
+#' The group each row's student was in when its term began
+#'
+#' For a page that sets a course's students side by side. `by` is one of
+#' `STUDENT_TERM_SPLITS`, described above it. A student's first term at the
+#' level and a start that is not known are groups of their own
+#' (shown_classification(), ISSUES I92), never dropped.
+#'
+#' @param rows Rows with `student_id` and the term in `term_col`.
+#' @param student_terms `cedar_student_terms`: `classification_source`, with
+#'   `student_classification` for "classification" and `student_level` for
+#'   "arrival". "arrival" reads each student's first term on the table, so
+#'   pass the table whole, as the app loads it.
+#' @param by One of `STUDENT_TERM_SPLITS`.
+#' @param term_col The column of `rows` that holds the term.
+#' @param stages `classification`, `stage`, `stage_label` (default
+#'   `CEDAR_STUDENT_STAGES`); read by "classification" only.
+#' @return `rows` with `group`, a factor whose levels are the groups in the
+#'   order a page lists them. A row with no student-term stops the call.
+student_term_group <- function(rows, student_terms, by = "classification", term_col = "term",
+                               stages = CEDAR_STUDENT_STAGES) {
+  if (length(by) != 1L || !by %in% STUDENT_TERM_SPLITS) {
+    stop("[student-terms.R] student_term_group(): `by` is one of ", paste(STUDENT_TERM_SPLITS, collapse = ", "), ".")
+  }
+  if (is.null(student_terms)) {
+    stop("[student-terms.R] student_term_group() reads cedar_student_terms. Pass student_terms = cedar_student_terms.")
+  }
+  need <- c("student_id", "term", "classification_source",
+            switch(by, classification = "student_classification", arrival = "student_level"))
+  missing <- c(setdiff(need, names(student_terms)), setdiff(c("student_id", term_col), names(rows)))
+  if (length(missing) > 0L) {
+    stop("[student-terms.R] student_term_group(): missing column(s): ", paste(missing, collapse = ", "))
+  }
+  # Only the rows' students and the columns read are copied out of the table.
+  st <- student_terms[student_terms$student_id %in% rows$student_id, need]
+  at <- match(paste(rows$student_id, as.integer(rows[[term_col]])), paste(st$student_id, as.integer(st$term)))
+  if (anyNA(at)) {
+    stop("[student-terms.R] student_term_group(): ", sum(is.na(at)), " row(s) have no row on ",
+         "cedar_student_terms; the two tables were not built from the same class lists.")
+  }
+  groups <- switch(by,
+    classification = .student_term_groups_classification(st, stages),
+    first_term     = .student_term_groups_by_source(st$classification_source, STUDENT_TERM_FIRST_TERM_GROUPS),
+    arrival        = .student_term_groups_arrival(st))
+  rows$group <- factor(groups$label[at], levels = groups$levels)
+  rows
+}
+
+# "classification": the stage a classification belongs to, under the stage's
+# name and in the stages' order; a first term here first, a classification in
+# no stage under its own name after the stages, a start not known last.
+.student_term_groups_classification <- function(st, stages) {
+  missing <- setdiff(c("classification", "stage", "stage_label"), names(stages))
+  if (length(missing) > 0L) {
+    stop("[student-terms.R] student_term_group(): stages lacks ", paste(missing, collapse = ", "))
+  }
+  shown <- shown_classification(st$student_classification, st$classification_source)
+  staged <- stages[!is.na(stages$stage), , drop = FALSE]
+  staged <- staged[order(staged$stage), , drop = FALSE]
+  label <- dplyr::coalesce(staged$stage_label[match(shown, staged$classification)], shown)
+  special <- c(CLASSIFICATION_FIRST_TERM, CLASSIFICATION_NOT_KNOWN)
+  list(label = label,
+       levels = c(CLASSIFICATION_FIRST_TERM, unique(staged$stage_label),
+                  sort(setdiff(unique(label), c(staged$stage_label, special))), CLASSIFICATION_NOT_KNOWN))
+}
+
+# A group named by where a term's start was read from. A source the table
+# does not define stops the call: it has no group.
+.student_term_groups_by_source <- function(source, groups) {
+  undefined <- setdiff(unique(source), names(groups))
+  if (length(undefined) > 0L) {
+    stop("[student-terms.R] student_term_group(): classification_source holds ",
+         paste(ifelse(is.na(undefined), "NA", undefined), collapse = ", "), ", which is none of ",
+         paste(names(groups), collapse = ", "), ".")
+  }
+  list(label = unname(groups[source]), levels = unique(unname(groups)))
+}
+
+# "arrival": the source of each student's first term at the level on the
+# table, carried to every term of theirs at that level.
+.student_term_groups_arrival <- function(st) {
+  first <- st[order(st$student_id, st$student_level, st$term), , drop = FALSE]
+  first <- first[!duplicated(first[c("student_id", "student_level")]), , drop = FALSE]
+  arrived <- .student_term_groups_by_source(first$classification_source, STUDENT_TERM_ARRIVAL_GROUPS)
+  list(label = arrived$label[match(paste(st$student_id, st$student_level),
+                                   paste(first$student_id, first$student_level))],
+       levels = arrived$levels)
+}
+
 # The student-term rows with student_classification replaced by what a page
 # shows (shown_classification()), for a reader that groups or filters the
 # table itself.

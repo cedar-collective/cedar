@@ -51,6 +51,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("lists/campuses.R")           # campus constants from campuses.csv, campus guards
   source_file("lists/campus_choices.R")     # the labelled list a campus box offers
   source_file("lists/student_levels.R")     # student level codes and their source spellings, from student_levels.csv
+  source_file("lists/student_classifications.R")  # the stages of study classifications belong to, from student_classifications.csv
   source_file("lists/seat_fill.R")          # near full / full seat fill levels
   source_file("lists/trend_words.R")        # a trend verdict in a chart's legend
   source_file("lists/aid_progress.R")       # GPA floor, credit ceiling and credit bands for departing students
@@ -275,6 +276,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/pathways.R")
     source_file("modules/retention.R")
     source_file("modules/instructor-gate.R") # the password gates: instructor names (CEDAR_DFW_PASSWORD), admin actions (CEDAR_ADMIN_PASSWORD)
+    source_file("modules/coming-back-groups.R")  # Course Dynamics > Downstream > Coming Back > Group by Group
     source_file("modules/course-cohort.R")   # Course Dynamics > Downstream > Against Non-Takers
     source_file("modules/later-course.R")    # Course Dynamics > Downstream > Later Course
     source_file("modules/concurrent-by-major.R")  # Course Dynamics > Other Courses > Courses Taken Alongside

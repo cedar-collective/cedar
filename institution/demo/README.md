@@ -12,7 +12,8 @@ the same as UNM's; see `institution/unm/README.md`.
 
 `campuses.csv` names the four campus codes the fixtures use (ABQ, EA, GA, VA)
 and `course_levels.csv` carries UNM's leading-digit bands, which the fixtures'
-course numbers follow. `gen_ed_courses.csv` lists the fixture courses UNM's
+course numbers follow. `student_classifications.csv` puts the fixtures' four
+classifications (Freshman to Senior) in four stages, for a page that splits students by classification. `gen_ed_courses.csv` lists the fixture courses UNM's
 Gen Ed areas contain, under those areas, and `excluded_courses.csv` the two
 fixture courses UNM excludes, so the demo's Gen Ed tab and excluded-list
 controls have something to show. `population_groups.csv` groups the fixtures'

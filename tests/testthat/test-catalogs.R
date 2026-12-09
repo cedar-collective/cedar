@@ -562,6 +562,37 @@ test_that("student_levels.csv translates the exports' spellings to one code each
 })
 
 
+test_that("student_classifications.csv puts each classification in one stage, or in none", {
+  dir <- cedar_institution_dir(cedar_base_dir, "unm")
+  stages <- validate_student_classifications(read_institution_file("student_classifications", dir))
+  expect_equal(CEDAR_STUDENT_STAGES, stages)
+  expect_type(stages$stage, "integer")
+  # A stage has one label; a classification in no stage has neither.
+  per_stage <- unique(stages[!is.na(stages$stage), c("stage", "stage_label")])
+  expect_false(any(duplicated(per_stage$stage)))
+  expect_true(all(is.na(stages$stage_label[is.na(stages$stage)])))
+  # The demo institution's file reads too.
+  expect_no_error(validate_student_classifications(
+    read_institution_file("student_classifications", cedar_institution_dir(cedar_base_dir, "demo"))))
+
+  bad <- write_config_dir(
+    campuses = data.frame(campus_code = "ABQ", campus_name = "Main", kind = "main", default_scope = "TRUE"),
+    course_levels = good_levels,
+    student_classifications = data.frame(
+      classification = c("First", "First", "Second", "Third", "Fourth", "Fifth", "Sixth", ""),
+      stage = c("1", "1", "2", "2", "x", "", "4", "5"),
+      stage_label = c("Starting", "Starting", "Middle", "Later", "Late", "Gone", "", "Ending")))
+  err <- tryCatch(validate_student_classifications(read_institution_file("student_classifications", bad)),
+                  error = conditionMessage)
+  expect_match(err, "blank classification")
+  expect_match(err, "duplicate classification First")
+  expect_match(err, "stage must be a whole number from 1: Fourth")
+  expect_match(err, "a label with no stage: Fifth")
+  expect_match(err, "a stage with no label: Sixth")
+  expect_match(err, "more than one label for stage 2")
+})
+
+
 # ---- Configuration files: gen_ed_courses.csv and excluded_courses.csv --------
 
 test_that("the Gen Ed table and the excluded list are the institution's files", {

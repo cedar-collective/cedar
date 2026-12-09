@@ -282,6 +282,17 @@ concepts:
     other path, so the closest reading is the last row that still speaks for
     most of them. Matching reaches only what is recorded: it cannot make the
     groups alike in motivation, advising or anything else unmeasured.
+  course-dynamics.coming-back-groups: >-
+    The same question as the chart above, asked group by group. Compare by
+    picks the groups: where a student stood when the term began (in their
+    first term here, or a freshman, sophomore, junior or senior by the
+    credits they had earned); whether it was their first term here or a
+    later one; or how they first arrived, as a first-time student or a
+    transfer. For each group the green bar is how often its students who
+    passed the course came back, and the red bar how often its students who
+    did not pass came back; each bar says how many students it is out of.
+    The table under the chart has every group's counts, the difference
+    between the two rates, and the groups too small to draw.
   course-dynamics.section-spread: >-
     Each row is a term and each dot one section of the course, placed at the
     share of its students who got a D or an F or withdrew. The upright mark is

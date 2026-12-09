@@ -20,6 +20,7 @@ and the generated [2026–2027 rules](shared_requirements/2026-2027/RULES.md).
 | `settings.csv` | institution setting | `setting`, `value` |
 | `campuses.csv` | campus code | `campus_code`, `campus_name`, `kind`, `default_scope` |
 | `course_levels.csv` | leading digit of a course number | `leading_digit`, `level` |
+| `student_classifications.csv` | student classification as `cedar_student_terms` carries it | `classification`, `stage`, `stage_label` |
 | `gen_ed_courses.csv` | Gen Ed area membership of a course | `area`, `area_name`, `subject_course` |
 | `excluded_courses.csv` | course left out of course lists | `subject_course`, `notes` |
 | `population_groups.csv` | program name in a named population group | `group`, `description`, `default_for`, `program_name` |

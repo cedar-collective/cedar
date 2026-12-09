@@ -817,6 +817,61 @@ cohort_student_terms_rw_settled <- suppressMessages(build_student_terms(
   cedar_registrations_rw, cedar_programs_rw, edges = list(last_enrolled_complete = 202110L))) %>%
   dplyr::mutate(student_classification = classification_as_pulled, classification_source = "previous_term")
 
+# CB01: Coming Back group by group (test-course-outcomes.R,
+# test-course-persistence-plot.R). RP01's HIST 499 students, each with a
+# stated start of term; Spring 2020 is every student's first term on the
+# table. The stages file lists Senior, then a classification in no stage,
+# then Junior, the stage before Senior's.
+#
+#   student   term         began it as                      result      back
+#   RP_GRAD   Spring 2020  Senior                           passed      yes (graduated)
+#   RP_BACK   Spring 2020  no earlier term, no arrival      passed      yes
+#   RP_DROP   Spring 2020  Junior                           passed      no
+#   RP_GONE   Spring 2020  first term, arrived first-time   passed      no
+#   RP_REP    Spring 2020  first term, arrived a transfer   passed      yes
+#   RP_REP    Fall 2020    Junior                           passed      yes
+#   RP_FAIL   Spring 2020  Junior                           failed      yes
+#   RP_EDROP  Spring 2020  previous term not graded         early drop  yes
+#
+# By classification:  First term here passed 2, back 1 (RP_GONE, RP_REP).
+#                     Juniors passed 2, back 1 (RP_DROP, RP_REP's Fall 2020);
+#                     did not pass 1, back 1. Seniors passed 1, back 1.
+#                     Not known passed 1, back 1 (RP_BACK); dropped early 1.
+# By first term:      first-time passed 1, back 0; transfer passed 1, back 1.
+#                     Continuing passed 3, back 2 (RP_GRAD, RP_DROP, RP_REP's
+#                     Fall 2020); did not pass 1, back 1; dropped early 1
+#                     (RP_EDROP: an ungraded previous term is still an
+#                     earlier term). Not known passed 1, back 1 (RP_BACK).
+# By arrival:         first-time passed 1, back 0 (RP_GONE). Transfer passed
+#                     2, back 2: RP_REP's Fall 2020 term too, a continuing
+#                     term of a student who arrived as a transfer. Not on
+#                     record passed 3, back 2 (RP_GRAD, RP_BACK, RP_DROP);
+#                     did not pass 1, back 1; dropped early 1.
+# Every other student-term is a later term of one of these students, with no
+# graded report of the term before it.
+cb01 <- local({
+  start <- tibble::tribble(
+    ~student_id, ~term,   ~student_classification, ~classification_source,
+    "RP_GRAD",   202010L, "Senior",                "previous_term",
+    "RP_BACK",   202010L, NA_character_,           "no_earlier_term",
+    "RP_DROP",   202010L, "Junior",                "previous_term",
+    "RP_GONE",   202010L, NA_character_,           "first_term_first_time",
+    "RP_REP",    202010L, NA_character_,           "first_term_transfer",
+    "RP_REP",    202080L, "Junior",                "previous_term",
+    "RP_FAIL",   202010L, "Junior",                "previous_term",
+    "RP_EDROP",  202010L, NA_character_,           "previous_term_ungraded")
+  student_terms <- test_student_terms_rp %>%
+    dplyr::select(-student_classification, -classification_source) %>%
+    dplyr::mutate(term = as.integer(term)) %>%
+    dplyr::left_join(start, by = c("student_id", "term"), relationship = "one-to-one") %>%
+    dplyr::mutate(classification_source = dplyr::coalesce(classification_source, "previous_term_ungraded"))
+  # The file's rows are not in stage order: the order is the stage's.
+  stages <- tibble::tibble(classification = c("Senior", "Concurrent", "Junior"), stage = c(2L, NA, 1L),
+                           stage_label = c("Seniors", NA, "Juniors"))
+  list(student_terms = student_terms, stages = stages,
+       opt = list(course = "HIST 499", campus = "ABQ", min_n = 1L, split = "classification", stages = stages))
+})
+
 ss_student_terms2 <- cohort_student_terms_rp %>%
   mutate(sem_gpa = case_when(
     term == 202080L & student_id == "RP_BACK" ~ 3.0,
