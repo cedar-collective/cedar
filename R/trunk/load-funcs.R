@@ -164,6 +164,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/credit-standing.R")  # enrolled students with no degree by credits earned: a year later, what they took
   source_file("cones/courses-not-passed.R")  # courses tried and not passed entering a term, and whether the term passed any
   source_file("cones/degree-credits.R")  # credits bachelor's graduates had earned when they finished
+  source_file("cones/past-total-courses.R")  # what a program's graduates furthest past its total took that its others did not
   source_file("cones/major-tenure.R")  # students passing the attempted-credit ceiling: where from, what next
   source_file("cones/course-outcomes.R")
   source_file("cones/pathway.R")               # course timing + curriculum map
@@ -257,6 +258,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/dfw-rates.R")       # Bird's Eye > DFW Rates
     source_file("modules/retention-dashboard.R")  # Bird's Eye > Retention
     source_file("modules/retention-entering-classes.R")  # Retention's entering-class sections (was the First Year page)
+    source_file("modules/graduation-past-total.R")  # Has the Credits > What Took Them Past It (nested in graduation-past.R)
     source_file("modules/graduation-past.R")  # Graduation > Has the Credits: its past-120 sections (nested in graduation.R)
     source_file("modules/graduation-group.R")  # Graduation: one group's tab (nested in graduation.R, once a group)
     source_file("modules/graduation-three-groups.R")  # The three groups side by side (Graduation and Dept Trends)

@@ -19,6 +19,8 @@
         Anthropology                       ANTH                    --      --        --        --      50.0%  History (100.0%)
         History                            HIST   yes             105      10        --        --       0.0%  --
       
+      WHAT TOOK THEM PAST IT (0 recent graduates read of 7; left out: 2 record not whole, 2 brought 30 or more, 3 nothing on record of credit brought; 0 programs too small)
+      
       CREDITS AT GRADUATION (7 graduates; left out: 2 enrolled again, 1 no total, 1 no term on record; 1 under 120)
         Spring 2021  Under 120           1 of      1  100.0%
         Spring 2021  120 to 134          0 of      1  0.0%

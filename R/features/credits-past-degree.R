@@ -16,7 +16,9 @@
 # and beside it the middle of the graduates who brought nothing, whose
 # credits were all taken here; a program whose middle graduate brought half a
 # degree is marked degree completion. Where its graduates started is the
-# cone's (`started_dept_code`), named here.
+# cone's (`started_dept_code`), named here. What the graduates furthest past
+# a program's total took that its others did not is get_past_total_courses()
+# over the same recent graduates and their credit brought (`past_total`).
 # This file scopes the two for the page, lays the
 # programs side by side, graduates' credits first and beside them what each
 # program's degree asks for where a degree plan is on file
@@ -28,6 +30,7 @@
 #   credits_past_degree_level()      the one level the view is read at
 #   past_degree_enrolled_parts(), past_degree_brought_parts()   the two figures
 #   past_degree_program_table()      the programs, for display
+#   past_total_programs(), past_total_view()   What Took Them Past It, a program at a time
 #   plot_degree_credits()
 #   format_credits_past_degree()     the text preview
 
@@ -79,7 +82,8 @@ credits_past_degree_level <- function() names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
 #'   `asks_min` and `asks_max` are what its degree asks for, NA with no plan
 #'   on file),
 #'   `grad_series` (one row a spring: graduates by band, with each band's
-#'   trend), `meta`).
+#'   trend), `past_total` (get_past_total_courses() over the recent
+#'   graduates), `meta`).
 build_credits_past_degree <- function(student_terms, programs, degrees, attempts, dims, degree_totals = NULL,
                                       opt = list(), standing = NULL) {
   min_list <- as.integer(opt$min_list %||% 10L)
@@ -113,8 +117,14 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
   # earned here, and attempted (here or elsewhere) and not earned. The three
   # add up to the attempted credits the ceiling reads.
   sources <- .past_degree_sources(now)
-  # A graduate's credit brought from elsewhere, for the programs' middle.
-  grads_brought <- .past_degree_graduates_brought(graduates, programs, min_n, opt$student_level)
+  # A recent graduate's credit brought from elsewhere: for the programs'
+  # middle, and to keep a graduate whose surplus was brought out of what the
+  # graduates furthest past a total took.
+  recent <- .past_degree_recent_graduates(graduates, programs, opt$student_level)
+  grads_brought <- .past_degree_graduates_brought(recent, min_n)
+  past_total <- get_past_total_courses(recent, attempts, student_terms,
+                                       list(student_level = opt$student_level,
+                                            terms = graduates$meta$recent_terms, min_n = min_n))
   outcome_counts <- function(rows) {
     rows %>% summarize(n = n(), n_followed = sum(!is.na(outcome)), n_degree = sum(outcome %in% "degree"),
                        n_enrolled = sum(outcome %in% "enrolled"), n_gone = sum(outcome %in% "gone"), .groups = "drop")
@@ -160,7 +170,7 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
        enrolled = list(bands = past_now %>% count(band, name = "n", .drop = FALSE) %>%
                          filter(band %in% past_bands) %>% transmute(band = as.character(band), n)),
        sources = sources,
-       programs = shown, grad_series = .past_degree_grad_series(graduates),
+       programs = shown, grad_series = .past_degree_grad_series(graduates), past_total = past_total,
        meta = list(line = line, near = sm$near, ceiling = sm$ceiling, latest_term = latest,
                    followed_term = sm$followed_term, course_term = sm$course_term,
                    n_past = nrow(past_now), n_placed = nrow(now),
@@ -232,11 +242,19 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
 # NA under `min_n` of them. Read from the
 # rows at the degree's level: a graduate who went on has later graduate pulls
 # (ISSUES I125).
-.past_degree_graduates_brought <- function(graduates, programs, min_n, level) {
+# The recent graduates (a row a graduate and major), each with the credit they
+# brought from elsewhere (NA with none on record).
+.past_degree_recent_graduates <- function(graduates, programs, level) {
   recent <- graduates$graduates %>% filter(term %in% graduates$meta$recent_terms)
   recent %>%
-    left_join(credit_brought_from_elsewhere(programs, recent$student_id, level), by = "student_id",
-              relationship = "many-to-one") %>%
+    left_join(credit_brought_from_elsewhere(programs, unique(recent$student_id), level), by = "student_id",
+              relationship = "many-to-one")
+}
+
+# Each major's recent graduates: the middle credit brought, and the middle
+# credits of those who brought nothing.
+.past_degree_graduates_brought <- function(recent, min_n) {
+  recent %>%
     group_by(primary_major_code = major_code) %>%
     summarize(n_brought = sum(!is.na(brought)),
               median_brought = ifelse(n_brought >= min_n, stats::median(brought, na.rm = TRUE), NA_real_),
@@ -363,6 +381,36 @@ past_degree_course_view <- function(payload, major = NULL) {
        n_students = mix$n_students[mix$group == "past"], min_n = st$meta$min_major_n, major = major)
 }
 
+#' The programs What Took Them Past It can show, a program at a time
+#'
+#' The programs get_past_total_courses() read, most graduates read first.
+#' @param payload A `build_credits_past_degree()` result.
+#' @param dims The dimension tables, to name the majors.
+#' @return `code`, `label`, `n_read`.
+past_total_programs <- function(payload, dims) {
+  m <- payload$past_total$majors
+  tibble::tibble(code = m$major_code, n_read = m$n_read) %>%
+    mutate(label = dplyr::coalesce(unname(name_program_codes(code, dims)[code]), code)) %>%
+    select(code, label, n_read)
+}
+
+#' What Took Them Past It, for one program
+#'
+#' @param payload A `build_credits_past_degree()` result.
+#' @param major A major code from [past_total_programs()].
+#' @return list(`program` (its row of `past_total$majors`), `courses` (its
+#'   listed courses: `subject_course`, `campus`, `n_top`, `top_share` and
+#'   `rest_share` as fractions, `gap_pts`, `n_before`, `own_dept`), `min_n`).
+past_total_view <- function(payload, major) {
+  pt <- payload$past_total
+  program <- pt$majors[pt$majors$major_code == major, , drop = FALSE]
+  if (nrow(program) != 1L) stop("[credits-past-degree.R] no program read for major ", major, call. = FALSE)
+  courses <- pt$courses[pt$courses$major_code == major, , drop = FALSE] %>%
+    transmute(subject_course, campus, n_top, top_share = pct_top / 100, rest_share = pct_rest / 100, gap_pts,
+              n_before, own_dept)
+  list(program = program, courses = courses, min_n = pt$meta$min_n)
+}
+
 # ── Plots ────────────────────────────────────────────────────────────────────
 
 #' Bachelor's graduates each spring by the credits on their degree record
@@ -405,6 +453,7 @@ plot_degree_credits <- function(payload) {
 format_credits_past_degree <- function(payload) {
   m <- payload$meta
   g <- payload$graduates$meta
+  pt <- payload$past_total
   pct <- function(x) ifelse(is.na(x), "--", sprintf("%.1f%%", x))
   share <- function(x) ifelse(is.na(x), "--", sprintf("%.1f%%", 100 * x))
   num <- function(x) ifelse(is.na(x), "--", fmt_count(x))
@@ -452,6 +501,21 @@ format_credits_past_degree <- function(payload) {
             ifelse(is.na(t$beyond_none), "--", sprintf("%.0f", t$beyond_none)),
             share(t$started_elsewhere_share),
             ifelse(is.na(t$top_origin), "--", paste0(t$top_origin, " (", share(t$top_origin_share), ")"))),
+    "", paste0("WHAT TOOK THEM PAST IT (", fmt_count(pt$meta$n_read), " recent graduates read of ",
+               fmt_count(pt$meta$n_graduates), "; left out: ", fmt_count(pt$meta$n_not_readable),
+               " record not whole, ", fmt_count(pt$meta$n_brought_more), " brought ", pt$meta$max_brought,
+               " or more, ", fmt_count(pt$meta$n_brought_unknown), " nothing on record of credit brought; ",
+               fmt_count(pt$meta$n_majors_small), " programs too small)"),
+    if (nrow(pt$majors) > 0L) unlist(lapply(seq_len(nrow(pt$majors)), function(i) {
+      mj <- pt$majors[i, ]
+      cr <- utils::head(pt$courses[pt$courses$major_code == mj$major_code, ], 5L)
+      c(sprintf("  %-6s %4s read, %3s from %s credits (%s with a second major); one major: middle %s against %s",
+                mj$major_code, num(mj$n_read), num(mj$n_top), sprintf("%.0f", mj$credits_from),
+                num(mj$n_top_two_majors), sprintf("%.0f", mj$median_top_one), sprintf("%.0f", mj$median_rest_one)),
+        if (nrow(cr) > 0L) sprintf("    %-12s %-4s %6s against %6s  %5.1f pts  before the major %s%s",
+                                   cr$subject_course, cr$campus, pct(cr$pct_top), pct(cr$pct_rest), cr$gap_pts,
+                                   num(cr$n_before), ifelse(cr$own_dept, "  own department", "")))
+    })),
     "", paste0("CREDITS AT GRADUATION (", fmt_count(g$n_graduates), " graduates; left out: ",
                fmt_count(g$n_enrolled_after), " enrolled again, ", fmt_count(g$n_no_total), " no total, ",
                fmt_count(g$n_no_record), " no term on record; ", fmt_count(g$n_under_line), " under ", g$line, ")"),

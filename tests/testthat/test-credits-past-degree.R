@@ -199,6 +199,29 @@ test_that("PC01: What They Took for every program, or narrowed to one", {
                               opt = utils::modifyList(pc01$opt, list(min_list = 2L))), test_dims)), 0L)
 })
 
+test_that("PC01: What Took Them Past It reads the recent graduates with their credit brought", {
+  p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
+  m <- p$past_total$meta
+  # The same recent graduates as By Program; none of the seven has a whole
+  # record and fewer than 30 credits brought on record.
+  expect_equal(m$terms, p$graduates$meta$recent_terms)
+  expect_equal(c(m$n_graduates, m$n_not_readable, m$n_brought_more, m$n_brought_unknown, m$n_read),
+               c(7L, 2L, 2L, 3L, 0L))
+  expect_equal(nrow(past_total_programs(p, test_dims)), 0L)
+})
+
+test_that("PT01: What Took Them Past It, a program at a time", {
+  p <- list(past_total = get_past_total_courses(pt01$graduates, pt01$attempts, pt01$student_terms, pt01$opt))
+  progs <- past_total_programs(p, test_dims)
+  expect_equal(c(progs$code, progs$n_read), c("HIST", "9"))
+  v <- past_total_view(p, "HIST")
+  expect_equal(v$courses$subject_course, c("CHEM 1215", "UHON 301"))
+  expect_equal(v$courses$top_share, c(1, 1))
+  expect_equal(v$courses$rest_share, c(1 / 6, 0.5))
+  expect_equal(v$program$n_top_two_majors, 1L)
+  expect_error(past_total_view(p, "ANTH"), "no program read for major ANTH")
+})
+
 test_that("PC01: each spring's graduates by band, and the page's text", {
   p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
                                  degree_totals = degree_credit_totals(pc01$boards), opt = pc01$opt)
