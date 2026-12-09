@@ -21,6 +21,8 @@ changelog:
         text: "Enrollment's Term list reads two term types chosen together (fall and spring), and a term type chosen with a term. Before, two term types found no course and a term type with a term read the term alone."
       - kind: new
         text: "Graduation > Has the Credits > What Took Them Past It: choose a program to see what the quarter of its recent graduates who finished with the most credits took more often than its other graduates, course by course, with how many took each before the program was their major and whether it is the program's own. Two cards say how many more credits they finished with and how many also finished a second major."
+      - kind: clearer
+        text: "Under a chart, the Data behind the chart bar reads like the How to read this chart bar above it: the title in bold, and on a line of its own under it what the table holds."
       - kind: deeper
         text: "Course Dynamics > Downstream > Coming Back has a Group by Group section: the course's students side by side in groups, each group with how often its students who passed came back beside how often those who did not pass did. A Compare by switch picks the groups: by classification (in their first term here, or freshman through senior), by whether it was a first term here or a later one, or by how they arrived (first-time or as a transfer). Each bar says how many students it is out of, and the table under the chart has every group's counts and the difference between the two rates."
       - kind: deeper
