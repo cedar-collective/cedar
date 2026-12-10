@@ -2417,31 +2417,34 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     )
   })
 
-  # The same return, within each group of the split Coming Back > Group by
-  # Group compares by. Called inside the module's reactive, so the reactives
-  # read here are its dependencies. Every count comes back; the view guards
-  # its own rates.
-  cr_persistence_groups <- function(split) {
-    data <- course_report_data()
-    req(!is.null(data))
-    course <- data$opt[["course"]]
-    req(!is.null(course) && nzchar(course))
-    campus_filter <- get_campus_filter()
-    get_course_persistence(
-      data_objects[["cedar_registrations"]], data_objects[["cedar_degrees"]],
-      opt = list(
-        course         = course,
-        campus         = if (!is.null(campus_filter)) campus_filter$values,
-        min_n          = 1L,
-        semesters      = COURSE_PERSISTENCE_SEMESTERS,
-        passing_grades = cr_ret_passing_grades(),
-        data_edges     = data_objects[["cedar_edges"]],
-        split          = split
-      ),
-      context = cr_retention_context(),
-      student_terms = data_objects[["cedar_student_terms"]]
-    )
-  }
+  # The same return, within each group of a split: one run a split, read by
+  # Coming Back > Group by Group (the split its switch picks) and by At a
+  # Glance > By Classification, so the two show one count. Every count comes
+  # back; each view guards its own rates.
+  cr_persistence_group_runs <- lapply(stats::setNames(nm = names(COURSE_PERSISTENCE_SPLITS)), function(split) {
+    reactive({
+      data <- course_report_data()
+      req(!is.null(data))
+      course <- data$opt[["course"]]
+      req(!is.null(course) && nzchar(course))
+      campus_filter <- get_campus_filter()
+      get_course_persistence(
+        data_objects[["cedar_registrations"]], data_objects[["cedar_degrees"]],
+        opt = list(
+          course         = course,
+          campus         = if (!is.null(campus_filter)) campus_filter$values,
+          min_n          = 1L,
+          semesters      = COURSE_PERSISTENCE_SEMESTERS,
+          passing_grades = cr_ret_passing_grades(),
+          data_edges     = data_objects[["cedar_edges"]],
+          split          = split
+        ),
+        context = cr_retention_context(),
+        student_terms = data_objects[["cedar_student_terms"]]
+      )
+    })
+  })
+  cr_persistence_groups <- function(split) cr_persistence_group_runs[[split]]()
   comingBackGroupsServer("cr_ret_groups", cr_persistence_groups,
                          reactive(as.integer(input$cr_persistence_semesters %||% 1L)))
 
@@ -5367,7 +5370,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         "At a Glance",
         paste0("What happens to ", course, "'s students in the semesters after it: coming back, against students who skipped it, in the courses they take next, and whether it prepared them."),
         method = tagList(
-          tags$p("Each step is read off the view named on it, on that view's defaults, and opens it: there the same numbers come with their change over time, their breakdowns and how far to trust them. A step reads the one campus with the most students, named on it, so its numbers are never a blend of campuses."),
+          tags$p("Each step is read off the view named on it, on that view's defaults, and opens it: there the same numbers come with their change over time, their breakdowns and how far to trust them. A step reads the one campus with the most students, named on it, so its numbers are never a blend of campuses. Against Non-Takers covers the students its own view is set to, and names them instead: their classification, their home campus and the terms."),
           tags$p("A step that compares two groups lists what was measured about them beforehand and differed, each group's value in its own column, the largest difference first and three at most. Against Non-Takers lists ACT scores, which its matching does not use because only some students have one on file, among takers with a score; Did Passing It First Help? checks everything known about the students beforehand, read as each group entered the course it is compared from: this course for those who passed it first, the later course for the rest. Differed means a standardized difference of 0.10 or more: the gap between the two groups' values in units of their pooled standard deviation."),
           tags$p("Coming Back and Against Non-Takers follow the course's students one, two and three fall or spring semesters on: back means enrolled in that semester, whether or not they were in the ones between. Coming Back counts a student who had graduated as back, as its subtab does; Against Non-Takers does not, as its subtab does not. A later semester reads only students whose course term is far enough back for it to have settled."),
           tags$p("Next Courses shows the ", DOWNSTREAM_GLANCE_LATER_COURSES, " later courses taken by the most students within three regular terms, whatever their department: how many took each, of those who could have, and how many of them passed it. Did Passing It First Help? reads the one later course Next Courses opens on, its own department's sequel where there is one. Both are on that subtab."),
@@ -5380,7 +5383,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   })
 
   .downstream_glance_targets <- c(coming_back = "coming_back", non_takers = "non_takers",
-                                  next_courses = "next_courses", prepared = "next_courses")
+                                  next_courses = "next_courses", prepared = "next_courses",
+                                  groups = "coming_back")
 
   # A ready step is its figure: what the bars measure, a panel for each
   # comparison, and what the two groups differed on beforehand.
@@ -5418,6 +5422,73 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     observeEvent(input[[paste0("cr_glance_go_", step)]], {
       nav_select("cr_downstream_view", .downstream_glance_targets[[step]])
     })
+  })
+
+  # At a Glance > By Classification, under the steps: the course's students
+  # side by side by where each stood when the term began, on the campus the
+  # Coming Back step reads (downstream_glance_by_classification()). It reads
+  # Group by Group's run and counts nothing here.
+  cr_glance_groups <- reactive({
+    downstream_glance_by_classification(
+      cr_persistence_groups("classification"),
+      campus = downstream_glance_campus(cr_persistence_reactive()))
+  })
+
+  output$cr_downstream_glance_groups_ui <- renderUI({
+    course <- input$cr_course
+    req(!is.null(course), nzchar(course), !is.null(course_report_data()))
+    view <- tryCatch(cr_glance_groups(), error = function(e) {
+      # Not ready yet (a req() upstream) is not a failure: the output waits.
+      if (inherits(e, "shiny.silent.error")) stop(e)
+      cedar_notify_caught("At a Glance, by classification", e)
+      NULL
+    })
+    ready <- !is.null(view) && view$status == "ready"
+    div(
+      class = "downstream-glance",
+      dashboard_subsection(
+        "By Classification",
+        if (ready) paste0("Who takes ", course, " (", view$campus, "), and did each group come back the next semester?")
+        else paste0("Who takes ", course, ", and did each group come back the next semester?"),
+        method = if (ready) tags$ul(
+          tags$li(paste0("Each row is a group of ", course, "'s students on ", view$campus,
+                         ", the campus the Coming Back step above reads: where the student stood when their term in the course began. First term here is a student's first term at their level. The other groups go by the registrar's classification at the end of the student's previous term, which goes by credits earned. Not known is a term whose previous term has no graded report on file.")),
+          tags$li("Students are those who passed the course or did not pass it (a failing grade or a late withdrawal), in terms whose next semester has settled. A student who dropped early is in neither. The share is the group's students out of all of them."),
+          tags$li("Came back is the Coming Back step's: enrolled the next fall or spring semester, or graduated first. Passed and did not pass follow the failing rule set on the Coming Back subtab."),
+          tags$li(paste0("A group needs ", view$min_n, " students to be a row. Smaller groups are counted together in the last row, which says how many groups it holds and has no rate. A rate needs ", view$min_n, " students too, and the difference needs both rates.")),
+          tags$li("A student who took the course in two terms counts once a term, in the group that term falls in."),
+          tags$li("Coming Back > Group by Group draws the same groups, two and three semesters on as well, and has two other ways to group."),
+          tags$li("It describes who came back, not why.")
+        ),
+        concept = "course-dynamics.glance-by-classification",
+        if (is.null(view)) empty_state("The figures could not be built; the notification says why.")
+        else if (!ready) empty_state(view$note)
+        else tagList(
+          reactable::reactableOutput("cr_glance_groups_table"),
+          actionLink("cr_glance_go_groups", "Open Coming Back \u2192", class = "downstream-glance-open"))
+      )
+    )
+  })
+
+  output$cr_glance_groups_table <- reactable::renderReactable({
+    view <- cr_glance_groups()
+    req(view$status == "ready")
+    t <- view$rows
+    shown <- data.frame(group = t$group, n = t$n_students, share = t$share,
+                        passed = 100 * t$passed_rate, not_passed = 100 * t$not_passed_rate, gap = t$gap_pts,
+                        stringsAsFactors = FALSE)
+    reactable::reactable(
+      shown, theme = cedar_tbl_theme, compact = TRUE, sortable = FALSE, pagination = FALSE,
+      columns = list(
+        group = reactable::colDef(name = COURSE_PERSISTENCE_SPLITS$classification$column, minWidth = 200),
+        n = cedar_count_coldef("Students", minWidth = 80),
+        share = cedar_share_coldef("Share"),
+        passed = cedar_pct_count_coldef("Passed", counts = t$n_passed, of = TRUE),
+        not_passed = cedar_pct_count_coldef("Did not pass", counts = t$n_not_passed, of = TRUE),
+        gap = cedar_points_coldef("Difference (points)", minWidth = 90)),
+      columnGroups = list(
+        reactable::colGroup(name = "Who takes it", columns = c("n", "share")),
+        reactable::colGroup(name = "Came back the next semester", columns = c("passed", "not_passed", "gap"))))
   })
 
   # Course Dynamics > Overview > Grading Across Sections: the course's

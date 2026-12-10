@@ -38,6 +38,25 @@
       
       Not yet known
 
+# against non-takers names the students its run covers (M94)
+
+    Code
+      cat(scope(build()), "\n")
+    Output
+      Freshman · every home campus · every term 
+    Code
+      cat(scope(build(term = 202010L, campus = "ABQ")), "\n")
+    Output
+      Freshman · home campus ABQ · Spring 2020 
+    Code
+      cat(scope(build(term = c(202010L, 202110L))), "\n")
+    Output
+      Freshman · every home campus · 2 Spring terms 
+    Code
+      cat(scope(build(term = c(202010L, 202080L))), "\n")
+    Output
+      Freshman · every home campus · 2 terms 
+
 # next courses shows each later course taken most, on the campus with the most who could have
 
     Code
@@ -88,4 +107,12 @@
       Better than similar students
       Among the 2 takers with a score on file; the matching does not use ACT.
       Looked alike beforehand on ACT score (24.0 against 24.0), among the 2 takers with a score on file.
+
+# CB01: by classification reads one campus, and says so when it has nothing to read
+
+    Code
+      cat(downstream_glance_by_classification(rows, "GA")$note, none$note, sep = "\n")
+    Output
+      No student on GA has a next semester that has settled yet.
+      Too few graded students to read who came back.
 

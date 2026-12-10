@@ -1306,6 +1306,27 @@ cedar_percent_coldef <- function(name, ...) {
                     format = reactable::colFormat(percent = TRUE, digits = 1), ...)
 }
 
+# A share of a whole (0-1) drawn as a bar on the whole's scale with the
+# percentage under it, so a make-up reads down the column. The bar is the
+# meter list's (cedar_meter_list()).
+cedar_share_coldef <- function(name, ...) {
+  reactable::colDef(
+    name = name, align = "left", minWidth = 120,
+    cell = function(value) {
+      if (is.na(value)) return("\u2014")
+      text <- sprintf("%.1f%%", 100 * value)
+      htmltools::tagList(
+        htmltools::tags$svg(
+          class = "meter-bar", role = "img", `aria-label` = text,
+          htmltools::tags$rect(class = "meter-bar-track", width = "100%", height = "100%"),
+          htmltools::tags$rect(class = "meter-bar-fill", height = "100%",
+                               width = paste0(round(100 * min(max(value, 0), 1), 3), "%"))),
+        htmltools::tags$span(class = "meter-list-figure", text))
+    },
+    ...
+  )
+}
+
 # A difference between two rates, in percentage points, signed at one decimal.
 cedar_points_coldef <- function(name, ...) {
   reactable::colDef(name = name, align = "right", na = "\u2014",
