@@ -1328,9 +1328,24 @@ cedar_share_coldef <- function(name, ...) {
 }
 
 # A difference between two rates, in percentage points, signed at one decimal.
-cedar_points_coldef <- function(name, ...) {
-  reactable::colDef(name = name, align = "right", na = "\u2014",
-                    cell = function(v) if (is.na(v)) "\u2014" else sprintf("%+.1f", v), ...)
+# With `notes` (a column of the same table, in its row order: what the
+# difference was judged to be, "Better" say), each difference has its note
+# under it, in the colour `tones` gives it ("better", "worse", or NA for
+# none; the stat card's compare line).
+cedar_points_coldef <- function(name, notes = NULL, tones = NULL, ...) {
+  force(notes); force(tones)
+  reactable::colDef(
+    name = name, align = "right", na = "\u2014",
+    cell = function(v, index) {
+      if (is.na(v)) return("\u2014")
+      points <- sprintf("%+.1f", v)
+      note <- if (!is.null(notes)) notes[[index]] else NA
+      if (is.na(note)) return(points)
+      tone <- if (!is.null(tones)) tones[[index]] else NA
+      htmltools::tagList(points, htmltools::tags$div(
+        class = paste(c("stat-compare", if (!is.na(tone)) paste0("stat-compare--", tone)), collapse = " "), note))
+    },
+    ...)
 }
 
 # A rate (0-100, unrounded) shown with the count beside it: "76.0% (45)", or

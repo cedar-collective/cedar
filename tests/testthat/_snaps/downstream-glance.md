@@ -108,6 +108,28 @@
       Among the 2 takers with a score on file; the matching does not use ACT.
       Looked alike beforehand on ACT score (24.0 against 24.0), among the 2 takers with a score on file.
 
+# CB01: by classification sets each group against similar students who did not take the course
+
+    Code
+      cat(view$similar$scope, "\n")
+    Output
+      every home campus · every term 
+    Code
+      cat(view$similar$matched_on, "\n")
+    Output
+      term, home campus, high-school GPA band and full- or part-time status 
+    Code
+      print(view$rows$similar_verdict)
+    Output
+      [1] NA                 "Too few to judge" NA                 "Too few to judge"
+    Code
+      for (verdict in c("better", "worse", "same")) cat(judged(verdict)$
+        similar_verdict[[2]], "\n")
+    Output
+      Better 
+      Worse 
+      About the same 
+
 # CB01: by classification reads one campus, and says so when it has nothing to read
 
     Code

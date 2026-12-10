@@ -44,6 +44,9 @@
 # in Gen Ed courses", not "students like them". The takers are the same
 # either way; a taker who also took a comparison course is a taker.
 #
+# With `opt$strata` the comparison is made within each group of
+# classifications at once: the group is one more cell, and a row's grain.
+#
 # A taker is a member with a classified attempt (pass or DFW) of the course
 # in the anchor term, on any campus. A member whose only rows are an early
 # drop or an ungraded registration is neither a taker nor a non-taker of
@@ -79,11 +82,33 @@
 # next term's return is (`return_<k>_*` columns).
 SIMILAR_LATER_RETURNS <- 2:3
 
+# Covered takers a row needs (a course, an instructor, a term of either)
+# unless `opt$min_n` says otherwise.
+COURSE_SIMILAR_MIN_N <- 30L
+
 # What decides who is compared with whom: every option and input the prepared
 # rows depend on, resolved and checked. A row grain, one course or a threshold
 # changes what is read off those rows, never the rows, and is not here.
 .course_similar_scope <- function(opt, programs) {
   classification <- opt$classification
+  strata <- opt$strata
+  if (!is.null(strata)) {
+    values <- unlist(strata, use.names = FALSE)
+    if (!is.list(strata) || is.null(names(strata)) || any(!nzchar(names(strata))) || anyDuplicated(names(strata)) ||
+        any(lengths(strata) == 0L) || !is.character(values) || anyNA(values)) {
+      stop("[course-similar-students.R] opt$strata is a named list, a group's name to the classifications in it ",
+           "(classification_groups()$members).", call. = FALSE)
+    }
+    if (anyDuplicated(values)) {
+      stop("[course-similar-students.R] a classification is in one group only; in two: ",
+           paste(unique(values[duplicated(values)]), collapse = ", "), call. = FALSE)
+    }
+    if (!is.null(classification)) {
+      stop("[course-similar-students.R] opt$strata names the classifications read: leave opt$classification out.",
+           call. = FALSE)
+    }
+    classification <- values
+  }
   if (is.null(classification) || length(classification) == 0L) {
     stop("[course-similar-students.R] opt$classification is required.", call. = FALSE)
   }
@@ -103,7 +128,7 @@ SIMILAR_LATER_RETURNS <- 2:3
       stop("[course-similar-students.R] opt$comparison_courses must name at least one course.", call. = FALSE)
     }
   }
-  list(classification = classification, term = opt$term, campus = opt$campus,
+  list(classification = classification, strata = strata, term = opt$term, campus = opt$campus,
        match_credits = isTRUE(opt$match_credits), comparison_courses = comparison,
        with_aid = !is.null(programs), edge = edge, graded_edge = as.integer(graded_edge))
 }
@@ -121,20 +146,32 @@ SIMILAR_LATER_RETURNS <- 2:3
 #'
 #' @param student_terms,attempts,applicants,programs As
 #'   `get_course_similar_students()` takes them.
-#' @param opt `classification`, `term`, `campus`, `match_credits`,
-#'   `comparison_courses` and `data_edges`, as there. `course`, `grain`,
-#'   `by_term`, `min_n` and `min_cell_n` are not read.
+#' @param opt `classification` or `strata`, `term`, `campus`, `match_credits`,
+#'   `comparison_courses` and `data_edges`, as there; and `course`: given,
+#'   only those courses' rows are prepared, for a caller that will read no
+#'   other (a few times faster: most of the work is every course's non-takers
+#'   in every cell). `grain`, `by_term`, `min_n` and `min_cell_n` are not
+#'   read.
 #' @return A `course_similar_students_prepared` list: `scope` (the options it
-#'   was built for), `cells` (the cell columns), `touched` (one row per
-#'   member and course that term, with the member's cell and outcomes),
-#'   `non_takers` (one row per course and cell: the non-takers' count and
-#'   rates), `n_population_student_terms`, `n_comparison_student_terms`.
+#'   was built for), `courses` (the courses it holds; NULL for every course),
+#'   `cells` (the cell columns), `touched` (one row per member and course
+#'   that term, with the member's cell and outcomes), `non_takers` (one row
+#'   per course and cell: the non-takers' count and rates),
+#'   `n_population_student_terms`, `n_comparison_student_terms`.
 prepare_course_similar_students <- function(student_terms, attempts, applicants, opt = list(), programs = NULL) {
   scope <- .course_similar_scope(opt, programs)
   classification <- scope$classification
   edge <- scope$edge
   graded_edge <- scope$graded_edge
   comparison <- scope$comparison_courses
+  courses <- opt$course
+  if (!is.null(courses)) {
+    courses <- unique(as.character(courses))
+    if (length(courses) == 0L || anyNA(courses)) {
+      stop("[course-similar-students.R] opt$course must name at least one course, or be NULL for every course.",
+           call. = FALSE)
+    }
+  }
   if (is.null(applicants)) {
     stop("[course-similar-students.R] applicants (cedar_applicants) is required: the cells need the ",
          "high-school GPA band.", call. = FALSE)
@@ -152,7 +189,9 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
   }
   cell_cols <- c("term", "student_campus", "hs_gpa_band", "time_status",
                  if (!is.null(programs)) c("pell", "first_gen"),
-                 if (isTRUE(opt$match_credits)) "credits_band")
+                 if (isTRUE(opt$match_credits)) "credits_band",
+                 # A member's group of classifications: compared inside it only.
+                 if (!is.null(scope$strata)) "stratum")
   if (isTRUE(opt$match_credits)) {
     missing_c <- setdiff(c("unm_credits_entering", "timeline_valid"), names(student_terms))
     if (length(missing_c) > 0) {
@@ -166,13 +205,17 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
     filter(enrolled, student_classification %in% classification, term <= edge)
   if (!is.null(opt$term)) members <- members %>% filter(term %in% as.integer(opt$term))
   if (!is.null(opt$campus)) members <- members %>% filter(student_campus %in% opt$campus)
+  if (!is.null(scope$strata)) {
+    members$stratum <- rep(names(scope$strata), lengths(scope$strata))[match(members$student_classification,
+                                                                             classification)]
+  }
   next_gpas <- student_terms %>%
     filter(enrolled, term <= graded_edge, !is.na(sem_gpa)) %>%
     select(student_id, next_regular_term = term, next_gpa = sem_gpa)
   members <- members %>%
     select(student_id, term, student_campus, time_status, next_regular_term,
            returned_next_regular_term, return_observable,
-           any_of(c("unm_credits_entering", "timeline_valid"))) %>%
+           any_of(c("unm_credits_entering", "timeline_valid", "stratum"))) %>%
     left_join(applicant_hs_gpa(applicants, with_act = TRUE), by = "student_id") %>%
     left_join(next_gpas, by = c("student_id", "next_regular_term")) %>%
     mutate(
@@ -248,6 +291,10 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
     holders <- touched %>% filter(course %in% comparison, att > 0L) %>% distinct(student_id, term)
     paste(members$student_id, members$term) %in% paste(holders$student_id, holders$term)
   }
+  # Only the courses asked for from here on. What a member's other courses
+  # supply (the term's totals, who holds a comparison course) is read above,
+  # off every course.
+  if (!is.null(courses)) touched <- touched[touched$course %in% courses, , drop = FALSE]
 
   later_returns <- as.vector(rbind(paste0("ret", SIMILAR_LATER_RETURNS, "_obs"), paste0("ret", SIMILAR_LATER_RETURNS)))
   measures <- c("n", "ret_obs", "ret", later_returns, "gpa_n", "gpa_sum", "gpa_sq", "tot_att", "tot_dfw",
@@ -303,7 +350,7 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
     )
 
   structure(
-    list(scope = scope, cells = cell_cols, touched = touched, non_takers = non_takers,
+    list(scope = scope, courses = courses, cells = cell_cols, touched = touched, non_takers = non_takers,
          n_population_student_terms = nrow(members),
          n_comparison_student_terms = sum(members$in_comparison)),
     class = "course_similar_students_prepared"
@@ -316,7 +363,14 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
 #' @param attempts `cedar_attempts`.
 #' @param applicants `cedar_applicants` (the high-school GPA band).
 #' @param opt `classification` (one or more `student_classification` values;
-#'   required), `course` (course ids; NULL reads every course with `min_n`
+#'   required, unless `strata` names them),
+#'   `strata` (a named list, a group's name to the classifications in it,
+#'   classification_groups()`$members`: the same comparison within each
+#'   group at once, a member set only beside members of its own group, and a
+#'   row a group, with `stratum` after the course. Each group's row is the
+#'   row a run for its classifications alone gives; `classification` is then
+#'   left out),
+#'   `course` (course ids; NULL reads every course with `min_n`
 #'   takers), `term` (anchor terms; default every term to the settled edge),
 #'   `campus` (home campuses; NULL keeps every campus, each its own cell),
 #'   `grain` (`"course"`, the default, or `"instructor"`: a course's takers
@@ -327,7 +381,8 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
 #'   `comparison_courses` (course ids: the non-takers are only members with
 #'   a classified attempt in one of them that term; NULL, the default, every
 #'   member without a row in the course),
-#'   `min_n` (smallest covered taker count a row needs; default 30),
+#'   `min_n` (smallest covered taker count a row needs; default
+#'   `COURSE_SIMILAR_MIN_N`),
 #'   `min_cell_n` (smallest non-taker count a cell needs; default 5),
 #'   `match_credits` (TRUE adds the band of UNM credits already earned to
 #'   the cells; default FALSE),
@@ -335,9 +390,12 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
 #' @param programs `cedar_programs`, optional: given, Pell eligibility and
 #'   first-generation status that term are cells too.
 #' @param prepared `prepare_course_similar_students()` output for the same
-#'   classification, term, campus, match_credits, comparison_courses,
+#'   classification, strata, term, campus, match_credits, comparison_courses,
 #'   data_edges and programs, optional: given, the members and their cells
-#'   are not rebuilt. One built for other options stops.
+#'   are not rebuilt. One built for other options stops, and so does one
+#'   prepared for some courses when a course outside them, or every course,
+#'   is asked for. Without it the cone prepares its own, for `course` alone
+#'   when one is named.
 #' @return A tibble, one row per `course` (and `instructor_id`,
 #'   `instructor_name` at the instructor grain): `n_takers`, `n_covered`,
 #'   `n_terms`; `return_n`, `return_pct`, `return_expected_pct`,
@@ -361,22 +419,28 @@ get_course_similar_students <- function(student_terms, attempts, applicants, opt
   if (!grain %in% c("course", "instructor")) {
     stop("[course-similar-students.R] opt$grain must be \"course\" or \"instructor\", not ", grain, call. = FALSE)
   }
-  min_n <- as.integer(opt$min_n %||% 30L)
+  min_n <- as.integer(opt$min_n %||% COURSE_SIMILAR_MIN_N)
   min_cell_n <- as.integer(opt$min_cell_n %||% 5L)
   scope <- .course_similar_scope(opt, programs)
   if (is.null(prepared)) {
     prepared <- prepare_course_similar_students(student_terms, attempts, applicants, opt, programs)
   } else if (!inherits(prepared, "course_similar_students_prepared") || !identical(prepared$scope, scope)) {
     stop("[course-similar-students.R] `prepared` was built for other options: build it with ",
-         "prepare_course_similar_students() from the same classification, term, campus, match_credits, ",
+         "prepare_course_similar_students() from the same classification, strata, term, campus, match_credits, ",
          "comparison_courses, data_edges and programs.", call. = FALSE)
+  }
+  if (!is.null(prepared$courses) &&
+      (is.null(opt$course) || !all(as.character(opt$course) %in% prepared$courses))) {
+    stop("[course-similar-students.R] `prepared` holds only ", paste(prepared$courses, collapse = ", "),
+         ": prepare it for the course(s) to read, or with no opt$course for every course.", call. = FALSE)
   }
   cell_cols <- prepared$cells
   non_takers <- prepared$non_takers
   touched <- prepared$touched
   if (!is.null(opt$course)) touched <- touched %>% filter(course %in% as.character(opt$course))
 
-  row_cols <- c("course", if (grain == "instructor") c("instructor_id", "instructor_name"),
+  row_cols <- c("course", if (!is.null(scope$strata)) "stratum",
+                if (grain == "instructor") c("instructor_id", "instructor_name"),
                 if (isTRUE(opt$by_term)) "term")
   taker_cells <- touched %>%
     filter(taker) %>%

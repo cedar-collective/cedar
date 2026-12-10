@@ -312,8 +312,13 @@ concepts:
     or senior by the credits they had earned. Each row says how many of the
     course's students the group is, drawn as a bar, then how often its
     students who passed the course came back the next semester and how often
-    those who did not pass did, each out of how many. The last column is the
-    difference between the two.
+    those who did not pass did, each out of how many, and the difference
+    between the two. The last three columns ask the same question another
+    way: how often the group's students who took the course came back, how
+    often students of the same group who did not take it but were otherwise
+    similar came back, and the difference, marked when it is larger than
+    chance alone would produce. Those columns have their own students, named
+    over them: by home campus, in the terms Against Non-Takers is set to.
   course-dynamics.section-spread: >-
     Each row is a term and each dot one section of the course, placed at the
     share of its students who got a D or an F or withdrew. The upright mark is

@@ -90,11 +90,14 @@ be pulled on two dates. The previous term is the one just before at the level, n
 whose end is known: an older end misses a term's credits. A reader that groups or filters by
 classification shows a first term as **First term here** and an unknown start as **Not known**
 (`shown_classification()`, `with_shown_classification()`; `attach_student_descriptions()` does it
-for every page that attaches the column), so no group is dropped and none is blank.
+for every page that attaches the column), so no group is dropped and none is blank: a previous
+term pulled with a blank classification is Not known too (ISSUES I130).
 
 **Splitting an analysis into groups of students.** `student_term_group(rows, student_terms, by)`
 sets each row's student in one group for the row's term, a factor in the order a page lists the
-groups. `by` is one of `STUDENT_TERM_SPLITS`:
+groups. A reader that wants a classification group's students, to run an analysis once a group,
+asks `classification_groups()` for the classifications in it: the same statement read the other
+way. `by` is one of `STUDENT_TERM_SPLITS`:
 
 - `"classification"`: First term here, then the stages of
   `institution/<id>/student_classifications.csv` in its order under its names (an institution with

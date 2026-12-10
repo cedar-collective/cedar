@@ -341,6 +341,43 @@ test_that("ST02: a page shows a first term as First term here and an unknown sta
   expect_error(attach_student_descriptions(rows, dplyr::select(st, -classification_source), "student_classification"),
                "classification_source")
   expect_error(shown_classification("Junior", "guessed"), "not a classification source")
+  # A previous term whose pull left the classification blank is not known,
+  # never a group with no name (I130).
+  expect_equal(shown_classification(c("Junior", "", ""), c("previous_term", "previous_term", "first_term_transfer")),
+               c("Junior", CLASSIFICATION_NOT_KNOWN, CLASSIFICATION_FIRST_TERM))
+})
+
+test_that("CB01: a classification's group is stated once, and read both ways", {
+  # CB01's stages: Junior is stage 1 (Juniors), Senior stage 2 (Seniors),
+  # Concurrent is in no stage. Stated here: a second classification, Junior
+  # Honors, in the Juniors stage too.
+  stages <- dplyr::bind_rows(cb01$stages, tibble::tibble(classification = "Junior Honors", stage = 1L,
+                                                         stage_label = "Juniors"))
+  shown <- c("Senior", "Junior Honors", CLASSIFICATION_NOT_KNOWN, "Concurrent", "Junior", "Senior",
+             CLASSIFICATION_FIRST_TERM, "Visiting")
+  g <- classification_groups(shown, stages)
+  expect_equal(g$label, c("Seniors", "Juniors", CLASSIFICATION_NOT_KNOWN, "Concurrent", "Juniors", "Seniors",
+                          CLASSIFICATION_FIRST_TERM, "Visiting"))
+  # A first term first, the stages in their order, a classification in no
+  # stage under its own name, a start not known last.
+  expect_equal(g$levels, c(CLASSIFICATION_FIRST_TERM, "Juniors", "Seniors", "Concurrent", "Visiting",
+                           CLASSIFICATION_NOT_KNOWN))
+  # The other way: a group's classifications, in that order, each once.
+  expect_equal(names(g$members), g$levels)
+  expect_equal(g$members$Juniors, c("Junior Honors", "Junior"))
+  expect_equal(g$members$Seniors, "Senior")
+  expect_equal(g$members[[CLASSIFICATION_FIRST_TERM]], CLASSIFICATION_FIRST_TERM)
+  # A group none of the values is in has a place in the order and no members.
+  few <- classification_groups(c("Senior", NA), stages)
+  expect_equal(names(few$members), "Seniors")
+  expect_true("Juniors" %in% few$levels)
+  # The split puts a student's term in the same group.
+  st <- cb01$student_terms
+  split <- student_term_group(st[c("student_id", "term")], st, "classification", stages = stages)
+  expect_equal(as.character(split$group),
+               classification_groups(shown_classification(st$student_classification, st$classification_source),
+                                     stages)$label)
+  expect_error(classification_groups("Junior", dplyr::select(stages, -stage_label)), "stages lacks stage_label")
 })
 
 test_that("the build fails loudly without a settled edge or with a missing column", {

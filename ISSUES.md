@@ -67,6 +67,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I130](#i130--a-blank-classification-was-a-group-with-no-name) | Defect | Resolved 2026-12-10: a student-term whose previous term was pulled with a blank classification was shown under that blank, so a split by classification (Coming Back > Group by Group, At a Glance > By Classification, the Classification picker on Against Non-Takers) could hold a group with no name. `shown_classification()` reads a blank as Not known. A handful of graduate and medical student-terms. |
 | [I129](#i129--two-term-types-chosen-in-a-term-control-read-no-term-at-all) | Defect | Resolved 2026-12-09: `filter_by_term()` read a term type only when it was the one value chosen, so on a page whose Term control offers term types beside terms (Enrollment, Regstats, Open Seats, Waitlists, Low Enrollment, Cancellations), two term types read no term and a term type with a term read the term alone, with no message; the filter reads any mix of term types and terms |
 | [I128](#i128--the-local-apps-r-process-was-killed-for-memory-after-six-browser-suites) | Defect | The local app's R process was killed for memory partway through the sixth of ten browser suites run against one process; the suite then lost its page and the next met a process still preloading. After preload the app holds 2.85–2.9 GiB of the container's 3.83 GiB, on main as on the I92 branch |
 | [I127](#i127--a-browser-suite-read-a-table-in-a-closed-fold-as-empty) | Defect | Resolved 2026-12-08: since tables under charts moved into closed folds (2026-11-30), a browser suite reading one found its rows but read every header and cell as empty, so Course Timing's and DFW Rates' table checks failed on every run; `readReactable()` opens the folds around a table while it reads |
@@ -157,6 +158,45 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 # Defects
 
+## I130 — A blank classification was a group with no name
+
+**Status:** resolved 2026-12-10 (branch
+`downstream/glance-non-takers-by-classification`): `shown_classification()`
+(`R/branches/student-terms.R`) reads a previous-term classification that is
+blank as Not known.
+**Found:** 2026-12-10, listing the classification groups on the real table
+for At a Glance's comparison by classification: one group's name was the
+empty string.
+**Severity:** low: a few rows, graduate and medical students.
+**Affects:** every reader of the classification a page shows:
+`student_term_group()` (Coming Back > Group by Group, At a Glance > By
+Classification), `with_shown_classification()` (Against Non-Takers and its
+Classification picker) and `attach_student_descriptions()`.
+
+### What was wrong
+
+`cedar_student_terms` takes a term's start-of-term classification from the
+student's previous term (I92). Where that term's record was pulled with the
+classification blank, the table holds an empty string with
+`classification_source = "previous_term"`, and `shown_classification()`
+passed it through as a classification. A split then had a group whose name
+is empty, and the Classification picker a choice with no label.
+
+### Evidence and reproduction
+
+On the loaded table, count `student_classification == ""`: a few dozen rows
+of several hundred thousand, every one with source `previous_term`, at the
+graduate and medical levels, each with a classification as pulled for the
+term itself. `classification_groups(shown_classification(st$student_classification,
+st$classification_source))$members` held an entry named `""`.
+
+### Fix
+
+`shown_classification()` puts a blank previous-term classification in Not
+known. `test-student-terms.R` holds it. The table still stores the blank:
+storing NA with a reason of its own is a change to the transform and a
+rebuild, not made here.
+
 ## I129 — Two term types chosen in a Term control read no term at all
 
 **Status:** resolved 2026-12-09 (branch `downstream/non-takers-settings`):
@@ -223,6 +263,19 @@ After its preload the app held 2.895 and 2.850 GiB on the I92 branch, and
 2.826 and 2.863 GiB on main, over the same data: about 1 GiB of headroom,
 which results kept per process (Downstream by course, Course Cohort, the
 built-ahead pages) spend as sessions open more pages.
+
+Seen again 2026-12-10, on the branch
+`downstream/glance-non-takers-by-classification`: after two courses opened by
+hand, `downstream-glance` and `course-cohort`, the process was killed during
+the `retention` scope of `reports-smoke`, in its Downstream step
+(`OOMKilled=true`; the suite reported "the CEDAR app reloaded itself"). A
+fresh process then ran `course-cohort`, `downstream-glance` and the
+`retention` and `smoke` scopes with no kill, from 2.88 GiB after its preload
+to a sampled peak of 3.60 GiB. One contributor, measured on the host that
+day: a similar-students comparison (`build_course_similar_students()`, and
+the same comparison by classification) takes 0.7 to 0.9 GB above the loaded
+tables at its peak, about the same whichever classifications it reads, so
+most of it is work the population does not size.
 
 ### Reproduction
 
