@@ -11,6 +11,10 @@
 # The payload is typed; format_course_similar_students() is the one text
 # rendering (the text-first preview), and the page and tests read the payload.
 #
+# course_similar_students_by_group() is the same comparison for the focal
+# course alone, within each group of classifications (At a Glance > By
+# Classification): each group's takers against that group's non-takers.
+#
 # Depends on: get_course_similar_students(), prepare_course_similar_students()
 #               (cones/course-similar-students.R)
 
@@ -28,6 +32,23 @@ course_similar_comparisons <- function() {
     gen_ed = "similar students who took a Gen Ed course that term and not this one")
 }
 
+
+# What the cone is asked for under a page's options: the scope and
+# thresholds, and the non-takers the named comparison keeps.
+.similar_cone_opt <- function(opt, comparison, attempts, caller) {
+  cone_opt <- opt[intersect(names(opt), c("classification", "term", "campus", "min_n", "min_cell_n",
+                                          "match_credits", "data_edges"))]
+  if (comparison == "gen_ed") cone_opt$comparison_courses <- gen_ed_course_ids(attempts, caller = caller)
+  cone_opt
+}
+
+# A gap against chance (two standard errors): beyond it in the good direction
+# is `better`, in the other `worse`, within it `same`. A gap whose chance is
+# zero cannot be judged: `unclear`.
+.similar_verdict <- function(gap, chance, higher_is_better = TRUE) {
+  good <- gap * ifelse(higher_is_better, 1, -1)
+  case_when(chance <= 0 ~ "unclear", good > chance ~ "better", good < -chance ~ "worse", TRUE ~ "same")
+}
 
 #' A course against similar non-takers, beside every other course and by instructor
 #'
@@ -65,17 +86,13 @@ build_course_similar_students <- function(student_terms, attempts, applicants, o
     stop("[course-similar-students.R] opt$comparison must be one of ",
          paste(names(course_similar_comparisons()), collapse = ", "), call. = FALSE)
   }
-  cone_opt <- opt[intersect(names(opt), c("classification", "term", "campus", "min_n", "min_cell_n",
-                                          "match_credits", "data_edges"))]
-  if (comparison == "gen_ed") {
-    cone_opt$comparison_courses <- gen_ed_course_ids(attempts, caller = "build_course_similar_students")
-  }
+  cone_opt <- .similar_cone_opt(opt, comparison, attempts, "build_course_similar_students")
   # The members, their cells and their courses are the same for the three
   # readings below (every course, every course term by term, this course's
   # instructors): built once and read three times (ISSUES M68).
   prepared <- prepare_course_similar_students(student_terms, attempts, applicants, cone_opt, programs)
   courses <- get_course_similar_students(student_terms, attempts, applicants, cone_opt, programs, prepared)
-  min_n <- as.integer(opt$min_n %||% 30L)
+  min_n <- as.integer(opt$min_n %||% COURSE_SIMILAR_MIN_N)
   suppressed <- attr(courses, "suppressed")
   meta <- list(
     course = course,
@@ -212,9 +229,7 @@ course_similar_students_findings <- function(payload) {
   if (nrow(rows) == 0L) return(empty)
   rows %>%
     mutate(
-      good = if_else(higher_is_better, gap, -gap),
-      verdict = case_when(chance <= 0 ~ "unclear", good > chance ~ "better", good < -chance ~ "worse",
-                          TRUE ~ "same"),
+      verdict = .similar_verdict(gap, chance, higher_is_better),
       counted = case_when(
         outcome == "next_gpa" ~ paste(fmt_n(n), "who came back"),
         outcome == "other_dfw" ~ paste(fmt_n(f$other_attempts), if (f$other_attempts == 1L) "attempt" else "attempts",
@@ -241,6 +256,59 @@ course_similar_students_findings <- function(payload) {
       )
     ) %>%
     select(outcome, title, semesters_later, n, counted, taker, similar, gap, chance, unit, verdict, gap_label, sentence)
+}
+
+#' A course against similar non-takers, within each group of classifications
+#'
+#' The comparison of build_course_similar_students()'s focal row, made within
+#' every group at once (the cone's `opt$strata`): a group's takers against
+#' similar students of the same group who did not take the course, the next
+#' term's return. A group is one or more classifications read together, as
+#' the page's Classification control reads several. Run for the home
+#' campuses, terms and comparison of a whole run, the group that holds that
+#' run's classifications gives its figures.
+#'
+#' @param student_terms,attempts,applicants,programs As
+#'   build_course_similar_students() takes them.
+#' @param groups Named list: a group's name to the classifications in it, as
+#'   a page shows them (classification_groups()`$members`), in the order to
+#'   return them.
+#' @param opt `course` (required), `term`, `campus`, `comparison`, `min_n`
+#'   (covered takers a group needs for a rate; default
+#'   `COURSE_SIMILAR_MIN_N`), `min_cell_n`, `match_credits`, `data_edges`
+#'   (required). `classification` is not read: the groups name them.
+#' @return A tibble, one row per group with a taker in scope, in the order of
+#'   `groups`: `group`, `n_takers`, `n_covered` (takers with similar students
+#'   to compare with), `return_n` (those of them whose next term has
+#'   settled), `return_pct`, `return_expected_pct`, `return_gap` (points),
+#'   `chance` (two standard errors) and `verdict` (`better`, `worse`, `same`,
+#'   `unclear`). A group under `min_n` covered takers, or with no next term
+#'   settled, keeps its counts and has NA for the rest.
+course_similar_students_by_group <- function(student_terms, attempts, applicants, groups, opt = list(),
+                                             programs = NULL) {
+  course <- opt$course
+  if (is.null(course) || length(course) != 1L || is.na(course) || !nzchar(course)) {
+    stop("[course-similar-students.R] opt$course (one focal course id) is required.", call. = FALSE)
+  }
+  comparison <- opt$comparison %||% "all"
+  if (length(comparison) != 1L || !comparison %in% names(course_similar_comparisons())) {
+    stop("[course-similar-students.R] opt$comparison must be one of ",
+         paste(names(course_similar_comparisons()), collapse = ", "), call. = FALSE)
+  }
+  cone_opt <- .similar_cone_opt(opt, comparison, attempts, "course_similar_students_by_group")
+  cone_opt$classification <- NULL
+  cone_opt$course <- course
+  cone_opt$strata <- groups
+  rated <- get_course_similar_students(student_terms, attempts, applicants, cone_opt, programs)
+  counts <- function(rows) transmute(rows, group = stratum, n_takers = as.integer(n_takers),
+                                     n_covered = as.integer(n_covered))
+  bind_rows(
+    bind_cols(counts(rated),
+              transmute(rated, return_n = as.integer(return_n), return_pct, return_expected_pct, return_gap,
+                        chance = 2 * return_gap_se)),
+    counts(attr(rated, "suppressed"))) %>%
+    arrange(match(group, names(groups))) %>%
+    mutate(verdict = if_else(is.na(return_gap) | is.na(chance), NA_character_, .similar_verdict(return_gap, chance)))
 }
 
 #' The matching cells in a reader's words

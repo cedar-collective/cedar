@@ -11,13 +11,16 @@
 #   courseCohortUI(id)
 #   courseCohortServer(id, student_terms, attempts, programs, dims, edges,
 #                      course, campus, applicants, view)
-#   course_cohort_defaults_job(), course_cohort_job()   the view's two shared
-#                      results, each its key and its build, for the server and
-#                      for the build ahead at start (downstream_preload_jobs())
+#   course_cohort_defaults_job(), course_cohort_job(),
+#   course_similar_groups_job()   the view's shared results, each its key and
+#                      its build, for the server and for the build ahead at
+#                      start (downstream_preload_jobs())
 #
 # It runs when its subtab (or At a Glance) is open and the course has
 # changed, on the page's defaults; Update Results reruns it on the settings.
-# It returns its two results for At a Glance.
+# It returns its two results for At a Glance, and the same comparison within
+# each classification group (At a Glance > By Classification), which is built
+# when that table asks for it.
 #
 # With the applicants table, the same run also reads the course against
 # similar non-takers (build_course_similar_students()): the like-with-like
@@ -121,6 +124,30 @@ course_cohort_job <- function(tables, crs, settings, min_n = COURSE_COHORT_MIN_N
       if (!is.null(payload)) list(result = payload, similar = matched)
     },
     keep = function(value) whole
+  )
+}
+
+# The similar-students comparison within each classification group (At a
+# Glance > By Classification), on the home campuses, terms and comparison of
+# one Against Non-Takers run: the group that holds the run's classification
+# then shows the run's own figures. The groups are every classification the
+# view offers, in the page's groups (classification_groups()). `scope` is the
+# run's `campus`, `term` and `comparison` (its meta's, or the settings the
+# view opens on: the same key either way).
+course_similar_groups_job <- function(tables, crs, defaults, scope = list()) {
+  groups <- classification_groups(defaults$choices$classifications$student_classification)$members
+  opt <- list(
+    course = crs,
+    campus = if (length(scope$campus) > 0) as.character(scope$campus) else NULL,
+    term = if (length(scope$term) > 0) as.integer(scope$term) else NULL,
+    comparison = scope$comparison %||% COURSE_COHORT_COMPARISON,
+    match_credits = TRUE
+  )
+  list(
+    key = list("course_similar_groups", opt, groups),
+    build = function() course_similar_students_by_group(
+      tables$student_terms, tables$attempts, tables$applicants, groups,
+      c(opt, list(data_edges = tables$edges)), tables$programs)
   )
 }
 
@@ -687,6 +714,33 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
       )
     })
 
-    list(result = result, similar = similar)
+    # At a Glance > By Classification: the comparison above within each
+    # classification group, on that run's home campuses, terms and
+    # comparison, with the run's meta beside it so the table names the
+    # students its rows were read from. NULL while there is no run to follow
+    # (none yet, or no admissions records). Shared by every session, and
+    # built when the table asks for it (or ahead, at start, for the courses
+    # opened most).
+    similar_by_classification <- reactive({
+      s <- similar()
+      if (is.null(s)) return(NULL)
+      job <- course_similar_groups_job(tables, s$meta$course, defaults(),
+                                       scope = list(campus = s$meta$campus, term = s$meta$term,
+                                                    comparison = s$meta$comparison))
+      rows <- cedar_shared_result(
+        job$key,
+        function() cedar_with_loading(session, page_overlay %||% ns("load"),
+                                      label = "Comparing each classification with similar students…",
+                                      report_type = "course_similar_groups", {
+          tryCatch(job$build(), error = function(e) {
+            cedar_notify_caught("Comparison by classification", e)
+            NULL
+          })
+        })
+      )
+      if (is.null(rows)) NULL else list(rows = rows, meta = s$meta)
+    })
+
+    list(result = result, similar = similar, similar_by_classification = similar_by_classification)
   })
 }

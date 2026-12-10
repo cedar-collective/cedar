@@ -14,6 +14,8 @@ changelog:
         tab: "catalog-issues"
     items:
       - kind: deeper
+        text: "At a Glance's By Classification table now sets each group against similar students who did not take the course: how often the group's students who took it came back the next semester, how often similar students of the same group who did not take it did, and the difference, marked Better, Worse or About the same against chance. A course's result for sophomores, juniors and seniors reads down one column, where before the comparison could be seen for one classification at a time on Against Non-Takers. The columns name the home campus and terms they read."
+      - kind: deeper
         text: "Course Dynamics > Downstream > At a Glance has a By Classification table under its four steps: the course's students by where each stood when the term began (in a first term here, or freshman through senior), with how many of the course's students each group is, drawn as a bar, and how often its students who passed came back the next semester beside those who did not pass. Groups under 10 students are counted together in one last row."
       - kind: clearer
         text: "At a Glance's Against Non-Takers step now says which students it covers (the classification, home campus and terms its page is set to), beside steps that cover every student of the course."

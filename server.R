@@ -5427,11 +5427,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # At a Glance > By Classification, under the steps: the course's students
   # side by side by where each stood when the term began, on the campus the
   # Coming Back step reads (downstream_glance_by_classification()). It reads
-  # Group by Group's run and counts nothing here.
+  # Group by Group's run and, once Against Non-Takers has run, that
+  # comparison within each group (cr_cohort$similar_by_classification()),
+  # and counts nothing here.
   cr_glance_groups <- reactive({
+    similar <- cr_cohort$similar_by_classification()
     downstream_glance_by_classification(
       cr_persistence_groups("classification"),
-      campus = downstream_glance_campus(cr_persistence_reactive()))
+      campus = downstream_glance_campus(cr_persistence_reactive()),
+      similar_groups = similar$rows, similar_meta = similar$meta)
   })
 
   output$cr_downstream_glance_groups_ui <- renderUI({
@@ -5444,29 +5448,38 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       NULL
     })
     ready <- !is.null(view) && view$status == "ready"
-    div(
-      class = "downstream-glance",
-      dashboard_subsection(
-        "By Classification",
-        if (ready) paste0("Who takes ", course, " (", view$campus, "), and did each group come back the next semester?")
-        else paste0("Who takes ", course, ", and did each group come back the next semester?"),
-        method = if (ready) tags$ul(
-          tags$li(paste0("Each row is a group of ", course, "'s students on ", view$campus,
-                         ", the campus the Coming Back step above reads: where the student stood when their term in the course began. First term here is a student's first term at their level. The other groups go by the registrar's classification at the end of the student's previous term, which goes by credits earned. Not known is a term whose previous term has no graded report on file.")),
-          tags$li("Students are those who passed the course or did not pass it (a failing grade or a late withdrawal), in terms whose next semester has settled. A student who dropped early is in neither. The share is the group's students out of all of them."),
-          tags$li("Came back is the Coming Back step's: enrolled the next fall or spring semester, or graduated first. Passed and did not pass follow the failing rule set on the Coming Back subtab."),
-          tags$li(paste0("A group needs ", view$min_n, " students to be a row. Smaller groups are counted together in the last row, which says how many groups it holds and has no rate. A rate needs ", view$min_n, " students too, and the difference needs both rates.")),
-          tags$li("A student who took the course in two terms counts once a term, in the group that term falls in."),
-          tags$li("Coming Back > Group by Group draws the same groups, two and three semesters on as well, and has two other ways to group."),
-          tags$li("It describes who came back, not why.")
+    # The section has the page's width, not the steps' column: its table is
+    # nine columns once the comparison is in.
+    dashboard_subsection(
+      "By Classification",
+      if (ready) paste0("Who takes ", course, " (", view$campus, "), and did each group come back the next semester?")
+      else paste0("Who takes ", course, ", and did each group come back the next semester?"),
+      method = if (ready) tags$ul(
+        tags$li(paste0("Each row is a group of ", course, "'s students on ", view$campus,
+                       ", the campus the Coming Back step above reads: where the student stood when their term in the course began. First term here is a student's first term at their level. The other groups go by the registrar's classification at the end of the student's previous term, which goes by credits earned. Not known is a term whose previous term has no graded report on file.")),
+        tags$li("Students are those who passed the course or did not pass it (a failing grade or a late withdrawal), in terms whose next semester has settled. A student who dropped early is in neither. The share is the group's students out of all of them."),
+        tags$li("Came back is the Coming Back step's: enrolled the next fall or spring semester, or graduated first. Passed and did not pass follow the failing rule set on the Coming Back subtab."),
+        tags$li(paste0("A group needs ", view$min_n, " students to be a row. Smaller groups are counted together in the last row, which says how many groups it holds and has no rate. A rate needs ", view$min_n, " students too, and the difference needs both rates.")),
+        tags$li("A student who took the course in two terms counts once a term, in the group that term falls in."),
+        tags$li("Coming Back > Group by Group draws the same groups, two and three semesters on as well, and has two other ways to group."),
+        if (!is.null(view$similar)) tagList(
+          tags$li(paste0("Against similar students who did not take it is the Against Non-Takers step's comparison, made once for each group. Took it is how often the group's students who took ", course,
+                         " came back the next semester. Similar students is how often students of the same group who did not take it came back: those of the same ",
+                         view$similar$matched_on, ", weighted to the takers' own mix. The difference is the first less the second, in points.")),
+          tags$li(paste0("Its students are not the row's. It reads students by home campus and in the terms Against Non-Takers is set to (", view$similar$scope,
+                         "), counts everyone graded in the course or withdrawn late, on any campus, and leaves out a student with too few similar students to compare with. So the count beside Took it is not Students.")),
+          tags$li(paste0("A difference is marked Better or Worse when it is larger than chance alone would produce (two standard errors), and About the same when it is not. A group needs ",
+                         view$similar$min_n, " students with similar students for a rate; a group with fewer, or with none in those terms, shows a dash.")),
+          tags$li("Similar students are alike in what the records hold, not in everything: Against Non-Takers sets the two groups' ACT scores side by side for the classification it is set to.")
         ),
-        concept = "course-dynamics.glance-by-classification",
-        if (is.null(view)) empty_state("The figures could not be built; the notification says why.")
-        else if (!ready) empty_state(view$note)
-        else tagList(
-          reactable::reactableOutput("cr_glance_groups_table"),
-          actionLink("cr_glance_go_groups", "Open Coming Back \u2192", class = "downstream-glance-open"))
-      )
+        tags$li("It describes who came back, not why.")
+      ),
+      concept = "course-dynamics.glance-by-classification",
+      if (is.null(view)) empty_state("The figures could not be built; the notification says why.")
+      else if (!ready) empty_state(view$note)
+      else tagList(
+        reactable::reactableOutput("cr_glance_groups_table"),
+        actionLink("cr_glance_go_groups", "Open Coming Back \u2192", class = "downstream-glance-open"))
     )
   })
 
@@ -5477,18 +5490,35 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     shown <- data.frame(group = t$group, n = t$n_students, share = t$share,
                         passed = 100 * t$passed_rate, not_passed = 100 * t$not_passed_rate, gap = t$gap_pts,
                         stringsAsFactors = FALSE)
+    columns <- list(
+      group = reactable::colDef(name = COURSE_PERSISTENCE_SPLITS$classification$column, minWidth = 200),
+      n = cedar_count_coldef("Students", minWidth = 80),
+      share = cedar_share_coldef("Share"),
+      passed = cedar_pct_count_coldef("Passed", counts = t$n_passed, of = TRUE),
+      not_passed = cedar_pct_count_coldef("Did not pass", counts = t$n_not_passed, of = TRUE),
+      gap = cedar_points_coldef("Difference (points)", minWidth = 90))
+    column_groups <- list(
+      reactable::colGroup(name = "Who takes it", columns = c("n", "share")),
+      reactable::colGroup(name = "Came back the next semester", columns = c("passed", "not_passed", "gap")))
+    # Once Against Non-Takers has run: the same question against similar
+    # students who did not take the course, whose students are that step's
+    # (home campus, its terms), named over the columns.
+    if (!is.null(view$similar)) {
+      shown$took <- 100 * t$similar_taker_rate
+      shown$similar <- t$similar_rate
+      shown$similar_gap <- t$similar_gap_pts
+      columns <- c(columns, list(
+        took = cedar_pct_count_coldef("Took it", counts = t$similar_n, of = TRUE),
+        similar = cedar_percent_coldef("Similar students"),
+        similar_gap = cedar_points_coldef("Difference (points)", notes = t$similar_verdict, tones = t$similar_tone,
+                                          minWidth = 120)))
+      column_groups <- c(column_groups, list(reactable::colGroup(
+        name = paste0("Came back, against similar students who did not take it (", view$similar$scope, ")"),
+        columns = c("took", "similar", "similar_gap"))))
+    }
     reactable::reactable(
       shown, theme = cedar_tbl_theme, compact = TRUE, sortable = FALSE, pagination = FALSE,
-      columns = list(
-        group = reactable::colDef(name = COURSE_PERSISTENCE_SPLITS$classification$column, minWidth = 200),
-        n = cedar_count_coldef("Students", minWidth = 80),
-        share = cedar_share_coldef("Share"),
-        passed = cedar_pct_count_coldef("Passed", counts = t$n_passed, of = TRUE),
-        not_passed = cedar_pct_count_coldef("Did not pass", counts = t$n_not_passed, of = TRUE),
-        gap = cedar_points_coldef("Difference (points)", minWidth = 90)),
-      columnGroups = list(
-        reactable::colGroup(name = "Who takes it", columns = c("n", "share")),
-        reactable::colGroup(name = "Came back the next semester", columns = c("passed", "not_passed", "gap"))))
+      columns = columns, columnGroups = column_groups)
   })
 
   # Course Dynamics > Overview > Grading Across Sections: the course's

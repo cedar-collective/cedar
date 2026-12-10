@@ -141,16 +141,39 @@ try {
   // By Classification, under the steps: a row a group on the campus Coming
   // Back reads, each with its students, its share of the course's drawn as a
   // bar, its two return rates and their difference; the shares add to the
-  // whole.
+  // whole. Once Against Non-Takers has its answer, three more columns set
+  // each group against similar students who did not take the course.
   await waitForSelector(page, '#cr_glance_groups_table .rt-tbody .rt-tr', { timeout: 120000 });
   const groups = await page.evaluate(() => ({
     sentence: document.querySelector('#cr_downstream_glance_groups_ui .cedar-dashboard-subsection-description')?.textContent.trim() || '',
     rows: [...document.querySelectorAll('#cr_glance_groups_table .rt-tbody .rt-tr')].map((r) =>
       [...r.querySelectorAll('.rt-td')].map((c) => c.textContent.trim())),
     bars: document.querySelectorAll('#cr_glance_groups_table .rt-tbody .meter-bar').length,
+    headings: [...document.querySelectorAll('#cr_glance_groups_table .rt-th-group')].map((h) => h.textContent.trim()),
+    verdicts: [...document.querySelectorAll('#cr_glance_groups_table .rt-tbody .stat-compare')].map((v) => v.textContent.trim()),
   }));
-  ok(groups.rows.length >= 1 && groups.rows.every((r) => r.length === 6),
+  const compared = nonTakers.ready;
+  ok(groups.rows.length >= 1 && groups.rows.every((r) => r.length === (compared ? 9 : 6)),
      `By Classification has a row a group (${groups.rows.map((r) => r[0]).join(' | ')})`);
+  if (compared) {
+    // The comparison's students are Against Non-Takers': the heading over its
+    // columns names the home campus and terms the card names.
+    const heading = groups.headings.find((h) => /similar students/.test(h)) || '';
+    const whereWhen = (nonTakers.scope || '').split(' \u00b7 ').slice(1).join(' \u00b7 ');
+    ok(whereWhen.length > 0 && heading.includes(whereWhen),
+       `the comparison by classification names the students the card names (${heading})`);
+    // A group with a rate has all three: the takers' rate out of a count, the
+    // similar students' rate, and a signed difference with its verdict.
+    const rated = groups.rows.filter((r) => /%/.test(r[6]));
+    ok(rated.length >= 1 && rated.every((r) =>
+         /^\d+\.\d% of [\d,]+$/.test(r[6]) && /^\d+\.\d%$/.test(r[7]) &&
+         /^[+-]\d+\.\d(Better|Worse|About the same|Too few to judge)$/.test(r[8])),
+       `each compared group shows both rates and a judged difference (${rated.map((r) => `${r[0]}: ${r[6]} / ${r[7]} / ${r[8]}`).join(' | ')})`);
+    ok(groups.verdicts.length === rated.length, `each difference carries its verdict (${groups.verdicts.join(', ')})`);
+    // A group with no rate shows a dash, never a zero.
+    ok(groups.rows.filter((r) => !/%/.test(r[6])).every((r) => r[6] === '\u2014' && r[7] === '\u2014' && r[8] === '\u2014'),
+       'a group too small to compare shows dashes');
+  }
   ok(groups.sentence.includes(`(${cards[0].scope})`),
      `By Classification reads the campus Coming Back reads (${cards[0].scope})`);
   const shares = groups.rows.map((r) => parseFloat(r[2]));

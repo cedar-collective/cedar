@@ -2,7 +2,9 @@
 # payload (R/features/course-similar-students.R): a course's takers against
 # non-takers of the same term, home campus, high-school GPA band and time
 # status and, when asked, Pell eligibility, first-generation status and
-# credits already earned.
+# credits already earned. course_similar_students_by_group() makes the same
+# comparison within each classification group, on CB01's stated starts of
+# term (fixtures/scenario_tables.R).
 #
 # Fixture: RP01 (setup.R), Freshman, ABQ, settled and graded edge 202110.
 #   202010 anchors (enrolled): BACK, DROP, FAIL, GONE, GRAD, REP, all with a
@@ -134,6 +136,115 @@ test_that("a comparison prepared once is read for any rows of its own scope, and
   expect_error(get_course_similar_students(ss_student_terms2, ss_attempts2, ss_app, opt, NULL, prepared), "prepared")
   expect_error(get_course_similar_students(ss_student_terms2, ss_attempts2, ss_app,
                                            c(opt, list(match_credits = TRUE)), ss_aid, prepared), "prepared")
+})
+
+test_that("a comparison prepared for one course reads that course as one prepared for every course, and no other", {
+  # With and without a comparison course: who holds one, and a member's
+  # other attempts that term, are read off every course either way.
+  for (comparison in list(NULL, "HIST 300")) {
+    opt <- c(ss_opt(term = 202080L), list(comparison_courses = comparison))
+    every <- prepare_course_similar_students(ss_student_terms2, ss_attempts2, ss_app, opt, ss_aid)
+    one <- prepare_course_similar_students(ss_student_terms2, ss_attempts2, ss_app,
+                                           c(opt, list(course = "HIST 101")), ss_aid)
+    expect_null(every$courses)
+    expect_equal(one$courses, "HIST 101")
+    expect_equal(unique(one$touched$course), "HIST 101")
+    read <- function(prepared) get_course_similar_students(ss_student_terms2, ss_attempts2, ss_app,
+                                                           c(opt, list(course = "HIST 101")), ss_aid, prepared)
+    expect_equal(read(one), read(every))
+    # Named with no preparation, the cone prepares the course alone.
+    expect_equal(read(NULL), read(every))
+  }
+  expect_equal(read(every)$n_takers, 3L)
+  # Another course, or every course, is not in it.
+  expect_error(get_course_similar_students(ss_student_terms2, ss_attempts2, ss_app,
+                                           c(opt, list(course = "HIST 300")), ss_aid, one), "holds only HIST 101")
+  expect_error(get_course_similar_students(ss_student_terms2, ss_attempts2, ss_app, opt, ss_aid, one),
+               "holds only HIST 101")
+  expect_error(prepare_course_similar_students(ss_student_terms2, ss_attempts2, ss_app,
+                                               c(opt, list(course = character(0))), ss_aid), "at least one course")
+})
+
+test_that("CB01: the comparison is made within each classification group, on the group's own non-takers", {
+  # HIST 101's takers by where they stood (CB01): Juniors FAIL in 202010 and
+  # REP in 202080; Not known BACK in both terms and FAIL in 202080. No First
+  # term here student and no Senior took it, so neither group has a row.
+  #   Juniors, 202010: FAIL came back; the one other Junior, DROP, did not.
+  #     In 202080 REP is the only Junior: nobody to compare with.
+  #   Not known, 202080: BACK and FAIL did not come back, nor did EDROP, who
+  #     did not take it. In 202010 BACK is the only one enrolled.
+  st <- cb01$student_terms
+  groups <- classification_groups(shown_classification(st$student_classification, st$classification_source),
+                                  cb01$stages)$members
+  opt <- list(course = "HIST 101", min_n = 1L, min_cell_n = 1L, data_edges = rp01_edges)
+  by_group <- function(opt, student_terms = st) {
+    suppressMessages(course_similar_students_by_group(student_terms, ss_attempts2, ss_app, groups, opt))
+  }
+  t <- by_group(opt)
+  expect_equal(t$group, c("Juniors", "Not known"))
+  expect_equal(t$n_takers, c(2L, 3L))
+  expect_equal(t$n_covered, c(1L, 2L))
+  expect_equal(t$return_n, c(1L, 2L))
+  expect_equal(t$return_pct, c(100, 0))
+  expect_equal(t$return_expected_pct, c(0, 0))
+  expect_equal(t$return_gap, c(100, 0))
+  # A rate of 0 or 100 has no chance range to judge a gap against.
+  expect_equal(t$chance, c(0, 0))
+  expect_equal(t$verdict, c("unclear", "unclear"))
+  # A classification among the options is not read: each group supplies its own.
+  expect_equal(by_group(c(opt, list(classification = "Senior"))), t)
+  # The groups are read in one pass (the cone's strata), and each group's row
+  # is the row a run for its classifications alone gives, every column of it.
+  strata <- suppressMessages(get_course_similar_students(st, ss_attempts2, ss_app, c(opt, list(strata = groups))))
+  expect_equal(sort(strata$stratum), c("Juniors", "Not known"))
+  expect_true("stratum" %in% attr(strata, "cells"))
+  for (group in c("Juniors", "Not known")) {
+    alone <- suppressMessages(get_course_similar_students(
+      st, ss_attempts2, ss_app, c(opt, list(classification = groups[[group]]))))
+    cols <- setdiff(names(strata), "stratum")
+    expect_equal(names(alone), cols)
+    expect_equal(as.list(strata[strata$stratum == group, ])[cols], as.list(alone)[cols])
+  }
+  # Both at once is refused: the groups name the classifications.
+  expect_error(get_course_similar_students(st, ss_attempts2, ss_app,
+                                           c(opt, list(strata = groups, classification = "Junior"))),
+               "leave opt\\$classification out")
+
+  # Two covered takers needed: Juniors (one) keep their counts and have no
+  # rate. Three needed: neither group has a rate, and both keep their counts.
+  two <- by_group(utils::modifyList(opt, list(min_n = 2L)))
+  expect_equal(two$group, c("Juniors", "Not known"))
+  expect_equal(two$n_covered, c(1L, 2L))
+  expect_equal(two$return_pct, c(NA, 0))
+  expect_equal(two$verdict, c(NA, "unclear"))
+  three <- by_group(utils::modifyList(opt, list(min_n = 3L)))
+  expect_equal(three$group, c("Juniors", "Not known"))
+  expect_equal(three$n_takers, c(2L, 3L))
+  expect_true(all(is.na(three$return_pct)))
+
+  # Stated here: REP's first term, Spring 2020, is a Junior's instead. In
+  # that term FAIL then stands beside two Juniors who did not take it, DROP
+  # (gone) and REP (back): 100% against 50%, within chance (two standard
+  # errors of 50 points). BACK, the one Not known student, has nobody.
+  rep_junior <- dplyr::mutate(
+    st,
+    student_classification = ifelse(student_id == "RP_REP" & term == 202010L, "Junior", student_classification),
+    classification_source = ifelse(student_id == "RP_REP" & term == 202010L, "previous_term", classification_source))
+  spring <- by_group(c(opt, list(term = 202010L)), rep_junior)
+  expect_equal(spring$group, c("Juniors", "Not known"))
+  expect_equal(spring$n_takers, c(1L, 1L))
+  expect_equal(spring$n_covered, c(1L, 0L))
+  expect_equal(spring$return_expected_pct, c(50, NA))
+  expect_equal(spring$return_gap, c(50, NA))
+  expect_equal(spring$chance, c(100, NA))
+  expect_equal(spring$verdict, c("same", NA))
+
+  expect_error(by_group(list(min_n = 1L, data_edges = rp01_edges)), "opt\\$course")
+  expect_error(course_similar_students_by_group(st, ss_attempts2, ss_app, unname(groups), opt), "named list")
+  expect_error(course_similar_students_by_group(st, ss_attempts2, ss_app,
+                                                list(Juniors = "Junior", Upper = c("Junior", "Senior")), opt),
+               "in one group only; in two: Junior")
+  expect_error(by_group(c(opt, list(comparison = "honors"))), "opt\\$comparison")
 })
 
 test_that("credits already earned are a cell on request, and an invalid timeline is its own", {

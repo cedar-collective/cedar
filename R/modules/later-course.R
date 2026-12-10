@@ -514,12 +514,14 @@ downstream_courses_ahead <- function(timings, n, today = Sys.Date()) {
   most_run_report_values(timings, "course_report", "course", n = n, since = today - DOWNSTREAM_AHEAD_DAYS)
 }
 
-# The jobs for those courses, eight a course, each a turn of its own (R
+# The jobs for those courses, nine a course, each a turn of its own (R
 # answers one request at a time, and a click made meanwhile is answered
 # between two): the later-course list, Next Courses for the later course it
 # opens on and for each of the later courses the most students took (At a
-# Glance's), the settings Against Non-Takers opens on, that comparison, and
-# Did Passing It First Help? for the later course Next Courses opens on. The
+# Glance's), the settings Against Non-Takers opens on, that comparison, the
+# same comparison within each classification group (At a Glance > By
+# Classification; with the admissions records only), and Did Passing It
+# First Help? for the later course Next Courses opens on. The
 # later courses and the settings are read off results built a turn before, so
 # every job is made when its turn comes; a course with no later course, or no
 # comparison to open on, has nothing to build there, and a later course built
@@ -547,6 +549,14 @@ downstream_preload_jobs <- function(tables, courses, campus = NULL,
       lapply(seq_len(DOWNSTREAM_GLANCE_LATER_COURSES), most_taken), list(
       function() course_cohort_defaults_job(tables, id(), campus),
       function() { s <- settings(); if (course_cohort_settings_complete(s)) course_cohort_job(tables, id(), s) },
+      function() {
+        defaults <- shared(course_cohort_defaults_job(tables, id(), campus))
+        s <- course_cohort_opening_settings(defaults)
+        if (course_cohort_settings_complete(s) && !is.null(tables$applicants)) {
+          course_similar_groups_job(tables, id(), defaults,
+                                    scope = list(campus = s$campus, term = s$terms, comparison = COURSE_COHORT_COMPARISON))
+        }
+      },
       function() { y <- later(); if (length(y) > 0L) course_sequence_job(tables, id(), y, campus) }
     ))
   }

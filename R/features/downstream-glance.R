@@ -28,10 +28,12 @@
 #
 # Under the cards, By Classification sets the course's students side by side
 # by where each stood when the term began: how many of the course's students
-# each group is, and how often its passers came back the next semester beside
-# those who did not pass. It reads Coming Back > Group by Group's rows
-# (course_persistence_by_group()) on the campus the Coming Back step reads,
-# and counts nothing itself.
+# each group is, how often its passers came back the next semester beside
+# those who did not pass, and how often its takers came back against similar
+# students of the same group who did not take the course. It reads Coming
+# Back > Group by Group's rows (course_persistence_by_group()) on the campus
+# the Coming Back step reads, and Against Non-Takers' comparison run once a
+# group (course_similar_students_by_group()), and counts nothing itself.
 #
 # Exported: downstream_glance(), downstream_glance_campus(),
 #           downstream_glance_by_classification(), DOWNSTREAM_GLANCE_STEPS,
@@ -158,6 +160,12 @@ downstream_glance_campus <- function(persistence) {
 # cover every student of the course on one campus; this one covers the
 # students its page's Settings name.
 .glance_similar_scope <- function(meta) {
+  paste(c(paste(meta$classification, collapse = "; "), .glance_similar_where_when(meta)), collapse = " \u00b7 ")
+}
+
+# The home campuses and the terms of an Against Non-Takers run, whichever
+# classifications it reads.
+.glance_similar_where_when <- function(meta) {
   terms <- as.integer(meta$term)
   types <- unique(get_term_type(terms))
   when <- if (length(terms) == 0L) "every term"
@@ -166,7 +174,19 @@ downstream_glance_campus <- function(persistence) {
           else paste(length(terms), "terms")
   where <- if (length(meta$campus) == 0L) "every home campus"
            else paste("home campus", paste(meta$campus, collapse = ", "))
-  paste(c(paste(meta$classification, collapse = "; "), where, when), collapse = " \u00b7 ")
+  paste(where, when, sep = " \u00b7 ")
+}
+
+# A verdict against similar students in a card's words and a table cell's,
+# with the tone a card or a cell gives it (course_similar_students_findings()).
+.GLANCE_SIMILAR_VERDICTS <- tibble::tibble(
+  verdict = c("better", "worse", "same", "unclear"),
+  card = c("Better than similar students", "Worse than similar students",
+           "About the same as similar students", "Too few to judge"),
+  cell = c("Better", "Worse", "About the same", "Too few to judge"),
+  tone = c("better", "worse", NA, NA))
+.glance_similar_verdict <- function(verdict, part) {
+  .GLANCE_SIMILAR_VERDICTS[[part]][match(verdict, .GLANCE_SIMILAR_VERDICTS$verdict)]
 }
 
 # Enrollment 1, 2 and 3 semesters on, the takers against similar students who
@@ -194,9 +214,8 @@ downstream_glance_campus <- function(persistence) {
       bars = tibble::tibble(label = groups, share = c(r$taker, r$similar) / 100,
                             text = c(paste0(.glance_pct(r$taker), " of ", fmt_count(r$n)), .glance_pct(r$similar)),
                             reference = c(FALSE, TRUE)),
-      verdict = c(better = "Better than similar students", worse = "Worse than similar students",
-                  same = "About the same as similar students", unclear = "Too few to judge")[[r$verdict]],
-      tone = c(better = "better", worse = "worse", same = NA, unclear = NA)[[r$verdict]]
+      verdict = .glance_similar_verdict(r$verdict, "card"),
+      tone = .glance_similar_verdict(r$verdict, "tone")
     )
   }
   .glance_row(
@@ -343,14 +362,28 @@ downstream_glance <- function(persistence = NULL, similar = NULL, similar_availa
 #' no row of its own: such groups are one last row together, with their
 #' students and share and no rate, so the shares still add to the whole.
 #'
+#' With `similar_groups`, each row also carries its group's takers against
+#' similar students of the same group who did not take the course
+#' (course_similar_students_by_group()). That comparison has its own students:
+#' by home campus, in the terms its run names, and only those with similar
+#' students to compare with, so its count is not the row's.
+#'
 #' @param persistence_groups get_course_persistence() rows run with
 #'   `split = "classification"` and `min_n = 1`.
 #' @param campus The campus to read: downstream_glance_campus() of the course's
 #'   rows, so the section and the Coming Back step read one campus.
 #' @param min_n Students a row needs, and a rate (default
 #'   `COURSE_PERSISTENCE_GROUP_MIN_N`).
+#' @param similar_groups course_similar_students_by_group() rows, or NULL (no
+#'   comparison: the installation has no admissions records, or the run has
+#'   not arrived).
+#' @param similar_meta The `meta` of the Against Non-Takers run the comparison
+#'   was made on (build_course_similar_students()): its home campuses, terms,
+#'   cells and `min_n`. Required with `similar_groups`.
 #' @return A list: `status` ("ready", or "none" with `note` saying why),
-#'   `campus`, `n_students` (every group's students together), `min_n`, and
+#'   `campus`, `n_students` (every group's students together), `min_n`,
+#'   `similar` (NULL without `similar_groups`; else `scope`, the home campuses
+#'   and terms in words, `matched_on`, the cells in words, and `min_n`), and
 #'   `rows`, a tibble in the page's group order: `group` (its name),
 #'   `n_students`, `share` (a proportion of `n_students` together),
 #'   `n_passed`, `passed_back`, `passed_rate`, `n_not_passed`,
@@ -358,15 +391,28 @@ downstream_glance <- function(persistence = NULL, similar = NULL, similar_availa
 #'   guard, with their `_back` counts), `gap_pts`, and `combined` (TRUE on the
 #'   last row when it is the smaller groups together: its name says how many,
 #'   and it has students and a share only). A group whose students all
-#'   dropped early is in no row.
+#'   dropped early is in no row. With `similar_groups`, also `similar_n` (the
+#'   takers the rate is out of; where the group has no rate, its takers with
+#'   similar students; NA for a group not compared), `similar_taker_rate`,
+#'   `similar_rate` (proportions), `similar_gap_pts`, `similar_verdict` (in a
+#'   cell's words) and `similar_tone` (`better`, `worse` or NA).
 downstream_glance_by_classification <- function(persistence_groups, campus,
-                                                min_n = COURSE_PERSISTENCE_GROUP_MIN_N) {
+                                                min_n = COURSE_PERSISTENCE_GROUP_MIN_N,
+                                                similar_groups = NULL, similar_meta = NULL) {
   if (length(campus) != 1L) {
     stop("[downstream-glance.R] downstream_glance_by_classification(): campus is one campus code, or NA.",
          call. = FALSE)
   }
+  if (!is.null(similar_groups)) {
+    .glance_need(similar_groups, c("group", "n_covered", "return_n", "return_pct", "return_expected_pct",
+                                   "return_gap", "verdict"), "the comparison by classification")
+    if (is.null(similar_meta) || is.null(similar_meta$cells) || is.null(similar_meta$min_n)) {
+      stop("[downstream-glance.R] downstream_glance_by_classification(): similar_meta is the meta of the ",
+           "Against Non-Takers run the comparison was made on (cells, min_n, campus, term).", call. = FALSE)
+    }
+  }
   none <- function(note) {
-    list(status = "none", note = note, campus = campus, n_students = 0L, min_n = min_n, rows = NULL)
+    list(status = "none", note = note, campus = campus, n_students = 0L, min_n = min_n, similar = NULL, rows = NULL)
   }
   if (is.na(campus)) return(none("Too few graded students to read who came back."))
   groups <- course_persistence_by_group(persistence_groups, semesters_later = 1L, min_n = min_n) %>%
@@ -386,11 +432,26 @@ downstream_glance_by_classification <- function(persistence_groups, campus,
       group = paste(nrow(smaller), if (nrow(smaller) == 1L) "smaller group" else "smaller groups"),
       n_students = sum(smaller$n_students), combined = TRUE))
   }
-  list(
-    status = "ready", note = NA_character_, campus = campus, n_students = total, min_n = min_n,
-    rows = shown %>%
-      dplyr::mutate(share = n_students / total) %>%
-      dplyr::select(group, n_students, share, n_passed, passed_back, passed_rate,
-                    n_not_passed, not_passed_back, not_passed_rate, gap_pts, combined)
-  )
+  rows <- shown %>%
+    dplyr::mutate(share = n_students / total) %>%
+    dplyr::select(group, n_students, share, n_passed, passed_back, passed_rate,
+                  n_not_passed, not_passed_back, not_passed_rate, gap_pts, combined)
+  similar <- NULL
+  if (!is.null(similar_groups)) {
+    # By the group's name, so the smaller groups together (a row no group is
+    # named as) have no comparison.
+    compared <- similar_groups %>%
+      dplyr::transmute(group,
+                       similar_n = dplyr::coalesce(return_n, n_covered),
+                       similar_taker_rate = return_pct / 100, similar_rate = return_expected_pct / 100,
+                       similar_gap_pts = return_gap,
+                       similar_verdict = .glance_similar_verdict(verdict, "cell"),
+                       similar_tone = .glance_similar_verdict(verdict, "tone"))
+    rows <- dplyr::left_join(rows, compared, by = "group", relationship = "one-to-one")
+    similar <- list(scope = .glance_similar_where_when(similar_meta),
+                    matched_on = course_similar_cells_text(similar_meta$cells),
+                    min_n = as.integer(similar_meta$min_n))
+  }
+  list(status = "ready", note = NA_character_, campus = campus, n_students = total, min_n = min_n,
+       similar = similar, rows = rows)
 }

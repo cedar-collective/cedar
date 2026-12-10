@@ -799,7 +799,9 @@ name_program_codes <- function(codes, dims, is_pre_major = NULL) {
 # says they arrived that term (first-time or transfer, one group), and "Not known" where
 # the previous term has no graded pull or no earlier term is on record. The
 # table keeps NA and the reason (`classification_source`); a reader shows the
-# group rather than dropping the rows.
+# group rather than dropping the rows. A previous term whose pull left the
+# classification blank is not known either, never a group with no name
+# (ISSUES I130).
 CLASSIFICATION_FIRST_TERM <- "First term here"
 CLASSIFICATION_NOT_KNOWN  <- "Not known"
 
@@ -813,6 +815,7 @@ shown_classification <- function(classification, source) {
          ". Read classification_source off cedar_student_terms (build ", STUDENT_TERMS_BUILD_VERSION, ").")
   }
   dplyr::case_when(
+    source == "previous_term" & classification %in% "" ~ CLASSIFICATION_NOT_KNOWN,
     source == "previous_term" ~ classification,
     source %in% STUDENT_TERMS_FIRST_TERM_SOURCES ~ CLASSIFICATION_FIRST_TERM,
     TRUE                      ~ CLASSIFICATION_NOT_KNOWN)
@@ -900,18 +903,36 @@ student_term_group <- function(rows, student_terms, by = "classification", term_
 # name and in the stages' order; a first term here first, a classification in
 # no stage under its own name after the stages, a start not known last.
 .student_term_groups_classification <- function(st, stages) {
+  classification_groups(shown_classification(st$student_classification, st$classification_source), stages)
+}
+
+#' The "classification" split's group for each classification a page shows
+#'
+#' The one statement of which group a classification is in, read both ways:
+#' student_term_group() puts a student's term in its group, and a reader that
+#' wants a group's students asks for the classifications in it (`members`).
+#'
+#' @param shown Classifications as a page shows them (shown_classification()).
+#' @param stages `classification`, `stage`, `stage_label` (default
+#'   `CEDAR_STUDENT_STAGES`).
+#' @return A list: `label` (each value's group), `levels` (the groups in the
+#'   order a page lists them, those with no value among `shown` included),
+#'   and `members` (a named list in that order, a group to the values of
+#'   `shown` in it; a group none of them is in has no entry).
+classification_groups <- function(shown, stages = CEDAR_STUDENT_STAGES) {
   missing <- setdiff(c("classification", "stage", "stage_label"), names(stages))
   if (length(missing) > 0L) {
-    stop("[student-terms.R] student_term_group(): stages lacks ", paste(missing, collapse = ", "))
+    stop("[student-terms.R] classification_groups(): stages lacks ", paste(missing, collapse = ", "))
   }
-  shown <- shown_classification(st$student_classification, st$classification_source)
   staged <- stages[!is.na(stages$stage), , drop = FALSE]
   staged <- staged[order(staged$stage), , drop = FALSE]
   label <- dplyr::coalesce(staged$stage_label[match(shown, staged$classification)], shown)
   special <- c(CLASSIFICATION_FIRST_TERM, CLASSIFICATION_NOT_KNOWN)
-  list(label = label,
-       levels = c(CLASSIFICATION_FIRST_TERM, unique(staged$stage_label),
-                  sort(setdiff(unique(label), c(staged$stage_label, special))), CLASSIFICATION_NOT_KNOWN))
+  levels <- c(CLASSIFICATION_FIRST_TERM, unique(staged$stage_label),
+              sort(setdiff(unique(label), c(staged$stage_label, special))), CLASSIFICATION_NOT_KNOWN)
+  values <- unique(shown[!is.na(shown)])
+  members <- split(values, factor(label[match(values, shown)], levels = levels))
+  list(label = label, levels = levels, members = members[lengths(members) > 0L])
 }
 
 # A group named by where a term's start was read from. A source the table

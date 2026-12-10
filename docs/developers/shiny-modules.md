@@ -270,17 +270,24 @@ and DFW Rates:
   fail, ties by name). `global.R` writes the list to the log at start. On
   production, in the 30 days to 2026-11-25, ten courses were 40% of 156 course
   analyses over 83 courses.
-- **What is built**, five jobs a course, each a turn of its own: the
-  later-course list, Next Courses for the later course the page opens on, the
-  settings Against Non-Takers opens on, that comparison, and the sequence
-  comparison for the same later course. The later course and the settings are
-  read off the results built a turn before, which is why these jobs are made
-  in turn. A course with no later course has nothing to build there.
+- **What is built**, nine jobs a course, each a turn of its own: the
+  later-course list, Next Courses for the later course the page opens on and
+  for each of the three later courses the most students took (At a Glance's),
+  the settings Against Non-Takers opens on, that comparison, the same
+  comparison within each classification group (At a Glance > By
+  Classification; only with the admissions records), and the sequence
+  comparison for the later course the page opens on. The later course and the
+  settings are read off the results built a turn before, which is why these
+  jobs are made in turn. A course with no later course has nothing to build
+  there.
 - **One function makes the job for both**, as for Graduation:
   `downstream_course_options_job()`, `later_course_job()`,
-  `course_sequence_job()` (`later-course.R`), `course_cohort_defaults_job()`
-  and `course_cohort_job()` (`course-cohort.R`) give the page and the preload
-  the same key and the same build. The page wraps the build in its overlay and
+  `course_sequence_job()` (`later-course.R`), `course_cohort_defaults_job()`,
+  `course_cohort_job()` and `course_similar_groups_job()` (`course-cohort.R`)
+  give the page and the preload the same key and the same build. The
+  comparison by classification follows a run of Against Non-Takers: its key is
+  that run's home campuses, terms and comparison, taken off the run's payload
+  on the page and off the opening settings in the preload, so the two agree. The page wraps the build in its overlay and
   its notice; the preload logs it. What a control opens on is a constant its
   job's default also reads (`LATER_COURSE_MIN_N`, `COURSE_COHORT_MIN_N`,
   `COURSE_COHORT_COMPARISON`, `COURSE_SEQUENCE_MIN_N`,
@@ -302,6 +309,14 @@ job running, 34 seconds at the longest (one comparison with non-takers). All
 4.7 GB still available. In the development container (emulated), eight
 courses took 197 seconds, 25 a course. The ten courses' results are about 11
 MB of the app's 200 MB cache.
+
+The comparison within each classification group joined the jobs on
+2026-12-10. In the development container it took 6.7 seconds for a course
+built ahead and 8.7 on the page for one that was not, beside 20 to 23 for the
+comparison with non-takers it follows. It is one pass over the comparison
+with the group as a matching cell (`opt$strata`); run once a group, as it was
+first written, it took 14.7. Production's figure is in the start-up log, one
+`course_similar_groups` line a course.
 
 What it gives, in the same container with two courses built ahead: both
 opened Downstream in 10 to 11 seconds with one wait shown (the course's own

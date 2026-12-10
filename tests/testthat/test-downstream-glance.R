@@ -22,6 +22,15 @@
 #   Juniors              3      3/7       2 / 1            1 / 1
 #   Seniors              1      1/7       1 / 1            0
 #   Not known            1      1/7       1 / 1            0   (its early drop is in neither)
+#
+# Its comparison with similar students who did not take the course is read
+# beside a course the fixtures have non-takers of, HIST 101 (every enrolled
+# student took HIST 499), so the two halves of a row are two courses here:
+# the view joins by the group's name, which is what is checked.
+#
+#   group      takers  with similar students  came back  similar students
+#   Juniors       2             1               1 of 1       0%
+#   Not known     3             2               0 of 2       0%
 
 test_that("every step waits for its payload, and a course without admissions records says so", {
   rows <- downstream_glance()
@@ -217,6 +226,63 @@ test_that("CB01: by classification sets each group's share of the course beside 
   # One group under the guard is named in the singular.
   expect_equal(downstream_glance_by_classification(rows[rows$group != "Not known", ], campus, min_n = 2L)$rows$group[[3]],
                "1 smaller group")
+})
+
+test_that("CB01: by classification sets each group against similar students who did not take the course", {
+  rows <- suppressMessages(get_course_persistence(test_students_rp, test_degrees_rp, cb01$opt,
+                                                  student_terms = cb01$student_terms))
+  st <- cb01$student_terms
+  groups <- classification_groups(shown_classification(st$student_classification, st$classification_source),
+                                  cb01$stages)$members
+  opt <- list(course = "HIST 101", min_n = 1L, min_cell_n = 1L, data_edges = rp01_edges)
+  similar <- suppressMessages(course_similar_students_by_group(st, ss_attempts2, ss_app, groups, opt))
+  # The run the comparison follows: its home campuses, terms and cells.
+  meta <- suppressMessages(build_course_similar_students(
+    st, ss_attempts2, ss_app, c(opt, list(classification = "Junior", min_term_n = 1L))))$meta
+  plain <- downstream_glance_by_classification(rows, "ABQ", min_n = 1L)
+  view <- downstream_glance_by_classification(rows, "ABQ", min_n = 1L, similar_groups = similar, similar_meta = meta)
+  # The rest of the table is as it was without the comparison.
+  expect_null(plain$similar)
+  expect_equal(view$rows[names(plain$rows)], plain$rows)
+  expect_equal(view$rows$group, c("First term here", "Juniors", "Seniors", "Not known"))
+  # Juniors and Not known were compared; the other two groups have no taker.
+  expect_equal(view$rows$similar_n, c(NA, 1L, NA, 2L))
+  expect_equal(view$rows$similar_taker_rate, c(NA, 1, NA, 0))
+  expect_equal(view$rows$similar_rate, c(NA, 0, NA, 0))
+  expect_equal(view$rows$similar_gap_pts, c(NA, 100, NA, 0))
+  expect_true(all(is.na(view$rows$similar_tone)))
+  # A group with takers and too few of them for a rate shows the takers who
+  # had similar students, and no rate.
+  under <- suppressMessages(course_similar_students_by_group(st, ss_attempts2, ss_app, groups,
+                                                             utils::modifyList(opt, list(min_n = 2L))))
+  guarded <- downstream_glance_by_classification(rows, "ABQ", min_n = 1L, similar_groups = under, similar_meta = meta)
+  expect_equal(guarded$rows$similar_n, c(NA, 1L, NA, 2L))
+  expect_equal(guarded$rows$similar_taker_rate, c(NA, NA, NA, 0))
+  # The smaller groups together are no group's name: they have no comparison.
+  combined <- downstream_glance_by_classification(rows, "ABQ", min_n = 2L, similar_groups = similar, similar_meta = meta)
+  expect_equal(combined$rows$group, c("First term here", "Juniors", "2 smaller groups"))
+  expect_equal(combined$rows$similar_n, c(NA, 1L, NA))
+  # Stated here: the Juniors' gap judged beyond chance, each way.
+  judged <- function(verdict) {
+    downstream_glance_by_classification(
+      rows, "ABQ", min_n = 1L, similar_meta = meta,
+      similar_groups = dplyr::mutate(similar, verdict = ifelse(group == "Juniors", .env$verdict, verdict)))$rows
+  }
+  expect_equal(judged("better")$similar_tone, c(NA, "better", NA, NA))
+  expect_equal(judged("worse")$similar_tone, c(NA, "worse", NA, NA))
+  expect_equal(judged("same")$similar_tone, rep(NA_character_, 4))
+  testthat::local_edition(3)
+  expect_snapshot({
+    # Whose students the comparison reads, and what made two students similar.
+    cat(view$similar$scope, "\n")
+    cat(view$similar$matched_on, "\n")
+    # A gap in a cell's words: none judged here, then each verdict.
+    print(view$rows$similar_verdict)
+    for (verdict in c("better", "worse", "same")) cat(judged(verdict)$similar_verdict[[2]], "\n")
+  })
+  expect_error(downstream_glance_by_classification(rows, "ABQ", similar_groups = similar), "similar_meta")
+  expect_error(downstream_glance_by_classification(rows, "ABQ", similar_groups = dplyr::select(similar, -verdict),
+                                                   similar_meta = meta), "verdict")
 })
 
 test_that("CB01: by classification reads one campus, and says so when it has nothing to read", {
