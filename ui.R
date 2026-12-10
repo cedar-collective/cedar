@@ -1353,7 +1353,8 @@ nav_panel(
           nav_panel(
             "At a Glance", value = "glance",
             icon = icon("binoculars"),
-            uiOutput("cr_downstream_glance_ui")
+            uiOutput("cr_downstream_glance_ui"),
+            uiOutput("cr_downstream_glance_groups_ui")
           ),
           nav_panel(
             "Coming Back", value = "coming_back",

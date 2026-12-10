@@ -26,7 +26,15 @@
 # comparison unfair: it shows the difference and leaves the reading to the
 # reader.
 #
-# Exported: downstream_glance(), DOWNSTREAM_GLANCE_STEPS,
+# Under the cards, By Classification sets the course's students side by side
+# by where each stood when the term began: how many of the course's students
+# each group is, and how often its passers came back the next semester beside
+# those who did not pass. It reads Coming Back > Group by Group's rows
+# (course_persistence_by_group()) on the campus the Coming Back step reads,
+# and counts nothing itself.
+#
+# Exported: downstream_glance(), downstream_glance_campus(),
+#           downstream_glance_by_classification(), DOWNSTREAM_GLANCE_STEPS,
 #           DOWNSTREAM_GLANCE_LATER_COURSES.
 
 DOWNSTREAM_GLANCE_STEPS <- c(
@@ -84,10 +92,29 @@ DOWNSTREAM_GLANCE_LATER_COURSES <- 3L
   }
 }
 
+#' The campus At a Glance reads a course's return on
+#'
+#' The one with the most students who passed or did not pass at the first
+#' semester on the table holds (an early drop is neither). The Coming Back
+#' step and By Classification both read it, so they are one campus's numbers.
+#'
+#' @param persistence get_course_persistence() rows.
+#' @return The campus code, or NA when no student passed or did not pass.
+downstream_glance_campus <- function(persistence) {
+  .glance_need(persistence, c("campus", "outcome", "semesters_later", "n_students"), "the persistence table")
+  rows <- persistence[persistence$outcome != "early drop", , drop = FALSE]
+  if (nrow(rows) == 0L) return(NA_character_)
+  rows %>%
+    dplyr::filter(semesters_later == min(semesters_later)) %>%
+    dplyr::count(campus, wt = n_students, sort = TRUE) %>%
+    dplyr::pull(campus) %>%
+    dplyr::first()
+}
+
 # Return, students who passed against those who did not (a failing grade or a
 # late withdrawal; an early drop is neither), at each semester on the table
-# holds. The campus is the one with the most students the next semester, and
-# every panel reads it.
+# holds. The campus is the one with the most students the next semester
+# (downstream_glance_campus()), and every panel reads it.
 .glance_coming_back <- function(persistence) {
   .glance_need(persistence, c("campus", "outcome", "semesters_later", "n_students", "n_returned"),
                "the persistence table")
@@ -98,9 +125,7 @@ DOWNSTREAM_GLANCE_LATER_COURSES <- 3L
     dplyr::summarize(n = sum(n_students), back = sum(n_returned), .groups = "drop")
   if (nrow(rows) == 0L) return(.glance_row("coming_back", "none", "Too few graded students to read who came back."))
   first_k <- min(rows$semesters_later)
-  main <- rows %>% dplyr::filter(semesters_later == first_k) %>%
-    dplyr::count(campus, wt = n, sort = TRUE) %>% dplyr::pull(campus)
-  main <- main[[1]]
+  main <- downstream_glance_campus(persistence)
   panel <- function(k) {
     p <- rows %>% dplyr::filter(campus == main, semesters_later == .env$k, passed)
     f <- rows %>% dplyr::filter(campus == main, semesters_later == .env$k, !passed)
@@ -128,9 +153,25 @@ DOWNSTREAM_GLANCE_LATER_COURSES <- 3L
   )
 }
 
+# Whom an Against Non-Takers run covers, for its card: the classifications,
+# the home campuses and the terms it was run on (ISSUES M94). The other cards
+# cover every student of the course on one campus; this one covers the
+# students its page's Settings name.
+.glance_similar_scope <- function(meta) {
+  terms <- as.integer(meta$term)
+  types <- unique(get_term_type(terms))
+  when <- if (length(terms) == 0L) "every term"
+          else if (length(terms) == 1L) fmt_term(terms)
+          else if (length(types) == 1L) paste(length(terms), tools::toTitleCase(types), "terms")
+          else paste(length(terms), "terms")
+  where <- if (length(meta$campus) == 0L) "every home campus"
+           else paste("home campus", paste(meta$campus, collapse = ", "))
+  paste(c(paste(meta$classification, collapse = "; "), where, when), collapse = " \u00b7 ")
+}
+
 # Enrollment 1, 2 and 3 semesters on, the takers against similar students who
-# did not take it. Similar students are matched across home campuses, so the
-# step names no campus.
+# did not take it. The step names the students its run covers: one or more
+# classifications, by home campus, in the terms chosen on its page.
 .glance_non_takers <- function(similar) {
   findings <- course_similar_students_findings(similar)
   returns <- findings[!is.na(findings$semesters_later), , drop = FALSE]
@@ -162,6 +203,7 @@ DOWNSTREAM_GLANCE_LATER_COURSES <- 3L
     "non_takers", "ready",
     measure = "Came back (a graduate who left does not count)",
     panels = lapply(c(1L, SIMILAR_LATER_RETURNS), panel),
+    scope = .glance_similar_scope(similar$meta),
     before = if (differed) {
       .glance_before(groups, "ACT score", act[[1]], act[[2]],
                      note = paste0("Among ", with_score, "; the matching does not use ACT."))
@@ -287,5 +329,68 @@ downstream_glance <- function(persistence = NULL, similar = NULL, similar_availa
     else .glance_next_courses(later_courses),
     if (is.null(sequence)) pending("prepared", "Comparing the later course's students")
     else .glance_prepared(sequence, max_differences)
+  )
+}
+
+#' At a Glance, by classification: who takes the course, and who came back
+#'
+#' One row a group, on one campus: the group's students (those who passed or
+#' did not pass; an early drop is in neither, as on the Coming Back step) and
+#' their share of all of them, then how often its passers came back the next
+#' semester beside those who did not pass. Every count and rate is
+#' course_persistence_by_group()'s, so a rate is under Group by Group's guard
+#' and nothing is counted twice. A group with fewer than `min_n` students is
+#' no row of its own: such groups are one last row together, with their
+#' students and share and no rate, so the shares still add to the whole.
+#'
+#' @param persistence_groups get_course_persistence() rows run with
+#'   `split = "classification"` and `min_n = 1`.
+#' @param campus The campus to read: downstream_glance_campus() of the course's
+#'   rows, so the section and the Coming Back step read one campus.
+#' @param min_n Students a row needs, and a rate (default
+#'   `COURSE_PERSISTENCE_GROUP_MIN_N`).
+#' @return A list: `status` ("ready", or "none" with `note` saying why),
+#'   `campus`, `n_students` (every group's students together), `min_n`, and
+#'   `rows`, a tibble in the page's group order: `group` (its name),
+#'   `n_students`, `share` (a proportion of `n_students` together),
+#'   `n_passed`, `passed_back`, `passed_rate`, `n_not_passed`,
+#'   `not_passed_back`, `not_passed_rate` (rates are proportions; NA under the
+#'   guard, with their `_back` counts), `gap_pts`, and `combined` (TRUE on the
+#'   last row when it is the smaller groups together: its name says how many,
+#'   and it has students and a share only). A group whose students all
+#'   dropped early is in no row.
+downstream_glance_by_classification <- function(persistence_groups, campus,
+                                                min_n = COURSE_PERSISTENCE_GROUP_MIN_N) {
+  if (length(campus) != 1L) {
+    stop("[downstream-glance.R] downstream_glance_by_classification(): campus is one campus code, or NA.",
+         call. = FALSE)
+  }
+  none <- function(note) {
+    list(status = "none", note = note, campus = campus, n_students = 0L, min_n = min_n, rows = NULL)
+  }
+  if (is.na(campus)) return(none("Too few graded students to read who came back."))
+  groups <- course_persistence_by_group(persistence_groups, semesters_later = 1L, min_n = min_n) %>%
+    dplyr::filter(campus == .env$campus) %>%
+    dplyr::mutate(n_students = n_passed + n_not_passed, group = as.character(group)) %>%
+    dplyr::filter(n_students > 0L)
+  if (nrow(groups) == 0L) {
+    return(none(paste0("No student on ", campus, " has a next semester that has settled yet.")))
+  }
+  total <- sum(groups$n_students)
+  shown <- groups %>%
+    dplyr::filter(n_students >= min_n) %>%
+    dplyr::mutate(combined = FALSE)
+  smaller <- groups[groups$n_students < min_n, , drop = FALSE]
+  if (nrow(smaller) > 0L) {
+    shown <- dplyr::bind_rows(shown, tibble::tibble(
+      group = paste(nrow(smaller), if (nrow(smaller) == 1L) "smaller group" else "smaller groups"),
+      n_students = sum(smaller$n_students), combined = TRUE))
+  }
+  list(
+    status = "ready", note = NA_character_, campus = campus, n_students = total, min_n = min_n,
+    rows = shown %>%
+      dplyr::mutate(share = n_students / total) %>%
+      dplyr::select(group, n_students, share, n_passed, passed_back, passed_rate,
+                    n_not_passed, not_passed_back, not_passed_rate, gap_pts, combined)
   )
 }

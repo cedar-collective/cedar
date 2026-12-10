@@ -130,6 +130,34 @@ try {
   }
   ok(cards.every((c) => /\S/.test(c.text)), 'every step says something, ready or not');
 
+  // Against Non-Takers covers the students its own page is set to, so its
+  // card names them: a classification, a home campus and its terms (M94).
+  const nonTakers = cards.find((x) => /Against Non-Takers/.test(x.title));
+  if (nonTakers.ready) {
+    ok(/home campus/.test(nonTakers.scope || '') && /term|Fall|Spring|Summer/.test(nonTakers.scope || ''),
+       `Against Non-Takers names the students it covers (${nonTakers.scope})`);
+  }
+
+  // By Classification, under the steps: a row a group on the campus Coming
+  // Back reads, each with its students, its share of the course's drawn as a
+  // bar, its two return rates and their difference; the shares add to the
+  // whole.
+  await waitForSelector(page, '#cr_glance_groups_table .rt-tbody .rt-tr', { timeout: 120000 });
+  const groups = await page.evaluate(() => ({
+    sentence: document.querySelector('#cr_downstream_glance_groups_ui .cedar-dashboard-subsection-description')?.textContent.trim() || '',
+    rows: [...document.querySelectorAll('#cr_glance_groups_table .rt-tbody .rt-tr')].map((r) =>
+      [...r.querySelectorAll('.rt-td')].map((c) => c.textContent.trim())),
+    bars: document.querySelectorAll('#cr_glance_groups_table .rt-tbody .meter-bar').length,
+  }));
+  ok(groups.rows.length >= 1 && groups.rows.every((r) => r.length === 6),
+     `By Classification has a row a group (${groups.rows.map((r) => r[0]).join(' | ')})`);
+  ok(groups.sentence.includes(`(${cards[0].scope})`),
+     `By Classification reads the campus Coming Back reads (${cards[0].scope})`);
+  const shares = groups.rows.map((r) => parseFloat(r[2]));
+  ok(Math.abs(shares.reduce((a, b) => a + b, 0) - 100) <= 0.05 * shares.length + 0.01,
+     `the groups' shares add to the whole (${shares.join(' + ')})`);
+  ok(groups.bars === groups.rows.length, `each group's share is drawn (${groups.bars} bars)`);
+
   // A ready step is its figure: a caption says what the bars measure and
   // states no number (the bars do). A step that compares two groups never
   // calls the comparison unfair: it lists what the groups differed on

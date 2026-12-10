@@ -13,6 +13,10 @@ changelog:
         icon: "circle-question"
         tab: "catalog-issues"
     items:
+      - kind: deeper
+        text: "Course Dynamics > Downstream > At a Glance has a By Classification table under its four steps: the course's students by where each stood when the term began (in a first term here, or freshman through senior), with how many of the course's students each group is, drawn as a bar, and how often its students who passed came back the next semester beside those who did not pass. Groups under 10 students are counted together in one last row."
+      - kind: clearer
+        text: "At a Glance's Against Non-Takers step now says which students it covers (the classification, home campus and terms its page is set to), beside steps that cover every student of the course."
       - kind: clearer
         text: "Against Non-Takers' Settings open with what the page does in plain words, and its settings are in three groups, each naming the sections it changes: which students are compared (every section), which non-takers count as similar (the sections that compare with similar students), and which other courses the course is set beside (Before Matching only)."
       - kind: easier

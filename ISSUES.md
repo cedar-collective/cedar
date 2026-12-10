@@ -59,7 +59,7 @@ fix each needs, and which of them are one piece of work, are under
 | [I20](#i20--cedar_programs-holds-almost-no-branch-campus-students) | Defect | `cedar_programs` holds 1–3% of branch-campus students; branch program counts read near zero |
 | [I18](#i18--cedar_degrees-holds-no-associate-degrees-so-branch-campus-completions-read-zero) | Defect | `cedar_degrees` holds no associate degrees: branch-campus completions read zero |
 | [I4](#i4--pre-change-course-ratios-are-confounded-by-career-stage) | Defect | Pre-change course ratios confounded by career stage (deferred) |
-| M1–M97 | Improvement | See [Improvements](#improvements) |
+| M1–M98 | Improvement | See [Improvements](#improvements) |
 
 ### Resolved since the last release
 
@@ -6873,7 +6873,7 @@ this table says which entries are one piece of work, and of what kind.
 | A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
 | mrgather on production | M65 (and defect I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
 | One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85, M91. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
-| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93, M94, M95, M96 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
+| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93, M95, M96, M98 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77, M86 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
@@ -8188,7 +8188,10 @@ scope, denominator, exclusions, thresholds and edges, and each chart that
 needs a reading guide has its blue fold.
 
 **M94 — At a Glance's Against Non-Takers card does not say which students it covers.**
-Open; found 2026-12-09 reading `R/features/downstream-glance.R`. The card reads
+**Done 2026-12-10** (branch `downstream/glance-by-classification`): the card
+names the classifications, the home campus and the terms its run covers
+(`.glance_similar_scope()`). Found 2026-12-09 reading
+`R/features/downstream-glance.R`. The card reads
 Against Non-Takers' own result (`cr_cohort$similar()` in `server.R`), which
 runs on that page's settings: the classifications chosen there (the course's
 usual one when the page opens), a home campus, a term type and its terms.
@@ -8221,6 +8224,20 @@ standing, and set the result beside the line as charted. *Done when:* the page
 sets the course against students at the same standings (lines made up of the
 course's own mix, or a Classification control over all four lines), and says
 which students each line counts.
+
+**M98 — At a Glance's Coming Back card can leave out students its By Classification table counts.**
+Open; found 2026-12-10 adding By Classification. The card reads
+`cr_persistence_reactive()` (`server.R`), which runs
+`get_course_persistence()` with `min_n = 5`: a result (pass, fail, late
+withdrawal) with fewer than 5 students on a campus at a semester is dropped,
+so its students are in neither bar. By Classification and Coming Back > Group
+by Group read the run with `min_n = 1` and guard their rates in the view, so
+they count every student. For a course with, say, three late withdrawals on a
+campus, the card's "Did not pass" is out of three fewer students than the
+table's groups add to. To see it: a course with a result under 5 students on
+its main campus; add up the table's Students column and the card's two "of N".
+*Done when:* the card counts every student and withholds a rate, never a
+count, under its minimum, as the two tables do.
 
 ### Documentation and naming
 

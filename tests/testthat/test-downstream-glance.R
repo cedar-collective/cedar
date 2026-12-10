@@ -13,6 +13,15 @@
 # A ready step is a figure with no sentence: what the bars measure, a panel of
 # bars and a verdict for each semester or course, and what the two compared
 # groups differed on beforehand.
+#
+# By Classification, under the steps, reads CB01 (RP01's HIST 499 students
+# with a stated start of term), next semester on ABQ:
+#
+#   group            students  share  passed / back  did not pass / back
+#   First term here      2      2/7       2 / 1            0
+#   Juniors              3      3/7       2 / 1            1 / 1
+#   Seniors              1      1/7       1 / 1            0
+#   Not known            1      1/7       1 / 1            0   (its early drop is in neither)
 
 test_that("every step waits for its payload, and a course without admissions records says so", {
   rows <- downstream_glance()
@@ -68,6 +77,22 @@ test_that("against non-takers reads each semester's return finding and its verdi
   expect_snapshot({
     cat(row$measure, "\n")
     for (p in row$panels) cat(p$heading, paste(p$bars$label, p$bars$text), p$verdict, sep = "\n")
+  })
+})
+
+test_that("against non-takers names the students its run covers (M94)", {
+  build <- function(...) build_course_similar_students(ss_student_terms2, ss_attempts2, ss_app,
+                                                       ss_opt(course = "HIST 101", min_term_n = 1L, ...))
+  scope <- function(similar) downstream_glance(similar = similar)[[2]]$scope
+  testthat::local_edition(3)
+  expect_snapshot({
+    # No campus and no term chosen: every home campus, every term.
+    cat(scope(build()), "\n")
+    # One term, and one home campus.
+    cat(scope(build(term = 202010L, campus = "ABQ")), "\n")
+    # Terms of one type, and of two.
+    cat(scope(build(term = c(202010L, 202110L))), "\n")
+    cat(scope(build(term = c(202010L, 202080L))), "\n")
   })
 })
 
@@ -154,4 +179,73 @@ test_that("a gap between groups whose ACT scores differed lists the scores and k
   expect_equal(as.list(unlike$before$rows), list(measure = "ACT score", first = "19.0", second = "24.0"))
   testthat::local_edition(3)
   expect_snapshot(cat(unlike$panels[[1]]$verdict, unlike$before$note, alike$before$note, sep = "\n"))
+})
+
+test_that("CB01: by classification sets each group's share of the course beside who came back", {
+  rows <- suppressMessages(get_course_persistence(test_students_rp, test_degrees_rp, cb01$opt,
+                                                  student_terms = cb01$student_terms))
+  campus <- downstream_glance_campus(rows)
+  # The campus is the one the Coming Back step names.
+  expect_equal(campus, "ABQ")
+  expect_equal(downstream_glance(persistence = rows)[[1]]$scope, campus)
+  view <- downstream_glance_by_classification(rows, campus, min_n = 1L)
+  expect_equal(view$status, "ready")
+  expect_equal(view$rows$group, c("First term here", "Juniors", "Seniors", "Not known"))
+  expect_false(any(view$rows$combined))
+  # A group's students are those who passed or did not pass: Not known's
+  # early drop is in neither, so the group is one student and not two.
+  expect_equal(view$rows$n_students, c(2L, 3L, 1L, 1L))
+  expect_equal(view$n_students, 7L)
+  expect_equal(view$rows$share, c(2, 3, 1, 1) / 7)
+  expect_equal(view$rows$n_passed, c(2L, 2L, 1L, 1L))
+  expect_equal(view$rows$passed_rate, c(0.5, 0.5, 1, 1))
+  expect_equal(view$rows$n_not_passed, c(0L, 1L, 0L, 0L))
+  expect_equal(view$rows$not_passed_rate, c(NA, 1, NA, NA))
+  expect_equal(view$rows$gap_pts, c(NA, -50, NA, NA))
+  # With 2 students needed, Seniors and Not known (one student each) are no
+  # rows of their own: they are one last row together, with students and a
+  # share and no rate, and the shares still add to the whole.
+  guarded <- downstream_glance_by_classification(rows, campus, min_n = 2L)
+  expect_equal(guarded$rows$group, c("First term here", "Juniors", "2 smaller groups"))
+  expect_equal(guarded$rows$combined, c(FALSE, FALSE, TRUE))
+  expect_equal(guarded$rows$n_students, c(2L, 3L, 2L))
+  expect_equal(guarded$n_students, view$n_students)
+  expect_equal(sum(guarded$rows$share), 1)
+  expect_equal(guarded$rows$passed_rate, c(0.5, 0.5, NA))
+  expect_true(all(is.na(guarded$rows$not_passed_rate)))
+  expect_true(is.na(guarded$rows$n_passed[[3]]) && is.na(guarded$rows$n_not_passed[[3]]))
+  # One group under the guard is named in the singular.
+  expect_equal(downstream_glance_by_classification(rows[rows$group != "Not known", ], campus, min_n = 2L)$rows$group[[3]],
+               "1 smaller group")
+})
+
+test_that("CB01: by classification reads one campus, and says so when it has nothing to read", {
+  rows <- suppressMessages(get_course_persistence(test_students_rp, test_degrees_rp, cb01$opt,
+                                                  student_terms = cb01$student_terms))
+  view <- downstream_glance_by_classification(rows, "ABQ", min_n = 1L)
+  # The same course taught on a second campus to fewer students: the campus
+  # read stays ABQ, and its shares are of ABQ's students alone.
+  second <- dplyr::mutate(rows[rows$group == "Seniors", ], campus = "EA")
+  both <- dplyr::bind_rows(rows, second)
+  expect_equal(downstream_glance_campus(both), "ABQ")
+  expect_equal(downstream_glance_by_classification(both, "ABQ", min_n = 1L)$rows, view$rows)
+  ea <- downstream_glance_by_classification(both, "EA", min_n = 1L)
+  expect_equal(ea$rows$group, "Seniors")
+  expect_equal(ea$rows$share, 1)
+  # A group whose students all dropped early is in no row.
+  dropped <- dplyr::mutate(rows, outcome = ifelse(group == "Seniors", "early drop", outcome))
+  expect_false("Seniors" %in% downstream_glance_by_classification(dropped, "ABQ", min_n = 1L)$rows$group)
+  # Nothing to read: a campus the course has no student on, a course whose
+  # students all dropped early (no campus), and rows with no split.
+  expect_equal(downstream_glance_by_classification(rows, "GA")$status, "none")
+  all_dropped <- dplyr::mutate(rows, outcome = "early drop")
+  expect_true(is.na(downstream_glance_campus(all_dropped)))
+  none <- downstream_glance_by_classification(all_dropped, downstream_glance_campus(all_dropped))
+  expect_equal(none$status, "none")
+  expect_null(none$rows)
+  expect_error(downstream_glance_by_classification(dplyr::select(rows, -group), "ABQ"),
+               "run get_course_persistence\\(\\) with opt\\$split")
+  expect_error(downstream_glance_by_classification(rows, c("ABQ", "EA")), "one campus code")
+  testthat::local_edition(3)
+  expect_snapshot(cat(downstream_glance_by_classification(rows, "GA")$note, none$note, sep = "\n"))
 })
