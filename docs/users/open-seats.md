@@ -36,14 +36,28 @@ Set your filters — campus, college, department, term, part of term, instructio
 
 ### Courses
 
-The primary availability table. One row per course per part-of-term, filtered to sections with at least one open seat.
+The primary availability table. One row per course per part-of-term, for courses with at least one open seat.
 
 | Column | Meaning |
 |---|---|
-| **avail** | Seats currently available (max enrollment minus registered). |
+| **avail** | Seats open now: each section's open seats, added up. A section enrolled past its limit counts as none, so it never cancels an open seat in another section. |
 | **enrolled** | Current enrollment count. |
 | **DFW %** | Historical nonpassing rate for this course under the same college/department scope, averaged across prior terms with final outcomes. Only A+ through C and CR pass by default; other recorded non-audit outcomes and late drops count as DFW, while early drops do not. Blank if no prior grade data exists. |
 | **avail_diff** | Change in available seats compared to the same course in the prior-year term. Positive means more open seats than last year; negative means fewer. |
+
+---
+
+### No Seats
+
+The courses the other tabs leave out: those with **no open seat** in the target term, the most enrolled first. Every section is at its limit or past it, or is scheduled with no seats yet.
+
+| Column | Meaning |
+|---|---|
+| **Enrolled** | Students enrolled now. Zero means the course is scheduled but offers no seats yet. |
+| **Over Limit** | Students enrolled past a section's limit, added up over the course's sections. |
+| **Last year: Enrolled, Seats Left** | The same course in the comparison term: what it enrolled, and the open seats it ended with. A dash means it was not offered then. |
+
+Use it to see where a course that had room last year has none now. Last year's figures are that term's final ones, and this term's are as of the latest schedule: a course still filling is not yet comparable.
 
 ---
 
@@ -75,11 +89,7 @@ Courses scheduled this term that were **not** offered in the prior-year comparis
 
 Gen Ed courses with at least one open seat in the target term, sorted by gen ed area and then by availability descending. Use this to answer "which gen ed areas have room?" at a glance.
 
----
-
-### Gen Ed Likely
-
-Gen Ed courses with **zero** available seats and **zero** enrolled students. These sections exist in Banner but are fully capped and empty — they may open later as capacity is adjusted. Useful for tracking planned offerings that haven't gone live yet.
+Rows marked **Likely** are Gen Ed courses with **zero** available seats and **zero** enrolled students. These sections exist in Banner but are fully capped and empty — they may open later as capacity is adjusted. Useful for tracking planned offerings that haven't gone live yet.
 
 ---
 
@@ -95,4 +105,4 @@ A blank DFW cell means no eligible grade history matched the current query; it
 is not proof that the course has never had grades.
 
 ### Availability vs. Banner capacity
-`avail` is derived from Banner's max enrollment minus the registered count at the time data was last refreshed. Waitlisted students are **not** counted as enrolled; a full section with a long waitlist will still show `avail = 0`.
+`avail` is each section's open seats as Banner reported them when the data was last refreshed, added up over the course's sections. Waitlisted students are **not** counted as enrolled; a full section with a long waitlist still has no open seat, and its course is on the No Seats tab when no other section has one.
