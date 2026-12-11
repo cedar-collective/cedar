@@ -6927,7 +6927,7 @@ this table says which entries are one piece of work, and of what kind.
 | A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
 | mrgather on production | M65 (and defect I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
 | One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85, M91. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
-| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93, M95, M96, M98 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
+| Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93, M95, M96, M98, M99 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77, M86 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
@@ -7159,6 +7159,18 @@ and `features/dfw-dashboard-view.R`, most of them more than once; the section
 bar's Level and Against Non-Takers show the values themselves.
 *Done when:* one labelled constant beside `CEDAR_COURSE_LEVELS`
 (`R/lists/institution_files.R`) serves each.
+
+**M99 — A status word in a table is drawn as a pill four ways.** Open; found
+2026-12-11 fixing Regstats' pills for dark mode (M58). `cedar_tone_pill()`
+(`R/modules/ui-helpers.R`, `.tone-pill`) draws Regstats' Tier, Status and
+late-drop marks from the alert tokens. Three others draw their own:
+`priority_badge()` in `server.R` (the Low Enrollment review's Priority) and
+Open Seats' Likely (`R/modules/seatfinder.R`), each an inline style built
+from the same tokens; and Projections' `.projection-axis--*` and
+`.projection-flag--warn` in `www/cedar-custom.css`, whose colours are hex
+values in the rule, so they keep a light surface in the dark.
+*Done when:* each is `cedar_tone_pill()`, or a class that reads the same
+tokens where its shape differs.
 
 **M91 — The minor declaration types are written by hand beside their
 constant.** Open; found 2026-12-02 reading minors for what a major still has
@@ -7626,22 +7638,32 @@ Downstream section is a side-by-side table, and its anchors are unchanged.
 **M58 — Colours written into R code do not follow dark mode.** Dark mode
 (2026-11-19) changes the CSS tokens, the table theme and each plotly figure's
 background, text and grid; a colour an R function writes itself stays as it
-was drawn for a white page. Nine inline `style =` colours remain:
-`R/modules/regstats.R:130,133` (a bar track `#e0dbd2`, a `#666` label),
-`R/modules/dept-trends.R:1220-1272` (`#555` and `#666` table text) and
-`R/modules/pathways.R:1513` (`#b07000`). They also break the rule against
-inline styles. Trace colours chosen for a white page (a near-black line or
-label) and the sparkline strokes in `R/modules/ui-helpers.R` are not checked.
-*Reproduce:* switch to dark mode and open Regstats, a Dept Trends degree
-table or Pathways' warning line. *Done when:* each is a CSS class reading a
-token, and a dark screenshot of each page shows no light-mode colour. *Held
-since 2026-11-26* by `tests/testthat/test-architecture.R` ("colours written
-into R code do not grow"): every hex value written outside
-`R/trunk/utils.R`, where the palette is, counts, and each file's count is an
-allowance that may only go down. 123 in 19 files, far more than the nine
-inline styles above: `R/modules/regstats.R` 29, `pathways.R` 21, `server.R`
-13, `cancellations.R` 12, `retention.R` 12, `ui-helpers.R` 5, and 29 trace
-and line colours in eleven branch, cone and feature files.
+was drawn for a white page. The nine inline `style =` colours first listed
+here (Regstats' bar track and label, Dept Trends' degree table text, Pathways'
+warning line) are gone. Trace colours chosen for a white page (a near-black
+line or label) and the sparkline strokes in `R/modules/ui-helpers.R` are not
+checked.
+*Reproduce:* switch to dark mode and open a page whose file is still counted
+below. *Done when:* each is a CSS class reading a token, and a dark
+screenshot of each page shows no light-mode colour. *Held since 2026-11-26*
+by `tests/testthat/test-architecture.R` ("colours written into R code do not
+grow"): every hex value written outside `R/trunk/utils.R`, where the palette
+is, counts, and each file's count is an allowance that may only go down. 89
+in 17 files on 2026-12-11: `pathways.R` 21, `server.R` 12, the
+`cancellations.R` module 12, `retention.R` 12, `ui-helpers.R` 3 (the
+sparkline's line and dot), two more modules with one each, and 27 trace and
+line colours in ten branch, cone and feature files.
+*Regstats done 2026-12-11* (29 values, the largest count): the Tier pills,
+Saturation's Status pills and the shading of an SDs cell were light-page
+colours, and in the dark the shaded cell kept the table's light text on a
+light surface, so its number could not be read. Each pill is now
+`cedar_tone_pill()` (`.tone-pill`, an alert surface under its readable text),
+the shading is an alert surface token, and the fill bars read the brand
+tokens they already matched. Found looking at the page in the dark, and
+fixed with it: the rise or fall beside a sparkline was a red at 3.2:1 on a
+dark row and is a text token (`.trend-chip`); and the rows-per-page list
+under every table was white under light text, reactable's own colour for a
+select, which `cedar_tbl_theme` now sets (`selectStyle`).
 
 **M59 — Each cache-warming script copies global.R's load sequence.**
 `scripts/warm-dept-dashboard-cache.R`, `warm-dept-trends-cache.R` and

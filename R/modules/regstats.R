@@ -62,31 +62,28 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
 
     # ── Helpers ────────────────────────────────────────────────────────────────
 
+    # Every colour on this page is a token, so the tables read in light and
+    # dark mode (ISSUES M58): a pill is cedar_tone_pill(), a shaded cell an
+    # alert surface, a bar a brand colour that is the same in both.
     tier_badge <- function(value) {
       cfg <- switch(value,
-        critical_high   = list(bg = "#F2E3DE", col = "#7A2A1C", lbl = "Critical ↑"),
-        critical_low    = list(bg = "#F2E3DE", col = "#7A2A1C", lbl = "Critical ↓"),
-        moderate_high   = list(bg = "#F4E9D2", col = "#7A5010", lbl = "Moderate ↑"),
-        moderate_low    = list(bg = "#F4E9D2", col = "#7A5010", lbl = "Moderate ↓"),
-        marginally_high = list(bg = "#FFF8EE", col = "#8B6020", lbl = "Marginal ↑"),
-        marginally_low  = list(bg = "#FFF8EE", col = "#8B6020", lbl = "Marginal ↓"),
-        normal          = list(bg = "#E4EEE7", col = "#2D4336", lbl = "Normal"),
-        list(bg = "#f0f0f0", col = "#555", lbl = value)
+        critical_high   = list(tone = "critical",     lbl = "Critical ↑"),
+        critical_low    = list(tone = "critical",     lbl = "Critical ↓"),
+        moderate_high   = list(tone = "warning",      lbl = "Moderate ↑"),
+        moderate_low    = list(tone = "warning",      lbl = "Moderate ↓"),
+        marginally_high = list(tone = "warning-soft", lbl = "Marginal ↑"),
+        marginally_low  = list(tone = "warning-soft", lbl = "Marginal ↓"),
+        normal          = list(tone = "success",      lbl = "Normal"),
+        list(tone = "neutral", lbl = value)
       )
-      htmltools::div(
-        style = paste0(
-          "display:inline-block;padding:2px 8px;border-radius:10px;",
-          "font-size:0.75rem;font-weight:600;white-space:nowrap;",
-          "background:", cfg$bg, ";color:", cfg$col
-        ),
-        cfg$lbl
-      )
+      cedar_tone_pill(cfg$lbl, cfg$tone)
     }
 
     fill_bar <- function(value) {
       if (is.na(value)) return("")
       pct  <- round(value * 100)
-      col  <- if (value >= CEDAR_NEAR_FULL_FILL) "#A15D4E" else if (value >= 0.75) "#C7A96B" else "#6F8B78"
+      col  <- if (value >= CEDAR_NEAR_FULL_FILL) "var(--danger-red)"
+              else if (value >= 0.75) "var(--lichen-gold)" else "var(--cedar-green-light)"
       htmltools::div(
         style = "display:flex;align-items:center;gap:6px",
         htmltools::div(
@@ -97,12 +94,17 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       )
     }
 
-    sd_style <- function(value) {
-      if (is.na(value)) return(list())
-      av <- abs(value)
-      bg <- if (av >= 1.5) "#F2E3DE" else if (av >= 1.0) "#F4E9D2" else if (av >= 0.5) "#FFF8EE" else "#ffffff"
-      list(background = bg, fontWeight = if (av >= 1.0) "600" else "normal")
+    # A cell shaded by how many standard deviations its value sits from the
+    # course's usual one. sd_style() shades either direction; Saturation's
+    # column passes the signed value, so only a course above its usual is shaded.
+    sd_shade <- function(sds) {
+      if (is.na(sds)) return(list())
+      if (sds >= 1.5) list(background = "var(--alert-critical-bg)", fontWeight = "600")
+      else if (sds >= 1.0) list(background = "var(--alert-warning-bg)", fontWeight = "600")
+      else if (sds >= 0.5) list(background = "var(--surface-warm)")
+      else list()
     }
+    sd_style <- function(value) sd_shade(abs(value))
 
     # trend_cell_html() (with trend_slope/fmt_slope) lives in modules/ui-helpers.R
     # so the waitlists course overview can render the same enrollment sparkline;
@@ -935,19 +937,16 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       # chronically full (historically, even if soft this term), and/or running hot — shown
       # together so each row's saturation type is obvious at a glance. These are visual
       # tags; sort by Term Fill for "full now" and Hist Fill for "historically full".
-      sat_badge <- function(txt, bg, fg) paste0(
-        "<span style=\"display:inline-block;font-size:0.68rem;font-weight:600;line-height:1.5;",
-        "border-radius:8px;padding:0 6px;margin:1px 3px 1px 0;white-space:nowrap;background:",
-        bg, ";color:", fg, "\">", txt, "</span>")
+      sat_badge <- function(txt, tone) as.character(cedar_tone_pill(txt, tone, compact = TRUE))
       flag_col <- function(nm) if (nm %in% names(df)) as.logical(df[[nm]]) else rep(FALSE, nrow(df))
       .full_now <- flag_col("is_full_now")
       .chr_hist <- flag_col("is_chronic_hist")
       .running_hot <- flag_col("is_running_hot")
       df$status <- vapply(seq_len(nrow(df)), function(i) {
         b <- character(0)
-        if (isTRUE(.full_now[i])) b <- c(b, sat_badge("Full now", "#F2E3DE", "#A15D4E"))
-        if (isTRUE(.chr_hist[i])) b <- c(b, sat_badge("Chronically full", "#F4E9D2", "#7A5010"))
-        if (isTRUE(.running_hot[i])) b <- c(b, sat_badge("Running hot", "#E3ECF2", "#3A5A7A"))
+        if (isTRUE(.full_now[i])) b <- c(b, sat_badge("Full now", "critical"))
+        if (isTRUE(.chr_hist[i])) b <- c(b, sat_badge("Chronically full", "warning"))
+        if (isTRUE(.running_hot[i])) b <- c(b, sat_badge("Running hot", "info"))
         paste(b, collapse = "")
       }, character(1))
 
@@ -1005,11 +1004,8 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               style = "display:flex;align-items:center;gap:6px",
               fill_bar(value),
               if (!is.na(late) && late >= 5)
-                htmltools::span(
-                  title = paste0(late, " late drops included in the class-list census proxy"),
-                  style = paste0("font-size:0.72rem;color:var(--text-warning);font-weight:600;",
-                                 "white-space:nowrap;background:var(--alert-warning-bg);border-radius:8px;padding:0 6px"),
-                  paste0("▾", late))
+                cedar_tone_pill(paste0("▾", late), "warning", compact = TRUE,
+                                title = paste0(late, " late drops included in the class-list census proxy"))
               else NULL
             )
           }),
@@ -1023,13 +1019,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
           align = "left", html = TRUE),
         sd_above_mean   = reactable::colDef(name = "SDs Hist", maxWidth = 78, align = "right",
           format = reactable::colFormat(digits = 2),
-          style = function(v) {
-            if (is.na(v)) return(list())
-            if (v >= 1.5) list(background = "var(--alert-critical-bg)", fontWeight = "600")
-            else if (v >= 1.0) list(background = "var(--alert-warning-bg)", fontWeight = "600")
-            else if (v >= 0.5) list(background = "var(--surface-warm)")
-            else list()
-          }),
+          style = sd_shade),
         n_chronic_terms = reactable::colDef(name = "Terms at Cap", maxWidth = 92, align = "right",
           style = function(v) {
             if (is.na(v)) return(list())

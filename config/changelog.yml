@@ -13,6 +13,8 @@ changelog:
         icon: "circle-question"
         tab: "catalog-issues"
     items:
+      - kind: easier
+        text: "Regstats' tables read in dark mode. The Tier and Status labels and the shading of an SDs cell now follow the page's mode; before, they kept their light-page colours, and a shaded number could not be read in the dark. Under every table, the list that sets how many rows show reads in the dark too."
       - kind: deeper
         text: "At a Glance's By Classification table now sets each group against similar students who did not take the course: how often the group's students who took it came back the next semester, how often similar students of the same group who did not take it did, and the difference, marked Better, Worse or About the same against chance. A course's result for sophomores, juniors and seniors reads down one column, where before the comparison could be seen for one classification at a time on Against Non-Takers. The columns name the home campus and terms they read."
       - kind: deeper

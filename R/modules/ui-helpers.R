@@ -1147,6 +1147,9 @@ cedar_tbl_theme <- reactable::reactableTheme(
     borderBottom  = "2px solid var(--table-header-rule)"
   ),
   inputStyle      = list(backgroundColor = "var(--input-bg)", color = "var(--table-text)"),
+  # The rows-per-page list is a select, which inputStyle does not reach:
+  # reactable draws it white, under the table's light text in the dark.
+  selectStyle     = list(backgroundColor = "var(--input-bg)", color = "var(--table-text)"),
   pageButtonStyle = list(color = "var(--table-text)"),
   paginationStyle = list(fontSize = "0.82rem")
 )
@@ -1220,8 +1223,10 @@ trend_cell_html <- function(series, terms, cur_term, pct = FALSE,
                   if (prior_baseline) " earlier terms" else " reference terms")
   chip  <- if (!is.na(todot) && abs(todot) >= 1) {
     up <- todot > 0
-    sprintf('<span style="font-size:0.72rem;font-weight:600;margin-left:3px;color:%s">%s%s</span>',
-            if (up) "#A15D4E" else "#6F8B78", if (up) "▲" else "▼",
+    # The chip's colour is a text token (.trend-chip), so it reads on a
+    # light row and a dark one.
+    sprintf('<span class="trend-chip trend-chip--%s">%s%s</span>',
+            if (up) "up" else "down", if (up) "▲" else "▼",
             formatC(abs(todot), format = "f", digits = 1))
   } else ""
   sprintf('<div title="%s" style="display:flex;align-items:center;gap:2px">%s%s</div>',
@@ -1235,6 +1240,23 @@ trend_cell_html <- function(series, terms, cur_term, pct = FALSE,
 #     they are analyzed as distinct offerings rather than folded into the course.
 # The header opts out of the theme's uppercase transform so it reads "PoT" (lowercase
 # o), not "POT".
+
+# A short status word in a table cell, as a pill in one tone. The pill's
+# surface and text are tokens (.tone-pill in www/cedar-custom.css), so it reads
+# in light and dark mode: a status drawn with its own colours does not.
+# `compact` is the smaller pill for a cell that holds several.
+CEDAR_PILL_TONES <- c("critical", "warning", "warning-soft", "success", "info", "neutral")
+cedar_tone_pill <- function(label, tone = "neutral", compact = FALSE, title = NULL) {
+  if (length(tone) != 1L || !tone %in% CEDAR_PILL_TONES) {
+    stop("cedar_tone_pill(): tone is one of ", paste(CEDAR_PILL_TONES, collapse = ", "), ".",
+         call. = FALSE)
+  }
+  htmltools::span(
+    class = paste(c("tone-pill", paste0("tone-pill--", tone), if (compact) "tone-pill--compact"),
+                  collapse = " "),
+    title = title, label)
+}
+
 #' A course code cell that names the codes the course used to carry
 #'
 #' The code in the table's usual weight, with the course's former codes and
