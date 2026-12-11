@@ -29,6 +29,7 @@ Each course is counted from the class list at its pull: the students registered,
 ## Filters
 
 - **Campus / College / Department / Term / Level / PoT (Part of Term)** — standard scope filters. Campus defaults to ABQ and EA, Term defaults to the next term when CEDAR knows the current term, and Level defaults to lower division.
+- **The link button**, beside the run button, copies a link to this view: its filters, its thresholds and the tab that is open. Whoever opens the link gets the same run, on that tab.
 - Use an exact term code to inspect one term. Term-type values such as `fall` or `spring` scan several terms; each is compared separately with its own earlier matching offerings.
 
 ### Threshold controls

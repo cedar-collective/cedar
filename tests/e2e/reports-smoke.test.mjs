@@ -802,6 +802,29 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       }, { timeout: STEP_TIMEOUT, polling: 500 });
       const notices = await page.$$eval('.shiny-notification', els => els.map(el => el.innerText).join(' | '));
       assert.doesNotMatch(notices, /error|build_course_flows/i);
+      // A copied link names the tab it was copied from and opens on it. The
+      // tabs are drawn with the run's result, so the tab reaches the page
+      // before the link's run (cedar_linked_tab()).
+      await clickSubTabIn(page, 'regstats-rs_tabs', 'Enrollment Dips');
+      await page.waitForFunction(() =>
+        window.Shiny?.shinyapp?.$inputValues?.['regstats-rs_tabs'] === 'Enrollment Dips',
+        { timeout: STEP_TIMEOUT, polling: 250 });
+      await page.evaluate(() => {
+        window.cedarCopiedLink = null;
+        navigator.clipboard.writeText = (text) => { window.cedarCopiedLink = text; return Promise.resolve(); };
+      });
+      await page.click('#regstats-rs_copy_url_menu');
+      await page.waitForSelector('#regstats-rs_copy_url', { visible: true });
+      await page.click('#regstats-rs_copy_url');
+      await page.waitForFunction(() => !!window.cedarCopiedLink, { timeout: STEP_TIMEOUT, polling: 250 });
+      const copied = new URL(await page.evaluate(() => window.cedarCopiedLink));
+      assert.equal(copied.searchParams.get('subtab'), 'Enrollment Dips', `the link names its tab (${copied.search})`);
+      await connect(page, { tab: 'registration', search: copied.search });
+      await page.waitForFunction(() =>
+        window.Shiny?.shinyapp?.$inputValues?.['regstats-rs_tabs'] === 'Enrollment Dips' &&
+        document.querySelector('#regstats-rs_tabs a.active')?.getAttribute('data-value') === 'Enrollment Dips' &&
+        document.querySelector('.rs-tab-card[data-cedar-tab="Enrollment Dips"]')?.getAttribute('aria-current') === 'true',
+        { timeout: STEP_TIMEOUT, polling: 250 });
     });
 
     await withStep(page, ['roadblocks'], 'Pathways population builds', async () => {

@@ -30,6 +30,11 @@
 #               "slider"        sliderInput
 #               "radio"         radioButtons
 #               "text"          textInput
+#               "tab"           a tab inside the page — opened by the owning
+#                               module through cedar_linked_tab(); the
+#                               controller neither writes nor waits for it,
+#                               because a tabset drawn with the page's result
+#                               does not exist while the fields are restored
 #   aliases — optional named list mapping a legacy URL param name to its input key
 #             (e.g. headcount's short "conc" -> "concentration").
 #
@@ -96,11 +101,11 @@ CEDAR_SHARE_SPECS <- list(
     slug = "registration", prefix = "regstats-rs", sep = "_", run = "dashboard_button",
     fields = c("campus", "college", "dept", "term", "level", "pt",
                "min_impacted", "pct_sd", "chronic_fill_rate", "min_wait",
-               "min_sat_terms"),
+               "min_sat_terms", "subtab"),
     overlay = "regstats-loading-overlay",
     types = list(min_impacted = "numeric", pct_sd = "numeric",
                  chronic_fill_rate = "numeric", min_wait = "numeric",
-                 min_sat_terms = "numeric")
+                 min_sat_terms = "numeric", subtab = "tab")
   ),
   "Enrollment" = list(
     slug = "enrollment", prefix = "enrl", sep = "_", run = "button",
@@ -444,6 +449,45 @@ cedar_linked_server_selectize <- function(session, root_session, input_id, choic
   invisible()
 }
 
+# The tab inside a page that a link names (a "tab" field), as one of the
+# page's own tab names. NULL when the link names none; NA when it names a tab
+# the page does not have (one since renamed), which the caller says.
+cedar_link_tab <- function(state, spec_title, key, tabs) {
+  value <- cedar_link_value(state, spec_title, key)
+  if (is.null(value)) return(NULL)
+  # cedar_link_value() splits on commas; a tab's name is one value.
+  value <- paste(value, collapse = ",")
+  if (value %in% tabs) value else NA_character_
+}
+
+# Hand a page's module the tab its link names, once, when the link state
+# arrives: before the link's run, so a tabset drawn with the result opens on
+# it. `open` takes the tab's name; a module whose tabset is drawn later passes
+# the value it draws the tabset from. A link naming a tab the page does not
+# have opens the page as usual and says so.
+cedar_linked_tab <- function(session, spec_title, key, tabs, open) {
+  root_session <- if (is.function(session$rootScope)) session$rootScope() else session
+  link_state <- root_session$userData$cedar_link_state
+  if (!is.function(link_state)) {
+    stop("cedar_link_server() must be installed before cedar_linked_tab()")
+  }
+
+  shiny::observeEvent(link_state(), {
+    tab <- cedar_link_tab(link_state(), spec_title, key, tabs)
+    if (is.null(tab)) return()
+    if (is.na(tab)) {
+      shiny::showNotification(
+        paste0("This link names a tab that ", spec_title, " does not have. The page opens on its first tab."),
+        type = "warning", duration = 8, session = session
+      )
+      return()
+    }
+    open(tab)
+  }, once = TRUE, priority = 100)
+
+  invisible()
+}
+
 cedar_restore_values_match <- function(actual, expected) {
   if (is.null(actual)) return(FALSE)
   actual <- as.character(unlist(actual, use.names = FALSE))
@@ -463,6 +507,10 @@ cedar_restore_item <- function(spec, query, key) {
 
   values <- unlist(strsplit(raw, ",", fixed = TRUE), use.names = FALSE)
   type <- (spec$types %||% list())[[key]] %||% "select"
+  # A tab is its module's to open (cedar_linked_tab()): an item here would be
+  # waited for, and a tabset not yet drawn never reports a value, so the
+  # link's run would never start.
+  if (identical(type, "tab")) return(NULL)
   if (identical(type, "numeric")) {
     values <- suppressWarnings(as.numeric(values[[1]]))
     if (is.na(values)) return(NULL)
