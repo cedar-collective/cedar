@@ -32,28 +32,24 @@ moving toward:
 - **Focused surfaces:** the Shiny app is the product; RStudio analysis is
   supported through the same tables and functions.
 
-Supported surfaces: Dept Dashboard, Dept Trends, Course Dynamics; Student
-Pathways, Degree Explorer, Catalog Issues (Pathways); Regstats, Open Seats, Waitlists,
-Projections (Registration); Enrollment, Headcount, Gen Ed, DFW Rates,
-Retention, Graduation, Cancellations (Bird's Eye); Data & Usage, Changelog (Admin).
+Supported surfaces: Dept Dashboard, Dept Trends; Course Dynamics, Regstats,
+Open Seats, Waitlists, Projections, Low Enrollment, Cancellations (Courses);
+Student Pathways, Degree Explorer, Catalog Issues (Pathways); Enrollment,
+Headcount, Gen Ed, DFW Rates, Retention, Graduation, Holds (Bird's Eye);
+Data & Usage, Changelog (Admin).
 Course-anchored retention across courses is built but hidden.
 
 ---
 
 ## Now
 
-The order work is taken in (set 2026-12-08).
+The order work is taken in (set 2026-12-08; the two items that led it have
+shipped).
 
-1. **Classification on one footing** ([I92](ISSUES.md#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower)): a
-   classification means where the student stood when the term began, on
-   `cedar_student_terms`, and every reading by classification reads it.
-2. **Which courses take graduates past their degree's total.** Per program on
-   Graduation > Has the Credits: what the graduates furthest past the total
-   took that their classmates did not, read with I125 and I126 fixed.
-3. **Projection adjustments.** The open items under [Section-needs
+1. **Projection adjustments.** The open items under [Section-needs
    projections](#section-needs-projections); the first is the pilot with
    chairs and associate deans.
-4. **Degree maps.** The open items under [Degree Explorer](#degree-explorer-and-curriculum-informed-demand).
+2. **Degree maps.** The open items under [Degree Explorer](#degree-explorer-and-curriculum-informed-demand).
 
 Since 2026-11-20 most of the work has gone to Bird's Eye (Graduation, Holds,
 Retention), course outcomes (Course Dynamics' Downstream and DFW, DFW Rates)
@@ -169,7 +165,8 @@ unusually; provost: cross-college patterns and risks).
 ## Retention signals while there is time to act
 
 Built: next-term registration of last term's students kept at every refresh
-(`return-*` snapshots); Course Dynamics > Takers vs Non-Takers (2026-11-10:
+(`return-*` snapshots); Course Dynamics > Downstream > Against Non-Takers
+(2026-11-10, then named Takers vs Non-Takers:
 a course's passed, DFW'd and never-took groups for a classification by home
 campus, with return and next-term DFW share, read against every course of a
 college the same students took, with the balance table). Measured: of Fall
@@ -309,23 +306,18 @@ contracts: [degree-requirements.md](docs/developers/degree-requirements.md),
 
 The 2026-11-14 page audit found the app does more than a reader can see.
 Page-level legibility is [M43](ISSUES.md)–M48; these are the new pieces.
+Built: Home features questions a reader might bring, each linked to the page
+that answers it (`config/home_questions.yml`); opening that page on the tab
+that answers is in the [Inbox](#inbox).
 
 - [ ] **Every course code and department opens its page.** A course code in any
   table opens Course Dynamics for that course, a department opens Dept Trends;
   only Waitlists and Regstats drill today, and the Dashboard's "Full trendlines
   are in Dept Trends > Course Demand" is plain text.
-- [ ] **A Home page organized by question.** "Is my department growing?",
-  "Which courses are under pressure this term?", "Where do students go after
-  this course?", each a deep link to the subtab that answers it; Course
-  Dynamics' eight subtabs and Pathways' six are invisible from Home now.
 
 
 ## Platform
 
-- [ ] **Retention opens without a wait.** Graduation's opening view is built
-  in the background when the app starts (2026-11-22); Retention's first build
-  averages 11 seconds on production and is the next page to give the same
-  treatment ([built ahead](docs/developers/shiny-modules.md#results-shared-by-every-session-and-built-ahead)).
 - [ ] **mrgather reads CEDAR's report list** instead of keeping its own
   (M65). Production's mrgather is a checkout of its `main` since 2026-11-29,
   deployed by a merge there, so a change to it reaches production as CEDAR's
