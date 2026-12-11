@@ -928,6 +928,20 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
           { timeout: STEP_TIMEOUT, polling: 500 },
         );
       }
+      // No Seats: the courses the other tabs leave out. Its table, or the line
+      // saying every course in the scope has a seat.
+      await page.evaluate(() => {
+        [...document.querySelectorAll('#seatfinder-sf_output .nav-tabs a')]
+          .find((a) => a.textContent.trim() === 'No Seats').click();
+      });
+      await page.waitForFunction(() => {
+        // The output's own element has no box to test (display: contents).
+        const ui = document.getElementById('seatfinder-no_seats_ui');
+        const row = ui?.querySelector('#seatfinder-no_seats .rt-tbody .rt-tr');
+        const none = ui?.querySelector('.empty-state');
+        return !!row?.checkVisibility() || (!!none?.checkVisibility() &&
+          /Every course in this scope has at least one open seat/.test(none.innerText));
+      }, { timeout: STEP_TIMEOUT, polling: 500 });
     });
 
     await withStep(page, [], 'Cancellations runs', async () => {

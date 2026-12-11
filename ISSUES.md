@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I132](#i132--open-seats-adds-up-seats-a-student-may-not-be-able-to-take) | Defect | Suspected, found 2026-12-11: the listings of a crosslisted group each report their own open seats under one shared limit, and a course's lecture can show seats while each of its labs is at its limit, so Avail can be more than a student can take. To check before changing the count |
 | [I128](#i128--the-local-apps-r-process-was-killed-for-memory-after-six-browser-suites) | Defect | The local app's R process was killed for memory partway through the sixth of ten browser suites run against one process; the suite then lost its page and the next met a process still preloading. After preload the app holds 2.85–2.9 GiB of the container's 3.83 GiB, on main as on the I92 branch. Cause not established |
 | [I124](#i124--a-compiled-card-shows-3-credits-for-a-requirement-whose-title-says-4) | Defect | Three compiled Degree Explorer cards show 3 credits under a title that asks for 4: "At least 4 credits from EDUC464" on both Secondary Education boards, and Special Education's "One additional Physical and Natural Sciences course with a lab (4 credits)". Found 2026-12-06 |
 | [I119](#i119--a-compiled-board-plans-past-eight-semesters-when-a-chain-of-upper-division-courses-starts-in-semester-5) | Defect | A compiled degree board starts every 300-level course in semester 5 or later, so a program whose requisites chain five upper-division courses (Nutrition and Dietetics B.S.: CHEM 301 → NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428) is planned over 9 semesters. Found 2026-12-05 |
@@ -68,6 +69,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I131](#i131--a-section-past-its-limit-cancelled-another-sections-open-seats) | Defect | Resolved 2026-12-11: Open Seats added a course's available seats across sections, a section past its limit counting as negative, so a course with room in one section read as having none and left the page |
 | [I130](#i130--a-blank-classification-was-a-group-with-no-name) | Defect | Resolved 2026-12-10: a student-term whose previous term was pulled with a blank classification was shown under that blank, so a split by classification (Coming Back > Group by Group, At a Glance > By Classification, the Classification picker on Against Non-Takers) could hold a group with no name. `shown_classification()` reads a blank as Not known. A handful of graduate and medical student-terms. |
 | [I129](#i129--two-term-types-chosen-in-a-term-control-read-no-term-at-all) | Defect | Resolved 2026-12-09: `filter_by_term()` read a term type only when it was the one value chosen, so on a page whose Term control offers term types beside terms (Enrollment, Regstats, Open Seats, Waitlists, Low Enrollment, Cancellations), two term types read no term and a term type with a term read the term alone, with no message; the filter reads any mix of term types and terms |
 | [I127](#i127--a-browser-suite-read-a-table-in-a-closed-fold-as-empty) | Defect | Resolved 2026-12-08: since tables under charts moved into closed folds (2026-11-30), a browser suite reading one found its rows but read every header and cell as empty, so Course Timing's and DFW Rates' table checks failed on every run; `readReactable()` opens the folds around a table while it reads |
@@ -157,6 +159,80 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I132 — Open Seats adds up seats a student may not be able to take
+
+**Status:** open, suspected. To check before the count is changed.
+**Found:** 2026-12-11, reading the section rows behind Open Seats' Avail for
+[I131](#i131--a-section-past-its-limit-cancelled-another-sections-open-seats).
+**Severity:** medium if confirmed: Avail would overstate the room in
+crosslisted courses and in courses taught as a lecture with labs.
+**Affects:** Open Seats' Avail on every tab (`seatfinder()`,
+`R/cones/seatfinder.R`), which adds each section's `available`.
+
+### What may be wrong
+
+Two things a sum of each section's open seats cannot see:
+
+- **A crosslisted group shares one limit.** Each listing's row reports its
+  own open seats, and `capacity` holds the group's limit. In the Fall 2026
+  schedule one group of five listings (ARCH 462 its home) has a limit of 16
+  and 11 students across the five, so 5 seats are left; the five rows report
+  6, 4, 0, 6 and 3 open seats, 19 in all. Each listing's course shows its own
+  number, and a course whose sections are crosslisted with each other shows
+  their sum.
+- **A lecture with labs.** Where a course's lecture and its labs or studios
+  are sections of one course number, a seat in the lecture can be taken only
+  with a seat in a lab. ARCH 2315 in Fall 2026 has seven sections: one with
+  68 open seats, six past their limits by 69 students in all. Avail now reads
+  68 (before I131's fix the course left the page at -1); whether a student
+  can take one of them depends on the six.
+
+### How to check
+
+On `cedar_sections` for one term: within each crosslist group (`term`,
+`campus`, `crosslist_code`), compare `sum(pmax(available, 0))` with
+`max(capacity) - max(total_enrl)`. For the second, the schedule type of each
+section (lecture, lab, studio) is not in `cedar_sections`; the DESR export
+has it.
+
+## I131 — A section past its limit cancelled another section's open seats
+
+**Status:** resolved 2026-12-11 (branch `open-seats/no-seats-tab`):
+`seatfinder()` counts a course's open seats section by section.
+**Found:** 2026-12-11, building the No Seats tab: a course with one section
+past its limit and another with room was in neither list.
+**Severity:** medium: a course with open seats was missing from the page
+built to find them, and others showed fewer seats than they had.
+**Affects:** Open Seats, every tab (`avail`, `avail_diff`).
+
+### What was wrong
+
+`summarize_courses()` (`R/branches/enrl.R`) gives a course
+`avail = sum(available)`. A section enrolled past its limit reports a
+negative number, so it cancelled the open seats of the course's other
+sections. Open Seats lists `avail > 0`: a course whose sections added up to
+zero or less left the page with a section still open, and one that stayed
+showed fewer seats than a student could take.
+
+### Evidence and reproduction
+
+In the Fall 2026 schedule (ABQ and EA, active sections, as pulled
+2026-10-08), by course, campus, college, part of term and title: of 4,246
+rows, 23 with an open section added up to zero or less and were not listed,
+and 58 that were listed showed fewer seats than their open sections held.
+Most differ by a few seats. Compare `sum(available)` with
+`sum(pmax(available, 0))` by those keys.
+
+### Fix
+
+`seatfinder()` takes the sections in scope from `get_enrl()` and counts
+`avail` as the open seats of each section, added up, with the students past
+a limit beside it as `over`. `summarize_courses()` is unchanged: it is
+projection model source, and its other readers were not checked.
+`test-seatfinder.R` holds it on `seatfinder_no_seats_sections` (ANTH 1110:
+one section 8 past its limit, another with 6 seats). What a sum of open
+seats still cannot see is [I132](#i132--open-seats-adds-up-seats-a-student-may-not-be-able-to-take).
 
 ## I130 — A blank classification was a group with no name
 

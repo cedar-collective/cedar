@@ -318,7 +318,7 @@ test_that("empty_seatfinder_result returns every table slot empty", {
 
   expect_type(result, "list")
   expect_named(result, c(
-    "type_summary", "courses_common", "courses_prev", "courses_new",
+    "type_summary", "no_seats", "courses_common", "courses_prev", "courses_new",
     "gen_ed_summary", "gen_ed_likely", "gen_ed_combined"
   ))
   expect_true(all(vapply(result, function(df) {
@@ -343,7 +343,7 @@ test_that("seatfinder returns expected list structure", {
 
     expect_type(result, "list")
     expect_named(result, c(
-      "type_summary", "courses_common", "courses_prev", "courses_new",
+      "type_summary", "no_seats", "courses_common", "courses_prev", "courses_new",
       "gen_ed_summary", "gen_ed_likely", "gen_ed_combined"
     ))
     expect_true(all(vapply(result, is.data.frame, logical(1))))
@@ -442,6 +442,51 @@ test_that("seatfinder filters gen ed courses correctly", {
     expect_true("likely" %in% names(result$gen_ed_combined))
     expect_true(any(result$gen_ed_combined$likely))
     expect_true(any(!result$gen_ed_combined$likely))
+  })
+})
+
+test_that("seatfinder lists the courses with no open seat beside the comparison term", {
+  with_seatfinder_test_terms({
+    result <- seatfinder(
+      seatfinder_grade_attempts,
+      seatfinder_no_seats_sections,
+      list(data_edges = seatfinder_test_edges, term = "202510", course_campus = "ABQ", level = "lower")
+    )
+    none <- result$no_seats
+
+    # The most enrolled first: the filled course, the one past its limit, the
+    # one with no seats yet.
+    expect_equal(none$subject_course, c("MATH 1215", "HIST 1120", "STAT 1999"))
+    expect_equal(none$enrolled, c(40, 24, 0))
+    expect_equal(none$over, c(0, 4, 0))
+    # Spring 2024 beside each; a course not offered then has none.
+    expect_equal(none$enrolled_start, c(30, 18, NA))
+    expect_equal(none$avail_start, c(5, 7, NA))
+
+    # No course is in both tables, and none is in neither.
+    open <- result$type_summary
+    expect_equal(sort(open$subject_course), c("ANTH 1110", "HIST 1110", "MATH 1220"))
+    expect_length(intersect(open$subject_course, none$subject_course), 0)
+  })
+})
+
+test_that("a section past its limit does not cancel another section's open seats (I131)", {
+  with_seatfinder_test_terms({
+    result <- seatfinder(
+      seatfinder_grade_attempts,
+      seatfinder_no_seats_sections,
+      list(data_edges = seatfinder_test_edges, term = "202510", course_campus = "ABQ", level = "lower")
+    )
+    # ANTH 1110: one section 8 past its limit, another with 6 seats. Added up
+    # they read -2 and the course left the page.
+    anth <- result$type_summary[result$type_summary$subject_course == "ANTH 1110", ]
+    expect_equal(nrow(anth), 1)
+    expect_equal(anth$avail, 6)
+    expect_equal(anth$sections, 2)
+    expect_equal(anth$enrolled, 77)
+    # Against Spring 2024's 7 seats.
+    expect_equal(anth$avail_diff, -1)
+    expect_true(all(result$type_summary$avail > 0))
   })
 })
 

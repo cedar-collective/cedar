@@ -108,6 +108,7 @@ empty_seatfinder_result <- function() {
   empty <- tibble::tibble()
   list(
     type_summary    = empty,
+    no_seats        = empty,
     courses_common  = empty,
     courses_prev    = empty,
     courses_new     = empty,
@@ -170,7 +171,7 @@ normalize_inst_method <- function (courses) {
 #'       Defaults to: campus, college, term, subject_course, part_term, level, gen_ed_area
 #'   }
 #'
-#' @return Named list with six data frames:
+#' @return Named list of data frames:
 #'   \describe{
 #'     \item{type_summary}{Courses with availability differences by part_term.
 #'       Columns: campus, college, term, part_term, subject_course, avail,
@@ -180,6 +181,10 @@ normalize_inst_method <- function (courses) {
 #'     \item{courses_prev}{Courses offered in start term but NOT in end term (discontinued)}
 #'     \item{courses_new}{Courses offered in end term but NOT in start term (new offerings)}
 #'     \item{gen_ed_summary}{Gen ed courses with available seats, sorted by area and availability}
+#'     \item{no_seats}{The target term's courses with no open seat, with the
+#'       students past a section's limit (\code{over}) and the comparison
+#'       term's enrollment and remaining seats (\code{enrolled_start},
+#'       \code{avail_start}; NA where the course was not offered then)}
 #'     \item{gen_ed_likely}{Gen ed courses currently at zero capacity (may open later)}
 #'   }
 #'
@@ -271,12 +276,35 @@ seatfinder <- function (attempts, courses, opt) {
     opt[["group_cols"]] <- unique(c(required_cols, opt[["group_cols"]]))
   }
   cedar_debug("[seatfinder.R] Using group_cols: ", paste(opt[["group_cols"]], collapse = ", "))
-  enrl_summary <- get_enrl(courses,opt)
+  # The sections in scope, then their summary by course: the same two steps
+  # get_enrl() takes when handed the grouping, with the section rows kept for
+  # the seat counts below.
+  section_opt <- opt
+  section_opt[["group_cols"]] <- NULL
+  scoped_sections <- get_enrl(courses, section_opt)
 
-  if (is.null(enrl_summary) || nrow(enrl_summary) == 0) {
+  if (is.null(scoped_sections) || nrow(scoped_sections) == 0) {
     cedar_debug("[seatfinder.R] No enrollment rows match selected filters; returning empty result.")
     return(empty_seatfinder_result())
   }
+  enrl_summary <- aggregate_courses(scoped_sections, opt)
+
+  # A course's open seats are the seats its sections still have, section by
+  # section. A section past its limit reports a negative number: added in, it
+  # cancels the open seats of another section, and a course with room in one
+  # section read as having none (ISSUES I131). So `avail` counts open seats
+  # only, and `over` the students past a limit, each section on its own.
+  summary_keys <- dplyr::group_vars(enrl_summary)
+  seat_counts <- scoped_sections %>%
+    ungroup() %>%
+    group_by(across(all_of(summary_keys))) %>%
+    summarize(avail = sum(pmax(available, 0L), na.rm = TRUE),
+              over  = sum(pmax(-available, 0L), na.rm = TRUE),
+              .groups = "drop")
+  enrl_summary <- enrl_summary %>%
+    ungroup() %>%
+    select(-all_of("avail")) %>%
+    left_join(seat_counts, by = summary_keys)
 
 
   # Add each course's DFW rate from the attempt measure table, in the college,
@@ -432,16 +460,17 @@ seatfinder <- function (attempts, courses, opt) {
     filter(term == opt[["term_start"]]) %>%
     select(all_of(c("campus", "college", "part_term", "subject_course",
                     "course_title", "gen_ed_area")),
-           avail_start = all_of("avail")) %>%
+           avail_start = all_of("avail"), enrolled_start = all_of("enrolled")) %>%
     group_by(across(all_of(course_keys))) %>%
-    summarize(avail_start = sum(avail_start, na.rm = TRUE), .groups = "drop")
+    summarize(avail_start = sum(avail_start, na.rm = TRUE),
+              enrolled_start = sum(enrolled_start, na.rm = TRUE), .groups = "drop")
 
   # Carry sections/avg_size through so the Courses tab can show them like the
   # other subtabs (the module picks the final display columns).
   end_data <- enrl_summary %>%
     filter(term == opt[["term_end"]]) %>%
     select(all_of(c("campus", "college", "term", "part_term", "subject_course",
-                    "course_title", "gen_ed_area", "avail", "sections",
+                    "course_title", "gen_ed_area", "avail", "over", "sections",
                     "avg_size", "enrolled", "dfw_pct")))
 
   course_type_summary <- end_data %>%
@@ -458,6 +487,18 @@ seatfinder <- function (attempts, courses, opt) {
 
   # add to output list
   courses_list[["type_summary"]] <- course_type_summary
+
+  # The courses with no open seat in the target term, which every other table
+  # here leaves out: each section at its limit or past it, or offering no seats
+  # yet. Beside each, the comparison term's enrollment and the seats it ended
+  # with (NA where the course was not offered then), the most enrolled first.
+  courses_list[["no_seats"]] <- end_data %>%
+    filter(avail == 0) %>%
+    left_join(start_data, by = course_keys) %>%
+    select(all_of(c("campus", "college", "term", "part_term", "subject_course",
+                    "course_title", "sections", "avg_size", "enrolled", "over",
+                    "dfw_pct", "enrolled_start", "avail_start", "gen_ed_area"))) %>%
+    arrange(desc(enrolled), campus, college, subject_course, part_term)
   
   # find common courses between two terms
   courses_common <- get_courses_common(term_courses, enrl_summary)
@@ -503,7 +544,7 @@ seatfinder <- function (attempts, courses, opt) {
   ) %>%
     left_join(start_data, by = SEATFINDER_COURSE_KEYS) %>%
     mutate(avail_diff = avail - coalesce(avail_start, 0L)) %>%
-    select(-avail_start) %>%
+    select(-all_of(c("avail_start", "enrolled_start"))) %>%
     arrange(gen_ed_area, likely, desc(avail), campus, college, subject_course)
 
   courses_list[["gen_ed_combined"]] <- gen_ed_combined

@@ -65,6 +65,10 @@ seatfinderServer <- function(id, attempts, sections, edges,
       else if (v < 12) list(background = "var(--alert-warning-bg)")
       else             list(background = "var(--alert-info-bg)")
     }
+    over_style <- function(v) {
+      if (is.na(v) || v == 0) return(list())
+      list(background = "var(--alert-warning-bg)", fontWeight = "600")
+    }
     diff_enrl_style <- function(v) {
       if (is.na(v)) return(list())
       if (v < -5)  list(background = "var(--alert-critical-bg)")
@@ -99,7 +103,14 @@ seatfinderServer <- function(id, attempts, sections, edges,
         dfw_pct        = reactable::colDef(name = "DFW %",     maxWidth = 85,
           align = "right", style = dfw_style),
         enrl_diff_from_last_year = reactable::colDef(name = "Enrl Diff YoY", maxWidth = 110,
-          align = "right", style = diff_enrl_style)
+          align = "right", style = diff_enrl_style),
+        # No Seats: students past a section's limit, and the comparison term.
+        over           = reactable::colDef(name = "Over Limit", maxWidth = 95,
+          align = "right", style = over_style),
+        enrolled_start = reactable::colDef(name = "Enrolled", maxWidth = 90,
+          align = "right", na = "\u2014"),
+        avail_start    = reactable::colDef(name = "Seats Left", maxWidth = 95,
+          align = "right", na = "\u2014")
       )
       defs[intersect(names(defs), cols)]
     }
@@ -118,7 +129,7 @@ seatfinderServer <- function(id, attempts, sections, edges,
       df %>% ungroup() %>% select(any_of(c(sf_standard_cols, extra)))
     }
 
-    make_sf_reactable <- function(df) {
+    make_sf_reactable <- function(df, column_groups = NULL) {
       if (is.null(df) || nrow(df) == 0) return(NULL)
       reactable::reactable(
         df,
@@ -129,7 +140,8 @@ seatfinderServer <- function(id, attempts, sections, edges,
         defaultPageSize     = 50,
         showPageSizeOptions = TRUE,
         pageSizeOptions     = c(25, 50, 100),
-        columns             = sf_col_defs(df)
+        columns             = sf_col_defs(df),
+        columnGroups        = column_groups
       )
     }
 
@@ -169,6 +181,37 @@ seatfinderServer <- function(id, attempts, sections, edges,
       data <- sf_data()
       if (is.null(data)) return(NULL)
       make_sf_reactable(sf_display(data[["type_summary"]]))
+    })
+
+    # No Seats: the courses every other tab leaves out, the most enrolled
+    # first, with the comparison term's enrollment and remaining seats.
+    output$no_seats <- reactable::renderReactable({
+      data <- sf_data()
+      if (is.null(data)) return(NULL)
+      df <- data[["no_seats"]]
+      if (is.null(df) || nrow(df) == 0) return(NULL)
+      df <- df %>% ungroup() %>%
+        select(all_of(c("college", "subject_course", "course_title", "part_term", "sections",
+                        "enrolled", "over", "dfw_pct", "enrolled_start", "avail_start")))
+      make_sf_reactable(df, column_groups = list(
+        reactable::colGroup(name = "Last year", columns = c("enrolled_start", "avail_start"))
+      ))
+    })
+
+    output$no_seats_ui <- renderUI({
+      data <- sf_data()
+      if (is.null(data)) return(NULL)
+      df <- data[["no_seats"]]
+      if (is.null(df) || nrow(df) == 0) {
+        return(empty_state("Every course in this scope has at least one open seat."))
+      }
+      tagList(
+        tags$p(class = "text-muted-sm mt-2",
+          "Courses with no open seat in the selected term, the most enrolled first, ",
+          "beside what each enrolled last year and the seats it ended that term with. ",
+          "A dash means the course was not offered last year."),
+        reactable::reactableOutput(ns("no_seats"))
+      )
     })
 
     output$courses_common <- reactable::renderReactable({
@@ -250,7 +293,10 @@ seatfinderServer <- function(id, attempts, sections, edges,
       tagList(
         info_panel("Column guide",
           tags$ul(
-            tags$li(tags$strong("Avail"), " — seats currently available (max enrollment minus registered). Courses tab: only rows with avail > 0 are shown."),
+            tags$li(tags$strong("Avail"), " — seats open now, counted section by section and added up. A section past its limit counts as none, so it never cancels an open seat in another section. Every tab but No Seats lists courses with at least one."),
+            tags$li(tags$strong("No Seats tab"), " — courses with no open seat: every section at its limit or past it, or offering no seats yet (Enrolled 0). ",
+                    tags$strong("Over Limit"), " is the students enrolled past a section's limit. ",
+                    tags$strong("Last year"), " is the same term a year earlier: what the course enrolled and the seats it ended with. Last year's figures are that term's final ones and this term's are as of the latest schedule, so a course still filling is not yet comparable."),
             tags$li(tags$strong("Sections / Avg Size"), " — number of sections of the course and the average enrollment per section."),
             tags$li(tags$strong("Enrolled"), " — current enrollment count across sections."),
             tags$li(tags$strong("DFW %"), " — historical course-level nonpassing rate; blank when no eligible history matches the query."),
@@ -264,6 +310,7 @@ seatfinderServer <- function(id, attempts, sections, edges,
         ),
         tabsetPanel(
           tabPanel("Courses",       reactable::reactableOutput(ns("type_summary"))),
+          tabPanel("No Seats",      uiOutput(ns("no_seats_ui"))),
           tabPanel("Common",        reactable::reactableOutput(ns("courses_common"))),
           tabPanel("Prev",          reactable::reactableOutput(ns("courses_prev"))),
           tabPanel("New",           reactable::reactableOutput(ns("courses_new"))),

@@ -2296,6 +2296,39 @@ seatfinder_gen_ed_sections <- local({
   bind_rows(sections, likely_to_open)
 })
 
+# Spring 2025 with courses that have no open seat (test-seatfinder.R), the
+# shared seatfinder sections with four changes to the target term:
+#   MATH 1215  its one section fills: 40 of 40. Spring 2024 enrolled 30 and
+#              ended with 5 seats.                          -> no_seats
+#   HIST 1120  its one section is 4 past its limit of 20 (24 enrolled,
+#              available -4). Spring 2024: 18 enrolled, 7 seats. -> no_seats, over 4
+#   ANTH 1110  section 001 is 8 past its limit (available -8) and a second
+#              section, 002, has 6 of 30 seats open. Added up the two read -2;
+#              the course has 6 open seats.                 -> Courses, avail 6, over 8
+#   STAT 1999  new this term, one section with no seats and nobody enrolled.
+#                                                           -> no_seats, no comparison
+# HIST 1110 (5 open) and MATH 1220 (8 open) are untouched.
+seatfinder_no_seats_sections <- local({
+  target <- function(course) test_sections_sf$term == 202510 & test_sections_sf$subject_course == course
+  sections <- test_sections_sf
+  sections[target("MATH 1215"), c("enrolled", "total_enrl", "capacity", "available")] <- list(40L, 40L, 40L, 0L)
+  sections[target("HIST 1120"), c("enrolled", "total_enrl", "capacity", "available")] <- list(24L, 24L, 20L, -4L)
+  sections[target("ANTH 1110"), c("enrolled", "total_enrl", "capacity", "available")] <- list(53L, 53L, 45L, -8L)
+
+  bind_rows(
+    sections,
+    sections[target("ANTH 1110"), ] %>% mutate(
+      section_id = "SF-NS-ANTH2", crn = "59101", section = "002",
+      enrolled = 24L, total_enrl = 24L, capacity = 30L, available = 6L
+    ),
+    sections[target("MATH 1215"), ] %>% mutate(
+      section_id = "SF-NS-STAT", crn = "59102", section = "001",
+      course_number = "1999", subject_course = "STAT 1999", course_title = "Statistics Workshop",
+      enrolled = 0L, total_enrl = 0L, capacity = 0L, available = 0L
+    )
+  )
+})
+
 # The five attempts every active section gets in the grade tests: A, B, D, F
 # and a late drop, so each course reads 60% DFW.
 seatfinder_grade_pattern <- tibble(
