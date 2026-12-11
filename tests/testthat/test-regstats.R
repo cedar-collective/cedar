@@ -767,3 +767,29 @@ test_that("each screen tab's card counts its courses and names the most behind t
   expect_error(regstats_tab_highlights(watch_regstats[setdiff(names(watch_regstats), "dips")]),
                "no `dips` table")
 })
+
+test_that("a Regstats link carries the tab it was copied from", {
+  spec <- CEDAR_SHARE_SPECS[["Regstats"]]
+  expect_true("subtab" %in% spec$fields)
+  tabs <- c("Worth a Look", REGSTATS_TAB_HIGHLIGHTS$tab, "Downstream Concerns")
+
+  query_string <- cedar_share_query(spec$slug, list(campus = c("ABQ", "EA"), min_wait = 20,
+                                                    subtab = "Enrollment Dips"))
+  state <- cedar_parse_link_state(paste0("?", query_string))
+  expect_equal(cedar_link_tab(state, "Regstats", "subtab", tabs), "Enrollment Dips")
+
+  # The tabs are drawn with the run's result, so the controller has nothing
+  # to write or wait for: an item here would hold the link's run forever.
+  expect_null(cedar_restore_item(spec, state$query, "subtab"))
+  expect_equal(cedar_restore_item(spec, state$query, "min_wait")$value, 20)
+
+  # A link with no tab names none; a tab the page does not have is told apart.
+  plain <- cedar_parse_link_state(paste0("?", cedar_share_query(spec$slug, list(campus = "ABQ"))))
+  expect_null(cedar_link_tab(plain, "Regstats", "subtab", tabs))
+  renamed <- cedar_parse_link_state(paste0("?", cedar_share_query(spec$slug, list(subtab = "Bumps, Dips"))))
+  expect_true(is.na(cedar_link_tab(renamed, "Regstats", "subtab", tabs)))
+  expect_equal(cedar_link_tab(renamed, "Regstats", "subtab", c(tabs, "Bumps, Dips")), "Bumps, Dips")
+  # Another page's link names no Regstats tab.
+  other <- cedar_parse_link_state("?tab=waitlists&subtab=Enrollment%20Dips")
+  expect_null(cedar_link_tab(other, "Regstats", "subtab", tabs))
+})

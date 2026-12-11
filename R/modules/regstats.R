@@ -277,6 +277,11 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       rs_selected_tab(input$rs_tabs)
     }, ignoreInit = TRUE, ignoreNULL = TRUE)
 
+    # A copied link names the tab it was copied from. The tabs are drawn with
+    # the run's result, so the link's tab is kept here until then.
+    cedar_linked_tab(session, "Regstats", "subtab", open = rs_selected_tab,
+      tabs = c("Worth a Look", REGSTATS_TAB_HIGHLIGHTS$tab, "Downstream Concerns"))
+
     # ── Generate dashboard ─────────────────────────────────────────────────────
 
     rs_run <- cedar_run_trigger(input, session, "rs_dashboard_button", "Regstats")
@@ -389,7 +394,8 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
         pct_sd            = input$rs_pct_sd,
         chronic_fill_rate = input$rs_chronic_fill_rate,
         min_wait          = input$rs_min_wait,
-        min_sat_terms     = input$rs_min_sat_terms
+        min_sat_terms     = input$rs_min_sat_terms,
+        subtab            = input$rs_tabs
       ))
 
     # ── Thresholds ─────────────────────────────────────────────────────────────
@@ -812,8 +818,9 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
         NULL
       })
       req(highlights)
-      # The tab open now; a later change is marked in the browser.
-      selected <- isolate(input$rs_tabs)
+      # The tab open now (until the browser reports it, the one the tabs were
+      # drawn on); a later change is marked in the browser.
+      selected <- isolate(input$rs_tabs %||% rs_selected_tab())
       div(class = "rs-tab-cards", role = "group", `aria-label` = "What each screen flagged",
           lapply(seq_len(nrow(highlights)), function(i) tab_card(highlights[i, ], selected)))
     })
