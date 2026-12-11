@@ -683,7 +683,12 @@ CEDAR has no sign-in, so the choice belongs to the browser, not the person.
   both modes (the home page's Core Values) keeps the brand colour.
 - **Tables** read `cedar_tbl_theme` (`R/modules/ui-helpers.R`), whose colours
   are the `--table-*` tokens, so a rendered table follows the mode without
-  re-rendering.
+  re-rendering. A status word in a cell is `cedar_tone_pill(label, tone)`
+  (tones `critical`, `warning`, `warning-soft`, `success`, `info`, `neutral`),
+  and a shaded cell's `style` returns an alert surface token
+  (`var(--alert-critical-bg)`, `var(--alert-warning-bg)`), never a hex value: a
+  cell given a light background keeps the table's light text in the dark, and
+  its number cannot be read.
 - **Plotly figures** carry their colours in their layout. `cedar-theme.js`
   re-colours each figure when it draws and when the mode changes: a clear
   background, `--chart-text`, `--chart-grid` and `--chart-line`, and an

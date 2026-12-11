@@ -2025,6 +2025,30 @@ h4.cedar-section-heading {
 .text-neutral  { color: var(--status-neutral); }
 .text-amber    { color: var(--text-warning); }   /* dark amber — dirty/declining accents */
 
+/* ── Status pills ─────────────────────────────────────────────────────────── */
+/* A short status word in a table cell (cedar_tone_pill()): an alert surface
+   under its readable text, both tokens, so the pill reads in either mode.
+   --compact is the smaller pill for a cell that holds several. */
+.tone-pill {
+  border-radius: 10px;
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.tone-pill--compact { border-radius: 8px; font-size: 0.7rem; line-height: 1.5; margin: 1px 3px 1px 0; padding: 0 6px; }
+.tone-pill--critical     { background: var(--alert-critical-bg); color: var(--text-critical); }
+.tone-pill--warning      { background: var(--alert-warning-bg);  color: var(--text-warning); }
+.tone-pill--warning-soft { background: var(--surface-warm);      color: var(--text-warning); }
+.tone-pill--success      { background: var(--alert-success-bg);  color: var(--text-heading); }
+.tone-pill--info         { background: var(--alert-info-bg);     color: var(--link-color); }
+.tone-pill--neutral      { background: var(--alert-neutral-bg);  color: var(--text-secondary); }
+/* The rise or fall beside a history sparkline (trend_cell_html()). */
+.trend-chip       { font-size: 0.72rem; font-weight: 600; margin-left: 3px; }
+.trend-chip--up   { color: var(--text-critical); }
+.trend-chip--down { color: var(--text-green); }
+
 /* ── Pathways ─────────────────────────────────────────────────────────────── */
 .pathways-analysis-content .tab-content { font-size: 1em; }
 

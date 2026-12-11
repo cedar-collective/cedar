@@ -589,7 +589,7 @@ test_that("inline styles given a fixed string do not grow, and the backlog shrin
     "R/modules/pathways.R" = 4L,
     "R/modules/regstats.R" = 4L,
     "R/modules/retention.R" = 3L,
-    "R/modules/ui-helpers.R" = 3L,
+    "R/modules/ui-helpers.R" = 2L,
     "server.R" = 50L
   )
   architecture_expect_ratchet(measured, allowance, "inline style(s) given a fixed string")
@@ -679,9 +679,8 @@ test_that("colours written into R code do not grow, and the backlog shrinks on r
     "R/modules/dept-trends.R" = 1L,
     "R/modules/gen-ed.R" = 1L,
     "R/modules/pathways.R" = 21L,
-    "R/modules/regstats.R" = 29L,
     "R/modules/retention.R" = 12L,
-    "R/modules/ui-helpers.R" = 5L,
+    "R/modules/ui-helpers.R" = 3L,
     "server.R" = 12L
   )
   architecture_expect_ratchet(measured, allowance, "colour(s) written as a hex value")

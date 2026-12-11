@@ -762,6 +762,33 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
           { type: 'reactable', id: 'regstats-rs_dips_table' },
         ]);
         assert.match(await page.$eval('#regstats-rs_dips_table', el => el.innerText), /SOCI 101/);
+        // In the dark nothing in the table keeps a light surface: a Tier pill
+        // and a shaded SDs cell read the mode's tokens, where a colour written
+        // in R stayed light under the table's light text (ISSUES M58). The
+        // mode is set on this page only, and put back.
+        const modeWas = await page.evaluate(() => {
+          const was = document.documentElement.getAttribute('data-bs-theme');
+          document.documentElement.setAttribute('data-bs-theme', 'dark');
+          return was;
+        });
+        const inTheDark = await page.evaluate(() => {
+          const light = (el) => {
+            const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
+            if (c.length === 4 && c[3] === 0) return false;   // clear: the row's surface shows through
+            return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 > 0.5;
+          };
+          const table = document.getElementById('regstats-rs_dips_table');
+          return {
+            pills: table.querySelectorAll('.tone-pill').length,
+            shaded: [...table.querySelectorAll('.rt-td')].filter((td) => td.style.background).length,
+            light: [...table.querySelectorAll('.rt-td, .tone-pill, .rt-page-size-select')]
+              .filter(light).map((el) => el.innerText.trim()),
+          };
+        });
+        await page.evaluate((was) => document.documentElement.setAttribute('data-bs-theme', was || 'light'), modeWas);
+        assert.ok(inTheDark.pills > 0 && inTheDark.shaded > 0,
+          `the dip's row has a Tier pill and a shaded cell (${JSON.stringify(inTheDark)})`);
+        assert.deepEqual(inTheDark.light, [], 'in the dark no cell or pill of the table keeps a light surface');
       }
       // Downstream concerns read the start-up course flows (cedar_course_flows),
       // passed to the module: loading them must neither error nor recount the
