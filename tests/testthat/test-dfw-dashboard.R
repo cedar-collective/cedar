@@ -30,6 +30,73 @@ test_that("the series reads campus and college apart", {
   expect_equal(by_college$trend$direction[by_college$trend$college == "UC"], "falling")
 })
 
+test_that("the series reads each class standing apart, off the student-term table", {
+  s <- get_dfw_term_series(df_attempts, df01_fall_opt, "student_group", student_terms = df_student_terms)
+  first <- s$terms[s$terms$student_group == "First term here", ]
+  soph <- s$terms[s$terms$student_group == "Sophomore", ]
+  expect_equal(first$term, c(201980L, 202080L, 202180L, 202280L))
+  expect_equal(first$n_attempts, rep(70L, 4))
+  expect_equal(first$n_dfw, c(18L, 24L, 17L, 24L))
+  expect_equal(soph$n_attempts, rep(70L, 4))
+  expect_equal(soph$n_dfw, c(14L, 20L, 15L, 21L))
+  # The two add up to the UNM-wide series, term by term.
+  whole <- get_dfw_term_series(df_attempts, df01_fall_opt)$terms
+  expect_equal(first$n_dfw + soph$n_dfw, whole$n_dfw)
+  expect_equal(first$n_attempts + soph$n_attempts, whole$n_attempts)
+  # A first term here is listed before the standings.
+  expect_equal(levels(droplevels(s$terms$student_group)), c("First term here", "Sophomore"))
+  expect_setequal(as.character(s$trend$student_group), c("First term here", "Sophomore"))
+
+  # The standing is the student-term table's: without it the call stops.
+  expect_error(get_dfw_term_series(df_attempts, df01_fall_opt, "student_group"), "cedar_student_terms")
+  # And every attempt needs its student-term.
+  expect_error(get_dfw_term_series(df_attempts, df01_fall_opt, "student_group",
+                                   student_terms = df_student_terms[df_student_terms$term != 202280L, ]),
+               "no row on")
+})
+
+test_that("the dashboard's last term sets each standing's attempts beside its DFW grades", {
+  p <- build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt, student_terms = df_student_terms)
+  last <- dfw_standing_table(p)
+  expect_equal(last$term, 202280L)
+  expect_equal(last$rows$student_group, c("First term here", "Sophomore"))
+  expect_equal(last$rows$n_attempts, c(70L, 70L))
+  expect_equal(last$rows$share_attempts, c(0.5, 0.5))
+  expect_equal(last$rows$n_dfw, c(24L, 21L))
+  expect_equal(round(100 * last$rows$share_dfw, 1), c(53.3, 46.7))
+  expect_equal(round(last$rows$dfw_pct, 1), c(34.3, 30.0))
+
+  # Groups under the floor are one row together: their attempts, no DFW
+  # figure. Neither has a line, so the trend table lists none.
+  small <- build_dfw_dashboard(df_attempts, test_dims, modifyList(df01_fall_opt, list(min_term_n = 71L)),
+                               student_terms = df_student_terms)
+  together <- dfw_standing_table(small)
+  expect_equal(together$n_small, 2L)
+  expect_equal(together$rows$student_group, "2 smaller groups together")
+  expect_equal(together$rows$n_attempts, 140L)
+  expect_equal(together$rows$share_attempts, 1)
+  expect_true(is.na(together$rows$n_dfw) && is.na(together$rows$share_dfw) && is.na(together$rows$dfw_pct))
+  expect_equal(nrow(dfw_standing_trend_table(small)), 0L)
+
+  # The trend table lists the groups in their own order.
+  expect_equal(dfw_standing_trend_table(p)$label, c("First term here", "Sophomore"))
+
+  # The chart: a line a group and every student's, over the same falls.
+  lines <- prepare_dfw_standing_plot_data(p)
+  expect_equal(levels(lines$line), c("First term here", "Sophomore", "Every student"))
+  expect_equal(lines$n_dfw[lines$line == "Every student"], c(32L, 44L, 32L, 45L))
+  expect_equal(lines$n_dfw[lines$line == "Sophomore"], c(14L, 20L, 15L, 21L))
+  expect_equal(unique(lines$everyone[lines$line == "Every student"]), TRUE)
+  # A group under the chart's share of the latest term's attempts is not
+  # drawn, nor is more than the largest `max_lines`.
+  expect_equal(levels(prepare_dfw_standing_plot_data(p, min_share = 0.6)$line), "Every student")
+  expect_equal(levels(prepare_dfw_standing_plot_data(p, max_lines = 1L)$line), c("First term here", "Every student"))
+
+  # Built without the student-term table, the payload has no such series.
+  expect_null(build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)$by_standing)
+  expect_error(dfw_standing_table(build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)), "student_terms")
+})
+
 test_that("the series refuses a mixed or missing term type, another grouping and another edge", {
   expect_error(get_dfw_term_series(df_attempts, list(data_edges = df01_edges)), "term_type")
   expect_error(get_dfw_term_series(df_attempts, list(term_type = c("fall", "spring"))), "term_type")
@@ -329,7 +396,7 @@ test_that("the DFW Rates page's scope has one form, and the page opens on a scop
 
 test_that("the DFW dashboard's text preview", {
   testthat::local_edition(3)
-  p <- build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)
+  p <- build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt, student_terms = df_student_terms)
   expect_snapshot(cat(format_dfw_dashboard(p)))
 })
 

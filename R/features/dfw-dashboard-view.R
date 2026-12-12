@@ -9,16 +9,20 @@
 #                 dfw_change_counts(), dfw_spread_finding(),
 #                 dfw_spread_direction_parts(), dfw_course_table(),
 #                 dfw_swing_table(), dfw_spread_course_table(),
-#                 dfw_group_table()
+#                 dfw_group_table(), dfw_standing_table(),
+#                 dfw_standing_trend_table()
 #   plot prep     prepare_dfw_overall_plot_data(), prepare_dfw_course_bars(),
-#                 prepare_dfw_slope_plot_data(), prepare_dfw_spread_course_bars()
+#                 prepare_dfw_slope_plot_data(), prepare_dfw_spread_course_bars(),
+#                 prepare_dfw_standing_plot_data()
 #   plotting      plot_dfw_overall(), plot_dfw_course_bars(), plot_dfw_slopes(),
-#                 plot_dfw_spread_course_bars()
+#                 plot_dfw_spread_course_bars(), plot_dfw_standing()
 #
 # Depends on: dfw_trend_sentence(), dfw_spread_direction_phrase(),
 #             DFW_SPREAD_DIRECTIONS, DFW_NR_NOTE_SHARE (features/dfw-dashboard.R),
 #             fmt_term(), term_axis_factor(), CEDAR_PALETTE,
-#             CEDAR_SEMANTIC_COLORS (trunk/utils.R)
+#             CEDAR_SEMANTIC_COLORS (trunk/utils.R),
+#             trend_legend_name() (lists/trend_words.R),
+#             CLASSIFICATION_NOT_KNOWN (branches/student-terms.R)
 
 # What the DFW grades were, in the order they stack: the counts
 # summarize_attempt_outcomes() returns (D and C- drawn together).
@@ -31,6 +35,13 @@ DFW_DIRECTION_LABELS <- c(rising = "Rising", falling = "Falling", steady = "Stea
 # The directions a spread between sections can take, in the order drawn
 # (get_dfw_section_spread()'s `direction`).
 DFW_SPREAD_DIRECTION_CODES <- c("rising", "falling", "steady")
+
+# Which groups the By Classification chart draws: each with this share of the
+# latest term's attempts or more, and no more lines than the palette has
+# colours that can be told apart (the largest first). A smaller group, and
+# the group whose start is not known, are in the tables only.
+DFW_STANDING_CHART_MIN_SHARE <- 0.01
+DFW_STANDING_CHART_MAX_LINES <- 8L
 
 .dfw_view_check <- function(payload) {
   if (!inherits(payload, "dfw_dashboard")) {
@@ -311,6 +322,64 @@ dfw_group_table <- function(series, label_col) {
   dplyr::relocate(groups, label, .after = dplyr::all_of(label_col))
 }
 
+.dfw_view_standing <- function(payload) {
+  .dfw_view_check(payload)
+  if (is.null(payload$by_standing)) {
+    stop("[dfw-dashboard-view.R] the payload has no class-standing series: ",
+         "build it with student_terms (build_dfw_dashboard()).", call. = FALSE)
+  }
+  payload$by_standing
+}
+
+#' The page's last term, group by group: who took the courses and who got the DFW grades
+#'
+#' @param payload build_dfw_dashboard() output, built with `student_terms`.
+#' @return `rows`: one row per group with the series' floor of attempts
+#'   (`min_term_n`) in the page's last term, in the groups' own order (a first
+#'   term here first): `student_group`, `n_attempts`, `share_attempts` (of that
+#'   term's attempts, 0 to 1), `n_dfw`, `share_dfw` (of its DFW grades, 0 to
+#'   1), `dfw_pct`. The groups under the floor are one last row together, named
+#'   with their number, holding their attempts and no DFW figure; a single one
+#'   keeps its own name. `term`: the term. `n_small`: how many groups are under
+#'   the floor. `min_term_n`: the floor.
+dfw_standing_table <- function(payload) {
+  series <- .dfw_view_standing(payload)
+  # The last term the page reads, off the UNM-wide series (oldest first).
+  term <- dplyr::last(payload$overall$terms$term)
+  rows <- series$terms[series$terms$term == term, , drop = FALSE]
+  rows <- rows[order(rows$student_group), , drop = FALSE]
+  # Each group's part of the term's total; none when the term has no DFW grade.
+  share <- function(n) if (sum(n) > 0L) as.numeric(prop.table(n)) else rep(NA_real_, length(n))
+  listed <- tibble::tibble(
+    student_group = as.character(rows$student_group),
+    n_attempts = rows$n_attempts, share_attempts = share(rows$n_attempts),
+    n_dfw = rows$n_dfw, share_dfw = share(rows$n_dfw), dfw_pct = rows$dfw_pct)
+  small <- !rows$in_trend
+  together <- listed[small, , drop = FALSE]
+  if (nrow(together) > 0L) {
+    together <- tibble::tibble(
+      student_group = if (nrow(together) == 1L) together$student_group else paste(nrow(together), "smaller groups together"),
+      n_attempts = sum(together$n_attempts), share_attempts = sum(together$share_attempts),
+      n_dfw = NA_integer_, share_dfw = NA_real_, dfw_pct = NA_real_)
+  }
+  list(rows = dplyr::bind_rows(listed[!small, , drop = FALSE], together),
+       term = term, n_small = sum(small), min_term_n = series$meta$min_term_n)
+}
+
+#' Each group's line: its first and last term and its trend, in the groups' own order
+#'
+#' @param payload build_dfw_dashboard() output, built with `student_terms`.
+#' @return dfw_group_table()'s columns, `label` the group's name: the groups
+#'   with a term of the series' floor of attempts. A group that never has one
+#'   has no line and is not listed.
+dfw_standing_trend_table <- function(payload) {
+  series <- .dfw_view_standing(payload)
+  series$terms$standing <- as.character(series$terms$student_group)
+  groups <- dfw_group_table(series, "standing")
+  groups <- groups[!is.na(groups$direction), , drop = FALSE]
+  groups[order(groups$student_group), , drop = FALSE]
+}
+
 # ── Plot prep ────────────────────────────────────────────────────────────────
 
 #' Each term's DFW rate, split by what the DFW grades were
@@ -500,3 +569,80 @@ plot_dfw_spread_course_bars <- function(bars) {
                  yaxis = list(title = "", categoryorder = "array", categoryarray = rev(bars$label)),
                  legend = .dfw_plot_legend, margin = list(l = 140))
 }
+
+
+# ── By class standing ────────────────────────────────────────────────────────
+
+#' Each group's DFW rate term by term, beside every student's
+#'
+#' @param payload build_dfw_dashboard() output, built with `student_terms`.
+#' @param min_share,max_lines Which groups are drawn
+#'   (`DFW_STANDING_CHART_MIN_SHARE`, `DFW_STANDING_CHART_MAX_LINES`).
+#' @return One row per line and term its trend reads: `line` (a factor: the
+#'   groups drawn in their own order, then "Every student"), `direction` (the
+#'   line's compute_rate_trend() direction; NA with too few terms), `term`,
+#'   `term_label`, `dfw_pct`, `n_dfw`, `n_attempts`, `everyone` (TRUE on the
+#'   UNM-wide line). A group is drawn when it holds `min_share` of the latest
+#'   term's attempts, the `max_lines` largest when more do; never the group
+#'   whose start is not known.
+prepare_dfw_standing_plot_data <- function(payload, min_share = DFW_STANDING_CHART_MIN_SHARE,
+                                           max_lines = DFW_STANDING_CHART_MAX_LINES) {
+  series <- .dfw_view_standing(payload)
+  everyone <- "Every student"
+  # The latest term's groups by name: the row of smaller groups together is
+  # not one, and is never drawn.
+  latest <- dfw_standing_table(payload)$rows
+  latest <- latest[latest$student_group %in% setdiff(levels(series$terms$student_group), CLASSIFICATION_NOT_KNOWN) &
+                     latest$share_attempts >= min_share, , drop = FALSE]
+  drawn <- utils::head(latest$student_group[order(-latest$n_attempts)], max_lines)
+  groups <- intersect(levels(series$terms$student_group), drawn)
+  one <- function(terms, trend, line) {
+    terms <- terms[terms$in_trend, , drop = FALSE]
+    tibble::tibble(line = line, direction = if (nrow(trend) == 1L) trend$direction else NA_character_,
+                   term = terms$term, dfw_pct = terms$dfw_pct, n_dfw = terms$n_dfw,
+                   n_attempts = terms$n_attempts)
+  }
+  rows <- dplyr::bind_rows(c(
+    lapply(groups, function(g) {
+      one(series$terms[series$terms$student_group == g, , drop = FALSE],
+          series$trend[series$trend$student_group == g, , drop = FALSE], g)
+    }),
+    list(one(payload$overall$terms, payload$overall$trend, everyone))))
+  rows$line <- factor(rows$line, levels = c(groups, everyone))
+  rows$everyone <- rows$line == everyone
+  rows$term_label <- term_axis_factor(rows$term)
+  rows[order(rows$line, rows$term), , drop = FALSE]
+}
+
+#' The DFW rate term by term, a line a group
+#'
+#' @param plot_data prepare_dfw_standing_plot_data() output.
+plot_dfw_standing <- function(plot_data) {
+  lines <- levels(droplevels(plot_data$line))
+  standings <- setdiff(lines, as.character(plot_data$line[plot_data$everyone]))
+  colors <- stats::setNames(rep_len(unname(CEDAR_PALETTE), length(standings)), standings)
+  p <- plotly::plot_ly()
+  for (l in lines) {
+    rows <- plot_data[plot_data$line == l, , drop = FALSE]
+    whole <- rows$everyone[[1]]
+    p <- plotly::add_trace(
+      p, x = as.character(rows$term_label), y = rows$dfw_pct, type = "scatter", mode = "lines+markers",
+      name = trend_legend_name(l, rows$direction[[1]]),
+      line = list(color = if (whole) CEDAR_SEMANTIC_COLORS[["reference"]] else colors[[l]],
+                  width = if (whole) 2 else 2.5, dash = if (whole) "dot" else "solid"),
+      marker = list(color = if (whole) CEDAR_SEMANTIC_COLORS[["reference"]] else colors[[l]], size = 7),
+      hovertext = paste0(l, ", ", rows$term_label, "<br>", sprintf("%.1f%%", rows$dfw_pct), ": ",
+                         fmt_count(rows$n_dfw), " of ", fmt_count(rows$n_attempts), " attempts"),
+      hoverinfo = "text"
+    )
+  }
+  plotly::layout(
+    p,
+    xaxis = list(title = "", type = "category", categoryorder = "array",
+                 categoryarray = as.character(levels(droplevels(plot_data$term_label)))),
+    yaxis = list(title = "DFW rate", ticksuffix = "%", rangemode = "tozero"),
+    # Shown with one line too: the legend is where a line's trend is named.
+    showlegend = TRUE, legend = .dfw_plot_legend
+  )
+}
+

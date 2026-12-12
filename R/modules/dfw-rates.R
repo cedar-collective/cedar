@@ -4,7 +4,7 @@
 # action needed? One term type at a time: the rate term by term and its
 # verdict, the courses that hold the DFW grades, which are rising, falling or
 # swinging, how far apart each course's sections are and whether that is
-# changing, and each campus and college.
+# changing, each campus and college, and each classification of student.
 #
 # The module holds no analysis: it collects the term type, campuses and term
 # range, calls
@@ -16,7 +16,7 @@
 #
 # Exported functions:
 #   dfwRatesUI(id, campuses, terms)
-#   dfwRatesServer(id, attempts, dims, edges, active)
+#   dfwRatesServer(id, attempts, student_terms, dims, edges, active)
 #   dfw_rates_payload_job()                          a shared result's key and build
 #   dfw_rates_preload_jobs(tables, campuses, terms)  the opening scope's, for the preload
 
@@ -115,6 +115,23 @@ dfwRatesUI <- function(id, campuses, terms) {
         column(6, dashboard_subsection("College", "The college that offers the course.",
                                        reactable::reactableOutput(ns("college_table"))))
       )
+    ),
+    dashboard_section(
+      "By Classification",
+      "Whether students get DFW grades at the same rate wherever they are in college, and which groups hold the most of them.",
+      method = uiOutput(ns("method_standing")),
+      dashboard_subsection(
+        "Term by Term",
+        "Each group's DFW rate in every term, beside every student's. A student is in the group they began the term in.",
+        plotly::plotlyOutput(ns("standing_plot"), height = "440px"),
+        cedar_data_panel(reactable::reactableOutput(ns("standing_trend_table")),
+                         description = "Each group's first and last term, and its trend."),
+        info_panel(
+          "A gap between groups is partly a difference in courses", tone = "warning",
+          p("A first-term student and a senior take different lower-division courses, and a senior still taking one is not a typical senior. A gap between two lines is the difference between those students in those courses. It does not show what a student's classification does to a grade."))
+      ),
+      # Its heading names the term, so the server writes it.
+      uiOutput(ns("standing_latest"))
     ))
   )
 }
@@ -295,9 +312,11 @@ dfwRatesUI <- function(id, campuses, terms) {
   language = reactable::reactableLang(noData = "No course in this scope is read in enough terms to list."))
 }
 
-.dfw_rates_group_reactable <- function(t, title) {
+# `attempts = FALSE` leaves out each group's attempts in its own latest term,
+# for a table that sits beside the page's latest term group by group.
+.dfw_rates_group_reactable <- function(t, title, attempts = TRUE) {
   series <- t$series
-  d <- dplyr::select(t, label, last_n, first_pct, last_pct, direction)
+  d <- dplyr::select(t, label, dplyr::any_of(if (attempts) "last_n"), first_pct, last_pct, direction)
   .dfw_rates_table(d, list(
     label = reactable::colDef(name = title, minWidth = 170),
     last_n = cedar_count_coldef("Attempts, latest term"),
@@ -305,6 +324,18 @@ dfwRatesUI <- function(id, campuses, terms) {
     last_pct = .dfw_rates_rate_coldef("Last term"),
     direction = .dfw_rates_trend_coldef(series)
   ), page_size = 20L)
+}
+
+# The latest term, group by group: counts and shares side by side.
+.dfw_rates_standing_reactable <- function(rows) {
+  .dfw_rates_table(rows, list(
+    student_group = reactable::colDef(name = "When the term began", minWidth = 200),
+    n_attempts = cedar_count_coldef("Attempts"),
+    share_attempts = cedar_share_coldef("Share of attempts"),
+    n_dfw = cedar_count_coldef("DFW grades"),
+    share_dfw = cedar_share_coldef("Share of DFW grades"),
+    dfw_pct = .dfw_rates_rate_coldef("DFW rate")
+  ), page_size = 25L)
 }
 
 .dfw_rates_method_overall <- function(p, edges) {
@@ -372,6 +403,23 @@ dfwRatesUI <- function(id, campuses, terms) {
   )
 }
 
+.dfw_rates_method_standing <- function(p) {
+  m <- p$by_standing$meta
+  tags$ul(
+    tags$li(paste0("Scope: ", .dfw_rates_scope(p), ". Each attempt is counted once, in the group its student began that term in.")),
+    tags$li(tags$strong("Classification: "), cedar_classification_note()),
+    tags$li("DFW is counted as in How UNM Is Doing, and each group's line is judged as UNM's is. The dotted line is every student's."),
+    tags$li(paste0("The chart draws each group with ", sprintf("%.0f%%", 100 * DFW_STANDING_CHART_MIN_SHARE),
+                   " or more of the latest term's attempts, the ", DFW_STANDING_CHART_MAX_LINES,
+                   " largest when more do. A smaller group, and Not known, are in the tables.")),
+    tags$li(paste0("A group's term with fewer than ", m$min_term_n, " attempts is left out of its line, and a line needs ",
+                   m$min_trend_terms, " terms to have a trend. A group with no term of ", m$min_term_n, " attempts has no line and is not in the table under the chart.")),
+    tags$li(paste0("In the latest term's table, the groups with fewer than ", m$min_term_n,
+                   " attempts that term are one row together: their attempts, and no DFW figure.")),
+    tags$li("Share of attempts and share of DFW grades are of the latest term's in scope, every group counted.")
+  )
+}
+
 # ── Shared results ───────────────────────────────────────────────────────────
 #
 # A scope's payload is the same for every session, so it is built once and
@@ -379,9 +427,10 @@ dfwRatesUI <- function(id, campuses, terms) {
 # server's reactive and the startup preload make their jobs here, so the
 # result built ahead is the one the page asks for.
 #
-# tables   named list: attempts, dims, edges (as dfwRatesServer() takes them).
+# tables   named list: attempts, student_terms, dims, edges (as
+#          dfwRatesServer() takes them).
 
-DFW_RATES_TABLES <- c("attempts", "dims", "edges")
+DFW_RATES_TABLES <- c("attempts", "student_terms", "dims", "edges")
 
 # The payload for one term type, teaching campuses and term range.
 dfw_rates_payload_job <- function(tables, term_type, campus, from_term, to_term) {
@@ -392,7 +441,8 @@ dfw_rates_payload_job <- function(tables, term_type, campus, from_term, to_term)
   scope <- dfw_rates_page_scope(term_type, campus, from_term, to_term)
   list(key = list("dfw_dashboard", scope$term_type, scope$campus, scope$from_term, scope$to_term),
        build = function() build_dfw_dashboard(tables$attempts, tables$dims,
-                                              dfw_rates_page_opt(scope, tables$edges)))
+                                              dfw_rates_page_opt(scope, tables$edges),
+                                              student_terms = tables$student_terms))
 }
 
 # What the preload builds: the scope the page opens on.
@@ -404,10 +454,12 @@ dfw_rates_preload_jobs <- function(tables, campuses, terms) {
 # ── Server ───────────────────────────────────────────────────────────────────
 
 # attempts, dims, edges  cedar_attempts, cedar_dims and the data edges.
+# student_terms          cedar_student_terms: where each student stood when
+#                        a term began (By Classification).
 # active                 reactive: TRUE while DFW Rates is the open tab.
-dfwRatesServer <- function(id, attempts, dims, edges, active) {
+dfwRatesServer <- function(id, attempts, student_terms, dims, edges, active) {
   moduleServer(id, function(input, output, session) {
-    tables <- list(attempts = attempts, dims = dims, edges = edges)
+    tables <- list(attempts = attempts, student_terms = student_terms, dims = dims, edges = edges)
 
     cedar_copy_url_observer(input, session, "dr_copy_url", spec_title = "DFW Rates",
                             values_fn = function() list(term_type = input$dr_term_type, campus = input$dr_campus,
@@ -526,5 +578,30 @@ dfwRatesServer <- function(id, attempts, dims, edges, active) {
       .dfw_rates_group_reactable(dfw_group_table(p$by_college, "college_name"), "College")
     })
     output$method_groups <- renderUI({ p <- payload(); req(p); .dfw_rates_method_groups(p) })
+
+    output$standing_plot <- plotly::renderPlotly({
+      p <- payload()
+      req(p)
+      plot_dfw_standing(prepare_dfw_standing_plot_data(p))
+    })
+    output$standing_trend_table <- reactable::renderReactable({
+      p <- payload()
+      req(p)
+      .dfw_rates_group_reactable(dfw_standing_trend_table(p), "When the term began", attempts = FALSE)
+    })
+    output$standing_latest <- renderUI({
+      p <- payload()
+      req(p)
+      dashboard_subsection(
+        paste0(fmt_term(dfw_standing_table(p)$term), ", Group by Group"),
+        "Each group's share of the term's attempts beside its share of the term's DFW grades.",
+        reactable::reactableOutput(session$ns("standing_table")))
+    })
+    output$standing_table <- reactable::renderReactable({
+      p <- payload()
+      req(p)
+      .dfw_rates_standing_reactable(dfw_standing_table(p)$rows)
+    })
+    output$method_standing <- renderUI({ p <- payload(); req(p); .dfw_rates_method_standing(p) })
   })
 }
