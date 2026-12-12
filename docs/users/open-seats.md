@@ -107,10 +107,13 @@ is not proof that the course has never had grades.
 
 ### What the listed seats cannot say
 
-Two things the schedule does not record, each shown on the page and not taken off the count:
+One thing the schedule does not record, shown on the page and not taken off the count:
 
 - **A limit kept on one section.** Some courses put their whole limit on one section and hold their students in others whose limit is zero. Such a course can list many open seats and have none: read **Avail less Over Limit**. A section whose limit was set to zero to close it looks the same, and there Avail is right, so the page shows both numbers and does not choose.
-- **A crosslisted class.** One class listed under several codes has a limit and open seats under each code, and the schedule gives no limit for the class as a whole. A crosslisted course names its partners under its code (*with HIST 300*), whatever their level or department. Do not add its seats to its partners': in most crosslisted classes the listings' limits add up to the room, and in some each listing repeats the room's whole size.
+
+### A crosslisted class
+
+One class listed under several codes has its own limit and its own open seats under each code; there is no limit for the class as a whole. A crosslisted course names its partners under its code (*with HIST 300*), whatever their level or department. The class's open seats are this course's and its partners' added together, so a course with no seat left may still have one under a partner's code.
 
 ### Availability vs. Banner capacity
 `avail` is each section's open seats as Banner reported them when the data was last refreshed, added up over the course's sections. Waitlisted students are **not** counted as enrolled; a full section with a long waitlist still has no open seat, and its course is on the No Seats tab when no other section has one.

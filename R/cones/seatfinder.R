@@ -113,10 +113,10 @@ get_courses_diff <- function (term_courses) {
 #' The other listings each course shares its crosslisted sections with
 #'
 #' A crosslisted section is one class listed under several codes. Each listing
-#' reports its own limit and its own open seats, and the schedule export holds
-#' no limit for the group (ISSUES I132), so the seats listed under one code and
-#' under its partner are not known to add up. The page names the partners
-#' beside the course so a reader does not add them.
+#' has its own limit and its own open seats, and there is no limit for the
+#' group, so the class's open seats are its listings' added together (ISSUES
+#' I132). The page names the partners beside the course so a reader can find
+#' the rest of the class's seats.
 #'
 #' The partners are read over every active section of the terms in scope,
 #' whatever the page's filters: a partner is often another level, department
@@ -359,7 +359,7 @@ seatfinder <- function (attempts, courses, opt) {
               over  = sum(pmax(-available, 0L), na.rm = TRUE),
               .groups = "drop")
   # The partner listings of each course's crosslisted sections, named beside
-  # it: the seats under each code are listed apart and may be the same seats
+  # it: each code has its own seats, and the class's are theirs added together
   # (ISSUES I132). NA for a course with no crosslisted section.
   shared <- seatfinder_shared_listings(courses, scoped_sections, summary_keys)
   enrl_summary <- enrl_summary %>%

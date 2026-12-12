@@ -85,8 +85,9 @@ seatfinderServer <- function(id, attempts, sections, edges,
         level          = reactable::colDef(show = FALSE),
         waiting        = reactable::colDef(show = FALSE),
         gen_ed_area    = reactable::colDef(name = "Gen Ed",    maxWidth = 90),
-        # A crosslisted course names its partner listings under its code: the
-        # seats listed under each are one class's (ISSUES I132).
+        # A crosslisted course names its partner listings under its code: each
+        # has its own limit, and the class's open seats are theirs added
+        # together (ISSUES I132).
         shares_with    = reactable::colDef(show = FALSE),
         subject_course = reactable::colDef(name = "Course",    minWidth = 125,
           cell = function(v, index) {
@@ -306,7 +307,7 @@ seatfinderServer <- function(id, attempts, sections, edges,
           tags$ul(
             tags$li(tags$strong("Avail"), " — seats open now, as the schedule lists them: each section's open seats, added up. A section past its limit counts as none, so it never cancels an open seat in another section. Every tab but No Seats lists courses with at least one."),
             tags$li(tags$strong("Over Limit"), " — students enrolled past a section's limit, added up, a section with a limit of zero included. Where a course keeps its whole limit on one section and holds its students in others with a limit of zero, the seats left are Avail less Over Limit; the schedule does not say which courses do, so both are shown."),
-            tags$li(tags$strong("with …"), " under a course code — the course is crosslisted: one class listed under those codes too. Each listing shows the seats the schedule lists under its own code, and the schedule gives no limit for the class as a whole, so do not add a course's seats to its partners'."),
+            tags$li(tags$strong("with …"), " under a course code — the course is crosslisted: one class listed under those codes too. Each code has its own limit and its own open seats, so the class's open seats are this course's and its partners' added together."),
             tags$li(tags$strong("No Seats tab"), " — courses with no open seat: every section at its limit or past it, or offering no seats yet (Enrolled 0). ",
                     tags$strong("Last year"), " is the same term a year earlier: what the course enrolled and the seats it ended with. Last year's figures are that term's final ones and this term's are as of the latest schedule, so a course still filling is not yet comparable."),
             tags$li(tags$strong("Sections / Avg Size"), " — number of sections of the course and the average enrollment per section."),
