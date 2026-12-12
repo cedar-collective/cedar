@@ -608,6 +608,7 @@ cedar_holds_leaving_tables <- list(
   student_terms = data_objects[["cedar_student_terms"]], holds = data_objects[["cedar_holds"]],
   codes = CEDAR_HOLD_CODES, terms = data_objects[["cedar_terms"]],
   registrations = data_objects[["cedar_registrations"]], programs = data_objects[["cedar_programs"]],
+  sections = data_objects[["cedar_sections"]], attempts = data_objects[["cedar_attempts"]],
   edges = data_objects[["cedar_edges"]])
 # The catalog scans' archive, whose readings the preload stages into the
 # catalog store (catalog_review_preload_jobs()).

@@ -2,7 +2,7 @@
 # Holds and Leaving tabs show, shaped from build_holds_leaving()'s payload
 #
 # Every number arrives computed in the payload (get_holds_return(),
-# get_hold_clearing()); these pick the rows a view shows, set two numbers in
+# get_hold_clearing(), get_late_registration_outcomes()); these pick the rows a view shows, set two numbers in
 # one cell, and draw. The module renders what they return.
 #
 # A term here is the term the students were enrolled in; its opening day is
@@ -22,14 +22,21 @@
 #   holds_withdrew_rows(payload)             who withdrew from every course
 #   holds_band_finding(band)
 #   holds_band_rows(payload)                 one row per GPA and credit cell
-#   holds_clearing_parts(payload, group)
-#   holds_opening_delay_rows(payload)
+#   holds_registered_parts(payload, group)   when a group first registered
+#   holds_ended_parts(payload, group)        when a group's hold ended
+#   holds_followed_rows(payload)             registering against the hold's end
+#   holds_registered_rows(payload)           every group by when it registered
+#   HOLDS_LATE_GROUPS, holds_late_gpa_choices()
+#   holds_late_rows(payload, gpa_band)       the term's D, F and W share
 #   plot_holds_opening(rows), plot_holds_return(rows, trend)
-#   plot_holds_bands(rows)
+#   plot_holds_bands(rows), plot_holds_late(rows)
 #
 # Depends on: CEDAR_HOLD_GROUPS, CEDAR_HOLD_GROUP_SHORT (lists/hold_codes.R)
 #             hold_decision_label() (features/holds-page.R)
-#             CEDAR_HOLD_CLEARING_BANDS (cones/holds-clearing.R)
+#             CEDAR_HOLD_END_BANDS (cones/holds-clearing.R)
+#             CEDAR_REGISTRATION_TIMING (branches/registration-dates.R)
+#             HOLDS_LATE_ALL_GPA (cones/holds-late-outcomes.R)
+#             CEDAR_ENTERING_GPA_BANDS (branches/comparison.R)
 #             HOLDS_NO_GPA_BAND, CEDAR_HOLD_WITHDRAWAL_TIMING
 #             (cones/holds-return.R)
 #             rate_chance_range() (branches/comparison.R)
@@ -340,38 +347,129 @@ holds_band_rows <- function(payload) {
   out
 }
 
-#' How soon one group's students registered once their hold ended, as parts
+# A figure's parts for one group: each band's students in `counts` (`group`,
+# a band column, `students`), in `labels`' order with `tones`' fill.
+.holds_band_parts <- function(counts, band_col, group, labels, tones) {
+  counts <- counts[as.character(counts$group) == group, , drop = FALSE]
+  n_of <- function(b) sum(counts$students[as.character(counts[[band_col]]) == b])
+  tibble::tibble(band = names(labels), n = vapply(names(labels), n_of, integer(1), USE.NAMES = FALSE),
+                 tone = unname(tones[names(labels)]), label = unname(labels), detail = NA_character_)
+}
+
+.holds_share <- function(k, n) if (n > 0L) 100 * k / n else NA_real_
+
+#' When one group's returning students first registered, as parts
+#'
+#' @param payload build_holds_leaving() output.
+#' @param group One of CEDAR_HOLD_GROUPS.
+#' @return A list: `parts` (cedar_segment_figure()'s `n`, `tone`, `label`,
+#'   `detail`, one per band of CEDAR_REGISTRATION_TIMING, without the
+#'   students with no registration date), `n_dated`, `n_no_date`, `n_late`
+#'   (first registered in the 30 days before their first class, or on or
+#'   after the day it began) and `late_pct` (of `n_dated`; NA with none).
+holds_registered_parts <- function(payload, group) {
+  tones <- c(first_week = "success", before_month = "info", last_month = "warning", after_start = "critical",
+             no_date = "muted")
+  all <- .holds_band_parts(payload$clearing$registered, "timing", group, CEDAR_REGISTRATION_TIMING, tones)
+  parts <- all[all$band != "no_date", , drop = FALSE]
+  n_dated <- sum(parts$n)
+  n_late <- sum(parts$n[parts$band %in% c("last_month", "after_start")])
+  list(parts = dplyr::select(parts, -band), n_dated = n_dated, n_no_date = all$n[all$band == "no_date"],
+       n_late = n_late, late_pct = .holds_share(n_late, n_dated))
+}
+
+#' When one group's hold ended, as parts
 #'
 #' @param payload build_holds_leaving() output.
 #' @param group "blocking" or "step".
-#' @return A list: `parts` (cedar_segment_figure()'s `n`, `tone`, `label`,
-#'   `detail`, without the students with no registration date), `n_dated`,
-#'   `n_no_date`, `n_soon` (registered within a week of the end, or the
-#'   same or next day), `soon_pct` (of `n_dated`; NA with none) and
-#'   `n_while_on` (registered while it was still in force).
-holds_clearing_parts <- function(payload, group) {
-  t <- payload$clearing$timing
-  t <- t[as.character(t$group) == group, , drop = FALSE]
-  n_of <- function(b) sum(t$students[as.character(t$band) == b])
-  bands <- setdiff(names(CEDAR_HOLD_CLEARING_BANDS), "no_date")
-  tones <- c(while_in_force = "warning", same_or_next = "success", within_week = "info",
-             within_month = "neutral", later = "muted")
-  parts <- tibble::tibble(n = vapply(bands, n_of, integer(1), USE.NAMES = FALSE), tone = unname(tones[bands]),
-                          label = unname(CEDAR_HOLD_CLEARING_BANDS[bands]), detail = NA_character_)
-  n_soon <- n_of("same_or_next") + n_of("within_week")
-  n_dated <- sum(parts$n)
-  list(parts = parts, n_dated = n_dated, n_no_date = n_of("no_date"), n_soon = n_soon,
-       soon_pct = if (n_dated > 0L) 100 * n_soon / n_dated else NA_real_, n_while_on = n_of("while_in_force"))
+#' @return A list: `parts` (one per band of CEDAR_HOLD_END_BANDS), `n` (the
+#'   group's returning students with a registration date), `n_still` (the
+#'   hold had not ended 30 days before their first class: it ended in those
+#'   30 days or later, or was still on as last seen) and `still_pct`.
+holds_ended_parts <- function(payload, group) {
+  tones <- c(first_week = "success", before_month = "info", last_month = "neutral", first_weeks = "warning",
+             later = "critical", still_on = "muted")
+  parts <- .holds_band_parts(payload$clearing$ended, "ended", group, CEDAR_HOLD_END_BANDS, tones)
+  n <- sum(parts$n)
+  n_still <- sum(parts$n[!parts$band %in% c("first_week", "before_month")])
+  list(parts = dplyr::select(parts, -band), n = n, n_still = n_still, still_pct = .holds_share(n_still, n))
 }
 
-#' Days from the opening day to registering, for each group's students who
-#' came back
+#' Did they register when the hold ended? A row per group and registration band
 #'
 #' @param payload build_holds_leaving() output.
-#' @return Tibble: `group`, `students` (came back), `dated` (with a
-#'   registration date) and `median_days`.
-holds_opening_delay_rows <- function(payload) {
-  dplyr::select(payload$clearing$from_opening, group, students, dated, median_days)
+#' @return Tibble, the blocking group then the step group, each by when its
+#'   students first registered: `group`, `registered` (a name of
+#'   CEDAR_REGISTRATION_TIMING), `students` (with a registration date) and,
+#'   each a count with its share of `students` (`_pct`, NA with none):
+#'   `soon` (within a week of the hold ending), `month` (8 to 30 days after),
+#'   `later` (more than 30 days after) and `while_on` (before it ended).
+holds_followed_rows <- function(payload) {
+  payload$clearing$timing %>%
+    dplyr::filter(registered != "no_date") %>%
+    # The total comes last: once summarize() assigns `students`, a later
+    # expression reads the total, not the rows.
+    dplyr::summarize(
+      soon = sum(students[band %in% c("same_or_next", "within_week")]),
+      month = sum(students[band == "within_month"]),
+      later = sum(students[band == "later"]),
+      while_on = sum(students[band == "while_in_force"]),
+      students = sum(students),
+      .by = c(group, registered)) %>%
+    dplyr::relocate(students, .after = registered) %>%
+    dplyr::mutate(dplyr::across(c(soon, month, later, while_on),
+                                ~ dplyr::if_else(students > 0L, 100 * .x / students, NA_real_),
+                                .names = "{.col}_pct"),
+                  registered = as.character(registered)) %>%
+    dplyr::arrange(group, match(registered, names(CEDAR_REGISTRATION_TIMING)))
+}
+
+#' Every group's returning students by when they first registered
+#'
+#' @param payload build_holds_leaving() output.
+#' @return Tibble, one row per group: `group`, `students` (came back),
+#'   `dated` (with a registration date), a count for each band of
+#'   CEDAR_REGISTRATION_TIMING but the last (`first_week`, `before_month`,
+#'   `last_month`, `after_start`) and `median_days` from the opening day.
+holds_registered_rows <- function(payload) {
+  bands <- setdiff(names(CEDAR_REGISTRATION_TIMING), "no_date")
+  wide <- payload$clearing$registered %>%
+    dplyr::filter(timing != "no_date") %>%
+    tidyr::pivot_wider(names_from = timing, values_from = students)
+  dplyr::select(payload$clearing$from_opening, group, students, dated, median_days) %>%
+    dplyr::left_join(wide, by = "group") %>%
+    dplyr::select(group, students, dated, dplyr::all_of(bands), median_days)
+}
+
+#' The GPA choices of Registering Late and the Term's Grades
+#'
+#' @return The select's choices: its labels as names, the bands as values,
+#'   every student first.
+holds_late_gpa_choices <- function() {
+  c(stats::setNames(HOLDS_LATE_ALL_GPA, "Every student"),
+    stats::setNames(CEDAR_ENTERING_GPA_BANDS, paste("GPA coming in", CEDAR_ENTERING_GPA_BANDS)))
+}
+
+# The groups Registering Late and the Term's Grades draws: no hold first, the
+# line the others are read against.
+HOLDS_LATE_GROUPS <- c("none", "step", "blocking")
+
+#' The term's D, F and W share by when students registered, for one GPA band
+#'
+#' @param payload build_holds_leaving() output.
+#' @param gpa_band HOLDS_LATE_ALL_GPA or one of CEDAR_ENTERING_GPA_BANDS.
+#' @return The rows of the payload's `late$rates` for that band and
+#'   HOLDS_LATE_GROUPS, by group then registration band, with `when` (the
+#'   band as a page names it).
+holds_late_rows <- function(payload, gpa_band = HOLDS_LATE_ALL_GPA) {
+  rates <- payload$late$rates
+  if (!gpa_band %in% levels(rates$gpa_band)) {
+    stop("[holds-leaving-view.R] holds_late_rows(): no GPA band '", gpa_band, "'.", call. = FALSE)
+  }
+  rates %>%
+    dplyr::filter(as.character(gpa_band) == !!gpa_band, as.character(group) %in% HOLDS_LATE_GROUPS) %>%
+    dplyr::mutate(when = unname(CEDAR_REGISTRATION_TIMING[as.character(timing)])) %>%
+    dplyr::arrange(match(as.character(group), HOLDS_LATE_GROUPS), timing)
 }
 
 # ── Plots ────────────────────────────────────────────────────────────────────
@@ -495,4 +593,37 @@ plot_holds_bands <- function(rows) {
                  yaxis = list(title = "", categoryorder = "array", categoryarray = rev(rows$cell), automargin = TRUE),
                  annotations = c(heading, gaps), margin = list(r = 90, t = 30),
                  legend = list(orientation = "h", y = -0.12))
+}
+
+#' The term's D, F and W share by when students first registered
+#'
+#' A cluster of bars for each registration band, earliest at the left, one
+#' bar per group in its colour. A cell with too few students has no bar. Each
+#' bar's students, graded courses and rate on hover.
+#'
+#' @param rows holds_late_rows() output.
+plot_holds_late <- function(rows) {
+  missing <- setdiff(c("group", "timing", "when", "students", "attempts", "n_dfw", "dfw_pct"), names(rows))
+  if (length(missing)) {
+    stop("[holds-leaving-view.R] plot_holds_late(): rows lack ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  wrap <- function(x) gsub("\n", "<br>", stringr::str_wrap(x, 26), fixed = TRUE)
+  bands <- wrap(unname(CEDAR_REGISTRATION_TIMING[levels(rows$timing)]))
+  p <- plotly::plot_ly()
+  for (g in HOLDS_LATE_GROUPS) {
+    s <- rows[as.character(rows$group) == g & !is.na(rows$dfw_pct), , drop = FALSE]
+    if (nrow(s) == 0L) next
+    short <- unname(CEDAR_HOLD_GROUP_SHORT[[g]])
+    p <- plotly::add_trace(
+      p, x = wrap(s$when), y = s$dfw_pct, type = "bar", name = short,
+      marker = list(color = HOLDS_GROUP_COLORS[[g]]),
+      hovertext = paste0(short, ", registered ", tolower(substr(s$when, 1, 1)), substring(s$when, 2), "<br>",
+                         fmt_count(s$n_dfw), " of ", fmt_count(s$attempts), " graded courses ended in a D, F or W · ",
+                         .holds_pct(s$dfw_pct), "<br>", fmt_count(s$students), " students"),
+      hoverinfo = "text", textposition = "none")
+  }
+  plotly::layout(p, barmode = "group", bargap = 0.3,
+                 xaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = bands),
+                 yaxis = list(title = "Graded courses that ended in a D, F or W", ticksuffix = "%", rangemode = "tozero"),
+                 legend = list(orientation = "h", y = -0.25))
 }

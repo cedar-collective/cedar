@@ -206,8 +206,10 @@ worth a page is who does not pass a course, which is the return watch.
   the analysis and its text preview (`build_holds_leaving()`): each term's
   opening day on `cedar_terms`, who could come back and what stood in their
   way that day (`holds_next_term_population()`), return rates raw and within
-  GPA × credit cells against students with no hold, and the days from a
-  hold's end to registering; and the At Registration and Holds and Leaving
+  GPA × credit cells against students with no hold, when those who came back
+  first registered (against the opening day and their own first class), when
+  the hold ended and the days from its end to registering, and the share of
+  D, F and W grades in that term by when they registered; and the At Registration and Holds and Leaving
   tabs over it, by originating office, built ahead at start. Settled on the data: end dates are real
   clearings for the codes that stop registering (batch endings are the
   repayment agreements'); a student who withdrew from every course is read

@@ -115,9 +115,11 @@ try {
                 { timeout: 120000, args: [`${L}opening_table`] });
   await waitForIdle(page);
   await openDataFolds(page);
-  await requireIds(page, [`${L}opening_type`, `${L}opening_plot`, `${L}opening_table`, `${L}clearing_cards`,
-                          `${L}delay_table`, `${L}office_counts`, `${L}method_registration`, `${L}method_opening`,
-                          `${L}method_clearing`, `${L}method_office_counts`]);
+  await requireIds(page, [`${L}opening_type`, `${L}opening_plot`, `${L}opening_table`, `${L}registered_cards`,
+                          `${L}registered_table`, `${L}ended_cards`, `${L}followed_table`, `${L}late_gpa`,
+                          `${L}late_plot`, `${L}late_table`, `${L}office_counts`, `${L}method_registration`,
+                          `${L}method_opening`, `${L}method_registered`, `${L}method_ended`, `${L}method_followed`,
+                          `${L}method_late`, `${L}method_office_counts`]);
   const bar = await readChips(page);
   ok(['Students', 'Terms read', 'Terms not read', 'Could come back', 'Withdrew from every course', 'Left out', 'Returns through']
        .every((k) => bar[k]), `the bar gives the tabs' scope (${Object.keys(bar)})`);
@@ -143,24 +145,72 @@ try {
   }
   ok(Object.keys(opening).length === nRead, `every term read is in one term type (${Object.keys(opening).length} and ${nRead})`);
 
-  const clearing = await page.$eval(`#${L}clearing_cards`, (el) => el.innerText);
-  ok((clearing.match(/registered within a week of it ending/g) || []).length === 2,
-     'Once the Hold Ended has a card for a hold that stops registering and one for a step');
-  // Each part gives its share of the card's students beside its count: the
-  // two cards' wholes differ, so the counts alone do not compare.
-  const parts = await page.$$eval(`#${L}clearing_cards .finding-card`, (cards) => cards.map((card) => ({
+  // When They Registered: a card a group, each part's share beside its count
+  // (the cards' wholes differ, so the counts alone do not compare), and the
+  // figure at its head the last two parts together.
+  const readCards = (id) => page.$$eval(`#${id} .finding-card`, (cards) => cards.map((card) => ({
+    title: card.querySelector('.finding-card-title span')?.textContent.trim(),
+    headline: card.querySelector('.stat-num')?.textContent.trim(),
     counts: [...card.querySelectorAll('.segment-legend-count')].map((el) => Number(el.textContent.replace(/,/g, ''))),
     shares: [...card.querySelectorAll('.segment-legend-share')].map((el) => el.textContent.trim()),
   })));
-  const sharesMatch = (card) => {
-    const total = card.counts.reduce((a, b) => a + b, 0);
-    return card.counts.length === 5 && card.shares.length === 5 && card.shares.every((share, i) =>
-      (total === 0 ? share === '\u2014' : Math.abs(parseFloat(share) - 100 * card.counts[i] / total) <= 0.051));
-  };
-  ok(parts.length === 2 && parts.every(sharesMatch),
-     `each part of Once the Hold Ended gives its share beside its count (${parts.map((c) => c.shares.join(' ')).join(' | ')})`);
-  const delay = await readReactable(page, `${L}delay_table`);
-  ok(delay.rows?.length > 0, `Days After Registration Opened has a row a group (${delay.rows?.length})`);
+  const total = (card) => card.counts.reduce((a, b) => a + b, 0);
+  const sharesMatch = (card, parts) => card.counts.length === parts && card.shares.length === parts &&
+    card.shares.every((share, i) =>
+      (total(card) === 0 ? share === '\u2014' : Math.abs(parseFloat(share) - 100 * card.counts[i] / total(card)) <= 0.051));
+  const headIs = (card, k) =>
+    (total(card) === 0 ? card.headline === '\u2014' : Math.abs(parseFloat(card.headline) - 100 * k / total(card)) <= 0.051);
+  const registered = await readCards(`${L}registered_cards`);
+  ok(registered.length === 3 && registered.every((c) => sharesMatch(c, 4)),
+     `When They Registered has a card a group, four parts each with its share (${registered.map((c) => c.title).join(' | ')})`);
+  ok(registered.every((c) => headIs(c, c.counts[2] + c.counts[3])),
+     `each card leads with the share who registered in the last 30 days or after their first class began (${registered.map((c) => c.headline).join(' ')})`);
+  const ended = await readCards(`${L}ended_cards`);
+  ok(ended.length === 2 && ended.every((c) => sharesMatch(c, 6)),
+     `When the Hold Ended has a card for a hold that stops registering and one for a step (${ended.map((c) => c.shares.join(' ')).join(' | ')})`);
+  ok(ended.every((c) => headIs(c, c.counts.slice(2).reduce((a, b) => a + b, 0))),
+     `each leads with the share whose hold was still on 30 days before their first class (${ended.map((c) => c.headline).join(' ')})`);
+  // The same students in both rows of cards: a held group's four parts are
+  // its students with a registration date and a first class.
+  ok(ended.every((c, i) => total(c) === total(registered[i])),
+     `a held group has the same students in both figures (${ended.map(total)} and ${registered.slice(0, 2).map(total)})`);
+
+  // Did They Register When It Ended?: a row for each part of each held
+  // group's card, its four counts adding to its students.
+  const followed = await readReactable(page, `${L}followed_table`);
+  const fAt = (h) => colIndex(followed.headers, h);
+  const fCols = ['Within a week of the hold ending', '8 to 30 days after', 'More than 30 days after', 'Before it ended'];
+  ok(followed.rows?.length === 8 && fCols.every((h) => fAt(h) >= 0), `the table has a row a part of each held group (${followed.rows?.length})`);
+  const fStudents = followed.rows.map((r) => num(r[fAt('Students')]));
+  ok(followed.rows.every((r, i) => fCols.reduce((a, h) => a + (countsOf(r[fAt(h)])?.k ?? 0), 0) === fStudents[i]),
+     'each row\'s four counts add to its students');
+  ok([0, 1].every((g) => registered[g].counts.every((k, i) => k === fStudents[4 * g + i])),
+     `its rows are the cards' parts (${fStudents})`);
+  const byGroup = await readReactable(page, `${L}registered_table`);
+  ok(byGroup.rows?.length === 5 && colIndex(byGroup.headers, 'Median days after the opening') > 0,
+     `the fold under the cards has a row a group (${byGroup.rows?.length})`);
+
+  // Registering Late and the Term's Grades: a bar for each group and part
+  // with enough students, and the same chart among students of one GPA band.
+  const readBars = () => page.$eval(`#${L}late_plot`, (el) => (el.data || []).map((t) => ({ name: t.name, y: [...t.y] })));
+  await waitFor(page, (id) => (document.getElementById(id)?.data || []).length > 0, { timeout: 60000, args: [`${L}late_plot`] });
+  const every = await readBars();
+  ok(every.length === 3 && every.every((t) => t.y.length > 0 && t.y.every((y) => y >= 0 && y <= 100)),
+     `the grades chart draws no hold, a step and a hold that stops registering (${every.map((t) => `${t.name} ${t.y.length}`).join(', ')})`);
+  const lateAll = await readReactable(page, `${L}late_table`);
+  const lAt = (h) => colIndex(lateAll.headers, h);
+  ok(lateAll.rows?.length === 12 && lateAll.rows.every((r) => num(r[lAt('Ended in a D, F or W')]) <= num(r[lAt('Graded courses')])),
+     `the fold under it has a row a bar, its D, F and W courses out of its graded courses (${lateAll.rows?.length})`);
+  const band = await page.$$eval(`#${L}late_gpa input`, (els) => els.map((el) => el.value));
+  ok(band.length === 5 && band[0] === 'all', `the switch offers every student and four GPA bands (${band})`);
+  await page.click(`#${L}late_gpa input[value="${band[1]}"]`);
+  await waitForIdle(page);
+  const lateBand = await readReactable(page, `${L}late_table`);
+  const students = (t) => t.rows.reduce((a, r) => a + num(r[lAt('Students')]), 0);
+  ok(students(lateBand) > 0 && students(lateBand) < students(lateAll),
+     `one GPA band reads fewer students than every student (${students(lateBand)} of ${students(lateAll)})`);
+  await page.click(`#${L}late_gpa input[value="all"]`);
+  await waitForIdle(page);
   const offices = await readReactable(page, `${L}office_counts`);
   ok(offices.rows?.length > 0 && colIndex(offices.headers, 'Office') === 0, `By Office lists the offices (${offices.rows?.length})`);
 

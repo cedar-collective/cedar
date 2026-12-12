@@ -1,7 +1,7 @@
 # the text preview says what was counted, and that it is not a cause
 
     Code
-      writeLines(format_holds_leaving(p))
+      writeLines(format_holds_leaving(holds_leaving_hr01))
     Output
       # Holds and coming back: Undergraduate students
       Terms read: Fall 2025.
@@ -14,6 +14,7 @@
                 1  Next term not yet settled, or has no class list
                 1  The day the next term's registration opened is unknown: its class list has no registration dates
                 1  No holds pull for the term dated on or after that opening day
+      Returns judged through Spring 2026, the last settled term.
       
       ## Came back the next term, by what stood in the way on the opening day
                                                     Students     Back
@@ -74,28 +75,122 @@
         BA     no          money                1     0.0%
         ZZ     not in file —                    1   100.0%
       
+      ## When those who came back first registered
+                                                        Back     Dated  First week     Later  Last 30 days  After it began  Median days
+        A hold that stops registering                      5         4           1         1             1               1           34
+        A hold not yet decided                             2         2           1         0             0               0            5
+        Only a step everyone takes                         1         1           0         1             0               0           11
+        Only holds that do not stop registering            0         0           0         0             0               0            —
+        No hold                                            5         5           3         0             1               1            2
+      
+      ## When the hold ended, for those with a registration date
+                                                                 Stops      Step
+        In registration's first week                                 2         1
+        Later, over 30 days before their first class                 1         0
+        In the 30 days before their first class                      0         0
+        In their first two weeks of classes                          1         0
+        Two weeks or more into their classes                         0         0
+        Still on as last seen                                        0         0
+      
       ## Once the hold ended, those who came back registered
-                                               Stops      Step
-        Registered while it was in force           1         0
-        The day it ended or the next               1         0
-        2 to 7 days after                          0         1
-        8 to 30 days after                         1         0
-        More than 30 days after                    1         0
-        No registration date                       1         0
+                                                                 Stops      Step
+        Registered while it was in force                             1         0
+        The day it ended or the next                                 1         0
+        2 to 7 days after                                            0         1
+        8 to 30 days after                                           1         0
+        More than 30 days after                                      1         0
+        No registration date                                         1         0
+      
+      ## Of each registration band, registered how long after the hold ended
+                 First registered                                    Students  Within a week   8 to 30 days   Over 30 days  Before it ended
+        Stops    In registration's first week                               1         0 0.0%         0 0.0%         0 0.0%         1 100.0%
+        Stops    Later, over 30 days before their first class               1         0 0.0%       1 100.0%         0 0.0%           0 0.0%
+        Stops    In the 30 days before their first class                    1         0 0.0%         0 0.0%       1 100.0%           0 0.0%
+        Stops    Once their first class had begun                           1       1 100.0%         0 0.0%         0 0.0%           0 0.0%
+        Step     In registration's first week                               0            0 —            0 —            0 —              0 —
+        Step     Later, over 30 days before their first class               1       1 100.0%         0 0.0%         0 0.0%           0 0.0%
+        Step     In the 30 days before their first class                    0            0 —            0 —            0 —              0 —
+        Step     Once their first class had begun                           0            0 —            0 —            0 —              0 —
       
       ## Registered while a code that stops registering was in force
         Code   Kind              Back  While on    Share
         BP     money                4         1    25.0%
         AV     step                 1         0     0.0%
       
-      ## Days from the opening day to registering, for those who came back (median)
-        A hold that stops registering                     20
-        A hold not yet decided                             5
-        Only a step everyone takes                        11
-        Only holds that do not stop registering            —
-        No hold                                            1
+      ## The term they registered for: graded courses that ended in a D, F or W
+        Read through Spring 2026, the last term with grades: 11 students with a registration date; 0 more registered for a term with no grades yet; 1 in no GPA band. A rate needs 2 students.
+        Every student:
+                             First registered                                    Students   Courses      DFW    GPA
+        No hold              In registration's first week                               3         6    33.3%   2.67
+        No hold              Later, over 30 days before their first class               0         0        —      —
+        No hold              In the 30 days before their first class                    1         1        —      —
+        No hold              Once their first class had begun                           1         2        —   2.00
+        A step only          In registration's first week                               0         0        —      —
+        A step only          Later, over 30 days before their first class               1         1        —   3.00
+        A step only          In the 30 days before their first class                    0         0        —      —
+        A step only          Once their first class had begun                           0         0        —      —
+        Stops registering    In registration's first week                               1         2        —   2.00
+        Stops registering    Later, over 30 days before their first class               1         2        —   3.00
+        Stops registering    In the 30 days before their first class                    1         2        —   3.00
+        Stops registering    Once their first class had begun                           1         1        —   3.00
+        GPA coming in below 2.5:
+                             First registered                                    Students   Courses      DFW    GPA
+        No hold              In registration's first week                               1         2        —   2.00
+        No hold              Later, over 30 days before their first class               0         0        —      —
+        No hold              In the 30 days before their first class                    0         0        —      —
+        No hold              Once their first class had begun                           1         2        —   2.00
+        A step only          In registration's first week                               0         0        —      —
+        A step only          Later, over 30 days before their first class               0         0        —      —
+        A step only          In the 30 days before their first class                    0         0        —      —
+        A step only          Once their first class had begun                           0         0        —      —
+        Stops registering    In registration's first week                               1         2        —   2.00
+        Stops registering    Later, over 30 days before their first class               0         0        —      —
+        Stops registering    In the 30 days before their first class                    0         0        —      —
+        Stops registering    Once their first class had begun                           0         0        —      —
+        GPA coming in 2.5 to 2.99:
+                             First registered                                    Students   Courses      DFW    GPA
+        No hold              In registration's first week                               0         0        —      —
+        No hold              Later, over 30 days before their first class               0         0        —      —
+        No hold              In the 30 days before their first class                    0         0        —      —
+        No hold              Once their first class had begun                           0         0        —      —
+        A step only          In registration's first week                               0         0        —      —
+        A step only          Later, over 30 days before their first class               0         0        —      —
+        A step only          In the 30 days before their first class                    0         0        —      —
+        A step only          Once their first class had begun                           0         0        —      —
+        Stops registering    In registration's first week                               0         0        —      —
+        Stops registering    Later, over 30 days before their first class               0         0        —      —
+        Stops registering    In the 30 days before their first class                    0         0        —      —
+        Stops registering    Once their first class had begun                           0         0        —      —
+        GPA coming in 3.0 to 3.49:
+                             First registered                                    Students   Courses      DFW    GPA
+        No hold              In registration's first week                               2         4    25.0%   3.00
+        No hold              Later, over 30 days before their first class               0         0        —      —
+        No hold              In the 30 days before their first class                    0         0        —      —
+        No hold              Once their first class had begun                           0         0        —      —
+        A step only          In registration's first week                               0         0        —      —
+        A step only          Later, over 30 days before their first class               1         1        —   3.00
+        A step only          In the 30 days before their first class                    0         0        —      —
+        A step only          Once their first class had begun                           0         0        —      —
+        Stops registering    In registration's first week                               0         0        —      —
+        Stops registering    Later, over 30 days before their first class               1         2        —   3.00
+        Stops registering    In the 30 days before their first class                    1         2        —   3.00
+        Stops registering    Once their first class had begun                           1         1        —   3.00
+        GPA coming in 3.5 or higher:
+                             First registered                                    Students   Courses      DFW    GPA
+        No hold              In registration's first week                               0         0        —      —
+        No hold              Later, over 30 days before their first class               0         0        —      —
+        No hold              In the 30 days before their first class                    0         0        —      —
+        No hold              Once their first class had begun                           0         0        —      —
+        A step only          In registration's first week                               0         0        —      —
+        A step only          Later, over 30 days before their first class               0         0        —      —
+        A step only          In the 30 days before their first class                    0         0        —      —
+        A step only          Once their first class had begun                           0         0        —      —
+        Stops registering    In registration's first week                               0         0        —      —
+        Stops registering    Later, over 30 days before their first class               0         0        —      —
+        Stops registering    In the 30 days before their first class                    0         0        —      —
+        Stops registering    Once their first class had begun                           0         0        —      —
       
-      Not a cause: students with a hold differ from students without one in ways GPA and credits do not capture, so these differences do not say that lifting a hold would bring a student back.
+      Not a cause: students with a hold differ from students without one in ways GPA and credits do not capture, so these differences do not say that lifting a hold would bring a student back, and students who register late differ from those who register early in ways a GPA does not hold.
 
 # terms not read are listed together under the reason they share
 
@@ -126,7 +221,7 @@
                                                                                                              Left out 
                                                                                                                   "4" 
                                                                                                       Returns through 
-                                                                                                                  "—" 
+                                                                                                        "Spring 2026" 
     Code
       cat(holds_band_finding(holds_leaving_hr01$return$bands$blocking)$arithmetic,
       "\n")

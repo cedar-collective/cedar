@@ -389,7 +389,7 @@ Its `pulls` attribute (`attr(cedar_holds, "pulls")`) lists the terms pulled:
 
 ### Holds and coming back
 
-`holds_next_term_population()` (`R/branches/holds.R`) reads the table for the question of whether a hold that stops registering goes with not coming back: the student-terms at a level that could come back the next regular term, the holds in force for each on the day that term's registration opened (`cedar_terms$registration_opens`), and one group each. Its two readers are `get_holds_return()` and `get_hold_clearing()` (`R/cones/holds-return.R`, `R/cones/holds-clearing.R`), assembled with a text preview by `build_holds_leaving()` (`R/features/holds-leaving.R`). The file headers carry the rules: who is left out and why, what counts as in force, why a student who withdrew from every course is read apart, and why the comparison within GPA × credit cells is not a cause.
+`holds_next_term_population()` (`R/branches/holds.R`) reads the table for the question of whether a hold that stops registering goes with not coming back: the student-terms at a level that could come back the next regular term, the holds in force for each on the day that term's registration opened (`cedar_terms$registration_opens`), and one group each. Its three readers are `get_holds_return()`, `get_hold_clearing()` and `get_late_registration_outcomes()` (`R/cones/holds-return.R`, `R/cones/holds-clearing.R`, `R/cones/holds-late-outcomes.R`), assembled with a text preview by `build_holds_leaving()` (`R/features/holds-leaving.R`). The file headers carry the rules: who is left out and why, what counts as in force, why a student who withdrew from every course is read apart, and why the comparison within GPA × credit cells is not a cause.
 
 ### Reading it
 

@@ -2643,7 +2643,9 @@ attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
   students = c(2L, 2L), rows = c(3L, 5L))
 
 # HR01: holds and coming back (test-holds-leaving.R). Fall 2025 (202580) is
-# the term read; Spring 2026's registration opened Monday 2025-11-03.
+# the term read; Spring 2026's registration opened Monday 2025-11-03 and its
+# classes began 2026-01-19 (section S1; S2 is a second-half section that
+# begins 2026-03-16, and S9 has no start date).
 #
 #   hold_codes_hr01: AV TRUE step, BP TRUE money, BA FALSE money, CV blank
 #   (undecided). ZZ is in no row.
@@ -2658,7 +2660,7 @@ attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
 #          C = no GPA entering, 0 credits (no GPA · Under 30)
 #
 #   id     cell  holds in force on 2025-11-03        group         back  registered for 202610
-#   HR-01  A     BP to 2025-11-20                     blocking      yes   2025-11-21 (and 12-01)
+#   HR-01  A     BP to 2026-01-26                     blocking      yes   2026-01-27 (and 02-02)
 #   HR-02  B     BP open                              blocking      no
 #   HR-03  A     AV to 2025-11-10                     step          yes   2025-11-14
 #   HR-04  A     none (AV ended 2025-11-01)           none          yes   2025-11-03 (a DR row 11-01)
@@ -2671,16 +2673,16 @@ attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
 #   HR-11        return not observable                left out: not_observable
 #   HR-12  A     BP open, withdrew from every course  blocking      no    (read apart)
 #   HR-13  B     BP to 2025-11-05 and CV open         blocking      yes   2025-11-04, while BP was on
-#   HR-14  A     ZZ open (not in the file)            undecided     yes   2025-11-10
+#   HR-14  A     ZZ open (not in the file)            undecided     yes   2025-11-10, in S9
 #   HR-15  A     BP ending on 2025-11-03 itself       blocking      yes   2025-12-20
 #   HR-16  A     BP to 2025-11-12                     blocking      yes   2025-11-25
-#   HR-17  A*    none (AV, no longer in latest pull)  none          yes   2025-11-04  *timeline not valid
+#   HR-17  A*    none (AV, no longer in latest pull)  none          yes   2026-02-20, in S2  *timeline not valid
 #   HR-19  C     BP to 2025-11-07                     blocking      yes   only a DW row: no date
 #   HR-20        Fall 2024: Spring 2025 has no opening day       left out: no_opening
 #   HR-21        Spring 2026: its pull predates Fall 2026's      left out: not_pulled
 #   HR-22        Summer 2026                          not a regular term, not counted
 #   HR-23  B     none                                 none          yes   2025-11-03
-#   HR-24  B     none                                 none          yes   2025-11-07
+#   HR-24  B     none                                 none          yes   2026-01-20
 #   HR-25        not enrolled                         not counted
 #   HR-26 to HR-30  withdrew from every course        (read apart, below)
 #
@@ -2708,8 +2710,47 @@ attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
 # Clearing, blocking: while in force 1 (HR-13), same or next day 1 (HR-01),
 # within a month 1 (HR-16, 13 days), later 1 (HR-15, 47), no date 1 (HR-19);
 # step: within a week 1 (HR-03). By code: BP 4 dated returners, 1 while on;
-# AV 1, 0. Median days from the opening: blocking 20 (1, 18, 22, 47),
-# undecided 5, step 11, not_blocking none back, none 1.
+# AV 1, 0. Median days from the opening: blocking 34.5 (1, 22, 47, 85),
+# undecided 5, step 11, not_blocking none back, none 1 (0, 0, 2, 78, 109).
+#
+# When they first registered, against the opening day and their own first
+# class (within a week of the opening is to 2025-11-10):
+#
+#   blocking   HR-13 first week; HR-16 later (11-25); HR-15 the last 30 days
+#              (12-20, thirty days before); HR-01 after it began; HR-19 no date
+#   undecided  HR-06 first week; HR-14 no date (S9 has no start, so there is
+#              no first class to read the registration against)
+#   step       HR-03 later (11-14)
+#   none       HR-04, HR-07, HR-23 first week; HR-24 after it began (the day
+#              after S1's first day); HR-17 the last 30 days: registered a
+#              month into the term, 24 days before S2 began
+#
+# When the hold ended, for those with a registration date: blocking, within
+# a week of the opening 2 (HR-13, HR-15), later 1 (HR-16, 11-12), in their
+# first two weeks of classes 1 (HR-01, the seventh day after S1 began); step,
+# within a week of the opening 1. HR-01 registered late the day after the
+# hold ended; HR-15 registered late 47 days after it had.
+#
+# attempts_hr01, Spring 2026 (hr01_edges: settled and graded). The students
+# read are the eleven with a registration date and a first class:
+#
+#   id     group      registered     GPA coming in   graded courses    D, F or W
+#   HR-04  none       first week     3.0             A, B              0 of 2 (its Fall 2025 F is another term's)
+#   HR-07  none       first week     3.0             A, F              1 of 2
+#   HR-23  none       first week     2.0             C, late drop      1 of 2
+#   HR-17  none       last 30 days   not placed      A                 0 of 1
+#   HR-24  none       after          2.0             F, D              2 of 2
+#   HR-13  blocking   first week     2.0             B, C-             1 of 2
+#   HR-16  blocking   later          3.0             A, A              0 of 2
+#   HR-15  blocking   last 30 days   3.0             F, late drop      2 of 2
+#   HR-01  blocking   after          3.0             F                 1 of 1 (its early drop and its audit are no attempt)
+#   HR-06  undecided  first week     3.0             A                 0 of 1
+#   HR-03  step       later          3.0             B                 0 of 1
+#
+# HR-14 has an A and is not read (no first class). None, first week: 2 of 6
+# courses (33.3%) for 3 students; among GPA 3.0 to 3.49, 1 of 4 (25%) for 2;
+# HR-23 is alone below 2.5, under min_n 2. Ten students are in a GPA band,
+# HR-17 in none.
 #
 # registrations_hr01 also carries Fall 2026 (first day 2026-08-17): one
 # student on priority day 2026-03-30, four on 2026-04-06, three on 04-07, a
@@ -2777,7 +2818,7 @@ student_terms_hr01 <- local({
 
 cedar_holds_hr01 <- tibble::tribble(
   ~student_id, ~hold_code, ~hold_from_date, ~hold_to_date, ~pull_term, ~as_of_date,  ~in_latest_pull,
-  "HR-01",     "BP",       "2025-10-11",    "2025-11-20",  202580L,    "2026-11-20", TRUE,
+  "HR-01",     "BP",       "2025-10-11",    "2026-01-26",  202580L,    "2026-11-20", TRUE,
   "HR-02",     "BP",       "2025-10-11",    "2099-12-31",  202580L,    "2026-11-20", TRUE,
   "HR-03",     "AV",       "2025-09-01",    "2025-11-10",  202580L,    "2026-11-20", TRUE,
   "HR-04",     "AV",       "2025-09-01",    "2025-11-01",  202580L,    "2026-11-20", TRUE,
@@ -2823,31 +2864,69 @@ registrations_hr01 <- local({
     "HR-30", "DW", "2025-10-10",  "HR-30", "DW", "2025-10-20") %>%
     dplyr::mutate(term = 202580L)
   spring <- tibble::tribble(
-    ~student_id, ~registration_status_code, ~registration_date,
-    "HR-01", "RE", "2025-11-21",  "HR-01", "RE", "2025-12-01",  "HR-03", "RE", "2025-11-14",
-    "HR-04", "DR", "2025-11-01",  "HR-04", "RE", "2025-11-03",  "HR-06", "RE", "2025-11-06",
-    "HR-07", "RE", "2025-11-05",  "HR-13", "RE", "2025-11-04",  "HR-14", "RE", "2025-11-10",
-    "HR-15", "RE", "2025-12-20",  "HR-16", "RE", "2025-11-25",  "HR-17", "RE", "2025-11-04",
-    "HR-19", "DW", "2026-02-10",  "HR-23", "RE", "2025-11-03",  "HR-24", "RE", "2025-11-07") %>%
+    ~student_id, ~registration_status_code, ~registration_date, ~crn,
+    "HR-01", "RE", "2026-01-27", "S1",  "HR-01", "RE", "2026-02-02", "S1",  "HR-03", "RE", "2025-11-14", "S1",
+    "HR-04", "DR", "2025-11-01", "S1",  "HR-04", "RE", "2025-11-03", "S1",  "HR-06", "RE", "2025-11-06", "S1",
+    "HR-07", "RE", "2025-11-05", "S1",  "HR-13", "RE", "2025-11-04", "S1",  "HR-14", "RE", "2025-11-10", "S9",
+    "HR-15", "RE", "2025-12-20", "S1",  "HR-16", "RE", "2025-11-25", "S1",  "HR-17", "RE", "2026-02-20", "S2",
+    "HR-19", "DW", "2026-02-10", "S1",  "HR-23", "RE", "2025-11-03", "S1",  "HR-24", "RE", "2026-01-20", "S1") %>%
     dplyr::mutate(term = 202610L)
   fall <- tibble::tibble(
     student_id = c("F-01", "F-02", "F-03", "F-04", "F-05", "F-06", "F-07", "F-08", "F-06", "F-09",
                    paste0("F-1", 0:5)),
     registration_status_code = c(rep("RE", 9), "DR", rep("RE", 6)),
     registration_date = c("2026-03-30", rep("2026-04-06", 4), rep("2026-04-07", 3), "2026-04-08", "2026-03-23",
-                          rep("2026-08-17", 6))) %>%
+                          rep("2026-08-17", 6)),
+    crn = "F1") %>%
     dplyr::mutate(term = 202680L)
   undated <- tibble::tibble(student_id = c("S-01", "S-02"), registration_status_code = "RE",
-                            registration_date = NA_character_, term = 202510L)
-  dplyr::bind_rows(withdrew, spring, fall, undated) %>%
+                            registration_date = NA_character_, term = 202510L, crn = "P1")
+  dplyr::bind_rows(dplyr::mutate(withdrew, crn = "W1"), spring, fall, undated) %>%
     dplyr::mutate(registration_date = as.Date(registration_date)) %>%
-    dplyr::select(student_id, term, registration_status_code, registration_date)
+    dplyr::select(student_id, term, crn, registration_status_code, registration_date)
 })
+
+# Each section's first day. S1 is listed twice (a crosslisted pair's second
+# listing a week later): a section begins on its earlier date.
+section_starts_hr01 <- tibble::tibble(
+  term = c(202610L, 202610L, 202610L, 202610L, 202680L),
+  crn = c("S1", "S1", "S2", "S9", "F1"),
+  start_date = as.Date(c("2026-01-26", "2026-01-19", "2026-03-16", NA, "2026-08-17")))
+
+# Spring 2026's grades, and one of Fall 2025's (HR-04's F, which is not the
+# term read): typed as the class list holds them and classified once, as
+# build_attempts() does.
+attempts_hr01 <- tibble::tribble(
+  ~student_id, ~term,   ~registration_status_code, ~final_grade,
+  "HR-04",     202580L, "RE",                      "F",
+  "HR-04",     202610L, "RE",                      "A",
+  "HR-04",     202610L, "RE",                      "B",
+  "HR-07",     202610L, "RE",                      "A",
+  "HR-07",     202610L, "RE",                      "F",
+  "HR-23",     202610L, "RE",                      "C",
+  "HR-23",     202610L, "DW",                      "W",
+  "HR-17",     202610L, "RE",                      "A",
+  "HR-24",     202610L, "RE",                      "F",
+  "HR-24",     202610L, "RE",                      "D",
+  "HR-13",     202610L, "RE",                      "B",
+  "HR-13",     202610L, "RE",                      "C-",
+  "HR-16",     202610L, "RE",                      "A",
+  "HR-16",     202610L, "RE",                      "A",
+  "HR-15",     202610L, "RE",                      "F",
+  "HR-15",     202610L, "DW",                      "W",
+  "HR-01",     202610L, "RE",                      "F",
+  "HR-01",     202610L, "DR",                      "Drop",
+  "HR-06",     202610L, "RE",                      "A",
+  "HR-03",     202610L, "RE",                      "B",
+  "HR-14",     202610L, "RE",                      "A")
+attempts_hr01$outcome_category <- classify_attempt_outcomes(attempts_hr01)$outcome_category
 
 # The HR01 payload the two tabs' view builders read (holds-leaving-view.R),
 # at min_band_n 2 as above.
 holds_leaving_hr01 <- build_holds_leaving(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01),
-                                          terms_hr01, registrations_hr01, opt = list(level = "UG", min_band_n = 2L))
+                                          terms_hr01, registrations_hr01, sections = section_starts_hr01,
+                                          attempts = attempts_hr01,
+                                          opt = list(level = "UG", min_band_n = 2L, min_n = 2L, data_edges = hr01_edges))
 
 # ── test-report-specs.R ─────────────────────────────────────────────────────────
 
