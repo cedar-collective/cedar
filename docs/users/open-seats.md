@@ -40,7 +40,8 @@ The primary availability table. One row per course per part-of-term, for courses
 
 | Column | Meaning |
 |---|---|
-| **avail** | Seats open now: each section's open seats, added up. A section enrolled past its limit counts as none, so it never cancels an open seat in another section. |
+| **avail** | Seats open now, as the schedule lists them: each section's open seats, added up. A section enrolled past its limit counts as none, so it never cancels an open seat in another section. |
+| **Over Limit** | Students enrolled past a section's limit, added up, a section with a limit of zero included. Shown on every tab beside the open seats. |
 | **enrolled** | Current enrollment count. |
 | **DFW %** | Historical nonpassing rate for this course under the same college/department scope, averaged across prior terms with final outcomes. Only A+ through C and CR pass by default; other recorded non-audit outcomes and late drops count as DFW, while early drops do not. Blank if no prior grade data exists. |
 | **avail_diff** | Change in available seats compared to the same course in the prior-year term. Positive means more open seats than last year; negative means fewer. |
@@ -103,6 +104,13 @@ When you select a single term, CEDAR automatically pairs it with the same term o
 
 A blank DFW cell means no eligible grade history matched the current query; it
 is not proof that the course has never had grades.
+
+### What the listed seats cannot say
+
+Two things the schedule does not record, each shown on the page and not taken off the count:
+
+- **A limit kept on one section.** Some courses put their whole limit on one section and hold their students in others whose limit is zero. Such a course can list many open seats and have none: read **Avail less Over Limit**. A section whose limit was set to zero to close it looks the same, and there Avail is right, so the page shows both numbers and does not choose.
+- **A crosslisted class.** One class listed under several codes has a limit and open seats under each code, and the schedule gives no limit for the class as a whole. A crosslisted course names its partners under its code (*with HIST 300*), whatever their level or department. Do not add its seats to its partners': in most crosslisted classes the listings' limits add up to the room, and in some each listing repeats the room's whole size.
 
 ### Availability vs. Banner capacity
 `avail` is each section's open seats as Banner reported them when the data was last refreshed, added up over the course's sections. Waitlisted students are **not** counted as enrolled; a full section with a long waitlist still has no open seat, and its course is on the No Seats tab when no other section has one.

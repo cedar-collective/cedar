@@ -54,7 +54,8 @@ try {
   await waitBuilt('fall');
   await requireIds(page, ['dfw_rates-dr_term_type', 'dfw_rates-dr_campus', 'dfw_rates-dr_from_term',
                           'dfw_rates-dr_to_term', 'dfw_rates-dr_button', 'dfw_rates-dr_copy_url',
-                          'dfw_rates-overall_plot', 'dfw_rates-course_table', 'dfw_rates-campus_table']);
+                          'dfw_rates-overall_plot', 'dfw_rates-course_table', 'dfw_rates-campus_table',
+                          'dfw_rates-standing_plot', 'dfw_rates-standing_latest']);
   const campuses = await page.$eval('#dfw_rates-dr_campus', (el) => [...el.selectedOptions].map((o) => o.value).sort());
   ok(campuses.join(',') === 'ABQ,EA', `the page opens on ABQ and EA (${campuses})`);
 
@@ -163,9 +164,29 @@ try {
   const campusRows = await readReactable(page, `${NS}campus_table`, { limit: 20 });
   ok(campusRows.rows?.length > 2, `the campus table sets every campus side by side, not only ABQ and EA (${campusRows.rows?.length})`);
 
-  const methods = await page.evaluate(() => [...document.querySelectorAll('#dfw_rates-method_overall, #dfw_rates-method_courses, #dfw_rates-method_changing, #dfw_rates-method_sections, #dfw_rates-method_groups')]
+  // By Classification: a line a group beside every student's, each named with
+  // its trend; the latest term's attempts and DFW grades group by group.
+  const standing = await plot('standing_plot');
+  ok(standing && standing.names.length >= 3 && standing.names.length <= 9,
+     `the classification chart draws a few groups, not every one (${standing?.names.length} lines)`);
+  ok(standing && /^Every student/.test(standing.names[standing.names.length - 1]) && /^First term here/.test(standing.names[0]),
+     `it runs from a first term here to every student's line (${standing?.names[0]} … ${standing?.names[standing.names.length - 1]})`);
+  ok(standing && standing.names.every((n) => / · /.test(n)), `each line's name carries its trend (${standing?.names.slice(0, 2)})`);
+  const latest = await readReactable(page, `${NS}standing_table`, { limit: 30 });
+  ok(latest.rows?.length >= standing?.names.length - 1 && latest.rows.every((r) => r.length === 6),
+     `the latest term lists every group, drawn or not (${latest.rows?.length} rows)`);
+  const shareOf = (col) => (latest.rows || []).map((r) => parseFloat(r[col])).filter((v) => !Number.isNaN(v)).reduce((a, b) => a + b, 0);
+  ok(Math.abs(shareOf(2) - 100) < 1, `the groups' shares of the attempts add to 100% (${shareOf(2).toFixed(1)})`);
+  ok(shareOf(4) > 90 && shareOf(4) < 100.5, `their shares of the DFW grades add to about 100%, small groups left blank (${shareOf(4).toFixed(1)})`);
+  const latestTitle = await page.$eval(`#${NS}standing_latest`, (el) => el.textContent);
+  ok(/(Fall|Spring|Summer) \d{4}, Group by Group/.test(latestTitle), 'the latest-term table is headed by its term');
+  // textContent: the table is in a closed fold, where innerText reads nothing (I127).
+  const standingTrend = await page.$eval(`#${NS}standing_trend_table .rt-page-info`, (el) => el.textContent).catch(() => '');
+  ok(/of \d+ rows/.test(standingTrend), `the fold under the chart holds every group's trend (${standingTrend})`);
+
+  const methods = await page.evaluate(() => [...document.querySelectorAll('#dfw_rates-method_overall, #dfw_rates-method_courses, #dfw_rates-method_changing, #dfw_rates-method_sections, #dfw_rates-method_groups, #dfw_rates-method_standing')]
     .map((m) => m.textContent.trim().length));
-  ok(methods.length === 5 && methods.every((n) => n > 80), `every section's method is filled (${methods})`);
+  ok(methods.length === 6 && methods.every((n) => n > 80), `every section's method is filled (${methods})`);
   const text = await page.evaluate(() => document.querySelector('.tab-pane.active')?.innerText || '');
   ok(!/instructor:/i.test(text) && !/\binstructor name\b/i.test(text), 'no instructor is named on the page');
 

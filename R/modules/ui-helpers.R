@@ -52,6 +52,16 @@ info_panel <- function(title, ..., description = NULL, class = NULL,
   )
 }
 
+# What a classification group is, for a method note: the one statement, for
+# every page that sets students in the group they began a term in
+# (student_term_group(by = "classification")).
+cedar_classification_note <- function() {
+  paste("the group the student began that term in: the registrar's classification at the end of their previous term,",
+        "which goes by credits earned, transfer credit included.",
+        "First term here is a student's first term at their level, whether they arrived first-time or as a transfer.",
+        "Not known is a term whose previous term has no graded report on file, or a record that begins before the data.")
+}
+
 # The numbers behind a chart, in a brown data fold under it.
 #   ...          the table (a reactableOutput(), or a table built in renderUI).
 #   description  what one row is, in a few words ("each term's counts").

@@ -2329,6 +2329,42 @@ seatfinder_no_seats_sections <- local({
   )
 })
 
+# Open Seats beside a crosslisted class (ISSUES I132), over the table above. In
+# Spring 2025 HIST 1110 is one class listed three ways (group "SFX"), each
+# listing with its own limit and its own open seats:
+#   HIST 1110  25 of 30, 5 open   lower division, the home listing
+#   RELG 1110  10 of 12, 2 open   lower division, new this term
+#   AMST 3110   4 of 10, 6 open   upper division: outside a lower-division page
+# The registrar reuses a group's code from term to term: in Spring 2024 "SFX"
+# was PHYS 1010 with ASTR 3010, and HIST 1110 was not crosslisted.
+#   Spring 2025  HIST 1110 -> shares_with "AMST 3110, RELG 1110"
+#                RELG 1110 -> shares_with "AMST 3110, HIST 1110"
+#                MATH 1220 -> NA
+#   Spring 2024  PHYS 1010 -> shares_with "ASTR 3010"; HIST 1110 -> NA
+seatfinder_crosslisted_sections <- local({
+  sections <- seatfinder_no_seats_sections
+  at <- function(term, course) sections$term == term & sections$subject_course == course
+  home <- c("crosslist_group", "crosslist_code", "crosslist_role")
+  sections[at(202510, "HIST 1110"), home] <- list("SFX", "SFX", "home")
+  sections[at(202410, "PHYS 1010"), home] <- list("SFX", "SFX", "home")
+  # A partner listing of `of`: the same class under another code. Arguments
+  # are named apart from the columns they set.
+  listing <- function(of, id, number, subj, num, lvl, n_enrolled, n_open) {
+    sections[of, ] %>% mutate(
+      section_id = id, crn = number, subject = subj, course_number = num,
+      subject_course = paste(subj, num), course_id = paste(subj, num),
+      listed_code = paste(subj, num), department = subj, level = lvl,
+      enrolled = n_enrolled, available = n_open, crosslist_role = "partner", crosslist_primary = FALSE
+    )
+  }
+  bind_rows(
+    sections,
+    listing(at(202510, "HIST 1110"), "SF-XL-RELG", "59201", "RELG", "1110", "lower", 10L, 2L),
+    listing(at(202510, "HIST 1110"), "SF-XL-AMST", "59202", "AMST", "3110", "upper", 4L, 6L),
+    listing(at(202410, "PHYS 1010"), "SF-XL-ASTR", "49201", "ASTR", "3010", "upper", 6L, 4L)
+  )
+})
+
 # The five attempts every active section gets in the grade tests: A, B, D, F
 # and a late drop, so each course reads 60% DFW.
 seatfinder_grade_pattern <- tibble(
@@ -2854,6 +2890,31 @@ holds_export_unreadable <- list(
 
 # DF01's attempt table, built to its edges (graded through Fall 2022).
 df_attempts <- keyed_attempts(test_students_df, df01_edges)
+
+# Where each DF01 student stood when their term began, for the dashboard's
+# class-standing lines (get_dfw_term_series(group_cols = "student_group")): in
+# every section the odd-numbered students are in a first term here and the
+# even-numbered are sophomores. A section's first `dfw` students hold its DFW
+# grades, so of a section's d DFW grades ceiling(d / 2) are a first-term
+# student's and floor(d / 2) a sophomore's. Each fall, lower division, 70
+# attempts a standing (MATH 1220 ABQ 15, ENGL 1110 ABQ 20, MATH 1220 EA 15,
+# PSYC 1110 ABQ 20):
+#   fall   First term here                 Sophomore
+#   2019   3 + 8 + 5 + 2 = 18 (25.7%)      3 + 4 + 5 + 2 = 14 (20.0%)
+#   2020   6 + 5 + 5 + 8 = 24 (34.3%)      3 + 4 + 5 + 8 = 20 (28.6%)
+#   2021   6 + 4 + 5 + 2 = 17 (24.3%)      6 + 2 + 5 + 2 = 15 (21.4%)
+#   2022   8 + 3 + 5 + 8 = 24 (34.3%)      8 + 0 + 5 + 8 = 21 (30.0%)
+# Fall 2022: each standing is half the attempts; first-term students hold 24
+# of the 45 DFW grades (53.3%), sophomores 21 (46.7%). The one student with
+# no number (DF_EARLY_DROP, never in a denominator) is a sophomore.
+df_student_terms <- test_students_df %>%
+  dplyr::distinct(student_id, term) %>%
+  dplyr::mutate(
+    first_term = grepl("[13579]$", student_id),
+    student_classification = dplyr::if_else(first_term, NA_character_, "Sophomore"),
+    classification_source = dplyr::if_else(first_term, "first_term_first_time", "previous_term")
+  ) %>%
+  dplyr::select(-first_term)
 
 # ── test-population-groups.R ────────────────────────────────────────────────────
 

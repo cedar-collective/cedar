@@ -85,8 +85,16 @@ seatfinderServer <- function(id, attempts, sections, edges,
         level          = reactable::colDef(show = FALSE),
         waiting        = reactable::colDef(show = FALSE),
         gen_ed_area    = reactable::colDef(name = "Gen Ed",    maxWidth = 90),
-        subject_course = reactable::colDef(name = "Course",    minWidth = 105,
-          cell = function(v) htmltools::span(class = "fw-semibold", v)),
+        # A crosslisted course names its partner listings under its code: the
+        # seats listed under each are one class's (ISSUES I132).
+        shares_with    = reactable::colDef(show = FALSE),
+        subject_course = reactable::colDef(name = "Course",    minWidth = 125,
+          cell = function(v, index) {
+            partners <- if ("shares_with" %in% cols) df$shares_with[[index]] else NA_character_
+            code <- htmltools::span(class = "fw-semibold", v)
+            if (is.na(partners)) return(code)
+            htmltools::tagList(code, htmltools::div(class = "text-muted-sm", paste("with", partners)))
+          }),
         course_title   = reactable::colDef(name = "Title",     minWidth = 190),
         college        = reactable::colDef(name = "College",   maxWidth = 80),
         part_term      = cedar_pot_coldef(),
@@ -120,8 +128,10 @@ seatfinderServer <- function(id, attempts, sections, edges,
     # keeps its Likely flag and Gen Ed area. total_enrl and avail_diff are
     # intentionally omitted — total_enrl multiply-counts crosslisted sections, and
     # avail_diff belongs only where a year-over-year comparison is defined.
+    # shares_with is read by the Course cell and not shown as a column.
     sf_standard_cols <- c("college", "subject_course", "course_title", "part_term",
-                          "avail", "sections", "avg_size", "enrolled", "dfw_pct")
+                          "avail", "over", "sections", "avg_size", "enrolled", "dfw_pct",
+                          "shares_with")
     sf_display <- function(df, extra = character(0)) {
       if (is.null(df) || nrow(df) == 0) return(df)
       # ungroup first: select silently re-adds grouping columns (some cone
@@ -192,7 +202,7 @@ seatfinderServer <- function(id, attempts, sections, edges,
       if (is.null(df) || nrow(df) == 0) return(NULL)
       df <- df %>% ungroup() %>%
         select(all_of(c("college", "subject_course", "course_title", "part_term", "sections",
-                        "enrolled", "over", "dfw_pct", "enrolled_start", "avail_start")))
+                        "enrolled", "over", "dfw_pct", "enrolled_start", "avail_start", "shares_with")))
       make_sf_reactable(df, column_groups = list(
         reactable::colGroup(name = "Last year", columns = c("enrolled_start", "avail_start"))
       ))
@@ -245,7 +255,8 @@ seatfinderServer <- function(id, attempts, sections, edges,
       df <- sf_display(df, extra = c("likely", "gen_ed_area")) %>%
         select(any_of(c(
           "likely", "college", "subject_course", "course_title", "gen_ed_area",
-          "part_term", "avail", "sections", "avg_size", "enrolled", "dfw_pct"
+          "part_term", "avail", "over", "sections", "avg_size", "enrolled", "dfw_pct",
+          "shares_with"
         )))
       likely_def <- list(likely = reactable::colDef(
         name = "",
@@ -293,9 +304,10 @@ seatfinderServer <- function(id, attempts, sections, edges,
       tagList(
         info_panel("Column guide",
           tags$ul(
-            tags$li(tags$strong("Avail"), " — seats open now, counted section by section and added up. A section past its limit counts as none, so it never cancels an open seat in another section. Every tab but No Seats lists courses with at least one."),
+            tags$li(tags$strong("Avail"), " — seats open now, as the schedule lists them: each section's open seats, added up. A section past its limit counts as none, so it never cancels an open seat in another section. Every tab but No Seats lists courses with at least one."),
+            tags$li(tags$strong("Over Limit"), " — students enrolled past a section's limit, added up, a section with a limit of zero included. Where a course keeps its whole limit on one section and holds its students in others with a limit of zero, the seats left are Avail less Over Limit; the schedule does not say which courses do, so both are shown."),
+            tags$li(tags$strong("with …"), " under a course code — the course is crosslisted: one class listed under those codes too. Each listing shows the seats the schedule lists under its own code, and the schedule gives no limit for the class as a whole, so do not add a course's seats to its partners'."),
             tags$li(tags$strong("No Seats tab"), " — courses with no open seat: every section at its limit or past it, or offering no seats yet (Enrolled 0). ",
-                    tags$strong("Over Limit"), " is the students enrolled past a section's limit. ",
                     tags$strong("Last year"), " is the same term a year earlier: what the course enrolled and the seats it ended with. Last year's figures are that term's final ones and this term's are as of the latest schedule, so a course still filling is not yet comparable."),
             tags$li(tags$strong("Sections / Avg Size"), " — number of sections of the course and the average enrollment per section."),
             tags$li(tags$strong("Enrolled"), " — current enrollment count across sections."),

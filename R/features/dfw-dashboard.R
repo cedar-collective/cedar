@@ -2,8 +2,8 @@
 #
 # One payload for the page, assembled from three cones over cedar_attempts,
 # lower-division courses by default, one term type at a time:
-#   overall, by_campus, by_college   get_dfw_term_series()   the rate term by
-#                                    term and its trend
+#   overall, by_campus, by_college,  get_dfw_term_series()   the rate term by
+#   by_standing                      term and its trend
 #   courses                          get_dfw_course_board()  which courses hold
 #                                    the DFW grades, and how each is moving
 #   sections                         get_dfw_section_spread() how far apart
@@ -44,15 +44,22 @@ DFW_NR_NOTE_SHARE <- 0.01
 #'   (NULL for the whole history), `data_edges`, and the cones' thresholds
 #'   (`n_window`, `min_window_n`, `min_term_n`, `min_trend_terms`,
 #'   `min_section_n`, `min_sections`).
+#' @param student_terms `cedar_student_terms`, for `by_standing`; without it
+#'   the payload has none (the page always passes it).
 #' @return A list of class `dfw_dashboard`: `overall`, `by_campus`,
 #'   `by_college` (get_dfw_term_series() output; `by_campus` reads every
 #'   campus whatever `campus` says, so the page can set each campus beside
 #'   the others; `by_college` carries
-#'   `college_name`), `courses` (get_dfw_course_board(), with
+#'   `college_name`), `by_standing` (the series by where each student stood
+#'   when the term began, `student_group`; NULL without `student_terms`),
+#'   `courses` (get_dfw_course_board(), with
 #'   `college_name`), `sections` (get_dfw_section_spread()), `meta`.
-build_dfw_dashboard <- function(attempts, dims, opt = list()) {
+build_dfw_dashboard <- function(attempts, dims, opt = list(), student_terms = NULL) {
   opt$level <- opt$level %||% "lower"
   overall <- get_dfw_term_series(attempts, opt)
+  by_standing <- if (is.null(student_terms)) NULL else {
+    get_dfw_term_series(attempts, opt, "student_group", student_terms = student_terms)
+  }
   # Every campus, beside each other, whichever the page scopes to.
   by_campus <- get_dfw_term_series(attempts, utils::modifyList(opt, list(campus = NULL)), "campus")
   by_college <- get_dfw_term_series(attempts, opt, "college")
@@ -62,7 +69,7 @@ build_dfw_dashboard <- function(attempts, dims, opt = list()) {
   courses$courses$college_name <- .dfw_dash_college_names(courses$courses$college, dims)
   sections <- get_dfw_section_spread(attempts, opt)
   structure(list(
-    overall = overall, by_campus = by_campus, by_college = by_college,
+    overall = overall, by_campus = by_campus, by_college = by_college, by_standing = by_standing,
     courses = courses, sections = sections,
     meta = list(term_type = opt$term_type, level = opt$level, campus = opt$campus,
                 from_term = opt$from_term, to_term = opt$to_term,
@@ -283,6 +290,27 @@ dfw_spread_direction_phrase <- function(t) {
                    unname(.dfw_dash_direction[groups$direction]))))
 }
 
+.dfw_dash_standing <- function(payload) {
+  # Each group's line in the groups' own order (a first term here first),
+  # then the page's last term: who took the courses and who got the DFW
+  # grades (dfw_standing_trend_table() and dfw_standing_table(), the page's
+  # tables too).
+  series <- payload$by_standing
+  groups <- dfw_standing_trend_table(payload)
+  last <- dfw_standing_table(payload)
+  c("7. By classification, where each student stood when the term began (first term -> last, trend)",
+    sprintf("  %-36s %6s -> %6s  %s", substr(groups$label, 1, 36), .dfw_dash_pct(groups$first_pct),
+            .dfw_dash_pct(groups$last_pct),
+            ifelse(is.na(groups$direction), paste0("fewer than ", series$meta$min_trend_terms, " terms of ",
+                                                   series$meta$min_term_n, "+ attempts"),
+                   unname(.dfw_dash_direction[groups$direction]))),
+    paste0("  ", fmt_term(last$term), ": share of attempts -> share of DFW grades"),
+    sprintf("    %-34s %5s of attempts (%s), %5s of DFW grades (%s)", substr(last$rows$student_group, 1, 34),
+            .dfw_dash_pct(100 * last$rows$share_attempts), fmt_count(last$rows$n_attempts),
+            .dfw_dash_pct(100 * last$rows$share_dfw),
+            ifelse(is.na(last$rows$n_dfw), "—", fmt_count(last$rows$n_dfw))))
+}
+
 #' The DFW dashboard as text
 #'
 #' @param payload build_dfw_dashboard() output.
@@ -305,6 +333,7 @@ format_dfw_dashboard <- function(payload, n_list = 15L) {
           .dfw_dash_changing(payload, n_list), "",
           .dfw_dash_sections(payload, n_list), "",
           .dfw_dash_groups(payload$by_campus, "campus", "5. By campus, every campus (first term -> last, trend)"), "",
-          .dfw_dash_groups(payload$by_college, "college_name", "6. By college (first term -> last, trend)")),
+          .dfw_dash_groups(payload$by_college, "college_name", "6. By college (first term -> last, trend)"),
+          if (!is.null(payload$by_standing)) c("", .dfw_dash_standing(payload))),
         collapse = "\n")
 }
