@@ -38,7 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I132](#i132--open-seats-adds-up-seats-a-student-may-not-be-able-to-take) | Defect | Suspected, found 2026-12-11: the listings of a crosslisted group each report their own open seats under one shared limit, and a course's lecture can show seats while each of its labs is at its limit, so Avail can be more than a student can take. To check before changing the count |
+| [I138](#i138--a-crosslisted-classs-seats-under-its-partner-listings-are-in-no-seat-count) | Defect | `cedar_course_terms` counts a crosslisted class's seats under its home listing only, and each partner listing has a limit of its own: about 2,500 to 2,800 seats a term at ABQ and EA (a little over 1% of every seat, close to half of those classes' seats) are in no seat count, and a partner listing has no fill. Found 2026-12-12 from the user's account that the listings' seats add; readers not yet checked |
+| [I134](#i134--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | Defect | `cedar_sections$capacity` holds the room's size (`ROOM_CAP`), not the section's enrollment limit: the schedule export has no `SECT_CAP`, the column the transform prefers. The data model documents it as the maximum enrollment, and Cancellations shows it as Cap. Seat counts and fill read `enrolled + available` and are not affected |
 | [I128](#i128--the-local-apps-r-process-was-killed-for-memory-after-six-browser-suites) | Defect | The local app's R process was killed for memory partway through the sixth of ten browser suites run against one process; the suite then lost its page and the next met a process still preloading. After preload the app holds 2.85–2.9 GiB of the container's 3.83 GiB, on main as on the I92 branch. Cause not established |
 | [I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification) | Defect | The synthetic app's start-up fails two of its 42 jobs: the comparison of each classification with similar students reads `high_school_cum_gpa`, and the synthetic applicants table has no such column. The pull request checks do not open those columns and pass. Found 2026-12-12 |
 | [I136](#i136--a-transform-that-stops-part-way-leaves-tables-the-app-will-not-start-on) | Defect | The transform saves each table as its stage ends, and the app refuses to start on a measure table older than the class list, so a transform stopped between the two leaves files no restart accepts until someone runs the missing stages (the 2026-12-12 outage, I133). Proposed: publish a run's tables together |
@@ -73,6 +74,8 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 |---|---|---|
 | [I133](#i133--a-timed-restart-cut-the-daily-refresh-and-the-app-would-not-start) | Defect | Resolved 2026-12-12: production's crontab ran a timed restart beside the daily refresh; on a morning when the fetch ran long the restart killed the transform between the class list and the measure tables, and the app would not start (down about 11:00 to 13:26 UTC). The crontab is one line again and `restart-cedar.sh` waits for a running refresh |
 | [I131](#i131--a-section-past-its-limit-cancelled-another-sections-open-seats) | Defect | Resolved 2026-12-11: Open Seats added a course's available seats across sections, a section past its limit counting as negative, so a course with room in one section read as having none and left the page |
+| [I132](#i132--open-seats-adds-up-seats-a-student-may-not-be-able-to-take) | Defect | Resolved 2026-12-12: checked against the schedule export. A crosslisted class's listings each have their own limit and their open seats add, so that half was no overcount; the page names a course's partner listings under its code, where the rest of the class's seats are. The lecture-with-labs case was a course that keeps its whole limit on one section (11 of 3,243 Fall 2026 course rows), which the export cannot tell from a closed section, so Over Limit is shown beside Avail on every tab |
+| [I135](#i135--open-seats-stopped-when-no-course-was-in-both-terms) | Defect | Resolved 2026-12-12: Open Seats stopped with "object 'enrl_diff_from_last_year' not found" when the target term and its comparison term had no course in common (a first term of data, a narrow scope); the Common table is now empty |
 | [I130](#i130--a-blank-classification-was-a-group-with-no-name) | Defect | Resolved 2026-12-10: a student-term whose previous term was pulled with a blank classification was shown under that blank, so a split by classification (Coming Back > Group by Group, At a Glance > By Classification, the Classification picker on Against Non-Takers) could hold a group with no name. `shown_classification()` reads a blank as Not known. A handful of graduate and medical student-terms. |
 | [I129](#i129--two-term-types-chosen-in-a-term-control-read-no-term-at-all) | Defect | Resolved 2026-12-09: `filter_by_term()` read a term type only when it was the one value chosen, so on a page whose Term control offers term types beside terms (Enrollment, Regstats, Open Seats, Waitlists, Low Enrollment, Cancellations), two term types read no term and a term type with a term read the term alone, with no message; the filter reads any mix of term types and terms |
 | [I127](#i127--a-browser-suite-read-a-table-in-a-closed-fold-as-empty) | Defect | Resolved 2026-12-08: since tables under charts moved into closed folds (2026-11-30), a browser suite reading one found its rows but read every header and cell as empty, so Course Timing's and DFW Rates' table checks failed on every run; `readReactable()` opens the folds around a table while it reads |
@@ -283,39 +286,193 @@ transform is running.
 
 ## I132 — Open Seats adds up seats a student may not be able to take
 
-**Status:** open, suspected. To check before the count is changed.
+**Status:** resolved 2026-12-12 (branch `open-seats/shared-and-over-limit`):
+checked against the schedule export. The crosslisted half was not an
+overcount: each listing has its own limit, and a class's open seats are its
+listings' added together (the user's account of the schedule, 2026-12-12,
+which the export agrees with). The other half is shown beside the count and
+not taken off it.
 **Found:** 2026-12-11, reading the section rows behind Open Seats' Avail for
 [I131](#i131--a-section-past-its-limit-cancelled-another-sections-open-seats).
-**Severity:** medium if confirmed: Avail would overstate the room in
-crosslisted courses and in courses taught as a lecture with labs.
+**Severity:** low as measured: a few courses a term can list seats they do
+not have. A crosslisted class's listed seats are right.
 **Affects:** Open Seats' Avail on every tab (`seatfinder()`,
 `R/cones/seatfinder.R`), which adds each section's `available`.
 
-### What may be wrong
+### What was suspected, and what the schedule holds
 
-Two things a sum of each section's open seats cannot see:
+Checked on the Fall 2026 schedule export as pulled 2026-10-08 (active
+sections; course rows are ABQ and EA).
 
-- **A crosslisted group shares one limit.** Each listing's row reports its
-  own open seats, and `capacity` holds the group's limit. In the Fall 2026
-  schedule one group of five listings (ARCH 462 its home) has a limit of 16
-  and 11 students across the five, so 5 seats are left; the five rows report
-  6, 4, 0, 6 and 3 open seats, 19 in all. Each listing's course shows its own
-  number, and a course whose sections are crosslisted with each other shows
-  their sum.
-- **A lecture with labs.** Where a course's lecture and its labs or studios
-  are sections of one course number, a seat in the lecture can be taken only
-  with a seat in a lab. ARCH 2315 in Fall 2026 has seven sections: one with
-  68 open seats, six past their limits by 69 students in all. Avail now reads
-  68 (before I131's fix the course left the page at -1); whether a student
-  can take one of them depends on the six.
+- **"A crosslisted group shares one limit."** The export holds no limit for
+  a group. Each listing has its own limit (`MAX_ENROLLED`) and its own open
+  seats (`SEATS_AVAIL`, the limit less the listing's own students on every
+  one of 10,371 sections); the group has only its total enrollment
+  (`XL_ENRL`). The number read as the group's limit on 2026-12-11,
+  `capacity`, is the room's size
+  ([I134](#i134--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit)).
+  Of 786 groups of two or more listings, 372 already hold more students than
+  their largest listing's limit, so their limits add. Of the 405 that meet
+  in one room of known size: the listings' limits add up to the room or less
+  in 300; each fits the room and together they do not in 79 (1,816 open
+  seats listed, against 1,033 if the room were the limit); one listing alone
+  is past the room in 26. I first read the 79 as listings each repeating
+  one shared limit. That was wrong: the listings report no shared limit, each
+  has its own, and the class's open seats are theirs added together (the
+  user, 2026-12-12). A room smaller than the limits is a question about the
+  room, and `capacity` is not a limit (I134).
+- **"A lecture with labs."** Not found. ARCH 2315's seven sections are all
+  studios: six with a limit of 0 holding 69 students, one with a limit of 80
+  holding 12. The course keeps its whole limit on one section: 80 seats, 81
+  students, none left, where Avail read 68. Eleven of 3,243 course rows have
+  students in a zero-limit section beside open seats, six of them
+  undergraduate (ARCH 2315, 301 and 401, UHON 301 and 401, GEOG 491). They
+  are not one case: LAW 593 has 13 zero-limit sections holding 97 students
+  beside 34 sections with ordinary limits, which reads as sections closed by
+  setting the limit to zero, and there Avail is right. Thirty rows have
+  sections of more than one schedule type; in one (EDUC 331L, 26 and 25
+  students) the two types hold about the same number.
 
-### How to check
+### Fix
 
-On `cedar_sections` for one term: within each crosslist group (`term`,
-`campus`, `crosslist_code`), compare `sum(pmax(available, 0))` with
-`max(capacity) - max(total_enrl)`. For the second, the schedule type of each
-section (lecture, lab, studio) is not in `cedar_sections`; the DESR export
-has it.
+Shown, not adjusted: a limit of zero means a kept limit in one course and a
+closed section in another, so taking it off would be right for some courses
+and wrong for others. A crosslisted class needs no adjustment.
+
+- Every Open Seats table carries `over`, the students past a section's
+  limit (a limit of zero included), beside `avail`, and the page shows it as
+  Over Limit on every tab. For a course that keeps its limit on one section
+  the seats left are Avail less Over Limit; the Column guide says so.
+- `seatfinder_shared_listings()` names each course's crosslist partners
+  (`shares_with`), read over every active section of the term whatever the
+  page's scope, and the page prints them under the course code, so a
+  reader can find the rest of the class's seats.
+  `test-seatfinder.R` holds it on `seatfinder_crosslisted_sections` (HIST
+  1110 listed with RELG 1110 and, outside a lower-division page, AMST 3110).
+
+What this means for the seats CEDAR counts elsewhere is
+[I138](#i138--a-crosslisted-classs-seats-under-its-partner-listings-are-in-no-seat-count).
+
+## I138 — A crosslisted class's seats under its partner listings are in no seat count
+
+**Status:** open.
+**Found:** 2026-12-12, from [I132](#i132--open-seats-adds-up-seats-a-student-may-not-be-able-to-take):
+the user's account that each listing of a crosslisted class has its own
+limit and the class's seats are the listings' added together.
+**Severity:** moderate for the classes it touches, small in a total: about
+150 classes a term, a little over 1% of the seats scheduled.
+**Affects:** `cedar_course_terms$seats`, `seats_known`, `sections` and
+`desr_enrl` (`R/branches/course-terms.R`), and whatever reads them: the
+files that read `seats` are `R/features/enrollment.R`, `regstats.R`,
+`course-topics.R`, `degree-explorer.R`, `enrollment-projection-view.R`,
+`R/cones/course-planning-history.R`, `course-offering-pattern.R`,
+`course-topics.R`, `R/branches/registration-snapshots.R` and
+`enrollment-projection-error-sources.R`. Which of them a reader would
+notice it on has not been checked.
+
+### What is wrong
+
+The course-term table counts a crosslisted section once, under its home
+listing (`keep_home_sections()`), on the stated ground that "the seats are
+the family's, counted once under the home code". They are not: the home
+listing's `enrolled + available` is the home listing's own limit, and each
+partner listing (a listing under another subject) has a limit of its own
+that the table drops. So:
+
+- a class listed under two subjects has only its home listing's seats in
+  the table, and a seat total over courses is short by the partners';
+- a partner listing's row has students and no seats, so its fill is not
+  known where it could be;
+- a reader that sets the class's students under every code against the home
+  code's seats reads a fill that is too high. Whether any reader does is not
+  checked; the table's header sends a family's fill to the Course Report's
+  crosslist payload.
+
+A home listing's own fill (its students against its seats) is right, and so
+is a class listed under one subject at two numbers (`crosslist_role =
+"internal"`), whose listings are all kept.
+
+### Evidence and reproduction
+
+The local copy of the sections table (saved 2026-12-09), active sections,
+ABQ and EA:
+
+| Term | Classes listed under two or more subjects | Seats under home listings | Seats under partner listings | Partner listings' share of every seat |
+|---|---|---|---|---|
+| Fall 2025 | 141 | 2,891 | 2,534 | 1.1% |
+| Spring 2026 | 151 | 3,184 | 2,537 | 1.2% |
+| Fall 2026 | 169 | 3,662 | 2,800 | 1.2% |
+
+In 58 to 74 of those classes a term, the students under every code already
+pass the home listing's seats. To reproduce: over active sections with
+`crosslist_role` of home or partner, add `enrolled + available` by role.
+
+### Fix (proposed)
+
+Count each listing's seats under its own code: the schedule's side of the
+table keeps partner listings for `seats`, `seats_known` and `desr_enrl`,
+and a class is still one offering in `sections`, under its home listing. It
+changes a stored measure, so it needs the table's version bumped, a check
+of each reader above, and a look at what the projections' capacity
+comparison reads before it is touched.
+
+## I134 — A section's capacity is its room's size, not its enrollment limit
+
+**Status:** open.
+**Found:** 2026-12-12, checking [I132](#i132--open-seats-adds-up-seats-a-student-may-not-be-able-to-take).
+**Severity:** low today: one page shows it. Any new reader of `capacity`
+would take a room's size for a limit.
+**Affects:** `cedar_sections$capacity`; Explore > Cancellations' Cap column;
+`docs/developers/data-model.md`, which documents the column as the maximum
+enrollment.
+
+### What is wrong
+
+`transform_sections()` sets `capacity` from `SECT_CAP` when the export has
+that column and from `ROOM_CAP` when it does not
+(`R/data-parsers/transform-to-cedar.R`). The export has no `SECT_CAP`, so
+every section's `capacity` is its room's size. The section's limit is
+`MAX_ENROLLED`, which the transform does not carry; it is `enrolled +
+available` on every row.
+
+### Evidence and reproduction
+
+Fall 2026, as pulled 2026-10-08: ARCH 2315's seven studio sections each
+carry `capacity` 265 (their lecture hall) with limits of 0 and 80. One
+crosslisted group's five listings each carry `capacity` 17, the room, with a
+limit of 6 each and 23 students among them. Compare `capacity` with
+`enrolled + available` on any term.
+
+### Not affected
+
+Seat counts and fill: `cedar_course_terms$seats` is `enrolled + available`
+(`get_enrl()`), and Open Seats reads `available`.
+
+### Fix (proposed)
+
+Set `capacity` from `MAX_ENROLLED`, keep the room's size under its own name
+if a page wants it, bump the sections entry in `CEDAR_FACT_SCHEMA_VERSIONS`,
+and correct the data model page. Cancellations' Cap then shows the limit.
+
+## I135 — Open Seats stopped when no course was in both terms
+
+**Status:** resolved 2026-12-12 (branch `open-seats/shared-and-over-limit`).
+**Found:** 2026-12-12, by a test that read Spring 2024 as the target term on
+fixtures with no Spring 2023.
+**Severity:** low: the page showed an error where it had tables to show.
+**Affects:** Open Seats, when the target term and the comparison term share
+no course in scope.
+
+### What was wrong
+
+`get_courses_common()` returned its empty result without
+`enrl_diff_from_last_year`, and `seatfinder()` sorts by that column:
+"object 'enrl_diff_from_last_year' not found".
+
+### Fix
+
+The empty result carries the column. `test-seatfinder.R` reads a target
+term whose comparison term has no section and expects an empty Common table.
 
 ## I131 — A section past its limit cancelled another section's open seats
 

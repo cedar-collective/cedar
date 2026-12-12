@@ -113,7 +113,7 @@ The flags are the startup edges from `cedar_data_edges()` passed in, never recom
 | `instructor_id` | string | Primary instructor ID, md5-hashed as on `cedar_registrations` (`hash_instructor_id()`, ISSUES I52; a file transformed before 2026-11-07 carries the employee ID). A section carries no faculty attribute | "07c10c7c…" | Joins the class list |
 | `instructor_name` | string | Instructor full name | "Smith, John" | Instructor filter |
 | `enrolled` | integer | Current enrollment | 28 | Analytics (11 uses) |
-| `capacity` | integer | Maximum enrollment | 30 | Seat analysis |
+| `capacity` | integer | The room's size (`ROOM_CAP`), not the section's enrollment limit: the export has no `SECT_CAP` ([ISSUES I134](../../ISSUES.md#i134--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit)). The limit is `enrolled + available` | 30 | Cancellations' Cap |
 | `status` | string | Section status | "A" (Active), "C" (Cancelled) | Active filter |
 | `delivery_method` | string | Delivery mode | "F2F", "Online", "Hybrid" | Method filter |
 | `level` | string | Course level | "lower", "upper", "grad" | Level filter (75 uses!) |

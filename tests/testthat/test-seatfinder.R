@@ -482,11 +482,51 @@ test_that("a section past its limit does not cancel another section's open seats
     anth <- result$type_summary[result$type_summary$subject_course == "ANTH 1110", ]
     expect_equal(nrow(anth), 1)
     expect_equal(anth$avail, 6)
+    # The students past the first section's limit are kept beside the seats.
+    expect_equal(anth$over, 8)
     expect_equal(anth$sections, 2)
     expect_equal(anth$enrolled, 77)
     # Against Spring 2024's 7 seats.
     expect_equal(anth$avail_diff, -1)
     expect_true(all(result$type_summary$avail > 0))
+  })
+})
+
+test_that("a crosslisted course names the listings it shares its class with (I132)", {
+  with_seatfinder_test_terms({
+    result <- seatfinder(
+      seatfinder_grade_attempts,
+      seatfinder_crosslisted_sections,
+      list(data_edges = seatfinder_test_edges, term = "202510", course_campus = "ABQ", level = "lower")
+    )
+    open <- result$type_summary
+    shares <- setNames(open$shares_with, open$subject_course)
+    # The partner outside the page's level is named too: it is the same class.
+    expect_equal(shares[["HIST 1110"]], "AMST 3110, RELG 1110")
+    expect_equal(shares[["RELG 1110"]], "AMST 3110, HIST 1110")
+    expect_true(is.na(shares[["MATH 1220"]]))
+    # Each listing keeps the seats the schedule lists under its own code.
+    expect_equal(open$avail[open$subject_course == "HIST 1110"], 5)
+    expect_equal(open$avail[open$subject_course == "RELG 1110"], 2)
+    expect_false("AMST 3110" %in% open$subject_course)
+    # A course with no open seat names its partners as well.
+    expect_true(all(c("over", "shares_with") %in% names(result$no_seats)))
+    expect_true(all(is.na(result$no_seats$shares_with)))
+
+    # The group's code named another class in Spring 2024 (PHYS 1010 with
+    # ASTR 3010): a partner is read within its own term.
+    before <- seatfinder(
+      seatfinder_grade_attempts,
+      seatfinder_crosslisted_sections,
+      list(data_edges = seatfinder_test_edges, term = "202410", course_campus = "ABQ", level = "lower")
+    )
+    shared_before <- setNames(before$type_summary$shares_with, before$type_summary$subject_course)
+    expect_equal(shared_before[["PHYS 1010"]], "ASTR 3010")
+    expect_true(is.na(shared_before[["HIST 1110"]]))
+    # Spring 2023 has no section, so no course is in both terms: an empty
+    # Common table, not an error (I135).
+    expect_equal(nrow(before$courses_common), 0)
+    expect_true("enrl_diff_from_last_year" %in% names(before$courses_common))
   })
 })
 
