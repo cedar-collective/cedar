@@ -2329,6 +2329,42 @@ seatfinder_no_seats_sections <- local({
   )
 })
 
+# Open Seats beside a crosslisted class (ISSUES I132), over the table above. In
+# Spring 2025 HIST 1110 is one class listed three ways (group "SFX"), each
+# listing with its own limit and its own open seats:
+#   HIST 1110  25 of 30, 5 open   lower division, the home listing
+#   RELG 1110  10 of 12, 2 open   lower division, new this term
+#   AMST 3110   4 of 10, 6 open   upper division: outside a lower-division page
+# The registrar reuses a group's code from term to term: in Spring 2024 "SFX"
+# was PHYS 1010 with ASTR 3010, and HIST 1110 was not crosslisted.
+#   Spring 2025  HIST 1110 -> shares_with "AMST 3110, RELG 1110"
+#                RELG 1110 -> shares_with "AMST 3110, HIST 1110"
+#                MATH 1220 -> NA
+#   Spring 2024  PHYS 1010 -> shares_with "ASTR 3010"; HIST 1110 -> NA
+seatfinder_crosslisted_sections <- local({
+  sections <- seatfinder_no_seats_sections
+  at <- function(term, course) sections$term == term & sections$subject_course == course
+  home <- c("crosslist_group", "crosslist_code", "crosslist_role")
+  sections[at(202510, "HIST 1110"), home] <- list("SFX", "SFX", "home")
+  sections[at(202410, "PHYS 1010"), home] <- list("SFX", "SFX", "home")
+  # A partner listing of `of`: the same class under another code. Arguments
+  # are named apart from the columns they set.
+  listing <- function(of, id, number, subj, num, lvl, n_enrolled, n_open) {
+    sections[of, ] %>% mutate(
+      section_id = id, crn = number, subject = subj, course_number = num,
+      subject_course = paste(subj, num), course_id = paste(subj, num),
+      listed_code = paste(subj, num), department = subj, level = lvl,
+      enrolled = n_enrolled, available = n_open, crosslist_role = "partner", crosslist_primary = FALSE
+    )
+  }
+  bind_rows(
+    sections,
+    listing(at(202510, "HIST 1110"), "SF-XL-RELG", "59201", "RELG", "1110", "lower", 10L, 2L),
+    listing(at(202510, "HIST 1110"), "SF-XL-AMST", "59202", "AMST", "3110", "upper", 4L, 6L),
+    listing(at(202410, "PHYS 1010"), "SF-XL-ASTR", "49201", "ASTR", "3010", "upper", 6L, 4L)
+  )
+})
+
 # The five attempts every active section gets in the grade tests: A, B, D, F
 # and a late drop, so each course reads 60% DFW.
 seatfinder_grade_pattern <- tibble(
