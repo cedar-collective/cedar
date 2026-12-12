@@ -19,6 +19,8 @@ changelog:
     items:
       - kind: new
         text: "DFW Rates reads lower-division DFW grades by classification. A new section draws each group's rate term by term beside every student's, from a first term here through senior, with its trend in the legend. Under it, the latest term sets each group's share of the attempts beside its share of the DFW grades, counts and rates both shown. A student is in the group they began the term in, and the page says why a gap between groups is partly a difference in the courses they take."
+      - kind: deeper
+        text: "A course taught as part of another course's class now has its own seats. Each code of a crosslisted class has an enrollment limit of its own, and CEDAR had counted only the seats under the class's home code, so the class under its other codes showed students and no seats. Degree Explorer's course history and Pathways' course pressure now read those courses on their own students and seats, and a course offered only under a partner code no longer reads as not offered. Regstats reads a course that has a class of its own and a partner code on the seats of both, where it had set all of its students against the one class."
       - kind: clearer
         text: "Open Seats shows what a count of open seats cannot say. Every tab has Over Limit beside Avail, the students enrolled past a section's limit: a course that keeps its whole limit on one section can list seats it does not have, and the two numbers together show it. A crosslisted course names the other codes its class is listed under. Each code has its own limit, so the class's open seats are the listings' added together, and a course with no seat left may still have one under a partner's code."
       - kind: easier

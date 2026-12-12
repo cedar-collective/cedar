@@ -991,14 +991,17 @@ get_reg_stats <- function(students, courses, opt, course_terms) {
   # course-terms the class list has a row for (NA counts: the schedule offered
   # it and nobody registered under it, unknown rather than zero).
   schedule <- course_terms %>%
+    # `sections` is the course's own classes (a crosslisted class once, under
+    # its home listing); `listed_sections` adds its partner listings. The
+    # row's seats and headcount are over the listed sections.
     select(campus, college, subject_course, term, part_term,
-           sections, sections_matched, seats, seats_known, desr_enrl)
+           sections, listed_sections, sections_matched, seats, seats_known, desr_enrl)
   regstats <- course_terms %>%
     filter(!is.na(registered)) %>%
     select(-any_of(c("level", "department", "subject_code",
                      "first_day_enrl", "first_day_basis", "first_day_started_enrl",
-                     "sections", "sections_matched", "seats", "seats_known", "desr_enrl",
-                     "attempts", "passed", "dfw", "withdrawn")))
+                     "sections", "listed_sections", "sections_matched", "seats", "seats_known",
+                     "desr_enrl", "attempts", "passed", "dfw", "withdrawn")))
 
   # Every reported term has its own strictly earlier, same-season baseline.
   # Preserve the full observations for sparklines, but never use the target or
@@ -1190,14 +1193,21 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   chronic_threshold      <- thresholds[["chronic_fill_rate"]] %||% CEDAR_NEAR_FULL_FILL
   min_sat_terms          <- as.integer(thresholds[["min_sat_terms"]] %||% 3L)
 
-  # Seats come from the schedule's side of the measure table (the active
-  # offerings, crosslist-aware through get_enrl() in build_course_terms()),
-  # over every term, so each target term has its own prior fill history. A
+  # Seats come from the schedule's side of the measure table (every section
+  # listed under the course's code, each with its own seats, so a course with
+  # a class of its own and a partner listing is read on all of them), over
+  # every term, so each target term has its own prior fill history. A course
+  # that is only another class's partner code that term (`sections` 0) is not
+  # screened: its own limit is often reached while the class has room under
+  # another code, and this table cannot yet say so (ISSUES I139). A
   # course-term whose capacity is not known on every section (`seats_known`)
   # has no capacity: unknown, never the headcount standing in for the seats.
   # The class-list side is joined back so an offering nobody registered under
   # is reported as unmatched, never as empty.
-  sat_enrls <- schedule %>% filter(!is.na(sections), sections > 0)
+  sat_enrls <- schedule %>%
+    filter(!is.na(sections), sections > 0) %>%
+    mutate(sections = listed_sections) %>%
+    select(-listed_sections)
   message("[regstats.R] sat_enrls: ", nrow(sat_enrls), " rows, terms: ",
           paste(sort(unique(sat_enrls$term)), collapse = ", "))
 

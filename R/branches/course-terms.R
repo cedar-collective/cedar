@@ -29,15 +29,21 @@
 # reconstructed from status dates (calc_first_day_enrl(), over the rows that
 # sit in an active section). The schedule's side is the active offerings:
 # sections with seats or students (a zero-seat, zero-enrollment active
-# section is a placeholder, not an offering), each crosslisted section once,
-# under its home listing (keep_home_sections(), the house rule the Department
-# Dashboard and the registration snapshots apply), their scheduled seats
-# (get_enrl(): enrolled + available), the DESR headcount at the pull, whether
-# every section's capacity is known, and how many of them the class list has
-# a row for. A partner listing's row therefore holds students and no
-# section: the seats are the family's, counted once under the home code, and
-# a fill read against them needs the family (the Course Report's crosslist
-# payload), not one listing. **NA on one side means that source has no row
+# section is a placeholder, not an offering). `listed_sections` is every one
+# listed under the course's code. `sections` counts each crosslisted class
+# once, under its home listing (keep_home_sections(), the house rule the
+# Department Dashboard and the registration snapshots apply), so a count of
+# sections added up over courses counts a class once; a partner listing (a
+# crosslisted class's other listing, keep_partner_sections()) is in
+# `listed_sections` and not in `sections` (a combined lecture-and-lab course's
+# partner rows excepted: get_enrl() counts it by its group's total). Every
+# other schedule figure is over the listed sections, because each listing of
+# a crosslisted class has an enrollment limit and students of its own (ISSUES
+# I138): their scheduled seats (enrolled + available), the DESR headcount at
+# the pull, whether every section's capacity is known, how many of them the
+# class list has a row for, and the first-day count. A listing's fill is its
+# own students against its own seats, and a class's seats are its listings'
+# added together. **NA on one side means that source has no row
 # for the course-term**: no class-list registration under the course
 # (unknown, never zero enrollment: EC-11b), or no active offering in the
 # schedule. A reader that compares the two reads both and says which is
@@ -59,7 +65,10 @@
 #' 3: first-day enrollment, the schedule's offerings and seats, subject_code.
 #' 4: a crosslisted section is counted once, under its home listing.
 #' 5: `first_day_basis` gains "no_start_date", split from "undated" (I28).
-COURSE_TERMS_BUILD_VERSION <- 5L
+#' 6: `listed_sections`; a partner listing carries its own seats, headcount,
+#'    matched sections and first day (I138). `sections` is unchanged for a
+#'    row with no partner listing and 0, not NA, for a partner listing alone.
+COURSE_TERMS_BUILD_VERSION <- 6L
 
 #' The row key: a course offered on a campus in a part of one term.
 COURSE_TERMS_KEY <- c("campus", "college", "term", "subject_course", "part_term")
@@ -70,7 +79,7 @@ COURSE_TERMS_COLUMNS <- c(
   "level", "department",
   "registered", "dr_early", "dr_late", "dr_all", "wl_all", "cl_total", "census_enrl",
   "first_day_enrl", "first_day_basis", "first_day_started_enrl",
-  "sections", "sections_matched", "seats", "seats_known", "desr_enrl",
+  "sections", "listed_sections", "sections_matched", "seats", "seats_known", "desr_enrl",
   "attempts", "passed", "dfw", "withdrawn"
 )
 
@@ -86,13 +95,17 @@ COURSE_TERMS_COLUMNS <- c(
 #' counts waitlist rows, not true demand (`R/branches/waitlist-demand.R`).
 #' `first_day_enrl` is counted over the class-list rows in an active
 #' section, NA with `first_day_basis` saying why when a status or start
-#' date is missing or a session had not begun at the pull. `sections` counts
-#' the active offerings (a crosslisted section once, under its home listing),
+#' date is missing or a session had not begun at the pull.
+#' `listed_sections` counts the active offerings listed under the course's
+#' code, and `sections` those of them that are the course's own classes (a
+#' crosslisted class once, under its home listing; 0 for a course that is
+#' only another class's partner listing that term). Over the listed sections:
 #' `sections_matched` those with a class-list row, `seats` their scheduled
-#' seats (`enrolled + available`), `seats_known` whether every one has a
-#' finite capacity, and `desr_enrl` the schedule's headcount at the pull. NA
-#' on either side means that source has no row for the course-term. The
-#' outcome counts are count_attempt_outcomes() over `attempts`.
+#' seats (`enrolled + available`, each listing's own), `seats_known` whether
+#' every one has a finite capacity, and `desr_enrl` the schedule's headcount
+#' at the pull. NA on either side means that source has no row for the
+#' course-term. The outcome counts are count_attempt_outcomes() over
+#' `attempts`.
 #'
 #' @param students `cedar_registrations` keyed on the course (attach_course_ids()),
 #'   with `registration_date` and `as_of_date`.
@@ -100,7 +113,7 @@ COURSE_TERMS_COLUMNS <- c(
 #'   (build_attempts()); its graded edge decides which terms carry outcomes.
 #' @param sections `cedar_sections` keyed on the course, with `status`,
 #'   `enrolled`, `available`, `total_enrl`, `crosslist_code`, `crosslist_group`,
-#'   `crosslist_role` and `start_date`.
+#'   `crosslist_role`, `is_combined` and `start_date`.
 #' @return One row per campus, college, term, course and part of term, with
 #'   exactly COURSE_TERMS_COLUMNS, ungrouped, stamped with `code_renames`,
 #'   `graded_edge` and `course_terms_build_version`.
@@ -115,8 +128,8 @@ build_course_terms <- function(students, attempts, sections) {
          paste(missing, collapse = ", "), ".")
   }
   need_sections <- c(COURSE_TERMS_KEY, "crn", "status", "enrolled", "available", "total_enrl",
-                     "crosslist_code", "crosslist_group", "crosslist_role", "start_date",
-                     "level", "department", "subject")
+                     "crosslist_code", "crosslist_group", "crosslist_role", "is_combined",
+                     "start_date", "level", "department", "subject")
   missing <- setdiff(need_sections, names(sections))
   if (length(missing) > 0) {
     stop("[course-terms.R] build_course_terms(): sections lack ",
@@ -135,46 +148,66 @@ build_course_terms <- function(students, attempts, sections) {
     select(all_of(c(key, "registered", "dr_early", "dr_late", "dr_all", "wl_all",
                     "cl_total", "census_enrl")))
 
-  # The schedule's side: the active offerings. A section with no seats and no
+  # The schedule's side: the sections offered. A section with no seats and no
   # enrollment is a placeholder; one whose capacity is unknown still offers.
-  # A crosslisted section is one offering, counted under its home listing
-  # (keep_home_sections()): a partner listing's row has students and no section.
-  active <- sections %>%
-    keep_offered_sections() %>%
-    keep_home_sections()
+  # A crosslisted class is one offering, counted under its home listing
+  # (keep_home_sections()); its other listings are partner listings
+  # (keep_partner_sections()), each with a limit and students of its own.
+  # A combined (lecture and lab) course is the exception: under the home rule
+  # get_enrl() counts it by its group's total, which already holds its other
+  # rows' students, so its partner rows add nothing here.
+  offered <- sections %>% keep_offered_sections()
+  active <- offered %>% keep_home_sections()
+  partner <- offered %>% keep_partner_sections() %>% filter(!is_combined %in% TRUE)
+  listed <- bind_rows(active, partner)
   if (nrow(active) > 0) {
-    supply <- get_enrl(active, list(status = "A", uel = FALSE, crosslist = "home",
-                                    group_cols = key)) %>%
+    own <- get_enrl(active, list(status = "A", uel = FALSE, crosslist = "home",
+                                 group_cols = key)) %>%
       ungroup() %>%
       transmute(across(all_of(key)),
                 sections  = as.integer(sections),
-                desr_enrl = as.integer(round(enrolled)),
-                seats     = as.numeric(enrolled) + as.numeric(avail))
+                .own_enrl = as.numeric(enrolled),
+                .own_seats = as.numeric(enrolled) + as.numeric(avail))
   } else {
-    supply <- counts[integer(0), key] %>%
-      mutate(sections = integer(), desr_enrl = integer(), seats = numeric())
+    own <- counts[integer(0), key] %>%
+      mutate(sections = integer(), .own_enrl = numeric(), .own_seats = numeric())
   }
-  quality <- active %>%
+  # A partner listing's seats are its own limit: its students and its open
+  # seats, the sum get_enrl() takes for the course's own sections.
+  partner_supply <- partner %>%
+    group_by(across(all_of(key))) %>%
+    summarize(.partner_sections = n(),
+              .partner_enrl = sum(as.numeric(enrolled), na.rm = TRUE),
+              .partner_seats = sum(as.numeric(enrolled), na.rm = TRUE) +
+                sum(as.numeric(available), na.rm = TRUE),
+              .groups = "drop")
+  supply <- full_join(own, partner_supply, by = key, relationship = "one-to-one") %>%
+    transmute(across(all_of(key)),
+              sections        = coalesce(sections, 0L),
+              listed_sections = sections + coalesce(.partner_sections, 0L),
+              desr_enrl       = as.integer(round(coalesce(.own_enrl, 0) + coalesce(.partner_enrl, 0))),
+              seats           = coalesce(.own_seats, 0) + coalesce(.partner_seats, 0))
+  quality <- listed %>%
     group_by(across(all_of(key))) %>%
     summarize(seats_known = all(is.finite(enrolled) & is.finite(available) &
                                   enrolled + available > 0),
               .groups = "drop")
-  # Which active sections the class list has a row for, by the section's own
+  # Which listed sections the class list has a row for, by the section's own
   # key: a section with none leaves the course-term's first day unmatched.
   rostered <- students %>% distinct(across(all_of(c(key, "crn"))))
-  matched <- active %>%
+  matched <- listed %>%
     distinct(across(all_of(c(key, "crn")))) %>%
     semi_join(rostered, by = c(key, "crn")) %>%
     count(across(all_of(key)), name = "sections_matched")
 
-  # First day, over the class-list rows that sit in an active section, read
+  # First day, over the class-list rows that sit in a listed section, read
   # against each section's first class day.
   roster_cols <- c(key, "student_id", "crn", "registration_status_code",
                    "registration_date", "as_of_date")
-  in_active <- students %>%
+  in_listed <- students %>%
     select(all_of(roster_cols)) %>%
-    filter_classlist_to_sections(active)
-  first_day <- calc_first_day_enrl(in_active, active, by_part_term = TRUE)
+    filter_classlist_to_sections(listed)
+  first_day <- calc_first_day_enrl(in_listed, listed, by_part_term = TRUE)
 
   # One row per course for the subject/level/department lookup; the first row
   # stands for the rare crosslisted course listed under more than one
@@ -184,7 +217,7 @@ build_course_terms <- function(students, attempts, sections) {
   course_meta <- students %>%
     distinct(subject_course, .keep_all = TRUE) %>%
     select(subject_course, level, department, subject_code)
-  section_meta <- active %>%
+  section_meta <- listed %>%
     distinct(subject_course, .keep_all = TRUE) %>%
     select(subject_course, .level = level, .department = department, .subject_code = subject)
 
@@ -208,7 +241,7 @@ build_course_terms <- function(students, attempts, sections) {
     left_join(outcomes, by = key, relationship = "one-to-one") %>%
     mutate(
       # An offering with no class-list row in any of its sections has none matched.
-      sections_matched = if_else(!is.na(sections) & is.na(sections_matched), 0L, sections_matched),
+      sections_matched = if_else(!is.na(listed_sections) & is.na(sections_matched), 0L, sections_matched),
       level        = coalesce(level, .level),
       department   = coalesce(department, .department),
       subject_code = coalesce(subject_code, .subject_code),

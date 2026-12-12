@@ -56,6 +56,24 @@ test_that("course pressure retains campus, college and session and uses first-da
   expect_equal(nrow(h$pressure), 10L)
 })
 
+test_that("a crosslisted class's partner listing has its own seats and first-day fill (I138)", {
+  # Fall 2020: SOCI 104 as the partner listing of SOCI 103's class, with its
+  # own 100 seats and 58 students on the first day. It reads as it does when
+  # it is a class of its own.
+  paired <- course_history("SOCI 104", sections = partner_listing_sections,
+                           course_terms = partner_listing_course_terms)
+  row <- paired$pressure %>% filter(term == 202080L)
+  expect_equal(nrow(row), 1L)
+  expect_true(row$source_matched)
+  expect_equal(c(row$capacity, row$first_day_enrl, row$first_day_fill), c(100, 58, .58))
+  expect_equal(paired$pressure, course_history("SOCI 104")$pressure)
+  # The home listing's row is its own students against its own seats.
+  home <- course_history("SOCI 103", sections = partner_listing_sections,
+                         course_terms = partner_listing_course_terms)$pressure %>%
+    filter(term == 202080L)
+  expect_equal(c(home$capacity, home$first_day_enrl, home$first_day_fill), c(100, 58, .58))
+})
+
 # The base class list was exported without status dates; EC-11 carries them on
 # every row, and EC-11b leaves one 201980 row undated.
 test_that("status-date coverage names undated terms from the data", {

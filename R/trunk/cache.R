@@ -31,7 +31,10 @@ cedar_course_neighbors_cache_version <- 7L
 # v11 adds count_point (each reported part of term's pull and census dates)
 #    and `at_census` on every reported row, and drops the overview cards'
 #    `summary`.
-cedar_regstats_cache_version <- 11L
+# v12: a course with a class of its own and a partner listing of another class
+#    is screened on the seats of both (cedar_course_terms build 6, ISSUES I138).
+#    A course that is only a partner code is still not screened (I139).
+cedar_regstats_cache_version <- 12L
 
 course_neighbors_content_hash <- function(df, relevant_cols) {
   cols <- intersect(relevant_cols, names(df))

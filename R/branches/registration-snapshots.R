@@ -19,12 +19,19 @@
 # is class-list true demand, which the table does not carry. Part of term is
 # kept so a reader can leave out intersession, as projections do. The class
 # list holds one row per student, course, campus and term, so the part-of-term
-# rows sum to the course. A crosslisted section and its seats are counted once,
-# under its home listing; students who registered under a partner listing stay
-# on the partner's row, which can therefore hold students and no section. No
-# student ID leaves this function.
+# rows sum to the course. A crosslisted class is one section, counted under its
+# home listing; students who registered under a partner listing stay on the
+# partner's row, which can therefore hold students and no section. Seats are
+# each listing's own, so a partner listing's row holds its seats (ISSUES
+# I138). No student ID leaves this function.
 
-REGISTRATION_SNAPSHOT_SCHEMA_VERSION <- 1L
+# 1: a crosslisted class's seats were recorded under its home listing only (a
+#    partner listing's row held 0 seats).
+# 2: each listing's own seats. `sections` is unchanged.
+REGISTRATION_SNAPSHOT_SCHEMA_VERSION <- 2L
+# The versions a reader accepts; a snapshot keeps the version it was taken
+# under, and a reader of seats across the change reads `schema_version`.
+REGISTRATION_SNAPSHOT_READABLE_VERSIONS <- 1:2
 
 REGISTRATION_SNAPSHOT_COLUMNS <- c(
   "schema_version", "term", "campus", "college", "subject_course", "part_term",
@@ -108,10 +115,11 @@ build_registration_snapshot <- function(students, sections, course_terms, opt = 
 
   # The two sides of the course-term table for these terms: the class list's
   # registrations and drops, and the schedule's active sections and seats
-  # (every active section, crosslists counted once under the home listing,
-  # nothing left out by the exclusion list: the snapshot is a record, and its
-  # readers choose a scope). A side the table has no row for is NA there and
-  # is decided below by whether the source has a pull for the term.
+  # (every active section, a crosslisted class one section under its home
+  # listing and each listing's seats its own, nothing left out by the
+  # exclusion list: the snapshot is a record, and its readers choose a
+  # scope). A side the table has no row for is NA there and is decided below
+  # by whether the source has a pull for the term.
   term_rows <- course_terms %>%
     filter(term %in% terms) %>%
     mutate(term = as.integer(term))
@@ -172,10 +180,10 @@ validate_registration_snapshot <- function(snapshot, source = "snapshot") {
          paste(missing, collapse = ", "))
   }
   versions <- unique(snapshot$schema_version)
-  if (!identical(as.integer(versions), REGISTRATION_SNAPSHOT_SCHEMA_VERSION)) {
+  if (length(versions) != 1L || !as.integer(versions) %in% REGISTRATION_SNAPSHOT_READABLE_VERSIONS) {
     stop("[registration-snapshots.R] ", source, " has schema version ",
          paste(versions, collapse = ", "), "; this code reads ",
-         REGISTRATION_SNAPSHOT_SCHEMA_VERSION, ".")
+         paste(REGISTRATION_SNAPSHOT_READABLE_VERSIONS, collapse = " and "), ".")
   }
   if (anyDuplicated(snapshot[c("term", "campus", "college", "subject_course",
                                "part_term")]) > 0L) {
