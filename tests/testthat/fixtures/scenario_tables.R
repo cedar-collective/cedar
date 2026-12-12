@@ -2891,6 +2891,31 @@ holds_export_unreadable <- list(
 # DF01's attempt table, built to its edges (graded through Fall 2022).
 df_attempts <- keyed_attempts(test_students_df, df01_edges)
 
+# Where each DF01 student stood when their term began, for the dashboard's
+# class-standing lines (get_dfw_term_series(group_cols = "student_group")): in
+# every section the odd-numbered students are in a first term here and the
+# even-numbered are sophomores. A section's first `dfw` students hold its DFW
+# grades, so of a section's d DFW grades ceiling(d / 2) are a first-term
+# student's and floor(d / 2) a sophomore's. Each fall, lower division, 70
+# attempts a standing (MATH 1220 ABQ 15, ENGL 1110 ABQ 20, MATH 1220 EA 15,
+# PSYC 1110 ABQ 20):
+#   fall   First term here                 Sophomore
+#   2019   3 + 8 + 5 + 2 = 18 (25.7%)      3 + 4 + 5 + 2 = 14 (20.0%)
+#   2020   6 + 5 + 5 + 8 = 24 (34.3%)      3 + 4 + 5 + 8 = 20 (28.6%)
+#   2021   6 + 4 + 5 + 2 = 17 (24.3%)      6 + 2 + 5 + 2 = 15 (21.4%)
+#   2022   8 + 3 + 5 + 8 = 24 (34.3%)      8 + 0 + 5 + 8 = 21 (30.0%)
+# Fall 2022: each standing is half the attempts; first-term students hold 24
+# of the 45 DFW grades (53.3%), sophomores 21 (46.7%). The one student with
+# no number (DF_EARLY_DROP, never in a denominator) is a sophomore.
+df_student_terms <- test_students_df %>%
+  dplyr::distinct(student_id, term) %>%
+  dplyr::mutate(
+    first_term = grepl("[13579]$", student_id),
+    student_classification = dplyr::if_else(first_term, NA_character_, "Sophomore"),
+    classification_source = dplyr::if_else(first_term, "first_term_first_time", "previous_term")
+  ) %>%
+  dplyr::select(-first_term)
+
 # ── test-population-groups.R ────────────────────────────────────────────────────
 
 # A confirmed rename into a group program: HSCI (in no file) renamed NURS from

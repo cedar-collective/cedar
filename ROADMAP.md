@@ -146,7 +146,8 @@ unusually; provost: cross-college patterns and risks).
   were; the courses ranked by DFW grades (on the 2026-11-15 tables, 23 of
   1,396 fall campus-courses hold a quarter of them, 90 half); which are
   rising, falling or swinging more than courses usually do; courses whose
-  sections disagree term after term (25 in fall); campus and college. Done:
+  sections disagree term after term (25 in fall); campus and college; each
+  classification of student, term by term. Done:
   step 1, the text-first preview (`build_dfw_dashboard()`), and step 2, the
   page (Bird's Eye > DFW Rates). Next: a course row opens it in Course
   Dynamics. Graduate rates wait on how PR (thesis in progress) is read; upper
@@ -396,6 +397,18 @@ that answers is in the [Inbox](#inbox).
 - [ ] **Faculty counts**, if HR data returns: build a faculty table fresh from the new report. The old HR pipeline and `cedar_faculty` were retired on 2026-11-18, and git history keeps them.
 - [ ] **Low-enrollment exception workflow** for dean/chair decisions on
   flagged courses.
+- [ ] **A course formats page:** how students do in each kind of offering, who
+  they are and where they are (asked 2026-12-11, in place of a part-of-term
+  filter on DFW Rates, which would show one kind at a time and hide the
+  comparison). The first decision is what a kind is: part of term, how the
+  section is delivered, or both. A first look at lower-division attempts,
+  Fall 2022 to Spring 2026 at ABQ and EA: 21.2% DFW in second-half sections
+  against 18.2% full term and 14.2% first half, the gap holding within a
+  course and delivery method and within every classification; half-term
+  sections are mostly online and hold more juniors and seniors. Who signs up
+  for a late-starting section is not known to be alike, so the page describes
+  and does not explain. `cedar_attempts` carries `part_term`; delivery method
+  is on `cedar_sections`, joined by term and CRN.
 
 ### Established analytical methods
 

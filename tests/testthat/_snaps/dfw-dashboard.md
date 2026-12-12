@@ -105,4 +105,11 @@
       6. By college (first term -> last, trend)
         College of Arts and Sciences          20.0% ->  42.0%  steady
         University College                    30.0% ->   7.5%  falling (better)
+      
+      7. By classification, where each student stood when the term began (first term -> last, trend)
+        First term here                       25.7% ->  34.3%  steady
+        Sophomore                             20.0% ->  30.0%  steady
+        Fall 2022: share of attempts -> share of DFW grades
+          First term here                    50.0% of attempts (70), 53.3% of DFW grades (24)
+          Sophomore                          50.0% of attempts (70), 46.7% of DFW grades (21)
 

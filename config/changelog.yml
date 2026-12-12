@@ -12,7 +12,13 @@ changelog:
         text: "Open Seats now shows the students enrolled past a section's limit beside every count of open seats, and names the listings a crosslisted course shares its class with. A course that lists seats it does not have, and one class listed under two codes, can both be seen for what they are."
         icon: "chair"
         tab: "open-seats"
+      - title: "DFW rates by classification"
+        text: "Bird's Eye > DFW Rates has a By Classification section: the DFW rate of first-term students, freshmen, sophomores, juniors and seniors term by term, each line's trend named, and the latest term's attempts and DFW grades group by group."
+        icon: "user-graduate"
+        tab: "dfw-rates"
     items:
+      - kind: new
+        text: "DFW Rates reads lower-division DFW grades by classification. A new section draws each group's rate term by term beside every student's, from a first term here through senior, with its trend in the legend. Under it, the latest term sets each group's share of the attempts beside its share of the DFW grades, counts and rates both shown. A student is in the group they began the term in, and the page says why a gap between groups is partly a difference in the courses they take."
       - kind: clearer
         text: "Open Seats shows what a count of open seats cannot say. Every tab has Over Limit beside Avail, the students enrolled past a section's limit: a course that keeps its whole limit on one section can list seats it does not have, and the two numbers together show it. A crosslisted course names the listings it shares its class with under its code, so the same seats are not read twice under two codes."
       - kind: easier

@@ -24,7 +24,7 @@ comingBackGroupsUI <- function(id, course) {
     paste0("Did some groups of ", course, "'s students come back more often than others?"),
     method = tags$ul(
       tags$li("Compare by sets each student's term in the course in one group."),
-      tags$li(tags$strong("Classification: "), "the group the student began that term in: the registrar's classification at the end of their previous term, which goes by credits earned, transfer credit included. First term here is a student's first term at their level, whether they arrived first-time or as a transfer. Not known is a term whose previous term has no graded report on file, or a record that begins before the data."),
+      tags$li(tags$strong("Classification: "), cedar_classification_note()),
       tags$li(tags$strong("First term here or continuing: "), "a student's first term at their level is First term here, apart for students the registrar records as arriving first-time and as transfers. Any term after it is Continuing. Not known is a student with no earlier term on file whose record shows no arrival that term: they were here before the data begins, were readmitted, or changed level."),
       tags$li(tags$strong("How they arrived: "), "how the registrar's record says the student first arrived at their level, first-time or as a transfer, carried to every later term of theirs. Arrival not on record is a student whose first term in the data shows no arrival: they were here before the data begins, were readmitted, or changed level."),
       tags$li("Passed and did not pass follow the failing rule in Settings. Did not pass is a failing grade or a late withdrawal; a student who dropped early is in neither and is counted in the table."),
