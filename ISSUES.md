@@ -40,6 +40,8 @@ fix each needs, and which of them are one piece of work, are under
 |---|---|---|
 | [I132](#i132--open-seats-adds-up-seats-a-student-may-not-be-able-to-take) | Defect | Suspected, found 2026-12-11: the listings of a crosslisted group each report their own open seats under one shared limit, and a course's lecture can show seats while each of its labs is at its limit, so Avail can be more than a student can take. To check before changing the count |
 | [I128](#i128--the-local-apps-r-process-was-killed-for-memory-after-six-browser-suites) | Defect | The local app's R process was killed for memory partway through the sixth of ten browser suites run against one process; the suite then lost its page and the next met a process still preloading. After preload the app holds 2.85–2.9 GiB of the container's 3.83 GiB, on main as on the I92 branch. Cause not established |
+| [I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification) | Defect | The synthetic app's start-up fails two of its 42 jobs: the comparison of each classification with similar students reads `high_school_cum_gpa`, and the synthetic applicants table has no such column. The pull request checks do not open those columns and pass. Found 2026-12-12 |
+| [I136](#i136--a-transform-that-stops-part-way-leaves-tables-the-app-will-not-start-on) | Defect | The transform saves each table as its stage ends, and the app refuses to start on a measure table older than the class list, so a transform stopped between the two leaves files no restart accepts until someone runs the missing stages (the 2026-12-12 outage, I133). Proposed: publish a run's tables together |
 | [I124](#i124--a-compiled-card-shows-3-credits-for-a-requirement-whose-title-says-4) | Defect | Three compiled Degree Explorer cards show 3 credits under a title that asks for 4: "At least 4 credits from EDUC464" on both Secondary Education boards, and Special Education's "One additional Physical and Natural Sciences course with a lab (4 credits)". Found 2026-12-06 |
 | [I119](#i119--a-compiled-board-plans-past-eight-semesters-when-a-chain-of-upper-division-courses-starts-in-semester-5) | Defect | A compiled degree board starts every 300-level course in semester 5 or later, so a program whose requisites chain five upper-division courses (Nutrition and Dietetics B.S.: CHEM 301 → NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428) is planned over 9 semesters. Found 2026-12-05 |
 | [I118](#i118--a-completion-programs-credit-from-elsewhere-is-drawn-as-elective-tiles-across-eight-semesters) | Defect | The R.N. to B.S.N. board draws the 55 credits a licensed nurse brings from an associate degree as 18 elective tiles. A one-year completion program then reads as an eight-semester plan. Found 2026-12-05 |
@@ -69,6 +71,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I133](#i133--a-timed-restart-cut-the-daily-refresh-and-the-app-would-not-start) | Defect | Resolved 2026-12-12: production's crontab ran a timed restart beside the daily refresh; on a morning when the fetch ran long the restart killed the transform between the class list and the measure tables, and the app would not start (down about 11:00 to 13:26 UTC). The crontab is one line again and `restart-cedar.sh` waits for a running refresh |
 | [I131](#i131--a-section-past-its-limit-cancelled-another-sections-open-seats) | Defect | Resolved 2026-12-11: Open Seats added a course's available seats across sections, a section past its limit counting as negative, so a course with room in one section read as having none and left the page |
 | [I130](#i130--a-blank-classification-was-a-group-with-no-name) | Defect | Resolved 2026-12-10: a student-term whose previous term was pulled with a blank classification was shown under that blank, so a split by classification (Coming Back > Group by Group, At a Glance > By Classification, the Classification picker on Against Non-Takers) could hold a group with no name. `shown_classification()` reads a blank as Not known. A handful of graduate and medical student-terms. |
 | [I129](#i129--two-term-types-chosen-in-a-term-control-read-no-term-at-all) | Defect | Resolved 2026-12-09: `filter_by_term()` read a term type only when it was the one value chosen, so on a page whose Term control offers term types beside terms (Enrollment, Regstats, Open Seats, Waitlists, Low Enrollment, Cancellations), two term types read no term and a term type with a term read the term alone, with no message; the filter reads any mix of term types and terms |
@@ -159,6 +162,124 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I137 — The synthetic app cannot build At a Glance's comparison by classification
+
+**Status:** open.
+**Found:** 2026-12-12, in the start-up log of the synthetic app while testing
+another page.
+**Severity:** low: the synthetic institution only. Production's applicants
+table has the column.
+**Affects:** `bash scripts/dev.sh up`; Course Dynamics > Downstream > At a
+Glance > By Classification, the columns against similar students.
+
+### What is wrong
+
+The synthetic institution has no applicants: `dev/demo-data.R` builds an
+empty applicants table on purpose, without a `high_school_cum_gpa` column.
+The job that builds each classification's takers against similar students
+ahead of time (`course_similar_groups_job()`, added 2026-12-10) reads that
+column and stops: "[comparison.R] applicant_hs_gpa: applicants lacks
+high_school_cum_gpa". Two of the 42 start-up jobs fail this way, one for
+each course built ahead. What the page itself shows for those columns was
+not looked at. The synthetic browser suite does not open them, so the pull
+request checks pass.
+
+### Reproduce
+
+Start the synthetic app and read its log: `docker logs <container> 2>&1 |
+grep "\[preload\].*failed"`.
+
+### Fix (proposed)
+
+Decide what the comparison does without high-school GPA on file, the same
+way for the page and the job: either the synthetic applicants table carries
+the column (empty), or the comparison leaves that measure out and says so.
+Then have the synthetic suite fail on a start-up job that failed.
+
+## I136 — A transform that stops part-way leaves tables the app will not start on
+
+**Status:** open.
+**Found:** 2026-12-12, from [I133](#i133--a-timed-restart-cut-the-daily-refresh-and-the-app-would-not-start).
+**Severity:** high when it happens (the site is down until someone repairs
+it), rare: it needs the transform to stop between two of its stages.
+**Affects:** production's daily refresh, and any transform run by hand.
+
+### What is wrong
+
+`transform-to-cedar.R` saves each table as its stage finishes: sections, the
+class list, programs and degrees first, then student terms, then the measure
+tables. The app refuses to start when a measure table is older than the class
+list it was counted from (`cedar_load_measure_table()`), which is the rule
+working as designed. So a transform that stops after the class list is saved
+and before the measures stage ends (a restart of its container, a kill for
+memory, a reboot, an error in a later stage) leaves a set of files no start
+accepts. The app that is running is unaffected, since it holds its tables in
+memory; the next restart of any kind takes the site down. A deploy repairs it
+(its gate rebuilds the measure tables); a plain restart or a reboot does not.
+
+### Reproduce
+
+Run the transform for every table and stop it after "cedar_registrations"
+is saved; restart the app. It stops at start with "cedar_attempts is older
+than the class list".
+
+### Fix (proposed)
+
+Publish a run's tables together: each stage writes beside the live files
+under a run's own name, and the last step renames them all into place, so an
+interrupted run leaves yesterday's whole set. The repair until then is the
+one in I133: `--tables student_terms,measures,holds`, then a restart.
+
+## I133 — A timed restart cut the daily refresh, and the app would not start
+
+**Status:** resolved 2026-12-12: production's crontab is one line again, and
+`restart-cedar.sh` waits for a refresh that is running (branch
+`ops/restart-waits-for-refresh`). What made one interruption an outage is
+open as [I136](#i136--a-transform-that-stops-part-way-leaves-tables-the-app-will-not-start-on).
+**Found:** 2026-12-12, reported as "production has an error starting".
+**Severity:** high: the site was down from about 11:00 to 13:26 UTC.
+**Affects:** production.
+
+### What was wrong
+
+Production's root crontab held three timed lines where `scripts/README.md`
+gives one: a `docker restart cedar-shiny` at 10:00 UTC, `update-data.sh` at
+10:05, and `restart-cedar.sh --hard-restart` at 11:00. The refresh's
+transform runs inside the app's container (`docker exec cedar-shiny Rscript
+…`), so the 11:00 restart was safe only while the refresh finished within 55
+minutes. On 2026-12-12 the fetch took 2,428 seconds (the Student Holds
+download timed out and was tried again), the transform was still running at
+11:00, and the restart killed it (exit 137) after the class list, sections,
+programs and degrees were saved and before student terms and the measure
+tables were rebuilt. The app then stopped at start: "cedar_attempts is older
+than the class list".
+
+### Evidence and reproduction
+
+The refresh's log ends in the transform with exit 137 and no error from R;
+the kernel log has no kill for memory; `docker events` and the journal show
+cron's restart of `cedar-shiny` at 11:00:02 UTC. To reproduce, start
+`update-data.sh` and run `restart-cedar.sh --hard-restart` while its
+transform is running.
+
+### Fix
+
+- **The repair:** the stages the refresh did not reach, `transform-to-cedar.R
+  --tables student_terms,measures,holds` (13 minutes), then
+  `restart-cedar.sh --mode production --hard-restart`. The page answered at
+  about 13:27 UTC; the registration snapshot and the projection check were
+  run after it.
+- **The crontab:** the one line `scripts/README.md` gives,
+  `restart-cedar.sh --mode production --update … --hard-restart`, at 10:02
+  UTC. The restart now follows the refresh however long the refresh takes,
+  and is not done when the refresh fails. The old crontab is kept on the
+  server as `/root/crontab.before-20261212`.
+- **The guard:** `restart-cedar.sh` looks for a running `update-data.sh`
+  before it restarts anything, waits for it (up to `REFRESH_WAIT_LIMIT`, two
+  hours), and does not restart if it is still running then. A restart by
+  hand, or a second cron line added later, can no longer cut a refresh.
+  `test-data-update-pipeline.R` holds it with a stand-in refresh.
 
 ## I132 — Open Seats adds up seats a student may not be able to take
 

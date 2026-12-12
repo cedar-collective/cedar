@@ -229,7 +229,12 @@ For daily automated updates:
 2 10 * * * /root/cedar/scripts/restart-cedar.sh --mode production --update -s 202680 -e 202710 --hard-restart >> /var/log/cedar-update.log 2>&1
 ```
 
-This replaces the old multi-step crontab with a single command.
+This replaces the old multi-step crontab with a single command. Keep it to
+this one line: a separate timed restart beside the refresh cut the refresh on
+2026-12-12 and the app would not start (ISSUES I133). `restart-cedar.sh` now
+waits for a refresh that is running (up to `REFRESH_WAIT_LIMIT` seconds, two
+hours unless set) and does not restart if it is still running then, but the
+single line is what keeps the two in order.
 Keep the term window current: it starts at the term in progress and ends at
 the next term, the one students are registering for. Move the start only once
 that next term has begun. A Student Holds pull of a term lists the holds of
