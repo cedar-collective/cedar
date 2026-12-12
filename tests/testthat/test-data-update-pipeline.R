@@ -264,3 +264,32 @@ test_that("the transform is told its stages however many reports arrived", {
   all_six <- run_fetch_step(unname(todays), reports = names(todays))
   expect_equal(all_six$tables, "--tables sections,degrees,programs,students,applicants,holds")
 })
+
+
+# ISSUES.md I133: a scheduled restart cut the refresh while the transform was
+# rebuilding the tables inside the app's container, and the site stopped on a
+# new class list beside yesterday's measure tables.
+test_that("a restart waits for a refresh that is running, and is not done if the refresh outlasts the limit", {
+  alone <- run_restart_script()
+  expect_true(alone$restarted)
+  expect_false(alone$waited)
+  expect_equal(alone$status, 0L)
+
+  held <- run_restart_script(refresh_polls = 3L)
+  expect_true(held$waited)
+  expect_true(held$restarted)
+  expect_equal(held$status, 0L)
+
+  stuck <- run_restart_script(refresh_polls = 1000L, wait_limit = 0L)
+  expect_true(stuck$waited)
+  expect_false(stuck$restarted)
+  expect_equal(stuck$status, 1L)
+
+  # The question it asks names the script as what bash is running, so a shell
+  # whose command only mentions the script (an ssh one-liner) does not hold it.
+  pattern <- sub("^-f ", "", alone$asked)
+  expect_true(grepl(pattern, "bash /root/cedar/scripts/update-data.sh -s 202680 -e 202710"))
+  expect_true(grepl(pattern, "/usr/bin/bash ./scripts/update-data.sh -s 202680"))
+  expect_false(grepl(pattern, "bash -c ps -eo args | grep update-data.sh; restart-cedar.sh"))
+  expect_false(grepl(pattern, "tail -f /var/log/update-data.sh.log"))
+})

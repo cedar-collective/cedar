@@ -83,6 +83,11 @@ Env overrides (same as update-data.sh):
   PROD_CEDAR_REPO, PROD_DOCKER_COMPOSE_FILE, PROD_CONTAINER_NAME, PROD_APP_URL
   LOCAL_CONTAINER_NAME (default: cedar-shiny)
   LOCAL_APP_URL        (default: http://localhost:3838/)
+  REFRESH_WAIT_LIMIT   seconds to wait for a refresh that is running before
+                       giving up without restarting (default: 7200)
+
+A restart waits for a data refresh that is running (update-data.sh): the
+refresh works inside the app's container, and a restart would cut it.
 
 Examples:
   $(basename "$0")                                      # Restart only (default)
@@ -226,6 +231,45 @@ if [[ "$RUN_UPDATE" == true ]]; then
         PIPELINE_SUCCESS=false
     fi
     echo
+fi
+
+# ── A refresh running beside this restart ─────────────────────────────────────
+# The refresh rebuilds CEDAR's tables inside the app's container, so a restart
+# cuts it, and one cut after the class list is saved leaves tables the app
+# refuses to start on (ISSUES.md I133). This script's own --update has finished
+# by here, so a refresh still running is another one: wait for it, and restart
+# nothing if it outlasts the limit.
+#
+# The pattern is bash running the script as its first argument. A shell whose
+# command only mentions the script's name (`bash -c "... update-data.sh ..."`,
+# an ssh one-liner) is not a refresh and must not hold the restart.
+REFRESH_WAIT_LIMIT="${REFRESH_WAIT_LIMIT:-7200}"
+REFRESH_WAIT_POLL="${REFRESH_WAIT_POLL:-30}"
+running_refresh() {
+    pgrep -f '^[^ ]*bash [^ -][^ ]*update-data\.sh( |$)' 2>/dev/null | head -1
+}
+if [[ "$PIPELINE_SUCCESS" == true ]]; then
+    REFRESH_PID=$(running_refresh)
+    if [[ -n "$REFRESH_PID" ]]; then
+        log_warning "A data refresh is running (pid $REFRESH_PID) and a restart would cut it. Waiting for it to finish, up to ${REFRESH_WAIT_LIMIT}s..."
+        WAIT_START=$SECONDS
+        WAIT_STATUS="OK"
+        while [[ -n "$(running_refresh)" ]]; do
+            if (( SECONDS - WAIT_START >= REFRESH_WAIT_LIMIT )); then
+                WAIT_STATUS="FAILED"
+                break
+            fi
+            sleep "$REFRESH_WAIT_POLL"
+        done
+        if [[ "$WAIT_STATUS" == "OK" ]]; then
+            log_success "The refresh has finished"
+            record_step "wait for refresh" "OK" "$((SECONDS - WAIT_START))s" "restart held until the refresh finished"
+        else
+            log_error "The refresh is still running after ${REFRESH_WAIT_LIMIT}s — not restarting"
+            record_step "wait for refresh" "FAILED" "$((SECONDS - WAIT_START))s" "refresh still running; restart not done"
+        fi
+        echo
+    fi
 fi
 
 # ── Step 2: Restart app ────────────────────────────────────────────────────────

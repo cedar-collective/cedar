@@ -76,6 +76,46 @@ run_fetch_step <- function(files = character(0), fetch = "exit 0", today = "2026
   )
 }
 
+# restart-cedar.sh, run whole as a dry run (it prints the restart it would do)
+# against a stand-in `pgrep` on the PATH: a refresh is "running" for the first
+# `refresh_polls` times the script asks, then gone. A stand-in `sleep` returns
+# at once, so the script's own pauses cost the suite nothing.
+run_restart_script <- function(refresh_polls = 0L, wait_limit = 60L) {
+  root <- tempfile("restart ")
+  bin <- file.path(root, "bin")
+  dir.create(bin, recursive = TRUE)
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  writeLines(as.character(refresh_polls), file.path(root, "polls"))
+  pgrep <- file.path(bin, "pgrep")
+  writeLines(c(
+    "#!/usr/bin/env bash",
+    'echo "$*" > "$FAKE_ROOT/pgrep.args"',
+    'left=$(cat "$FAKE_ROOT/polls")',
+    'if (( left > 0 )); then echo $(( left - 1 )) > "$FAKE_ROOT/polls"; echo 4242; exit 0; fi',
+    "exit 1"
+  ), pgrep)
+  sleeper <- file.path(bin, "sleep")
+  writeLines(c("#!/usr/bin/env bash", "exit 0"), sleeper)
+  Sys.chmod(c(pgrep, sleeper), "755")
+  code <- paste(
+    paste0("export FAKE_ROOT=", shQuote(root)),
+    paste0("export PATH=", shQuote(bin), ":$PATH"),
+    paste0("export REFRESH_WAIT_LIMIT=", wait_limit),
+    "export REFRESH_WAIT_POLL=0",
+    paste("bash", shQuote(normalizePath("../../scripts/restart-cedar.sh")),
+          "--mode local --hard-restart --dry-run --log-tail 0"),
+    sep = "\n"
+  )
+  out <- suppressWarnings(system2("bash", c("-c", shQuote(code)), stdout = TRUE, stderr = TRUE, stdin = ""))
+  asked <- file.path(root, "pgrep.args")
+  list(
+    status = attr(out, "status") %||% 0L,
+    restarted = any(grepl("[dry-run]", out, fixed = TRUE) & grepl("compose .* restart ", out)),
+    waited = any(grepl("wait for refresh", out, fixed = TRUE)),
+    asked = if (file.exists(asked)) readLines(asked, warn = FALSE) else NA_character_
+  )
+}
+
 # The shell scripts' report table (scripts/report-registry.sh), read through
 # its own functions: one row per report with its code, file signature,
 # transform stage and whether the scheduled refresh asks for it.
