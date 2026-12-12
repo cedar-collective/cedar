@@ -44,7 +44,13 @@ get_courses_common <- function(term_courses, enrl_summary) {
   validate_seatfinder_course_keys(enrl_summary, "enrl_summary")
 
   courses_intersect <- intersect(term_courses[["start"]], term_courses[["end"]])
-  if (nrow(courses_intersect) == 0) return(enrl_summary[0, , drop = FALSE])
+  # No course in both terms: the same columns, no rows (ISSUES I135: without
+  # the difference column the caller's sort stopped the page).
+  if (nrow(courses_intersect) == 0) {
+    none <- enrl_summary[0, , drop = FALSE]
+    none$enrl_diff_from_last_year <- numeric(0)
+    return(none)
+  }
   courses_intersect <- merge(courses_intersect, enrl_summary,
                              by = SEATFINDER_COURSE_KEYS)
 
@@ -101,6 +107,54 @@ get_courses_diff <- function (term_courses) {
 
   cedar_debug("[seatfinder.R] Found ", nrow(previously_offered), " previously offered and ", nrow(newly_offered), " newly offered courses")
   return(courses_diff)
+}
+
+
+#' The other listings each course shares its crosslisted sections with
+#'
+#' A crosslisted section is one class listed under several codes. Each listing
+#' reports its own limit and its own open seats, and the schedule export holds
+#' no limit for the group (ISSUES I132), so the seats listed under one code and
+#' under its partner are not known to add up. The page names the partners
+#' beside the course so a reader does not add them.
+#'
+#' The partners are read over every active section of the terms in scope,
+#' whatever the page's filters: a partner is often another level, department
+#' or college. (get_course_crosslist_family_sections() resolves one chosen
+#' course's family; this is every course in a scope at once.)
+#'
+#' @param sections `cedar_sections`, whole.
+#' @param scoped The section rows in scope (get_enrl() with no grouping).
+#' @param keys The course keys the page summarises by; they hold `term`,
+#'   `campus` and `subject_course`.
+#' @return One row per course with a partner: `keys` and `shares_with`, the
+#'   partner codes, sorted, separated by ", ".
+seatfinder_shared_listings <- function(sections, scoped, keys) {
+  missing <- setdiff(c("term", "campus", "crn", "subject_course", "status", "crosslist_group"), names(sections))
+  if (length(missing) > 0) {
+    stop("[seatfinder.R] seatfinder_shared_listings(): sections lack ", paste(missing, collapse = ", "))
+  }
+  missing <- setdiff(c("term", "campus", "subject_course"), keys)
+  if (length(missing) > 0) {
+    stop("[seatfinder.R] seatfinder_shared_listings(): the course keys lack ", paste(missing, collapse = ", "))
+  }
+  # Joined on the term and CRN as text; the keys keep the types they came with.
+  scoped <- scoped %>% ungroup() %>% mutate(.term = as.character(term), .crn = as.character(crn))
+  listed <- sections %>%
+    ungroup() %>%
+    filter(status == "A", as.character(term) %in% unique(scoped$.term),
+           !is.na(crosslist_group), nzchar(crosslist_group), crosslist_group != "0") %>%
+    transmute(.term = as.character(term), campus, crosslist_group, .crn = as.character(crn),
+              partner = subject_course) %>%
+    distinct()
+  scoped %>%
+    distinct(across(all_of(c(keys, ".term", ".crn")))) %>%
+    inner_join(distinct(listed, .term, campus, .crn, crosslist_group), by = c(".term", "campus", ".crn")) %>%
+    inner_join(distinct(listed, .term, campus, crosslist_group, partner),
+               by = c(".term", "campus", "crosslist_group"), relationship = "many-to-many") %>%
+    filter(partner != subject_course) %>%
+    group_by(across(all_of(keys))) %>%
+    summarize(shares_with = paste(sort(unique(partner)), collapse = ", "), .groups = "drop")
 }
 
 
@@ -175,7 +229,10 @@ normalize_inst_method <- function (courses) {
 #'   \describe{
 #'     \item{type_summary}{Courses with availability differences by part_term.
 #'       Columns: campus, college, term, part_term, subject_course, avail,
-#'       dfw_pct, avail_diff (change from previous year), enrolled, gen_ed_area}
+#'       over (students past a section's limit, a limit of zero included),
+#'       dfw_pct, avail_diff (change from previous year), enrolled, gen_ed_area,
+#'       shares_with (the partner listings of its crosslisted sections; NA
+#'       with none). Every table here carries \code{over} and \code{shares_with}.}
 #'     \item{courses_common}{Courses offered in both terms with enrollment changes.
 #'       Includes enrl_diff_from_last_year showing YoY enrollment trends}
 #'     \item{courses_prev}{Courses offered in start term but NOT in end term (discontinued)}
@@ -301,10 +358,15 @@ seatfinder <- function (attempts, courses, opt) {
     summarize(avail = sum(pmax(available, 0L), na.rm = TRUE),
               over  = sum(pmax(-available, 0L), na.rm = TRUE),
               .groups = "drop")
+  # The partner listings of each course's crosslisted sections, named beside
+  # it: the seats under each code are listed apart and may be the same seats
+  # (ISSUES I132). NA for a course with no crosslisted section.
+  shared <- seatfinder_shared_listings(courses, scoped_sections, summary_keys)
   enrl_summary <- enrl_summary %>%
     ungroup() %>%
     select(-all_of("avail")) %>%
-    left_join(seat_counts, by = summary_keys)
+    left_join(seat_counts, by = summary_keys) %>%
+    left_join(shared, by = summary_keys)
 
 
   # Add each course's DFW rate from the attempt measure table, in the college,
@@ -471,7 +533,7 @@ seatfinder <- function (attempts, courses, opt) {
     filter(term == opt[["term_end"]]) %>%
     select(all_of(c("campus", "college", "term", "part_term", "subject_course",
                     "course_title", "gen_ed_area", "avail", "over", "sections",
-                    "avg_size", "enrolled", "dfw_pct")))
+                    "avg_size", "enrolled", "dfw_pct", "shares_with")))
 
   course_type_summary <- end_data %>%
     left_join(start_data,
@@ -479,8 +541,8 @@ seatfinder <- function (attempts, courses, opt) {
                      "course_title", "gen_ed_area")) %>%
     mutate(avail_diff = avail - coalesce(avail_start, 0L)) %>%
     select(all_of(c("campus", "college", "term", "part_term", "subject_course",
-                    "course_title", "avail", "sections", "avg_size",
-                    "dfw_pct", "avail_diff", "enrolled", "gen_ed_area"))) %>%
+                    "course_title", "avail", "over", "sections", "avg_size",
+                    "dfw_pct", "avail_diff", "enrolled", "gen_ed_area", "shares_with"))) %>%
     arrange(campus, college, term, part_term, subject_course) %>%
     filter(avail > 0)
 
@@ -497,7 +559,7 @@ seatfinder <- function (attempts, courses, opt) {
     left_join(start_data, by = course_keys) %>%
     select(all_of(c("campus", "college", "term", "part_term", "subject_course",
                     "course_title", "sections", "avg_size", "enrolled", "over",
-                    "dfw_pct", "enrolled_start", "avail_start", "gen_ed_area"))) %>%
+                    "dfw_pct", "enrolled_start", "avail_start", "gen_ed_area", "shares_with"))) %>%
     arrange(desc(enrolled), campus, college, subject_course, part_term)
   
   # find common courses between two terms
