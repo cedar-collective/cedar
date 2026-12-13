@@ -23,7 +23,9 @@ make each person and section traceable afterward.
 
 `bash scripts/dev.sh up` generates the institution in isolated Docker volumes
 and serves it at <http://localhost:3838/>. Source changes invalidate the saved
-data automatically on the next `up`.
+data automatically on the next `up`. The runtime image (R and its packages) is
+built only when `Dockerfile.shiny`, `renv.lock` or the R setup script changed;
+`bash scripts/dev.sh up --build` forces a build.
 
 To export a portable bundle with the project's prepared R environment:
 

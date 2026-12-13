@@ -7,6 +7,10 @@ x-development: &development
     context: .
     dockerfile: Dockerfile.shiny
     target: runtime
+    # The runtime inputs' fingerprint (scripts/dev.sh), so dev.sh up builds
+    # only when the packages or Dockerfile changed.
+    labels:
+      cedar.runtime-inputs: "${CEDAR_RUNTIME_INPUTS:-}"
   platform: linux/amd64
   working_dir: /srv/shiny-server/cedar
   environment:

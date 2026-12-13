@@ -302,6 +302,11 @@ wait_for_app_response() {
   done
 }
 
+# Free disk before any stage (scripts/disk-guard.sh; on a Mac unless
+# CEDAR_MIN_FREE_GB says otherwise). --all's image build checks for more.
+source "$(dirname "$0")/scripts/disk-guard.sh"
+cedar_require_free_space 2 "run the tests"
+
 # ── 1. Static ────────────────────────────────────────────────────────────────
 run_stage "e2e selector check" node tests/e2e/check-ids.mjs
 

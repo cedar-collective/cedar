@@ -39,6 +39,15 @@ if [ -n "$holder" ]; then
   exit 1
 fi
 
+# Free disk first (scripts/disk-guard.sh): a build writes a new image before
+# the old one goes; a restart builds the shared pages ahead.
+source scripts/disk-guard.sh
+if [ "$build" -eq 1 ]; then
+  cedar_require_free_space 5 "build the app image"
+else
+  cedar_require_free_space 1 "restart the local app"
+fi
+
 since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 mounted() {
   docker inspect cedar-shiny --format '{{range .Mounts}}{{println .Destination}}{{end}}' 2>/dev/null |
@@ -47,6 +56,7 @@ mounted() {
 if [ "$build" -eq 1 ]; then
   echo "[local app] building the image, then starting the app on this checkout…"
   "${compose[@]}" up -d --build --force-recreate cedar-shiny
+  cedar_prune_after_build
 elif mounted && [ "$(docker inspect -f '{{.State.Running}}' cedar-shiny 2>/dev/null)" = "true" ]; then
   echo "[local app] restarting the app on this checkout…"
   "${compose[@]}" restart cedar-shiny

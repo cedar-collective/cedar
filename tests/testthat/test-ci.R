@@ -89,7 +89,8 @@ test_that("the change analysis says when a diff touches projection model source"
     writeLines(stub, path)
     Sys.chmod(path, "0755")
   }
-  withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep)))
+  withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                      CEDAR_MIN_FREE_GB = "0"))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
   analysis <- function(since_origin, since_main = since_origin, later = "origin") {
     withr::local_envvar(c(CEDAR_FAKE_SINCE_ORIGIN = paste(since_origin, collapse = " "),
@@ -174,7 +175,10 @@ test_that("browser selection is narrow by default and failures are never retried
   }
   # CEDAR_URL = NA here and in the runner tests below: the runner reads it, and a
   # caller's own (a tunnel to production) would change what these runs print.
+  # CEDAR_MIN_FREE_GB = 0 likewise: the disk check reads this machine's disk,
+  # and has its own test below.
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                      CEDAR_MIN_FREE_GB = "0",
                       CEDAR_RUNNER_LOG = log, CEDAR_RUNNER_FAIL = "", CEDAR_URL = NA))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
   run <- function(args, fail = "") {
@@ -235,6 +239,7 @@ test_that("the runner refuses a suite aimed at the wrong data surface", {
   }
   browser_calls <- function(result) grep("^node .*test.mjs", result$calls, value = TRUE)
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                      CEDAR_MIN_FREE_GB = "0",
                         CEDAR_RUNNER_LOG = log, CEDAR_RUNNER_FAIL = "",
                         CEDAR_FAKE_PAGE = page, CEDAR_URL = NA))
 
@@ -286,6 +291,7 @@ test_that("a fresh run restarts the app, waits for its build-ahead and times its
     Sys.chmod(path, "0755")
   }
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                      CEDAR_MIN_FREE_GB = "0",
                         CEDAR_RUNNER_LOG = log, CEDAR_FAKE_APP_LOG = app_log,
                         CEDAR_FAKE_CONTAINER = "cedar-test-app", CEDAR_URL = NA,
                         CEDAR_BUILD_AHEAD_TIMEOUT = "1"))
@@ -374,6 +380,7 @@ test_that("after a failed browser stage the runner says what the app's container
     Sys.chmod(path, "0755")
   }
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                      CEDAR_MIN_FREE_GB = "0",
                         CEDAR_RUNNER_LOG = log, CEDAR_FAKE_STATE = state, CEDAR_URL = NA))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
   # What the runner printed about the container: from its heading to the next
@@ -414,6 +421,49 @@ test_that("after a failed browser stage the runner says what the app's container
   passed <- run(fail = "")
   expect_equal(passed$status, 0L)
   expect_length(passed$said, 0L)
+})
+
+test_that("the runner stops before any stage when the disk is short", {
+  # Executable doubles, as above; df answers how much is free. On a full disk
+  # Docker hangs and a run stops halfway without saying why
+  # (docs/developers/testing.md), so the check comes before the first stage.
+  testthat::local_edition(3)
+  bin <- withr::local_tempdir()
+  log <- file.path(bin, "calls")
+  stub <- c("#!/bin/bash",
+            'printf "%s %s\\n" "${0##*/}" "$*" >> "$CEDAR_RUNNER_LOG"',
+            'if [ "${0##*/}" = df ]; then printf "Filesystem 1024-blocks Used Available Capacity Mounted\\n/dev/disk 9 9 %s 50%% /\\n" "$CEDAR_FAKE_FREE_KB"; fi',
+            "exit 0")
+  for (command in c("node", "Rscript", "docker", "curl", "sleep", "df")) {
+    path <- file.path(bin, command)
+    writeLines(stub, path)
+    Sys.chmod(path, "0755")
+  }
+  withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                        CEDAR_RUNNER_LOG = log, CEDAR_URL = NA))
+  runner <- file.path(cedar_base_dir, "run-tests.sh")
+  run <- function(free_kb, minimum) {
+    writeLines(character(), log)
+    withr::local_envvar(c(CEDAR_FAKE_FREE_KB = free_kb, CEDAR_MIN_FREE_GB = minimum))
+    printed <- suppressWarnings(system2("bash", shQuote(runner), stdout = TRUE, stderr = TRUE))
+    list(status = attr(printed, "status") %||% 0L,
+         said = grep("^\\[disk\\]", printed, value = TRUE),
+         ran = grep("^(node|Rscript) ", readLines(log), value = TRUE))
+  }
+
+  short <- run(free_kb = "1048576", minimum = "2")
+  expect_equal(short$status, 3L)
+  expect_length(short$ran, 0L)
+  expect_snapshot(writeLines(short$said))
+
+  roomy <- run(free_kb = "3145728", minimum = "2")
+  expect_equal(roomy$status, 0L)
+  expect_true(length(roomy$ran) > 0L)
+
+  # 0 skips the check.
+  anyway <- run(free_kb = "1048576", minimum = "0")
+  expect_equal(anyway$status, 0L)
+  expect_true(length(anyway$ran) > 0L)
 })
 
 test_that("the instructor and admin passwords are handed from .env to the Shiny worker", {

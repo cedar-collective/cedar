@@ -73,3 +73,13 @@
         - The app answers 500: it stopped as it started. docker logs cedar-test-app 2>&1 | grep -B 5 'Execution halted'
         memory now: cedar-test-app  3.41GiB / 3.83GiB
 
+# the runner stops before any stage when the disk is short
+
+    Code
+      writeLines(short$said)
+    Output
+      [disk] Not enough free disk to run the tests: 1.0 GB free, 2 GB wanted.
+      [disk] With the disk full, Docker hangs and a run stops halfway without saying why.
+      [disk] What Docker holds:
+      [disk] Free some space and run it again, or set CEDAR_MIN_FREE_GB=0 to run it anyway.
+

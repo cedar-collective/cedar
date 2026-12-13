@@ -384,10 +384,17 @@ executes it, so editing `R/data-parsers/transform-to-cedar.R` or a
 exit status 1. The same goes for a source file mounted into a running
 container and a test file a suite is reading.
 
-**Check the disk before an image build or a browser run** (`df -h`). Docker's
-build cache grows with every image build. On a full disk `docker ps` hangs
-with no error (the VM has stopped), or a build fails with "input/output
-error" and the app answers 500. `docker builder prune -af` returns the most.
+**The scripts check the disk before heavy work** (`scripts/disk-guard.sh`).
+On a full disk `docker ps` hangs with no error (the VM has stopped), a build
+fails with "input/output error", or the app answers 500; a run takes 1–4 GB
+more while it works (swap, image layers, temporary files). On a Mac,
+`rebuild-and-test.sh` stops below 1 GB free (5 GB with `--build`),
+`run-tests.sh` below 2 GB, `scripts/dev.sh` below 2 GB to start the demo and
+5 GB to build an image, each saying what Docker holds. `CEDAR_MIN_FREE_GB`
+sets one minimum instead (0 skips the check). After every image build the
+image it replaced, left untagged, is removed; tagged images and the build
+cache are kept. `dev.sh up` builds the runtime image only when its packages or
+Dockerfile changed (`--build` forces one): the source is mounted.
 
 ### Testing a branch in a git worktree
 
