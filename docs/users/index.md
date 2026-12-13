@@ -25,6 +25,16 @@ From there, use the guide below to find the analyses most relevant to your role.
 
 ## Application overview
 
+### College
+
+One college beside the university, in two parts kept apart: the students whose major is in it (coming back the next term, leaving without a degree) and the courses it teaches (lower-division DFW grades). Each line links to the page it comes from.
+
+**Best for:** deans and associate deans looking for where a college's numbers ask for a closer look.
+
+[College guide →](college)
+
+---
+
 The **Departments** dropdown holds the two pages read one department at a
 time: its current term (Dept Dashboard) and its longer record (Dept Trends).
 

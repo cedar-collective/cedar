@@ -75,6 +75,11 @@ CEDAR_SHARE_SPECS <- list(
     fields = c("campus", "college", "level"),
     overlay = "graduation-load-loading-overlay"
   ),
+  "College" = list(
+    slug = "college", prefix = "college-cp", sep = "_", run = "button",
+    fields = c("college"),
+    overlay = "college-load-loading-overlay"
+  ),
   "Cancellations" = list(
     slug = "cancellations", prefix = "cancellations-cn", sep = "_", run = "button",
     fields = c("campus", "college", "dept", "term", "pt", "im", "level"),
@@ -190,6 +195,7 @@ CEDAR_TAB_SLUGS <- c(
   "course-formats"     = "Course Formats",
   "retention"          = "Retention",
   "graduation"         = "Graduation",
+  "college"            = "College",
   "holds"              = "Holds",
   "data-usage"         = "Data & Usage",
   "changelog"          = "Changelog",

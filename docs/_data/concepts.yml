@@ -485,3 +485,21 @@ concepts:
     is in each kind of section. A college whose courses are mostly online or
     mostly half-term brings its own subjects and students to that format, so
     a university-wide gap between formats is partly a gap between colleges.
+  college.students: >-
+    These are the students whose major is in the college, wherever they take
+    their courses. Each line is the college's own from the page it comes
+    from, set beside every student's: how many came back the next term, and
+    how many left without a degree after earning most of one. A college is
+    set beside its own past and the university, never ranked against other
+    colleges, since a small college's rate moves several points on a handful
+    of students. Read a line for which way it is going and how far it sits
+    from the university's, then open the page it links to for the students
+    behind it.
+  college.courses: >-
+    These are the students in the courses the college teaches, whatever their
+    major. A college's introductory courses often hold more students from
+    other colleges than from its own, so this part can tell a different story
+    from the one above. The line is the college's lower-division DFW rate
+    from DFW Rates, beside every lower-division course's. A rate above the
+    university's is a reason to look at which courses carry it, which the
+    linked page lists.

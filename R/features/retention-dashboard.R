@@ -138,9 +138,9 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
     retention_stage_series(by_semester, min_n, latest, arrivals_from = min(recorded))
   }
 
-  # Each college: its series and trend, over the terms it had min_n
-  # observable. A college not read in the latest term (merged, say) is left
-  # out and counted.
+  # Each college: its series (rates and their counts) and trend, over the
+  # terms it had min_n observable. A college not read in the latest term
+  # (merged, say) is left out and counted. The College page reads its line.
   groups <- bind_rows(lapply(c(college = "primary_college_code"), function(col) {
     r <- rates(col)$rates %>%
       filter(!is.na(.data[[col]]), nzchar(.data[[col]]), n_observable >= min_n) %>%
@@ -148,7 +148,8 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
     tr <- compute_rate_trend(r %>% transmute(group, term, k = n_returned, n = n_observable), group_cols = "group")
     r %>%
       group_by(group) %>%
-      summarize(terms = list(term), rates = list(return_pct), .groups = "drop") %>%
+      summarize(terms = list(term), rates = list(return_pct), observable = list(n_observable),
+                returned = list(n_returned), .groups = "drop") %>%
       inner_join(tr, by = "group") %>%
       mutate(dimension = "college")
   }))

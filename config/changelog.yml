@@ -42,6 +42,9 @@ changelog:
         tab: "course-formats"
       - kind: deeper
         text: "Holds no longer counts a student who finished their degree in the summer as one who did not come back. A spring student awarded a degree that summer, or who has applied for one not yet posted, finished; Holds now leaves them out, as Retention already did, and lists how many under Left out. Every group's return rate rises a little, the no-hold group's most, since most students who finish have no hold, so the gap between students with a hold and those without is a little wider than the page showed."
+      - kind: new
+        text: "College, a new page on the navigation bar. Pick a college and it sets the college beside the university in two parts kept apart: the students whose major is in it (how many came back the next term, fall after fall, and how many left without a degree after earning most of one) and the courses it teaches (the DFW rate in its lower-division courses, term by term). Each line is the one its own page draws, with its trend named, and links to that page. A college is set beside its own past and the university, never ranked against other colleges."
+        tab: "college"
       - kind: easier
         text: "Dept Dashboard and Dept Trends sit together under a Departments menu on the navigation bar, beside Courses, Pathways and Bird's Eye. A link or start page set to either still opens it."
       - kind: clearer

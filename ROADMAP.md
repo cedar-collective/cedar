@@ -119,17 +119,13 @@ signals, a sentence each, and links into the evidence, aimed at its audience
 (chairs: what needs attention now; associate deans: what is changing
 unusually; provost: cross-college patterns and risks).
 
-- [ ] **A College page, and a Departments menu** (asked 2026-12-12; not
-  built until the user says so). One line per area for a college (retention,
-  graduation, DFW, full courses and waitlists, low enrollment, holds): its
-  number, the university's and the trend, each read from the counting its own
-  page uses and linking to that page set to the college. The two department
-  tabs fold under a Departments menu so the bar keeps its width (chairs go
-  from one click to two). Two cautions decide the design: "the college" is
-  students whose major is in it on Retention, Graduation and Holds, and
-  courses it teaches on DFW, seats and Regstats, so every line says which;
-  and a college is compared with its own past and the university, never
-  ranked against other colleges, whose small numbers swing by chance.
+- [ ] **The College page, its next lines.** The page and the Departments menu
+  are built (2026-12-13): coming back and leaving without a degree for the
+  students in its majors, lower-division DFW for the courses it teaches,
+  each beside the university's. Still to add, each read from its own page's
+  counting: Holds by college (students), and the term being registered for
+  (courses: no open seats, waitlist demand, sections running small,
+  Regstats' Worth a Look, whose rollup is already college by pattern).
 - [ ] **A registration watch: what is worth a look, ranked.** One list built
   from the screens Regstats already runs, read together: a course flagged by
   several independent screens outranks any single flag, and their
@@ -249,8 +245,8 @@ worth a page is who does not pass a course, which is the return watch.
   locally almost none whose hold is still on came back. A count by credits
   earned and office, for re-enrolment and balance outreach; never a list of
   students.
-- [ ] **Holds by college** on the College page (programs side), once that
-  page exists.
+- [ ] **Holds by college** on the College page (students side): Holds has no
+  college scope yet; its population would take one (`scope_student_terms()`).
 
 ## Degree Explorer and curriculum-informed demand
 

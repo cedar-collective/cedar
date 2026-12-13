@@ -4269,3 +4269,17 @@ cd01 <- local({
        opt = list(min_n = 2L, data_edges = list(last_enrolled_complete = 202380L, last_graded = 202380L,
                                                 last_degree = 202310L)))
 })
+
+# CP01: the three pages' results the College page reads (test-college-page.R),
+# each over its own committed fixture:
+#   retention   RR01's payload: college AS (40 ABQ freshmen a fall, 28, 30, 32
+#               and 34 came back; two seniors who finished, left out) and EN
+#               (20 EA sophomores, 15 back), Fall 2020 to Fall 2023.
+#   dfw         DFW Rates over df_attempts, fall, lower division: 140 attempts
+#               a fall, 32, 44, 32 and 45 DFW, in courses of colleges AS and UC.
+#   graduation  Graduation's three groups over XC01 and CS01 (gg01); every
+#               student in them is in college AS.
+cp01 <- list(
+  retention = rr01$dashboard,
+  dfw = build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt),
+  graduation = build_graduation_groups(gg01$exit, gg01$standing))

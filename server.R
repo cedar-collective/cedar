@@ -3790,6 +3790,18 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                    course_codes = data_objects[["cedar_course_codes"]])
 
   # ===========================================================================
+  # College (Shiny module): reads Retention's, DFW Rates' and Graduation's
+  # results; builds only while the tab is open
+  # ===========================================================================
+  collegeServer("college", student_terms = data_objects[["cedar_student_terms"]],
+                attempts = data_objects[["cedar_attempts"]], degrees = cedar_degrees,
+                programs = data_objects[["cedar_programs"]], applicants = data_objects[["cedar_applicants"]],
+                terms = data_objects[["cedar_terms"]], dims = data_objects[["cedar_dims"]],
+                edges = data_objects[["cedar_edges"]], boards = CEDAR_DEGREE_BOARDS,
+                home_campuses = cedar_home_campuses, dfw_offers = cedar_dfw_rates_offers,
+                active = reactive(identical(input$main_navbar, "College")))
+
+  # ===========================================================================
   # Bird's Eye > Holds (Shiny module); counts only while the tab is open
   # ===========================================================================
   holdsServer("holds", holds = data_objects[["cedar_holds"]], codes = CEDAR_HOLD_CODES,

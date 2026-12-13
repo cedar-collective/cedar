@@ -15,7 +15,7 @@
 #                 prepare_dfw_slope_plot_data(), prepare_dfw_spread_course_bars(),
 #                 prepare_dfw_standing_plot_data()
 #   plotting      plot_dfw_overall(), plot_dfw_course_bars(), plot_dfw_slopes(),
-#                 plot_dfw_spread_course_bars(), plot_dfw_standing()
+#                 plot_dfw_spread_course_bars(), plot_dfw_standing(), plot_rate_lines()
 #
 # Depends on: dfw_trend_sentence(), dfw_spread_direction_phrase(),
 #             DFW_SPREAD_DIRECTIONS, DFW_NR_NOTE_SHARE (features/dfw-dashboard.R),
@@ -648,29 +648,51 @@ dfw_group_line_rows <- function(series, group_col, groups, overall, everyone = "
 #'
 #' @param plot_data prepare_dfw_standing_plot_data() output.
 plot_dfw_standing <- function(plot_data) {
+  plot_data$pct <- plot_data$dfw_pct
+  plot_data$hover <- paste0(as.character(plot_data$line), ", ", plot_data$term_label, "<br>",
+                            sprintf("%.1f%%", plot_data$dfw_pct), ": ", fmt_count(plot_data$n_dfw), " of ",
+                            fmt_count(plot_data$n_attempts), " attempts")
+  plot_rate_lines(plot_data, "DFW rate")
+}
+
+#' A rate term by term, a line a group, and the line they are set against
+#'
+#' Each group's line in the palette's order, the line every group is set
+#' against dotted in the reference grey, each named in the legend with its
+#' trend. Drawn by DFW Rates (a line a standing), Course Formats (a line a
+#' format) and the College page (the college beside the university).
+#'
+#' @param plot_data One row per line and term: `line` (a factor, in drawing
+#'   order), `direction` (the line's trend), `term_label`
+#'   (term_axis_factor()), `pct`, `everyone` (TRUE on the dotted line) and
+#'   `hover` (the point's hover text).
+#' @param y_title The y axis's title.
+plot_rate_lines <- function(plot_data, y_title) {
+  missing <- setdiff(c("line", "direction", "term_label", "pct", "everyone", "hover"), names(plot_data))
+  if (length(missing)) {
+    stop("[dfw-dashboard-view.R] plot_rate_lines(): plot_data lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
   lines <- levels(droplevels(plot_data$line))
-  standings <- setdiff(lines, as.character(plot_data$line[plot_data$everyone]))
-  colors <- stats::setNames(rep_len(unname(CEDAR_PALETTE), length(standings)), standings)
+  groups <- setdiff(lines, as.character(plot_data$line[plot_data$everyone]))
+  colors <- stats::setNames(rep_len(unname(CEDAR_PALETTE), length(groups)), groups)
   p <- plotly::plot_ly()
   for (l in lines) {
     rows <- plot_data[plot_data$line == l, , drop = FALSE]
     whole <- rows$everyone[[1]]
     p <- plotly::add_trace(
-      p, x = as.character(rows$term_label), y = rows$dfw_pct, type = "scatter", mode = "lines+markers",
+      p, x = as.character(rows$term_label), y = rows$pct, type = "scatter", mode = "lines+markers",
       name = trend_legend_name(l, rows$direction[[1]]),
       line = list(color = if (whole) CEDAR_SEMANTIC_COLORS[["reference"]] else colors[[l]],
                   width = if (whole) 2 else 2.5, dash = if (whole) "dot" else "solid"),
       marker = list(color = if (whole) CEDAR_SEMANTIC_COLORS[["reference"]] else colors[[l]], size = 7),
-      hovertext = paste0(l, ", ", rows$term_label, "<br>", sprintf("%.1f%%", rows$dfw_pct), ": ",
-                         fmt_count(rows$n_dfw), " of ", fmt_count(rows$n_attempts), " attempts"),
-      hoverinfo = "text"
+      hovertext = rows$hover, hoverinfo = "text"
     )
   }
   plotly::layout(
     p,
     xaxis = list(title = "", type = "category", categoryorder = "array",
                  categoryarray = as.character(levels(droplevels(plot_data$term_label)))),
-    yaxis = list(title = "DFW rate", ticksuffix = "%", rangemode = "tozero"),
+    yaxis = list(title = y_title, ticksuffix = "%", rangemode = "tozero"),
     # Shown with one line too: the legend is where a line's trend is named.
     showlegend = TRUE, legend = .dfw_plot_legend
   )

@@ -785,6 +785,15 @@ nav_panel(
   cedar_home_ui()
 ),
 
+# One college beside the university: the students in its majors and the
+# courses it teaches (R/modules/college.R).
+nav_panel(
+  title = "College",
+  icon = icon("building-columns"),
+  collegeUI("college", college_page_choices(data_objects[["cedar_dims"]], data_objects[["cedar_student_terms"]],
+                                            data_objects[["cedar_attempts"]]))
+),
+
 # Departments menu: one department's current term (Dept Dashboard) and its
 # longer record (Dept Trends). The tab values are unchanged, so every ?tab=
 # link still opens its page.
