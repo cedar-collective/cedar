@@ -292,6 +292,14 @@ There is one canonical way to count each thing: census `add_census_enrl()`; DFW 
 
 ---
 
+## Working and deploying
+
+- **Work on `main` in the main checkout, one issue at a time.** An issue is committed on local `main` once its checks pass. No worktrees; a branch only for a project that cannot be shipped at the end of a day, or when the user asks for one ([when to branch](docs/developers/release-runbook.md#when-to-use-a-branch)).
+- **The local app is always up** at `localhost:3838`, on the institutional data, serving the checkout (`compose.local.yml`). `./rebuild-and-test.sh` restarts it after a change and waits until it is ready; look there before calling work done. Anything that takes the port (the synthetic stack) puts it back.
+- **Production is deployed once a day, at the end**: the day's commits are pushed to `main` after the end-of-day gate, and the deploy is checked on production before the next morning's data refresh. Only a major bug goes out on its own. The routine: [the daily deploy](docs/developers/release-runbook.md#the-daily-deploy).
+
+---
+
 ## Tests
 
 All test data is in `tests/testthat/fixtures/`. `designed_test_data.R` **is** the test database; `setup.R` exposes `test_sections`, `test_students`, `test_programs`, `test_degrees`, `test_dims`, `data_objects`. Its header pins expected counts: update it and the affected tests in the same change as any fixture edit. New rows follow EC-xx / XLxx / SVARxx.
@@ -315,7 +323,7 @@ All test data is in `tests/testthat/fixtures/`. `designed_test_data.R` **is** th
 
 `./run-tests.sh --changed` picks stages from the diff; it selects, it never certifies. When reporting, name the exact command, pass/fail counts, skips, whether Chrome and the app came up, and whether the image was rebuilt.
 
-**Running them.** R tests run as `Rscript --vanilla` from the repository root: CEDAR is not a package, and **module code is not loaded by the R suite** (`load_funcs(..., modules = FALSE)`), so a module change is parsed, rendered and looked at. A browser suite runs through `./run-tests.sh --e2e <suite>` against an app serving the source under test: **the image bakes source with `COPY`**, so rebuild it or mount the checkout, and check `docker ps`. One CEDAR app, one port (3838). One heavy job at a time on a development machine.
+**Running them.** R tests run as `Rscript --vanilla` from the repository root: CEDAR is not a package, and **module code is not loaded by the R suite** (`load_funcs(..., modules = FALSE)`), so a module change is parsed, rendered and looked at. A browser suite runs through `./run-tests.sh --e2e <suite>` against an app serving the source under test: the local app mounts the checkout, so restart it (`./rebuild-and-test.sh`) after a change; **an image bakes source with `COPY`**, so any other container needs a rebuild or a mount. One CEDAR app, one port (3838). One heavy job at a time on a development machine.
 
 Never: `source("global.R")`; `source("setup.R")` from outside `tests/testthat`; hand-source a module; call renv directly (`scripts/r-environment.R`) or `renv::deactivate()`; `sleep()` in a test (`waitForIdle()` / `runAndWait()` in a browser suite, a bounded poll in R); touch a page before `connect()` returns; edit a file a run is reading.
 

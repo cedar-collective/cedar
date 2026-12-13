@@ -317,23 +317,27 @@ sleeping.
 | Environment | Used for | Ready when |
 |---|---|---|
 | **`Rscript --vanilla`** | cones, branches, features, everything in `tests/testthat` | system packages installed, or the prepared native library selected |
-| **Dockerized app** | anything rendered: UI, routing, CSS, module wiring | `docker ps` shows `cedar-shiny` *and* it was rebuilt since your last code change |
+| **Dockerized app** | anything rendered: UI, routing, CSS, module wiring | `docker ps` shows `cedar-shiny` *and* it was restarted since your last code change (`./rebuild-and-test.sh`) |
 | **Headless Chrome** | driving the running app, screenshots | `tests/e2e/node_modules` exists |
 
 A UI change verified only by a green R suite is unverified.
 
-**The container bakes source with `COPY`.** Only data is mounted, so a running
-container does not pick up code changes; one up for hours runs whatever the
-source was when it was built. Check before trusting anything you see:
+**The local app serves the checkout.** An image bakes source with `COPY`,
+but the local app runs with `compose.local.yml`, which mounts the checkout's
+source over that copy. A code change shows once the app restarts, and until
+then the running process holds the source as it was when it started. Check
+before trusting anything you see:
 
 ```bash
-docker ps --format '{{.Names}}\t{{.Status}}'   # is it up, and how old?
-./rebuild-and-test.sh                           # rebuild + restart + wait
+docker ps --format '{{.Names}}\t{{.Status}}'   # is it up, and since when?
+./rebuild-and-test.sh                           # restart on the checkout + wait until ready
+./rebuild-and-test.sh --build                   # the same after a package or Dockerfile change
 ```
 
-Application-only changes reuse cached package layers. A test-script or
-documentation edit needs no rebuild, and rebuilding does not imply running
-every suite. Chrome setup failures are reported separately from app failures.
+A test-script or documentation edit needs no restart, and restarting does not
+imply running every suite. Chrome setup failures are reported separately from
+app failures. Any container started some other way (a one-off, a test image)
+runs the source it was built with.
 
 | Where | Path | Applies to |
 |---|---|---|
@@ -386,6 +390,10 @@ with no error (the VM has stopped), or a build fails with "input/output
 error" and the app answers 500. `docker builder prune -af` returns the most.
 
 ### Testing a branch in a git worktree
+
+Work happens on `main` in the main checkout (`AGENTS.md`, "Working and
+deploying"); this section is for the exception, a contributor's branch
+reviewed without disturbing the checkout.
 
 A worktree has the tracked files only. Three things the main checkout has and
 it lacks:

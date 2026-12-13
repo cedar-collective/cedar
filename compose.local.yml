@@ -1,0 +1,21 @@
+# The local app: the institutional stack (docker-compose.yml) serving this
+# checkout's source instead of the copy its image baked. Used on a development
+# machine only, never on production.
+#
+#   ./rebuild-and-test.sh            # start or restart it, wait until it is ready
+#   ./rebuild-and-test.sh --build    # the same after a package or Dockerfile change
+#
+# A change shows after a restart, with no image build. The mounts are read-only:
+# the app cannot write into the checkout. Why the local app is always up, and
+# serving main: AGENTS.md, "Working and deploying".
+services:
+  cedar-shiny:
+    volumes:
+      - ./R:/srv/shiny-server/cedar/R:ro
+      - ./www:/srv/shiny-server/cedar/www:ro
+      - ./docs:/srv/shiny-server/cedar/docs:ro
+      - ./institution:/srv/shiny-server/cedar/institution:ro
+      - ./config:/srv/shiny-server/cedar/config:ro
+      - ./global.R:/srv/shiny-server/cedar/global.R:ro
+      - ./ui.R:/srv/shiny-server/cedar/ui.R:ro
+      - ./server.R:/srv/shiny-server/cedar/server.R:ro

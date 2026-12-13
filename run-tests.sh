@@ -343,7 +343,7 @@ if [ "$E2E" -eq 1 ]; then
   # Log lines older than this belong to the process a --fresh run replaces.
   FRESH_SINCE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   if [ "$REBUILD" -eq 1 ]; then
-    run_stage "rebuild container" ./rebuild-and-test.sh
+    run_stage "rebuild container" ./rebuild-and-test.sh --build
   fi
 
   APP_URL="${CEDAR_URL:-http://localhost:3838/}"

@@ -12,6 +12,73 @@ refresh. It is meant to keep versioning, data refreshes, cache behavior, and
 smoke tests explicit enough that a release can be repeated without relying on
 memory.
 
+## The daily deploy
+
+CEDAR's own work is committed on `main` and reaches production once a day, at
+the end (the rule is in `AGENTS.md`, "Working and deploying"). A check on the
+local app takes a minute; a deploy takes ten to fifty, restarts every
+reader's session, and used to land in the middle of the next change. So the
+testing happens locally, and production gets one deploy of a day's finished
+work.
+
+**During the day.** Work in the main checkout on `main`, one issue at a time.
+The local app at `http://localhost:3838/` serves the checkout on the
+institutional data (`compose.local.yml`); after a change, restart it and wait
+for it with `./rebuild-and-test.sh`, then look at the change there and run its
+checks ([which checks a change needs](testing.html#which-checks-a-change-needs)).
+Commit the issue on `main` when they pass. Nothing is pushed.
+
+**At the end of the day**, in this order:
+
+1. `git fetch && git status`: `main` is ahead of `origin/main`. If a
+   contributor's pull request was merged meanwhile, `git pull --rebase` first;
+   the checks below then cover it too.
+2. The R gate: `./run-tests.sh`.
+3. The browser suites of every page the day changed, against the local app:
+   `./run-tests.sh --changed` selects them from the diff with `origin/main`;
+   widen the list by hand when a shared helper changed.
+4. The synthetic stack's `demo` suite, which a push to `main` does not run
+   (the pull-request checks run on pull requests only):
+   `bash scripts/dev.sh up && ./run-tests.sh --e2e demo && bash scripts/dev.sh down`,
+   then `./rebuild-and-test.sh` to put the local app back.
+5. What the deploy will rebuild, so it is pushed early enough to finish: a
+   projection model-source file rebuilds both bundles, about 50 minutes
+   (`git diff --name-only origin/main | bash scripts/projection-model-source.sh --touched`);
+   a `CEDAR_FACT_SCHEMA_VERSIONS` bump rebuilds every fact table, about 10.
+6. Production is not refreshing its data: a deploy cuts a running
+   `update-data.sh` (look over ssh, read-only).
+7. `git push origin main`. The deploy workflow runs the R gate in the
+   production image, then deploys.
+8. **Before the next morning's refresh** (production's crontab, 10:02 UTC),
+   check production: the deploy run passed, the start-up log shows every
+   shared page built ahead, and the changed pages' suites pass against
+   production through a tunnel ([post-deploy smoke test](#6-post-deploy-smoke-test)).
+   A failure found then is fixed or reverted before the refresh runs on top of
+   it.
+
+A major bug is the one exception: fix it on `main`, gate it the same way and
+push it at once. Whatever else was committed that day goes with it, so the
+gate covers that too.
+
+### When to use a branch
+
+Everything on `main` ships that evening, so a day's commits there must be
+finished. A branch is for work that cannot be:
+
+- a change that spans days and leaves the app wrong in between: a page rebuilt
+  in place, a step of an architecture decision that touches the transform and
+  its readers;
+- a change whose deploy is slow or hard to take back: a
+  `CEDAR_FACT_SCHEMA_VERSIONS` bump, a projection model-source file, a mapping
+  change that moves units;
+- an experiment that may be thrown away.
+
+Keep the branch in the main checkout (`git switch`), never a worktree, so the
+local app serves it while it is checked out. Bring `main` into it each morning
+(`git merge main`). Land it in slices that each ship, merging a slice into
+`main` (`git switch main && git merge --no-ff <branch>`) on the evening it is
+ready, and delete the branch when the last slice is in.
+
 ## 1. Preflight
 
 For incoming PRs, require the **Synthetic checks** status from **PR Checks** in

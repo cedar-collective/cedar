@@ -1,39 +1,94 @@
 #!/usr/bin/env bash
-# Reproducible dev loop for the dockerized CEDAR Shiny app.
+# The local app: CEDAR on the institutional data at http://localhost:3838/,
+# serving this checkout's source (compose.local.yml mounts it over the copy the
+# image baked).
 #
-#   ./rebuild-and-test.sh [tab-slug]
+#   ./rebuild-and-test.sh [--build] [tab-slug]
 #
-# Rebuilds the image from the current source and restarts the container, then
-# waits until the app answers. The R-package layer in Dockerfile.shiny is cached,
-# so only the `COPY . .` layer re-runs on a code change — fast after the first
-# (cold) build. Pass a tab slug (e.g. registration, pathways, waitlists) to print
-# a deep link straight to that tab.
+# Restarts the app, or starts it, and waits until it answers and has built its
+# shared pages ahead, so what it shows is this checkout as it stands. A change
+# needs no image build. --build rebuilds the image first, which only a package
+# or a Dockerfile change needs; the R-package layer is cached, so only the
+# `COPY . .` layer re-runs. Pass a tab slug (registration, course-formats, …)
+# to print a link straight to that page.
 #
-# Requires CEDAR_DATA_DIR in .env (already set) for the data volume mount.
+# The app is always up on a development machine (AGENTS.md, "Working and
+# deploying"). Anything that takes port 3838, such as the synthetic stack,
+# puts it back with this script.
+#
+# Requires CEDAR_DATA_DIR in .env for the data volume mount.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 URL="http://localhost:3838/"
+compose=(docker compose -f docker-compose.yml -f compose.local.yml)
+build=0; tab=""
+for arg in "$@"; do
+  case "$arg" in
+    --build) build=1 ;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) echo "Unknown option: $arg" >&2; exit 2 ;;
+    *) tab="$arg" ;;
+  esac
+done
 
-echo "[rebuild] building image + (re)starting container…"
-docker compose up -d --build
+# One CEDAR app, one port: say what holds it rather than fail inside compose.
+holder="$(docker ps --format '{{.Names}} {{.Ports}}' | awk '/:3838->/ && $1 != "cedar-shiny" {print $1}' | head -1)"
+if [ -n "$holder" ]; then
+  echo "[local app] port 3838 is held by $holder. Stop it first (the synthetic stack: bash scripts/dev.sh down)." >&2
+  exit 1
+fi
 
-echo "[rebuild] waiting for app at ${URL} …"
-# Shiny Server answers the app HTML with 200 once the worker is reachable. The
-# first websocket connection then runs global.R (the heavy data load), so the
-# browser may still show a brief loading state after this returns.
+since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+mounted() {
+  docker inspect cedar-shiny --format '{{range .Mounts}}{{println .Destination}}{{end}}' 2>/dev/null |
+    grep -qx '/srv/shiny-server/cedar/R'
+}
+if [ "$build" -eq 1 ]; then
+  echo "[local app] building the image, then starting the app on this checkout…"
+  "${compose[@]}" up -d --build --force-recreate cedar-shiny
+elif mounted && [ "$(docker inspect -f '{{.State.Running}}' cedar-shiny 2>/dev/null)" = "true" ]; then
+  echo "[local app] restarting the app on this checkout…"
+  "${compose[@]}" restart cedar-shiny
+else
+  # Not running, or running the image's own source: recreate it with the mounts.
+  echo "[local app] starting the app on this checkout…"
+  "${compose[@]}" up -d --no-build --force-recreate cedar-shiny
+fi
+
+echo "[local app] waiting for ${URL} …"
+# Shiny Server starts the app's R process (global.R, the data load) on the
+# first request; --max-time keeps a request it never answers from holding the
+# loop past its tries.
 up=0
 for _ in $(seq 1 120); do
-  # --max-time: a request the app accepts and never answers must not hold
-  # this loop past its 120 tries.
-  if curl -sf --max-time 20 -o /dev/null "${URL}"; then up=1; echo "[rebuild] app is up."; break; fi
+  if curl -sf --max-time 20 -o /dev/null "${URL}"; then up=1; break; fi
   sleep 3
 done
-[ "${up}" -eq 1 ] || { echo "[rebuild] timed out waiting for app"; docker compose logs --tail 40; exit 1; }
+[ "${up}" -eq 1 ] || { echo "[local app] timed out waiting for the app"; docker logs --tail 40 cedar-shiny; exit 1; }
 
-tab="${1:-}"
-if [ -n "${tab}" ]; then
-  echo "[rebuild] browse: ${URL}?tab=${tab}"
+# The shared pages built ahead log "[preload] N of M: …" as each finishes
+# (cedar_preload_shared_results()); wait for this start's last one.
+echo "[local app] answering; waiting for the pages it builds ahead…"
+done_preload=0
+for _ in $(seq 1 100); do
+  last="$(docker logs --since "$since" cedar-shiny 2>&1 | grep '\[preload\] [0-9]* of [0-9]*:' | tail -1 || true)"
+  n="$(printf '%s' "$last" | sed -n 's/.*\[preload\] \([0-9]*\) of \([0-9]*\):.*/\1 \2/p')"
+  if [ -n "$n" ] && [ "${n% *}" = "${n#* }" ]; then done_preload=1; break; fi
+  sleep 6
+done
+failed="$(docker logs --since "$since" cedar-shiny 2>&1 | grep '\[preload\]' | grep -ci 'fail' || true)"
+if [ "$done_preload" -eq 1 ]; then
+  echo "[local app] ready: ${n#* } pages built ahead, ${failed} failed."
 else
-  echo "[rebuild] browse: ${URL}"
+  echo "[local app] answering, but the pages built ahead had not all finished after 10 minutes."
+fi
+if [ "$failed" != "0" ]; then
+  docker logs --since "$since" cedar-shiny 2>&1 | grep '\[preload\]' | grep -i 'fail' | cut -c1-200
+fi
+
+if [ -n "${tab}" ]; then
+  echo "[local app] browse: ${URL}?tab=${tab}"
+else
+  echo "[local app] browse: ${URL}"
 fi
