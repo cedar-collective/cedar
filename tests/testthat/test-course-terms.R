@@ -84,32 +84,108 @@ test_that("a side with no row is NA: unknown, never zero (EC-11b)", {
   expect_false(any(result$dips$subject_course == "SOCI 104"))
 })
 
-test_that("a crosslisted section is one offering, counted under its home listing (XL04)", {
+test_that("a crosslisted class is one section under its home listing, and each listing has its own seats (XL04, I138)", {
   # Spring 2020: HIST 490 has a section of its own (S10003, 20 seats) and is
-  # the partner listing of XL04, whose home is ANTH 490 (XL0401, 20 seats).
-  # Counted under every listing, HIST 490 would offer two sections and XL04's
-  # seats would be counted twice. The schedule's side is the home listing's.
+  # the partner listing of XL04 (XL0402, a limit of 20), whose home is ANTH
+  # 490 (XL0401, a limit of 20). The class is one section, counted under ANTH
+  # 490. Each listing has its own limit, so HIST 490 lists two sections and
+  # 40 seats, and the class's seats are in the table once under each code.
   xl <- test_course_terms %>%
     filter(subject_course %in% c("HIST 490", "ANTH 490"), term == 202010L, campus == "ABQ",
-           !is.na(sections))
+           !is.na(listed_sections))
   hist <- xl %>% filter(subject_course == "HIST 490")
   anth <- xl %>% filter(subject_course == "ANTH 490")
-  expect_equal(sum(hist$sections), 1L)
-  expect_equal(sum(hist$seats), 20)
-  expect_equal(sum(anth$sections), 1L)
-  expect_equal(sum(anth$seats), 20)
-  # The section its own listing: the plain count of active sections is two.
-  plain <- test_sections %>%
-    filter(subject_course == "HIST 490", term == 202010L, campus == "ABQ", status == "A")
-  expect_equal(nrow(plain), 2L)
-  # The partner's students stay under the partner's code: a row with students
-  # and no section (the fixture's class-list rows carry no part of term, so
-  # the sides do not join here; the regstats fixture joins them).
+  expect_equal(c(sum(hist$sections), sum(hist$listed_sections), sum(hist$seats)), c(1, 2, 40))
+  expect_equal(c(sum(anth$sections), sum(anth$listed_sections), sum(anth$seats)), c(1, 1, 20))
+  # A course that is only another class's partner listing that term offers no
+  # section of its own and holds its own seats and headcount: ANTH 480 (XL01,
+  # nobody enrolled, 20 open) and HIST 584 (XL02, 3 enrolled, 12 open).
+  only_partner <- test_course_terms %>%
+    filter(subject_course %in% c("ANTH 480", "HIST 584"), term == 202010L, campus == "ABQ") %>%
+    arrange(subject_course)
+  expect_equal(only_partner$sections, c(0L, 0L))
+  expect_equal(only_partner$listed_sections, c(1L, 1L))
+  expect_equal(only_partner$seats, c(20, 15))
+  expect_equal(only_partner$desr_enrl, c(0L, 3L))
+  # Sections added up over the term count each class once; seats count every
+  # listing's. Spring 2020 at ABQ: the offered sections less the 6 partner
+  # listings, and the seats of all of them.
+  spring <- test_course_terms %>% filter(term == 202010L, campus == "ABQ", !is.na(listed_sections))
+  offered <- test_sections %>% keep_offered_sections() %>% filter(term == 202010L, campus == "ABQ")
+  expect_equal(nrow(keep_partner_sections(offered)), 6L)
+  expect_equal(sum(spring$listed_sections) - sum(spring$sections), 6L)
+  expect_equal(sum(spring$seats), sum(offered$enrolled + offered$available))
+  # The partner's students stay under the partner's code (the fixture's
+  # class-list rows carry no part of term, so the sides do not join here;
+  # partner_listing_course_terms joins them).
   expect_equal(sum(test_course_terms$registered[test_course_terms$subject_course == "HIST 490" &
                                                   test_course_terms$term == 202010L], na.rm = TRUE), 2L)
   expect_error(build_course_terms(test_students_regstats, attempts_for(test_students_regstats),
                                   select(test_sections_regstats, -crosslist_role)),
                "crosslist_role")
+})
+
+test_that("a partner listing has its own matched section, first day and fill (I138)", {
+  # SOCI 103 (home) and SOCI 104 (partner) are one class in Fall 2020, each
+  # with 60 students, a limit of 100 and 58 students on the first day.
+  pair <- partner_listing_course_terms %>%
+    filter(subject_course %in% c("SOCI 103", "SOCI 104"), term == 202080L, campus == "ABQ") %>%
+    arrange(subject_course)
+  expect_equal(pair$sections, c(1L, 0L))
+  expect_equal(pair$listed_sections, c(1L, 1L))
+  expect_equal(pair$sections_matched, c(1L, 1L))
+  expect_equal(pair$seats, c(100, 100))
+  expect_true(all(pair$seats_known))
+  expect_equal(pair$desr_enrl, c(60L, 60L))
+  expect_equal(pair$registered, c(60L, 60L))
+  expect_equal(pair$first_day_enrl, c(58L, 58L))
+  expect_equal(pair$first_day_basis, c("complete", "complete"))
+  # Nothing else in the table moves: every other row is the regstats
+  # fixture's, column for column.
+  others <- function(tbl) {
+    tbl %>% filter(!(subject_course == "SOCI 104" & term == 202080L)) %>% as.data.frame()
+  }
+  expect_equal(others(partner_listing_course_terms), others(test_course_terms_regstats))
+})
+
+test_that("a course with its own class and a partner listing has the seats and students of both (I138)", {
+  # Fall 2020: SOCI 103's own class (EC11-20) and its partner listing of SOCI
+  # 102's class (EC11-21), each 60 students, a limit of 100 and 58 students
+  # on the first day. One class of its own, two sections listed.
+  row <- own_and_partner_course_terms %>%
+    filter(subject_course == "SOCI 103", term == 202080L, campus == "ABQ")
+  expect_equal(nrow(row), 1L)
+  expect_equal(c(row$sections, row$listed_sections, row$sections_matched), c(1L, 2L, 2L))
+  expect_equal(c(row$seats, row$desr_enrl, row$registered, row$census_enrl, row$first_day_enrl),
+               c(200, 120, 120, 120, 116))
+  expect_true(row$seats_known)
+  expect_equal(row$first_day_basis, "complete")
+  # The class it is a partner of is one section under its home listing, with
+  # the home listing's own seats.
+  home <- own_and_partner_course_terms %>%
+    filter(subject_course == "SOCI 102", term == 202080L, campus == "ABQ")
+  expect_equal(c(home$sections, home$listed_sections, home$seats), c(1, 1, 100))
+})
+
+test_that("a combined course's other rows stay with its home listing (XL06)", {
+  # Fall 2020: ANTH 2190C's three rows are one group, one marked home and two
+  # partner. The home rule counts a combined course by its group's total (47
+  # students), which already holds the other rows' students, so they add no
+  # seats or headcount of their own.
+  combined <- test_course_terms %>%
+    filter(subject_course == "ANTH 2190C", term == 202080L, campus == "ABQ", !is.na(listed_sections))
+  expect_equal(c(combined$sections, combined$listed_sections), c(1L, 1L))
+  expect_equal(combined$desr_enrl, 47L)
+  expect_equal(combined$seats, 48)
+})
+
+test_that("every section is a home listing or a partner listing, never both", {
+  home <- keep_home_sections(test_sections)
+  partner <- keep_partner_sections(test_sections)
+  expect_equal(nrow(home) + nrow(partner), nrow(test_sections))
+  expect_length(intersect(home$section_id, partner$section_id), 0L)
+  expect_true(all(partner$crosslist_role == "partner"))
+  expect_error(keep_partner_sections(select(test_sections, -crosslist_role)), "crosslist_role")
 })
 
 test_that("the builder refuses a class list or schedule missing what it counts", {

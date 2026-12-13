@@ -183,6 +183,23 @@ test_that("offering pattern counts seasons, parts of term, seats and first-day f
   expect_equal(chem_spring$median_first_day_fill, 2 / 24)
 })
 
+test_that("offering pattern reads a partner listing's own sections, seats and fill (I138)", {
+  # Fall 2020: SOCI 104 as the partner listing of SOCI 103's class: one
+  # section listed, 100 seats, 58 students on the first day.
+  off <- get_course_offering_pattern(
+    partner_listing_course_terms,
+    list(course = "SOCI 104", data_edges = history_edges, n_years = 3L)
+  )
+  fall <- off[off$term_type == "fall" & off$campus == "ABQ", ]
+  expect_equal(c(fall$n_terms_offered, fall$median_sections, fall$median_seats), c(1, 1, 100))
+  expect_equal(c(fall$n_terms_fill_known, fall$median_first_day_fill), c(1, .58))
+  plain <- get_course_offering_pattern(
+    test_course_terms_regstats,
+    list(course = "SOCI 104", data_edges = history_edges, n_years = 3L)
+  )
+  expect_equal(as.data.frame(off), as.data.frame(plain), ignore_attr = TRUE)
+})
+
 test_that("offering pattern stops at the settled edge and refuses an unknown fill", {
   earlier <- modifyList(hp2_edges, list(last_enrolled_complete = 202080L))
   off <- get_course_offering_pattern(

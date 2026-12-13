@@ -414,6 +414,18 @@ Report's lifecycle counts a crosslist family's students once across its
 listings; `get_high_fall_sophs()`, which nothing calls, takes the table and
 waits for a caller.
 
+**Build 6 (2026-12-12, ISSUES I138) corrects build 4's reason.** Build 4
+counted a crosslisted class's seats once on the ground that its listings
+share them. They do not: each listing has an enrollment limit and students
+of its own, and a class's seats are its listings' added together. The table
+keeps the count of classes (`sections`, a class once under its home listing)
+and adds `listed_sections`, the sections listed under the row's code, over
+which the seats, the headcount, the matched sections and the first day are
+now counted. On the real data the table returns to 67,983 rows, seats added
+up equal the schedule's own total, and a row with no partner listing is
+unchanged. A per-course reader tests `listed_sections`; what still reads a
+class by its home listing alone is ISSUES I139.
+
 Group 4, the flow and sequence readers, followed the same day. The class
 list is itself the registration measure (one row per student, course, campus
 and term), so a cohort defined by registration — retention's anchor, the

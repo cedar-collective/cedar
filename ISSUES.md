@@ -38,7 +38,8 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I138](#i138--a-crosslisted-classs-seats-under-its-partner-listings-are-in-no-seat-count) | Defect | `cedar_course_terms` counts a crosslisted class's seats under its home listing only, and each partner listing has a limit of its own: about 2,500 to 2,800 seats a term at ABQ and EA (a little over 1% of every seat, close to half of those classes' seats) are in no seat count, and a partner listing has no fill. Found 2026-12-12 from the user's account that the listings' seats add; readers not yet checked |
+| [I139](#i139--four-readers-do-not-yet-read-a-crosslisted-classs-listings-on-their-own-seats) | Defect | Enrollment > Courses and Course Topics leave a crosslisted section's fill blank on the older reading that its listings share one set of seats; Regstats' full-course screen leaves out a course that is only another class's partner code (12 to 15 a term would be listed, most with room under the class's other code, which the table cannot yet say); and the projections' history reads a class's scheduled seats under its home listing only (not measured). Each listing has its own limit (I138) |
+| [I140](#i140--a-section-with-no-part-of-term-does-not-join-its-class-list-in-eleven-terms) | Defect | In eleven terms (Summer 2021 to Summer 2024, Summer 2025) a section with no part of term has `NA` on the schedule and a blank on the class list, so `cedar_course_terms` holds its seats and its students on two rows: about 100 course-terms a term read as offered with no class-list match and no fill |
 | [I134](#i134--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | Defect | `cedar_sections$capacity` holds the room's size (`ROOM_CAP`), not the section's enrollment limit: the schedule export has no `SECT_CAP`, the column the transform prefers. The data model documents it as the maximum enrollment, and Cancellations shows it as Cap. Seat counts and fill read `enrolled + available` and are not affected |
 | [I128](#i128--the-local-apps-r-process-was-killed-for-memory-after-six-browser-suites) | Defect | The local app's R process was killed for memory partway through the sixth of ten browser suites run against one process; the suite then lost its page and the next met a process still preloading. After preload the app holds 2.85–2.9 GiB of the container's 3.83 GiB, on main as on the I92 branch. Cause not established |
 | [I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification) | Defect | The synthetic app's start-up fails two of its 42 jobs: the comparison of each classification with similar students reads `high_school_cum_gpa`, and the synthetic applicants table has no such column. The pull request checks do not open those columns and pass. Found 2026-12-12 |
@@ -72,6 +73,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I138](#i138--a-crosslisted-classs-seats-under-its-partner-listings-are-in-no-seat-count) | Defect | Resolved 2026-12-12: `cedar_course_terms` counted a crosslisted class's seats under its home listing only, and each partner listing has a limit of its own (about 2,500 to 2,800 seats a term at ABQ and EA); a course that was only a partner code had students and no seats, and one with a class of its own as well was read with all its students against that class's seats alone. Build 6 gives each listing its own seats (`listed_sections`) |
 | [I133](#i133--a-timed-restart-cut-the-daily-refresh-and-the-app-would-not-start) | Defect | Resolved 2026-12-12: production's crontab ran a timed restart beside the daily refresh; on a morning when the fetch ran long the restart killed the transform between the class list and the measure tables, and the app would not start (down about 11:00 to 13:26 UTC). The crontab is one line again and `restart-cedar.sh` waits for a running refresh |
 | [I131](#i131--a-section-past-its-limit-cancelled-another-sections-open-seats) | Defect | Resolved 2026-12-11: Open Seats added a course's available seats across sections, a section past its limit counting as negative, so a course with room in one section read as having none and left the page |
 | [I132](#i132--open-seats-adds-up-seats-a-student-may-not-be-able-to-take) | Defect | Resolved 2026-12-12: checked against the schedule export. A crosslisted class's listings each have their own limit and their open seats add, so that half was no overcount; the page names a course's partner listings under its code, where the rest of the class's seats are. The lecture-with-labs case was a course that keeps its whole limit on one section (11 of 3,243 Fall 2026 course rows), which the export cannot tell from a closed section, so Over Limit is shown beside Avail on every tab |
@@ -355,7 +357,10 @@ What this means for the seats CEDAR counts elsewhere is
 
 ## I138 — A crosslisted class's seats under its partner listings are in no seat count
 
-**Status:** open.
+**Status:** resolved 2026-12-12 (branch `course-terms/partner-listing-seats`):
+`cedar_course_terms` build 6 gives each listing its own seats. What other
+readers still do with a crosslisted class is
+[I139](#i139--four-readers-do-not-yet-read-a-crosslisted-classs-listings-on-their-own-seats).
 **Found:** 2026-12-12, from [I132](#i132--open-seats-adds-up-seats-a-student-may-not-be-able-to-take):
 the user's account that each listing of a crosslisted class has its own
 limit and the class's seats are the listings' added together.
@@ -367,8 +372,12 @@ files that read `seats` are `R/features/enrollment.R`, `regstats.R`,
 `course-topics.R`, `degree-explorer.R`, `enrollment-projection-view.R`,
 `R/cones/course-planning-history.R`, `course-offering-pattern.R`,
 `course-topics.R`, `R/branches/registration-snapshots.R` and
-`enrollment-projection-error-sources.R`. Which of them a reader would
-notice it on has not been checked.
+`enrollment-projection-error-sources.R`. Checked with the fix: the table's
+schedule side is read by four of them, `course-planning-history.R` (Degree
+Explorer's course history, the Gen Ed suggestions), `course-offering-pattern.R`
+(Pathways' course pressure), `regstats.R` (the full-course screen) and
+`registration-snapshots.R`; the others count seats from `cedar_sections`
+themselves (I139).
 
 ### What is wrong
 
@@ -407,14 +416,151 @@ In 58 to 74 of those classes a term, the students under every code already
 pass the home listing's seats. To reproduce: over active sections with
 `crosslist_role` of home or partner, add `enrolled + available` by role.
 
+### Fix
+
+`build_course_terms()` build 6. `sections` is unchanged for a count of
+classes (a crosslisted class once, under its home listing) and is 0, not NA,
+on a row that is only another class's partner listing. `listed_sections` is
+new: the sections listed under the row's code, partner listings included
+(`keep_partner_sections()`, the exact complement of `keep_home_sections()`).
+`seats`, `seats_known`, `desr_enrl`, `sections_matched` and the first-day
+count are over the listed sections. A combined (lecture and lab) course is
+counted by its group's total under the home rule, so its other rows add
+nothing (none exists on the real tables). The planning history and the
+offering pattern read `listed_sections`; Regstats reads a course's seats
+over every listed section and still screens only a course with a class of
+its own (I139); the registration snapshot records each listing's seats
+under `schema_version` 2 and still reads version 1.
+
+Checked on the local copy of the tables, Fall 2019 on, the two builds over
+the same class list and schedule:
+
+- 67,983 rows against 67,539. The 444 new rows are partner listings nobody
+  registered under.
+- Sections added up are unchanged in every term. Seats added up at ABQ and
+  EA now equal the schedule's own total over every offered section: Fall
+  2025 235,640 (2,534 more), Spring 2026 217,126 (2,537 more), Fall 2026
+  228,961 (2,800 more), the partner listings' seats in the table above.
+- 3,267 rows have a partner listing. On 2,215 of them the course is only a
+  partner code that term and went from no seats to its own; 1,052 have a
+  class of their own as well, and had been read with every student under the
+  code against the seats of that class alone.
+- A row with no partner listing is the same in every column, but for the
+  first-day columns of 27 rows whose sections have no part of term
+  ([I140](#i140--a-section-with-no-part-of-term-does-not-join-its-class-list-in-eleven-terms)).
+- The first day is known on 1,890 rows with a partner listing, from 592. Of
+  the 1,276 partner-only course-terms with a first day and seats, 400 were at
+  or past the full line by their own limit.
+- Regstats, a course with a class of its own and a partner listing, 10 or
+  more students, at 90% or more at census: Fall 2026 7 before and 5 now,
+  Spring 2026 16 before and 6 now; none newly flagged.
+
+To reproduce: build the table under both versions over one class list and
+schedule and compare by key; `sum(seats)` for a term against
+`sum(enrolled + available)` over `keep_offered_sections()`.
+
+## I139 — Four readers do not yet read a crosslisted class's listings on their own seats
+
+**Status:** open.
+**Found:** 2026-12-12, fixing [I138](#i138--a-crosslisted-classs-seats-under-its-partner-listings-are-in-no-seat-count).
+**Severity:** low for the two pages (a fill left blank where it could be
+shown) and for Regstats (about 12 to 15 courses a term it could list); not
+measured for the projections.
+**Affects:** Enrollment > Courses (`R/features/enrollment.R`), Course Topics
+(`R/features/course-topics.R`), Regstats' full-course screen
+(`R/features/regstats.R`), the projections' capacity comparison
+(`R/branches/enrollment-projection-inputs.R`), and a comment in
+`R/branches/enrl.R`.
+
+### What is wrong
+
+Each listing of a crosslisted class has an enrollment limit and students of
+its own (the user's account of the schedule, 2026-12-12; I138 put that into
+`cedar_course_terms`). Three readers count seats from `cedar_sections`
+themselves and still rest on the older reading, that the listings share one
+set of seats, and one reads the table and leaves a partner code out:
+
+- **Enrollment > Courses** leaves a crosslisted section's first-day fill
+  blank (`first_day_fill` needs `!crosslisted`; `test-enrollment.R`, "A
+  crosslisted section shares its seats with the partner listing: no fill").
+  The section's own students against its own seats is a fill it could show.
+- **Course Topics** leaves a topic's fill blank when any of its sections is
+  crosslisted (`crosslisted_sections == 0L` in `.course_topics_rates()`).
+- **The projections' history** reads scheduled seats through
+  `get_enrl(crosslist = "home")`, so a course that is a class's partner
+  listing has demand in the class list and no scheduled seats beside it.
+  Whether any projected course is a partner listing, and what its capacity
+  comparison then shows, has not been checked.
+- **Regstats' full-course screen** does not screen a course that is only
+  another class's partner code that term (`sections` 0 in the table), as
+  before build 6. The table now has its seats, and screening it would be
+  right for the code and misleading for the class: on the local tables, 163
+  such rows in Fall 2026 and 124 in Spring 2026; 15 and 12 of them have 10 or
+  more students and are at 90% or more of their own limit at census, and for
+  11 of the 15 and 11 of the 12 the class has open seats under another code.
+  Regstats' table does not name a course's partner codes, as Open Seats
+  does.
+
+`R/branches/enrl.R` (the Course Report's crosslist payload) also says in a
+comment that the table carries a crosslisted section's seats once, under the
+home listing; since build 6 it carries each listing's own.
+
 ### Fix (proposed)
 
-Count each listing's seats under its own code: the schedule's side of the
-table keeps partner listings for `seats`, `seats_known` and `desr_enrl`,
-and a class is still one offering in `sections`, under its home listing. It
-changes a stored measure, so it needs the table's version bumped, a check
-of each reader above, and a look at what the projections' capacity
-comparison reads before it is touched.
+For the two pages, drop the crosslist condition and show each listing's own
+fill, with the test rewritten. For Regstats, screen a partner code once its
+row names the class's other codes and their open seats
+(`seatfinder_shared_listings()` is Open Seats' reader). For the projections, decide first whether a
+partner course's seats belong in its capacity comparison: the files are
+model source, so the change rebuilds both bundles and takes a
+`model_version`. The comment in `enrl.R` is model source too, and waits for
+that change.
+
+## I140 — A section with no part of term does not join its class list in eleven terms
+
+**Status:** open.
+**Found:** 2026-12-12, comparing the two builds of `cedar_course_terms` for
+[I138](#i138--a-crosslisted-classs-seats-under-its-partner-listings-are-in-no-seat-count).
+**Severity:** moderate where it applies: about 100 course-terms a term, in
+eleven of the twenty-two terms loaded.
+**Affects:** `cedar_course_terms` (`part_term` is in its key), and its
+readers of both sides: Regstats' full-course screen (the course counts as
+unmatched), the planning history ("No class-list match") and the offering
+pattern (fill unknown).
+
+### What is wrong
+
+A section with no part of term has `part_term` `NA` in some pulls and a
+blank in others, and the two sources do not always agree. In Summer 2021 to
+Summer 2024 and in Summer 2025 the schedule's is `NA` and the class list's
+is a blank, so the full join on the key leaves the course-term's seats on
+one row and its students on another. In the other terms both are `NA` or
+both are blank, and they join.
+
+### Evidence and reproduction
+
+`cedar_course_terms` rows with no part of term (`NA` or blank), the local
+copy of the tables, build 5:
+
+| Terms | Rows with both sides, a term | Class-list side only | Schedule side only |
+|---|---|---|---|
+| Fall 2019 to Spring 2021, Fall 2024, Spring 2025, Fall 2025 on | 74 to 124 | 0 to 6 | 1 to 12 |
+| Summer 2021 to Summer 2024, Summer 2025 | 0 | 91 to 113 | 76 to 119 |
+
+Over every term: 1,082 rows with both sides, 1,129 with the class list's
+only, 1,198 with the schedule's only. To reproduce: count the table's rows
+with `is.na(part_term) | !nzchar(part_term)` by term and by which of
+`registered` and `sections` is `NA`; and compare `part_term` on
+`cedar_sections` with the class list's by term and CRN.
+
+### Fix (proposed)
+
+Give a missing part of term one value on both tables where the transform
+reads it (`PT` on the schedule, `Sub-Academic Period Code` on the class
+list). It changes a stored value, so both entries in
+`CEDAR_FACT_SCHEMA_VERSIONS` move, and `COURSE_TERMS_BUILD_VERSION` with
+them. Which value (`NA` or a blank) and whether a reader depends on either
+has not been checked.
 
 ## I134 — A section's capacity is its room's size, not its enrollment limit
 

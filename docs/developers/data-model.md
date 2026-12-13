@@ -630,7 +630,9 @@ The column lists are the constants the builders and loaders check (`ATTEMPTS_COL
 | `campus`, `college`, `term`, `subject_course`, `part_term` | key | with `term_type`, `subject_code`, `level`, `department` |
 | `registered`, `dr_early`, `dr_late`, `dr_all`, `wl_all`, `cl_total`, `census_enrl` | class list | final, early drops, late drops, all drops, waitlist rows (not true demand), ever registered (`registered + dr_all`), census (`registered + dr_late`) |
 | `first_day_enrl`, `first_day_basis`, `first_day_started_enrl` | class list | the first-day count from status dates; NA with the basis saying why; the begun sessions' count as a lower bound |
-| `sections`, `sections_matched`, `seats`, `seats_known`, `desr_enrl` | schedule | active offerings (a crosslisted section once, under its home listing), those with a class-list row, scheduled seats, whether every section's seats are known, the DESR headcount |
+| `sections` | schedule | active offerings: a crosslisted class is one section, under its home listing. 0, not NA, on a row that is only another class's partner listing. Add this up to count classes |
+| `listed_sections` | schedule | the sections listed under the row's code: `sections` plus the partner listings (a crosslisted class's listing under another code). What a per-course reader tests: a row is on the schedule when this is not NA |
+| `sections_matched`, `seats`, `seats_known`, `desr_enrl` | schedule | over the listed sections: those with a class-list row, scheduled seats (`enrolled + available`), whether every section's seats are known, the DESR headcount. **Each listing of a crosslisted class has an enrollment limit and students of its own** (ISSUES I138), so a partner listing's row holds its own seats and a class's seats are its listings' rows added together. A combined (lecture and lab) course is counted by its group's total under the home rule, so its other rows add nothing |
 | `attempts`, `passed`, `dfw`, `withdrawn` | attempts | outcome counts from `cedar_attempts`; NA after `last_graded` |
 
 **`cedar_course_flows`** — one row per `campus`, `source_course`, `term`, `dest_course`, `next_term`.

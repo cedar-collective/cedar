@@ -536,8 +536,12 @@ already holds.
 
 Each row is one term, delivery campus, college, course and part of term. It
 holds registered, waiting (the canonical rule), early and late drops, and active
-sections and seats, with crosslists counted once at home. There are no student
-IDs. Part of term is kept so a reader can leave out intersession. A source with
+sections and seats. A crosslisted class is one section, under its home
+listing; seats are each listing's own, so a class's seats are its listings'
+rows added together. A snapshot taken before 2026-12-12 (`schema_version` 1)
+holds a crosslisted class's seats under its home listing only (ISSUES I138);
+both versions are read, and a reader of seats across that date reads the
+column. There are no student IDs. Part of term is kept so a reader can leave out intersession. A source with
 no pull for the term has `NA` counts, never zeros: before Spring registration
 opens, its draft schedule is kept and its class-list counts are unknown.
 Nothing reads the snapshots yet. They are the evidence a pace revision (this

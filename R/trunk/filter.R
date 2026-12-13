@@ -585,7 +585,33 @@ keep_home_sections <- function(sections) {
     stop("[filter.R] keep_home_sections() requires columns crosslist_group and crosslist_role")
   }
   sections %>%
-    filter(is.na(crosslist_group) | crosslist_role %in% c("home", "internal"))
+    filter(.is_home_section(crosslist_group, crosslist_role))
+}
+
+#' Keep the partner listings of crosslisted classes
+#'
+#' The rows keep_home_sections() leaves out, and only those: every listing
+#' but the home one of a crosslisted class whose listings span subjects. Most
+#' are the class under another subject's code; some are a further section of
+#' the home course in the same group. The class is one offering, counted
+#' under its home listing; each partner listing has an enrollment limit and
+#' students of its own, so its seats are its own and a class's seats are its
+#' listings' added together (ISSUES I138).
+#'
+#' @param sections Section rows; must include \code{crosslist_group} and
+#'   \code{crosslist_role}.
+#' @return The partner rows.
+keep_partner_sections <- function(sections) {
+  if (!all(c("crosslist_group", "crosslist_role") %in% names(sections))) {
+    stop("[filter.R] keep_partner_sections() requires columns crosslist_group and crosslist_role")
+  }
+  sections %>%
+    filter(!.is_home_section(crosslist_group, crosslist_role))
+}
+
+# The one predicate both filters read, so every row is in exactly one of them.
+.is_home_section <- function(crosslist_group, crosslist_role) {
+  is.na(crosslist_group) | crosslist_role %in% c("home", "internal")
 }
 
 # CROSSLIST FILTER

@@ -30,12 +30,14 @@ get_course_planning_history <- function(sections, course_terms, subject_courses,
   # One row per offering (an active section with seats or students, the
   # table's rule): its scheduled seats when every section's capacity is known,
   # and its first day only when the class list has a row for every section,
-  # so a partial match never exposes a partial count.
+  # so a partial match never exposes a partial count. The sections are the
+  # ones listed under the course's code (`listed_sections`), a crosslisted
+  # class's partner listing included: its seats and students are its own.
   pressure <- course_terms %>% ungroup() %>%
-    filter(term %in% window, subject_course %in% subject_courses, !is.na(sections)) %>%
+    filter(term %in% window, subject_course %in% subject_courses, !is.na(listed_sections)) %>%
     transmute(across(all_of(keys)),
       capacity = if_else(seats_known, seats, NA_real_),
-      source_matched = sections_matched == sections,
+      source_matched = sections_matched == listed_sections,
       first_day_basis,
       first_day_enrl = if_else(source_matched, as.numeric(first_day_enrl), NA_real_),
       first_day_known = is.finite(first_day_enrl), small_cell = first_day_known & first_day_enrl < min_n)

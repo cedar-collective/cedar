@@ -55,19 +55,21 @@ get_course_offering_pattern <- function(course_terms, opt = list()) {
   offered <- filter_course_terms(course_terms, scope) %>%
     ungroup() %>%
     mutate(term = as.integer(term)) %>%
-    filter(term <= edge, term > window_start, !is.na(sections))
+    filter(term <= edge, term > window_start, !is.na(listed_sections))
 
   # One course-term-campus-part across its colleges (rarely more than one):
   # a fill is known only when every section is matched and every seat known.
   per_term <- offered %>%
     group_by(subject_course, campus, term, term_type, part_term) %>%
     summarize(
-      sections = sum(sections),
+      # The sections listed under the course's code, a crosslisted class's
+      # partner listing included: its seats and first day are its own.
+      sections = sum(listed_sections),
       # The table's seats count a section whose capacity is unknown as its
       # headcount; a course-term with one such section has unknown seats.
       seats = if (all(seats_known %in% TRUE)) sum(seats) else NA_real_,
       seats_known = all(seats_known %in% TRUE),
-      matched = all(sections_matched == sections),
+      matched = all(sections_matched == listed_sections),
       first_day = sum(first_day_enrl),
       first_day_known = all(is.finite(first_day_enrl)),
       .groups = "drop"

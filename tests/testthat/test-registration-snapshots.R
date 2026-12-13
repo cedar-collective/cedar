@@ -43,11 +43,11 @@ test_that("a snapshot counts each campus and part of term on its own row", {
   expect_false(any(c("student_id", "enrollment_id") %in% names(snapshot)))
 })
 
-test_that("a crosslisted section's seats are counted once, under its home listing", {
+test_that("a crosslisted class is one section under its home listing, with each listing's own seats", {
   # Spring 2020: HIST 490 has a section of its own (S10003, 20 seats) and is
-  # also the partner listing of XL04, whose home is ANTH 490 (XL0401). XL04's
-  # section is ANTH 490's; counted under every listing, HIST 490 would show two
-  # sections and XL04's seats twice. A real crosslist's students register under
+  # also the partner listing of XL04 (a limit of 20), whose home is ANTH 490
+  # (XL0401). XL04 is one section, ANTH 490's; its seats under HIST 490 are
+  # HIST 490's own (ISSUES I138). A real crosslist's students register under
   # both codes, so a partner's row can hold students and no section.
   snapshot <- build_registration_snapshot(test_students, test_sections, test_course_terms,
                                           list(terms = 202010L))
@@ -55,9 +55,22 @@ test_that("a crosslisted section's seats are counted once, under its home listin
   anth <- dplyr::filter(snapshot, subject_course == "ANTH 490", campus == "ABQ")
   expect_equal(sum(hist$registered), 2L)
   expect_equal(sum(hist$sections), 1L)
-  expect_equal(sum(hist$seats), 20)
+  expect_equal(sum(hist$seats), 40)
   expect_equal(sum(anth$sections), 1L)
+  expect_equal(sum(anth$seats), 20)
   expect_equal(sum(anth$registered), 0L)
+  expect_true(all(snapshot$schema_version == 2L))
+})
+
+test_that("a snapshot taken before a listing's seats were its own still reads, and says which it is", {
+  snapshot <- build_registration_snapshot(test_students, test_sections, test_course_terms,
+                                          list(terms = 202010L))
+  older <- dplyr::mutate(snapshot, schema_version = 1L)
+  expect_identical(validate_registration_snapshot(older), older)
+  expect_error(validate_registration_snapshot(dplyr::mutate(snapshot, schema_version = 3L)),
+               "schema version 3")
+  mixed <- dplyr::mutate(snapshot, schema_version = rep(1:2, length.out = dplyr::n()))
+  expect_error(validate_registration_snapshot(mixed), "schema version 1, 2")
 })
 
 test_that("a source with no pull for the term leaves its counts unknown, not zero", {

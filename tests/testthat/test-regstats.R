@@ -307,6 +307,45 @@ test_that("Regstats excludes a course the list names by a former code, on every 
   expect_equal(sort(raw$sat$subject_course), c("LING 2110", "SOCI 2315"))
 })
 
+test_that("Regstats reads a course on every section listed under its code (I138)", {
+  # Fall 2020: SOCI 103 has a class of its own (60 students, a limit of 100)
+  # and is the partner listing of SOCI 102's class (60 more, a limit of 100):
+  # 120 students against 200 seats. Against its own class's seats alone it
+  # would read 120 of 100. The low ceiling lists every course with a prior
+  # fall, so the row can be read.
+  opt <- regstats_history_opt()
+  opt$thresholds$chronic_fill_rate <- 0.05
+  result <- get_reg_stats(own_and_partner_students, own_and_partner_sections, opt,
+                          course_terms = own_and_partner_course_terms)
+  row <- result$sat %>% filter(subject_course == "SOCI 103", campus == "ABQ", term == 202080L)
+  expect_equal(nrow(row), 1L)
+  expect_equal(c(row$sections, row$census_enrl, row$capacity, row$fill_rate), c(2, 120, 200, .6))
+  expect_equal(row$desr_snapshot_fill, .6)
+  expect_equal(result$baseline_info$saturation_coverage$unmatched, 0L)
+})
+
+test_that("Regstats does not screen a course that is only another class's partner code (I139)", {
+  # Fall 2020: SOCI 104 as the partner listing of SOCI 103's class. Its own
+  # limit can be reached while the class has room under SOCI 103, and the
+  # table cannot say so, so it is left out: one target group fewer, and the
+  # rows the screen returns are unchanged. The home listing is read as before.
+  plain <- get_reg_stats(test_students_regstats, test_sections_regstats,
+                         regstats_history_opt(), course_terms = test_course_terms_regstats)
+  paired <- get_reg_stats(test_students_regstats, partner_listing_sections,
+                          regstats_history_opt(), course_terms = partner_listing_course_terms)
+  expect_equal(plain$baseline_info$saturation_coverage$matched, 7L)
+  expect_equal(paired$baseline_info$saturation_coverage$matched, 6L)
+  expect_equal(paired$baseline_info$saturation_coverage$unmatched, 0L)
+  expect_equal(paired$sat, plain$sat)
+  opt <- regstats_history_opt()
+  opt$thresholds$chronic_fill_rate <- 0.05
+  low <- get_reg_stats(test_students_regstats, partner_listing_sections, opt,
+                       course_terms = partner_listing_course_terms)
+  home <- low$sat %>% filter(subject_course == "SOCI 103", campus == "ABQ", term == 202080L)
+  expect_equal(c(home$sections, home$census_enrl, home$capacity, home$fill_rate), c(1, 60, 100, .6))
+  expect_false("SOCI 104" %in% low$sat$subject_course)
+})
+
 test_that("the schedule's old code joins the class list's new one in Regstats saturation (I45)", {
   rn <- rn01_course_tables
   # Spring 2020: SOC 371 and SOC 250 are on the schedule, SOCI 371 and

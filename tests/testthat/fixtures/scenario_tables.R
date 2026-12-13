@@ -2191,6 +2191,48 @@ pending_session_count_point <- regstats_count_point(
   test_students_pending_session, test_sections_pending_session,
   list(course_context = pending_session_course_terms))
 
+# A crosslisted class whose two listings both join the class list (ISSUES
+# I138): the regstats fixture's Fall 2020 SOCI 103 (EC11-20) and SOCI 104
+# (EC11-21) at ABQ as one class, SOCI 103 its home listing and SOCI 104 its
+# partner. Each listing keeps what the fixture gives it: 60 students, 40 open
+# seats (a limit of 100) and 58 students on the first day. The class has 200
+# seats. Every other row is the regstats fixture's.
+partner_listing_sections <- test_sections_regstats %>%
+  dplyr::mutate(
+    .one_class = crn %in% c("EC11-20", "EC11-21"),
+    crosslist_group = dplyr::if_else(.one_class, "PL01", crosslist_group),
+    crosslist_code = dplyr::if_else(.one_class, "PL01", crosslist_code),
+    crosslist_role = dplyr::case_when(crn == "EC11-20" ~ "home", crn == "EC11-21" ~ "partner",
+                                      TRUE ~ crosslist_role),
+    total_enrl = dplyr::if_else(.one_class, 120L, total_enrl)
+  ) %>%
+  dplyr::select(-.one_class)
+partner_listing_course_terms <- course_terms_for(test_students_regstats, partner_listing_sections)
+
+# A course with a class of its own and a partner listing of another class
+# (ISSUES I138): Fall 2020 at ABQ, EC11-21 listed as SOCI 103 instead of SOCI
+# 104, the partner listing of the class whose home is SOCI 102 (EC11-18), and
+# its 60 students registered as SOCI 103. SOCI 103 then has its own class
+# (EC11-20: 60 students, a limit of 100, 58 on the first day) and the partner
+# listing (the same again): 120 students against 200 seats. Against its own
+# class's seats alone they would read 120 of 100.
+own_and_partner_sections <- test_sections_regstats %>%
+  dplyr::mutate(
+    .moved = crn == "EC11-21", .one_class = crn %in% c("EC11-18", "EC11-21"),
+    dplyr::across(c(subject_course, listed_code, course_id, course_title),
+                  ~ dplyr::if_else(.moved, "SOCI 103", .x)),
+    crosslist_group = dplyr::if_else(.one_class, "PL02", crosslist_group),
+    crosslist_code = dplyr::if_else(.one_class, "PL02", crosslist_code),
+    crosslist_role = dplyr::case_when(crn == "EC11-18" ~ "home", .moved ~ "partner",
+                                      TRUE ~ crosslist_role),
+    total_enrl = dplyr::if_else(.one_class, 120L, total_enrl)
+  ) %>%
+  dplyr::select(-.moved, -.one_class)
+own_and_partner_students <- test_students_regstats %>%
+  dplyr::mutate(dplyr::across(c(subject_course, listed_code, course_id, course_title),
+                              ~ dplyr::if_else(crn == "EC11-21", "SOCI 103", .x)))
+own_and_partner_course_terms <- course_terms_for(own_and_partner_students, own_and_partner_sections)
+
 # A topics course on the waitlist under two titles (ISSUES I71). Three of
 # SOCI 104's registered students become waitlisted: the first for both
 # titles, the second for the first title, the third for the second. Four
