@@ -113,8 +113,15 @@ DFW_COURSE_RANKS <- c("DFW grades" = "count", "DFW rate" = "rate")
 #' @return A named character vector, in display order.
 describe_dfw_rates_scope <- function(payload) {
   .dfw_view_check(payload)
-  m <- payload$meta
-  terms <- payload$overall$terms
+  dfw_scope_facts(payload$meta, payload$overall$terms)
+}
+
+#' The facts of a DFW series' scope, for a scope bar
+#'
+#' @param m A payload's `meta`: `level`, `campus`, `term_type`, `graded_edge`.
+#' @param terms The series' terms for everyone in scope (`term`, `n_attempts`).
+#' @return A named character vector, in display order.
+dfw_scope_facts <- function(m, terms) {
   levels <- c(lower = "lower division", upper = "upper division", grad = "graduate")
   read_terms <- sort(terms$term)
   n <- length(read_terms)
@@ -345,25 +352,36 @@ dfw_group_table <- function(series, label_col) {
 dfw_standing_table <- function(payload) {
   series <- .dfw_view_standing(payload)
   # The last term the page reads, off the UNM-wide series (oldest first).
-  term <- dplyr::last(payload$overall$terms$term)
+  dfw_group_latest_table(series, dplyr::last(payload$overall$terms$term), "student_group")
+}
+
+#' One term of a grouped series, group by group: who took the courses and who got the DFW grades
+#'
+#' @param series get_dfw_term_series() output, grouped by `group_col` alone.
+#' @param term The term to read.
+#' @param group_col The series' grouping column (a factor: its order is the
+#'   rows' order).
+#' @return dfw_standing_table()'s list, the groups under `group_col`.
+dfw_group_latest_table <- function(series, term, group_col) {
   rows <- series$terms[series$terms$term == term, , drop = FALSE]
-  rows <- rows[order(rows$student_group), , drop = FALSE]
+  rows <- rows[order(rows[[group_col]]), , drop = FALSE]
   # Each group's part of the term's total; none when the term has no DFW grade.
   share <- function(n) if (sum(n) > 0L) as.numeric(prop.table(n)) else rep(NA_real_, length(n))
   listed <- tibble::tibble(
-    student_group = as.character(rows$student_group),
+    group = as.character(rows[[group_col]]),
     n_attempts = rows$n_attempts, share_attempts = share(rows$n_attempts),
     n_dfw = rows$n_dfw, share_dfw = share(rows$n_dfw), dfw_pct = rows$dfw_pct)
   small <- !rows$in_trend
   together <- listed[small, , drop = FALSE]
   if (nrow(together) > 0L) {
     together <- tibble::tibble(
-      student_group = if (nrow(together) == 1L) together$student_group else paste(nrow(together), "smaller groups together"),
+      group = if (nrow(together) == 1L) together$group else paste(nrow(together), "smaller groups together"),
       n_attempts = sum(together$n_attempts), share_attempts = sum(together$share_attempts),
       n_dfw = NA_integer_, share_dfw = NA_real_, dfw_pct = NA_real_)
   }
-  list(rows = dplyr::bind_rows(listed[!small, , drop = FALSE], together),
-       term = term, n_small = sum(small), min_term_n = series$meta$min_term_n)
+  listed <- dplyr::bind_rows(listed[!small, , drop = FALSE], together)
+  names(listed)[names(listed) == "group"] <- group_col
+  list(rows = listed, term = term, n_small = sum(small), min_term_n = series$meta$min_term_n)
 }
 
 #' Each group's line: its first and last term and its trend, in the groups' own order
@@ -596,6 +614,18 @@ prepare_dfw_standing_plot_data <- function(payload, min_share = DFW_STANDING_CHA
                      latest$share_attempts >= min_share, , drop = FALSE]
   drawn <- utils::head(latest$student_group[order(-latest$n_attempts)], max_lines)
   groups <- intersect(levels(series$terms$student_group), drawn)
+  dfw_group_line_rows(series, "student_group", groups, payload$overall, everyone)
+}
+
+#' A line per group of a term series and one for everyone, as plot_dfw_standing() draws them
+#'
+#' @param series get_dfw_term_series() output, grouped by `group_col` alone.
+#' @param group_col The series' grouping column.
+#' @param groups The groups to draw, in the order of their lines.
+#' @param overall The same scope's series with no grouping (the dotted line).
+#' @param everyone The dotted line's name.
+#' @return prepare_dfw_standing_plot_data()'s rows.
+dfw_group_line_rows <- function(series, group_col, groups, overall, everyone = "Every student") {
   one <- function(terms, trend, line) {
     terms <- terms[terms$in_trend, , drop = FALSE]
     tibble::tibble(line = line, direction = if (nrow(trend) == 1L) trend$direction else NA_character_,
@@ -604,10 +634,10 @@ prepare_dfw_standing_plot_data <- function(payload, min_share = DFW_STANDING_CHA
   }
   rows <- dplyr::bind_rows(c(
     lapply(groups, function(g) {
-      one(series$terms[series$terms$student_group == g, , drop = FALSE],
-          series$trend[series$trend$student_group == g, , drop = FALSE], g)
+      one(series$terms[series$terms[[group_col]] == g, , drop = FALSE],
+          series$trend[series$trend[[group_col]] == g, , drop = FALSE], g)
     }),
-    list(one(payload$overall$terms, payload$overall$trend, everyone))))
+    list(one(overall$terms, overall$trend, everyone))))
   rows$line <- factor(rows$line, levels = c(groups, everyone))
   rows$everyone <- rows$line == everyone
   rows$term_label <- term_axis_factor(rows$term)

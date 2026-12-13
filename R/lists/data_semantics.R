@@ -173,6 +173,38 @@ CEDAR_DATA_SEMANTICS <- list(
       "the term fit 91-97% against hours registered 76-89%."
     ),
     recorded_on = "2026-12-08"
+  ),
+
+  list(
+    id = "delivery-code-pandemic-terms",
+    kind = "semantic_break",
+    summary = paste(
+      "From Spring 2020 through Spring 2021 the schedule's delivery code does",
+      "not show the move to remote teaching: it lists those terms as it lists",
+      "the ones before them. In those terms a section's delivery is how it was",
+      "listed, not how it met."
+    ),
+    scope = list(table = "cedar_sections", column = "delivery_method", values = NA_character_),
+    terms = list(from = 202010L, through = 202110L),
+    effect = "warn",
+    detail = paste(
+      "A section's delivery_method is set when the schedule is built. The",
+      "share of attempts in sections listed in person (web enhanced, or no",
+      "method recorded) is level from Fall 2019 through Spring 2021, the terms",
+      "taught largely by remote instruction; the code starts to move in Summer",
+      "2021, when hybrid first holds more than a sliver. A comparison of",
+      "delivery across those terms, or of an in-person and an online rate",
+      "inside them, compares listings. Nothing is rewritten: Course Formats",
+      "shows the note when the terms it reads reach into the range. That",
+      "teaching was largely remote in Fall 2020 and Spring 2021 is not in the",
+      "data and is not confirmed with the Registrar."
+    ),
+    evidence = paste(
+      "Attempts at the main and online campuses in sections listed in person,",
+      "measured 2026-12-12: Fall 2019 77.2%, Spring 2020 75.5%, Fall 2020",
+      "76.3%, Spring 2021 78.0%; Fall 2021 60.0% with 12.4% hybrid."
+    ),
+    recorded_on = "2026-12-12"
   )
 )
 

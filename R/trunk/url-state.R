@@ -57,6 +57,11 @@ CEDAR_SHARE_SPECS <- list(
     fields = c("term_type", "campus", "from_term", "to_term"),
     overlay = "dfw_rates-load-loading-overlay"
   ),
+  "Course Formats" = list(
+    slug = "course-formats", prefix = "course_formats-cf", sep = "_", run = "button",
+    fields = c("level", "term_type", "campus", "from_term", "to_term", "axis"),
+    overlay = "course_formats-load-loading-overlay"
+  ),
   # Retention and Graduation's controls carry no prefix of their own: the
   # module's namespace is the prefix, and their run button is "button".
   "Retention" = list(
@@ -182,6 +187,7 @@ CEDAR_TAB_SLUGS <- c(
   "low-enrollment"     = "Low Enrollment",  # its own page since 2026-11; was a sub-tab of Enrollment
   "cancellations"      = "Cancellations",
   "dfw-rates"          = "DFW Rates",
+  "course-formats"     = "Course Formats",
   "retention"          = "Retention",
   "graduation"         = "Graduation",
   "holds"              = "Holds",

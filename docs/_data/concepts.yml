@@ -433,3 +433,41 @@ concepts:
     slope is beyond the ordinary ups and downs from term to term. A line that
     is neither is called steady when its terms stay close to it, and up and
     down when they do not. Each line's name in the legend says which.
+  course-formats.share: >-
+    Every section has a format: how long it runs (the whole term, a half of it,
+    an intersession) and how it is delivered (in person, online, or part of
+    each). Each bar is one term's course attempts, split by format, so a band
+    that grows from bar to bar is a format taking a larger part of the
+    teaching. It counts students in seats, not sections, so one large lecture
+    weighs more than several small seminars. How a section is delivered is
+    read from the schedule, which says how the section was listed and not
+    always how it met.
+  course-formats.rate: >-
+    Of the students who attempted a course in each kind of section, what share
+    ended with a D, an F or a withdrawal? Each line is one format, term after
+    term, beside the line for every student. A line that sits above another
+    says the students in that kind of section finished with more DFW grades.
+    It does not say the format caused it: each format holds different courses
+    and different students, and who chooses a late-starting or an online
+    section is not known to be like who chooses the other kind.
+  course-formats.together: >-
+    A section has both a length and a delivery, and the two travel together:
+    most half-term sections are online, and most in-person sections run the
+    whole term. This table sets each combination side by side for the latest
+    term, so a gap seen by length can be checked against delivery and the
+    other way round. A combination few students took shows how many, and no
+    rate.
+  course-formats.who: >-
+    The students in one kind of section are not the students in another. This
+    table shows, for each format, where its students stood when the term
+    began: in their first term here, or as sophomores, juniors or seniors.
+    Read down a column to see who fills that kind of section, and compare it
+    with the first column, which is every section together. A format that
+    draws more students further along is a different group, which is one
+    reason its results differ.
+  course-formats.where: >-
+    Formats are not spread evenly across the university. For each college
+    that offers courses at this level, the row shows how much of its teaching
+    is in each kind of section. A college whose courses are mostly online or
+    mostly half-term brings its own subjects and students to that format, so
+    a university-wide gap between formats is partly a gap between colleges.

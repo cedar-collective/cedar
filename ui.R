@@ -393,6 +393,12 @@ cedar_home_ui <- function() {
           "percent"
         ),
         cedar_home_card(
+          "Course Formats",
+          "How students do in full-term, half-term, online and in-person sections, who takes each and which colleges teach it.",
+          "?tab=course-formats",
+          "shapes"
+        ),
+        cedar_home_card(
           "Retention",
           "Whether students come back each semester and keep pace, each entering class from its first semesters on, which warning signs go with not returning, and where a DFW costs the most.",
           "?tab=retention",
@@ -1752,6 +1758,12 @@ nav_panel(
       icon = icon("percent"),
       dfwRatesUI("dfw_rates", cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms)
     ), # end DFW Rates nav_panel
+
+    nav_panel(
+      title = "Course Formats",
+      icon = icon("shapes"),
+      courseFormatsUI("course_formats", cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms)
+    ), # end Course Formats nav_panel
 
     nav_panel(
       title = "Retention",

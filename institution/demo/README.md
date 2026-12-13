@@ -24,7 +24,9 @@ monitoring scope over the fixture Gen Ed courses, with the window start in
 does not build projections, but the files must load. `topic_titles.csv` is
 header-only: no demo course merges a topic's title. `hold_codes.csv` is
 header-only too: the demo has no Student Holds report, and Bird's Eye > Holds
-says so.
+says so. `section_formats.csv` names the demo's part-of-term codes (`1`, `1H`,
+`2H`) and delivery codes (`ENH`, `ONL`, `HYB`) for Bird's Eye > Course
+Formats; a fixture code it does not hold is shown there as Not classified.
 The `degree_*.csv` files are a designed Degree Explorer catalog: two synthetic
 programs, Biology B.S. (calculus route, lecture/lab bundles, a converging chain,
 a concurrent link, a lecture/lab choice set) and History B.A. (statistics route,

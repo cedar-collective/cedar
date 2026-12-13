@@ -1,0 +1,9 @@
+axis,code,format,note
+length,1,full,The whole term.
+length,1H,first_half,The first half of the term.
+length,2H,second_half,The second half of the term.
+length,,other,No part of term recorded.
+delivery,ENH,in_person,Meets in person and has a course site.
+delivery,,in_person,No method recorded.
+delivery,ONL,online,Online.
+delivery,HYB,hybrid,Hybrid: part in person and part online.

@@ -232,6 +232,23 @@ the campuses and the From and To terms can be changed.
 
 **More:** [DFW Rates](users/dfw-rates)
 
+### Do students do differently in online, in-person or half-term sections?
+
+**Short answer:** They finish with different DFW rates, and they are different
+students in different courses. One course level and one term type at a time:
+how much is taught in each kind of section, each kind's DFW rate term by term,
+who takes it and which colleges teach it.
+
+**In CEDAR:** **Bird's Eye → Course Formats**. It builds when it opens; read a
+section's format by how long it runs or by how it is delivered.
+
+**Watch out for:**
+- A gap between formats is not what the format does: the page describes.
+- Half-term sections are mostly online; check a gap against Length and Delivery Together.
+- From Spring 2020 through Spring 2021 a delivery code is how a section was listed, not how it met.
+
+**More:** [Course Formats](users/course-formats)
+
 ### Which courses are roadblocks for a group of students?
 
 **Short answer:** Find courses where students in the group commonly do not pass,

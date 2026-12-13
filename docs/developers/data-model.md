@@ -115,10 +115,10 @@ The flags are the startup edges from `cedar_data_edges()` passed in, never recom
 | `enrolled` | integer | Current enrollment | 28 | Analytics (11 uses) |
 | `capacity` | integer | The room's size (`ROOM_CAP`), not the section's enrollment limit: the export has no `SECT_CAP` ([ISSUES I134](../../ISSUES.md#i134--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit)). The limit is `enrolled + available` | 30 | Cancellations' Cap |
 | `status` | string | Section status | "A" (Active), "C" (Cancelled) | Active filter |
-| `delivery_method` | string | Delivery mode | "F2F", "Online", "Hybrid" | Method filter |
+| `delivery_method` | string | The registrar's delivery code as listed on the schedule; blank or NA when none is recorded. A reader names it through `attach_section_format()` and the institution's `section_formats.csv`, never by the code. From Spring 2020 through Spring 2021 it is the listing, not how the class met (`CEDAR_DATA_SEMANTICS`, `delivery-code-pandemic-terms`) | "ENH", "ONL", "HYB", "MOPS" | Method filter; Course Formats |
 | `level` | string | Course level | "lower", "upper", "grad" | Level filter (75 uses!) |
 | `term_type` | string | Term type | "fall", "spring", "summer" | Term-season grouping |
-| `part_term` | string | Part of term | "1H", "2H", "FT" | Seatfinder analysis |
+| `part_term` | string | The registrar's part-of-term code (whole term `1`, the halves, an intersession, a program's own calendar); a reader names it through `attach_section_format()` and `section_formats.csv` | "1", "1H", "2H", "INT" | Seatfinder analysis; Course Formats |
 | `gen_ed_area` | integer | Gen Ed category code | 1, 2, 3, 4, 5, 7 | Gen Ed filter (19 uses) |
 | `is_lab` | boolean | Lab section flag | TRUE/FALSE | Lab identification |
 | `as_of_date` | date | When data was extracted | "2025-01-10" | Data freshness |

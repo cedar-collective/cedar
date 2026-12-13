@@ -32,6 +32,7 @@ and the generated [2026–2027 rules](shared_requirements/2026-2027/RULES.md).
 | `program_name_aliases.csv` | variant program name | `source_name`, `program_name` |
 | `topic_titles.csv` | section title merged into another topic of its course | `subject_course`, `title`, `topic`, `notes` |
 | `hold_codes.csv` | hold code of the Student Holds report | `hold_code`, `hold`, `blocks_registration`, `kind`, `source`, `note` |
+| `section_formats.csv` | part-of-term code or delivery code of a section | `axis`, `code`, `format`, `note` |
 
 **Every row is one line.** No blank lines and no line breaks inside a field:
 Admin > Mappings links to rows by line number, and the loader refuses a file
@@ -394,6 +395,28 @@ https://registrar.unm.edu/Registration/holds.html were read from that page on
 transcripts or both. The other 20 are blank until an office says; each note
 records what is known. `kind` was read from each code's name and the office
 that places it.
+
+## section_formats.csv
+
+What kind of section each registrar code is, for Bird's Eye > Course Formats.
+`axis` is `length` (the code is a part of term) or `delivery` (a delivery
+method), and `format` is one of the platform's formats for that axis: `full`,
+`first_half`, `second_half`, `intersession` or `other` for a length;
+`in_person`, `online`, `hybrid` or `other` for a delivery. A row with a blank
+`code` says how to read a section with nothing recorded on that axis. A code
+in the data with no row here is counted and shown as Not classified, never
+folded into another format; the page's last table lists each one with its
+attempts. Every code `settings.csv` names as an intersession part of term
+must be `intersession` here, and the app stops at start if one is not.
+
+Started 2026-12-12 from the codes in the schedules of Fall 2019 to Fall 2026.
+`1`, `1H`, `2H`, `INT`, `ONL`, `HYB` and `MOPS` are read from their names and
+each section's dates. The rest were read from who uses a code and where, and
+each such `note` says it is not confirmed with the Registrar: `ENH` and the
+blank delivery code as in person (neither is ever used at the online campus),
+`OL` as online, `NF` / `N1H` / `N2H` as Nursing's own calendar, `SSP`, and
+`ITVP` / `ITVPE` as interactive television. `CBR` and `SL` (two sections
+each) are left out until someone says what they are.
 
 ## The text maps: program_names.csv, program_name_aliases.csv
 

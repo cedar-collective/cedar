@@ -16,7 +16,13 @@ changelog:
         text: "Bird's Eye > DFW Rates has a By Classification section: the DFW rate of first-term students, freshmen, sophomores, juniors and seniors term by term, each line's trend named, and the latest term's attempts and DFW grades group by group."
         icon: "user-graduate"
         tab: "dfw-rates"
+      - title: "Course formats, side by side"
+        text: "A new page, Bird's Eye > Course Formats, sets full-term, half-term, intersession, in-person, online and hybrid sections side by side: how much is taught each way, each format's DFW rate term by term, who takes it and which colleges teach it."
+        icon: "shapes"
+        tab: "course-formats"
     items:
+      - kind: new
+        text: "Course Formats, a new page under Bird's Eye. A section's format is how long it runs (the whole term, a half of it, an intersession) and how it is delivered (in person, online or hybrid), and the page reads one at a time, for one course level and one term type. It shows each term's attempts split by format, each format's DFW rate term by term beside every student's with its trend named, the latest term's attempts and DFW grades format by format, length and delivery together, where each format's students stood when the term began, and how much of each college's teaching is in each format. It describes and does not explain: the formats hold different courses and different students, and the page says so. Its last table lists the schedule's own codes and the format each is read as, with any code it could not read counted under Not classified. Read by delivery across 2020 and 2021, a note says the schedule's code in those terms is how a section was listed, not how it met."
       - kind: new
         text: "Holds > At Registration shows when students registered, and how the term went. When They Registered replaces Once the Hold Ended: for students with a hold that stops registering, with a step, and with no hold on the day registration opened, it shows who registered in registration's first week, who in the last 30 days before their first class, and who after it had begun, then when the hold ended and whether the late registrations came right after it. A new section, Registering Late and the Term's Grades, gives the share of each group's graded courses that ended in a D, F or W by when they registered, and reads it again among students who came in with a similar GPA."
       - kind: new

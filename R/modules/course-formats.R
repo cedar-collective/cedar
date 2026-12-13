@@ -1,0 +1,323 @@
+# Bird's Eye > Course Formats (Shiny module)
+#
+# How students do in each kind of section, who takes each and which colleges
+# teach it. A section's format is read one way at a time, by a switch: how
+# long it runs, or how it is delivered. The switch changes what is drawn, not
+# what is read: a scope's payload holds both (build_course_formats()).
+#
+# The page opens with its answer: it reads the opening scope as soon as the
+# tab is open, and that scope is built in the background when the app starts
+# (course_formats_preload_jobs(), called from global.R). Its controls and
+# scope rules are DFW Rates' (one term type and one course level at a time,
+# the teaching campus, graded terms), and the rate chart and tables are DFW
+# Rates' own. No business logic here: R/features/course-formats.R builds the
+# payload and R/features/course-formats-view.R shapes what is drawn.
+#
+# Exported functions:
+#   courseFormatsUI(id, campuses, terms), courseFormatsServer(id, ...)
+#   course_formats_payload_job(tables, term_type, campus, from_term, to_term, level)
+#   course_formats_preload_jobs(tables, campuses, terms)
+
+# ── UI ───────────────────────────────────────────────────────────────────────
+
+# campuses  the teaching campuses to offer; the default ones are selected, and
+#           none selected reads every campus.
+# terms     the graded terms to offer as the first and last term read.
+courseFormatsUI <- function(id, campuses, terms) {
+  ns <- NS(id)
+  terms <- sort(unique(as.integer(terms)))
+  # The opening values are the scope the preload builds: one source for both.
+  opens_on <- course_formats_default_scope(campuses, terms)
+  tagList(
+    filter_bar(
+      "Course Formats",
+      "How students do in each kind of section, who takes it and which colleges teach it.",
+      fluidRow(
+        column(2, selectInput(ns("cf_level"), "Course level", choices = COURSE_FORMAT_LEVELS,
+                              selected = opens_on$level)),
+        cedar_rate_scope_inputs(ns, "cf", c("campus", "from_term", "to_term", "term_type"),
+          choices = list(campus = campuses, from_term = terms, to_term = terms,
+                         term_type = DFW_RATES_TERM_TYPES),
+          selected = opens_on[c("campus", "from_term", "to_term", "term_type")],
+          widths = c(campus = 2, term_type = 2)),
+        column(2, filter_actions(
+          cedar_requires(actionButton(ns("cf_button"), "Show Course Formats", class = "btn-primary", icon = icon("play")),
+                         c(ns("cf_from_term"), ns("cf_to_term")), "Pick the From and To terms first."),
+          cedar_link_menu(ns("cf_copy_url"))))
+      ),
+      # What the page read, as facts (describe_course_formats_scope()).
+      filter_scope_stripe(uiOutput(ns("scope")))
+    ),
+    # Opened by the server while it reads (cedar_shared_result_loading()); the
+    # page's content sits inside it.
+    cedar_loading_overlay(
+      ns("load"), run_button = NULL, emoji = "\U0001f332",
+      loading_label = "Reading every section's format and its students' grades…",
+      radioButtons(ns("cf_axis"), "Read a section's format by", choices = COURSE_FORMAT_AXES, inline = TRUE),
+      dashboard_section(
+        "How Much Is Taught Each Way",
+        "The share of course attempts in each kind of section, term by term.",
+        method = uiOutput(ns("method_share")), concept = "course-formats.share",
+        plotly::plotlyOutput(ns("share_plot"), height = "380px"),
+        cedar_data_panel(reactable::reactableOutput(ns("share_table")),
+                         description = "Each term's attempts in each format, and its share of the term."),
+        # What is recorded about the delivery code in the terms read, when
+        # the page is reading delivery (course_format_delivery_notes()).
+        uiOutput(ns("delivery_note"))
+      ),
+      dashboard_section(
+        "How Students Do in Each",
+        "Whether D, F and withdrawal grades come at the same rate in each kind of section.",
+        method = uiOutput(ns("method_rate")), concept = "course-formats.rate",
+        dashboard_subsection(
+          "Term by Term",
+          "Each format's DFW rate in every term, beside every student's.",
+          plotly::plotlyOutput(ns("rate_plot"), height = "440px"),
+          cedar_data_panel(reactable::reactableOutput(ns("trend_table")),
+                           description = "Each format's first and last term, and its trend."),
+          info_panel("A gap between formats is partly a difference in students and courses", tone = "warning",
+                     p(course_format_caveat()))
+        ),
+        # Its heading names the term, so the server writes it.
+        uiOutput(ns("latest"))
+      ),
+      dashboard_section(
+        "Length and Delivery Together",
+        "The DFW rate of each length of section, by how it is delivered, in the latest term.",
+        method = uiOutput(ns("method_crossed")), concept = "course-formats.together",
+        reactable::reactableOutput(ns("crossed_table"))
+      ),
+      dashboard_section(
+        "Who Takes Each",
+        "Where the students in each kind of section stood when the term began, in the latest term.",
+        method = uiOutput(ns("method_who")), concept = "course-formats.who",
+        reactable::reactableOutput(ns("who_table"))
+      ),
+      dashboard_section(
+        "Where Each Is Taught",
+        "How much of each college's teaching is in each kind of section, in the latest term.",
+        method = uiOutput(ns("method_where")), concept = "course-formats.where",
+        reactable::reactableOutput(ns("where_table"))
+      ),
+      dashboard_section(
+        "Which Codes Are Which Format",
+        "The schedule's own codes for a section's length and delivery, and the format this page reads each as.",
+        method = uiOutput(ns("method_codes")),
+        reactable::reactableOutput(ns("code_table"))
+      )
+    )
+  )
+}
+
+.course_formats_notes <- function(lines, ...) tags$ul(lapply(lines, tags$li), ...)
+
+# A wide table's format columns (f1, f2, ...) as shares under one heading.
+.course_formats_wide_reactable <- function(t, first, heading, page_size = 20L) {
+  keys <- names(t$formats)
+  format_cols <- stats::setNames(lapply(keys, function(k) cedar_share_coldef(t$formats[[k]])), keys)
+  # No format reached the floor of attempts: the first columns alone, and no
+  # heading over nothing.
+  groups <- if (length(keys) > 0L) list(reactable::colGroup(name = heading, columns = keys))
+  .dfw_rates_table(t$rows, c(first, format_cols), page_size = page_size, columnGroups = groups)
+}
+
+# ── Shared results ───────────────────────────────────────────────────────────
+#
+# A scope's payload is the same for every session, so it is built once and
+# shared (cedar_shared_result()). A job is the result's key and its build. The
+# server's reactive and the startup preload make their jobs here, so the
+# result built ahead is the one the page asks for.
+#
+# tables   named list: attempts, sections, student_terms, dims, edges, formats
+#          (as courseFormatsServer() takes them).
+
+COURSE_FORMATS_TABLES <- c("attempts", "sections", "student_terms", "dims", "edges", "formats")
+
+# The payload for one course level, term type, teaching campuses and term range.
+course_formats_payload_job <- function(tables, term_type, campus, from_term, to_term, level) {
+  missing <- setdiff(COURSE_FORMATS_TABLES, names(tables)[!vapply(tables, is.null, logical(1))])
+  if (length(missing) > 0L) {
+    stop("[course-formats.R] The Course Formats page needs: ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  scope <- course_formats_page_scope(term_type, campus, from_term, to_term, level)
+  list(key = list("course_formats", scope$level, scope$term_type, scope$campus, scope$from_term, scope$to_term),
+       build = function() build_course_formats(tables$attempts, tables$sections, tables$student_terms, tables$dims,
+                                               tables$formats, course_formats_page_opt(scope, tables$edges)))
+}
+
+# What the preload builds: the scope the page opens on.
+course_formats_preload_jobs <- function(tables, campuses, terms) {
+  opens_on <- course_formats_default_scope(campuses, terms)
+  list(course_formats_payload_job(tables, opens_on$term_type, opens_on$campus, opens_on$from_term,
+                                  opens_on$to_term, opens_on$level))
+}
+
+# ── Server ───────────────────────────────────────────────────────────────────
+
+# attempts, sections   cedar_attempts and cedar_sections (a section's delivery).
+# student_terms        cedar_student_terms: where each student stood when a
+#                      term began (Who Takes Each).
+# dims, edges          cedar_dims and the data edges.
+# formats              CEDAR_SECTION_FORMATS.
+# active               reactive: TRUE while Course Formats is the open tab.
+courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edges, formats, active) {
+  moduleServer(id, function(input, output, session) {
+    tables <- list(attempts = attempts, sections = sections, student_terms = student_terms, dims = dims,
+                   edges = edges, formats = formats)
+
+    cedar_copy_url_observer(input, session, "cf_copy_url", spec_title = "Course Formats",
+                            values_fn = function() list(level = input$cf_level, term_type = input$cf_term_type,
+                                                        campus = input$cf_campus, from_term = input$cf_from_term,
+                                                        to_term = input$cf_to_term, axis = input$cf_axis))
+
+    # The page shows the opening scope when it is first opened, then whatever
+    # the controls hold when Show Course Formats is pressed (or a link restores them).
+    run <- cedar_run_trigger(input, session, "cf_button", spec_title = "Course Formats")
+    shown <- cedar_shown_scope(input, session, run, active,
+                               c("cf_level", "cf_term_type", "cf_campus", "cf_from_term", "cf_to_term"),
+                               spec_title = "Course Formats")
+
+    # Shared by every session: the tables are fixed for the life of the process.
+    # The opening scope is already there (the startup preload); another is
+    # built here, behind the overlay, the first time anyone asks for it. No
+    # campus picked reads every campus.
+    payload <- reactive({
+      s <- shown()
+      req(isTRUE(active()), s, s$cf_level, s$cf_term_type, s$cf_from_term, s$cf_to_term)
+      if (as.integer(s$cf_from_term) > as.integer(s$cf_to_term)) {
+        showNotification("Course Formats: the From term is after the To term.", type = "warning",
+                         duration = 6, id = "course_formats_term_order")
+        req(FALSE)
+      }
+      job <- course_formats_payload_job(tables, s$cf_term_type, s$cf_campus, s$cf_from_term, s$cf_to_term, s$cf_level)
+      cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "course_formats", function() {
+        tryCatch(job$build(), error = function(e) {
+          showNotification(paste("Course Formats:", conditionMessage(e)), type = "error", duration = 10)
+          NULL
+        })
+      })
+    })
+    # The way the page reads a format: a switch over what is drawn.
+    axis <- reactive({ req(input$cf_axis %in% COURSE_FORMAT_AXES); input$cf_axis })
+    axis_name <- function() if (axis() == "length") "Length" else "Delivery"
+
+    output$scope <- renderUI({
+      p <- payload(); req(p)
+      headcount_scope_bar(describe_course_formats_scope(p))
+    })
+
+    output$share_plot <- plotly::renderPlotly({
+      p <- payload(); req(p)
+      plot_course_format_shares(prepare_course_format_share_plot_data(p, axis()))
+    })
+    output$share_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      rows <- course_format_share_table(p, axis())
+      rows$term <- vapply(rows$term, fmt_term, character(1))
+      names(rows)[2] <- "format"
+      .dfw_rates_table(rows, list(
+        term = reactable::colDef(name = "Term", minWidth = 110),
+        format = reactable::colDef(name = axis_name(), minWidth = 150),
+        n_attempts = cedar_count_coldef("Attempts"),
+        share = cedar_share_coldef("Share of the term's attempts")
+      ), page_size = 25L)
+    })
+    output$delivery_note <- renderUI({
+      p <- payload(); req(p)
+      notes <- course_format_delivery_notes(p)
+      if (axis() != "delivery" || length(notes) == 0L) return(NULL)
+      info_panel("In some of these terms a delivery code is how a section was listed, not how it met",
+                 tone = "warning", lapply(notes, tags$p))
+    })
+    output$method_share <- renderUI({ p <- payload(); req(p); .course_formats_notes(course_format_method_notes(p, "share")) })
+
+    output$rate_plot <- plotly::renderPlotly({
+      p <- payload(); req(p)
+      plot_dfw_standing(prepare_course_format_rate_plot_data(p, axis()))
+    })
+    output$trend_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      .dfw_rates_group_reactable(course_format_trend_table(p, axis()), axis_name(), attempts = FALSE)
+    })
+    output$latest <- renderUI({
+      p <- payload(); req(p)
+      dashboard_subsection(
+        paste0(fmt_term(course_format_latest_table(p, axis())$term), ", Format by Format"),
+        "Each format's share of the term's attempts beside its share of the term's DFW grades.",
+        reactable::reactableOutput(session$ns("latest_table")))
+    })
+    output$latest_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      rows <- course_format_latest_table(p, axis())$rows
+      names(rows)[1] <- "format"
+      .dfw_rates_table(rows, list(
+        format = reactable::colDef(name = axis_name(), minWidth = 170),
+        n_attempts = cedar_count_coldef("Attempts"),
+        share_attempts = cedar_share_coldef("Share of attempts"),
+        n_dfw = cedar_count_coldef("DFW grades"),
+        share_dfw = cedar_share_coldef("Share of DFW grades"),
+        dfw_pct = .dfw_rates_rate_coldef("DFW rate")
+      ), page_size = 25L)
+    })
+    output$method_rate <- renderUI({
+      p <- payload(); req(p)
+      .course_formats_notes(course_format_method_notes(p, "rate"), tags$li(cedar_definition_note("dfw")))
+    })
+
+    output$crossed_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      t <- course_format_crossed_table(p)
+      keys <- names(t$deliveries)
+      cols <- c(list(length_format = reactable::colDef(name = "Length", minWidth = 150)),
+                unlist(lapply(keys, function(k) stats::setNames(
+                  list(cedar_count_coldef("Attempts"), .dfw_rates_rate_coldef("DFW rate")),
+                  paste0(c("n_", "pct_"), k))), recursive = FALSE))
+      .dfw_rates_table(t$rows, cols, page_size = 25L, columnGroups = lapply(keys, function(k) {
+        reactable::colGroup(name = t$deliveries[[k]], columns = paste0(c("n_", "pct_"), k))
+      }))
+    })
+    output$method_crossed <- renderUI({ p <- payload(); req(p); .course_formats_notes(course_format_method_notes(p, "crossed")) })
+
+    output$who_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      t <- course_format_who_table(p, axis())
+      .course_formats_wide_reactable(t, list(
+        student_group = reactable::colDef(name = "When the term began", minWidth = 220),
+        all = cedar_share_coldef("All sections")
+      ), paste0(fmt_term(t$term), ": share of each format's attempts"))
+    })
+    output$method_who <- renderUI({
+      p <- payload(); req(p)
+      .course_formats_notes(course_format_method_notes(p, "who"),
+                            tags$li(tags$strong("Classification: "), cedar_classification_note()))
+    })
+
+    output$where_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      t <- course_format_where_table(p, axis())
+      .course_formats_wide_reactable(t, list(
+        college_name = reactable::colDef(name = "College", minWidth = 220),
+        n_attempts = cedar_count_coldef("Attempts")
+      ), paste0(fmt_term(t$term), ": share of the college's attempts"))
+    })
+    output$method_where <- renderUI({ p <- payload(); req(p); .course_formats_notes(course_format_method_notes(p, "where")) })
+
+    output$code_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      .dfw_rates_table(course_format_code_table(formats, p), list(
+        part = reactable::colDef(name = "Part of the format", minWidth = 110),
+        code = reactable::colDef(name = "Code", minWidth = 130),
+        format = reactable::colDef(name = "Read as", minWidth = 130),
+        note = reactable::colDef(name = "Note", minWidth = 320),
+        n_unclassified = cedar_count_coldef("Attempts not classified")
+      ), page_size = 30L)
+    })
+    output$method_codes <- renderUI({
+      tags$ul(
+        tags$li("The list is the institution's file section_formats.csv: one row a code, read when the app starts. A change to it is an edit to the file."),
+        tags$li("A code in the data with no row is Not classified. It is listed here with the attempts in scope it holds, and counted on the page under that name."),
+        tags$li("The blank code is a section with nothing recorded on that part of its format.")
+      )
+    })
+  })
+}

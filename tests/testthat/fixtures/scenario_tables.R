@@ -3055,6 +3055,84 @@ df_student_terms <- test_students_df %>%
   ) %>%
   dplyr::select(-first_term)
 
+
+# ── test-section-formats.R, test-course-formats.R ──────────────────────────────
+
+# A format file as an institution writes it: which of its part-of-term codes
+# is which length, and which of its delivery codes is which delivery. A blank
+# code is a section with nothing recorded on that part.
+section_formats_sf <- validate_section_formats(data.frame(
+  axis = c("length", "length", "length", "length", "delivery", "delivery", "delivery", "delivery"),
+  code = c("1", "1H", "2H", "", "ENH", "", "ONL", "HYB"),
+  format = c("full", "first_half", "second_half", "other", "in_person", "in_person", "online", "hybrid"),
+  note = "", stringsAsFactors = FALSE))
+
+# attach_section_format()'s own input: five rows of a class list and the
+# schedule beside them. CRN 10001 is a full-term in-person section in Fall
+# 2020 and a second-half online one in Fall 2021 (a CRN is reused term to
+# term, so a row finds its section by term and CRN together). 10002 has no
+# delivery recorded, 10003 carries a part of term (XX) and a delivery (SL) the
+# file does not hold, and 10004's row has no part of term and its section is
+# on the schedule in another term only.
+#   term    crn    length             delivery
+#   202080  10001  Full term          In person
+#   202180  10001  Second half        Online
+#   202180  10002  First half         In person (blank)
+#   202180  10003  Not classified XX  Not classified SL
+#   202180  10004  Another calendar   Not classified (no schedule row)
+sf01_rows <- tibble::tibble(
+  term = c(202080L, 202180L, 202180L, 202180L, 202180L),
+  crn = c("10001", "10001", "10002", "10003", "10004"),
+  part_term = c("1", "2H", "1H", "XX", NA))
+sf01_sections <- tibble::tibble(
+  term = c(202080L, 202180L, 202180L, 202180L, 202280L),
+  crn = c("10001", "10001", "10002", "10003", "10004"),
+  delivery_method = c("ENH", "ONL", "", "SL", "ONL"))
+
+# DF01 with a format on every section (Course Formats). Every fall:
+#   MATH 1220 ABQ  a, b, c   full term    in person (ENH)
+#   ENGL 1110 ABQ  a, b      full term    in person (ENH)
+#   ENGL 1110 ABQ  c         second half  online (ONL)
+#   ENGL 1110 ABQ  d         first half   online (ONL)
+#   MATH 1220 EA   a         second half  online (ONL)
+#   PSYC 1110 ABQ  a         full term    hybrid (HYB)
+# Two gaps: Fall 2019's ENGL 1110 section d is not on the schedule, and Fall
+# 2022's PSYC 1110 section carries SL, a code the file does not hold. Every
+# other DF01 section (the rows outside the dashboard's scope) is full term
+# and in person.
+#
+# Lower division, fall, DFW of attempts (the sections' counts are DF01's):
+#   by length      2019          2020          2021          2022
+#   Full term      16/90 17.8%   30/90 33.3%   20/90 22.2%   34/90 37.8%
+#   Second half    13/40 32.5%   12/40 30.0%   11/40 27.5%   10/40 25.0%
+#   First half      3/10          2/10          1/10          1/10   (under the floor of 30)
+#   by delivery
+#   In person      12/50 24.0%   14/50 28.0%   16/50 32.0%   18/50 36.0%
+#   Online         13/40 32.5%   14/50 28.0%   12/50 24.0%   11/50 22.0%
+#   Hybrid          4/40 10.0%   16/40 40.0%    4/40 10.0%   (none)
+#   Not classified  3/10 (no schedule row)                   16/40 40.0% (SL)
+# Fall 2022, both parts together: full term in person 18/50, full term not
+# classified 16/40, second half online 10/40, first half online 1/10.
+# Who: every section is half first-term students and half sophomores
+# (df_student_terms). Where, Fall 2022: Arts and Sciences (MATH, PSYC) 100
+# attempts, 70 full term and 30 second half; University College (ENGL) 40,
+# 20 full term, 10 second half, 10 first half.
+df_format_attempts <- df_attempts %>%
+  dplyr::mutate(part_term = dplyr::case_when(
+    subject_course == "ENGL 1110" & grepl("c$", crn) ~ "2H",
+    subject_course == "ENGL 1110" & grepl("d$", crn) ~ "1H",
+    subject_course == "MATH 1220" & campus == "EA" ~ "2H",
+    TRUE ~ part_term))
+df_format_sections <- df_attempts %>%
+  dplyr::distinct(term, crn, subject_course, campus) %>%
+  dplyr::mutate(delivery_method = dplyr::case_when(
+    subject_course == "PSYC 1110" & term == 202280L ~ "SL",
+    subject_course == "PSYC 1110" ~ "HYB",
+    subject_course == "ENGL 1110" & grepl("[cd]$", crn) ~ "ONL",
+    subject_course == "MATH 1220" & campus == "EA" ~ "ONL",
+    TRUE ~ "ENH")) %>%
+  dplyr::filter(!(subject_course == "ENGL 1110" & term == 201980L & grepl("d$", crn)))
+
 # ── test-population-groups.R ────────────────────────────────────────────────────
 
 # A confirmed rename into a group program: HSCI (in no file) renamed NURS from

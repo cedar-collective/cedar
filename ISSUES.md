@@ -7479,7 +7479,7 @@ this table says which entries are one piece of work, and of what kind.
 |---|---|---|
 | A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
 | mrgather on production | M65 (and defect I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
-| One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85, M91, M100. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
+| One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85, M91, M100, M101. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
 | Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93, M95, M96, M98, M99 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77, M86 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
@@ -7712,6 +7712,21 @@ and `features/dfw-dashboard-view.R`, most of them more than once; the section
 bar's Level and Against Non-Takers show the values themselves.
 *Done when:* one labelled constant beside `CEDAR_COURSE_LEVELS`
 (`R/lists/institution_files.R`) serves each.
+
+**M101 — Open Seats names delivery codes itself, and calls hybrid
+face-to-face.** Open; found 2026-12-12 building Bird's Eye > Course Formats.
+`normalize_inst_method()` (`R/cones/seatfinder.R`) writes its own grouping of
+`cedar_sections$delivery_method`: `ENH`, `HYB` and `"0"` become `f2f`, every
+other code is kept as written. The codes are institution codes in platform
+code, a hybrid section is counted with the in-person ones, and a section with
+no method recorded is left blank where Course Formats reads it as in person.
+A section's format now has one home: `attach_section_format()`
+(`R/branches/section-formats.R`) over the institution's `section_formats.csv`.
+`compress_aop_pairs()` (`R/branches/enrl.R`) also tests
+`delivery_method == "MOPS"` by name.
+*Done when:* Open Seats groups delivery through `attach_section_format()`, or
+its page says why its grouping differs; and the managed-online test reads a
+name from the institution's files.
 
 **M100 — Two sections of Retention disagree on whether the first entering
 class can be read.** Open; found 2026-12-12 checking Summer and Staying on

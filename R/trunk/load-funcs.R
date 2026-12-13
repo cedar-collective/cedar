@@ -58,6 +58,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("lists/topic_titles.R")       # a course's topics from its section titles, and topic_titles.csv
   source_file("lists/hold_codes.R")         # which hold codes stop a student registering, from hold_codes.csv
   source_file("lists/enrollment_projection_groups.R")
+  source_file("lists/section_formats.R")     # what kind of offering a section is (length, delivery), from section_formats.csv
   source_file("lists/degree_catalog.R")
 
   # 2. Trunk (pure infrastructure — no cedar domain knowledge)
@@ -108,6 +109,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("branches/degrees.R")
   source_file("branches/course-attempts.R")
   source_file("branches/dfw-scope.R")            # the DFW dashboard's scoped attempts and counts
+  source_file("branches/section-formats.R")      # each row's format: how long its section ran and how it was delivered
   source_file("branches/attempts.R")             # cedar_attempts: one classified outcome per graded attempt (ADR-001 step 4)
   source_file("branches/course-flows.R")
   source_file("branches/measure-tables.R")        # load_measure_tables(): every loader reads the measure tables the same way
@@ -235,6 +237,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/holds-leaving.R")        # holds and coming back: the payload and its text preview
   source_file("features/holds-leaving-view.R")   # holds and coming back: what its two tabs show
   source_file("features/dfw-dashboard-view.R")         # what the DFW Rates page draws
+  source_file("features/course-formats.R")             # payload and text preview: Bird's Eye > Course Formats
+  source_file("features/course-formats-view.R")        # what the Course Formats page draws
   source_file("features/later-course.R")                # text-first preview: a course's students in a later course, by term, grade and instructor
   source_file("features/downstream-glance.R")           # Course Dynamics > Downstream > At a Glance: the five steps, read off the other views' payloads
   source_file("features/course-topics.R")               # text-first preview: a course's topics side by side, with one-instructor rates withheld
@@ -257,6 +261,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/cancellations.R")
     source_file("modules/low-enrollment.R")  # Courses > Low Enrollment
     source_file("modules/dfw-rates.R")       # Bird's Eye > DFW Rates
+    source_file("modules/course-formats.R")  # Bird's Eye > Course Formats
     source_file("modules/retention-dashboard.R")  # Bird's Eye > Retention
     source_file("modules/retention-entering-classes.R")  # Retention's entering-class sections (was the First Year page)
     source_file("modules/graduation-past-total.R")  # Has the Credits > What Took Them Past It (nested in graduation-past.R)

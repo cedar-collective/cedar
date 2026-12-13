@@ -1,0 +1,19 @@
+axis,code,format,note
+length,1,full,The whole term: about 16 weeks in a fall or spring and 8 in a summer.
+length,1H,first_half,The first half of the term.
+length,2H,second_half,The second half of the term.
+length,INT,intersession,"The winter intersession, carried under the fall term (settings.csv intersession_parts_of_term)."
+length,NF,other,"Nursing's calendar, about 14 weeks. Read from who uses it; not confirmed with the Registrar."
+length,N1H,other,"Nursing's calendar, its first part, about 6 weeks. Read from who uses it; not confirmed with the Registrar."
+length,N2H,other,"Nursing's calendar, its second part, about 6 weeks. Read from who uses it; not confirmed with the Registrar."
+length,LAW,other,The School of Law's calendar.
+length,SSP,other,Used by ARSC in a spring for a section of full length. Not confirmed with the Registrar.
+length,,other,No part of term recorded: sections that keep their own dates.
+delivery,ENH,in_person,"Web enhanced: meets in person and has a course site. Read from where it is used (never the online campus); not confirmed with the Registrar."
+delivery,,in_person,"No method recorded: taught at a campus, never the online campus. Read from where it is used; not confirmed with the Registrar."
+delivery,ONL,online,Online.
+delivery,OL,online,Read as online from its name; not confirmed with the Registrar.
+delivery,MOPS,online,Managed online programs.
+delivery,HYB,hybrid,Hybrid: part in person and part online.
+delivery,ITVP,other,Interactive television. Not confirmed with the Registrar.
+delivery,ITVPE,other,Interactive television. Not confirmed with the Registrar.

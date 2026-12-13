@@ -1,15 +1,16 @@
 # How has the DFW rate moved, term by term?
 #
 # One term type at a time (a Fall's students are not a Spring's), for UNM as
-# a whole or by a grouping (campus, college, or where each student stood when
-# the term began): each term's DFW rate and what
+# a whole or by a grouping (campus, college, where each student stood when
+# the term began, or the format of the section: how long it ran and how it was
+# delivered): each term's DFW rate and what
 # its DFW grades were (W, F, D, C-, other; NRs apart), and a verdict on the
 # line through the terms, judged against chance and the terms' own scatter
 # (compute_rate_trend()). A term with fewer than `min_term_n` attempts in a
 # group is listed and left out of that group's line.
 #
 # Exported functions:
-#   get_dfw_term_series(attempts, opt, group_cols, student_terms)
+#   get_dfw_term_series(attempts, opt, group_cols, student_terms, sections, formats)
 
 #' The DFW rate term by term, with its trend
 #'
@@ -18,17 +19,24 @@
 #'   `campus`, `data_edges`), plus `min_term_n` (default 30) and
 #'   `min_trend_terms` (default 4).
 #' @param group_cols `character()` for UNM as a whole, or what to read apart:
-#'   columns of the attempts (`"campus"`, `"college"`), or `"student_group"`,
+#'   columns of the attempts (`"campus"`, `"college"`), `"student_group"`,
 #'   where each student stood when the term began (a first term here, then the
-#'   class standings: student_term_group()'s "classification" split).
+#'   class standings: student_term_group()'s "classification" split), or the
+#'   section's format, `"length_format"` and `"delivery_format"`
+#'   (attach_section_format()). Several read each combination apart.
 #' @param student_terms `cedar_student_terms`; read, and required, only for
 #'   `"student_group"`.
+#' @param sections,formats `cedar_sections` and `CEDAR_SECTION_FORMATS`; read,
+#'   and required, only for a format column.
 #' @return A list: `terms` (one row per group and term:
 #'   summarize_attempt_outcomes()' columns and `in_trend`), `trend` (one row per group: compute_rate_trend()'
 #'   columns), `meta` (`term_type`, `level`, `campus`, `group_cols`,
-#'   `graded_edge`, `min_term_n`, `min_trend_terms`).
-get_dfw_term_series <- function(attempts, opt = list(), group_cols = character(), student_terms = NULL) {
-  allowed <- c("campus", "college", "student_group")
+#'   `graded_edge`, `min_term_n`, `min_trend_terms`, and with a format column
+#'   `format_gaps`: section_format_gaps() over the attempts in scope, for
+#'   the format columns grouped on).
+get_dfw_term_series <- function(attempts, opt = list(), group_cols = character(), student_terms = NULL,
+                                sections = NULL, formats = NULL) {
+  allowed <- c("campus", "college", "student_group", unname(SECTION_FORMAT_COLS))
   if (length(setdiff(group_cols, allowed))) {
     stop("[dfw-term-series.R] group_cols may hold only ", paste(allowed, collapse = ", "), call. = FALSE)
   }
@@ -49,6 +57,21 @@ get_dfw_term_series <- function(attempts, opt = list(), group_cols = character()
     rows$group <- NULL
     attr(rows, "graded_edge") <- graded_edge
   }
+  format_gaps <- NULL
+  if (length(intersect(group_cols, SECTION_FORMAT_COLS)) > 0L) {
+    # Each attempt under its section's format: the length from its own part of
+    # term, the delivery from the schedule's row for its term and CRN.
+    if (is.null(sections) || is.null(formats)) {
+      stop("[dfw-term-series.R] a format column reads the schedule and the format file. ",
+           "Pass sections = cedar_sections and formats = CEDAR_SECTION_FORMATS.", call. = FALSE)
+    }
+    graded_edge <- attr(rows, "graded_edge")
+    rows <- attach_section_format(rows, sections, formats)
+    # The gaps on the parts of the format this series reads.
+    format_gaps <- section_format_gaps(rows)
+    format_gaps <- format_gaps[SECTION_FORMAT_COLS[format_gaps$axis] %in% group_cols, , drop = FALSE]
+    attr(rows, "graded_edge") <- graded_edge
+  }
   terms <- summarize_attempt_outcomes(rows, c(group_cols, "term")) %>%
     dplyr::mutate(in_trend = n_attempts >= min_term_n) %>%
     dplyr::arrange(dplyr::across(dplyr::all_of(group_cols)), term)
@@ -62,6 +85,6 @@ get_dfw_term_series <- function(attempts, opt = list(), group_cols = character()
     trend = trend,
     meta = list(term_type = opt$term_type, level = opt$level %||% "lower", campus = opt$campus,
                 group_cols = group_cols, graded_edge = attr(rows, "graded_edge"),
-                min_term_n = min_term_n, min_trend_terms = min_trend_terms)
+                min_term_n = min_term_n, min_trend_terms = min_trend_terms, format_gaps = format_gaps)
   )
 }

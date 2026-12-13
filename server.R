@@ -3757,6 +3757,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                  active = reactive(identical(input$main_navbar, "DFW Rates")))
 
   # ===========================================================================
+  # Bird's Eye > Course Formats (Shiny module); builds only while the tab is open
+  # ===========================================================================
+  courseFormatsServer("course_formats", attempts = data_objects[["cedar_attempts"]],
+                      sections = data_objects[["cedar_sections"]],
+                      student_terms = data_objects[["cedar_student_terms"]], dims = data_objects[["cedar_dims"]],
+                      edges = data_objects[["cedar_edges"]], formats = CEDAR_SECTION_FORMATS,
+                      active = reactive(identical(input$main_navbar, "Course Formats")))
+
+  # ===========================================================================
   # Bird's Eye > Retention (Shiny module); builds only while the tab is open
   # ===========================================================================
   retentionDashboardServer("retention_dashboard", student_terms = data_objects[["cedar_student_terms"]],

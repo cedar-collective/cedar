@@ -119,6 +119,17 @@ signals, a sentence each, and links into the evidence, aimed at its audience
 (chairs: what needs attention now; associate deans: what is changing
 unusually; provost: cross-college patterns and risks).
 
+- [ ] **A College page, and a Departments menu** (asked 2026-12-12; not
+  built until the user says so). One line per area for a college (retention,
+  graduation, DFW, full courses and waitlists, low enrollment, holds): its
+  number, the university's and the trend, each read from the counting its own
+  page uses and linking to that page set to the college. The two department
+  tabs fold under a Departments menu so the bar keeps its width (chairs go
+  from one click to two). Two cautions decide the design: "the college" is
+  students whose major is in it on Retention, Graduation and Holds, and
+  courses it teaches on DFW, seats and Regstats, so every line says which;
+  and a college is compared with its own past and the university, never
+  ranked against other colleges, whose small numbers swing by chance.
 - [ ] **A registration watch: what is worth a look, ranked.** One list built
   from the screens Regstats already runs, read together: a course flagged by
   several independent screens outranks any single flag, and their
@@ -399,18 +410,14 @@ that answers is in the [Inbox](#inbox).
 - [ ] **Faculty counts**, if HR data returns: build a faculty table fresh from the new report. The old HR pipeline and `cedar_faculty` were retired on 2026-11-18, and git history keeps them.
 - [ ] **Low-enrollment exception workflow** for dean/chair decisions on
   flagged courses.
-- [ ] **A course formats page:** how students do in each kind of offering, who
-  they are and where they are (asked 2026-12-11, in place of a part-of-term
-  filter on DFW Rates, which would show one kind at a time and hide the
-  comparison). The first decision is what a kind is: part of term, how the
-  section is delivered, or both. A first look at lower-division attempts,
-  Fall 2022 to Spring 2026 at ABQ and EA: 21.2% DFW in second-half sections
-  against 18.2% full term and 14.2% first half, the gap holding within a
-  course and delivery method and within every classification; half-term
-  sections are mostly online and hold more juniors and seniors. Who signs up
-  for a late-starting section is not known to be alike, so the page describes
-  and does not explain. `cedar_attempts` carries `part_term`; delivery method
-  is on `cedar_sections`, joined by term and CRN.
+- [ ] **Course formats: the same course in two formats.** Bird's Eye > Course
+  Formats (built 2026-12-12) sets the formats side by side across all courses,
+  so a gap is partly a difference in courses. The next step compares a course
+  with itself: the course-terms taught two ways at once (in person and online;
+  full term and a half), each format's DFW rate there, and who chose which.
+  A first look on 2026-12-12 found over a thousand course-terms taught both in
+  person and online. It still cannot say the format caused a gap: who chooses
+  a section is not random.
 
 ### Established analytical methods
 

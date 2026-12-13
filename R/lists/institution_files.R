@@ -302,7 +302,13 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   # what kind of hold it is (CEDAR_HOLD_KINDS, or blank), where the answer came
   # from (a URL, or who said so and when; required once the answer is given),
   # and a note. Read by R/lists/hold_codes.R; Bird's Eye > Holds shows it.
-  hold_codes = c("hold_code", "hold", "blocks_registration", "kind", "source", "note")
+  hold_codes = c("hold_code", "hold", "blocks_registration", "kind", "source", "note"),
+  # One row per code of a section's part of term (axis `length`) or delivery
+  # method (axis `delivery`): which of the platform's formats the code is
+  # (CEDAR_SECTION_FORMAT_LABELS), and a note. The blank code is a section with
+  # nothing recorded on that axis. Read by R/lists/section_formats.R; Bird's
+  # Eye > Course Formats shows it.
+  section_formats = c("axis", "code", "format", "note")
 )
 CEDAR_CAMPUS_KINDS <- c("main", "online", "branch")
 # Where a population group can be the preselected choice: the Pathways major
