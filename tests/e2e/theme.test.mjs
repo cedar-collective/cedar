@@ -2,13 +2,13 @@
 //
 // Asserts the page opens light until the reader chooses, whatever the system
 // setting; the navbar toggle switches the mode and the choice survives a
-// reload; in the dark a table's header and a plotly figure read the
-// dark tokens (the figure's background clear, its text light); and back in
+// reload; in the dark a table's header, its grouped columns and a plotly
+// figure read the dark tokens (the figure's background clear, its text light); and back in
 // light mode the figure gets exactly the colours the server drew.
 //
 //   node tests/e2e/theme.test.mjs
 
-import { launch, connect, waitFor, waitForIdle, waitForSelector } from './lib.mjs';
+import { launch, connect, waitFor, waitForIdle, waitForSelector, readBands, bandsFault } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -55,6 +55,12 @@ try {
   ok(fig && fig.font !== '#444', `and light text (${fig?.font})`);
   const darkHead = await header();
   ok(darkHead === 'rgb(59, 55, 47)', `a table header reads the dark header token (${darkHead})`);
+  // A table's grouped columns are tinted by a token with a dark value too.
+  await waitFor(page, () => !!document.querySelector('#retention_dashboard-bands_harder .rt-tbody .rt-tr'), { timeout: 300000 });
+  const darkBands = await readBands(page, 'retention_dashboard-bands_harder');
+  const darkCell = darkBands?.columns.find((c) => c.group === 0)?.cell;
+  ok(bandsFault(darkBands) === '' && darkCell === 'rgba(170, 160, 135, 0.09)',
+     `a table's grouped columns read the dark band token (${bandsFault(darkBands) || darkCell})`);
   const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   ok(bodyBg === 'rgb(22, 26, 24)', `the page is dark (${bodyBg})`);
 
@@ -66,6 +72,10 @@ try {
   }, { timeout: 10000 });
   ok(lightFig, `the chart gets back the colours the server drew (${(await figure())?.paper})`);
   ok(await header() === 'rgb(112, 104, 88)', 'the table header is the light header again');
+  const lightBands = await readBands(page, 'retention_dashboard-bands_harder');
+  const lightCell = lightBands?.columns.find((c) => c.group === 0)?.cell;
+  ok(bandsFault(lightBands) === '' && lightCell === 'rgba(112, 104, 88, 0.1)',
+     `and its grouped columns the light band token (${bandsFault(lightBands) || lightCell})`);
   ok(await page.evaluate(() => localStorage.getItem('cedar-theme')) === 'light', 'light is remembered as a choice too');
 
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);

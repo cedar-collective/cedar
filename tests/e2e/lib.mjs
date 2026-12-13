@@ -596,6 +596,62 @@ export function readReactable(page, outputId, { limit = 30 } = {}) {
 // "id: message". An output that errors draws nothing and says so only in its
 // own box, which a check reading the chart beside it never sees: every page
 // suite ends by asserting this list is empty.
+// The tint of a table's grouped columns (www/cedar-table-bands.js), as the
+// browser computed it: each group heading's background, and for every column
+// the group heading over it (-1 for none) with the background of its header
+// and of its first row's cell. Colours, never classes: a rule with no colour
+// behind it would show nothing. A background of none is 'rgba(0, 0, 0, 0)'.
+export const NO_TINT = 'rgba(0, 0, 0, 0)';
+export function readBands(page, outputId) {
+  return page.evaluate((id) => {
+    const root = document.getElementById(id);
+    const groupRow = root ? [...root.querySelectorAll('.rt-thead > .rt-tr-group-header > .rt-th')] : [];
+    if (!groupRow.length) return null;
+    const tint = (el) => getComputedStyle(el).backgroundColor;
+    const part = [];
+    const groups = [];
+    groupRow.forEach((g) => {
+      const grouped = g.classList.contains('rt-th-group');
+      if (grouped) groups.push({ name: g.innerText.replace(/\s+/g, ' ').trim(), tint: tint(g) });
+      const span = parseInt(g.getAttribute('aria-colspan') || '1', 10) || 1;
+      for (let k = 0; k < span; k++) part.push(grouped ? groups.length - 1 : -1);
+    });
+    const headers = [...root.querySelectorAll('.rt-thead > .rt-tr-header > .rt-th')].map(tint);
+    const row = root.querySelector('.rt-tbody .rt-tr');
+    const cells = row ? [...row.querySelectorAll(':scope > .rt-td')].map(tint) : [];
+    return { groups, columns: part.map((g, i) => ({ group: g, header: headers[i] ?? null, cell: cells[i] ?? null })) };
+  }, outputId);
+}
+
+// What a reader sees of readBands(): every grouped column tinted from its
+// heading to its row, a group's columns alike, a column outside every group
+// plain, and two groups side by side in two strengths. Returns the first thing
+// that is not so, or '' when it all holds.
+export function bandsFault(bands) {
+  if (!bands || !bands.groups.length) return 'the table has no group heading';
+  const cols = bands.columns;
+  if (cols.some((c) => c.header === null || c.cell === null)) return 'a column has no header or no cell';
+  const plain = cols.filter((c) => c.group < 0);
+  const plainHeader = plain.length ? plain[0].header : null;
+  if (plain.some((c) => c.cell !== NO_TINT)) return 'a column outside every group is tinted';
+  if (plain.some((c) => c.header !== plainHeader)) return 'the columns outside every group differ in their headers';
+  for (let g = 0; g < bands.groups.length; g++) {
+    const mine = cols.filter((c) => c.group === g);
+    const name = bands.groups[g].name;
+    if (bands.groups[g].tint === NO_TINT) return `the heading "${name}" is not tinted`;
+    if (mine.some((c) => c.cell === NO_TINT)) return `a cell under "${name}" is not tinted`;
+    if (mine.some((c) => c.cell !== mine[0].cell || c.header !== mine[0].header)) return `the columns under "${name}" are not one block`;
+    if (plainHeader !== null && mine[0].header === plainHeader) return `the column headers under "${name}" are not set apart`;
+  }
+  for (let i = 1; i < cols.length; i++) {
+    const a = cols[i - 1], b = cols[i];
+    if (a.group >= 0 && b.group >= 0 && a.group !== b.group && (a.cell === b.cell || a.header === b.header)) {
+      return `"${bands.groups[a.group].name}" and "${bands.groups[b.group].name}" sit side by side in one tint`;
+    }
+  }
+  return '';
+}
+
 export function outputsInError(page, ns) {
   return page.evaluate((prefix) => [...document.querySelectorAll(`[id^="${prefix}"].shiny-output-error`)]
     .filter((el) => !el.classList.contains('shiny-output-error-shiny.silent.error'))

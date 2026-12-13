@@ -23,7 +23,7 @@
 //   node tests/e2e/graduation.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, readReactable, waitForSelector, outputsInError,
-         runAndWait, clickSubTab, colIndex } from './lib.mjs';
+         runAndWait, clickSubTab, colIndex, readBands, bandsFault } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -140,6 +140,14 @@ try {
 
     const colleges = await readReactable(page, `${G}college_table`, { limit: 5 });
     ok(colleges.rows?.length > 0 && colleges.rows.every((r) => r[0].length > 3), `${label}: colleges are named, not coded (${colleges.rows?.map((r) => r[0]).slice(0, 3)})`);
+    // The columns under "Of those who left" are tinted from the heading to
+    // the rows, and the columns outside it are not: the page's own script
+    // does it for every table with a group heading.
+    const collegeBands = await readBands(page, `${G}college_table`);
+    const collegeFault = bandsFault(collegeBands);
+    ok(collegeFault === '' && collegeBands.groups.length === 1 && collegeBands.groups[0].name === 'Of those who left' &&
+       collegeBands.columns.some((c) => c.group < 0),
+       `${label}: the columns under "Of those who left" are tinted, the others plain (${collegeFault || collegeBands.groups[0].tint})`);
     const departments = await readReactable(page, `${G}department_table`, { limit: 15 });
     ok(departments.rows?.length > 1 && colIndex(departments.headers, 'Department') === 0 &&
        departments.rows.every((r) => r[0].length > 3 && r[0] !== r[0].toUpperCase()),
