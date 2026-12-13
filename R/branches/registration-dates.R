@@ -22,7 +22,17 @@
 # (docs/developers/data-model.md, the term dimension). Days on or after the
 # first day are not read, so the add/drop rush is never taken for it.
 #
-# Each function reads three columns of the class list as vectors and never
+# When a student first registered is read against two days: the day the
+# term's registration opened, and the day the student's own first class
+# began (the earliest start among the sections they are registered in, which
+# for a student in a second-half course only is weeks after the term's first
+# day). registration_timing_band() puts the first registration in one of
+# CEDAR_REGISTRATION_TIMING: in registration's first week (to the seventh day
+# after the opening day, priority registration before it included), later
+# but more than 30 days before the first class, in those 30 days, or once the
+# first class had begun (on or after its day).
+#
+# Each function reads a few columns of the class list as vectors and never
 # copies the table: the app runs this at load, over the whole class list.
 #
 # Depends on: STATUS_REGISTERED, STATUS_DROP_LATE (lists/status_codes.R)
@@ -30,6 +40,20 @@
 # A day opens registration when at least this share of the term's busiest
 # day's students first registered on it.
 CEDAR_REGISTRATION_OPENING_SHARE <- 0.5
+
+# When a student first registered for a term, in the order a reader meets
+# them; the first of after_start, last_month, first_week that applies.
+CEDAR_REGISTRATION_TIMING <- c(
+  first_week = "In registration's first week",
+  before_month = "Later, over 30 days before their first class",
+  last_month = "In the 30 days before their first class",
+  after_start = "Once their first class had begun",
+  no_date = "No registration date")
+# Registering by this many days after the opening day is registering in
+# registration's first week; within this many days of the first class is
+# registering in the last month.
+CEDAR_REGISTRATION_FIRST_WEEK_DAYS <- 7L
+CEDAR_REGISTRATION_LAST_DAYS <- 30L
 
 .registration_dates_need <- function(students, fn) {
   missing <- setdiff(c("student_id", "term", "registration_status_code", "registration_date"),
@@ -44,12 +68,16 @@ CEDAR_REGISTRATION_OPENING_SHARE <- 0.5
 #'
 #' @param students `cedar_registrations`.
 #' @param terms Integer term codes to keep, or NULL for every term.
+#' @param section_starts NULL, or the sections' start dates (`term`, `crn`,
+#'   `start_date`; `cedar_sections` is enough): the result then carries
+#'   `first_class_on`, and the class list needs `crn`.
 #' @return Tibble with `student_id`, `term` and `first_registered_on` (the
 #'   earliest status date of the student's rows still registered that term),
 #'   one row per student-term with a dated registered row, by term. A
 #'   student-term with none (only drops or waitlists, or an undated pull) has
-#'   no row.
-first_registration_dates <- function(students, terms = NULL) {
+#'   no row. With `section_starts`, also `first_class_on`: the earliest start
+#'   among the sections of those rows, NA when none of them has a start date.
+first_registration_dates <- function(students, terms = NULL, section_starts = NULL) {
   .registration_dates_need(students, "first_registration_dates")
   keep <- students$registration_status_code %in% STATUS_REGISTERED & !is.na(students$registration_date)
   if (!is.null(terms)) keep <- keep & as.integer(students$term) %in% as.integer(terms)
@@ -59,10 +87,58 @@ first_registration_dates <- function(students, terms = NULL) {
   day <- as.Date(students$registration_date[idx])
   # Earliest first, then each student-term's first row: a third of the time
   # a grouped min takes over the whole class list (about 1 s against 3).
+  student_term <- paste(term, student_id)
   o <- order(day)
-  first <- o[!duplicated(paste(term[o], student_id[o]))]
+  first <- o[!duplicated(student_term[o])]
   first <- first[order(term[first])]
-  tibble::tibble(student_id = student_id[first], term = term[first], first_registered_on = day[first])
+  out <- tibble::tibble(student_id = student_id[first], term = term[first], first_registered_on = day[first])
+  if (is.null(section_starts)) return(out)
+
+  if (!all(c("term", "crn", "start_date") %in% names(section_starts))) {
+    stop("[registration-dates.R] first_registration_dates() needs section_starts with term, crn and start_date.",
+         call. = FALSE)
+  }
+  if (!"crn" %in% names(students)) {
+    stop("[registration-dates.R] first_registration_dates() needs the class list's crn to read each ",
+         "student's first class.", call. = FALSE)
+  }
+  # A section listed twice starts on its earlier date: sorted by date, the
+  # first match is the earliest.
+  starts <- section_starts[!is.na(section_starts$start_date), c("term", "crn", "start_date")]
+  starts <- starts[order(as.Date(starts$start_date)), ]
+  class_start <- as.Date(starts$start_date)[match(paste(term, students$crn[idx]),
+                                                  paste(as.integer(starts$term), starts$crn))]
+  # The same trick as above: rows with no start sort last, so a student-term
+  # reads NA only when none of its sections has one.
+  by_start <- order(class_start)
+  earliest <- by_start[!duplicated(student_term[by_start])]
+  out$first_class_on <- class_start[earliest][match(student_term[first], student_term[earliest])]
+  out
+}
+
+#' When a student first registered, against the opening day and their first class
+#'
+#' @param registered_on The student's first registration day (NA: none dated).
+#' @param opens The day the term's registration opened.
+#' @param first_class_on The day the student's first class began (NA: no
+#'   section of theirs has a start date).
+#' @return A factor over `CEDAR_REGISTRATION_TIMING`'s names. A registration
+#'   before the opening day (priority registration) is in the first week. A
+#'   student with no registration date, or no first class to read it against,
+#'   is `no_date`.
+registration_timing_band <- function(registered_on, opens, first_class_on) {
+  if (anyNA(opens)) {
+    stop("[registration-dates.R] registration_timing_band(): a term with no opening day has no timing.",
+         call. = FALSE)
+  }
+  before_class <- as.integer(first_class_on - registered_on)
+  band <- dplyr::case_when(
+    is.na(before_class) ~ "no_date",
+    before_class <= 0L ~ "after_start",
+    before_class <= CEDAR_REGISTRATION_LAST_DAYS ~ "last_month",
+    registered_on <= opens + CEDAR_REGISTRATION_FIRST_WEEK_DAYS ~ "first_week",
+    TRUE ~ "before_month")
+  factor(band, levels = names(CEDAR_REGISTRATION_TIMING))
 }
 
 #' The days each student withdrew from courses in each term

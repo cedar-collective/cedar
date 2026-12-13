@@ -365,12 +365,22 @@ concepts:
     clear a hold before they could register at all. It counts holds in force,
     not students turned away: a student may have cleared the hold the same
     day.
-  holds.once-ended: >-
-    For the students who came back, how long after their hold ended they
-    first registered. Registering the day it ended suggests the hold was what
-    they were waiting on. Registering while it was still in force suggests
-    it did not stop them, which is a question for the office that decides
-    what the hold does.
+  holds.when-registered: >-
+    For the students who came back, when they first registered: in the week
+    registration opened, later, in the last 30 days before their first class,
+    or after it had begun. Each card is one group, by what was on their
+    record the day registration opened, so students with a hold can be set
+    beside students with none. Below, when the hold ended, and whether the
+    students who registered late did so right after it ended. Registering
+    late within days of a hold ending may have been waiting on the hold;
+    registering late a month after it ended was not.
+  holds.late-grades: >-
+    For the same students, the share of their graded courses that ended in a
+    D, an F or a withdrawal in the term they registered for, by when they
+    first registered. Students who register late come in with lower GPAs, so
+    the switch reads the same chart among students who came in with a similar
+    GPA. It shows what goes with registering late, not what registering late
+    causes.
   holds.offices: >-
     The offices whose holds were in force on the opening day, with how many
     students each office's holds stood in front of. A student with holds

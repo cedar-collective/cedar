@@ -1,14 +1,25 @@
-# holds-clearing.R — Once a hold that stops registering ends, how soon do the
-# students who come back register?
+# holds-clearing.R — When do the students who come back first register,
+# when did the hold in front of them end, and did they register when it did?
 #
-# The students are holds_next_term_population()'s (branches/holds.R) who came
-# back the next regular term, leaving out those who withdrew from every
-# course. For each with a hold that stops registering in force on the opening
+# The students are holds_returning_registrations()'s (branches/holds.R): those
+# of holds_next_term_population() who came back the next regular term,
+# leaving out those who withdrew from every course, each with their first
+# registration day for the next term and the day their first class began
+# (first_registration_dates(), branches/registration-dates.R).
+#
+# `registered` is each group's students by when they first registered
+# (registration_timing_band(): in registration's first week, later but more
+# than 30 days before their first class, in those 30 days, once it had
+# begun). `from_opening` is each group's median days from
+# the opening day to the first registration.
+#
+# For each student with a hold that stops registering in force on the opening
 # day (a step held apart: the `step` group's advisement or orientation holds
 # are read the same way, as their own rows), the hold's end is the last end
-# among those holds; the student's registration is their first registration
-# day for the next term (first_registration_dates(), branches/
-# registration-dates.R). The days between, in bands:
+# among those holds. `ended` puts that end against the same two days
+# (CEDAR_HOLD_END_BANDS), for the students with a registration date.
+# `timing` sets the first registration against the end, in bands, within
+# each band of when they registered:
 #
 #   while_in_force  registered before the hold ended, or while it was still
 #                   open as last seen: the hold did not stop them (an
@@ -20,17 +31,23 @@
 #   no_date         no dated registered row in the next term (enrolled there
 #                   by a late withdrawal alone)
 #
-# `by_code` asks the same of each code that the file says stops registering,
-# against that code's own end: a code many students registered under while it
-# was in force is a code whose answer in hold_codes.csv deserves a second
-# look. A registered row's status date moves later when its status changes
-# (a section swap), never earlier, so `while_in_force` is a floor.
+# A student who registered late within days of the hold ending may have been
+# kept from registering by it; one who registered late a month after it ended
+# was not. Neither is shown to be so: paying a balance and registering are
+# often one errand.
 #
-# `from_opening` is each group's median days from the opening day to the
-# first registration, the plain measure of registering late.
+# `by_code` asks of each code that the file says stops registering how many
+# registered while it was in force, against that code's own end: a code many
+# students registered under while it was in force is a code whose answer in
+# hold_codes.csv deserves a second look. A registered row's status date moves
+# later when its status changes (a section swap), never earlier, so
+# `while_in_force` is a floor and a late first registration a ceiling.
 #
-# Depends on: holds_next_term_population() (branches/holds.R)
-#             first_registration_dates() (branches/registration-dates.R)
+# Depends on: holds_next_term_population(), holds_returning_registrations()
+#             (branches/holds.R)
+#             first_registration_dates(), CEDAR_REGISTRATION_TIMING,
+#             CEDAR_REGISTRATION_FIRST_WEEK_DAYS, CEDAR_REGISTRATION_LAST_DAYS
+#             (branches/registration-dates.R)
 
 CEDAR_HOLD_CLEARING_BANDS <- c(
   while_in_force = "Registered while it was in force",
@@ -57,45 +74,73 @@ CEDAR_HOLD_CLEARING_BANDS <- c(
   factor(band, levels = names(CEDAR_HOLD_CLEARING_BANDS))
 }
 
-#' Once a registration-stopping hold ends, how soon do returning students register?
+# When the hold ended, against the opening day and the student's first class.
+CEDAR_HOLD_END_BANDS <- c(
+  first_week = "In registration's first week",
+  before_month = "Later, over 30 days before their first class",
+  last_month = "In the 30 days before their first class",
+  first_weeks = "In their first two weeks of classes",
+  later = "Two weeks or more into their classes",
+  still_on = "Still on as last seen")
+# A hold that ended this many days or more after the first class ended well
+# into the term.
+CEDAR_HOLD_END_CLASS_DAYS <- 14L
+
+# `ended_on` the hold's last end, `still_on` TRUE when a hold was open as
+# last seen, `opens` the opening day, `first_class_on` the student's first
+# class day.
+.holds_end_band <- function(ended_on, still_on, opens, first_class_on) {
+  into_classes <- as.integer(ended_on - first_class_on)
+  band <- dplyr::case_when(
+    still_on ~ "still_on",
+    into_classes >= CEDAR_HOLD_END_CLASS_DAYS ~ "later",
+    into_classes >= 0L ~ "first_weeks",
+    into_classes >= -CEDAR_REGISTRATION_LAST_DAYS ~ "last_month",
+    ended_on <= opens + CEDAR_REGISTRATION_FIRST_WEEK_DAYS ~ "first_week",
+    TRUE ~ "before_month")
+  factor(band, levels = names(CEDAR_HOLD_END_BANDS))
+}
+
+#' When returning students first registered, and when their hold ended
 #'
 #' @param student_terms,holds,codes,terms As get_holds_return().
-#' @param registered_on first_registration_dates() of the class list: each
-#'   student's first registration day for each term (`student_id`, `term`,
-#'   `first_registered_on`).
+#' @param registered_on first_registration_dates() of the class list with
+#'   `section_starts`: each student's first registration day for each term
+#'   and the day their first class began (`student_id`, `term`,
+#'   `first_registered_on`, `first_class_on`).
 #' @param opt `level` (required), `terms`, as holds_next_term_population().
-#' @return A list: `timing` (`group`, blocking or step, `band`, `students`);
+#' @return A list: `registered` (`group`, every CEDAR_HOLD_GROUPS; `timing`,
+#'   CEDAR_REGISTRATION_TIMING; `students`); `ended` (`group`, blocking or
+#'   step; `ended`, CEDAR_HOLD_END_BANDS; `students` with a registration
+#'   date); `timing` (`group`, blocking or step; `registered`, when they
+#'   first registered; `band`, CEDAR_HOLD_CLEARING_BANDS; `students`);
 #'   `by_code` (`hold_code`, `kind`, `students` who came back with it in
-#'   force and a dated registration, `while_in_force`, `while_in_force_pct`); `from_opening` (`group`,
-#'   `students` who came back, `dated`, `median_days`); `level`.
+#'   force and a dated registration, `while_in_force`, `while_in_force_pct`);
+#'   `from_opening` (`group`, `students` who came back, `dated`,
+#'   `median_days`); `level`.
 get_hold_clearing <- function(student_terms, holds, codes, terms, registered_on, opt = list()) {
-  missing <- setdiff(c("student_id", "term", "first_registered_on"), names(registered_on))
-  if (length(missing)) {
-    stop("[holds-clearing.R] registered_on needs column(s): ", paste(missing, collapse = ", "),
-         ". Build it with first_registration_dates().", call. = FALSE)
-  }
   pop <- holds_next_term_population(student_terms, holds, codes, terms, opt)
-  back <- pop$rows %>%
-    dplyr::filter(returned, !withdrew_all) %>%
-    dplyr::left_join(dplyr::transmute(registered_on, student_id, next_term = as.integer(term),
-                                      first_registered_on),
-                     by = c("student_id", "next_term"))
+  back <- holds_returning_registrations(pop, registered_on)
   stopping <- dplyr::filter(pop$in_force, blocks_registration %in% TRUE) %>%
     dplyr::mutate(step = kind %in% "step")
+  registered <- dplyr::count(back, group, timing, name = "students", .drop = FALSE)
 
   # Each student's hold end: the last end among the holds of their group's
   # kind (a step for the step group, the others for the blocking group).
   ends <- back %>%
     dplyr::filter(group %in% c("blocking", "step")) %>%
-    dplyr::select(student_id, term, group, first_registered_on) %>%
+    dplyr::select(student_id, term, group, opens, first_registered_on, first_class_on, registered = timing) %>%
     dplyr::inner_join(stopping, by = c("student_id", "term")) %>%
     dplyr::filter(step == (group == "step")) %>%
     dplyr::summarize(still_on = any(open_ended), ended_on = max(hold_to_date),
-                     .by = c(student_id, term, group, first_registered_on)) %>%
-    dplyr::mutate(band = .holds_clearing_band(first_registered_on, ended_on, still_on))
-  timing <- ends %>%
-    dplyr::mutate(group = factor(as.character(group), levels = c("blocking", "step"))) %>%
-    dplyr::count(group, band, name = "students", .drop = FALSE)
+                     .by = c(student_id, term, group, opens, first_registered_on, first_class_on, registered)) %>%
+    dplyr::mutate(group = factor(as.character(group), levels = c("blocking", "step")),
+                  band = .holds_clearing_band(first_registered_on, ended_on, still_on))
+  timing <- dplyr::count(ends, group, registered, band, name = "students", .drop = FALSE)
+  ended <- ends %>%
+    dplyr::filter(registered != "no_date") %>%
+    dplyr::mutate(ended = .holds_end_band(ended_on, still_on, opens, first_class_on)) %>%
+    dplyr::count(group, ended, name = "students", .drop = FALSE)
 
   by_code <- back %>%
     dplyr::filter(!is.na(first_registered_on)) %>%
@@ -119,5 +164,6 @@ get_hold_clearing <- function(student_terms, holds, codes, terms, registered_on,
 
   cedar_debug(sprintf("[holds-clearing.R] %d came back; %d with a hold that stops registering or a step",
                       nrow(back), nrow(ends)))
-  list(timing = timing, by_code = by_code, from_opening = from_opening, level = pop$level)
+  list(registered = registered, ended = ended, timing = timing, by_code = by_code,
+       from_opening = from_opening, level = pop$level)
 }

@@ -19,13 +19,49 @@ test_that("a term opens on the first day half as busy as its busiest before clas
 test_that("a student's first registration day is their earliest registered row", {
   f <- first_registration_dates(registrations_hr01, terms = 202610L)
   day <- function(id) f$first_registered_on[f$student_id == id]
-  expect_equal(day("HR-01"), as.Date("2025-11-21"))
+  expect_equal(day("HR-01"), as.Date("2026-01-27"))
   # HR-04's earlier early drop is not a registration; HR-19 has only a late one.
   expect_equal(day("HR-04"), as.Date("2025-11-03"))
   expect_length(day("HR-19"), 0L)
   expect_setequal(unique(f$term), 202610L)
+  expect_false("first_class_on" %in% names(f))
   expect_error(first_registration_dates(dplyr::select(registrations_hr01, -registration_date)),
                "registration_date")
+})
+
+test_that("a student's first class is the earliest start among the sections they registered in", {
+  f <- first_registration_dates(registrations_hr01, terms = 202610L, section_starts = section_starts_hr01)
+  class_day <- function(id) f$first_class_on[f$student_id == id]
+  # S1 is listed twice, a week apart: it begins on the earlier day.
+  expect_equal(class_day("HR-24"), as.Date("2026-01-19"))
+  # HR-17 is in a second-half section only; HR-14's section has no start date.
+  expect_equal(class_day("HR-17"), as.Date("2026-03-16"))
+  expect_true(is.na(class_day("HR-14")))
+  # The registration days are the ones read without the sections.
+  expect_identical(f[c("student_id", "term", "first_registered_on")],
+                   first_registration_dates(registrations_hr01, terms = 202610L))
+  expect_error(first_registration_dates(registrations_hr01, section_starts = section_starts_hr01["term"]),
+               "term, crn and start_date")
+  expect_error(first_registration_dates(dplyr::select(registrations_hr01, -crn), section_starts = section_starts_hr01),
+               "crn")
+})
+
+test_that("a first registration is read against the opening day and the student's first class", {
+  band <- function(registered, first_class = "2026-01-19") {
+    as.character(registration_timing_band(as.Date(registered), as.Date("2025-11-03"), as.Date(first_class)))
+  }
+  # Priority registration, the opening day and the seventh day after it.
+  expect_identical(band(c("2025-10-27", "2025-11-03", "2025-11-10")), rep("first_week", 3))
+  expect_identical(band(c("2025-11-11", "2025-12-19")), rep("before_month", 2))
+  # Thirty days before the first class, and the day before it.
+  expect_identical(band(c("2025-12-20", "2026-01-18")), rep("last_month", 2))
+  expect_identical(band(c("2026-01-19", "2026-02-20")), rep("after_start", 2))
+  # The same late day, for a class that begins in March.
+  expect_identical(band("2026-02-20", "2026-03-16"), "last_month")
+  expect_identical(band(c(NA, "2025-11-04"), c("2026-01-19", NA)), rep("no_date", 2))
+  expect_identical(levels(registration_timing_band(as.Date("2025-11-03"), as.Date("2025-11-03"), as.Date("2026-01-19"))),
+                   names(CEDAR_REGISTRATION_TIMING))
+  expect_error(registration_timing_band(as.Date("2025-11-03"), as.Date(NA), as.Date("2026-01-19")), "no opening day")
 })
 
 test_that("the term dimension carries each term's opening day once its pull has seen the first day", {
@@ -164,32 +200,113 @@ test_that("within GPA and credit cells, held students are read against students 
   expect_true(HOLDS_NO_GPA_BAND %in% as.character(r$bands$cells$gpa_band))
 })
 
-test_that("once a hold ends, how soon returning students register", {
+test_that("when returning students first registered, when the hold ended, and how soon after it they registered", {
+  registered_on <- first_registration_dates(registrations_hr01, section_starts = section_starts_hr01)
   cl <- get_hold_clearing(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
-                          first_registration_dates(registrations_hr01), opt = list(level = "UG"))
-  n <- function(g, b) cl$timing$students[cl$timing$group == g & cl$timing$band == b]
+                          registered_on, opt = list(level = "UG"))
+  timing_bands <- names(CEDAR_REGISTRATION_TIMING)
+  registered <- function(g) {
+    setNames(cl$registered$students[cl$registered$group == g], as.character(cl$registered$timing[cl$registered$group == g]))
+  }
+  expect_identical(as.character(cl$registered$timing[cl$registered$group == "none"]), timing_bands)
+  expect_equal(registered("blocking"), c(first_week = 1L, before_month = 1L, last_month = 1L, after_start = 1L, no_date = 1L))
+  # HR-24 registered the day after its first class; HR-17 a month into the
+  # term, for a class that had not begun.
+  expect_equal(registered("none"), c(first_week = 3L, before_month = 0L, last_month = 1L, after_start = 1L, no_date = 0L))
+  # HR-14's section has no start date: no first class to read it against.
+  expect_equal(registered("undecided"), c(first_week = 1L, before_month = 0L, last_month = 0L, after_start = 0L, no_date = 1L))
+  expect_equal(registered("step"), c(first_week = 0L, before_month = 1L, last_month = 0L, after_start = 0L, no_date = 0L))
+  expect_equal(sum(registered("not_blocking")), 0L)
+
+  ended <- function(g) setNames(cl$ended$students[cl$ended$group == g], as.character(cl$ended$ended[cl$ended$group == g]))
+  expect_equal(ended("blocking"), c(first_week = 2L, before_month = 1L, last_month = 0L, first_weeks = 1L, later = 0L,
+                                    still_on = 0L))
+  expect_equal(ended("step"), c(first_week = 1L, before_month = 0L, last_month = 0L, first_weeks = 0L, later = 0L,
+                                still_on = 0L))
+
+  n <- function(g, b) sum(cl$timing$students[cl$timing$group == g & cl$timing$band == b])
   expect_equal(vapply(names(CEDAR_HOLD_CLEARING_BANDS), function(b) n("blocking", b), integer(1)),
                c(while_in_force = 1L, same_or_next = 1L, within_week = 0L, within_month = 1L, later = 1L,
                  no_date = 1L))
   expect_equal(n("step", "within_week"), 1L)
   expect_equal(sum(cl$timing$students[cl$timing$group == "step"]), 1L)
+  # Registering against the hold's end, within each band of when they
+  # registered: HR-01 late the day after it ended, HR-15 late 47 days after.
+  cell <- function(r, b) cl$timing$students[cl$timing$group == "blocking" & cl$timing$registered == r & cl$timing$band == b]
+  expect_equal(c(cell("after_start", "same_or_next"), cell("last_month", "later"), cell("before_month", "within_month"),
+                 cell("first_week", "while_in_force"), cell("no_date", "no_date")), rep(1L, 5))
+  expect_equal(nrow(cl$timing), 2L * length(timing_bands) * length(CEDAR_HOLD_CLEARING_BANDS))
+
   bp <- cl$by_code[cl$by_code$hold_code == "BP", ]
   expect_equal(c(bp$students, bp$while_in_force), c(4L, 1L))
   expect_equal(cl$by_code$hold_code, c("BP", "AV"))
   med <- setNames(cl$from_opening$median_days, as.character(cl$from_opening$group))
-  expect_equal(med[c("blocking", "undecided", "step", "none")], c(blocking = 20, undecided = 5, step = 11, none = 1))
+  expect_equal(med[c("blocking", "undecided", "step", "none")], c(blocking = 34.5, undecided = 5, step = 11, none = 2))
   expect_true(is.na(med[["not_blocking"]]))
   expect_error(get_hold_clearing(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
-                                 dplyr::select(registrations_hr01, student_id, term), opt = list(level = "UG")),
-               "first_registered_on")
+                                 first_registration_dates(registrations_hr01), opt = list(level = "UG")),
+               "first_class_on")
+})
+
+test_that("the term's D, F and W share by when students registered and their hold", {
+  registered_on <- first_registration_dates(registrations_hr01, section_starts = section_starts_hr01)
+  late <- function(opt) {
+    get_late_registration_outcomes(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
+                                   registered_on, attempts_hr01, opt = c(list(level = "UG"), opt))
+  }
+  r <- late(list(data_edges = hr01_edges, min_n = 1L))
+  expect_equal(c(r$n_students, r$n_not_graded, r$n_no_gpa, r$edge, r$terms), c(11L, 0L, 1L, 202610L, 202610L))
+  at <- function(rates, gpa, g, t) rates[rates$gpa_band == gpa & rates$group == g & rates$timing == t, ]
+  cell <- function(gpa, g, t) {
+    x <- at(r$rates, gpa, g, t)
+    c(x$students, x$attempts, x$n_dfw)
+  }
+  # HR-04's Fall 2025 F is another term's; HR-23's late drop is a W.
+  expect_equal(cell("all", "none", "first_week"), c(3L, 6L, 2L))
+  expect_equal(at(r$rates, "all", "none", "first_week")$dfw_pct, 100 * 2 / 6)
+  expect_equal(at(r$rates, "all", "none", "first_week")$gpa_mean, 8 / 3)
+  expect_equal(cell("3.0 to 3.49", "none", "first_week"), c(2L, 4L, 1L))
+  expect_equal(cell("below 2.5", "none", "first_week"), c(1L, 2L, 1L))
+  expect_equal(cell("all", "none", "after_start"), c(1L, 2L, 2L))
+  # HR-17 has no GPA to place: read with every student, in no band.
+  expect_equal(cell("all", "none", "last_month"), c(1L, 1L, 0L))
+  expect_true(is.na(at(r$rates, "all", "none", "last_month")$gpa_mean))
+  expect_equal(sum(r$rates$students[r$rates$gpa_band != "all" & r$rates$group == "none" & r$rates$timing == "last_month"]), 0L)
+  # HR-01's early drop is no attempt; HR-13's C- is not a pass.
+  expect_equal(cell("all", "blocking", "after_start"), c(1L, 1L, 1L))
+  expect_equal(cell("all", "blocking", "first_week"), c(1L, 2L, 1L))
+  expect_equal(cell("all", "blocking", "last_month"), c(1L, 2L, 2L))
+  expect_equal(cell("all", "blocking", "before_month"), c(1L, 2L, 0L))
+  # HR-14 has a grade and no first class: not read.
+  expect_equal(cell("all", "undecided", "first_week"), c(1L, 1L, 0L))
+  expect_equal(sum(r$rates$students[r$rates$gpa_band == "all"]), 11L)
+  expect_equal(sum(r$rates$students[r$rates$gpa_band != "all"]), 10L)
+  expect_identical(levels(r$rates$timing), setdiff(names(CEDAR_REGISTRATION_TIMING), "no_date"))
+  expect_equal(nrow(r$rates), (1L + length(CEDAR_ENTERING_GPA_BANDS)) * length(CEDAR_HOLD_GROUPS) * 4L)
+
+  # A rate needs min_n students in the cell; the counts stay.
+  guarded <- holds_leaving_hr01$late
+  expect_equal(guarded$min_n, 2L)
+  expect_equal(at(guarded$rates, "all", "none", "first_week")$dfw_pct, 100 * 2 / 6)
+  expect_true(is.na(at(guarded$rates, "all", "none", "after_start")$dfw_pct))
+  expect_equal(at(guarded$rates, "all", "none", "after_start")$n_dfw, 2L)
+  expect_equal(sum(!is.na(guarded$rates$dfw_pct)), 2L)
+
+  # Spring 2026 not yet graded: nobody is read, and the page says how many.
+  waiting <- late(list(data_edges = list(last_enrolled_complete = 202610L, last_graded = 202580L)))
+  expect_equal(c(waiting$n_students, waiting$n_not_graded, sum(waiting$rates$students)), c(0L, 11L, 0L))
+  expect_true(all(is.na(waiting$rates$dfw_pct)))
+  expect_error(late(list()), "data_edges")
+  expect_error(get_late_registration_outcomes(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01),
+                                              terms_hr01, registered_on, attempts_hr01["student_id"],
+                                              opt = list(level = "UG", data_edges = hr01_edges)), "outcome_category")
 })
 
 test_that("the text preview says what was counted, and that it is not a cause", {
   testthat::local_edition(3)
-  p <- build_holds_leaving(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01, registrations_hr01,
-                           opt = list(level = "UG", min_band_n = 2L))
-  expect_snapshot(writeLines(format_holds_leaving(p)))
-  expect_error(build_holds_leaving(student_terms_hr01, NULL, validate_hold_codes(hold_codes_hr01), terms_hr01, registrations_hr01),
+  expect_snapshot(writeLines(format_holds_leaving(holds_leaving_hr01)))
+  expect_error(build_holds_leaving(student_terms_hr01, NULL, validate_hold_codes(hold_codes_hr01), terms_hr01, registrations_hr01,
+                                   sections = section_starts_hr01, attempts = attempts_hr01),
                "has not been loaded")
 })
 
@@ -268,7 +385,7 @@ test_that("each code in force, with its name and how many registered while it wa
   expect_equal(codes$while_in_force_pct, c(25, NA, 0, NA, NA))
 })
 
-test_that("the comparison within cells, the clearing bands and the days from the opening", {
+test_that("the comparison within cells", {
   f <- holds_band_finding(holds_leaving_hr01$return$bands$blocking)
   expect_identical(c(f$actual, f$expected, f$gap), c("80.0%", "86.7%", "-6.7 points"))
   # The card leads with the gap and draws the two rates it is the difference of.
@@ -286,13 +403,63 @@ test_that("the comparison within cells, the clearing bands and the days from the
   none$n_focal_covered <- 0L
   expect_false(holds_band_finding(none)$compared)
   expect_null(holds_band_finding(none)$meters)
-  blocking <- holds_clearing_parts(holds_leaving_hr01, "blocking")
-  expect_identical(blocking$parts$n, c(1L, 1L, 0L, 1L, 1L))
-  expect_identical(c(blocking$n_dated, blocking$n_no_date), c(4L, 1L))
-  expect_identical(holds_clearing_parts(holds_leaving_hr01, "step")$parts$n, c(0L, 0L, 1L, 0L, 0L))
-  delay <- holds_opening_delay_rows(holds_leaving_hr01)
-  expect_identical(c(delay$students, delay$dated), c(5L, 2L, 1L, 0L, 5L, 4L, 2L, 1L, 0L, 5L))
-  expect_equal(delay$median_days, c(20, 5, 11, NA, 1))
+})
+
+test_that("the registration figures: when each group registered, when the hold ended, and the two together", {
+  blocking <- holds_registered_parts(holds_leaving_hr01, "blocking")
+  expect_identical(blocking$parts$n, c(1L, 1L, 1L, 1L))
+  expect_identical(blocking$parts$label, unname(CEDAR_REGISTRATION_TIMING[1:4]))
+  expect_identical(c(blocking$n_dated, blocking$n_no_date, blocking$n_late), c(4L, 1L, 2L))
+  expect_equal(blocking$late_pct, 50)
+  none <- holds_registered_parts(holds_leaving_hr01, "none")
+  expect_identical(c(none$parts$n, none$n_late), c(3L, 0L, 1L, 1L, 2L))
+  expect_equal(none$late_pct, 40)
+  # Nobody back: no share, and nothing to draw.
+  empty <- holds_registered_parts(holds_leaving_hr01, "not_blocking")
+  expect_identical(c(empty$n_dated, empty$n_late), c(0L, 0L))
+  expect_true(is.na(empty$late_pct))
+
+  ended <- holds_ended_parts(holds_leaving_hr01, "blocking")
+  expect_identical(ended$parts$n, c(2L, 1L, 0L, 1L, 0L, 0L))
+  expect_identical(ended$parts$label, unname(CEDAR_HOLD_END_BANDS))
+  # Still on 30 days before the first class: HR-01's alone.
+  expect_identical(c(ended$n, ended$n_still), c(4L, 1L))
+  expect_equal(ended$still_pct, 25)
+  expect_identical(holds_ended_parts(holds_leaving_hr01, "step")$parts$n, c(1L, 0L, 0L, 0L, 0L, 0L))
+
+  f <- holds_followed_rows(holds_leaving_hr01)
+  expect_identical(as.character(f$group), rep(c("blocking", "step"), each = 4L))
+  expect_identical(f$registered, rep(names(CEDAR_REGISTRATION_TIMING)[1:4], 2L))
+  b <- f[f$group == "blocking", ]
+  expect_identical(b$students, c(1L, 1L, 1L, 1L))
+  expect_identical(c(b$while_on, b$month, b$later, b$soon), c(1L, 0L, 0L, 0L,  0L, 1L, 0L, 0L,  0L, 0L, 1L, 0L,  0L, 0L, 0L, 1L))
+  expect_equal(b$soon_pct, c(0, 0, 0, 100))
+  step <- f[f$group == "step", ]
+  expect_identical(c(step$students, step$soon), c(0L, 1L, 0L, 0L, 0L, 1L, 0L, 0L))
+  expect_equal(step$soon_pct, c(NA, 100, NA, NA))
+
+  rows <- holds_registered_rows(holds_leaving_hr01)
+  expect_identical(as.character(rows$group), CEDAR_HOLD_GROUPS)
+  expect_identical(c(rows$students, rows$dated), c(5L, 2L, 1L, 0L, 5L, 4L, 2L, 1L, 0L, 5L))
+  expect_identical(c(rows$first_week, rows$after_start), c(1L, 1L, 0L, 0L, 3L, 1L, 0L, 0L, 0L, 1L))
+  expect_equal(rows$median_days, c(34.5, 5, 11, NA, 2))
+})
+
+test_that("the grades chart's rows are one GPA band's, no hold first", {
+  rows <- holds_late_rows(holds_leaving_hr01)
+  expect_identical(unique(as.character(rows$group)), HOLDS_LATE_GROUPS)
+  expect_identical(rows$when, rep(unname(CEDAR_REGISTRATION_TIMING[1:4]), 3L))
+  expect_equal(rows$dfw_pct[1], 100 * 2 / 6)
+  banded <- holds_late_rows(holds_leaving_hr01, "3.0 to 3.49")
+  expect_equal(banded$dfw_pct[1], 25)
+  expect_identical(banded$students[1:4], c(2L, 0L, 0L, 0L))
+  expect_identical(unname(holds_late_gpa_choices()), c(HOLDS_LATE_ALL_GPA, CEDAR_ENTERING_GPA_BANDS))
+  expect_error(holds_late_rows(holds_leaving_hr01, "4.0"), "no GPA band")
+  # A bar for each cell with a rate, and none for a cell under min_n.
+  drawn <- plotly::plotly_build(plot_holds_late(rows))$x$data
+  expect_identical(vapply(drawn, function(t) t$name, character(1)), unname(CEDAR_HOLD_GROUP_SHORT[["none"]]))
+  expect_equal(as.numeric(drawn[[1]]$y), 100 * 2 / 6)
+  expect_error(plot_holds_late(dplyr::select(rows, -when)), "rows lack")
 })
 
 test_that("each GPA and credit cell gives every group's rate, how far chance could move it, and the gap", {

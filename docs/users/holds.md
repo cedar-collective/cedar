@@ -74,11 +74,20 @@ view's "What this view counts" says why.
 - **On the Opening Day** shows each term's students by group, one term type at
   a time (fall to spring, or spring to fall), as a chart and a table of counts
   and shares.
-- **Once the Hold Ended** takes the students who came back after a hold that
-  stops registering, and those who came back after a step, and shows how soon
-  they registered once it ended: while it was still in force, the day it ended
-  or the next, within a week, within a month, or later. **Days After
-  Registration Opened** gives each group's median wait from the opening day.
+- **When They Registered** takes the students who came back and shows when
+  each group first registered: in registration's first week, later, in the
+  30 days before their first class, or once it had begun.
+  The hold was in force on the opening day; a student's first class is the
+  earliest start among their own sections. **When the Hold Ended** sets the
+  hold's end against the same two days, and **Did They Register When It
+  Ended?** shows, for those who registered early and those who registered
+  late, how soon after the hold ended they did.
+- **Registering Late and the Term's Grades** gives the share of those
+  students' graded courses that ended in a D, F or W in the term they
+  registered for, by when they first registered, for students with no hold,
+  with a step and with a hold that stops registering. A switch reads the same
+  chart among students who came in with a similar GPA. It is a difference
+  between groups, not a cause.
 - **By Office** lists the offices whose holds were in force on the opening day,
   their codes, and how many students in each group their holds stood in front
   of.

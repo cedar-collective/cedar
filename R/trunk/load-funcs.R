@@ -191,7 +191,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/course-offering-pattern.R")   # seasons, parts of term, seats and day-1 fill
   source_file("cones/major-course-units.R")        # which units teach the courses a major's students take
   source_file("cones/holds-return.R")              # do students with a hold that stops registering come back less often?
-  source_file("cones/holds-clearing.R")            # once such a hold ends, how soon do returning students register?
+  source_file("cones/holds-clearing.R")            # when do returning students register, and when did their hold end?
+  source_file("cones/holds-late-outcomes.R")       # do students who register late get more D, F and W grades that term?
   source_file("cones/concurrent-courses-by-major.R")  # what else a course's students take that term, by major
   source_file("cones/course-pair-dfw.R")  # is a course harder for students taking another course that term
   source_file("cones/course-band-dfw.R")  # is a course harder on its lowest-GPA students than their other courses are

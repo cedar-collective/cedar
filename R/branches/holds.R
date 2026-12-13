@@ -10,11 +10,13 @@
 # list, is counted where it can be seen.
 #
 #
-# holds_next_term_population() is the core both holds-and-leaving cones read
-# (cones/holds-return.R, cones/holds-clearing.R): the students who could come
-# back the next regular term, and what stood between each and registering on
-# the day that term's registration opened. It lives here so the two cones
-# cannot disagree on who is counted or what was in force.
+# holds_next_term_population() is the core the holds-and-leaving cones read
+# (cones/holds-return.R, cones/holds-clearing.R, cones/holds-late-outcomes.R):
+# the students who could come back the next regular term, and what stood
+# between each and registering on the day that term's registration opened.
+# It lives here so the cones cannot disagree on who is counted or what was in
+# force. holds_returning_registrations() is the same for the students who
+# came back: who they are and when each first registered.
 #
 # Exported functions:
 #   thin_cedar_holds(holds)            the columns the app keeps
@@ -25,6 +27,8 @@
 #   holds_next_term_population(student_terms, holds, codes, terms, opt)
 #                                      who could come back, and the holds in
 #                                      force when registration opened
+#   holds_returning_registrations(pop, registered_on)
+#                                      who came back, and when each registered
 
 # What the app keeps of cedar_holds.
 CEDAR_HOLD_APP_COLUMNS <- c("student_id", "hold_code", "hold", "origin_office_code", "origin_office",
@@ -320,4 +324,30 @@ holds_next_term_population <- function(student_terms, holds, codes, terms, opt =
          dplyr::left_join(pulled, by = "term") %>%
          dplyr::arrange(term),
        level = level)
+}
+
+#' The students who came back, with when each first registered
+#'
+#' @param pop holds_next_term_population() output.
+#' @param registered_on first_registration_dates() of the class list with
+#'   `section_starts`: each student's first registration day for each term
+#'   and the day their first class began (`student_id`, `term`,
+#'   `first_registered_on`, `first_class_on`).
+#' @return `pop$rows` for the students who came back the next regular term
+#'   and had not withdrawn from every course, with `first_registered_on` and
+#'   `first_class_on` for the next term (NA with no dated registered row) and
+#'   `timing`, the first registration's band (registration_timing_band()).
+holds_returning_registrations <- function(pop, registered_on) {
+  missing <- setdiff(c("student_id", "term", "first_registered_on", "first_class_on"), names(registered_on))
+  if (length(missing)) {
+    stop("[holds.R] holds_returning_registrations(): registered_on needs column(s): ",
+         paste(missing, collapse = ", "),
+         ". Build it with first_registration_dates(students, terms, section_starts).", call. = FALSE)
+  }
+  pop$rows %>%
+    dplyr::filter(returned, !withdrew_all) %>%
+    dplyr::left_join(dplyr::transmute(registered_on, student_id, next_term = as.integer(term),
+                                      first_registered_on, first_class_on),
+                     by = c("student_id", "next_term")) %>%
+    dplyr::mutate(timing = registration_timing_band(first_registered_on, opens, first_class_on))
 }

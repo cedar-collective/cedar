@@ -1,21 +1,25 @@
 # holds-leaving.R — Bird's Eye > Holds: holds and coming back
 #
 # The payload the At Registration and Holds and Leaving tabs will draw, and
-# its text preview: get_holds_return() (cones/holds-return.R) and
-# get_hold_clearing() (cones/holds-clearing.R) over the one population
-# holds_next_term_population() defines (branches/holds.R), with each
-# student's first registration day and the days they withdrew read off the
-# class list (first_registration_dates(), withdrawal_dates(),
+# its text preview: get_holds_return() (cones/holds-return.R),
+# get_hold_clearing() (cones/holds-clearing.R) and
+# get_late_registration_outcomes() (cones/holds-late-outcomes.R) over the one
+# population holds_next_term_population() defines (branches/holds.R), with
+# each student's first registration day, the day their first class began and
+# the days they withdrew read off the class list and the sections' start
+# dates (first_registration_dates(), withdrawal_dates(),
 # branches/registration-dates.R).
 #
 # The question is whether students with a hold that stops registering, in
-# force on the day the next term's registration opened, come back less often,
-# and how soon they register once it ends. The answer is a difference among
-# students alike in GPA and credits, never a cause: format_holds_leaving()
-# says so in its last line, as the page will.
+# force on the day the next term's registration opened, come back less often;
+# when those who come back register, and when the hold ended; and whether
+# registering late goes with more D, F and W grades that term. Each answer is
+# a difference between groups, never a cause: format_holds_leaving() says so
+# in its last line, as the page will.
 #
 # Exported functions:
-#   build_holds_leaving(student_terms, holds, codes, terms, registrations, programs, opt)
+#   build_holds_leaving(student_terms, holds, codes, terms, registrations, programs,
+#                       sections, attempts, opt)
 #   format_holds_leaving(payload)
 #   holds_terms_not_read_text(terms_not_read)
 
@@ -28,24 +32,30 @@
 #' @param registrations `cedar_registrations`: each student's first
 #'   registration day for the next term, and the days they withdrew.
 #' @param programs `cedar_programs` or NULL (transfer credit in the bands).
+#' @param sections `cedar_sections`: each section's start date, for the day
+#'   a student's first class began.
+#' @param attempts `cedar_attempts`: the next term's grades.
 #' @param opt `level` (default the first level of student_levels.csv);
-#'   `terms`, `min_band_n` and `data_edges`, as get_holds_return().
+#'   `terms`, `min_band_n` and `data_edges`, as get_holds_return() (the
+#'   edges are required: the grades are read to the graded edge); `min_n`,
+#'   as get_late_registration_outcomes().
 #' @return A list: `level`, `return` (get_holds_return()), `clearing`
-#'   (get_hold_clearing()), `names` (each code the file lists and its name,
-#'   `hold_code` and `hold`).
+#'   (get_hold_clearing()), `late` (get_late_registration_outcomes()),
+#'   `names` (each code the file lists and its name, `hold_code` and `hold`).
 build_holds_leaving <- function(student_terms, holds, codes, terms, registrations, programs = NULL,
-                                opt = list()) {
+                                sections, attempts, opt = list()) {
   if (is.null(holds)) {
     stop("[holds-leaving.R] build_holds_leaving() needs cedar_holds; the Student Holds report has not been loaded.",
          call. = FALSE)
   }
   opt$level <- opt$level %||% names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
   regular <- terms$term[terms$is_regular %in% TRUE]
-  registered_on <- first_registration_dates(registrations, terms = regular)
+  registered_on <- first_registration_dates(registrations, terms = regular, section_starts = sections)
   list(level = opt$level,
        return = get_holds_return(student_terms, holds, codes, terms, programs,
                                  withdrew_on = withdrawal_dates(registrations, terms = regular), opt = opt),
        clearing = get_hold_clearing(student_terms, holds, codes, terms, registered_on, opt),
+       late = get_late_registration_outcomes(student_terms, holds, codes, terms, registered_on, attempts, opt),
        names = tibble::tibble(hold_code = codes$hold_code, hold = codes$hold))
 }
 
@@ -130,7 +140,27 @@ format_holds_leaving <- function(payload) {
   }
   opens <- pop$opens
   left <- pop$left_out
-  timing <- cl$timing
+  late <- payload$late
+  timing <- dplyr::summarize(cl$timing, students = sum(students), .by = c(group, band))
+  # Two counts to a row, one per held group, in the bands' order.
+  held_rows <- function(counts, band_col, labels) {
+    of <- function(g) counts$students[match(paste(g, names(labels)), paste(counts$group, counts[[band_col]]))]
+    c(row("", "Stops", "Step", widths = c(52, 9, 9)),
+      row(unname(labels), fmt_count(of("blocking")), fmt_count(of("step")), widths = c(52, 9, 9)))
+  }
+  registered <- holds_registered_rows(payload)
+  followed <- holds_followed_rows(payload)
+  with_share <- function(k, share) paste0(fmt_count(k), " ", pct(share))
+  timing_label <- function(x) unname(CEDAR_REGISTRATION_TIMING[as.character(x)])
+  late_lines <- function(band) {
+    rows <- holds_late_rows(payload, band)
+    w <- c(20, 50, 9, 9, 8, 6)
+    c(paste0("  ", names(holds_late_gpa_choices())[match(band, holds_late_gpa_choices())], ":"),
+      row("", "First registered", "Students", "Courses", "DFW", "GPA", widths = w, left = 2L),
+      row(unname(CEDAR_HOLD_GROUP_SHORT[as.character(rows$group)]), rows$when, fmt_count(rows$students),
+          fmt_count(rows$attempts), pct(rows$dfw_pct),
+          ifelse(is.na(rows$gpa_mean), dash, sprintf("%.2f", rows$gpa_mean)), widths = w, left = 2L))
+  }
   c(
     paste0("# Holds and coming back: ", level_label, " students"),
     paste0("Terms read: ", paste(fmt_term(opens$term), collapse = ", "), "."),
@@ -181,11 +211,28 @@ format_holds_leaving <- function(payload) {
     row(r$by_code$hold_code, stops(r$by_code$status, r$by_code$blocks_registration), kind(r$by_code$kind),
         fmt_count(r$by_code$students), pct(r$by_code$return_pct), widths = c(6, 11, 12, 9, 8), left = 3L),
     "",
+    "## When those who came back first registered",
+    row("", "Back", "Dated", "First week", "Later", "Last 30 days", "After it began", "Median days",
+        widths = c(42, 9, 9, 11, 9, 13, 15, 12)),
+    row(group_label(registered$group), fmt_count(registered$students), fmt_count(registered$dated),
+        fmt_count(registered$first_week), fmt_count(registered$before_month), fmt_count(registered$last_month),
+        fmt_count(registered$after_start),
+        ifelse(is.na(registered$median_days), dash, fmt_count(registered$median_days)),
+        widths = c(42, 9, 9, 11, 9, 13, 15, 12)),
+    "",
+    "## When the hold ended, for those with a registration date",
+    held_rows(cl$ended, "ended", CEDAR_HOLD_END_BANDS),
+    "",
     "## Once the hold ended, those who came back registered",
-    row("", "Stops", "Step", widths = c(34, 9, 9)),
-    row(unname(CEDAR_HOLD_CLEARING_BANDS[levels(timing$band)]),
-        fmt_count(timing$students[timing$group == "blocking"]),
-        fmt_count(timing$students[timing$group == "step"]), widths = c(34, 9, 9)),
+    held_rows(timing, "band", CEDAR_HOLD_CLEARING_BANDS),
+    "",
+    "## Of each registration band, registered how long after the hold ended",
+    row("", "First registered", "Students", "Within a week", "8 to 30 days", "Over 30 days", "Before it ended",
+        widths = c(8, 50, 9, 14, 14, 14, 16), left = 2L),
+    row(ifelse(followed$group == "blocking", "Stops", "Step"), timing_label(followed$registered),
+        fmt_count(followed$students), with_share(followed$soon, followed$soon_pct),
+        with_share(followed$month, followed$month_pct), with_share(followed$later, followed$later_pct),
+        with_share(followed$while_on, followed$while_on_pct), widths = c(8, 50, 9, 14, 14, 14, 16), left = 2L),
     "",
     "## Registered while a code that stops registering was in force",
     row("Code", "Kind", "Back", "While on", "Share", widths = c(6, 12, 9, 9, 8), left = 2L),
@@ -193,12 +240,15 @@ format_holds_leaving <- function(payload) {
         fmt_count(cl$by_code$while_in_force), pct(cl$by_code$while_in_force_pct),
         widths = c(6, 12, 9, 9, 8), left = 2L),
     "",
-    "## Days from the opening day to registering, for those who came back (median)",
-    row(group_label(cl$from_opening$group),
-        ifelse(is.na(cl$from_opening$median_days), dash, fmt_count(cl$from_opening$median_days)),
-        widths = c(42, 9)),
+    "## The term they registered for: graded courses that ended in a D, F or W",
+    paste0("  Read through ", fmt_term(late$edge), ", the last term with grades: ", fmt_count(late$n_students),
+           " students with a registration date; ", fmt_count(late$n_not_graded),
+           " more registered for a term with no grades yet; ", fmt_count(late$n_no_gpa),
+           " in no GPA band. A rate needs ", late$min_n, " students."),
+    unlist(lapply(levels(late$rates$gpa_band), late_lines)),
     "",
     paste0("Not a cause: students with a hold differ from students without one in ways GPA and credits do not ",
-           "capture, so these differences do not say that lifting a hold would bring a student back.")
+           "capture, so these differences do not say that lifting a hold would bring a student back, and ",
+           "students who register late differ from those who register early in ways a GPA does not hold.")
   )
 }

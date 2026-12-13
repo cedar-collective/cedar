@@ -39,14 +39,31 @@ holdsRegistrationTab <- function(id) {
       plotly::plotlyOutput(ns("opening_plot"), height = "380px"),
       cedar_data_panel(reactable::reactableOutput(ns("opening_table")), description = "Each term's shares.")),
     dashboard_section(
-      "Once the Hold Ended",
-      "How soon students who came back registered after their hold ended.",
-      method = uiOutput(ns("method_clearing")), concept = "holds.once-ended",
-      uiOutput(ns("clearing_cards")),
+      "When They Registered",
+      "When the students who came back first registered, by what was in force the day registration opened.",
+      method = uiOutput(ns("method_registered")), concept = "holds.when-registered",
+      uiOutput(ns("registered_cards")),
+      cedar_data_panel(reactable::reactableOutput(ns("registered_table")), title = "Data behind the figures",
+                       description = "Every group's counts, and its median days from the opening day."),
       dashboard_subsection(
-        "Days After Registration Opened",
-        "How many days after the opening day the students who came back first registered.",
-        reactable::reactableOutput(ns("delay_table")))),
+        "When the Hold Ended",
+        "When the hold in front of them ended, against the same two days.",
+        method = uiOutput(ns("method_ended")),
+        uiOutput(ns("ended_cards"))),
+      dashboard_subsection(
+        "Did They Register When It Ended?",
+        "How soon after the hold ended they registered, for those who registered early and those who registered late.",
+        method = uiOutput(ns("method_followed")),
+        reactable::reactableOutput(ns("followed_table")))),
+    dashboard_section(
+      "Registering Late and the Term's Grades",
+      "The share of their graded courses that ended in a D, F or W in the term they registered for.",
+      method = uiOutput(ns("method_late")), concept = "holds.late-grades",
+      radioButtons(ns("late_gpa"), NULL, choices = holds_late_gpa_choices(), inline = TRUE),
+      uiOutput(ns("late_status")),
+      plotly::plotlyOutput(ns("late_plot"), height = "400px"),
+      cedar_data_panel(reactable::reactableOutput(ns("late_table")),
+                       description = "Each bar's students and courses, and the group's average GPA coming in.")),
     dashboard_section(
       "By Office",
       "The offices whose holds were in force on the opening day, and how many students each stood in front of.",
@@ -110,9 +127,10 @@ holdsLeavingTab <- function(id) {
 # ── Shared result ────────────────────────────────────────────────────────────
 #
 # tables   named list: student_terms, holds (NULL without the report), codes,
-#          terms, registrations, programs, edges.
+#          terms, registrations, programs, sections, attempts, edges.
 
-HOLDS_LEAVING_TABLES <- c("student_terms", "codes", "terms", "registrations", "programs", "edges")
+HOLDS_LEAVING_TABLES <- c("student_terms", "codes", "terms", "registrations", "programs", "sections", "attempts",
+                          "edges")
 
 # The payload for one student level, as the page and the preload ask for it.
 holds_leaving_job <- function(tables, level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]) {
@@ -123,6 +141,7 @@ holds_leaving_job <- function(tables, level = names(CEDAR_STUDENT_LEVEL_LABELS)[
   list(key = list("holds_leaving", level),
        build = function() build_holds_leaving(
          tables$student_terms, tables$holds, tables$codes, tables$terms, tables$registrations, tables$programs,
+         sections = tables$sections, attempts = tables$attempts,
          opt = list(level = level, data_edges = tables$edges)))
 }
 
@@ -181,31 +200,93 @@ holdsLeavingServer <- function(id, tables, active) {
         group_cols()))
     })
 
-    output$clearing_cards <- renderUI({
+    # A count beside its share of the row's students; a dash with no students.
+    with_share <- function(k, share) ifelse(is.na(share), "—", paste0(n(k), " · ", pct(share)))
+    timing_label <- function(x) unname(CEDAR_REGISTRATION_TIMING[as.character(x)])
+    output$registered_cards <- renderUI({
       p <- payload(); req(p)
-      card <- function(group, title) {
-        cl <- holds_clearing_parts(p, group)
+      card <- function(group) {
+        r <- holds_registered_parts(p, group)
         cedar_finding_card(
-          title, scope = paste(n(cl$n_dated), "who came back with a registration date"),
-          headline = pct(cl$soon_pct), caption = "registered within a week of it ending",
-          cedar_segment_figure(cl$parts, shares = TRUE, description = paste0(
-            n(cl$n_soon), " of ", n(cl$n_dated), " registered within a week of the hold ending; ",
-            n(cl$n_while_on), " registered while it was still in force.")),
-          if (cl$n_no_date > 0L) tags$p(class = "text-note", paste(
-            n(cl$n_no_date), "more came back with no registration date on their rows.")))
+          group_label(group), scope = paste(n(r$n_dated), "who came back with a registration date"),
+          headline = pct(r$late_pct),
+          caption = "first registered in the 30 days before their first class, or after it began",
+          cedar_segment_figure(r$parts, shares = TRUE, description = paste0(
+            n(r$n_late), " of ", n(r$n_dated),
+            " first registered in the 30 days before their first class, or after it began.")),
+          if (r$n_no_date > 0L) tags$p(class = "text-note", paste(
+            n(r$n_no_date), "more came back with no dated registration to read.")))
       }
-      div(class = "finding-card-row", card("blocking", "After a hold that stops registering"),
-          card("step", "After a step"))
+      div(class = "finding-card-row", card("blocking"), card("step"), card("none"))
     })
-    output$delay_table <- reactable::renderReactable({
+    output$registered_table <- reactable::renderReactable({
       p <- payload(); req(p)
-      d <- holds_opening_delay_rows(p)
+      d <- holds_registered_rows(p)
+      placed <- d$first_week + d$before_month + d$last_month + d$after_start
+      share <- function(k) with_share(k, ifelse(placed > 0L, 100 * k / placed, NA_real_))
       table(data.frame(group = group_label(d$group), students = d$students, dated = d$dated,
-                       median_days = d$median_days),
-            list(group = reactable::colDef(name = "On the opening day", minWidth = 220),
-                 students = cedar_count_coldef("Came back"),
-                 dated = cedar_count_coldef("With a registration date"),
-                 median_days = cedar_count_coldef("Median days after the opening")))
+                       first_week = share(d$first_week), before_month = share(d$before_month),
+                       last_month = share(d$last_month), after_start = share(d$after_start),
+                       median_days = d$median_days, stringsAsFactors = FALSE),
+            c(list(group = reactable::colDef(name = "On the opening day", minWidth = 220),
+                   students = cedar_count_coldef("Came back"),
+                   dated = cedar_count_coldef("With a registration date")),
+              stats::setNames(lapply(c("first_week", "before_month", "last_month", "after_start"), function(b) {
+                reactable::colDef(name = timing_label(b), align = "right", minWidth = 150)
+              }), c("first_week", "before_month", "last_month", "after_start")),
+              list(median_days = cedar_count_coldef("Median days after the opening"))))
+    })
+    output$ended_cards <- renderUI({
+      p <- payload(); req(p)
+      card <- function(group) {
+        e <- holds_ended_parts(p, group)
+        cedar_finding_card(
+          group_label(group), scope = paste(n(e$n), "who came back with a registration date"),
+          headline = pct(e$still_pct), caption = "still had it 30 days before their first class",
+          cedar_segment_figure(e$parts, shares = TRUE, description = paste0(
+            n(e$n_still), " of ", n(e$n), " still had the hold 30 days before their first class.")))
+      }
+      div(class = "finding-card-row", card("blocking"), card("step"))
+    })
+    output$followed_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      f <- holds_followed_rows(p)
+      table(data.frame(group = group_short(f$group), registered = timing_label(f$registered), students = f$students,
+                       soon = with_share(f$soon, f$soon_pct), month = with_share(f$month, f$month_pct),
+                       later = with_share(f$later, f$later_pct), while_on = with_share(f$while_on, f$while_on_pct),
+                       stringsAsFactors = FALSE),
+            list(group = reactable::colDef(name = "On the opening day", minWidth = 140),
+                 registered = reactable::colDef(name = "First registered", minWidth = 250),
+                 students = cedar_count_coldef("Students"),
+                 soon = reactable::colDef(name = "Within a week of the hold ending", align = "right", minWidth = 150),
+                 month = reactable::colDef(name = "8 to 30 days after", align = "right", minWidth = 120),
+                 later = reactable::colDef(name = "More than 30 days after", align = "right", minWidth = 130),
+                 while_on = reactable::colDef(name = "Before it ended", align = "right", minWidth = 120)))
+    })
+
+    late_rows <- reactive({ p <- payload(); req(p, input$late_gpa); holds_late_rows(p, input$late_gpa) })
+    output$late_status <- renderUI({
+      rows <- late_rows()
+      if (any(!is.na(rows$dfw_pct))) return(NULL)
+      empty_state("No group here has enough students with grades to give a rate.")
+    })
+    output$late_plot <- plotly::renderPlotly({
+      rows <- late_rows(); req(any(!is.na(rows$dfw_pct)))
+      plot_holds_late(rows)
+    })
+    output$late_table <- reactable::renderReactable({
+      rows <- late_rows()
+      table(data.frame(group = group_short(rows$group), when = rows$when, students = rows$students,
+                       attempts = rows$attempts, n_dfw = rows$n_dfw, rate = pct(rows$dfw_pct),
+                       gpa = ifelse(is.na(rows$gpa_mean), "—", sprintf("%.2f", rows$gpa_mean)),
+                       stringsAsFactors = FALSE),
+            list(group = reactable::colDef(name = "On the opening day", minWidth = 140),
+                 when = reactable::colDef(name = "First registered", minWidth = 250),
+                 students = cedar_count_coldef("Students"),
+                 attempts = cedar_count_coldef("Graded courses"),
+                 n_dfw = cedar_count_coldef("Ended in a D, F or W"),
+                 rate = reactable::colDef(name = "Share", align = "right", minWidth = 80),
+                 gpa = reactable::colDef(name = "Average GPA coming in", align = "right", minWidth = 120)))
     })
     office_cols <- function() c(list(office = reactable::colDef(name = "Office", minWidth = 170),
                                      codes = reactable::colDef(name = "Codes", minWidth = 90),
@@ -406,13 +487,54 @@ holds_leaving_methods <- function(output, payload) {
        "the file has not decided or does not list, a step only, holds that stop nothing, no hold."),
     li("Fall to spring reads the fall terms; spring to fall the spring terms. Each cell is the group's ",
        "students and their share of the term's. Hover a bar for its counts.")))
-  output$method_clearing <- opened(function(p) tags$ul(
-    li("Students who came back and had a hold that stops registering, or only a step, on the opening day. ",
-       "The hold's end is the last end among the holds of that kind the student had in force."),
-    li("A registration date is the earliest status date of the student's rows still registered for the next ",
-       "term. A row's date moves when its status changes, so the true first day can be earlier, never later."),
-    li("Registered while it was in force: the first registration came before the hold ended. For a hold the ",
-       "file says stops registering, that is a question for the office that decides what it does.")))
+  registration_date <- li(
+    "A registration date is the earliest status date of the student's rows still registered for the next ",
+    "term. A row's date moves when its status changes, so the true first day can be earlier, never later: a ",
+    "student dropped and registered again reads as registering on the later day.")
+  output$method_registered <- opened(function(p) tags$ul(
+    li("Students who came back the next regular term, in the group they were in on the day its registration ",
+       "opened: the hold, if any, was in force that day."),
+    registration_date,
+    li("Their first class is the earliest start among the sections they are registered in: the term's first ",
+       "day for nearly everyone, later for a student whose only courses begin partway through the term."),
+    li("Registration's first week runs to the seventh day after the opening day, priority registration ",
+       "before it included. The figure at the head of each card is its last two parts together: registered ",
+       "in the ", CEDAR_REGISTRATION_LAST_DAYS, " days before the first class, or on or after the day it began."),
+    li("A student with no dated registration, or in sections with no start date, is in no part and is counted ",
+       "under the card.")))
+  output$method_ended <- opened(function(p) tags$ul(
+    li("Students who came back with a registration date and had a hold that stops registering, or only a ",
+       "step, on the opening day. The hold's end is the last end among the holds of that kind the student had ",
+       "in force."),
+    li("Still had it ", CEDAR_REGISTRATION_LAST_DAYS, " days before their first class: the hold ended in those ",
+       "days or later, or was still on when the holds were last pulled. The first two weeks of classes are ",
+       "the first ", CEDAR_HOLD_END_CLASS_DAYS, " days from the student's first class.")))
+  output$method_followed <- opened(function(p) tags$ul(
+    li("Each row is the students of one part of When They Registered, with their share of the row beside ",
+       "each count. Within a week of the hold ending includes the day it ended."),
+    li("Registering within days of a hold ending does not show the hold kept the student waiting: paying a ",
+       "balance and registering are often one errand. Registering late more than 30 days after it ended does ",
+       "show the hold was not what they were waiting on."),
+    li("Before it ended: the first registration came before the hold ended. For a hold the file says stops ",
+       "registering, that is a question for the office that decides what it does; Holds and Leaving lists it ",
+       "code by code.")))
+  output$method_late <- opened(function(p) {
+    late <- p$late
+    tagList(cedar_definition_note("dfw"), tags$ul(
+      li("The students of When They Registered whose term has grades, read through ", fmt_term(late$edge), ": ",
+         n(late$n_students), " students. ", n(late$n_not_graded),
+         " more registered for a term with no grades yet and are left out."),
+      li("A bar is the share of the group's graded courses in the term they registered for, at every campus, ",
+         "that ended in a D, an F or a withdrawal. It is a share of courses, not of students; an early drop and ",
+         "an audit are not graded courses. C- and D count as not passing: this page has no switch for them."),
+      li("GPA coming in is the student's cumulative GPA here before that term's grades. ", n(late$n_no_gpa),
+         " students whose earlier record gives none are under Every student only."),
+      li("A bar needs ", late$min_n, " students; the table under the chart keeps the counts of a group with fewer."),
+      registration_date,
+      li("A difference between groups, not a cause: students who register late differ from those who ",
+         "register early in ways a GPA does not hold, so this does not say an earlier registration would ",
+         "have changed a grade.")))
+  })
   office <- function(p) tagList(
     li("The office is the one the report names as placing the hold. A student with holds from two offices is ",
        "under both, in the first group that office's holds meet; Codes lists the office's codes in force."),
