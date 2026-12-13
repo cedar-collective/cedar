@@ -49,7 +49,7 @@ Five sections count a narrower group, and say so in **How this is counted**:
 - **How Often Students Come Back** draws its semester lines for first-time or for transfer students, as its control says. A student with no start on record is only in the dotted line, every student together.
 - **Each Entering Class, Semester by Semester** and **The Summer After the First Spring** follow the students who entered in one term, as **Entering students** says.
 - **Still Here, and Moving Forward?** follows first-time students, or transfer students by the credits they brought, as its control says. A student with no start on record is in no class.
-- **Summer and Staying on Pace** reads first-time students only.
+- **Summer and Staying on Pace** reads first-time students only, one year of their time here at a time: each bar is one entering class at the spring that ends that year, and under it is how many of the class's students were behind.
 
 The two course sections read the courses of the students counted, on each campus that taught them: a student whose home campus is the one chosen is read in an online course too, on its own row.
 
@@ -65,7 +65,7 @@ The two course sections read the courses of the students counted, on each campus
 | **Each Entering Class, Semester by Semester** | One line for each of a class's 2nd, 3rd, 4th and 5th semesters, with a point for each entering class. [More below](#each-entering-class-semester-by-semester). |
 | **Still Here, and Moving Forward?** | The same fall classes a year at a time. Each fall's new students as each year begins: awarded a degree, enrolled and on pace for four or six years, enrolled and slower, or not enrolled. [More below](#still-here-and-moving-forward). |
 | **The Summer After the First Spring** | For the students of each class who were enrolled in its first spring: how often those who took a course here that summer were back in the fall, beside those who did not, and the courses they took most. |
-| **Summer and Staying on Pace** | First-time students behind a 15-credit pace after each spring: how many took no summer course, took one and stayed behind, or caught up; and the courses they took. Credit brought from elsewhere is not counted, so some students shown as behind are not. |
+| **Summer and Staying on Pace** | First-time students behind a 15-credit pace after the spring of their first, second, third or fourth year here, a class a bar: how many took no summer course, took one and stayed behind, or caught up; and the courses they took. Credit brought from elsewhere is not counted, so some students shown as behind are not. |
 | **Courses Where a DFW Costs the Most** | Over the latest three terms with posted grades, the courses where students who got a DFW came back much less often than those who passed: the 25 largest gaps. |
 
 Each section's **How this is counted** gives its thresholds and the edge it reads to.

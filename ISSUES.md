@@ -78,6 +78,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 | [I135](#i135--open-seats-stopped-when-no-course-was-in-both-terms) | Defect | Resolved 2026-12-12: Open Seats stopped with "object 'enrl_diff_from_last_year' not found" when the target term and its comparison term had no course in common (a first term of data, a narrow scope); the Common table is now empty |
 | [I130](#i130--a-blank-classification-was-a-group-with-no-name) | Defect | Resolved 2026-12-10: a student-term whose previous term was pulled with a blank classification was shown under that blank, so a split by classification (Coming Back > Group by Group, At a Glance > By Classification, the Classification picker on Against Non-Takers) could hold a group with no name. `shown_classification()` reads a blank as Not known. A handful of graduate and medical student-terms. |
 | [I129](#i129--two-term-types-chosen-in-a-term-control-read-no-term-at-all) | Defect | Resolved 2026-12-09: `filter_by_term()` read a term type only when it was the one value chosen, so on a page whose Term control offers term types beside terms (Enrollment, Regstats, Open Seats, Waitlists, Low Enrollment, Cancellations), two term types read no term and a term type with a term read the term alone, with no message; the filter reads any mix of term types and terms |
+| [I141](#i141--summer-and-staying-on-pace-added-every-year-of-study-into-one-bar) | Defect | Resolved 2026-12-12: Retention > Summer and Staying on Pace drew each spring's students behind on credits as one bar for all four years of study, which is as many entering classes as the class lists reach back to: one in Spring 2021, four from Spring 2024. The bar rose about five-fold over six springs while the share behind stayed between 34% and 38%. The section now reads one year at a time, and each bar says the class it is a part of |
 | [I127](#i127--a-browser-suite-read-a-table-in-a-closed-fold-as-empty) | Defect | Resolved 2026-12-08: since tables under charts moved into closed folds (2026-11-30), a browser suite reading one found its rows but read every header and cell as empty, so Course Timing's and DFW Rates' table checks failed on every run; `readReactable()` opens the folds around a table while it reads |
 | [I55](#i55--the-instructor-gate-password-stopped-reaching-the-app) | Defect | Resolved 2026-12-08: the instructor-gate password stopped reaching the app when `.Renviron` left the image (2026-09-05); fixed in code 2026-11-12, and production's `.env` sets `CEDAR_DFW_PASSWORD` |
 | [I126](#i126--a-student-who-studied-at-unm-before-the-class-lists-begin-reads-as-whole) | Defect | Resolved 2026-12-07: a student whose first class-list term comes after the first is read as whole (`timeline_valid`), even when they studied at UNM before the class lists begin and came back: their running credit total and GPA start too low. 6.7% of the undergraduates the rule calls readable have an undergraduate UNM total more than 18 credits above everything the class lists hold. Found 2026-12-07 |
@@ -165,6 +166,58 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I141 — Summer and Staying on Pace added every year of study into one bar
+
+**Status:** resolved 2026-12-12 (branch `retention/summer-pace-one-year`).
+**Found:** 2026-12-12, by a reader who asked whether the students behind on
+credits had really risen from a few hundred to over three thousand.
+**Severity:** high for the one chart: it showed a five-fold rise that did not
+happen.
+**Affects:** Bird's Eye > Retention > Summer and Staying on Pace. The numbers
+in each bar were right; what the bars were a count of changed from spring to
+spring.
+
+### What was wrong
+
+`build_pace_summer()` read every first-time fall class at the spring that
+ends each of its first four years, and `summer_catch_up_by_term()` added the
+four years into one row a spring. A spring's students in four years of study
+are four entering classes. The class lists begin in Fall 2019, and that
+class's running total is not taken as whole here (M100), so the bars held:
+
+| Spring | Entering classes in the bar | Behind, of those read |
+|---|---|---|
+| 2021 | 1 | 33.6% |
+| 2022 | 2 | 37.1% |
+| 2023 | 3 | 34.6% |
+| 2024 | 4 | 34.6% |
+| 2025 | 4 | 36.8% |
+| 2026 | 4 | 37.9% |
+
+The count behind went from about 700 to about 3,300; the share behind did
+not move. Only the last three bars could be compared with each other, and
+nothing on the chart said so: the students read were in the hover.
+
+Checked on the class list: for the Fall 2024 class at Spring 2025, the
+students under 30 credits earned here, counted from their graded rows, are
+the number the page shows.
+
+### Fix
+
+One year of study is read at a time, chosen by a control that opens on the
+first (`SUMMER_PACE_YEARS`, `SUMMER_PACE_YEAR_DEFAULT`), so a bar is one
+entering class and the bars of a chart are the same year of each class.
+`pace_summer_springs()` takes one year and refuses several;
+`summer_catch_up_by_term()` refuses a reading with more than one year in a
+spring instead of adding them. Under each bar is the class it is a part of
+(behind, of those read, and the share), each part says its share of those
+behind, and the table behind the chart is in a fold. The courses listed
+below are the chosen year's.
+
+Tests: `test-summer-after-spring.R` reads SS01's spring as two years of
+study and expects the refusal, and reads one of them alone.
+`scripts/check-test-catches.R` with the guard removed fails that test.
 
 ## I137 — The synthetic app cannot build At a Glance's comparison by classification
 
@@ -7280,7 +7333,7 @@ this table says which entries are one piece of work, and of what kind.
 |---|---|---|
 | A person, a source owner or a production step: no code | M9, M10, M21, M32, M50, M84 (and defects I18, I20, I23, I37, I61) | A re-pull of the Fall 2024, Spring 2025 and Summer 2025 class lists closes M32 and is the check I61 asks for: both name the Summer 2025 pull. One sitting with the mapping files decides I37, I38 and M50. |
 | mrgather on production | M65 (and defect I33) | Done 2026-11-29: production's mrgather is a checkout of its repository, deployed by a merge there (I43 resolved). What is left is code in mrgather or the refresh. |
-| One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85, M91. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
+| One count written more than once | Rates: M1, M34, M54, M60. Who is counted: M39, M41, M61, M76, M85, M91, M100. Which source: M2, M3, M30, M53 | For each family, one helper a layer up and a ratchet in `test-architecture.R`, the way M11 and M12 were done. Fixed one at a time, nothing stops the next copy. Ratchets hold M3, M53, M54 and M76 since 2026-11-26; the helpers are still to write. |
 | Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93, M95, M96, M98, M99 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77, M86 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
@@ -7513,6 +7566,18 @@ and `features/dfw-dashboard-view.R`, most of them more than once; the section
 bar's Level and Against Non-Takers show the values themselves.
 *Done when:* one labelled constant beside `CEDAR_COURSE_LEVELS`
 (`R/lists/institution_files.R`) serves each.
+
+**M100 — Two sections of Retention disagree on whether the first entering
+class can be read.** Open; found 2026-12-12 checking Summer and Staying on
+Pace (I141). Still Here, and Moving Forward? reads the class that entered in
+the class lists' first term: the record calls those students first-time that
+term, so their running total is taken as whole (`trusted`,
+`R/cones/entering-class-retention.R`). Summer and Staying on Pace reads the
+same class through `timeline_valid` alone (`get_summer_after_spring()`),
+which is FALSE for it, so that class has no bar and its students are counted
+as not readable.
+*Done when:* the spring's students carry the same exception into
+`get_summer_after_spring()`, or the page says why the two differ.
 
 **M99 — A status word in a table is drawn as a pill four ways.** Open; found
 2026-12-11 fixing Regstats' pills for dark mode (M58). `cedar_tone_pill()`

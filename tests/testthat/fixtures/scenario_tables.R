@@ -732,6 +732,24 @@ bd02 <- local({
   list(attempts = attempts, student_terms = student_terms, applicants = bd01$applicants, edges = bd01$edges)
 })
 
+# BD03: five courses the by-band reading has already judged, typed as
+# retention_band_course_list()'s input. The widest gap is not the one that
+# stands for the most grades, on either list:
+#   SML 201  harder, 30 attempts by the lowest band, gap +30: 9 DFW grades.
+#   BIG 101  harder, 200 attempts, gap +10: 20 DFW grades.
+#   EAS 201  easier, 40 attempts, gap -25: -10.
+#   EAS 101  easier, 100 attempts, gap -12: -12.
+#   NOD 101  no difference: on neither list.
+# By the gap: SML 201 then BIG 101; EAS 201 then EAS 101. By the grades the
+# gap stands for, each list would be the other way round.
+bd03_courses <- tibble::tribble(
+  ~subject_course, ~campus, ~verdict,        ~low_attempts, ~gap_pts,
+  "BIG 101",       "ABQ",   "harder",        200L,          10,
+  "SML 201",       "ABQ",   "harder",        30L,           30,
+  "EAS 101",       "ABQ",   "easier",        100L,          -12,
+  "EAS 201",       "ABQ",   "easier",        40L,           -25,
+  "NOD 101",       "ABQ",   "no_difference", 50L,           2)
+
 # ── test-course-planning-history.R ──────────────────────────────────────────────
 
 course_history_terms <- course_terms_for(test_students_course_history, test_sections_course_history)

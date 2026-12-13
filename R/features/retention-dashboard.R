@@ -768,10 +768,10 @@ RETENTION_BAND_WORDS <- c(
 #'   (required). Each course is read on every campus that taught it to those
 #'   students, each apart. Also `band_by` (`"entering"` or `"hs"`),
 #'   `band_terms` (terms pooled; default 5), `min_n`, `z_min`.
-#' @return get_course_band_dfw()'s list with `harder` and `easier` (the
-#'   courses of each verdict, by the attempts the gap stands for, 15 at most)
-#'   and `meta$n_courses`, `meta$n_by_chance` (the courses read times the
-#'   one-sided chance of a gap beyond `z_min`).
+#' @return get_course_band_dfw()'s list with `harder` and `easier` (every
+#'   course of each verdict, the widest gap first:
+#'   retention_band_course_list()) and `meta$n_courses`, `meta$n_by_chance`
+#'   (the courses read times the one-sided chance of a gap beyond `z_min`).
 retention_dashboard_band_courses <- function(attempts, student_terms, applicants = NULL, opt = list()) {
   if (length(opt$term_type) != 1L || is.na(opt$term_type)) {
     stop("[retention-dashboard.R] opt$term_type (one term type) is required.", call. = FALSE)
@@ -787,19 +787,72 @@ retention_dashboard_band_courses <- function(attempts, student_terms, applicants
   r <- get_course_band_dfw(attempts, student_terms,
                            c(opt[intersect(names(opt), c("student_level", "data_edges", "band_by", "min_n", "z_min"))],
                              list(term = terms, student_campus = opt$campus)), applicants)
-  listed <- function(which) r$courses %>%
-    filter(verdict == which) %>%
-    mutate(excess_dfw = low_attempts * gap_pts / 100) %>%
-    arrange(desc(abs(excess_dfw)))
-  # Every course with the verdict is counted; the 15 that stand for the most
-  # attempts are shown.
-  r$meta$n_harder <- nrow(listed("harder"))
-  r$meta$n_easier <- nrow(listed("easier"))
-  r$harder <- utils::head(listed("harder"), 15L)
-  r$easier <- utils::head(listed("easier"), 15L)
+  r$harder <- retention_band_course_list(r$courses, "harder")
+  r$easier <- retention_band_course_list(r$courses, "easier")
+  r$meta$n_harder <- nrow(r$harder)
+  r$meta$n_easier <- nrow(r$easier)
   r$meta$n_courses <- nrow(r$courses)
   r$meta$n_by_chance <- nrow(r$courses) * stats::pnorm(-r$meta$z_min)
   r
+}
+
+#' The courses of one verdict, the widest gap first
+#'
+#' The list is about the gap, so it is sorted by the gap, the column a reader
+#' sees. It was sorted by the attempts the gap stands for, a number that was
+#' not on the page, and cut to the 15 largest; that number is now a column of
+#' its own (`excess_dfw`) and every course is listed.
+#'
+#' @param courses get_course_band_dfw()'s `courses`.
+#' @param which "harder" or "easier".
+#' @return The courses with that verdict, the widest gap first whichever its
+#'   sign, with `excess_dfw`: the gap as grades (the lowest band's attempts
+#'   times the gap; negative on the easier list).
+retention_band_course_list <- function(courses, which) {
+  if (length(which) != 1L || !which %in% c("harder", "easier")) {
+    stop("[retention-dashboard.R] retention_band_course_list(): which is \"harder\" or \"easier\".", call. = FALSE)
+  }
+  courses %>%
+    filter(verdict == which) %>%
+    mutate(excess_dfw = low_attempts * gap_pts / 100) %>%
+    arrange(desc(abs(gap_pts)), subject_course, campus)
+}
+
+#' How to read the two by-band tables: each kind of column, then one course worked through
+#'
+#' @param result `retention_dashboard_band_courses()` output.
+#' @return A character vector, a line an item: the columns in the order they
+#'   are read, and last the first listed course with its own numbers (no such
+#'   line when neither list has a course).
+retention_band_guide <- function(result) {
+  m <- result$meta
+  low <- paste0("students with a GPA ", m$low_band)
+  lines <- c(
+    paste0("DFW here is the share of the group's graded attempts at this course that ended in a D, F or W. ",
+           "DFW in their other courses is the same share over the other courses those students took that term."),
+    paste0("More here is the first less the second, in points: how much harder this course was for the group ",
+           "than the rest of their own term."),
+    paste0("Gap is More here for ", low, " less More here for the course's other students. Above zero, the ",
+           "course is a bigger step up for them than for everyone else; a course that is hard on everyone has ",
+           "no gap. Each table opens with the widest gap first."),
+    paste0("Chance alone, up to: a gap no wider than this could be chance (two standard errors). Every gap ",
+           "listed is wider."),
+    paste0("DFW grades the gap stands for is the gap times the attempts by ", low, ": about how many more D, F ",
+           "and W grades they got here than they would have at the other students' step up. Click that ",
+           "heading to put the courses that stand for the most grades first."))
+  first <- if (NROW(result$harder) > 0L) result$harder[1, ] else if (NROW(result$easier) > 0L) result$easier[1, ] else NULL
+  if (is.null(first)) return(lines)
+  pct <- function(x) sprintf("%.1f%%", x)
+  pts <- function(x) sprintf("%+.1f", x)
+  c(lines, paste0(
+    "For example, ", first$subject_course, " (", first$campus, "): ", low, " got a D, F or W in ",
+    pct(first$low_dfw_pct), " of ", fmt_count(first$low_attempts), " attempts here and in ",
+    pct(first$low_other_dfw_pct), " of their other courses (", pts(first$low_excess_pts), " points). The course's ",
+    "other students: ", pct(first$rest_dfw_pct), " here and ", pct(first$rest_other_dfw_pct), " (",
+    pts(first$rest_excess_pts), " points). The gap is ", pts(first$low_excess_pts), " less ",
+    pts(first$rest_excess_pts), ": ", pts(first$gap_pts), " points, which over those ",
+    fmt_count(first$low_attempts), " attempts is about ", sprintf("%.0f", abs(first$excess_dfw)),
+    if (first$excess_dfw >= 0) " more" else " fewer", " DFW grades."))
 }
 
 #' The by-band course result in a sentence
@@ -818,9 +871,7 @@ retention_band_sentence <- function(result) {
   paste0("Of the ", n(m$n_courses), if (m$n_courses == 1L) " course" else " courses", " read, ", n(m$n_harder),
          if (m$n_harder == 1L) " was" else " were", " harder on ", who,
          " than the rest of their own term was, by more than for the course's other students, and ",
-         n(m$n_easier), " easier",
-         if (max(m$n_harder, m$n_easier) > 15L) " (the 15 that stand for the most attempts are listed)" else "",
-         ". Chance alone would put ",
+         n(m$n_easier), " easier. Chance alone would put ",
          if (m$n_by_chance < 0.5) "fewer than 1" else paste0("about ", sprintf("%.0f", m$n_by_chance)),
          " on each list, so a course here is a place to look, not a finding.")
 }

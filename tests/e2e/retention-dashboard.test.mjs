@@ -218,8 +218,26 @@ try {
   const bandLead = await page.$eval(`#${NS}bands_finding`, (el) => el.innerText);
   ok(/Of the \d[\d,]* courses? read/.test(bandLead) && /Chance alone would put/.test(bandLead),
      `the by-band sentence counts the courses read and chance (${bandLead.slice(0, 60)})`);
-  const harder = await readReactable(page, `${NS}bands_harder`, { limit: 5 });
-  ok(harder.rows?.every((r) => r.length === 9), `the harder list has its nine columns (${harder.rows?.length} rows)`);
+  const harder = await readReactable(page, `${NS}bands_harder`, { limit: 15 });
+  ok(harder.rows?.every((r) => r.length === 12), `the harder list has its twelve columns (${harder.rows?.length} rows)`);
+  // The list is sorted by the column it is about, and the heading says so:
+  // the gap is each group's "more here" set against the other's.
+  const points = (cell) => Number(String(cell).replace('\u2212', '-'));
+  const harderGaps = harder.rows.map((r) => points(r[9]));
+  ok(harderGaps.length > 0 && harderGaps.every((g, i) => g > 0 && (i === 0 || g <= harderGaps[i - 1])),
+     `the harder list opens with the widest gap first (${harderGaps.slice(0, 5)})`);
+  ok(harder.rows.every((r) => Math.abs(points(r[5]) - points(r[8]) - points(r[9])) <= 0.11),
+     `each gap is the lower-GPA students' "more here" less the other students' (${harder.rows[0].slice(5, 10).join(' | ')})`);
+  const gapSorted = await page.$$eval(`#${NS}bands_harder .rt-th[aria-sort]`,
+                                      (els) => els.filter((e) => e.getAttribute('aria-sort') !== 'none').map((e) => e.innerText.replace(/\s+/g, ' ').trim().toLowerCase() + ': ' + e.getAttribute('aria-sort')));
+  ok(gapSorted.length === 1 && /^gap/.test(gapSorted[0]) && /descending/.test(gapSorted[0]), `the Gap heading shows the sort (${gapSorted})`);
+  const easier = await readReactable(page, `${NS}bands_easier`, { limit: 15 });
+  const easierGaps = easier.rows.map((r) => points(r[9]));
+  ok(easierGaps.every((g, i) => g < 0 && (i === 0 || g >= easierGaps[i - 1])),
+     `where they hold their own opens with the widest gap in their favour (${easierGaps.slice(0, 5)})`);
+  const guide = await page.$eval(`#${NS}bands_guide`, (el) => [...el.querySelectorAll('li')].map((li) => li.textContent.trim()));
+  ok(guide.length === 6 && guide[2].startsWith('Gap is') && guide[5].includes(harder.rows[0][0]),
+     `the guide explains each column and works the first course through (${guide.length} lines; ${guide[5]?.slice(0, 40)})`);
 
   const methods = await page.evaluate((ns) => ['method_overall', 'method_signs', 'method_groups', 'method_courses']
     .map((id) => document.getElementById(ns + id)?.textContent.trim().length || 0), NS);
@@ -284,6 +302,50 @@ try {
   ok(behindCourses.rows.length > 0 && behindCourses.rows[0].length === 5, `their summer courses are listed with titles (${behindCourses.rows.length})`);
   const catchUpMethod = await page.$eval(`#${NS}method_pace_summer`, (el) => el.textContent.trim().length);
   ok(catchUpMethod > 80, 'the summer and pace section says how it is counted');
+  // A bar is one entering class at the spring that ends one year of its time
+  // here (I141): under it, the students behind of those read; in the fold, a
+  // row a bar whose three parts add up to the students behind.
+  const catchUpBars = () => page.evaluate((id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    if (!p?.data?.length || !p.layout?.xaxis?.ticktext) return null;
+    const total = p.data[0].y.map((_, i) => p.data.reduce((sum, d) => sum + Number(d.y[i]), 0));
+    return { springs: p.data[0].x.map(String), under: p.layout.xaxis.ticktext.map(String), total };
+  }, `${NS}pace_summer_plot`);
+  const yearChoices = await page.$$eval(`#${NS}pace_summer_year input[type="radio"]`,
+                                        (els) => els.map((e) => ({ value: e.value, checked: e.checked })));
+  ok(yearChoices.length === 4 && yearChoices[0].checked, `one year here is read at a time, the first as the page opens (${yearChoices.map((c) => c.value)})`);
+  const firstYear = await catchUpBars();
+  const underOf = (text) => { const m = /<br>([\d,]+) of ([\d,]+) \(([\d.]+)%\)$/.exec(text); return m && m.slice(1, 3).map((v) => Number(v.replace(/,/g, ''))); };
+  const firstUnder = firstYear.under.map(underOf);
+  ok(firstUnder.every((u, i) => u && u[0] === firstYear.total[i] && u[1] >= u[0]),
+     `under each bar: its students behind, of the class's students read (${firstYear.under[0]})`);
+  // The table is in a closed fold: its rows are there, and readReactable() opens the fold to read them.
+  await waitFor(page, (id) => document.querySelectorAll(`#${id} .rt-tbody .rt-tr`).length > 0,
+                { timeout: 60000, args: [`${NS}pace_summer_table`] });
+  const catchUpTable = await readReactable(page, `${NS}pace_summer_table`, { limit: 12 });
+  ok(catchUpTable.rows.length === firstYear.springs.length && catchUpTable.rows[0][0] === firstYear.springs[0],
+     `the table behind the chart has a row a bar (${catchUpTable.rows.length} rows, ${firstYear.springs.length} bars)`);
+  const leading = (cell) => Number(String(cell).split(' · ')[0].replace(/,/g, ''));
+  ok(catchUpTable.rows.every((r) => leading(r[2]) === leading(r[3]) + leading(r[4]) + leading(r[5])),
+     `in every row the three parts add up to the students behind (${catchUpTable.rows[0].slice(2).join(' | ')})`);
+  // Set, not clicked: a click scrolls the page to the control, and the checks
+  // below click links the fixed bar would then cover.
+  await setInput(page, `${NS}pace_summer_year`, '4th year');
+  await waitFor(page, (id, was) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return !!p?.layout?.xaxis?.ticktext && String(p.layout.xaxis.ticktext[0]) !== was;
+  }, { timeout: 120000, args: [`${NS}pace_summer_plot`, firstYear.under[0]] });
+  const fourthYear = await catchUpBars();
+  ok(fourthYear.springs.length < firstYear.springs.length && fourthYear.springs[0] !== firstYear.springs[0],
+     `the fourth year's first spring is later than the first year's: a bar is one class (${firstYear.springs[0]} and ${fourthYear.springs[0]})`);
+  await setInput(page, `${NS}pace_summer_year`, '1st year');
+  await waitFor(page, (id, was) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return !!p?.layout?.xaxis?.ticktext && String(p.layout.xaxis.ticktext[0]) === was;
+  }, { timeout: 120000, args: [`${NS}pace_summer_plot`, firstYear.under[0]] });
 
   // Each entering class, semester by semester (was the First Year page).
   const classLines = () => page.evaluate((el) => {
@@ -354,7 +416,8 @@ try {
   const closed = await shown();
   ok(!closed.open && !closed.visible && closed.link === 'How this is counted', 'how it is counted is a closed link beside the sentence');
   await page.click(`${panel} > summary`);
-  await waitFor(page, (sel) => document.querySelector(sel).open, { args: [panel] });
+  const didOpen = await waitFor(page, (sel) => document.querySelector(sel).open, { args: [panel] });
+  ok(didOpen, 'a click on the link opens it');
   const opened = await shown();
   ok(opened.visible && opened.fixed && opened.centred && opened.size >= 16, `the link opens a centred dialog in readable type (${opened.size}px)`);
   ok(/follow them as one class/.test(opened.idea), 'the dialog opens on the section\'s idea in plain words');
