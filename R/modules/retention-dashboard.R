@@ -101,11 +101,16 @@ retentionDashboardUI <- function(id, campuses) {
       "Summer and Staying on Pace",
       "Of the students behind on credits after each spring, how many take summer courses, and does it bring them back onto pace?",
       method = uiOutput(ns("method_pace_summer")), concept = "retention.pace-summer",
+      radioButtons(ns("pace_summer_year"), "After the spring of their",
+                   choices = stats::setNames(names(SUMMER_PACE_YEARS), paste(names(SUMMER_PACE_YEARS), "here")),
+                   selected = SUMMER_PACE_YEAR_DEFAULT, inline = TRUE),
       uiOutput(ns("pace_summer_status")),
-      plotly::plotlyOutput(ns("pace_summer_plot"), height = "360px"),
+      plotly::plotlyOutput(ns("pace_summer_plot"), height = "380px"),
+      cedar_data_panel(reactable::reactableOutput(ns("pace_summer_table")),
+                       description = "Each spring's class: the students read, those behind, and what the summer did."),
       dashboard_subsection(
         "Their Summer Courses",
-        "The courses students behind on credits took most that summer.",
+        "The courses these students behind on credits took most that summer.",
         reactable::reactableOutput(ns("pace_summer_courses")))
     ),
     dashboard_section(
@@ -120,13 +125,15 @@ retentionDashboardUI <- function(id, campuses) {
       method = uiOutput(ns("method_bands")), concept = "retention.gpa-band-courses",
       radioButtons(ns("band_by"), "Students", choices = RETENTION_BAND_CHOICES, selected = "entering", inline = TRUE),
       uiOutput(ns("bands_finding")),
+      info_panel("How to read the two tables", uiOutput(ns("bands_guide")),
+                 description = "What each column says, and one course worked through."),
       dashboard_subsection(
         "Harder on Them",
-        "They fail this course more often than their other courses that term, by a wider margin than the course's other students do.",
+        "They fail this course more often than their other courses that term, by a wider margin than the course's other students do. That margin is the Gap, the widest first.",
         reactable::reactableOutput(ns("bands_harder"))),
       dashboard_subsection(
         "Where They Hold Their Own",
-        "They do about as well here as in their other courses that term, or better, where the course's other students do worse.",
+        "They do about as well here as in their other courses that term, or better, where the course's other students do worse. The Gap is in their favour, the widest first.",
         reactable::reactableOutput(ns("bands_easier")))
     ))
   )
@@ -135,24 +142,38 @@ retentionDashboardUI <- function(id, campuses) {
 RETENTION_BAND_CHOICES <- c("Continuing students, by GPA entering the term" = "entering",
                             "First-term students, by high-school GPA" = "hs")
 
-# One by-band list as a table: the lowest band beside the course's other students.
-.retention_band_table <- function(rows, low_band) {
+# One by-band list as a table: the lowest band beside the course's other
+# students, each with how much more often they fail here than in their other
+# courses, and the gap between the two. It opens sorted by the gap, the widest
+# first (`widest`: "desc" where the gap is above zero, "asc" where below), and
+# the arrow on that heading says so.
+.retention_band_table <- function(rows, low_band, widest = "desc") {
   if (NROW(rows) == 0L) return(reactable::reactable(
     data.frame(Message = "No course on this list."), theme = cedar_tbl_theme, compact = TRUE))
   shown <- data.frame(
     course = rows$subject_course, campus = rows$campus, low_n = rows$low_attempts,
-    low_dfw = rows$low_dfw_pct / 100, low_other = rows$low_other_dfw_pct / 100,
-    rest_dfw = rows$rest_dfw_pct / 100, rest_other = rows$rest_other_dfw_pct / 100,
-    gap = rows$gap_pts, chance = 2 * rows$gap_se, stringsAsFactors = FALSE)
+    low_dfw = rows$low_dfw_pct / 100, low_other = rows$low_other_dfw_pct / 100, low_more = rows$low_excess_pts,
+    rest_dfw = rows$rest_dfw_pct / 100, rest_other = rows$rest_other_dfw_pct / 100, rest_more = rows$rest_excess_pts,
+    gap = rows$gap_pts, chance = 2 * rows$gap_se, grades = rows$excess_dfw, stringsAsFactors = FALSE)
   reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, columns = list(
-    course = reactable::colDef(name = "Course"), campus = reactable::colDef(name = "Campus"),
-    low_n = cedar_count_coldef("Attempts"),
-    low_dfw = cedar_percent_coldef("DFW here"), low_other = cedar_percent_coldef("DFW in their other courses"),
-    rest_dfw = cedar_percent_coldef("DFW here"), rest_other = cedar_percent_coldef("DFW in their other courses"),
-    gap = cedar_points_coldef("Gap (points)"), chance = reactable::colDef(name = "Chance alone, up to", align = "right", format = reactable::colFormat(digits = 1))),
+    # Twelve columns: each is given the width its heading needs, so the table fits the page.
+    course = reactable::colDef(name = "Course", minWidth = 100), campus = reactable::colDef(name = "Campus", minWidth = 70),
+    low_n = cedar_count_coldef("Attempts", minWidth = 80),
+    low_dfw = cedar_percent_coldef("DFW here", minWidth = 75),
+    low_other = cedar_percent_coldef("DFW in their other courses", minWidth = 100),
+    low_more = cedar_points_coldef("More here (points)", minWidth = 85),
+    rest_dfw = cedar_percent_coldef("DFW here", minWidth = 75),
+    rest_other = cedar_percent_coldef("DFW in their other courses", minWidth = 100),
+    rest_more = cedar_points_coldef("More here (points)", minWidth = 85),
+    gap = cedar_points_coldef("Gap (points)", minWidth = 80),
+    chance = reactable::colDef(name = "Chance alone, up to", align = "right", minWidth = 85,
+                               format = reactable::colFormat(digits = 1)),
+    grades = reactable::colDef(name = "DFW grades the gap stands for", align = "right", minWidth = 105,
+                               cell = function(v) sprintf("%+.0f", v))),
     columnGroups = list(
-      reactable::colGroup(name = paste0("GPA ", low_band), columns = c("low_n", "low_dfw", "low_other")),
-      reactable::colGroup(name = "The course's other students", columns = c("rest_dfw", "rest_other"))))
+      reactable::colGroup(name = paste0("GPA ", low_band), columns = c("low_n", "low_dfw", "low_other", "low_more")),
+      reactable::colGroup(name = "The course's other students", columns = c("rest_dfw", "rest_other", "rest_more"))),
+    defaultSorted = stats::setNames(list(widest), "gap"), defaultPageSize = 15)
 }
 
 # ── Layout helpers (no analysis) ─────────────────────────────────────────────
@@ -259,12 +280,14 @@ retention_class_pace_job <- function(tables, scope) {
 
 # Students behind on credits each spring, and what the summer did: one result
 # for both term types.
-retention_pace_summer_job <- function(tables, scope) {
+# One year of study at a time (SUMMER_PACE_YEARS): the page opens on the first,
+# which is the one built ahead.
+retention_pace_summer_job <- function(tables, scope, year = SUMMER_PACE_YEAR_DEFAULT) {
   .retention_check_tables(tables)
-  list(key = list("pace_summer", scope$level, scope$campus),
+  list(key = list("pace_summer", scope$level, scope$campus, year),
        build = function() build_pace_summer(
          tables$student_terms, tables$attempts, tables$degrees, tables$programs, list(
-           student_level = scope$level, campus = scope$campus, data_edges = tables$edges)))
+           student_level = scope$level, campus = scope$campus, year = year, data_edges = tables$edges)))
 }
 
 # What the preload builds: every part of the page as it opens, then the same
@@ -364,8 +387,9 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
       if (is.null(b)) return(empty_state("This reading needs high-school GPAs, which this installation does not hold, or could not be built; a notification says why."))
       lead_text(retention_band_sentence(b))
     })
+    output$bands_guide <- renderUI({ b <- bands(); req(b); tags$ul(lapply(retention_band_guide(b), tags$li)) })
     output$bands_harder <- reactable::renderReactable({ b <- bands(); req(b); .retention_band_table(b$harder, b$meta$low_band) })
-    output$bands_easier <- reactable::renderReactable({ b <- bands(); req(b); .retention_band_table(b$easier, b$meta$low_band) })
+    output$bands_easier <- reactable::renderReactable({ b <- bands(); req(b); .retention_band_table(b$easier, b$meta$low_band, widest = "asc") })
     output$method_bands <- renderUI({
       b <- bands(); req(b)
       m <- b$meta
@@ -385,7 +409,8 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                        m$low_band, " less the same difference for the course's other students: a course hard on everyone has no gap.")),
         tags$li(paste0("A course is read when both groups have ", m$min_n, " attempts, and listed when its gap is beyond ",
                        "chance alone (two standard errors). ", fmt_count(m$n_courses), " courses were read; with that ",
-                       "many, chance alone lists some. Ranked by the attempts the gap stands for.")),
+                       "many, chance alone lists some. Every such course is listed, the widest gap first. DFW grades the gap ",
+                       "stands for is the gap times the attempts by students with a GPA ", m$low_band, ".")),
         tags$li("A place to look, not a finding. The other courses are each student's own choice of a term, and a course usually taken beside lighter ones shows a larger gap for that reason."))
     })
 
@@ -528,7 +553,10 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
 
 
     # Students behind on credits each spring, and what the summer did.
-    pace_summer <- reactive(shared(retention_pace_summer_job(tables, scope()), "Summer and pace"))
+    pace_summer <- reactive({
+      req(input$pace_summer_year)
+      shared(retention_pace_summer_job(tables, scope(), input$pace_summer_year), "Summer and pace")
+    })
     pace_summer_rows <- reactive({ s <- pace_summer(); req(s); summer_catch_up_by_term(s) })
     output$pace_summer_status <- renderUI({
       s <- pace_summer()
@@ -537,6 +565,22 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$pace_summer_plot <- plotly::renderPlotly({
       rows <- pace_summer_rows(); req(any(rows$n_behind > 0L)); plot_summer_catch_up(rows)
+    })
+    output$pace_summer_table <- reactable::renderReactable({
+      rows <- pace_summer_rows(); req(any(rows$n_behind > 0L))
+      part <- function(n, pct) ifelse(is.na(pct), fmt_count(n), paste0(fmt_count(n), " · ", sprintf("%.1f%%", pct)))
+      shown <- data.frame(
+        term = vapply(rows$term, fmt_term, character(1)), n_known = rows$n_known,
+        behind = part(rows$n_behind, rows$behind_pct), no_summer = part(rows$n_no_summer, rows$no_summer_pct),
+        still_behind = part(rows$n_still_behind, rows$still_behind_pct),
+        caught_up = part(rows$n_caught_up, rows$caught_up_pct), stringsAsFactors = FALSE)
+      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, sortable = FALSE, columns = list(
+        term = reactable::colDef(name = "Behind after", minWidth = 110),
+        n_known = reactable::colDef(name = "Students read", format = reactable::colFormat(separators = TRUE)),
+        behind = reactable::colDef(name = "Behind, and share of those read", align = "right", minWidth = 130),
+        no_summer = reactable::colDef(name = unname(SUMMER_CATCH_UP_PARTS[["n_no_summer"]]), align = "right", minWidth = 130),
+        still_behind = reactable::colDef(name = unname(SUMMER_CATCH_UP_PARTS[["n_still_behind"]]), align = "right", minWidth = 130),
+        caught_up = reactable::colDef(name = unname(SUMMER_CATCH_UP_PARTS[["n_caught_up"]]), align = "right", minWidth = 130)))
     })
     output$pace_summer_courses <- reactable::renderReactable({
       s <- pace_summer(); req(s)
@@ -549,10 +593,16 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
       m <- s$meta
       rows <- pace_summer_rows()
       tags$ul(
-        tags$li(paste0("First-time students who entered in a fall, read at the spring that ends each of their first ",
-                       "four years, if enrolled that spring. Transfer students are not read here: they start part-way, ",
-                       "so a four-year pace does not fit them. A student awarded a degree that spring is left out (",
-                       fmt_count(sum(rows$n_finished)), " over these springs).")),
+        tags$li(paste0("First-time students who entered in a fall, read at the spring that ends their ", m$year,
+                       " here, if enrolled that spring, so each bar is one entering class. Transfer students are ",
+                       "not read here: they start part-way, so a four-year pace does not fit them. A student ",
+                       "awarded a degree that spring is left out (", fmt_count(sum(rows$n_finished)),
+                       " over these springs).")),
+        tags$li(paste0("One year here is read at a time. A spring's students in all four years are four entering ",
+                       "classes, and the first springs on record hold fewer of them, so every year added together ",
+                       "would rise from spring to spring with no more students behind in any class.")),
+        tags$li(paste0("Under each bar: the students behind, of those read that spring, and their share. In each ",
+                       "part: its students, and their share of those behind.")),
         tags$li(paste0("Behind means fewer than ", m$pace_credits, " credits completed here for each fall and spring ",
                        "since entering, the pace that finishes in four years. Credit brought from elsewhere (test, ",
                        "dual or transfer credit) is not counted, so a student who arrived with credit is further ",

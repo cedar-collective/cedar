@@ -142,11 +142,22 @@ test_that("BD02: the page's lists, their count by chance and the sentence", {
                                          c(opt, list(band_by = "hs", min_n = 3L)))
   testthat::local_edition(3)
   expect_snapshot(cat(retention_band_sentence(r), retention_band_sentence(two), retention_band_sentence(hs), sep = "\n"))
-  # Every course with a verdict is counted, whatever the lists show: with 20
-  # harder courses the sentence says 20 and that 15 are listed.
+  # Every course with a verdict is listed and counted.
+  expect_equal(c(r$meta$n_harder, r$meta$n_easier), c(nrow(r$harder), nrow(r$easier)))
   expect_equal(c(r$meta$n_harder, r$meta$n_easier), c(1L, 1L))
-  many <- r; many$meta$n_harder <- 20L
-  expect_snapshot(cat(retention_band_sentence(many)))
+  # How to read the tables: the columns, then GATE 101 worked through.
+  expect_snapshot(cat(retention_band_guide(r), sep = "\n"))
+  expect_length(retention_band_guide(two), 5L)
   expect_error(retention_dashboard_band_courses(bd02$attempts, bd02$student_terms, NULL,
                                                 list(term_type = "spring", data_edges = bd02$edges)), "no graded spring")
+})
+
+test_that("BD03: each list is sorted by its gap, the widest first, and carries the grades the gap stands for", {
+  harder <- retention_band_course_list(bd03_courses, "harder")
+  expect_equal(harder$subject_course, c("SML 201", "BIG 101"))
+  expect_equal(harder$excess_dfw, c(9, 20))
+  easier <- retention_band_course_list(bd03_courses, "easier")
+  expect_equal(easier$subject_course, c("EAS 201", "EAS 101"))
+  expect_equal(easier$excess_dfw, c(-10, -12))
+  expect_error(retention_band_course_list(bd03_courses, "no_difference"), "harder")
 })

@@ -71,6 +71,38 @@ test_that("SS01: the page's rows: back in the fall by taking a summer course, an
   caught <- summer_catch_up_by_term(r)
   expect_equal(unlist(caught[c("n_behind", "n_no_summer", "n_still_behind", "n_caught_up")]),
                c(n_behind = 3L, n_no_summer = 1L, n_still_behind = 1L, n_caught_up = 1L))
+  # Behind is a share of the five students read (SS-F's total is not whole, SS-H finished);
+  # each part is a share of the three behind.
+  expect_equal(c(caught$n_known, caught$n_unknown, caught$n_finished), c(5L, 1L, 1L))
+  expect_equal(caught$behind_pct, 60)
+  expect_equal(c(caught$no_summer_pct, caught$still_behind_pct, caught$caught_up_pct), rep(100 / 3, 3))
+})
+
+test_that("SS01: a spring's row is one entering class, never several years of study added together (I141)", {
+  # The same spring's students as two classes: SS-A and SS-B in their 1st year, the others in their 2nd.
+  two_years <- ss01$spring_students %>%
+    dplyr::mutate(group = dplyr::if_else(student_id %in% c("SS-A", "SS-B"), "1st year", "2nd year"))
+  both <- get_summer_after_spring(two_years, ss01$student_terms, ss01$attempts, ss01$degrees, ss01$opt)
+  expect_equal(both$pace$n_behind, c(2L, 1L))
+  expect_error(summer_catch_up_by_term(both), "more than one year")
+  one_year <- get_summer_after_spring(two_years[two_years$group == "1st year", ], ss01$student_terms, ss01$attempts,
+                                      ss01$degrees, ss01$opt)
+  first <- summer_catch_up_by_term(one_year)
+  expect_equal(c(first$n_known, first$n_behind, first$n_no_summer, first$n_caught_up), c(2L, 2L, 0L, 1L))
+})
+
+test_that("each entering student is read at the spring that ends one year of their time here", {
+  entering <- tibble::tibble(student_id = c("E-1", "E-2"), term = c(202080L, 202180L))
+  first <- pace_summer_springs(entering, "1st year")
+  expect_equal(first$term, c(202110L, 202210L))
+  expect_equal(unique(first$terms_completed), 2L)
+  third <- pace_summer_springs(entering, "3rd year")
+  expect_equal(third$term, c(202310L, 202410L))
+  expect_equal(unique(third$terms_completed), 6L)
+  expect_equal(unique(third$group), "3rd year")
+  expect_error(pace_summer_springs(entering, names(SUMMER_PACE_YEARS)), "One year is read at a time")
+  expect_error(pace_summer_springs(entering, "5th year"), "One year is read at a time")
+  expect_true(SUMMER_PACE_YEAR_DEFAULT %in% names(SUMMER_PACE_YEARS))
 })
 
 test_that("SS01: the two sections' figures", {
@@ -83,4 +115,8 @@ test_that("SS01: the two sections' figures", {
   bars <- plotly::plotly_build(plot_summer_catch_up(caught))
   expect_equal(vapply(bars$x$data, function(d) d$name, character(1)), unname(SUMMER_CATCH_UP_PARTS))
   expect_equal(vapply(bars$x$data, function(d) as.numeric(d$y), numeric(1)), c(1, 1, 1))
+  # Under the bar, the class it is a part of; in each part, its share of those behind.
+  testthat::local_edition(3)
+  expect_snapshot(list(under = as.character(bars$x$layout$xaxis$ticktext),
+                       parts = vapply(bars$x$data, function(d) as.character(d$text), character(1))))
 })

@@ -58,8 +58,10 @@ concepts:
     A student who finishes the spring short of 15 credits a term can make up
     the difference in the summer. This counts, after each spring, the students
     who were short, how many of them took summer courses, and how many of
-    those ended the summer back on a four-year pace. It shows how much of the
-    gap summer is closing now, and what those students are taking.
+    those ended the summer back on a four-year pace. It reads one year of
+    study at a time, so each bar is one entering class and can be compared
+    with the bar beside it. It shows how much of the gap summer is closing
+    now, and what those students are taking.
   retention.dfw-courses: >-
     In most courses, students who do not pass come back a little less often
     than students who do. This lists the courses where that difference is
