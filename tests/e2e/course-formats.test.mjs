@@ -6,11 +6,15 @@
 // and a section's length; each term's bar is the formats' shares adding to
 // 100%; the rate chart draws a line a format and every student's last, each
 // named with its trend; the latest term's table sets attempts beside DFW
-// grades; length and delivery together, who takes each and where each is
-// taught are tables whose grouped columns are tinted and whose shares add up;
+// grades; the same course taught two ways fills in after the page, a card a
+// format, its gap line named with its trend and a course table whose two
+// sides are tinted; length and delivery together, who takes each and where
+// each is taught are tables whose grouped columns are tinted and whose shares
+// add up;
 // the list of the schedule's codes; every method slot filled; the switch to
-// delivery redraws without re-reading and shows the note on the pandemic
-// terms; a level changed alone re-reads nothing and Show Course Formats then
+// delivery redraws without re-reading, shows the note on the pandemic terms
+// and reads online against in person with the main and online campuses
+// together; a level changed alone re-reads nothing and Show Course Formats then
 // re-reads the page; and a copied link restores the level, term type, campus
 // and the way of reading, and runs.
 //
@@ -107,7 +111,23 @@ try {
   ok(parts.includes('Length') && parts.includes('Delivery') && codes.rows.some((r) => r[2] === 'Full term'),
      `the schedule's codes are listed with the format each is read as (${codes.rows?.length} rows)`);
 
-  const methods = await page.evaluate((ns) => ['share', 'rate', 'crossed', 'who', 'where', 'codes']
+  // The same course taught two ways: read after the page, then filled in.
+  await waitForSelector(page, `#${NS}compare_cards .finding-card`, { timeout: 300000 });
+  await waitForIdle(page, { timeout: 300000 });
+  const cards = await page.$$eval(`#${NS}compare_cards .finding-card`, (els) => els.map((el) => ({
+    title: el.querySelector('.finding-card-title')?.innerText.trim(),
+    headline: el.querySelector('.finding-card-headline .stat-num')?.innerText.trim() || '' })));
+  ok(cards.length >= 2 && cards.every((c) => c.title !== 'FULL TERM' && c.title !== 'Full term'),
+     `a card each format but the full term (${cards.map((c) => c.title)})`);
+  ok(cards.some((c) => /points|No gap/.test(c.headline)), `a card leads with its gap (${cards.map((c) => c.headline)})`);
+  const gaps = await plot('compare_plot');
+  ok(gaps && /^No gap/.test(gaps.names[0]) && gaps.dash[0] === 'dot' && gaps.names.slice(1).every((n) => / · /.test(n)),
+     `the gap line a format, each named with its trend, beside no gap (${gaps?.names})`);
+  const compareBands = await readBands(page, `${NS}compare_course_table`);
+  ok(bandsFault(compareBands) === '' && compareBands?.groups.some((g) => g.name === 'Full term'),
+     `course by course: each side's columns are one tinted block (${compareBands?.groups.map((g) => g.name)})`);
+
+  const methods = await page.evaluate((ns) => ['share', 'rate', 'crossed', 'who', 'where', 'codes', 'compare']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
   ok(!(await page.$(`#${NS}delivery_note details`)), 'read by length, the page carries no note on delivery codes');
@@ -127,6 +147,12 @@ try {
   const deliveryLines = await plot('rate_plot');
   ok(deliveryLines?.names.some((n) => /^Online/.test(n)) && /^Every student/.test(deliveryLines.names[deliveryLines.names.length - 1]),
      `the rate chart draws the deliveries (${deliveryLines?.names})`);
+  const online = await waitFor(page, (ns) => [...document.querySelectorAll(`#${ns}compare_cards .finding-card-title`)]
+    .some((el) => /online/i.test(el.innerText)), { timeout: 300000, args: [NS] });
+  ok(online, 'read by delivery, online is set against in person');
+  await waitForIdle(page, { timeout: 300000 });
+  const byDelivery = await readReactable(page, `${NS}compare_course_table`, { limit: 15 });
+  ok(byDelivery.rows?.some((r) => r[2] === 'ABQ + EA'), `the main and online campuses are read together (${byDelivery.rows?.[0]?.slice(0, 3)})`);
   const termsRead = await page.$eval(`#${NS}cf_from_term`, (el) => el.value);
   if (parseInt(termsRead, 10) <= 202110) {
     const note = await page.$eval(`#${NS}delivery_note`, (el) => el.querySelector('details.cedar-fold-warning summary')?.innerText || '');

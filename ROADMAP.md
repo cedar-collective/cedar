@@ -428,14 +428,6 @@ that answers is in the [Inbox](#inbox).
 - [ ] **Faculty counts**, if HR data returns: build a faculty table fresh from the new report. The old HR pipeline and `cedar_faculty` were retired on 2026-11-18, and git history keeps them.
 - [ ] **Low-enrollment exception workflow** for dean/chair decisions on
   flagged courses.
-- [ ] **Course formats: the same course in two formats.** Bird's Eye > Course
-  Formats (built 2026-12-12) sets the formats side by side across all courses,
-  so a gap is partly a difference in courses. The next step compares a course
-  with itself: the course-terms taught two ways at once (in person and online;
-  full term and a half), each format's DFW rate there, and who chose which.
-  A first look on 2026-12-12 found over a thousand course-terms taught both in
-  person and online. It still cannot say the format caused a gap: who chooses
-  a section is not random.
 
 ### Established analytical methods
 

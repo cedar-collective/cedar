@@ -42,6 +42,7 @@ The link button's **Copy link** copies a shareable URL for the current level, ca
 |---|---|
 | **How Much Is Taught Each Way** | Each term's course attempts as one bar, split by format, so a format taking a larger part of the teaching shows as a growing band. The table behind it is folded under the chart. |
 | **How Students Do in Each** | Each format's DFW rate term by term beside every student's, each line's trend named in the legend; then the latest term, format by format: attempts, share of attempts, DFW grades, share of DFW grades and DFW rate. |
+| **The Same Course, Taught Two Ways** | Each format set against the usual one (in person; the full term) in the same course and term, then among students who stood in the same place when the term began and brought the same GPA. One card a format leads with the gap at the closest match, the last step that keeps at least half its attempts; when no step keeps half, the card reads the same course and term and says it speaks for those courses only. The steps behind it are folded under the cards. Then the same-course gap term by term, with its trend, and every course taught both ways with its DFW rate in each. |
 | **Length and Delivery Together** | The latest term's attempts and DFW rate for each length of section under each delivery, so a gap seen one way can be checked against the other. |
 | **Who Takes Each** | Where each format's students stood when the term began (a first term here, then sophomores, juniors and seniors), as a share of the format's attempts, beside every section together. |
 | **Where Each Is Taught** | For each college that offers courses at this level, how much of its teaching is in each format. |
@@ -58,6 +59,7 @@ Each section's **How this is counted** gives its scope, its floor and the term i
 - **Length and delivery travel together.** Most half-term sections are online and most in-person sections run the whole term, so read a gap by length against Length and Delivery Together before taking it as about length.
 - **Delivery is how the schedule lists a section, not always how it met.** From Spring 2020 through Spring 2021 the schedule lists sections much as it did before, though most teaching was remote. Read by delivery across those terms, the page says so in a folded note under the first chart.
 - **Not classified is shown, never hidden.** A section whose code is not in the institution's list, or that the schedule does not hold, is counted under Not classified. The last table lists each such code with its attempts.
+- **The same course, taught two ways, is still not the format's doing.** Matching leaves students alike in where they stood and the GPA they brought, not in why they chose their section. Read by delivery, a course's online-campus sections are read with its main campus's, since the same course online and in person is on two campuses.
 - **College is the college that offers the course**, not the student's.
 - **Classification is where the student stood when the term began**: the registrar's classification at the end of their previous term, transfer credit included.
 

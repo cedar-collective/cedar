@@ -13,7 +13,7 @@
 #   course_format_who_table(payload, axis), course_format_where_table(payload, axis)
 #   course_format_code_table(formats, payload)
 #   course_format_delivery_notes(payload)
-#   course_format_caveat(), course_format_method_notes(payload, section)
+#   course_format_caveat(), course_format_method_notes(payload, section, compare)
 # Plot prep and plots:
 #   prepare_course_format_share_plot_data(payload, axis), plot_course_format_shares(plot_data)
 #   prepare_course_format_rate_plot_data(payload, axis)
@@ -246,9 +246,10 @@ course_format_caveat <- function() {
 #' How a section of the page is counted
 #'
 #' @param payload build_course_formats() output.
-#' @param section "share", "rate", "crossed", "who" or "where".
+#' @param section "share", "rate", "crossed", "who", "where" or "compare".
+#' @param compare For "compare", get_course_format_comparison() output.
 #' @return The method note's lines, in order.
-course_format_method_notes <- function(payload, section) {
+course_format_method_notes <- function(payload, section, compare = NULL) {
   .course_formats_check(payload)
   m <- payload$meta
   facts <- describe_course_formats_scope(payload)
@@ -280,6 +281,7 @@ course_format_method_notes <- function(payload, section) {
                    sprintf("%.0f%%", 100 * COURSE_FORMAT_WHO_MIN_SHARE), " of the term's attempts are one row together.")),
     where = c(scope, attempt, format, latest,
               "College is the college that offers the course, not the student's. Each row adds to 100%: a format's share of the college's attempts in scope."),
+    compare = c(scope, attempt, format, course_format_compare_method_notes(compare)),
     stop("[course-formats-view.R] no method note for section ", section, call. = FALSE))
 }
 

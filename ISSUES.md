@@ -73,6 +73,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I143](#i143--a-large-comparisons-expected-rate-was-lost-to-integer-overflow) | Defect | Resolved 2026-12-13: `standardize_rate()` multiplied two counts as integers, and in a cell of tens of thousands the product passed R's integer limit: the expected rate was NA, with only a warning |
 | [I142](#i142--holds-counted-a-summer-graduate-as-a-student-who-did-not-come-back) | Defect | Resolved 2026-12-13: Holds counted a spring student who finished a degree in the summer as one who did not come back; Retention already left them out |
 | [I138](#i138--a-crosslisted-classs-seats-under-its-partner-listings-are-in-no-seat-count) | Defect | Resolved 2026-12-12: `cedar_course_terms` counted a crosslisted class's seats under its home listing only, and each partner listing has a limit of its own (about 2,500 to 2,800 seats a term at ABQ and EA); a course that was only a partner code had students and no seats, and one with a class of its own as well was read with all its students against that class's seats alone. Build 6 gives each listing its own seats (`listed_sections`) |
 | [I133](#i133--a-timed-restart-cut-the-daily-refresh-and-the-app-would-not-start) | Defect | Resolved 2026-12-12: production's crontab ran a timed restart beside the daily refresh; on a morning when the fetch ran long the restart killed the transform between the class list and the measure tables, and the app would not start (down about 11:00 to 13:26 UTC). The crontab is one line again and `restart-cedar.sh` waits for a running refresh |
@@ -169,6 +170,39 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I143 — A large comparison's expected rate was lost to integer overflow
+
+**Status:** resolved 2026-12-13.
+**Found:** 2026-12-13, running the new same-course comparison on Course
+Formats over the local tables: online attempts as they are had no expected
+rate.
+**Severity:** low: no page in production compares groups that large (the
+cells of Holds and Leaving and of Did Passing It First Help? stay far under
+the limit), but any reader of the helper with one would show no rate.
+**Affects:** `standardize_rate()` (`R/branches/comparison.R`), and through it
+`comparison_closeness()`.
+
+### What was wrong
+
+The rate expected of the first group summed `n_focal * n_events_reference /
+n_reference` cell by cell. Both counts are integers, and R multiplies two
+integers as an integer: past 2,147,483,647 the product is NA, with a warning
+and no error. The first step of a ladder is one cell holding every student,
+so a comparison of about 73,000 online attempts against 47,000 DFW grades in
+person passed it, and the expected rate came back NA.
+
+### Fix
+
+The reference rate is divided first (`n_focal * (n_events_reference /
+n_reference)`), which is a double.
+
+### Reproduction
+
+`test-course-impact.R`, "a large group's expected rate is computed, never
+lost to integer overflow (I143)": one cell of 60,000 against 300,000
+(`standardize_large_cells`, `fixtures/scenario_tables.R`) gives 20%, and NA
+with the product written as before.
 
 ## I142 — Holds counted a summer graduate as a student who did not come back
 

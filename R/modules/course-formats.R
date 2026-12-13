@@ -3,7 +3,11 @@
 # How students do in each kind of section, who takes each and which colleges
 # teach it. A section's format is read one way at a time, by a switch: how
 # long it runs, or how it is delivered. The switch changes what is drawn, not
-# what is read: a scope's payload holds both (build_course_formats()).
+# what is read: a scope's payload holds both (build_course_formats()). The
+# same course taught two ways is a result of its own, one a part of the format
+# (get_course_format_comparison()): it takes as long again as the rest of the
+# page, so it is read once the page has been sent, and its section fills in
+# after.
 #
 # The page opens with its answer: it reads the opening scope as soon as the
 # tab is open, and that scope is built in the background when the app starts
@@ -16,6 +20,7 @@
 # Exported functions:
 #   courseFormatsUI(id, campuses, terms), courseFormatsServer(id, ...)
 #   course_formats_payload_job(tables, term_type, campus, from_term, to_term, level)
+#   course_formats_compare_job(tables, term_type, campus, from_term, to_term, level, axis)
 #   course_formats_preload_jobs(tables, campuses, terms)
 
 # ── UI ───────────────────────────────────────────────────────────────────────
@@ -82,6 +87,31 @@ courseFormatsUI <- function(id, campuses, terms) {
         uiOutput(ns("latest"))
       ),
       dashboard_section(
+        "The Same Course, Taught Two Ways",
+        "Whether students in one kind of section of a course end with more DFW grades than like students in the usual kind.",
+        method = uiOutput(ns("method_compare")), concept = "course-formats.same-course",
+        # One card a format, the gap at the closest match leading.
+        uiOutput(ns("compare_cards")),
+        cedar_data_panel(reactable::reactableOutput(ns("compare_steps")),
+                         title = "How close each comparison gets, step by step",
+                         description = paste("Each step matches the students on more and keeps fewer of them. The two",
+                                             "last columns are the kind of section / the students alike.")),
+        dashboard_subsection(
+          "Term by Term",
+          "The gap between each kind of section and the usual kind, in the same courses, term after term.",
+          uiOutput(ns("compare_plot_ui")),
+          cedar_data_panel(reactable::reactableOutput(ns("compare_term_table")),
+                           description = "Each term's attempts in courses taught both ways, the two rates and the gap.")
+        ),
+        dashboard_subsection(
+          "Course by Course",
+          "Each course taught both ways, and its DFW rate in each over the terms it was.",
+          reactable::reactableOutput(ns("compare_course_table"))
+        ),
+        info_panel("Alike in what is measured is not alike in everything", tone = "warning",
+                   p(course_format_compare_caveat()))
+      ),
+      dashboard_section(
         "Length and Delivery Together",
         "The DFW rate of each length of section, by how it is delivered, in the latest term.",
         method = uiOutput(ns("method_crossed")), concept = "course-formats.together",
@@ -145,11 +175,28 @@ course_formats_payload_job <- function(tables, term_type, campus, from_term, to_
                                                tables$formats, course_formats_page_opt(scope, tables$edges)))
 }
 
-# What the preload builds: the scope the page opens on.
+# The same course taught two ways, for one scope and one part of the format.
+course_formats_compare_job <- function(tables, term_type, campus, from_term, to_term, level, axis) {
+  job <- course_formats_payload_job(tables, term_type, campus, from_term, to_term, level)
+  if (length(axis) != 1L || !axis %in% COURSE_FORMAT_AXES) {
+    stop("[course-formats.R] The comparison reads one part of the format: ", paste(COURSE_FORMAT_AXES, collapse = ", "),
+         call. = FALSE)
+  }
+  scope <- course_formats_page_scope(term_type, campus, from_term, to_term, level)
+  list(key = c(list("course_formats_compare", axis), job$key[-1L]),
+       build = function() get_course_format_comparison(tables$attempts, tables$sections, tables$student_terms,
+                                                       tables$formats,
+                                                       c(course_formats_page_opt(scope, tables$edges),
+                                                         list(axis = axis))))
+}
+
+# What the preload builds: the scope the page opens on, and its comparison
+# both ways.
 course_formats_preload_jobs <- function(tables, campuses, terms) {
   opens_on <- course_formats_default_scope(campuses, terms)
-  list(course_formats_payload_job(tables, opens_on$term_type, opens_on$campus, opens_on$from_term,
-                                  opens_on$to_term, opens_on$level))
+  args <- list(tables, opens_on$term_type, opens_on$campus, opens_on$from_term, opens_on$to_term, opens_on$level)
+  c(list(do.call(course_formats_payload_job, args)),
+    lapply(unname(COURSE_FORMAT_AXES), function(axis) do.call(course_formats_compare_job, c(args, list(axis)))))
 }
 
 # ── Server ───────────────────────────────────────────────────────────────────
@@ -262,6 +309,110 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
     output$method_rate <- renderUI({
       p <- payload(); req(p)
       .course_formats_notes(course_format_method_notes(p, "rate"), tags$li(cedar_definition_note("dfw")))
+    })
+
+    # ── The Same Course, Taught Two Ways ──
+    # Read after the rest of the page has gone out: Shiny sends a cycle's
+    # outputs together, so the page would otherwise wait for it. `sent` is the
+    # scope and part of the format whose page has been sent; the comparison
+    # follows it.
+    sent <- reactiveVal(NULL)
+    showing <- reactive(c(shown(), list(axis = axis())))
+    observe({
+      p <- payload(); req(p)
+      s <- showing()
+      session$onFlushed(function() sent(s), once = TRUE)
+    })
+    compare <- reactive({
+      s <- showing()
+      req(identical(sent(), s))
+      job <- course_formats_compare_job(tables, s$cf_term_type, s$cf_campus, s$cf_from_term, s$cf_to_term, s$cf_level,
+                                        s$axis)
+      cedar_shared_result(job$key, function() {
+        tryCatch(job$build(), error = function(e) {
+          showNotification(paste("Course Formats:", conditionMessage(e)), type = "error", duration = 10)
+          NULL
+        })
+      })
+    })
+    output$compare_cards <- renderUI({
+      cmp <- compare(); req(cmp)
+      cards <- course_format_compare_cards(cmp)
+      if (nrow(cards) == 0L) return(empty_state("Every attempt in scope is in the usual kind of section."))
+      div(class = "finding-card-row", lapply(seq_len(nrow(cards)), function(i) {
+        k <- cards[i, ]
+        cedar_finding_card(
+          k$format, headline = if (k$compared) k$headline else NULL, caption = if (k$compared) k$caption else NULL,
+          if (k$compared) cedar_compare_bars(tibble::tibble(
+            label = c(k$format, k$reference_label), share = c(k$actual_pct, k$expected_pct) / 100,
+            text = sprintf("%.1f%% DFW", c(k$actual_pct, k$expected_pct)), reference = c(FALSE, TRUE))),
+          tags$p(class = "text-note", k$note))
+      }))
+    })
+    output$compare_steps <- reactable::renderReactable({
+      cmp <- compare(); req(cmp)
+      rows <- course_format_compare_steps(cmp)
+      rows$step <- NULL
+      .dfw_rates_table(rows, list(
+        format = reactable::colDef(name = axis_name(), minWidth = 120),
+        label = reactable::colDef(name = "Matched on", minWidth = 240),
+        kept = reactable::colDef(name = "Attempts kept", minWidth = 150, align = "right"),
+        actual_pct = .dfw_rates_rate_coldef("DFW rate"),
+        expected_pct = .dfw_rates_rate_coldef("Students alike: DFW rate", minWidth = 120),
+        gap = reactable::colDef(name = "Gap, points", align = "right"),
+        gpa_entering = reactable::colDef(name = "GPA coming in", minWidth = 120, align = "right"),
+        first_term = reactable::colDef(name = "In their first term here", minWidth = 150, align = "right")
+      ), page_size = 25L)
+    })
+    compare_lines <- reactive({ cmp <- compare(); req(cmp); prepare_course_format_gap_plot_data(cmp) })
+    output$compare_plot_ui <- renderUI({
+      if (nrow(compare_lines()) == 0L) {
+        return(empty_state("No term has enough attempts in courses taught both ways to draw a line."))
+      }
+      plotly::plotlyOutput(session$ns("compare_plot"), height = "400px")
+    })
+    output$compare_plot <- plotly::renderPlotly({
+      rows <- compare_lines(); req(nrow(rows) > 0L)
+      plot_course_format_gaps(rows)
+    })
+    output$compare_term_table <- reactable::renderReactable({
+      cmp <- compare(); req(cmp)
+      rows <- course_format_compare_term_table(cmp)
+      rows$term <- vapply(rows$term, fmt_term, character(1))
+      .dfw_rates_table(rows, list(
+        format = reactable::colDef(name = axis_name(), minWidth = 120),
+        term = reactable::colDef(name = "Term", minWidth = 110),
+        n_covered = cedar_count_coldef("Attempts in courses taught both ways"),
+        actual_pct = .dfw_rates_rate_coldef("DFW rate"),
+        expected_pct = .dfw_rates_rate_coldef(paste(cmp$reference, "in the same courses")),
+        gap = reactable::colDef(name = "Gap, points", align = "right"),
+        se = reactable::colDef(name = "Give or take (standard error)", align = "right",
+                               format = reactable::colFormat(digits = 1)),
+        in_line = reactable::colDef(name = "In the line", minWidth = 130)
+      ), page_size = 25L)
+    })
+    output$compare_course_table <- reactable::renderReactable({
+      cmp <- compare(); req(cmp)
+      rows <- course_format_compare_course_table(cmp)
+      # Narrow enough for every column to fit the page.
+      count <- function(name) cedar_count_coldef(name, minWidth = 80)
+      rate <- function(name) .dfw_rates_rate_coldef(name, minWidth = 75)
+      .dfw_rates_table(rows, list(
+        format = reactable::colDef(name = axis_name(), minWidth = 95),
+        subject_course = reactable::colDef(name = "Course", minWidth = 95),
+        campuses = reactable::colDef(name = "Campuses", minWidth = 90),
+        terms = count("Terms taught both ways"),
+        n_focal = count("Attempts"), dfw_focal = count("DFW grades"), focal_pct = rate("DFW rate"),
+        n_reference = count("Attempts"), dfw_reference = count("DFW grades"), reference_pct = rate("DFW rate"),
+        gap = reactable::colDef(name = "Gap, points", align = "right", minWidth = 75),
+        beyond_chance = reactable::colDef(name = "Beyond chance", align = "center", minWidth = 80)
+      ), page_size = 15L, columnGroups = list(
+        reactable::colGroup(name = "This kind of section", columns = c("n_focal", "dfw_focal", "focal_pct")),
+        reactable::colGroup(name = cmp$reference, columns = c("n_reference", "dfw_reference", "reference_pct"))))
+    })
+    output$method_compare <- renderUI({
+      p <- payload(); cmp <- compare(); req(p, cmp)
+      .course_formats_notes(course_format_method_notes(p, "compare", cmp), tags$li(cedar_definition_note("dfw")))
     })
 
     output$crossed_table <- reactable::renderReactable({

@@ -204,6 +204,50 @@ test_that("the page's scope is one course level, and the level is part of what i
   expect_error(course_format_latest_table(list(), "length"), "build_course_formats")
 })
 
+test_that("the same course taught two ways: each card reads its closest match", {
+  cmp <- df_format_compare("delivery")
+  cards <- course_format_compare_cards(cmp)
+  expect_identical(cards$format, c("Online", "Hybrid"))
+  # Hybrid (PSYC 1110 alone) is never taught in person: no headline, a reason.
+  expect_identical(cards$compared, c(TRUE, FALSE))
+  expect_true(is.na(cards$headline[[2]]) && !is.na(cards$note[[2]]))
+  # Online's card is the ladder's closest step, the last that keeps half.
+  closest <- cmp$ladder[cmp$ladder$format == "Online" & cmp$ladder$closest, ]
+  expect_identical(closest$step, "gpa")
+  expect_equal(c(cards$actual_pct[[1]], cards$expected_pct[[1]]), c(closest$actual_pct, closest$expected_pct))
+  # The steps name the other part of the format the last step holds.
+  steps <- course_format_compare_steps(cmp)
+  expect_identical(steps$label[steps$format == "Online"],
+                   c("As they are", "Same course, same term", "+ same standing when the term began",
+                     "+ same GPA coming in (closest)", "+ same length of section"))
+  by_length <- df_format_compare("length")
+  expect_identical(tail(course_format_compare_steps(by_length)$label, 1), "+ same delivery")
+  # Second half: 40 of its 160 attempts are in a course also run full term,
+  # under half; the card reads that step and says it speaks for those only.
+  second <- course_format_compare_cards(by_length)
+  second <- second[second$format == "Second half", ]
+  course <- by_length$ladder[by_length$ladder$format == "Second half" & by_length$ladder$step == "course", ]
+  expect_true(second$compared && second$partial)
+  expect_equal(c(second$actual_pct, second$expected_pct), c(course$actual_pct, course$expected_pct))
+  expect_false(cards$partial[[1]])
+  # The line: Online's four falls, named with its direction; by length no
+  # term reaches the page's floor of 30 attempts.
+  lines <- prepare_course_format_gap_plot_data(cmp)
+  expect_identical(lines$term, c(201980L, 202080L, 202180L, 202280L))
+  expect_identical(unique(lines$name), trend_legend_name("Online", "falling"))
+  expect_identical(nrow(prepare_course_format_gap_plot_data(by_length)), 0L)
+  # Courses: the gap signed as text, and whether it passes chance.
+  courses <- course_format_compare_course_table(cmp)
+  expect_identical(courses$gap, c("\u22122.5", "\u22127.0"))
+  expect_identical(courses$beyond_chance, c("No", "No"))
+  # Upper division is all full term in person: nothing to compare, no error.
+  upper <- df_format_compare("length", modifyList(df01_fall_opt, list(level = "upper")))
+  expect_identical(nrow(course_format_compare_cards(upper)), 0L)
+  expect_identical(nrow(course_format_compare_steps(upper)), 0L)
+  expect_identical(nrow(prepare_course_format_gap_plot_data(upper)), 0L)
+  expect_error(course_format_compare_cards(df_formats()), "get_course_format_comparison")
+})
+
 test_that("the page's words", {
   testthat::local_edition(3)
   p <- df_formats()
@@ -211,5 +255,10 @@ test_that("the page's words", {
   expect_snapshot(describe_course_formats_scope(p))
   for (section in c("share", "rate", "crossed", "who", "where")) {
     expect_snapshot(writeLines(course_format_method_notes(p, section)))
+  }
+  for (axis in c("delivery", "length")) {
+    cmp <- df_format_compare(axis)
+    expect_snapshot(writeLines(course_format_method_notes(p, "compare", cmp)))
+    expect_snapshot(writeLines(format_course_format_comparison(cmp)))
   }
 })

@@ -3140,6 +3140,45 @@ df_format_sections <- df_attempts %>%
     TRUE ~ "ENH")) %>%
   dplyr::filter(!(subject_course == "ENGL 1110" & term == 201980L & grepl("d$", crn)))
 
+# One cell of a comparison too large to multiply its counts as integers
+# (standardize_rate(), I143): 60,000 students in the first group, 6,000 of
+# them counted, against 300,000 with 60,000 counted. 60,000 x 60,000 is past
+# R's integer limit; the rate expected of the first group is 20%.
+standardize_large_cells <- tibble::tibble(cell = "all", group = c("focal", "reference"),
+                                          n = c(60000L, 300000L), n_events = c(6000L, 60000L))
+
+# DF01's student-terms with a GPA coming in (the same course in two formats,
+# test-course-format-comparison.R). A first-term student (odd number) has
+# none; a sophomore numbered 02, 06 or 10 brings 2.2 (below 2.5), one
+# numbered 04 or 08 brings 3.2 (3.0 to 3.49). Every term is 12 graded hours.
+#
+# Read by delivery, the online campus (EA) is paired with the main campus
+# (ABQ), so two courses are taught both ways every fall: ENGL 1110 (a and b
+# in person; c second half online; d first half online, with no schedule row
+# in Fall 2019) and MATH 1220 (ABQ a, b, c in person; EA a second half
+# online). PSYC 1110 is hybrid alone. Every online attempt is in a course
+# also taught in person that term: 50 of 190 DFW (26.3%) against 30.0%
+# expected. By term (online attempts, gap in points): 40, +10; 50, 0;
+# 50, -8; 50, -14. Matched on standing and GPA too, at a floor of 5 in-person
+# attempts a cell: ENGL 1110 has 4 sophomores at 3.0 to 3.49 in person a term,
+# so its 14 online ones (2 in Fall 2019, 4 a fall after) are left out and 176
+# are kept. No in-person section runs half a term, so holding the length the
+# same keeps none. Over the four falls: MATH 1220 online 40 of 120, in person
+# 43 of 120; ENGL 1110 online 10 of 70, in person 17 of 80.
+#
+# Read by length, each campus is its own: ENGL 1110 d (first half) and c
+# (second half) against a and b, 80 attempts with 17 DFW; MATH 1220 EA has no
+# full-term section on its campus.
+df_format_student_terms <- local({
+  number <- suppressWarnings(as.integer(sub(".*_", "", df_student_terms$student_id)))
+  first <- df_student_terms$classification_source == "first_term_first_time"
+  gpa <- dplyr::case_when(first ~ NA_real_, number %% 4L == 2L ~ 2.2, TRUE ~ 3.2)
+  dplyr::mutate(df_student_terms, quality_points = 36, graded_hours = 12,
+                cumulative_graded_hours = dplyr::if_else(first, 12, 36),
+                cumulative_quality_points = dplyr::if_else(first, 36, 36 + 24 * gpa),
+                timeline_valid = TRUE)
+})
+
 # ── test-population-groups.R ────────────────────────────────────────────────────
 
 # A confirmed rename into a group program: HSCI (in no file) renamed NURS from

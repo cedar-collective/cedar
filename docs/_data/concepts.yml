@@ -450,6 +450,20 @@ concepts:
     It does not say the format caused it: each format holds different courses
     and different students, and who chooses a late-starting or an online
     section is not known to be like who chooses the other kind.
+  course-formats.same-course: >-
+    The formats hold different courses and different students, so this
+    section compares like with like. It takes each course taught two ways in
+    the same term, such as an online and an in-person section of the same
+    class, or a half-term and a full-term one, and asks whether the students
+    in one ended with a D, an F or a withdrawal more often than those in the
+    other. Then it narrows the comparison to students who stood in the same
+    place when the term began and brought the same GPA, and says how many
+    attempts each step keeps. The sections a university teaches through its
+    online campus are read with its main campus, since there the same course
+    online and in person is on two campuses. What is left after matching is
+    a difference between students alike in what is measured. It is still not
+    what the format does: students choose their sections for reasons no
+    record shows.
   course-formats.together: >-
     A section has both a length and a delivery, and the two travel together:
     most half-term sections are online, and most in-person sections run the

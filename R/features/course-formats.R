@@ -10,7 +10,10 @@
 # way (the format; the format and where each student stood when the term
 # began; the format and the college that offers the course; the two parts of
 # the format together), under DFW Rates' scope rules: one course level and one
-# term type at a time, the teaching campus, graded terms only.
+# term type at a time, the teaching campus, graded terms only. The same course
+# taught two ways is a result of its own (get_course_format_comparison(), one
+# for each part; R/features/course-format-comparison-view.R draws it): it takes
+# as long again as the rest, and the page does not wait for it.
 #
 # The page describes and does not explain: who signs up for an online or a
 # late-starting section is not known to be alike, and the formats hold

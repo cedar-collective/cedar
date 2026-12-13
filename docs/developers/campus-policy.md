@@ -65,6 +65,16 @@ Scoping the cohort is not the same as scoping the outcome, and conflating them c
 
 `get_course_cohort_effect()` in `R/cones/course-cohort-effect.R` keys its result on the student's home campus (`student_campus`), not the campus that taught the course: a student-term either took the course somewhere or did not, and splitting the takers by delivery campus would put one freshman cohort's members in several rows. `build_course_cohort_context()` (`R/features/course-cohort-context.R`) pre-filters benchmark candidates by how many students took the course anywhere and hands the cone the same home-campus grain.
 
+Course Formats' same-course comparison (`get_course_format_comparison()` in
+`R/cones/course-format-comparison.R`), read by delivery, pairs the
+institution's online campus with its main campus (`.course_format_campuses()`,
+from `campuses.csv`'s kinds `online` and `main`). Where online sections are
+taught by a campus of their own, the same course online and in person is on
+two campuses, and a key with the campus in it leaves nothing to compare: at
+UNM every online attempt is on EA and every in-person one at ABQ. Every other
+campus keeps its own key, the comparison by length keeps the campus, and every
+row names the pair ("ABQ + EA").
+
 Enrollment projections have one further named exception:
 `market_id = "abq_ea_course_market"`. For the monitored Gen Ed/FYEX/gateway
 scope, ABQ and EA are substitutable deliveries of one planning market: online

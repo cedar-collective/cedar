@@ -199,6 +199,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/course-pair-dfw.R")  # is a course harder for students taking another course that term
   source_file("cones/course-band-dfw.R")  # is a course harder on its lowest-GPA students than their other courses are
   source_file("cones/dfw-term-series.R")         # the DFW rate term by term, with its trend
+  source_file("cones/course-format-comparison.R") # the same course in two formats, like with like
   source_file("cones/dfw-course-board.R")        # the courses ranked by DFW grades, with their trends
   source_file("cones/dfw-section-spread.R")      # whether a course's sections agree on its DFW rate
   source_file("cones/course-cohort-effect.R")      # a course's takers against its non-takers: return and next-term outcomes
@@ -239,6 +240,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/dfw-dashboard-view.R")         # what the DFW Rates page draws
   source_file("features/course-formats.R")             # payload and text preview: Bird's Eye > Course Formats
   source_file("features/course-formats-view.R")        # what the Course Formats page draws
+  source_file("features/course-format-comparison-view.R")  # Course Formats: the same course taught two ways
   source_file("features/later-course.R")                # text-first preview: a course's students in a later course, by term, grade and instructor
   source_file("features/downstream-glance.R")           # Course Dynamics > Downstream > At a Glance: the five steps, read off the other views' payloads
   source_file("features/course-topics.R")               # text-first preview: a course's topics side by side, with one-instructor rates withheld

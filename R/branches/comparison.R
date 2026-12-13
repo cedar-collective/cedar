@@ -545,8 +545,10 @@ standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
     bands_used       = do.call(paste, c(lapply(keys, function(k) as.character(usable[[k]])), sep = " · ")),
     min_band_n       = min_band_n,
     actual_pct       = if (n_covered > 0L) 100 * sum(usable$n_events_focal) / n_covered else NA_real_,
+    # The reference rate first: two counts multiplied as integers pass R's
+    # integer limit in a large cell, and the product is NA (I143).
     expected_pct     = if (n_covered > 0L) {
-      100 * sum(usable$n_focal * usable$n_events_reference / usable$n_reference) / n_covered
+      100 * sum(usable$n_focal * (usable$n_events_reference / usable$n_reference)) / n_covered
     } else NA_real_
   )
 }
@@ -640,19 +642,26 @@ comparison_closeness <- function(rows, steps, measures, min_band_n, min_covered 
   per_step <- lapply(names(steps), function(step) {
     keys <- if (length(steps[[step]]) == 0L) ".all" else steps[[step]]
     inside <- if (is.null(among[[step]])) rep(TRUE, nrow(rows)) else rows[[among[[step]]]]
+    # Each student's cell, as standardize_rate() names it (its keys joined by
+    # " · "), and as a number to count by: counting by number keeps a large
+    # table's ladder to a second or two.
     cell <- do.call(paste, c(lapply(keys, function(k) as.character(rows[[k]])), sep = " \u00b7 "))
-    cells <- rows[inside, , drop = FALSE] %>%
-      group_by(across(all_of(c(keys, "group")))) %>%
-      summarize(n = n(), n_events = sum(event), .groups = "drop")
-    rate <- standardize_rate(cells, keys, focal = focal, reference = reference, min_band_n = min_band_n)
+    names_cell <- unique(cell)
+    id <- match(cell, names_cell)
+    count_in <- function(keep) tabulate(id[keep], nbins = length(names_cell))
+    n_f <- count_in(inside & f)
+    n_r <- count_in(inside & !f)
+    cells <- tibble::tibble(.cell = rep(names_cell, 2L), group = rep(c(focal, reference), each = length(names_cell)),
+                            n = c(n_f, n_r), n_events = c(count_in(inside & f & rows$event),
+                                                          count_in(inside & !f & rows$event)))
+    cells <- cells[cells$n > 0L, , drop = FALSE]
+    rate <- standardize_rate(cells, ".cell", focal = focal, reference = reference, min_band_n = min_band_n)
     used <- inside & cell %in% rate$bands_used
     covered <- f & used
     matched <- !f & used
-    # A reference student counts for their cell's focal students over its reference students.
-    n_f <- tapply(f[inside], cell[inside], sum)
-    n_r <- tapply(!f[inside], cell[inside], sum)
-    w <- ifelse(matched, n_f[cell] / n_r[cell], 0)
-    w[is.na(w)] <- 0
+    # A reference student counts for their cell's focal students over its
+    # reference students (a matched student's cell has at least one).
+    w <- ifelse(matched, n_f[id] / n_r[id], 0)
     balance <- dplyr::bind_rows(lapply(names(measures), function(m) {
       x <- values[[m]]
       fx <- covered & !is.na(x)
