@@ -880,7 +880,6 @@ projection_table_reactable <- function(projection_view, select_input) {
   history_terms <- projection_view$meta$summary_history_columns
   fill_term <- projection_view$meta$prior_fill_term_label
   target <- projection_view$meta$target_term_label
-  band <- "cedar-col-band"
   # Sort keys, so a header click orders by meaning rather than by the
   # alphabet. Each sits where its column shows and renders that column's
   # label, which stays searchable in its own hidden column.
@@ -926,12 +925,12 @@ projection_table_reactable <- function(projection_view, select_input) {
     pagination = FALSE,
     # Ties (most courses add nothing) stay alphabetical.
     defaultSorted = list(plan_adds_size = "desc", course = "asc"),
-    # Every other group is banded (`band` on its heading and its columns), so
-    # the four read as four blocks down the whole table.
+    # The four read as four blocks down the whole table: the page tints each
+    # group's columns (www/cedar-table-bands.js), nothing is asked for here.
     columnGroups = list(
       reactable::colGroup(
         name = paste("Recent", season, "terms"),
-        columns = c("recent_first_day", "prior_fill"), headerClass = band
+        columns = c("recent_first_day", "prior_fill")
       ),
       reactable::colGroup(
         name = paste("Projected for", target),
@@ -939,7 +938,7 @@ projection_table_reactable <- function(projection_view, select_input) {
       ),
       reactable::colGroup(
         name = paste("Plan for", target),
-        columns = c("plan_adds_size", "planning_sections"), headerClass = band
+        columns = c("plan_adds_size", "planning_sections")
       ),
       reactable::colGroup(
         name = "How far to rely on it",
@@ -951,7 +950,6 @@ projection_table_reactable <- function(projection_view, select_input) {
       department = reactable::colDef(show = FALSE, searchable = TRUE),
       planning_sections = reactable::colDef(
         name = "Sections", align = "right", width = 78,
-        class = band, headerClass = band,
         headerStyle = list(whiteSpace = "nowrap"),
         header = htmltools::span(
           "Sections",
@@ -976,7 +974,6 @@ projection_table_reactable <- function(projection_view, select_input) {
       planned_registrations = reactable::colDef(show = FALSE),
       plan_adds_size = reactable::colDef(
         name = "Plan adds", align = "right", minWidth = 90,
-        class = band, headerClass = band,
         searchable = FALSE, defaultSortOrder = "desc", sortNALast = TRUE,
         header = htmltools::span(
           "Plan adds",
@@ -1050,7 +1047,6 @@ projection_table_reactable <- function(projection_view, select_input) {
       )),
       prior_fill = reactable::colDef(
         name = "Day-1 fill", align = "right", minWidth = 92,
-        class = band, headerClass = band,
         searchable = FALSE, defaultSortOrder = "desc", sortNALast = TRUE,
         header = htmltools::span(
           "Day-1 fill",
@@ -1086,7 +1082,6 @@ projection_table_reactable <- function(projection_view, select_input) {
       prior_fill_term = reactable::colDef(show = FALSE),
       recent_first_day = reactable::colDef(
         name = paste("Last", season, "terms"), minWidth = 220,
-        class = band, headerClass = band,
         sortable = FALSE, searchable = FALSE,
         header = htmltools::tagList(
           htmltools::div("First day / sections"),

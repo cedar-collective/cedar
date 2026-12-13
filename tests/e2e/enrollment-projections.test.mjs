@@ -4,6 +4,7 @@
 import {
   launch, connect, clickNavTab, setInput, waitFor, waitForIdle,
   waitForSelector, readReactable, colIndex, requireIds, openSubTab,
+  readBands, bandsFault,
 } from './lib.mjs';
 
 const results = [];
@@ -282,33 +283,16 @@ async function closeEvidence(page) {
       /^Plan for (Spring|Fall) \d{4}$/.test(groupHeadings[2]) &&
       groupHeadings[3] === 'How far to rely on it',
     groupHeadings.join(' | '));
-  // Every other part is banded, heading to last row, and the band is a
-  // colour a reader can see: a class with no rule behind it would pass a
-  // class check and show nothing.
-  const banding = await page.evaluate(() => {
-    const root = document.getElementById('enrollment_projections-projection_table');
-    const groups = [...root.querySelectorAll('.rt-thead .rt-th-group')];
-    const headers = [...root.querySelectorAll('.rt-thead .rt-th:not(.rt-th-group):not(.rt-th-group-none)')];
-    const row = root.querySelector('.rt-tbody .rt-tr');
-    const cells = row ? [...row.querySelectorAll('.rt-td')] : [];
-    const banded = (el) => el.classList.contains('cedar-col-band');
-    const tint = (el) => getComputedStyle(el).backgroundColor;
-    const plain = cells.find((c) => !banded(c));
-    const band = cells.find(banded);
-    return {
-      groups: groups.map(banded),
-      headers: headers.filter(banded).map((h) => h.innerText.replace(/\s+/g, ' ').trim().split(' (')[0]),
-      cells: cells.filter(banded).length,
-      cellTint: band ? tint(band) : null,
-      plainTint: plain ? tint(plain) : null,
-      headerTints: [...new Set(headers.map(tint))].length,
-    };
-  });
-  check('the recent-terms and plan parts are banded from heading to rows',
-    banding.groups.join() === 'true,false,true,false' &&
-      banding.headers.length === 4 && banding.cells === 4 &&
-      banding.cellTint !== banding.plainTint && banding.headerTints === 2,
-    JSON.stringify(banding));
+  // Each part is tinted from its heading to its last row by the page's own
+  // script (www/cedar-table-bands.js; the table asks for nothing), parts side
+  // by side in two strengths, and the course column outside them plain.
+  const banding = await readBands(page, 'enrollment_projections-projection_table');
+  const bandingFault = bandsFault(banding);
+  check('the four parts are tinted from heading to rows, side by side in two strengths',
+    bandingFault === '' && banding.groups.length === 4 &&
+      banding.groups[0].tint === banding.groups[2].tint && banding.groups[1].tint === banding.groups[3].tint &&
+      banding.columns[0].group === -1,
+    bandingFault || JSON.stringify(banding.groups));
   // Seat moves sit under reliability; own history and evidence are in the
   // course detail. "Seats" once headed a column of students.
   check('seat consistency, own history and evidence are not table columns',

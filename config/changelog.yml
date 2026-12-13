@@ -21,6 +21,8 @@ changelog:
         text: "DFW Rates reads lower-division DFW grades by classification. A new section draws each group's rate term by term beside every student's, from a first term here through senior, with its trend in the legend. Under it, the latest term sets each group's share of the attempts beside its share of the DFW grades, counts and rates both shown. A student is in the group they began the term in, and the page says why a gap between groups is partly a difference in the courses they take."
       - kind: clearer
         text: "Open Seats shows what a count of open seats cannot say. Every tab has Over Limit beside Avail, the students enrolled past a section's limit: a course that keeps its whole limit on one section can list seats it does not have, and the two numbers together show it. A crosslisted course names the other codes its class is listed under. Each code has its own limit, so the class's open seats are the listings' added together, and a course with no seat left may still have one under a partner's code."
+      - kind: clearer
+        text: "A table's grouped columns are shaded. Wherever one heading sits over several columns (Of those who left on Graduation, the four parts of the Projections table), those columns are tinted from the heading to the last row, so the numbers that belong together read as one block. Two groups side by side take two strengths. It is the same on every page, in light and dark mode."
       - kind: easier
         text: "Open Seats no longer stops with an error when the term you pick has no course in common with the term it is compared with."
 

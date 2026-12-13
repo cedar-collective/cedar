@@ -190,6 +190,16 @@
   --table-header-bg:   #706858;
   --table-header-text: #f5eedf;
   --table-header-rule: #8C8474;
+  /* A table's column groups (cedar-table-bands.js writes the rules): the
+     columns under a heading are tinted from the heading to the last row, and
+     a group beside another group takes the stronger tint. The cells' tints
+     are translucent, so row striping and hover show through. */
+  --table-band:               rgba(112, 104, 88, 0.10);
+  --table-band-strong:        rgba(112, 104, 88, 0.21);
+  --table-band-group:         rgba(112, 104, 88, 0.16);
+  --table-band-group-strong:  rgba(112, 104, 88, 0.30);
+  --table-band-header:        #5f5849;
+  --table-band-header-strong: #4b453a;
   /* Charts (cedar-theme.js reads these into each plotly figure) */
   --chart-text:  #444444;
   --chart-grid:  #eeeeee;
@@ -2562,13 +2572,9 @@ h4.cedar-section-heading {
   margin-top: 0.5rem;
 }
 
-/* Column-group banding for a reactable with column groups: put
-   `cedar-col-band` on every other group's heading and columns (colGroup
-   headerClass, colDef class and headerClass). The tint is translucent, so row
-   striping and hover show through it. */
-.Reactable .rt-td.cedar-col-band { background-color: rgba(112, 104, 88, 0.1); }
-.Reactable .rt-thead .rt-th.cedar-col-band { background-color: #5f5849; }
-.Reactable .rt-thead .rt-th-group.cedar-col-band { background-color: rgba(112, 104, 88, 0.16); }
+/* Column groups are tinted on every table by www/cedar-table-bands.js, which
+   writes a rule for each group's columns from the --table-band-* tokens. A
+   table asks for nothing: no class goes on a group or its columns. */
 
 /* Label above a comparison row of stat cards. */
 .stat-row {
@@ -3592,6 +3598,12 @@ details.cedar-method-panel .scope-bar {
   --table-header-bg:   #3b372f;
   --table-header-text: #efe7d6;
   --table-header-rule: #5c5547;
+  --table-band:               rgba(170, 160, 135, 0.09);
+  --table-band-strong:        rgba(170, 160, 135, 0.19);
+  --table-band-group:         rgba(170, 160, 135, 0.14);
+  --table-band-group-strong:  rgba(170, 160, 135, 0.26);
+  --table-band-header:        #4c473c;
+  --table-band-header-strong: #5f5849;
 
   --chart-text: #d6d4ce;
   --chart-grid: rgba(255, 255, 255, 0.10);

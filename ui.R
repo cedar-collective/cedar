@@ -455,6 +455,7 @@ ui <- page_navbar(
     # First, so the page paints in the reader's mode (light or dark).
     cedar_script("cedar-theme.js"),
     cedar_script("cedar-method-dialog.js"),  # "How this is counted" opens as a dialog
+    cedar_script("cedar-table-bands.js"),    # a table's column groups are tinted, on every page
     cedar_script("cedar-navigation.js"),
     cedar_script("cedar-session-scope.js"),  # the College chosen on one page, preselected on the next
     # Switch to the URL-requested tab immediately at DOM-ready, before the Shiny
