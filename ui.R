@@ -268,7 +268,7 @@ cedar_home_ui <- function() {
 
     tags$section(
       class = "cedar-home-section",
-      tags$h2("Department Views"),
+      tags$h2("Departments"),
       div(
         class = "cedar-home-grid cedar-home-grid--dept",
         cedar_home_card(
@@ -785,6 +785,13 @@ nav_panel(
   cedar_home_ui()
 ),
 
+# Departments menu: one department's current term (Dept Dashboard) and its
+# longer record (Dept Trends). The tab values are unchanged, so every ?tab=
+# link still opens its page.
+nav_menu(
+  title = "Departments",
+  icon  = icon("sitemap"),
+
 nav_panel(
   title = "Dept Dashboard",
   icon = icon("compass"),
@@ -994,7 +1001,8 @@ nav_panel(
   title = "Dept Trends",
   icon = icon("chart-line"),
   deptTrendsUI("dept_trends", cedar_sections, .dept_choices, cedar_current_term)
-), # end department trends nav_panel
+) # end department trends nav_panel
+), # end Departments nav_menu
 
 
 # Courses menu — everything looked up by course or section: one course's

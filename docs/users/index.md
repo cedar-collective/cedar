@@ -13,7 +13,7 @@ CEDAR is a web app for inspecting unit-level enrollment, program, and course dat
 
 ## Where to start
 
-If you're new to CEDAR, start with **Dept Dashboard**. Select a department and you'll see current-term course activity, enrollment compared to historical averages, drop-rate context, and student composition.
+If you're new to CEDAR, start with **Departments > Dept Dashboard**. Select a department and you'll see current-term course activity, enrollment compared to historical averages, drop-rate context, and student composition.
 
 From there, use the guide below to find the analyses most relevant to your role.
 
@@ -25,9 +25,12 @@ From there, use the guide below to find the analyses most relevant to your role.
 
 ## Application overview
 
+The **Departments** dropdown holds the two pages read one department at a
+time: its current term (Dept Dashboard) and its longer record (Dept Trends).
+
 ### Dept Dashboard
 
-The landing tab. Shows a snapshot of a department's current term: headcount with trend sparkline, courses running above/below historical averages, new courses, missing courses vs. two years ago, early and late drop rates by course, cross-departmental minor overlap, and credit hour production by level.
+Shows a snapshot of a department's current term: headcount with trend sparkline, courses running above/below historical averages, new courses, missing courses vs. two years ago, early and late drop rates by course, cross-departmental minor overlap, and credit hour production by level.
 
 **Best for:** chairs, directors, anyone who wants a current-term picture quickly.
 
