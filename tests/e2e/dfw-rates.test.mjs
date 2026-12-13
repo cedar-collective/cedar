@@ -180,9 +180,12 @@ try {
   ok(shareOf(4) > 90 && shareOf(4) < 100.5, `their shares of the DFW grades add to about 100%, small groups left blank (${shareOf(4).toFixed(1)})`);
   const latestTitle = await page.$eval(`#${NS}standing_latest`, (el) => el.textContent);
   ok(/(Fall|Spring|Summer) \d{4}, Group by Group/.test(latestTitle), 'the latest-term table is headed by its term');
-  // textContent: the table is in a closed fold, where innerText reads nothing (I127).
-  const standingTrend = await page.$eval(`#${NS}standing_trend_table .rt-page-info`, (el) => el.textContent).catch(() => '');
-  ok(/of \d+ rows/.test(standingTrend), `the fold under the chart holds every group's trend (${standingTrend})`);
+  // The table is in a closed fold, which readReactable() opens while it reads
+  // (I127). It lists the groups that have a trend, on one page, so there is no
+  // page count to read: every group drawn has a row, less every student's line.
+  const standingTrend = await readReactable(page, `${NS}standing_trend_table`, { limit: 30 });
+  ok(standingTrend.rows?.length >= standing?.names.length - 1 && standingTrend.rows.every((r) => r[0]?.length > 0),
+     `the fold under the chart holds a trend for each group drawn (${standingTrend.rows?.length} rows)`);
 
   const methods = await page.evaluate(() => [...document.querySelectorAll('#dfw_rates-method_overall, #dfw_rates-method_courses, #dfw_rates-method_changing, #dfw_rates-method_sections, #dfw_rates-method_groups, #dfw_rates-method_standing')]
     .map((m) => m.textContent.trim().length));
