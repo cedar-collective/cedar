@@ -74,7 +74,7 @@ test_that("the term dimension carries each term's opening day once its pull has 
 
 test_that("each student who could come back gets one group, the first that applies", {
   p <- holds_next_term_population(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
-                                  list(level = "UG"))
+                                  degrees_hr01, list(level = "UG", data_edges = hr01_edges))
   group <- setNames(as.character(p$rows$group), p$rows$student_id)
   expect_equal(unname(group[c("HR-01", "HR-02", "HR-13", "HR-15", "HR-16", "HR-19")]), rep("blocking", 6))
   # HR-15's hold ends on the opening day itself: in force that morning. HR-13
@@ -90,23 +90,58 @@ test_that("each student who could come back gets one group, the first that appli
   # A graduate, a Summer term and a student not enrolled are not at issue.
   expect_false(any(c("HR-10", "HR-22", "HR-25") %in% p$rows$student_id))
   expect_equal(setNames(p$left_out$n, p$left_out$reason),
-               c(degree = 1L, not_observable = 1L, no_opening = 1L, not_pulled = 1L))
+               c(degree = 1L, finished = 0L, not_observable = 1L, no_opening = 1L, not_pulled = 1L))
+  # HR-09 was awarded a degree that term; no one here finished between terms.
   # Fall 2024's next term has no opening day, and Spring 2026's pull came
   # before its next term opened: neither term is read. Fall 2025 is read, so
   # its students left out one by one leave no term behind.
   expect_equal(p$terms_not_read, tibble::tibble(term = c(202480L, 202610L), reason = c("no_opening", "not_pulled")))
   expect_equal(p$opens$next_term, 202610L)
   expect_equal(p$opens$opens, as.Date("2025-11-03"))
-  expect_error(holds_next_term_population(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01),
+  expect_error(holds_next_term_population(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
+                                          degrees_hr01),
                "opt\\$level")
   expect_error(holds_next_term_population(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01),
-                                          dplyr::select(terms_hr01, -registration_opens), list(level = "UG")),
+                                          dplyr::select(terms_hr01, -registration_opens), degrees_hr01,
+                                          list(level = "UG", data_edges = hr01_edges)),
                "registration_opens")
 })
 
+test_that("a spring student who finished a degree in the summer is left out, never counted as leaving (I142)", {
+  # HR-08 (no hold, did not come back) made a Spring 2025 student whose
+  # degree came in Summer 2025, with a pull of Spring 2025's holds dated
+  # after Fall 2025's registration opened, so Spring 2025 can be read.
+  st <- dplyr::mutate(student_terms_hr01,
+                      term = dplyr::if_else(student_id == "HR-08", 202510L, term),
+                      next_regular_term = dplyr::if_else(student_id == "HR-08", 202580L, next_regular_term))
+  holds <- cedar_holds_hr01
+  attr(holds, "pulls") <- dplyr::add_row(attr(cedar_holds_hr01, "pulls"), pull_term = 202510L,
+                                         as_of_date = as.Date("2025-05-01"), students = 0L, rows = 0L)
+  codes <- validate_hold_codes(hold_codes_hr01)
+  pop <- function(degrees, edges = hr01_edges) {
+    holds_next_term_population(st, holds, codes, terms_hr01, degrees, list(level = "UG", data_edges = edges))
+  }
+  # Without the summer degree HR-08 is read in Spring 2025 as not coming back.
+  before <- pop(degrees_hr01)
+  expect_equal(before$rows$returned[before$rows$student_id == "HR-08"], FALSE)
+  expect_true(202510L %in% before$opens$term)
+  summer <- dplyr::add_row(degrees_hr01, student_id = "HR-08", term = 202560L, graduation_status = "Awarded")
+  after <- pop(summer)
+  expect_false("HR-08" %in% after$rows$student_id)
+  expect_equal(after$left_out$n[after$left_out$reason == "finished"], 1L)
+  # Spring 2025 had no one else: it is a term not read, and says why.
+  expect_equal(after$terms_not_read$reason[after$terms_not_read$term == 202510L], "finished")
+  # Past the degree edge an application stands in for the degree.
+  applied <- dplyr::add_row(degrees_hr01, student_id = "HR-08", term = 202560L, graduation_status = "Pending")
+  expect_false("HR-08" %in% pop(applied, utils::modifyList(hr01_edges, list(last_degree = 202510L)))$rows$student_id)
+  expect_error(pop(degrees_hr01, hr01_edges[c("last_enrolled", "last_enrolled_complete", "last_graded")]),
+               "I142")
+  expect_error(pop(NULL), "I142")
+})
+
 test_that("the return rates of each group, apart from those who withdrew from everything", {
-  r <- get_holds_return(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
-                        opt = list(level = "UG", min_band_n = 2L))
+  r <- get_holds_return(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01, degrees_hr01,
+                        opt = list(level = "UG", min_band_n = 2L, data_edges = hr01_edges))
   o <- r$overall
   expect_equal(as.character(o$group), CEDAR_HOLD_GROUPS)
   expect_equal(o$students, c(6L, 2L, 1L, 1L, 6L))
@@ -172,8 +207,8 @@ test_that("for those who withdrew from every course, their group's first hold is
   # The change: the class list given lacks HR-29's withdrawn row, so it is
   # not the one the student-terms were built on.
   days <- withdrawal_dates(registrations_hr01)
-  args <- list(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
-               opt = list(level = "UG", min_band_n = 2L))
+  args <- list(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01, degrees_hr01,
+               opt = list(level = "UG", min_band_n = 2L, data_edges = hr01_edges))
   expect_error(do.call(get_holds_return, c(args, list(withdrew_on = days[days$student_id != "HR-29", ]))),
                "no withdrawn row")
   expect_error(do.call(get_holds_return, c(args, list(withdrew_on = dplyr::select(days, student_id, term)))),
@@ -184,8 +219,8 @@ test_that("for those who withdrew from every course, their group's first hold is
 })
 
 test_that("within GPA and credit cells, held students are read against students with no hold", {
-  r <- get_holds_return(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
-                        opt = list(level = "UG", min_band_n = 2L))
+  r <- get_holds_return(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01, degrees_hr01,
+                        opt = list(level = "UG", min_band_n = 2L, data_edges = hr01_edges))
   b <- r$bands$blocking
   # Cells A (3 of 3 back against 2 of 2) and B (1 of 2 against 2 of 3);
   # HR-19's cell has no one without a hold to compare.
@@ -202,8 +237,8 @@ test_that("within GPA and credit cells, held students are read against students 
 
 test_that("when returning students first registered, when the hold ended, and how soon after it they registered", {
   registered_on <- first_registration_dates(registrations_hr01, section_starts = section_starts_hr01)
-  cl <- get_hold_clearing(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
-                          registered_on, opt = list(level = "UG"))
+  cl <- get_hold_clearing(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01, degrees_hr01,
+                          registered_on, opt = list(level = "UG", data_edges = hr01_edges))
   timing_bands <- names(CEDAR_REGISTRATION_TIMING)
   registered <- function(g) {
     setNames(cl$registered$students[cl$registered$group == g], as.character(cl$registered$timing[cl$registered$group == g]))
@@ -243,15 +278,15 @@ test_that("when returning students first registered, when the hold ended, and ho
   med <- setNames(cl$from_opening$median_days, as.character(cl$from_opening$group))
   expect_equal(med[c("blocking", "undecided", "step", "none")], c(blocking = 34.5, undecided = 5, step = 11, none = 2))
   expect_true(is.na(med[["not_blocking"]]))
-  expect_error(get_hold_clearing(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
-                                 first_registration_dates(registrations_hr01), opt = list(level = "UG")),
+  expect_error(get_hold_clearing(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01, degrees_hr01,
+                                 first_registration_dates(registrations_hr01), opt = list(level = "UG", data_edges = hr01_edges)),
                "first_class_on")
 })
 
 test_that("the term's D, F and W share by when students registered and their hold", {
   registered_on <- first_registration_dates(registrations_hr01, section_starts = section_starts_hr01)
   late <- function(opt) {
-    get_late_registration_outcomes(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01,
+    get_late_registration_outcomes(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01), terms_hr01, degrees_hr01,
                                    registered_on, attempts_hr01, opt = c(list(level = "UG"), opt))
   }
   r <- late(list(data_edges = hr01_edges, min_n = 1L))
@@ -293,19 +328,19 @@ test_that("the term's D, F and W share by when students registered and their hol
   expect_equal(sum(!is.na(guarded$rates$dfw_pct)), 2L)
 
   # Spring 2026 not yet graded: nobody is read, and the page says how many.
-  waiting <- late(list(data_edges = list(last_enrolled_complete = 202610L, last_graded = 202580L)))
+  waiting <- late(list(data_edges = utils::modifyList(hr01_edges, list(last_graded = 202580L))))
   expect_equal(c(waiting$n_students, waiting$n_not_graded, sum(waiting$rates$students)), c(0L, 11L, 0L))
   expect_true(all(is.na(waiting$rates$dfw_pct)))
   expect_error(late(list()), "data_edges")
   expect_error(get_late_registration_outcomes(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01),
-                                              terms_hr01, registered_on, attempts_hr01["student_id"],
+                                              terms_hr01, degrees_hr01, registered_on, attempts_hr01["student_id"],
                                               opt = list(level = "UG", data_edges = hr01_edges)), "outcome_category")
 })
 
 test_that("the text preview says what was counted, and that it is not a cause", {
   testthat::local_edition(3)
   expect_snapshot(writeLines(format_holds_leaving(holds_leaving_hr01)))
-  expect_error(build_holds_leaving(student_terms_hr01, NULL, validate_hold_codes(hold_codes_hr01), terms_hr01, registrations_hr01,
+  expect_error(build_holds_leaving(student_terms_hr01, NULL, validate_hold_codes(hold_codes_hr01), terms_hr01, degrees_hr01, registrations_hr01,
                                    sections = section_starts_hr01, attempts = attempts_hr01),
                "has not been loaded")
 })

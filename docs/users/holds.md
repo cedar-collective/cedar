@@ -54,8 +54,9 @@ The bar at the top gives the same coverage in one line.
 ## At Registration
 
 Each fall and spring, the undergraduates who could come back the next term:
-enrolled that term, not awarded a degree in it, with a next term already
-settled. Each is placed in one group by what was in force on the day the next
+enrolled that term, not awarded a degree in it or in the summer after it (a
+student who has applied for one not yet posted counts as finished too), with
+a next term already settled. Each is placed in one group by what was in force on the day the next
 term's registration opened, the first that applies:
 
 1. **A hold that stops registering**, as the hold-code file says.

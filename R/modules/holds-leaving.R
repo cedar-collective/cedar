@@ -127,10 +127,10 @@ holdsLeavingTab <- function(id) {
 # ── Shared result ────────────────────────────────────────────────────────────
 #
 # tables   named list: student_terms, holds (NULL without the report), codes,
-#          terms, registrations, programs, sections, attempts, edges.
+#          terms, degrees, registrations, programs, sections, attempts, edges.
 
-HOLDS_LEAVING_TABLES <- c("student_terms", "codes", "terms", "registrations", "programs", "sections", "attempts",
-                          "edges")
+HOLDS_LEAVING_TABLES <- c("student_terms", "codes", "terms", "degrees", "registrations", "programs", "sections",
+                          "attempts", "edges")
 
 # The payload for one student level, as the page and the preload ask for it.
 holds_leaving_job <- function(tables, level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]) {
@@ -140,7 +140,8 @@ holds_leaving_job <- function(tables, level = names(CEDAR_STUDENT_LEVEL_LABELS)[
   }
   list(key = list("holds_leaving", level),
        build = function() build_holds_leaving(
-         tables$student_terms, tables$holds, tables$codes, tables$terms, tables$registrations, tables$programs,
+         tables$student_terms, tables$holds, tables$codes, tables$terms, tables$degrees, tables$registrations,
+         tables$programs,
          sections = tables$sections, attempts = tables$attempts,
          opt = list(level = level, data_edges = tables$edges)))
 }

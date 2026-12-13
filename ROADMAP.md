@@ -233,6 +233,24 @@ worth a page is who does not pass a course, which is the return watch.
   2026-11-30). Then a view of now: this term's students not yet registered
   for the next, by what stands in their way today, from the daily pull (since
   2026-11-30; its window keeps the term in progress, `scripts/README.md`).
+- [ ] **Holds: who has them** (audit 2026-12-13). The share of each group of
+  students with a hold that stops registering on the opening day, and each
+  group's return rate with one and without: first term here or later, full
+  or part time, Pell, first generation, race and ethnicity, the student's
+  college. The local tables show differences of up to two to one between
+  groups. A difference between groups, read with its comparison group.
+- [ ] **Holds: the same students again** (audit 2026-12-13). Of the
+  students held on one opening day who came back, how many were held again
+  on the next (about four times the rate of those with no hold, locally), and
+  how many of all held student-terms belong to students held more than once.
+- [ ] **Holds: those who left with a hold still on** (audit 2026-12-13). Of
+  the students with a hold that stops registering who did not come back, how
+  many came back later and how many still have the hold at the latest pull;
+  locally almost none whose hold is still on came back. A count by credits
+  earned and office, for re-enrolment and balance outreach; never a list of
+  students.
+- [ ] **Holds by college** on the College page (programs side), once that
+  page exists.
 
 ## Degree Explorer and curriculum-informed demand
 

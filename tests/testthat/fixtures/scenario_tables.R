@@ -2729,6 +2729,8 @@ attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
 #   HR-07  A     none (BP placed 2025-11-20)          none          yes   2025-11-05
 #   HR-08  B     none                                 none          no
 #   HR-09        degree that term                     left out: degree
+#                (degrees_hr01 has its row; none falls between a fall and
+#                the spring after it, so no one here finished between terms)
 #   HR-10        graduate student                     not at the level, not counted
 #   HR-11        return not observable                left out: not_observable
 #   HR-12  A     BP open, withdrew from every course  blocking      no    (read apart)
@@ -2745,6 +2747,9 @@ attr(cedar_holds_hc01, "pulls") <- tibble::tibble(
 #   HR-24  B     none                                 none          yes   2026-01-20
 #   HR-25        not enrolled                         not counted
 #   HR-26 to HR-30  withdrew from every course        (read apart, below)
+#
+# A spring student awarded a degree in the summer is left out as "finished"
+# (ISSUES I142); the test that reads one makes HR-08 such a student in its body.
 #
 # Counted 16 (not withdrawn): blocking 6 (5 back), undecided 2 (2), step 1
 # (1), not_blocking 1 (0), none 6 (5).
@@ -2876,6 +2881,8 @@ student_terms_hr01 <- local({
     dplyr::mutate(cumulative_attempted_unm_credits = unm_credits_entering + 15)
 })
 
+degrees_hr01 <- tibble::tibble(student_id = "HR-09", term = 202580L, graduation_status = "Awarded")
+
 cedar_holds_hr01 <- tibble::tribble(
   ~student_id, ~hold_code, ~hold_from_date, ~hold_to_date, ~pull_term, ~as_of_date,  ~in_latest_pull,
   "HR-01",     "BP",       "2025-10-11",    "2026-01-26",  202580L,    "2026-11-20", TRUE,
@@ -2984,7 +2991,7 @@ attempts_hr01$outcome_category <- classify_attempt_outcomes(attempts_hr01)$outco
 # The HR01 payload the two tabs' view builders read (holds-leaving-view.R),
 # at min_band_n 2 as above.
 holds_leaving_hr01 <- build_holds_leaving(student_terms_hr01, cedar_holds_hr01, validate_hold_codes(hold_codes_hr01),
-                                          terms_hr01, registrations_hr01, sections = section_starts_hr01,
+                                          terms_hr01, degrees_hr01, registrations_hr01, sections = section_starts_hr01,
                                           attempts = attempts_hr01,
                                           opt = list(level = "UG", min_band_n = 2L, min_n = 2L, data_edges = hr01_edges))
 

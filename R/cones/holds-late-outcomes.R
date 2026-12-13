@@ -36,7 +36,7 @@ CEDAR_HOLDS_LATE_MIN_N <- 20L
 
 #' The term's D, F and W share by when students registered and their hold
 #'
-#' @param student_terms,holds,codes,terms As get_holds_return().
+#' @param student_terms,holds,codes,terms,degrees As get_holds_return().
 #' @param registered_on As get_hold_clearing(): first_registration_dates()
 #'   with `section_starts`.
 #' @param attempts `cedar_attempts`.
@@ -51,7 +51,7 @@ CEDAR_HOLDS_LATE_MIN_N <- 20L
 #'   (the next terms read); `min_n`; `n_students`; `n_not_graded` (returning
 #'   students with a registration date whose next term has no grades yet);
 #'   `n_no_gpa` (students in no GPA band); `level`.
-get_late_registration_outcomes <- function(student_terms, holds, codes, terms, registered_on, attempts,
+get_late_registration_outcomes <- function(student_terms, holds, codes, terms, degrees, registered_on, attempts,
                                            opt = list()) {
   missing <- setdiff(c("student_id", "term", "outcome_category", "final_grade"), names(attempts))
   if (length(missing)) {
@@ -63,7 +63,7 @@ get_late_registration_outcomes <- function(student_terms, holds, codes, terms, r
          "and graded edges; refusing to read grades without them.", call. = FALSE)
   }
   min_n <- as.integer(opt$min_n %||% CEDAR_HOLDS_LATE_MIN_N)
-  pop <- holds_next_term_population(student_terms, holds, codes, terms, opt)
+  pop <- holds_next_term_population(student_terms, holds, codes, terms, degrees, opt)
   dated <- holds_returning_registrations(pop, registered_on) %>%
     dplyr::filter(timing != "no_date") %>%
     dplyr::mutate(timing = factor(as.character(timing),

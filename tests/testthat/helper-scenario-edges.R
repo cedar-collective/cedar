@@ -78,4 +78,5 @@ rs01_edges <- list(last_enrolled = 202310L, last_enrolled_complete = 202310L, la
 
 # HR01: Spring 2026, the term its Fall 2025 students come back in, is settled
 # and graded; Fall 2026 is in registration.
-hr01_edges <- list(last_enrolled = 202680L, last_enrolled_complete = 202610L, last_graded = 202610L)
+hr01_edges <- list(last_enrolled = 202680L, last_enrolled_complete = 202610L, last_graded = 202610L,
+                   last_degree = 202610L)

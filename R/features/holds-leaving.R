@@ -29,6 +29,7 @@
 #' @param holds cedar_holds (thin_cedar_holds() is enough), with its pulls.
 #' @param codes The hold-code file as validate_hold_codes() returns it.
 #' @param terms `cedar_terms`, with `registration_opens`.
+#' @param degrees `cedar_degrees`: who finished before the next term.
 #' @param registrations `cedar_registrations`: each student's first
 #'   registration day for the next term, and the days they withdrew.
 #' @param programs `cedar_programs` or NULL (transfer credit in the bands).
@@ -42,7 +43,7 @@
 #' @return A list: `level`, `return` (get_holds_return()), `clearing`
 #'   (get_hold_clearing()), `late` (get_late_registration_outcomes()),
 #'   `names` (each code the file lists and its name, `hold_code` and `hold`).
-build_holds_leaving <- function(student_terms, holds, codes, terms, registrations, programs = NULL,
+build_holds_leaving <- function(student_terms, holds, codes, terms, degrees, registrations, programs = NULL,
                                 sections, attempts, opt = list()) {
   if (is.null(holds)) {
     stop("[holds-leaving.R] build_holds_leaving() needs cedar_holds; the Student Holds report has not been loaded.",
@@ -52,10 +53,10 @@ build_holds_leaving <- function(student_terms, holds, codes, terms, registration
   regular <- terms$term[terms$is_regular %in% TRUE]
   registered_on <- first_registration_dates(registrations, terms = regular, section_starts = sections)
   list(level = opt$level,
-       return = get_holds_return(student_terms, holds, codes, terms, programs,
+       return = get_holds_return(student_terms, holds, codes, terms, degrees, programs,
                                  withdrew_on = withdrawal_dates(registrations, terms = regular), opt = opt),
-       clearing = get_hold_clearing(student_terms, holds, codes, terms, registered_on, opt),
-       late = get_late_registration_outcomes(student_terms, holds, codes, terms, registered_on, attempts, opt),
+       clearing = get_hold_clearing(student_terms, holds, codes, terms, degrees, registered_on, opt),
+       late = get_late_registration_outcomes(student_terms, holds, codes, terms, degrees, registered_on, attempts, opt),
        names = tibble::tibble(hold_code = codes$hold_code, hold = codes$hold))
 }
 

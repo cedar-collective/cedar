@@ -11,6 +11,7 @@
       Kept out of every other number, and counted on their own below: 6 who withdrew from every course that term.
       Left out:
                 1  Awarded a degree that term
+                0  Finished a degree in the summer after that term, or applied to where degrees are not yet posted
                 1  Next term not yet settled, or has no class list
                 1  The day the next term's registration opened is unknown: its class list has no registration dates
                 1  No holds pull for the term dated on or after that opening day

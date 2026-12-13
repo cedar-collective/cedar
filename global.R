@@ -606,7 +606,7 @@ message("[global.R] Downstream built ahead for: ",
 # The tables Holds' two tabs read, for the preload here and the page (server.R).
 cedar_holds_leaving_tables <- list(
   student_terms = data_objects[["cedar_student_terms"]], holds = data_objects[["cedar_holds"]],
-  codes = CEDAR_HOLD_CODES, terms = data_objects[["cedar_terms"]],
+  codes = CEDAR_HOLD_CODES, terms = data_objects[["cedar_terms"]], degrees = data_objects[["cedar_degrees"]],
   registrations = data_objects[["cedar_registrations"]], programs = data_objects[["cedar_programs"]],
   sections = data_objects[["cedar_sections"]], attempts = data_objects[["cedar_attempts"]],
   edges = data_objects[["cedar_edges"]])

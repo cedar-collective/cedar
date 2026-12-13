@@ -24,7 +24,7 @@
 #   holds_coverage(holds)              what the pulls cover
 #   hold_group_each(blocks, kind, status)
 #                                      each hold's own group
-#   holds_next_term_population(student_terms, holds, codes, terms, opt)
+#   holds_next_term_population(student_terms, holds, codes, terms, degrees, opt)
 #                                      who could come back, and the holds in
 #                                      force when registration opened
 #   holds_returning_registrations(pop, registered_on)
@@ -153,6 +153,7 @@ holds_coverage <- function(holds) {
 # are applied; each row is counted under the first that applies.
 CEDAR_HOLDS_LEFT_OUT <- c(
   degree = "Awarded a degree that term",
+  finished = "Finished a degree in the summer after that term, or applied to where degrees are not yet posted",
   not_observable = "Next term not yet settled, or has no class list",
   no_opening = "The day the next term's registration opened is unknown: its class list has no registration dates",
   not_pulled = "No holds pull for the term dated on or after that opening day")
@@ -162,6 +163,7 @@ CEDAR_HOLDS_LEFT_OUT <- c(
 # scope bar and a method note give it after the terms it applies to.
 CEDAR_HOLDS_TERM_NOT_READ <- c(
   degree = "every student was awarded a degree",
+  finished = "every student finished a degree before the term after",
   not_observable = "the term after is not yet settled, or has no class list",
   no_opening = "the term after has no registration dates",
   not_pulled = "no holds pull on or after the opening day")
@@ -190,7 +192,9 @@ hold_group_each <- function(blocks, kind, status) {
 #'
 #' A student-term counts when the student was enrolled (cedar_student_terms'
 #' one definition) at `opt$level` in a Fall or Spring, was awarded no degree
-#' that term, and their return to the next regular term can be judged
+#' that term or before the next regular term (a spring student awarded one in
+#' the summer finished, and did not leave: between_term_finishers(), as the
+#' return rates read it; ISSUES I142), and their return to the next regular term can be judged
 #' (`return_observable`: the next term is settled and has a class list). The
 #' next term's registration must have an opening day (`cedar_terms`'
 #' `registration_opens`), and the term's own holds pull must be dated on or
@@ -217,9 +221,12 @@ hold_group_each <- function(blocks, kind, status) {
 #' @param holds cedar_holds (thin_cedar_holds() is enough), with its pulls.
 #' @param codes The hold-code file as validate_hold_codes() returns it.
 #' @param terms `cedar_terms`, with `registration_opens`.
+#' @param degrees `cedar_degrees`, for the students who finished before the
+#'   next regular term.
 #' @param opt `level` (required: a student level code, as student_levels.csv
-#'   names them); `terms`, the term codes to read (default every term that
-#'   qualifies).
+#'   names them); `data_edges` (required: its `last_degree` says how far
+#'   degrees are posted); `terms`, the term codes to read (default every term
+#'   that qualifies).
 #' @return A list: `rows`, one row per student-term counted (`student_id`,
 #'   `term`, `next_term`, `opens`, `returned`, `withdrew_all`, `group`);
 #'   `in_force`, one row per hold in force for a counted student-term
@@ -231,10 +238,16 @@ hold_group_each <- function(blocks, kind, status) {
 #'   the level none of whose students was counted (`term`, `reason`, the
 #'   reason that left out most of them); `opens`, the opening day used for
 #'   each term read (`term`, `next_term`, `opens`, `pulled_on`); `level`.
-holds_next_term_population <- function(student_terms, holds, codes, terms, opt = list()) {
+holds_next_term_population <- function(student_terms, holds, codes, terms, degrees, opt = list()) {
   level <- opt$level
   if (is.null(level) || length(level) != 1L) {
     stop("[holds.R] holds_next_term_population() needs opt$level, one student level code.", call. = FALSE)
+  }
+  degree_edge <- opt$data_edges[["last_degree"]]
+  if (is.null(degrees) || is.null(degree_edge)) {
+    stop("[holds.R] holds_next_term_population() needs cedar_degrees and opt$data_edges' degree edge ",
+         "(last_degree): a student who finished a degree before the next term did not leave (ISSUES I142).",
+         call. = FALSE)
   }
   need_st <- c("student_id", "term", "enrolled", "student_level", "degree_awarded", "return_observable",
                "returned_next_regular_term", "next_regular_term", "registered_courses")
@@ -263,6 +276,8 @@ holds_next_term_population <- function(student_terms, holds, codes, terms, opt =
                      degree_awarded, return_observable, returned = returned_next_regular_term,
                      withdrew_all = registered_courses %in% 0L)
   if (!is.null(opt$terms)) at_level <- dplyr::filter(at_level, term %in% as.integer(opt$terms))
+  finished <- between_term_finishers(dplyr::select(at_level, student_id, term), degrees, degree_edge)
+  at_level$finished <- paste(at_level$student_id, at_level$term) %in% paste(finished$student_id, finished$term)
 
   opens <- dplyr::transmute(terms, next_term = as.integer(term), opens = registration_opens)
   pulled <- dplyr::transmute(tibble::as_tibble(pulls), term = as.integer(pull_term), pulled_on = as.Date(as_of_date))
@@ -271,6 +286,7 @@ holds_next_term_population <- function(student_terms, holds, codes, terms, opt =
     dplyr::left_join(pulled, by = "term") %>%
     dplyr::mutate(reason = dplyr::case_when(
       degree_awarded %in% TRUE ~ "degree",
+      finished ~ "finished",
       !return_observable %in% TRUE ~ "not_observable",
       is.na(opens) ~ "no_opening",
       is.na(pulled_on) | pulled_on < opens ~ "not_pulled",

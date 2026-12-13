@@ -103,12 +103,13 @@ CEDAR_HOLD_END_CLASS_DAYS <- 14L
 
 #' When returning students first registered, and when their hold ended
 #'
-#' @param student_terms,holds,codes,terms As get_holds_return().
+#' @param student_terms,holds,codes,terms,degrees As get_holds_return().
 #' @param registered_on first_registration_dates() of the class list with
 #'   `section_starts`: each student's first registration day for each term
 #'   and the day their first class began (`student_id`, `term`,
 #'   `first_registered_on`, `first_class_on`).
-#' @param opt `level` (required), `terms`, as holds_next_term_population().
+#' @param opt `level` and `data_edges` (both required), `terms`, as
+#'   holds_next_term_population().
 #' @return A list: `registered` (`group`, every CEDAR_HOLD_GROUPS; `timing`,
 #'   CEDAR_REGISTRATION_TIMING; `students`); `ended` (`group`, blocking or
 #'   step; `ended`, CEDAR_HOLD_END_BANDS; `students` with a registration
@@ -118,8 +119,8 @@ CEDAR_HOLD_END_CLASS_DAYS <- 14L
 #'   force and a dated registration, `while_in_force`, `while_in_force_pct`);
 #'   `from_opening` (`group`, `students` who came back, `dated`,
 #'   `median_days`); `level`.
-get_hold_clearing <- function(student_terms, holds, codes, terms, registered_on, opt = list()) {
-  pop <- holds_next_term_population(student_terms, holds, codes, terms, opt)
+get_hold_clearing <- function(student_terms, holds, codes, terms, degrees, registered_on, opt = list()) {
+  pop <- holds_next_term_population(student_terms, holds, codes, terms, degrees, opt)
   back <- holds_returning_registrations(pop, registered_on)
   stopping <- dplyr::filter(pop$in_force, blocks_registration %in% TRUE) %>%
     dplyr::mutate(step = kind %in% "step")

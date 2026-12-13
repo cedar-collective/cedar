@@ -73,6 +73,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I142](#i142--holds-counted-a-summer-graduate-as-a-student-who-did-not-come-back) | Defect | Resolved 2026-12-13: Holds counted a spring student who finished a degree in the summer as one who did not come back; Retention already left them out |
 | [I138](#i138--a-crosslisted-classs-seats-under-its-partner-listings-are-in-no-seat-count) | Defect | Resolved 2026-12-12: `cedar_course_terms` counted a crosslisted class's seats under its home listing only, and each partner listing has a limit of its own (about 2,500 to 2,800 seats a term at ABQ and EA); a course that was only a partner code had students and no seats, and one with a class of its own as well was read with all its students against that class's seats alone. Build 6 gives each listing its own seats (`listed_sections`) |
 | [I133](#i133--a-timed-restart-cut-the-daily-refresh-and-the-app-would-not-start) | Defect | Resolved 2026-12-12: production's crontab ran a timed restart beside the daily refresh; on a morning when the fetch ran long the restart killed the transform between the class list and the measure tables, and the app would not start (down about 11:00 to 13:26 UTC). The crontab is one line again and `restart-cedar.sh` waits for a running refresh |
 | [I131](#i131--a-section-past-its-limit-cancelled-another-sections-open-seats) | Defect | Resolved 2026-12-11: Open Seats added a course's available seats across sections, a section past its limit counting as negative, so a course with room in one section read as having none and left the page |
@@ -168,6 +169,46 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I142 — Holds counted a summer graduate as a student who did not come back
+
+**Status:** resolved 2026-12-13.
+**Found:** 2026-12-13, auditing the Holds page for the questions it does not
+yet answer: of the students counted as not coming back, a fifth of those
+with no hold had a degree dated before the next fall.
+**Severity:** moderate: every return rate on Holds and Leaving, and every
+count of students who came back on At Registration, read a little low, the
+no-hold group's most.
+**Affects:** Bird's Eye > Holds, At Registration and Holds and Leaving.
+
+### What was wrong
+
+`holds_next_term_population()` left out a student awarded a degree in the
+term read, but not one awarded a degree before the next regular term. A
+spring student who finished in the summer has no fall to come back to, and
+was counted as not coming back. `get_return_rates()` (Retention) has left
+them out since it was written, through `between_term_finishers()`, which also
+counts a pending application where that term's degrees are not yet posted.
+
+On the local tables, undergraduates, the nine terms read: about 2,500
+student-terms finished between terms, nearly all spring students with a
+summer degree. Return rates moved from 91.2% to 92.7% with no hold, 68.9% to
+69.4% with a hold that stops registering, 82.6% to 82.9% with a step.
+
+### Fix
+
+`holds_next_term_population()` takes `cedar_degrees` and the degree edge
+(`opt$data_edges`) and leaves such a student out under a new reason,
+`finished` ("Finished a degree in the summer after that term, or applied to
+where degrees are not yet posted"), listed with the others on the page. The
+three Holds cones and `build_holds_leaving()` pass the degrees through, and
+the population stops without them.
+
+### Reproduction
+
+`test-holds-leaving.R`, "a spring student who finished a degree in the summer
+is left out": HR-08 made a Spring 2025 student with a Summer 2025 degree is
+counted as not coming back without the degree row and left out with it.
 
 ## I141 — Summer and Staying on Pace added every year of study into one bar
 

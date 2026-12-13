@@ -135,6 +135,8 @@ CEDAR_HOLD_WITHDRAWAL_TIMING <- c(
 #' @param holds cedar_holds (thin_cedar_holds() is enough), with its pulls.
 #' @param codes The hold-code file as validate_hold_codes() returns it.
 #' @param terms `cedar_terms`, with `registration_opens`.
+#' @param degrees `cedar_degrees`: a student who finished before the next
+#'   term is left out (holds_next_term_population()).
 #' @param programs `cedar_programs` or NULL: the transfer credit in each
 #'   student's credits entering (build_credit_timeline()); NULL counts credits
 #'   attempted here only, and the result says so.
@@ -146,7 +148,8 @@ CEDAR_HOLD_WITHDRAWAL_TIMING <- c(
 #' @param opt `level` (required, a student level code); `terms` (the terms to
 #'   read; default every one that qualifies); `min_band_n` (the fewest
 #'   students with no hold a GPA × credit cell needs to supply a rate, default
-#'   20); `data_edges` (cedar_data_edges(), recorded on the result).
+#'   20); `data_edges` (required, cedar_data_edges(): the degree edge, and
+#'   recorded on the result).
 #' @return A list: `overall` and `by_term` (`group`, `students`, `returned`,
 #'   `return_pct`, by term and with its `term_type` for `by_term`); `trend`
 #'   (compute_rate_trend() of each group's return rate within each term
@@ -170,10 +173,10 @@ CEDAR_HOLD_WITHDRAWAL_TIMING <- c(
 #'   `level`, and `n_counted`, `n_withdrew_all`); `transfer_credit` (whether
 #'   credits include transfer); `edge` (the settled edge returns are judged
 #'   to, when `data_edges` was given).
-get_holds_return <- function(student_terms, holds, codes, terms, programs = NULL, withdrew_on = NULL,
+get_holds_return <- function(student_terms, holds, codes, terms, degrees, programs = NULL, withdrew_on = NULL,
                              opt = list()) {
   min_band_n <- opt$min_band_n %||% 20L
-  pop <- holds_next_term_population(student_terms, holds, codes, terms, opt)
+  pop <- holds_next_term_population(student_terms, holds, codes, terms, degrees, opt)
   main <- dplyr::filter(pop$rows, !withdrew_all)
   apart <- dplyr::filter(pop$rows, withdrew_all)
   withdrew <- if (!is.null(withdrew_on)) .holds_withdrew_timing(apart, pop$in_force, withdrew_on)

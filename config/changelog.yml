@@ -37,6 +37,8 @@ changelog:
         text: "Open Seats no longer stops with an error when the term you pick has no course in common with the term it is compared with."
       - kind: clearer
         text: "Retention > Summer and Staying on Pace reads one year of study at a time. Its chart added the students behind on credits in all four years into one bar a spring, and the earliest springs on record hold fewer entering classes, so the bars rose from spring to spring when no class had more students behind. Each bar is now one entering class, with the class it is a part of written under it, each part's share of the students behind written in it, and the table behind the chart in a fold. The courses listed below are that year's."
+      - kind: deeper
+        text: "Holds no longer counts a student who finished their degree in the summer as one who did not come back. A spring student awarded a degree that summer, or who has applied for one not yet posted, finished; Holds now leaves them out, as Retention already did, and lists how many under Left out. Every group's return rate rises a little, the no-hold group's most, since most students who finish have no hold, so the gap between students with a hold and those without is a little wider than the page showed."
       - kind: clearer
         text: "Retention > Courses Harder on Students with Lower GPAs says what its Gap is and sorts by it. Each table now opens with the widest gap first, where it was ranked by a number that was not on the page. That number is a column of its own (the DFW grades the gap stands for), each group has a More here column so the gap can be read as one less the other, every such course is listed, and a guide above the tables works the first course through."
 
