@@ -7,44 +7,44 @@ nav_order: 1.5
 # College
 {: .fs-9 }
 
-**One college beside the university: the students in its majors and the courses it teaches**
+**One college at a glance: its students and its courses, term by term**
 {: .fs-6 .fw-300 }
 
 ---
 
-College gathers, for one college, the figures several pages draw for the whole university, and sets the college's beside the university's. It is on the navigation bar, beside Departments. Read it as a list of places worth a closer look. Each part links to the page it comes from, where the full account is.
+College shows, for one college, its own line from each of the Bird's Eye pages: a small chart each, with the latest term's figures above it and the line's trend named in the legend (rising, falling, no clear trend). It is on the navigation bar, beside Departments. Read it for which way each line is going, then follow the link under a chart to the page it comes from, where the full account is.
 
 **"The college" means two things here, and the page keeps them apart.** **Students in Its Majors** counts the students whose major is in the college, wherever they take their courses. **Courses It Teaches** counts the students in the college's courses, whatever their major. A college can do well by one and not the other: its majors may come back at a high rate while its introductory courses hold many students from other colleges who struggle in them.
 
-**A college is set beside its own past and the university, never ranked against other colleges.** A small college's rate swings by several points from a handful of students, so a place in a ranking says more about its size than about its students. Read each line for which way it is moving and how far it sits from the university's.
+**A college is read against its own past.** The page sets no college beside another: a small college's rate swings by several points on a handful of students, so a comparison says more about its size than about its students.
 
 ---
 
 ## Controls
 
-Pick a college and press **Show College**. The page opens with no college; the college you last picked on another page is filled in for you.
+Pick a college and press **Show College**. The page opens with no college; the college you last picked on another page is filled in for you. The first time anyone opens a college it takes a few seconds; after that it is kept for everyone.
 
-The figures are read the way each page opens, so they are the same numbers you would see there: fall terms, undergraduates, the main campus for students and the main and online campuses for courses.
+The figures are read the way each page opens, so they are the numbers you would see there: fall terms, the main campus for students and the main and online campuses for courses.
 
 ---
 
 ## Students in Its Majors
 
-### Coming Back the Next Term
+**Majors.** The students whose first major is in the college each fall, a line for undergraduates and one for graduate students. A second major, a minor or a concentration elsewhere does not move a student. From **Bird's Eye > Headcount**, which has every department and program.
 
-The share of the college's students who came back the next term, fall after fall, beside every student's. A student is in the college whose major was their first major that term. Students who finished a degree are left out, so finishing never counts as not coming back. The card on top sets the latest fall's rate beside the university's and leads with the gap in points; the chart draws both lines, each with its trend named in the legend. This is the college's line from **Bird's Eye > Retention**, which draws every college's.
+**Coming Back the Next Term.** The share of the college's undergraduates who came back the next term, fall after fall. Students who finished a degree are left out, so finishing never counts as not coming back. The college's line from **Bird's Eye > Retention**.
 
-### Leaving Without a Degree
-
-The students who left the university without a degree with most of a degree's credits: in reach of 120 credits, with 120 or more, or with 160 or more attempted. For each group, how many of the college's students left in it and their share of all the college's students who left, beside the university's. A student who left is in the college of the major they last had. The link opens **Bird's Eye > Graduation** set to the college, which says where these students were a year before they left and what courses they had left to take.
+**Leaving Without a Degree.** Everyone in the college's majors who left without a degree, split by the credits they had: close to a degree (90 to 119 earned), with the credits (120 or more), past the aid limit (160 or more attempted), and the rest. This is one count over a span of terms, not a line: the credits of students whose records began before the class lists cannot be read, so an early term would hold only some of its students. The link opens **Bird's Eye > Graduation** set to the college.
 
 ---
 
 ## Courses It Teaches
 
-### DFW Grades in Lower-Division Courses
+**Students at Census.** Registrations in the college's courses on the 15th day of classes each fall, a line for each course level. A student in two of its courses counts twice; a late drop still counts, as at census. A course is the college's when its subject is.
 
-The share of attempts in the college's lower-division courses that ended in a D, an F or a withdrawal, term by term, beside every lower-division course's. A course is in the college that teaches its subject. This is the college's line from **Bird's Eye > DFW Rates**, which has every college's and the courses behind each rate.
+**DFW Grades.** The share of attempts in the college's lower-division courses that ended in a D, an F or a withdrawal. The college's line from **Bird's Eye > DFW Rates**, which has the courses behind the rate.
+
+**How Its Sections Are Delivered.** The part of the college's lower-division attempts in sections taught in person, online, hybrid or another way, each a line. From **Bird's Eye > Course Formats**, which sets each format's DFW rate beside the others and compares the same course taught two ways.
 
 ---
 

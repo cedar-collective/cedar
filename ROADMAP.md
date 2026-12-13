@@ -120,12 +120,14 @@ signals, a sentence each, and links into the evidence, aimed at its audience
 unusually; provost: cross-college patterns and risks).
 
 - [ ] **The College page, its next lines.** The page and the Departments menu
-  are built (2026-12-13): coming back and leaving without a degree for the
-  students in its majors, lower-division DFW for the courses it teaches,
-  each beside the university's. Still to add, each read from its own page's
-  counting: Holds by college (students), and the term being registered for
-  (courses: no open seats, waitlist demand, sections running small,
-  Regstats' Worth a Look, whose rollup is already college by pattern).
+  are built (2026-12-13), as one college at a glance (the user's direction:
+  its own trends from the Bird's Eye pages, no college set beside another):
+  majors, coming back and leaving for its students; census, lower-division
+  DFW and delivery for its courses. Still to add, each read from its own
+  page's counting: Holds by college (students), Gen Ed (its Gen Ed courses'
+  students), and the term being registered for (courses: no open seats,
+  waitlist demand, sections running small, Regstats' Worth a Look, whose
+  rollup is already college by pattern).
 - [ ] **A registration watch: what is worth a look, ranked.** One list built
   from the screens Regstats already runs, read together: a course flagged by
   several independent screens outranks any single flag, and their

@@ -2537,6 +2537,29 @@ h4.cedar-section-heading {
   max-width: 760px;
   margin-bottom: var(--space-3);
 }
+/* College: one college at a glance, a tile a page's line, three to a row on a
+   wide screen, one on a narrow one. A tile's latest figures sit in a row of
+   small cards above its chart. */
+.college-glance {
+  display: grid;
+  gap: var(--space-3) var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+}
+.college-glance-tile { margin: 0; min-width: 0; }
+.college-glance-latest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.college-glance-latest > .stat-card {
+  flex: 1 1 76px;
+  margin-bottom: var(--space-2);
+  padding: 8px 6px;
+}
+.college-glance-latest .stat-num { font-size: 1.3rem; }
+.college-glance-latest .stat-lbl,
+.college-glance-latest .stat-compare { font-size: 0.75rem; }
 .downstream-glance-measure { margin: 0.25rem 0 0.5rem; }
 .downstream-glance-step--pending,
 .downstream-glance-step--none { opacity: 0.75; }

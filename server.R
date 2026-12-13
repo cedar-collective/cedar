@@ -3798,6 +3798,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                 programs = data_objects[["cedar_programs"]], applicants = data_objects[["cedar_applicants"]],
                 terms = data_objects[["cedar_terms"]], dims = data_objects[["cedar_dims"]],
                 edges = data_objects[["cedar_edges"]], boards = CEDAR_DEGREE_BOARDS,
+                sections = data_objects[["cedar_sections"]], course_terms = data_objects[["cedar_course_terms"]],
+                formats = CEDAR_SECTION_FORMATS,
                 home_campuses = cedar_home_campuses, dfw_offers = cedar_dfw_rates_offers,
                 active = reactive(identical(input$main_navbar, "College")))
 

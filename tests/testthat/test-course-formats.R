@@ -142,6 +142,31 @@ test_that("where each format is taught is a share of the college's attempts", {
   expect_equal(rowSums(t$rows[c("f1", "f2", "f3")]), c(1, 1))
 })
 
+test_that("one college's formats, term by term, are its where-taught shares of every term", {
+  p <- df_formats()
+  s <- course_format_college_series(p, "delivery", "AS")
+  # AS's 100 attempts a fall: in person 30, online 30, hybrid 40, until Fall
+  # 2022, when its 40 are not classified and hybrid has none (0, not missing).
+  hybrid <- s$series[s$series$delivery_format == "Hybrid", ]
+  expect_equal(hybrid$term, c(201980L, 202080L, 202180L, 202280L))
+  expect_equal(hybrid$k, c(40L, 40L, 40L, 0L))
+  expect_equal(unique(s$series$n), 100L)
+  expect_equal(s$series$pct, 100 * s$series$k / s$series$n)
+  # The latest term matches the page's where-taught table.
+  latest <- course_format_where_table(p, "delivery")
+  as_row <- latest$rows[latest$rows$college_name == "College of Arts and Sciences", ]
+  last <- s$series[s$series$term == latest$term, ]
+  expect_equal(unname(unlist(as_row[names(latest$formats)])),
+               last$pct[match(latest$formats, as.character(last$delivery_format))] / 100)
+  expect_setequal(as.character(s$trend$delivery_format), levels(droplevels(s$series$delivery_format)))
+
+  # A term is drawn when the college reaches the payload's floor.
+  high <- p
+  high$meta$min_term_n <- 101L
+  expect_equal(nrow(course_format_college_series(high, "delivery", "AS")$series), 0L)
+  expect_error(course_format_college_series(p, "colour", "AS"), "axis")
+})
+
 test_that("the code table lists the file and then what the file does not hold", {
   codes <- course_format_code_table(section_formats_sf, df_formats())
   expect_equal(nrow(codes), 10L)

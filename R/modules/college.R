@@ -1,18 +1,17 @@
 # College (Shiny module)
 #
-# One college beside the university, in two parts kept apart: the students
-# whose major is in it and the courses it teaches. A thin page that links out:
-# each figure is the one its own page draws (Retention, Graduation, DFW
-# Rates), read from the result that page builds at the scope it opens on, and
-# each part links to that page. A college is set beside its own past and the
-# university, never ranked against other colleges. No business logic here:
-# R/features/college-page.R picks the college's lines out of those results.
+# One college at a glance, in two parts kept apart: the students whose major
+# is in it and the courses it teaches. Each is a small chart of the college's
+# own line from a Bird's Eye page, its trend named in the legend, and a link to
+# that page. No business logic here: R/features/college-page.R picks the
+# college's lines out of each page's result.
 #
 # The results are those pages' own, under the same keys (the jobs their
-# modules define, college_page_jobs()): Retention's, DFW Rates' and
-# Graduation's at the scope each opens on are built when the app starts, so
-# only the college's three groups who left are built here, the first time
-# anyone asks for that college.
+# modules define, college_page_jobs()): Retention's, DFW Rates' and Course
+# Formats' at the scope each opens on are built when the app starts. The
+# college's Graduation groups, its Headcount count and its students at census
+# are built here, the first time anyone asks for that college, and kept for
+# every session.
 #
 # Exported functions:
 #   collegeUI(id, choices), collegeServer(id, ...)
@@ -23,21 +22,21 @@
 # choices  college_page_choices(): college codes named "Name (CODE)".
 collegeUI <- function(id, choices) {
   ns <- NS(id)
-  # One line: its card, chart, data and link (ids written out, so the
-  # browser suites' selector check can find them).
-  line <- function(card, plot, table, link) {
-    tagList(
-      uiOutput(ns(card)),
-      plotly::plotlyOutput(ns(plot), height = "340px"),
-      cedar_data_panel(reactable::reactableOutput(ns(table)),
-                       description = "Each term's counts, the college beside the university."),
-      uiOutput(ns(link))
-    )
+  # One tile: its heading and sentence, its latest figures, chart, data and
+  # link (ids written out, so the browser suites' selector check can find
+  # them).
+  tile <- function(title, sentence, method, latest, plot, table, link) {
+    dashboard_subsection(
+      title, sentence, method = uiOutput(ns(method)), class = "college-glance-tile",
+      uiOutput(ns(latest)),
+      plotly::plotlyOutput(ns(plot), height = "250px"),
+      cedar_data_panel(reactable::reactableOutput(ns(table)), description = "Each term's figures, a column group a line."),
+      uiOutput(ns(link)))
   }
   tagList(
     filter_bar(
       "College",
-      "One college beside the university: the students in its majors and the courses it teaches.",
+      "One college at a glance: its students and its courses, term by term, each with its trend.",
       fluidRow(
         # The session's college is preselected here; the page reads it on its run.
         column(4, cedar_carried_input(
@@ -54,32 +53,32 @@ collegeUI <- function(id, choices) {
       loading_label = "Reading the college's students and courses…",
       dashboard_section(
         "Students in Its Majors",
-        "How the students whose major is in the college fare, beside every student.",
+        "How many students have their major in the college, and how they fare.",
         concept = "college.students",
-        dashboard_subsection(
-          "Coming Back the Next Term",
-          "The share of its students who came back the next term, term by term.",
-          method = uiOutput(ns("method_returning")),
-          line("returning_card", "returning_plot", "returning_table", "returning_link")
-        ),
-        dashboard_subsection(
-          "Leaving Without a Degree",
-          "The students who left with most of a degree's credits, and no degree.",
-          method = uiOutput(ns("method_leaving")),
-          reactable::reactableOutput(ns("leaving_table")),
-          uiOutput(ns("leaving_link"))
-        )
+        div(class = "college-glance",
+          tile("Majors", "Students whose first major is in the college, each fall.",
+               "method_majors", "majors_latest", "majors_plot", "majors_table", "majors_link"),
+          tile("Coming Back the Next Term", "The share of its students who came back the next term.",
+               "method_returning", "returning_latest", "returning_plot", "returning_table", "returning_link"),
+          dashboard_subsection(
+            "Leaving Without a Degree",
+            "Its students who left without a degree, by the credits they had.",
+            method = uiOutput(ns("method_leaving")), class = "college-glance-tile",
+            uiOutput(ns("leaving_figure")),
+            uiOutput(ns("leaving_link"))))
       ),
       dashboard_section(
         "Courses It Teaches",
-        "How the students in the college's courses do, whatever their major, beside every course.",
+        "How many students its courses hold, and how they do, whatever their major.",
         concept = "college.courses",
-        dashboard_subsection(
-          "DFW Grades in Lower-Division Courses",
-          "The share of attempts in its lower-division courses that ended in a D, F or W, term by term.",
-          method = uiOutput(ns("method_dfw")),
-          line("dfw_card", "dfw_plot", "dfw_table", "dfw_link")
-        )
+        div(class = "college-glance",
+          tile("Students at Census", "Registrations in its courses on the 15th day of classes, each fall.",
+               "method_enrollment", "enrollment_latest", "enrollment_plot", "enrollment_table", "enrollment_link"),
+          tile("DFW Grades", "The share of attempts in its lower-division courses that ended in a D, F or W.",
+               "method_dfw", "dfw_latest", "dfw_plot", "dfw_table", "dfw_link"),
+          tile("How Its Sections Are Delivered",
+               "The part of its lower-division attempts in sections taught each way.",
+               "method_online", "online_latest", "online_plot", "online_table", "online_link"))
       )
     )
   )
@@ -87,51 +86,91 @@ collegeUI <- function(id, choices) {
 
 # ── Jobs ─────────────────────────────────────────────────────────────────────
 
-# The results the page reads, each the job its own page makes for the scope it
-# opens on, so a result built ahead for that page is the one read here.
-#   tables         list(retention, dfw, graduation): each page's own tables.
+# The results the page reads. Retention's, DFW Rates', Course Formats' and
+# Graduation's are the jobs their own pages make for the scope each opens on,
+# so a result built ahead for that page is the one read here; the college's
+# Headcount count and its students at census are this page's own.
+#   tables         list(headcount, retention, graduation, census, dfw, formats):
+#                  the tables each reads.
 #   home_campuses  the students' home campuses Retention and Graduation offer.
 #   dfw_offers     DFW Rates' campuses and graded terms (cedar_dfw_rates_offers).
 college_page_jobs <- function(tables, college, home_campuses, dfw_offers) {
   r <- retention_default_scope(home_campuses)
   d <- dfw_rates_default_scope(dfw_offers$campuses, dfw_offers$terms)
   g <- graduation_default_scope(home_campuses)
-  list(retention = retention_payload_job(tables$retention, r),
-       dfw = dfw_rates_payload_job(tables$dfw, d$term_type, d$campus, d$from_term, d$to_term),
-       graduation_all = graduation_groups_job(tables$graduation, g$level, g$campus),
-       graduation_college = graduation_groups_job(tables$graduation, g$level, g$campus, college = college))
+  f <- course_formats_default_scope(dfw_offers$campuses, dfw_offers$terms)
+  edge <- tables$census$edges[["last_enrolled_complete"]]
+  list(
+    majors = list(
+      key = list("college_majors", college, r$campus),
+      build = function() get_headcount(
+        tables$headcount$programs,
+        list(college = college,
+             campus = college_page_program_campuses(tables$headcount$programs$student_campus, r$campus)),
+        group_by = c("term", "student_level", "program_type"), dims = tables$headcount$dims)),
+    retention = retention_payload_job(tables$retention, r),
+    leaving = graduation_groups_job(tables$graduation, g$level, g$campus, college = college),
+    enrollment = list(
+      key = list("college_census", college, d$campus, d$term_type, edge),
+      build = function() get_census_enrollment(tables$census$course_terms, list(
+        course_college = college, course_campus = d$campus, term_type = d$term_type,
+        data_edges = tables$census$edges, group_cols = "level"))),
+    dfw = dfw_rates_payload_job(tables$dfw, d$term_type, d$campus, d$from_term, d$to_term),
+    formats = course_formats_payload_job(tables$formats, f$term_type, f$campus, f$from_term, f$to_term, f$level))
 }
 
-# The links out: each page as it opens, Graduation set to the college.
-.college_links <- function(college, home_campuses, dfw_offers) {
+# The links out: each page as it opens, set to the college where it has one.
+.college_links <- function(page, home_campuses, dfw_offers) {
   r <- retention_default_scope(home_campuses)
   d <- dfw_rates_default_scope(dfw_offers$campuses, dfw_offers$terms)
   g <- graduation_default_scope(home_campuses)
+  f <- course_formats_default_scope(dfw_offers$campuses, dfw_offers$terms)
+  enrolled <- college_line_latest(page, "enrollment")
   list(
+    majors = paste0("?", cedar_share_query("headcount", list(), autorun = FALSE)),
     returning = paste0("?", cedar_share_query("retention", list(campus = r$campus, level = r$level,
                                                                 term_type = r$term_type))),
-    leaving = paste0("?", cedar_share_query("graduation", list(campus = g$campus, college = college,
+    leaving = paste0("?", cedar_share_query("graduation", list(campus = g$campus, college = page$college,
                                                                level = g$level))),
+    enrollment = paste0("?", cedar_share_query("enrollment", list(
+      campus = d$campus, college = page$college,
+      term = if (nrow(enrolled)) max(enrolled$term)))),  # MAX-TERM-OK: the college's latest census term, to open on
     dfw = paste0("?", cedar_share_query("dfw-rates", list(term_type = d$term_type, campus = d$campus,
-                                                          from_term = d$from_term, to_term = d$to_term))))
+                                                          from_term = d$from_term, to_term = d$to_term))),
+    online = paste0("?", cedar_share_query("course-formats", list(
+      level = f$level, term_type = f$term_type, campus = f$campus, from_term = f$from_term, to_term = f$to_term,
+      axis = "delivery"))))
 }
+
+# Each link's words and the page it opens.
+COLLEGE_PAGE_LINKS <- list(
+  majors = c("Every department and program, by level:", "Bird's Eye > Headcount"),
+  returning = c("Every college's line, and who came back semester by semester:", "Bird's Eye > Retention"),
+  leaving = c("Where these students were a year before they left:", "Bird's Eye > Graduation, set to this college"),
+  enrollment = c("Its courses and sections in the latest of these terms:", "Bird's Eye > Enrollment"),
+  dfw = c("Every college's line, and the courses behind the rate:", "Bird's Eye > DFW Rates"),
+  online = c("Every format's DFW rate, and the same course taught two ways:", "Bird's Eye > Course Formats"))
 
 # ── Server ───────────────────────────────────────────────────────────────────
 
 # student_terms, attempts, degrees, programs, applicants, terms, dims, edges,
-# boards   the tables Retention, DFW Rates and Graduation read (as their
-#          servers take them).
+# boards, sections, course_terms, formats   the tables each page read here
+#          reads (as their servers take them).
 # home_campuses, dfw_offers  as college_page_jobs() takes them.
 # active   reactive: TRUE while College is the open tab.
 collegeServer <- function(id, student_terms, attempts, degrees, programs, applicants, terms, dims, edges, boards,
-                          home_campuses, dfw_offers, active) {
+                          sections, course_terms, formats, home_campuses, dfw_offers, active) {
   moduleServer(id, function(input, output, session) {
     tables <- list(
+      headcount = list(programs = programs, dims = dims),
       retention = list(student_terms = student_terms, attempts = attempts, degrees = degrees, programs = programs,
                        applicants = applicants, edges = edges),
-      dfw = list(attempts = attempts, student_terms = student_terms, dims = dims, edges = edges),
       graduation = list(student_terms = student_terms, programs = programs, degrees = degrees, terms = terms,
-                        dims = dims, edges = edges, attempts = attempts, boards = boards))
+                        dims = dims, edges = edges, attempts = attempts, boards = boards),
+      census = list(course_terms = course_terms, edges = edges),
+      dfw = list(attempts = attempts, student_terms = student_terms, dims = dims, edges = edges),
+      formats = list(attempts = attempts, sections = sections, student_terms = student_terms, dims = dims,
+                     edges = edges, formats = formats))
 
     cedar_copy_url_observer(input, session, "cp_copy_url", spec_title = "College",
                             values_fn = function() list(college = input$cp_college))
@@ -146,13 +185,16 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       jobs <- college_page_jobs(tables, college, home_campuses, dfw_offers)
       cedar_with_loading(session, session$ns("load"), report_type = "college", tryCatch({
         r <- lapply(jobs, function(job) cedar_shared_result(job$key, job$build))
-        build_college_page(college, dims, r$retention, r$dfw, r$graduation_college, r$graduation_all)
+        build_college_page(college, dims, r$majors, r$retention, r$leaving, r$enrollment, r$dfw, r$formats,
+                           list(term_type = retention_default_scope(home_campuses)$term_type,
+                                edge = edges[["last_enrolled_complete"]],
+                                campus = retention_default_scope(home_campuses)$campus))
       }, error = function(e) {
         showNotification(paste("College:", conditionMessage(e)), type = "error", duration = 10)
         NULL
       }))
     })
-    links <- reactive({ p <- page(); req(p); .college_links(p$college, home_campuses, dfw_offers) })
+    links <- reactive({ p <- page(); req(p); .college_links(p, home_campuses, dfw_offers) })
 
     output$scope <- renderUI({
       p <- page(); req(p)
@@ -161,42 +203,47 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
         College = paste0(p$college_name, " (", p$college, ")"),
         Students = paste0("majors in it, home campus ", paste(s$retention$campus, collapse = " and ")),
         Courses = paste0("taught by it, at ", paste(s$dfw$campus, collapse = " and ")),
+        Terms = "fall",
         `Settled through` = fmt_term(s$retention$edge),
         `Grades through` = fmt_term(s$dfw$graded_edge)))
     })
 
-    # One line (coming back; DFW grades): its card, chart, data and link.
-    lapply(c("returning", "dfw"), function(part) {
-      words <- COLLEGE_PAGE_LINES[[part]]
-      output[[paste0(part, "_card")]] <- renderUI({
+    # One tile a line part: its latest figures, chart, data, link and method.
+    lapply(c("majors", "returning", "enrollment", "dfw", "online"), function(part) {
+      words <- COLLEGE_PAGE_PARTS[[part]]
+      rate <- words$kind == "rate"
+      output[[paste0(part, "_latest")]] <- renderUI({
         p <- page(); req(p)
-        div(class = "finding-card-row", .college_card(college_line_card(p, part), p$college_name, words$rate))
+        .college_latest(college_line_latest(p, part), college_line_absent(p, part), rate)
       })
       output[[paste0(part, "_plot")]] <- plotly::renderPlotly({
         p <- page(); req(p)
-        plot_rate_lines(prepare_college_line_plot_data(p, part), words$y_title)
+        req(is.na(college_line_absent(p, part)))
+        plot_rate_lines(prepare_college_line_plot_data(p, part), words$y_title, y = "value", percent = rate)
       })
       output[[paste0(part, "_table")]] <- reactable::renderReactable({
         p <- page(); req(p)
-        rows <- college_line_table(p, part)
+        t <- college_line_table(p, part)
+        rows <- t$rows
         rows$term <- vapply(rows$term, fmt_term, character(1))
-        cols <- list(
-          term = reactable::colDef(name = "Term", minWidth = 110),
-          college_k = cedar_count_coldef(words$k_col), college_n = cedar_count_coldef(words$n_col),
-          college_pct = .dfw_rates_rate_coldef("Rate"),
-          university_k = cedar_count_coldef(words$k_col), university_n = cedar_count_coldef(words$n_col),
-          university_pct = .dfw_rates_rate_coldef("Rate"))
-        groups <- list(
-          reactable::colGroup(name = p$college_name, columns = c("college_k", "college_n", "college_pct")),
-          reactable::colGroup(name = COLLEGE_PAGE_UNIVERSITY, columns = c("university_k", "university_n", "university_pct")))
-        .dfw_rates_table(rows, cols, page_size = 25L, columnGroups = groups)
+        cols <- list(term = reactable::colDef(name = "Term", minWidth = 100))
+        for (key in t$lines) {
+          cols[[paste0(key, "_value")]] <- if (rate) .dfw_rates_rate_coldef("Rate") else cedar_count_coldef(words$value)
+          if (rate) {
+            cols[[paste0(key, "_k")]] <- cedar_count_coldef(words$k)
+            cols[[paste0(key, "_n")]] <- cedar_count_coldef(words$n)
+          }
+        }
+        groups <- lapply(names(t$lines), function(l) {
+          key <- t$lines[[l]]
+          reactable::colGroup(name = l, columns = intersect(paste0(key, c("_k", "_n", "_value")), names(rows)))
+        })
+        .dfw_rates_table(rows[c("term", unlist(lapply(groups, `[[`, "columns")))], cols, page_size = 25L,
+                         columnGroups = groups)
       })
       output[[paste0(part, "_link")]] <- renderUI({
         req(links())
-        .college_link_out(links()[[part]], switch(part,
-          returning = "Every college's line, and who came back semester by semester:",
-          dfw = "Every college's line, and the courses behind the rate:"),
-          switch(part, returning = "Bird's Eye > Retention", dfw = "Bird's Eye > DFW Rates"))
+        .college_link_out(links()[[part]], COLLEGE_PAGE_LINKS[[part]][[1]], COLLEGE_PAGE_LINKS[[part]][[2]])
       })
       output[[paste0("method_", part)]] <- renderUI({
         p <- page(); req(p)
@@ -205,25 +252,19 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       })
     })
 
-    output$leaving_table <- reactable::renderReactable({
+    output$leaving_figure <- renderUI({
       p <- page(); req(p)
-      rows <- college_leaving_table(p)
-      # Shares of a whole, drawn on its scale (0-1).
-      rows$college_pct <- rows$college_pct / 100
-      rows$university_pct <- rows$university_pct / 100
-      .dfw_rates_table(rows, list(
-        label = reactable::colDef(name = "Group", minWidth = 150),
-        who = reactable::colDef(name = "Who they are", minWidth = 220),
-        college_n = cedar_count_coldef("Left"), college_pct = cedar_share_coldef("Share of those who left"),
-        university_n = cedar_count_coldef("Left"), university_pct = cedar_share_coldef("Share of those who left")
-      ), page_size = 10L, columnGroups = list(
-        reactable::colGroup(name = p$college_name, columns = c("college_n", "college_pct")),
-        reactable::colGroup(name = COLLEGE_PAGE_UNIVERSITY, columns = c("university_n", "university_pct"))))
+      parts <- college_leaving_parts(p)
+      cedar_finding_card(
+        "Left without a degree",
+        headline = fmt_count(sum(parts$n)), caption = "students in its majors",
+        cedar_segment_figure(parts, description = paste0(
+          "Of ", fmt_count(sum(parts$n)), " who left: ",
+          paste0(tolower(parts$label), " ", fmt_count(parts$n), collapse = ", "), ".")))
     })
     output$leaving_link <- renderUI({
       req(links())
-      .college_link_out(links()$leaving, "Where these students were a year before they left, and what they had left to take:",
-                        "Bird's Eye > Graduation, set to this college")
+      .college_link_out(links()$leaving, COLLEGE_PAGE_LINKS$leaving[[1]], COLLEGE_PAGE_LINKS$leaving[[2]])
     })
     output$method_leaving <- renderUI({
       p <- page(); req(p)
@@ -232,30 +273,19 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
   })
 }
 
-# A line's latest term: the gap leading, the college's and the university's
-# rates as bars, or why the college has no line.
-.college_card <- function(card, college_name, rate_words) {
-  title <- fmt_term(card$term)
-  if (is.na(card$college_pct)) {
-    return(cedar_finding_card(title, p(class = "text-note", if (is.na(card$absent)) {
-      paste0("The college has no rate in ", title, ".")
-    } else card$absent)))
+# A tile's latest figures: a small figure a line (its latest term), or why the
+# college has no line.
+.college_latest <- function(latest, absent, rate) {
+  if (nrow(latest) == 0L) {
+    return(p(class = "text-note", if (is.na(absent)) "The college has no figure here." else absent))
   }
-  gap <- round(card$gap, 1)
-  bars <- tibble::tibble(
-    label = c(college_name, COLLEGE_PAGE_UNIVERSITY),
-    share = c(card$college_pct, card$university_pct) / 100,
-    text = c(paste0(sprintf("%.1f%%", card$college_pct), " (", fmt_count(card$college_k), " of ",
-                    fmt_count(card$college_n), ")"),
-             paste0(sprintf("%.1f%%", card$university_pct), " (", fmt_count(card$university_k), " of ",
-                    fmt_count(card$university_n), ")")),
-    reference = c(FALSE, TRUE))
-  cedar_finding_card(
-    title,
-    headline = if (gap == 0) "No gap" else paste0(if (gap > 0) "+" else "−", sprintf("%.1f", abs(gap)), " points"),
-    caption = paste0(rate_words, ", ", if (gap > 0) "above" else if (gap < 0) "below" else "level with",
-                     " the university"),
-    cedar_compare_bars(bars))
+  div(class = "college-glance-latest",
+      lapply(seq_len(nrow(latest)), function(i) {
+        l <- latest[i, ]
+        cedar_stat_card(if (rate) sprintf("%.1f%%", l$value) else fmt_count(l$value),
+                        paste0(l$line, ", ", fmt_term(l$term)),
+                        note = if (rate) paste0(fmt_count(l$k), " of ", fmt_count(l$n)))
+      }))
 }
 
 .college_link_out <- function(href, words, page_name) {

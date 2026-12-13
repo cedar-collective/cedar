@@ -196,6 +196,47 @@ course_format_where_table <- function(payload, axis) {
   list(rows = dplyr::arrange(rows, dplyr::desc(n_attempts), college_name), formats = w$formats, term = term)
 }
 
+#' One college's formats, term by term: each format's part of its attempts
+#'
+#' The where-taught series of every term, for one college (the College page):
+#' course_format_where_table()'s shares, a line a format. A term is drawn when
+#' the college has the payload's floor of attempts (`meta$min_term_n`); each
+#' format's trend is compute_rate_trend() of its attempts over the college's.
+#'
+#' @param payload build_course_formats() output.
+#' @param axis "length" or "delivery".
+#' @param college A college code.
+#' @return list(`series`: one row per format and term the college is read:
+#'   the format column, `term`, `k` (the format's attempts), `n` (the
+#'   college's, every format), `pct`; `trend`: one row per format, its
+#'   `direction`; `col`, the format column's name; `min_term_n`).
+course_format_college_series <- function(payload, axis, college) {
+  a <- .course_formats_axis(payload, axis)
+  floor_n <- payload$meta$min_term_n
+  if (is.null(floor_n) || is.na(floor_n)) stop("[course-formats-view.R] payload$meta lacks min_term_n.", call. = FALSE)
+  rows <- a$where$terms[a$where$terms$college %in% college, , drop = FALSE] %>%
+    dplyr::group_by(term) %>%
+    dplyr::mutate(n = sum(n_attempts)) %>%
+    dplyr::ungroup() %>%
+    dplyr::filter(n >= floor_n)
+  # Every format the college has in any term drawn, 0 in a term it has none.
+  terms <- sort(unique(rows$term))
+  formats <- levels(droplevels(factor(rows[[a$col]])))
+  totals <- dplyr::distinct(rows, term, n)
+  full <- tidyr::expand_grid(term = terms, format = factor(formats, levels = levels(factor(rows[[a$col]])))) %>%
+    dplyr::rename(!!a$col := format) %>%
+    dplyr::left_join(totals, by = "term", relationship = "many-to-one") %>%
+    dplyr::left_join(rows[c("term", a$col, "n_attempts")], by = c("term", a$col), relationship = "one-to-one") %>%
+    dplyr::mutate(k = dplyr::coalesce(n_attempts, 0L), pct = 100 * k / n) %>%
+    dplyr::select(dplyr::all_of(a$col), term, k, n, pct) %>%
+    dplyr::arrange(.data[[a$col]], term)
+  trend <- if (nrow(full) == 0L) tibble::tibble(!!a$col := factor(), direction = character()) else {
+    compute_rate_trend(full[c(a$col, "term", "k", "n")], group_cols = a$col) %>%
+      dplyr::select(dplyr::all_of(a$col), direction)
+  }
+  list(series = full, trend = trend, col = a$col, min_term_n = floor_n)
+}
+
 #' Which of the institution's codes is which format, and the codes with none
 #'
 #' @param formats `CEDAR_SECTION_FORMATS`.

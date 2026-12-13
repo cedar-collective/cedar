@@ -4270,16 +4270,37 @@ cd01 <- local({
                                                 last_degree = 202310L)))
 })
 
-# CP01: the three pages' results the College page reads (test-college-page.R),
-# each over its own committed fixture:
+# CP01: the six results the College page reads (test-college-page.R), each
+# over its own committed fixture:
+#   majors      Headcount over test_programs for the student college ARTS (the
+#               fixture's programs name a student's college by unit): first
+#               majors, undergraduate 27, 4, 7 and 15 in Spring 2020 to Spring
+#               2021 (one BA each), graduate 2 in Spring 2020; Fall 2020's 7
+#               is the one fall.
 #   retention   RR01's payload: college AS (40 ABQ freshmen a fall, 28, 30, 32
 #               and 34 came back; two seniors who finished, left out) and EN
 #               (20 EA sophomores, 15 back), Fall 2020 to Fall 2023.
-#   dfw         DFW Rates over df_attempts, fall, lower division: 140 attempts
-#               a fall, 32, 44, 32 and 45 DFW, in courses of colleges AS and UC.
-#   graduation  Graduation's three groups over XC01 and CS01 (gg01); every
-#               student in them is in college AS.
+#   leaving     Graduation's three groups over XC01 and CS01 (gg01), every
+#               student in college AS: 7 left, 2 close to a degree, 1 with the
+#               credits, 1 past the aid limit, 3 with fewer credits.
+#   enrollment  census over course_history_terms for ARTS's courses at ABQ and
+#               EA, falls through Fall 2021 (cm01_edges): lower division 159,
+#               194, 320 (SOCI 104's row has no class-list side) and 120.
+#   dfw         DFW Rates over df_attempts, fall, lower division: AS 20, 35,
+#               26 and 42 of 100 attempts, Fall 2019 to Fall 2022; UC 12, 9, 6
+#               and 3 of 40.
+#   formats     Course Formats over DF01 with a format on every section: AS's
+#               100 attempts a fall, in person 30, online 30, hybrid 40 (0 in
+#               Fall 2022, when 40 are not classified).
 cp01 <- list(
+  majors = suppressMessages(get_headcount(test_programs, list(college = "ARTS"),
+                                          group_by = c("term", "student_level", "program_type"), dims = test_dims)),
   retention = rr01$dashboard,
+  leaving = build_graduation_groups(gg01$exit, gg01$standing),
+  enrollment = get_census_enrollment(course_history_terms, list(
+    course_college = "ARTS", course_campus = c("ABQ", "EA"), term_type = "fall", data_edges = cm01_edges)),
   dfw = build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt),
-  graduation = build_graduation_groups(gg01$exit, gg01$standing))
+  formats = build_course_formats(df_format_attempts, df_format_sections, df_format_student_terms, test_dims,
+                                 section_formats_sf, df01_fall_opt))
+# The page's own options: fall terms through Spring 2021, home campus ABQ.
+cp01_opt <- list(term_type = "fall", edge = 202110L, campus = "ABQ")

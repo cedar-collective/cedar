@@ -7561,7 +7561,7 @@ this table says which entries are one piece of work, and of what kind.
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6, M89, M90, M92, M97 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90, M92, M97, M102 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -7777,16 +7777,31 @@ themselves are typed as `c("fall", "spring", "summer")` in
 `cedar_term_choices()`, the hand-written Term types groups come from one
 builder, and the term types are one constant in `R/lists/`.
 
-**M97 — A course level's label is typed by hand in seven files.** Open;
+**M97 — A course level's label is typed by hand in eight files.** Open;
 found 2026-12-09 labelling Against Non-Takers' course levels.
 `c("Lower" = "lower", "Upper" = "upper", "Graduate" = "grad")` and its
 variants ("Lower div", "Lower division", "lower-division") are written in
 `dept-trends.R`, `observed-course-paths.R`, `pathways.R`,
-`low-enrollment.R`, `features/low-enrollment.R`, `features/course-report.R`
-and `features/dfw-dashboard-view.R`, most of them more than once; the section
+`low-enrollment.R`, `features/low-enrollment.R`, `features/course-report.R`,
+`features/dfw-dashboard-view.R` and `features/college-page.R`
+(`COLLEGE_PAGE_COURSE_LEVELS`, 2026-12-13), most of them more than once; the section
 bar's Level and Against Non-Takers show the values themselves.
 *Done when:* one labelled constant beside `CEDAR_COURSE_LEVELS`
 (`R/lists/institution_files.R`) serves each.
+
+**M102 — Some test declarations spell a student's level the way the class
+list codes it.** Open; found 2026-12-13 running the College page on the
+demo, whose Majors chart drew "UG" beside "Undergraduate". Academic Studies
+names a level ("Undergraduate", "Graduate/GASM") and the class list codes it
+("UG", "GR"); every declaration in `cedar_programs` carries the name. Two
+scenario blocks of program rows in `designed_test_data.R` (the SPAN and BS
+rows that set `student_level = "UG"`) and the demo's "Undeclared" rows
+(`dev/demo-data.R`, which copy the class list's `student_level` into a
+declaration) carry the code, so on the demo Headcount and the College page
+count one level as two. Production cannot show it.
+*Done when:* every fixture and demo declaration names its level as Academic
+Studies does, the pinned counts are updated with it, and `test-demo-data.R`
+fails on a declaration whose level is a class-list code.
 
 **M101 — Open Seats names delivery codes itself, and calls hybrid
 face-to-face.** Open; found 2026-12-12 building Bird's Eye > Course Formats.

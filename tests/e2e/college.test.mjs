@@ -1,24 +1,28 @@
-// College: one college beside the university, its students apart from its
-// courses (R/modules/college.R over build_college_page()).
+// College: one college at a glance, its students apart from its courses
+// (R/modules/college.R over build_college_page()).
 //
 // Asserts the page is on the navigation bar beside the Departments menu,
 // which holds Dept Dashboard and Dept Trends; it reads nothing until a
-// college is picked, and Show College waits for one; once run, each line
-// (coming back, DFW grades) has a card leading with the gap, a chart of the
-// college's line beside the university's dotted one, each named with its
-// trend, and a table whose two sides are tinted; the students who left are
-// the three groups, the college beside the university; every link goes to
-// the page its figures come from, Graduation set to the college; every
-// method slot is filled; and a copied link restores the college and runs.
+// college is picked, and Show College waits for one; once run, each line tile
+// (majors, coming back, students at census, DFW grades, delivery) has its
+// latest figures or says why it has none, a chart of the college's own lines
+// only, each named with its trend, and a table with a tinted column group a
+// line; the students who left are the three groups and the rest; every link
+// goes to the page its figures come from, Graduation set to the college;
+// every method slot is filled; and a copied link restores the college and
+// runs.
 //
 //   node tests/e2e/college.test.mjs
 
-import { launch, connect, waitFor, waitForIdle, requireIds, waitForSelector, readReactable, runAndWait,
+import { launch, connect, waitFor, waitForIdle, requireIds, waitForSelector, runAndWait,
          readBands, bandsFault, outputsInError } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
 const NS = 'college-';
+const LINES = ['majors', 'returning', 'enrollment', 'dfw', 'online'];
+const LINKS = { majors: 'headcount', returning: 'retention', leaving: 'graduation', enrollment: 'enrollment',
+                dfw: 'dfw-rates', online: 'course-formats' };
 
 const { browser, page, jsErrors } = await launch({ width: 1500, height: 1100 });
 
@@ -26,20 +30,22 @@ const plot = (id) => page.evaluate((el) => {
   const root = document.getElementById(el);
   const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
   if (!p || !p.data) return null;
-  return { names: p.data.map((t) => t.name), dash: p.data.map((t) => t.line?.dash || ''),
-           x: p.data.map((t) => [...(t.x || [])].map(String)) };
+  return { names: p.data.map((t) => t.name), dash: p.data.map((t) => t.line?.dash || '') };
 }, `${NS}${id}`);
 const href = (id) => page.$eval(`#${NS}${id} a`, (a) => a.getAttribute('href')).catch(() => '');
+const text = (id) => page.$eval(`#${NS}${id}`, (el) => el.innerText.replace(/\s+/g, ' ').trim()).catch(() => '');
 const waitShown = async () => {
-  await waitForSelector(page, `#${NS}returning_card .finding-card`, { timeout: 300000 });
-  await waitForSelector(page, `#${NS}leaving_table .rt-tbody .rt-tr`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}online_latest .stat-card, #${NS}online_latest .text-note`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}leaving_figure .finding-card`, { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
 };
 
 try {
   await connect(page, { tab: 'college', expect: 'College' });
-  await requireIds(page, [`${NS}cp_college`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}returning_plot`,
-                          `${NS}returning_table`, `${NS}leaving_table`, `${NS}dfw_plot`, `${NS}dfw_table`]);
+  await requireIds(page, [`${NS}cp_college`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}majors_plot`,
+                          `${NS}majors_table`, `${NS}returning_plot`, `${NS}returning_table`, `${NS}leaving_figure`,
+                          `${NS}enrollment_plot`, `${NS}enrollment_table`, `${NS}dfw_plot`, `${NS}dfw_table`,
+                          `${NS}online_plot`, `${NS}online_table`]);
 
   const menu = await page.evaluate(() => {
     const toggle = [...document.querySelectorAll('#main_navbar .dropdown-toggle')].find((el) => /Departments/.test(el.textContent));
@@ -53,7 +59,7 @@ try {
 
   const disabled = await page.$eval(`#${NS}cp_button`, (el) => el.disabled);
   ok(disabled, 'Show College waits for a college');
-  ok(!(await page.$(`#${NS}returning_card .finding-card`)), 'the page reads nothing before a college is picked');
+  ok(!(await page.$(`#${NS}majors_latest .stat-card`)), 'the page reads nothing before a college is picked');
 
   // A selectize keeps its choices in its own list; the <select> holds only the chosen one.
   const choices = await page.$eval(`#${NS}cp_college`, (el) => Object.keys(el.selectize?.options || {}).filter(Boolean));
@@ -63,35 +69,43 @@ try {
   await runAndWait(page, `${NS}cp_button`, { timeout: 300000 });
   await waitShown();
 
-  const scope = await page.$eval(`#${NS}scope`, (el) => el.innerText.replace(/\s+/g, ' '));
+  const scope = await text('scope');
   ok(new RegExp(`\\(${college}\\)`).test(scope), `the scope bar names the college (${scope.slice(0, 80)})`);
 
-  for (const part of ['returning', 'dfw']) {
-    const card = await page.$eval(`#${NS}${part}_card`, (el) => el.innerText.replace(/\s+/g, ' ').trim());
-    ok(/points|No gap|no line|no rate/.test(card), `${part}: the card leads with the gap, or says why there is none (${card.slice(0, 70)})`);
+  let drawn = 0;
+  for (const part of LINES) {
+    const latest = await page.$$eval(`#${NS}${part}_latest .stat-card`, (els) => els.length);
+    const why = await text(`${part}_latest`);
+    ok(latest > 0 || /no line|no figure|No student|no student|No term/.test(why),
+       `${part}: its latest figures, or why it has none (${why.slice(0, 70)})`);
+    if (latest === 0) continue;
+    drawn += 1;
     const lines = await plot(`${part}_plot`);
-    ok(lines && /^The university/.test(lines.names[lines.names.length - 1]) && lines.dash[lines.dash.length - 1] === 'dot',
-       `${part}: the university's line is last and dotted (${lines?.names})`);
+    ok(lines && lines.names.length === latest, `${part}: a line a figure (${lines?.names})`);
     ok(lines && lines.names.every((n) => / · /.test(n)), `${part}: each line is named with its trend`);
+    ok(lines && !lines.dash.includes('dot') && !lines.names.some((n) => /university/i.test(n)),
+       `${part}: the college's own lines only, no other set beside them`);
     // The table is in the data fold under the chart: open it to read.
     await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}${part}_table`);
     await waitForSelector(page, `#${NS}${part}_table .rt-tbody .rt-tr`, { timeout: 60000 });
     const bands = await readBands(page, `${NS}${part}_table`);
-    ok(bandsFault(bands) === '' && bands?.groups.some((g) => g.name === 'The university'),
-       `${part}: the college's and the university's columns are each one tinted block (${bands?.groups.map((g) => g.name)})`);
+    ok(bandsFault(bands) === '' && bands?.groups.length === latest,
+       `${part}: a tinted column group a line (${bands?.groups.map((g) => g.name)})`);
   }
+  ok(drawn >= 3, `most parts are drawn for ${college} (${drawn} of ${LINES.length})`);
 
-  const leaving = await readReactable(page, `${NS}leaving_table`, { limit: 10 });
-  ok(leaving.rows?.length === 3, `the students who left are the three groups (${leaving.rows?.map((r) => r[0])})`);
-  ok(bandsFault(await readBands(page, `${NS}leaving_table`)) === '', 'their two sides are tinted');
+  const leaving = await page.$$eval(`#${NS}leaving_figure .segment-legend li`,
+                                    (els) => els.map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
+  ok(leaving.length === 4 && /Fewer credits/.test(leaving[leaving.length - 1]),
+     `the students who left are the three groups and the rest (${leaving.map((l) => l.slice(0, 24))})`);
 
-  const links = { returning: await href('returning_link'), leaving: await href('leaving_link'), dfw: await href('dfw_link') };
-  ok(/tab=retention/.test(links.returning), `coming back links to Retention (${links.returning})`);
-  ok(/tab=graduation/.test(links.leaving) && new RegExp(`college=${college}`).test(links.leaving),
-     `the students who left link to Graduation set to the college (${links.leaving})`);
-  ok(/tab=dfw-rates/.test(links.dfw), `DFW grades link to DFW Rates (${links.dfw})`);
+  for (const [part, slug] of Object.entries(LINKS)) {
+    const link = await href(`${part}_link`);
+    ok(new RegExp(`tab=${slug}(&|$)`).test(link), `${part} links to its page (${link.slice(0, 70)})`);
+  }
+  ok(new RegExp(`college=${college}`).test(await href('leaving_link')), 'the students who left link to Graduation set to the college');
 
-  const methods = await page.evaluate((ns) => ['returning', 'leaving', 'dfw']
+  const methods = await page.evaluate((ns) => ['majors', 'returning', 'leaving', 'enrollment', 'dfw', 'online']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every part's method is filled (${methods})`);
 
@@ -103,7 +117,7 @@ try {
   ok(restored, 'a link restores the college');
   if (restored) {
     await waitShown();
-    ok(!!(await page.$(`#${NS}returning_card .finding-card`)), 'and runs it');
+    ok(!!(await page.$(`#${NS}leaving_figure .finding-card`)), 'and runs it');
   }
 
   const inError = await outputsInError(page, NS);
