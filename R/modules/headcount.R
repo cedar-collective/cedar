@@ -65,7 +65,7 @@ headcountUI <- function(id, college_names) {
       filter_scope_stripe(uiOutput(ns("scope_summary")))
     ),
 
-    cedar_loading_overlay(id, "button", emoji = "\U0001f465",
+    cedar_loading_overlay(id, NS(id, "button"), emoji = "\U0001f465",
       report_type = "headcount", fresh_default = 8,
       uiOutput(ns("output"))
     )

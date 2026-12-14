@@ -55,7 +55,7 @@ graduationUI <- function(id, campuses, colleges) {
       # What the page counted, as facts (describe_graduation_groups()).
       filter_scope_stripe(uiOutput(ns("scope")))
     ),
-    cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332",
+    cedar_loading_overlay(ns("load"), run_button = ns("button"), open_on_show = TRUE, emoji = "\U0001f332",
                           loading_label = "Reading who is far along…",
     # The three groups side by side (modules/graduation-three-groups.R, shared
     # with Dept Trends).

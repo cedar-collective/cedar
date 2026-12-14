@@ -27,7 +27,7 @@ seatfinderUI <- function(id, sections, default_term, dept_choices) {
       filter_scope_stripe(uiOutput(ns("sf_scope_summary")))
     ),
 
-    cedar_loading_overlay(id, "sf_button", emoji = "\U0001fa91",
+    cedar_loading_overlay(id, NS(id, "sf_button"), emoji = "\U0001fa91",
       report_type = "open-seats", fresh_default = 30, cached_default = 2,
       uiOutput(ns("sf_output"))
     )

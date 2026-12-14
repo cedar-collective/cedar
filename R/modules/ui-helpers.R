@@ -528,6 +528,30 @@ empty_state <- function(msg = "Set filters and click the button to load data.") 
   )
 }
 
+# A page that waits for a choice holds its prompt where the results go until
+# it has a scope, never its sections standing empty (shiny-modules.md, "How a
+# page loads"). The sections are kept in the page, hidden, so their outputs
+# are bound and render when the scope arrives, behind the overlay a run
+# opened. The module server says when it has a scope with cedar_ran_output().
+#   ns      the module's ns().
+#   prompt  what to choose and which button to press.
+#   ...     the page's sections.
+cedar_until_run <- function(ns, prompt, ...) {
+  tagList(
+    conditionalPanel("!output.cedar_ran", ns = ns, empty_state(prompt)),
+    conditionalPanel("output.cedar_ran", ns = ns, ...)
+  )
+}
+
+# Server half of cedar_until_run(): `ran` is a reactive that is TRUE once the
+# page has a scope to show. Kept current while the page is hidden, so a page
+# opened by a link shows its sections, not the prompt.
+cedar_ran_output <- function(output, ran) {
+  output$cedar_ran <- shiny::reactive(isTRUE(ran()))
+  shiny::outputOptions(output, "cedar_ran", suspendWhenHidden = FALSE)
+  invisible(NULL)
+}
+
 # Standard in-flow section heading for tab bodies. Replaces the ad-hoc
 # h5(..., class = "text-secondary mb-1") pattern so spacing/size are uniform.
 # level = "h6" renders the smaller subsection variant.
@@ -1675,16 +1699,30 @@ downstream_trust_section <- function(description, who_counted = NULL, ..., metho
 }
 
 # ── Shared loading overlay ───────────────────────────────────────────────────
-# Data-heavy tabs show the standard dash-loader spinner box while a report runs.
-# cedar_loading_overlay() renders that box plus the JS that shows it the instant
-# the run button is pressed and hides it when the server calls
-# signal_load_complete(). Both sides share one contract: the message channel is
-# paste0(id, "_load_complete") and the DOM ids are prefixed with `id`, so the UI
-# `id` MUST equal the module id the server runs under.
+# Every page loads the same way (docs/developers/shiny-modules.md, "How a page
+# loads"): its results area is grayed behind this overlay from the moment the
+# reader asks for results until every output under it is drawn.
+#   Opens   on a press of the page's run button (capture phase, before Shiny
+#           sees the click); when the page is first shown, for a page that
+#           shows results as it opens (`open_on_show`); when the server starts
+#           work (signal_load_start(), cedar_with_loading()); or for an
+#           autorun link, from the page's early <head> script.
+#   Closes  when the server is idle and has stayed idle for a moment after
+#           what it was opened for: after the server's completion
+#           (signal_load_complete()) when the server announced work, and
+#           otherwise after the server has answered once since it opened (a
+#           result built ahead, a press that changed nothing). Never while the
+#           server is busy, so outputs still on their way stay covered, and
+#           never while announced work is unfinished. A failure closes it at
+#           once.
+# The message channels are paste0(id, "_load_start" / "_load_complete") and
+# the DOM ids are prefixed with `id`, so the UI `id` MUST equal the id the
+# server signals (session$ns("load") in a module).
 #
-#   id           module id — also the overlay id prefix and the message channel.
-#   run_button   run button's id relative to the module (e.g. "cn_button"); the
-#                overlay shows on a capture-phase click of "#<id>-<run_button>".
+#   id           overlay id: the DOM prefix and the message channel.
+#   run_button   the run button's full DOM id (ns("cf_button") in a module UI,
+#                NS(id, "button") where the overlay id is the module id); the
+#                overlay opens on a capture-phase click of "#<run_button>".
 #                Deep-link autorun uses the overlay's early URL bootstrap instead.
 #   trigger_input  alternative to run_button for non-module tabs (dashboard,
 #                  enrollment): a Shiny input name watched via shiny:inputchanged.
@@ -1705,11 +1743,11 @@ downstream_trust_section <- function(description, who_counted = NULL, ..., metho
 #                  cache so the label stays a single "(est. Ns)".
 #   loading_label  action-specific text shown beside the spinner.
 #   loading_detail optional explanation of what the blocking load prepares.
-#   show_at_start  TRUE renders the overlay visible, for a tab whose content
-#                  loads as soon as it is opened with no run button: the page
-#                  otherwise looks finished while its outputs are still seconds
-#                  away. The server must then always send a completion (or an
-#                  error) for the first load, or the overlay never leaves.
+#   open_on_show   TRUE for a page that shows results as it opens (its opening
+#                  scope, built ahead or not): the overlay is rendered open, so
+#                  the page is grayed from the moment it is first shown, and
+#                  its clock starts then. It closes by the rule above, so a
+#                  page whose server sends no completion still uncovers.
 #
 # Labels use the recent median-to-90th-percentile end-to-end range. With both a
 # fresh and cached estimate the label names both paths; with neither, it stays
@@ -1733,9 +1771,13 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
                                   cached_default = NULL,
                                   loading_label = "Loading…",
                                   loading_detail = NULL,
-                                  show_at_start = FALSE) {
+                                  open_on_show = FALSE) {
   if (!is.null(run_button) && !is.null(trigger_input)) {
     stop("cedar_loading_overlay(): supply run_button or trigger_input, not both.")
+  }
+  # Retired 2026-12-14; passed now it would land in `...` as an attribute.
+  if ("show_at_start" %in% names(list(...))) {
+    stop("cedar_loading_overlay(): show_at_start is now open_on_show.")
   }
   # The page body goes in `...`: a tag passed second, unnamed, lands here and
   # would be written into the overlay's script.
@@ -1780,6 +1822,7 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
   runbtn_js   <- if (is.null(run_button))    "" else run_button
   trigger_js  <- if (is.null(trigger_input)) "" else trigger_input
   hide_js     <- if (isTRUE(hide_on_empty))  "true" else "false"
+  open_js     <- if (isTRUE(open_on_show))   "true" else "false"
   loading_label <- as.character(loading_label %||% "Loading…")[[1]]
   loading_label_js <- jsonlite::toJSON(
     loading_label, auto_unbox = TRUE
@@ -1792,8 +1835,13 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
       role = "dialog",
       `aria-modal` = "true",
       `aria-labelledby` = paste0(id, "-loading-label"),
-      # The script adopts an already-visible overlay on DOMContentLoaded.
-      style = if (isTRUE(show_at_start)) "display: flex;" else "display: none;",
+      # Read by the browser suites: the button that opens it, and whether the
+      # page opens behind it.
+      `data-run-button` = run_button,
+      `data-open-on-show` = if (isTRUE(open_on_show)) "true",
+      # Rendered open for a page that shows results as it opens, so the page
+      # is grayed the moment it is shown; the script starts its clock then.
+      style = if (isTRUE(open_on_show)) "display: flex;" else "display: none;",
       div(class = "dash-loader-backdrop"),
       div(class = "dash-loader-box",
         div(class = "dash-loader-icon",
@@ -1809,20 +1857,30 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
     ),
     tags$script(HTML(.cedar_format_loading_script(
 '(function() {
-  var PREFIX = "%s", RUNBTN = "%s", TRIGGER = "%s", HIDE_EMPTY = %s;
+  var PREFIX = "%s", RUNBTN = "%s", TRIGGER = "%s", HIDE_EMPTY = %s, OPEN_ON_SHOW = %s;
   var LOADING_LABEL = %s;
   var REPORT_TYPE = "%s", FRESH_DEFAULT = %s, CACHED_DEFAULT = %s;
   var EXPECTED = %s, CACHED = %s;
   var EXPECTED_RANGE = %s;
   var CACHED_RANGE = %s;
+  // How long the server stays idle before the overlay closes: long enough for
+  // a request the browser sends as outputs land (an output a run uncovered
+  // asks for its value) to reach the server and make it busy again.
+  var QUIET_MS = 250;
   var hideTimer = null, finalizeTimer = null;
   var measurementActive = false, runStartedAt = null, completionReceivedAt = null, completionMsg = null;
   var payloadBytes = 0, outputNames = {};
+  // The state of the server, from the events Shiny sends: busy while it works on a
+  // request, idle once it has sent what the request changed. `sawBusy`: the
+  // server has taken up a request since the overlay opened. `awaitingServer`:
+  // it announced work (signal_load_start()) and has not said it finished.
+  var serverBusy = false, sawBusy = false, awaitingServer = false, shownOnce = false;
   function el(suffix) { return document.getElementById(PREFIX + suffix); }
 
   function beginMeasurement() {
     if (measurementActive) return;
     measurementActive = true;
+    sawBusy = false;
     runStartedAt = performance.now();
     completionReceivedAt = null;
     completionMsg = null;
@@ -1830,16 +1888,38 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
     outputNames = {};
   }
 
+  // A page that shows results as it opens: the overlay was rendered open, so
+  // the page is grayed the moment it is shown. Its clock starts the first time
+  // the page is on screen; later visits show what is already drawn.
+  function onScreen() {
+    var box = el("-loading-overlay");
+    var anchor = box && box.closest ? box.closest(".loader-anchor") : null;
+    return !!anchor && anchor.getClientRects().length > 0;
+  }
+  function openOnShow() {
+    if (!OPEN_ON_SHOW || shownOnce || !onScreen()) return;
+    var box = el("-loading-overlay");
+    shownOnce = true;
+    // Closed already (a run, or a completion while hidden): open it as a run.
+    if (box && box.style.display === "none") { showOverlay(); return; }
+    beginMeasurement();
+    startWaiting();
+  }
+  // A tab only: a fold that opens also sends a plain "shown", which jQuery
+  // hands to this handler too.
+  if (OPEN_ON_SHOW) $(document).on("shown.bs.tab", function(e) { if (e.namespace === "bs.tab") openOnShow(); });
+
   // An autorun URL can reveal the overlay from the early <head> script before
-  // Shiny connects, and a page that loads on open renders it visible. Adopt
-  // that already-visible overlay once the DOM is ready: it says what one opened
-  // by a button says (the estimate, then how long it has been working), and its
-  // later completion message can always finalize and dismiss it. The estimate
-  // is the one embedded when the app started: Shiny is not connected yet, and
-  // a request for current values would be answered only as the wait ends.
+  // Shiny connects, and a page that opens with results renders it visible.
+  // Adopt an already-visible overlay on screen once the DOM is ready: it says
+  // what one opened by a button says (the estimate, then how long it has been
+  // working). The estimate is the one embedded when the app started: Shiny is
+  // not connected yet, and a request for current values would be answered
+  // only as the wait ends.
   document.addEventListener("DOMContentLoaded", function() {
     var box = el("-loading-overlay");
     if (!box || box.style.display === "none") return;
+    if (OPEN_ON_SHOW) { openOnShow(); return; }
     beginMeasurement();
     startWaiting();
   });
@@ -1865,8 +1945,55 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
   });
 
   // Shiny idle means its output queue has been processed. Two paint frames and
-  // a short settle period include the browser work that follows value delivery.
-  $(document).on("shiny:idle", function() { scheduleFinalize(); });
+  // a quiet period include the browser work that follows value delivery; a
+  // busy server in the meantime puts the close off to its next idle.
+  $(document).on("shiny:busy", function() {
+    serverBusy = true;
+    if (measurementActive) { sawBusy = true; clearTimeout(finalizeTimer); }
+  });
+  $(document).on("shiny:idle", function() { serverBusy = false; scheduleFinalize(); });
+
+  // A chart or table drawn into the page by another output (a uiOutput that
+  // holds a chart) asks the server for its value only once it is in the
+  // page, so its value comes in a later cycle, after the server has looked
+  // quiet. One bound under the overlay while it is up is waited for until its
+  // value or error arrives, for at most PENDING_CAP_MS of a quiet server.
+  var PENDING_CAP_MS = 5000, pendingOutputs = {};
+  function underOverlay(node) {
+    var box = el("-loading-overlay");
+    var anchor = box && box.closest ? box.closest(".loader-anchor") : null;
+    return !!anchor && !!node && anchor.contains(node);
+  }
+  function outputPending() {
+    for (var id in pendingOutputs) {
+      var o = document.getElementById(id);
+      if (!o || o.getClientRects().length === 0 || o.classList.contains("shiny-output-error") ||
+          o.childElementCount > 0 || o.textContent.trim() !== "") {
+        delete pendingOutputs[id];
+        continue;
+      }
+      return true;
+    }
+    return false;
+  }
+  $(document).on("shiny:bound", function(e) {
+    // Only during a run: once it is drawn, a chart a switch or a subtab draws
+    // never brings the overlay back. A chart or a table: a text or UI output
+    // may stay empty by design.
+    if (!measurementActive) return;
+    if (e.bindingType !== "output" || !e.target || !e.target.id || !underOverlay(e.target) ||
+        !e.target.classList.contains("html-widget-output")) return;
+    pendingOutputs[e.target.id] = true;
+    clearTimeout(finalizeTimer);
+    // A quiet server starts the cap now; a busy one at its idle.
+    scheduleFinalize();
+  });
+  $(document).on("shiny:value shiny:error", function(e) {
+    if (!e.name || !pendingOutputs[e.name]) return;
+    delete pendingOutputs[e.name];
+    // The value is drawn as this event ends.
+    setTimeout(scheduleFinalize, 0);
+  });
 
   if (TRIGGER) {
     // Input-change trigger for non-module tabs whose run signal is a select or
@@ -1882,17 +2009,20 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
     });
   } else if (RUNBTN) {
     // Capture-phase click so the overlay opens before the manual run reaches
-    // the Shiny input binding.
+    // the Shiny input binding. A disabled button runs nothing.
     document.addEventListener("click", function(e) {
-      if (e.target && e.target.closest && e.target.closest("#" + PREFIX + "-" + RUNBTN)) showOverlay();
+      var btn = e.target && e.target.closest ? e.target.closest("#" + CSS.escape(RUNBTN)) : null;
+      if (btn && !btn.disabled && btn.getAttribute("aria-disabled") !== "true") showOverlay();
     }, true);
   }
 
   // The server opens it too (signal_load_start(), cedar_with_loading()), with
-  // the label of the work it is starting when it names one.
+  // the label of the work it is starting when it names one, and owes it a
+  // completion before it closes.
   var customLabel = null;
   Shiny.addCustomMessageHandler(PREFIX + "_load_start", function(msg) {
     showOverlay(msg && msg.label, msg && msg.report_type, msg && msg.fresh_default);
+    awaitingServer = true;
   });
   Shiny.addCustomMessageHandler(PREFIX + "_load_complete", function(msg) { completeOverlay(msg || {}); });
   Shiny.addCustomMessageHandler(PREFIX + "_timing_estimates", function(msg) {
@@ -1978,6 +2108,7 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
     var box = el("-loading-overlay");
     if (!box) return;
     startWaiting();
+    box.style.pointerEvents = "";
     // Fade in only an overlay that was closed: one still open for the run
     // before stays as it is, with the new label.
     if (box.style.display === "none") {
@@ -1992,6 +2123,7 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
   }
 
   function completeOverlay(msg) {
+    awaitingServer = false;
     var box = el("-loading-overlay");
     if (!box || box.style.display === "none") return;
     if (msg.error) {
@@ -2004,29 +2136,45 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
     if (!measurementActive) beginMeasurement();
     completionMsg = msg;
     completionReceivedAt = performance.now();
-    // Start a paint-based settle immediately. If Shiny still has output work,
-    // its subsequent idle event calls scheduleFinalize() again and extends the
-    // measurement from that later boundary.
+    // Settle once the server is idle: the completion is sent before the
+    // outputs that read the result, and its idle event comes after them.
     scheduleFinalize();
-    // Defensive fallback for a disconnected or older Shiny client that never
-    // emits an idle event after the custom completion message.
-    finalizeTimer = setTimeout(finalizeMeasurement, 5000);
   }
 
   function scheduleFinalize() {
-    if (!measurementActive || !completionMsg) return;
+    if (!measurementActive || serverBusy || awaitingServer) return;
+    if (outputPending()) {
+      clearTimeout(finalizeTimer);
+      finalizeTimer = setTimeout(function() {
+        if (serverBusy) return;
+        pendingOutputs = {};
+        scheduleFinalize();
+      }, PENDING_CAP_MS);
+      return;
+    }
+    // Nothing announced, and the server has answered since the overlay
+    // opened: what it opened for is drawn, though no completion names it (a
+    // result built ahead, a press that changed nothing). Not timed.
+    if (!completionMsg) {
+      if (!sawBusy) return;
+      completionMsg = { quiet: true };
+      completionReceivedAt = performance.now();
+    }
     clearTimeout(finalizeTimer);
     requestAnimationFrame(function() {
       requestAnimationFrame(function() {
-        finalizeTimer = setTimeout(finalizeMeasurement, 100);
+        clearTimeout(finalizeTimer);
+        finalizeTimer = setTimeout(finalizeMeasurement, QUIET_MS);
       });
     });
   }
 
   // keepOpen: record the finished run and leave the overlay as it is, for the
-  // run that is starting behind it.
+  // run that is starting behind it. Otherwise it closes only on a quiet
+  // server with no announced work left.
   function finalizeMeasurement(keepOpen) {
     if (!measurementActive || !completionMsg || runStartedAt === null) return;
+    if (keepOpen !== true && (serverBusy || awaitingServer || outputPending())) return;
     clearTimeout(finalizeTimer);
     var totalSec = Math.max((performance.now() - runStartedAt) / 1000, 0);
     var computeSec = Number(completionMsg.duration_sec);
@@ -2037,7 +2185,7 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
     var queueDeliverySec = computeSec === null ? null : Math.max(completionSec - computeSec, 0);
     var browserSettleSec = Math.max(totalSec - completionSec, 0);
 
-    if (window.Shiny && Shiny.setInputValue) {
+    if (!completionMsg.quiet && window.Shiny && Shiny.setInputValue) {
       Shiny.setInputValue("cedar_client_render_timing", {
         report_type: activeReport,
         overlay_id: PREFIX,
@@ -2078,16 +2226,21 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
 
   function hideOverlay() {
     clearTimeout(hideTimer);
+    awaitingServer = false;
     stopMeasurement();
     var box = el("-loading-overlay");
     if (!box) return;
     box.style.transition = "";
     box.style.opacity = "1";
     box.style.display = "none";
+    box.style.pointerEvents = "";
   }
 
+  // The page under it is drawn: clicks reach it while the overlay says how
+  // long it took and fades.
   function fadeOut(delay) {
     var box = el("-loading-overlay");
+    box.style.pointerEvents = "none";
     hideTimer = setTimeout(function() {
       box.style.transition = "opacity 0.4s ease";
       box.style.opacity = "0";
@@ -2096,11 +2249,12 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
         box.style.display = "none";
         box.style.transition = "";
         box.style.opacity = "1";
+        box.style.pointerEvents = "";
       }, 400);
     }, delay);
   }
 })();',
-      id, runbtn_js, trigger_js, hide_js, loading_label_js, report_js,
+      id, runbtn_js, trigger_js, hide_js, open_js, loading_label_js, report_js,
       fresh_default_js, cached_default_js, expected_js, cached_js,
       expected_range_js, cached_range_js
     ))),
@@ -2173,13 +2327,14 @@ cedar_shared_result <- function(key, build, cache = shiny::getShinyOption("cache
 # it (cedar_with_loading()), or, when another session or the startup preload
 # already built it, the overlay is told it is done, so one a copied link opened
 # before Shiny connected closes (an overlay that is not open ignores it).
-# `build` is the work alone; a caught error inside it returns NULL.
-cedar_shared_result_loading <- function(session, id, key, build, report_type = NULL,
+# `build` is the work alone; a caught error inside it returns NULL. `label`
+# names the work on the overlay, for a page that reads more than one result.
+cedar_shared_result_loading <- function(session, id, key, build, report_type = NULL, label = NULL,
                                         cache = shiny::getShinyOption("cache")) {
   built <- FALSE
   value <- cedar_shared_result(key, function() {
     built <<- TRUE
-    cedar_with_loading(session, id, report_type = report_type, build())
+    cedar_with_loading(session, id, label = label, report_type = report_type, build())
   }, cache = cache)
   if (!built) signal_load_complete(session, id, cached = TRUE)
   value

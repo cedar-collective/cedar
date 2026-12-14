@@ -78,17 +78,56 @@ Named atomic vectors can trigger jsonlite warnings such as `Input to asJSON(keep
 - **Never hide an empty output with `display: none`** (`#x:empty { display: none; }`). Shiny suspends an output it sees as hidden and never renders it, so it stays empty and hidden for good. That rule kept Low Enrollment's summary cards and banner from ever appearing until 2026-10-23. Collapse it to zero height instead (no margin, padding or min-height).
 
 **Loading and empty states.**
-- Use the current modal/overlay pattern from Open Seats/Regstats; do not resurrect old notification-only loading protocols.
+
+### How a page loads
+
+Every page loads the same way, so a reader never has to learn a page's
+waiting. A page is one of three kinds, and each kind has one behaviour:
+
+| Kind | Pages | Before results | While results load |
+|---|---|---|---|
+| **Opens with results**: it reads a scope as it opens, its own default or a carried one | DFW Rates, Course Formats, Retention, Graduation, Holds, Projections; Course Dynamics' Topics, Other Courses and Downstream subtabs | grayed from the first frame it shows (`open_on_show = TRUE`) | grayed |
+| **Waits for a choice**: it reads nothing until the reader picks and runs | College, Gen Ed, Headcount, Open Seats, Waitlists, Low Enrollment, Cancellations, Regstats, Dept Dashboard, Dept Trends, Enrollment, Course Dynamics, Pathways | its prompt where the results go (`empty_state()`; `cedar_until_run()` where the sections are static), never its sections standing empty | grayed, from the press |
+| **Computes nothing slow**: no overlay | Home, Degree Explorer, Catalog Issues, Data & Usage, Changelog | what it shows | (none) |
+
+"Grayed" is the page's `cedar_loading_overlay()`: the spinner, its estimate
+and a running count, over the results area. It opens on a press of the run
+button (named by its full id, `ns("cf_button")`), on a change of a
+`trigger_input`, when a page that opens with results is first shown, and
+whenever the server starts work (`cedar_with_loading()`, a shared result
+built in `cedar_shared_result_loading()`). It closes only when the server is
+idle and stays idle for a moment: after the server's completion when it
+announced work, and otherwise after the server has answered once since the
+overlay opened (a result built ahead, a press that changed nothing). So
+outputs still on their way stay covered, a result built ahead is drawn behind
+the overlay like one built now, and no overlay waits for a completion nobody
+sends. Work a run starts after its first results (Course Formats'
+comparison) is read behind the same overlay, with its own label. A chart or
+table placed in the page during a run (inside a `renderUI()`, which asks for
+its value a cycle later) is waited for, at most five seconds once the server
+is quiet; after a run, a chart drawn by a switch or a subtab never reopens
+the overlay. As it fades, the overlay lets clicks through to the page.
+`waitForIdle()` in the browser suites waits for no overlay over the page, so
+a suite never clicks a page a person could not.
+
+A switch that only redraws (a radio over what is drawn) opens nothing; the
+chart redraws in place on one scale ([one scale across a
+switch](#one-scale-across-a-switch)). The rules are held by
+`tests/testthat/test-architecture.R` (a run button by its full id; a page that
+reads an opening scope is `open_on_show` or `cedar_until_run()`) and by
+`tests/e2e/page-loading.test.mjs`, which opens every page on the navigation
+bar and fails on any frame that shows an empty chart without the overlay over
+it, on an overlay left open, and on a press that does not gray the page.
+
+A new page picks its kind and says so in its overlay call. An exception (a
+page that shows results without the overlay, or a kind not above) is listed
+in this table with its reason.
+
 - Center loading overlays with a fixed-position overlay selector for the module ID.
 - Nested modules must pass `session$ns(NULL)` to `signal_load_complete()` so
   its custom-message channel matches the full ID passed to the UI overlay.
   Custom messages do not inherit Shiny's input/output namespaces. Verify that
   the overlay actually closes after success and validation failure (I31).
-- A tab with no run button whose outputs load as soon as it opens (Projections)
-  passes `show_at_start = TRUE` to `cedar_loading_overlay()`: its static text
-  paints at once and the outputs land seconds later, so the page otherwise
-  looks finished while empty. The server then owes a `signal_load_complete()`
-  for the first load on every path, including the empty state.
 - **A wait is shown where the reader is.** An overlay inside a hidden subtab is
   not on screen. A view that another view runs for it (Downstream's At a
   Glance runs Against Non-Takers and Next Courses) opens the page's overlay
@@ -96,7 +135,7 @@ Named atomic vectors can trigger jsonlite warnings such as `Input to asJSON(keep
   (`page_overlay =`; I82). Runs may follow one another behind one overlay: a
   run that starts as the one before ends keeps it open.
 - An overlay that is already on screen when the page arrives (an autorun
-  link's, or `show_at_start`) says what one opened by a button says: the
+  link's, or `open_on_show`) says what one opened by a button says: the
   estimate embedded at start, then how long it has been working (I83).
 - **Nothing table-sized runs when a session starts.** R answers one request at
   a time, so what a module's server does as a session opens is waited for on

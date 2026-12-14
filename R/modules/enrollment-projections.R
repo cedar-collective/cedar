@@ -1473,7 +1473,7 @@ enrollmentProjectionsUI <- function(id) {
     # paint until those outputs have rendered, and again on a target change.
     cedar_loading_overlay(
       id, run_button = NULL, trigger_input = ns("target_term"),
-      show_at_start = TRUE, emoji = "\U0001f4c8",
+      open_on_show = TRUE, emoji = "\U0001f4c8",
       loading_label = "Loading the saved projections…",
       loading_detail = paste(
         "Reading the saved forecast for the target term and building the",

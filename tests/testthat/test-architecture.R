@@ -364,6 +364,35 @@ test_that("a page says it is working one way: the loading overlay, never withPro
   architecture_expect_ratchet(measured, integer(0), "withProgress() call(s)")
 })
 
+test_that("every page loads one way: its run button by full id, its opening grayed or held by a prompt", {
+  # shiny-modules.md, "How a page loads". A run button named relative to its
+  # module became a selector for a button that does not exist once the
+  # overlay's id was ns("load"), and College's Show College opened nothing.
+  files <- c(r_files_under("R", "modules"), file.path(cedar_base_dir, c("server.R", "ui.R")))
+  bare <- character(0)
+  for (file in setdiff(files, file.path(cedar_base_dir, "R", "modules", "ui-helpers.R"))) {
+    code <- read_code(file)
+    if (grepl('cedar_loading_overlay\\(\\s*(?:[^,()]|\\([^()]*\\))+,\\s*"', code, perl = TRUE) ||
+        grepl('run_button\\s*=\\s*"', code, perl = TRUE)) bare <- c(bare, relative_path(file))
+  }
+  expect_equal(bare, character(0), label = "files naming a run button by a module-relative string")
+
+  # A page that reads its scope as it opens (cedar_shown_scope()) either opens
+  # with results, grayed from its first frame (open_on_show), or waits for a
+  # choice behind its prompt (cedar_until_run()). Nested pages that use their
+  # parent's overlay have none of their own.
+  undecided <- character(0)
+  for (file in r_files_under("R", "modules")) {
+    code <- read_code(file)
+    if (!grepl("cedar_shown_scope\\(", code) || !grepl("cedar_loading_overlay\\(", code)) next
+    if (!grepl("open_on_show\\s*=\\s*TRUE", code) && !grepl("cedar_until_run\\(", code)) {
+      undecided <- c(undecided, relative_path(file))
+    }
+  }
+  expect_equal(undecided, character(0), label = "pages reading an opening scope with neither")
+  expect_error(cedar_loading_overlay("x-load", show_at_start = TRUE, shiny::div()), "open_on_show")
+})
+
 test_that("the standard gate owns every committed browser suite", {
   runner <- paste(readLines(file.path(cedar_base_dir, "run-tests.sh"), warn = FALSE), collapse = "\n")
   suite_line <- regmatches(runner, regexpr("suites=\\([^)]*\\)", runner, perl = TRUE))

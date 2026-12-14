@@ -27,7 +27,7 @@ CONCURRENT_BY_MAJOR_TERM_TYPES <- c(Fall = "fall", Spring = "spring", Summer = "
 concurrentByMajorUI <- function(id) {
   ns <- NS(id)
   # Opened by the server while it counts (cedar_with_loading()).
-  cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332", loading_label = "Counting the courses taken alongside…",
+  cedar_loading_overlay(ns("load"), run_button = NULL, open_on_show = TRUE, emoji = "\U0001f332", loading_label = "Counting the courses taken alongside…",
     dashboard_subsection(
       "Courses Taken Alongside",
       "What else this course's students take the same term: all of them together, then by major.",

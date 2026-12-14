@@ -30,7 +30,7 @@
 courseCohortUI <- function(id) {
   ns <- NS(id)
   # Opened by the server while it compares (cedar_with_loading()).
-  cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332", loading_label = "Comparing takers with non-takers…",
+  cedar_loading_overlay(ns("load"), run_button = ns("run"), open_on_show = TRUE, emoji = "\U0001f332", loading_label = "Comparing takers with non-takers…",
                         uiOutput(ns("body")))
 }
 

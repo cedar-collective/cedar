@@ -49,7 +49,7 @@ retentionDashboardUI <- function(id, campuses) {
       filter_scope_stripe(uiOutput(ns("scope")))
     ),
     # Opened by the server while it reads (cedar_with_loading()).
-    cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332", loading_label = "Reading who came back…",
+    cedar_loading_overlay(ns("load"), run_button = ns("button"), open_on_show = TRUE, emoji = "\U0001f332", loading_label = "Reading who came back…",
     dashboard_section(
       "How Often Students Come Back",
       paste("Each line is the students at one point in their time here, such as their 3rd semester, read across the",

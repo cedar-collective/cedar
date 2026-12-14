@@ -20,7 +20,7 @@
 courseTopicsUI <- function(id) {
   ns <- NS(id)
   # Opened by the server while it reads (cedar_with_loading()).
-  cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332", loading_label = "Reading the course's topics…",
+  cedar_loading_overlay(ns("load"), run_button = NULL, open_on_show = TRUE, emoji = "\U0001f332", loading_label = "Reading the course's topics…",
                         uiOutput(ns("body")))
 }
 

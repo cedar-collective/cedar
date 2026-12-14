@@ -415,6 +415,10 @@ try {
   });
   const closed = await shown();
   ok(!closed.open && !closed.visible && closed.link === 'How this is counted', 'how it is counted is a closed link beside the sentence');
+  // The 4th year's summer chart above is read when first asked for, behind the
+  // page's overlay, which lifts once the page is quiet: a person waits for it
+  // before pressing a link, and so does this click.
+  await waitForIdle(page, { timeout: 300000 });
   await page.click(`${panel} > summary`);
   const didOpen = await waitFor(page, (sel) => document.querySelector(sel).open, { args: [panel] });
   ok(didOpen, 'a click on the link opens it');

@@ -446,8 +446,11 @@ export function clickSubTab(page, text) {
 // therefore never reaches zero on any page with an unopened sub-tab. Only
 // VISIBLE recalculating outputs count.
 
-// Wait until Shiny has been idle for `quiet` ms. Use after any click/setInput
-// that triggers work, instead of guessing a sleep.
+// Wait until Shiny has been idle for `quiet` ms and no loading overlay still
+// covers the page. Use after any click/setInput that triggers work, instead of
+// guessing a sleep. An overlay closes a moment after the server is quiet
+// (shiny-modules.md, "How a page loads"); one that has finished lets clicks
+// through as it fades, so only one still blocking is waited for.
 export async function waitForIdle(page, { timeout = 180000, quiet = 600 } = {}) {
   const start = Date.now();
   let quietSince = null;
@@ -460,9 +463,12 @@ export async function waitForIdle(page, { timeout = 180000, quiet = 600 } = {}) 
         // Visible only — a suspended output on a hidden tab recalculates forever.
         pending: [...document.querySelectorAll('.recalculating')]
           .filter(__vis).map((el) => el.id || el.className).slice(0, 5),
+        covering: [...document.querySelectorAll('.dash-loader-overlay')]
+          .filter((o) => o.style.display !== 'none' && o.style.pointerEvents !== 'none' && __vis(o))
+          .map((o) => o.id).slice(0, 3),
       };`));
 
-    if (!last.busy && last.pending.length === 0) {
+    if (!last.busy && last.pending.length === 0 && last.covering.length === 0) {
       if (quietSince === null) quietSince = Date.now();
       if (Date.now() - quietSince >= quiet) return true;
     } else {
@@ -473,7 +479,8 @@ export async function waitForIdle(page, { timeout = 180000, quiet = 600 } = {}) 
 
   throw new Error(
     `Shiny still busy after ${timeout}ms ` +
-    `(shiny-busy=${last && last.busy}, pending: ${(last && last.pending.join(', ')) || 'none'})`);
+    `(shiny-busy=${last && last.busy}, pending: ${(last && last.pending.join(', ')) || 'none'}, ` +
+    `overlay up: ${(last && last.covering.join(', ')) || 'none'})`);
 }
 
 // Click a button and wait for the work it starts to finish. This is the

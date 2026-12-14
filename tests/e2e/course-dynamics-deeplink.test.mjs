@@ -1,7 +1,7 @@
 // Course Dynamics deep-link regression.
 // Verifies the browser -> ordered restore -> shared server run-trigger path.
 import {
-  launch, connect, waitFor, waitForSelector,
+  launch, connect, waitFor, waitForIdle, waitForSelector,
 } from './lib.mjs';
 
 const COURSE = process.env.CEDAR_SMOKE_COURSE || 'CHEM 1215L';
@@ -116,6 +116,9 @@ const SEARCH = [
     if ((await tableTerms()).some((t) => t.endsWith('60'))) {
       throw new Error('DFW by Term table lists a summer term with Summer unticked');
     }
+    // The DFW tab's overlay stays until every chart on it is drawn: a person
+    // waits for it to lift, and so does the click.
+    await waitForIdle(page);
     await page.click('#cr_dfw_term_type input[value="summer"]');
     const summerDrawn = await waitFor(page, () => {
       const gd = document.querySelector('#dfw_by_term_plot.js-plotly-plot, #dfw_by_term_plot .js-plotly-plot');

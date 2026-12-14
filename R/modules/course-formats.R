@@ -53,10 +53,10 @@ courseFormatsUI <- function(id, campuses, terms) {
       # What the page read, as facts (describe_course_formats_scope()).
       filter_scope_stripe(uiOutput(ns("scope")))
     ),
-    # Opened by the server while it reads (cedar_shared_result_loading()); the
-    # page's content sits inside it.
+    # The page opens behind it and a run opens it; it stays until the
+    # comparison, read after the rest, is drawn too.
     cedar_loading_overlay(
-      ns("load"), run_button = NULL, emoji = "\U0001f332",
+      ns("load"), run_button = ns("cf_button"), open_on_show = TRUE, emoji = "\U0001f332",
       loading_label = "Reading every section's format and its students' grades…",
       radioButtons(ns("cf_axis"), "Read a section's format by", choices = COURSE_FORMAT_AXES, inline = TRUE),
       dashboard_section(
@@ -315,7 +315,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
     # Read after the rest of the page has gone out: Shiny sends a cycle's
     # outputs together, so the page would otherwise wait for it. `sent` is the
     # scope and part of the format whose page has been sent; the comparison
-    # follows it.
+    # follows it, behind the page's overlay when it is built here.
     sent <- reactiveVal(NULL)
     showing <- reactive(c(shown(), list(axis = axis())))
     observe({
@@ -328,7 +328,8 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
       req(identical(sent(), s))
       job <- course_formats_compare_job(tables, s$cf_term_type, s$cf_campus, s$cf_from_term, s$cf_to_term, s$cf_level,
                                         s$axis)
-      cedar_shared_result(job$key, function() {
+      cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "course_formats_compare",
+                                  label = "Comparing the same course taught two ways\u2026", function() {
         tryCatch(job$build(), error = function(e) {
           showNotification(paste("Course Formats:", conditionMessage(e)), type = "error", duration = 10)
           NULL

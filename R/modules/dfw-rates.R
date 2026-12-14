@@ -52,7 +52,7 @@ dfwRatesUI <- function(id, campuses, terms) {
       filter_scope_stripe(uiOutput(ns("scope")))
     ),
     # Opened by the server while it reads (cedar_with_loading()).
-    cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332",
+    cedar_loading_overlay(ns("load"), run_button = ns("dr_button"), open_on_show = TRUE, emoji = "\U0001f332",
                           loading_label = "Reading every lower-division course's DFW grades…",
     uiOutput(ns("caveat")),
     dashboard_section(

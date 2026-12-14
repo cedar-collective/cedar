@@ -48,7 +48,7 @@ observedCoursePathsUI <- function(id, campuses) {
         column(3, numericInput(ns("max_terms"), "Enrolled terms", value = 8, min = 1, max = 16)),
         column(3, cedar_requires(actionButton(ns("button"), "Show course paths", class = "btn-primary"),
                                  ns("campus"), "Choose a delivery campus first")))),
-    cedar_loading_overlay(id, "button", report_type = "degree-paths", fresh_default = 5,
+    cedar_loading_overlay(id, NS(id, "button"), report_type = "degree-paths", fresh_default = 5,
       uiOutput(ns("path_scope")),
       radioButtons(ns("entry"), "Students", inline = TRUE, selected = "first_time",
                    choices = c("Started here first-time" = "first_time", "Transferred in" = "transfer")),

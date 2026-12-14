@@ -167,9 +167,10 @@ genEdExploreUI <- function(id, sections, dept_choices, current_term = NULL, defa
       # counts that the summary cards show immediately below, in prose.
     ),
 
-    cedar_loading_overlay(id, "ge_button", emoji = "\U0001f393",
+    cedar_loading_overlay(id, NS(id, "ge_button"), emoji = "\U0001f393",
       report_type = "gen-ed-explore", fresh_default = 12,
 
+      cedar_until_run(ns, "Choose the terms, and any campus, department or Gen Ed area, then press Show Gen Ed.",
       subtab_header(
         "Gen Ed Overview",
         "The comparative view of Gen Ed: how one department's courses stack up ",
@@ -239,7 +240,7 @@ genEdExploreUI <- function(id, sections, dept_choices, current_term = NULL, defa
         "Full grade spread across the selected Gen Ed courses, split by campus so rows line up with the DFW table above.",
         uiOutput(ns("grade_table_ui"))
       )
-    )
+    ))
   )
 }
 
@@ -483,6 +484,10 @@ gen_ed_module_server <- function(input, output, session, students, attempts, sec
       "instructor_name" %in% names(d$associations)
   }
 
+
+  # The Explore page's prompt stands where the results go until a run has
+  # returned them (cedar_until_run()).
+  cedar_ran_output(output, reactive(!is.null(data_rv())))
 
   run_profile <- function() {
     data_rv(NULL)

@@ -103,7 +103,7 @@ laterCourseUI <- function(id) {
       description = "Within 3 regular terms, and 10 students per rate, unless changed."
     ),
     # Opened by the server while it follows students (cedar_with_loading()).
-    cedar_loading_overlay(ns("load"), run_button = NULL, emoji = "\U0001f332", loading_label = "Following students into the later course…",
+    cedar_loading_overlay(ns("load"), run_button = ns("update"), open_on_show = TRUE, emoji = "\U0001f332", loading_label = "Following students into the later course…",
                           uiOutput(ns("results")))
   )
 }

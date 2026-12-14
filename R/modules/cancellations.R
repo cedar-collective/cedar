@@ -26,7 +26,7 @@ cancellationsUI <- function(id, sections, default_term, dept_choices) {
       filter_scope_stripe(uiOutput(ns("cn_filter_summary")))
     ),
 
-    cedar_loading_overlay(id, "cn_button", emoji = "\U0001fa91",
+    cedar_loading_overlay(id, NS(id, "cn_button"), emoji = "\U0001fa91",
       report_type = "cancellations", fresh_default = 5,
       uiOutput(ns("cn_output"))
     )

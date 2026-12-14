@@ -73,6 +73,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I144](#i144--pages-opened-or-ran-without-the-overlay-while-their-charts-drew) | Defect | Resolved 2026-12-14: five pages drew their charts for 1–2 s on opening with no overlay over them, College and Gen Ed showed empty sections before a run, and Course Formats' and College's run buttons opened no overlay |
 | [I143](#i143--a-large-comparisons-expected-rate-was-lost-to-integer-overflow) | Defect | Resolved 2026-12-13: `standardize_rate()` multiplied two counts as integers, and in a cell of tens of thousands the product passed R's integer limit: the expected rate was NA, with only a warning |
 | [I142](#i142--holds-counted-a-summer-graduate-as-a-student-who-did-not-come-back) | Defect | Resolved 2026-12-13: Holds counted a spring student who finished a degree in the summer as one who did not come back; Retention already left them out |
 | [I138](#i138--a-crosslisted-classs-seats-under-its-partner-listings-are-in-no-seat-count) | Defect | Resolved 2026-12-12: `cedar_course_terms` counted a crosslisted class's seats under its home listing only, and each partner listing has a limit of its own (about 2,500 to 2,800 seats a term at ABQ and EA); a course that was only a partner code had students and no seats, and one with a class of its own as well was read with all its students against that class's seats alone. Build 6 gives each listing its own seats (`listed_sections`) |
@@ -170,6 +171,64 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I144 — Pages opened or ran without the overlay while their charts drew
+
+**Status:** resolved 2026-12-14.
+**Found:** 2026-12-14, by the user on Course Formats: the text appeared and
+the charts did not, for seconds, and pressing the run button showed no
+overlay either. Measured frame by frame on the local app: DFW Rates,
+Retention, Graduation, Holds and Course Formats each showed their headings
+over empty chart frames for 1–2 seconds on opening, with no overlay; College
+and Gen Ed showed their sections empty before a run; College's Show College
+opened no overlay at all.
+**Severity:** medium: nothing is wrong in the numbers, but a page that looks
+finished while empty, or a press that seems to do nothing, invites a second
+press and reads as broken, and every page waited differently.
+**Affects:** `cedar_loading_overlay()` (`R/modules/ui-helpers.R`) and every
+page that uses it.
+
+### What was wrong
+
+- The overlay opened only on a run-button press or when the server announced
+  a build. A page whose opening result was built ahead announces nothing, so
+  it drew its charts uncovered; those pages also passed no run button, so a
+  press that read a result already built opened nothing.
+- The run button was named relative to the overlay's id. With the overlay's
+  id `college-load`, `"cp_button"` became `#college-load-cp_button`, which
+  does not exist.
+- A completion closed the overlay after a fixed settle, whether or not the
+  server was still sending outputs; Course Formats' comparison, read after
+  the rest, drew with none.
+- Projections' overlay, open from the start, began its clock when the app
+  loaded, not when the page was opened.
+
+### Fix
+
+One process for every page (docs/developers/shiny-modules.md, "How a page
+loads"): a page that opens with results is grayed from its first frame
+(`open_on_show`, which also starts the clock then); a page that waits for a
+choice shows its prompt (`cedar_until_run()` on College and Gen Ed); a run
+button is named by its full id and opens the overlay at the press; the
+overlay closes only once the server is idle and stays idle, after its
+completion when work was announced and otherwise after the server has
+answered once. Course Formats' comparison is read behind the same overlay.
+A chart or table Shiny places in the page during a run (an output inside a
+`renderUI()`, which asks for its value a cycle later) is waited for, at most
+five seconds once the server is quiet; once a run is over, a chart a switch
+redraws never brings the overlay back. As it fades the overlay lets clicks
+through, and `waitForIdle()` in the browser suites waits for no overlay over
+the page, as a person would: a suite that clicked the moment its first table
+row showed (Course Dynamics' Summer box, on a DFW tab whose charts were still
+drawing) now waits for the overlay to lift.
+
+### Reproduction
+
+`tests/e2e/page-loading.test.mjs` opens every page on the navigation bar and
+fails on any frame showing an empty chart without the overlay over it; with
+the overlay as before, DFW Rates, Retention, Graduation, Holds, Course
+Formats, College and Gen Ed fail. `test-architecture.R`, "every page loads
+one way", fails on a run button named by a module-relative string.
 
 ## I143 — A large comparison's expected rate was lost to integer overflow
 

@@ -83,7 +83,7 @@ lowEnrollmentUI <- function(id, sections, default_term, dept_choices) {
       filter_scope_stripe(uiOutput(ns("le_filter_summary")))
     ),
 
-    cedar_loading_overlay(id, "le_button", emoji = "\U0001f4c9",
+    cedar_loading_overlay(id, NS(id, "le_button"), emoji = "\U0001f4c9",
       report_type = "low_enrollment", fresh_default = 5,
       uiOutput(ns("le_output"))
     )

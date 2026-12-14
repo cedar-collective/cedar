@@ -49,7 +49,7 @@ holdsUI <- function(id) {
     ),
     # Open while the two tabs' payload is first built in this process: the
     # preload has usually built it already.
-    cedar_loading_overlay(NS(ns("leaving"))("load"), run_button = NULL, emoji = "\U0001f332",
+    cedar_loading_overlay(NS(ns("leaving"))("load"), run_button = NULL, open_on_show = TRUE, emoji = "\U0001f332",
                           loading_label = "Reading holds against coming back\u2026",
     navset_tab(
       id = ns("view"),

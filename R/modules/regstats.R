@@ -47,7 +47,7 @@ regstatsUI <- function(id, sections, thresholds, dept_choices, default_term = NU
       filter_scope_stripe(uiOutput(ns("rs_filter_summary")))
     ),
 
-    cedar_loading_overlay(id, "rs_dashboard_button", emoji = "\U0001f332",
+    cedar_loading_overlay(id, NS(id, "rs_dashboard_button"), emoji = "\U0001f332",
       report_type = "regstats_dashboard", fresh_default = 30, cached_default = 2,
       uiOutput(ns("rs_dashboard"))
     )

@@ -51,6 +51,7 @@ collegeUI <- function(id, choices) {
     cedar_loading_overlay(
       ns("load"), run_button = ns("cp_button"), emoji = "\U0001f3db",
       loading_label = "Reading the college's students and courses…",
+      cedar_until_run(ns, "Pick a college, then press Show College.",
       dashboard_section(
         "Students in Its Majors",
         "How many students have their major in the college, and how they fare.",
@@ -79,7 +80,7 @@ collegeUI <- function(id, choices) {
           tile("How Its Sections Are Delivered",
                "The part of its lower-division attempts in sections taught each way.",
                "method_online", "online_latest", "online_plot", "online_table", "online_link"))
-      )
+      ))
     )
   )
 }
@@ -176,6 +177,8 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
                             values_fn = function() list(college = input$cp_college))
     run <- cedar_run_trigger(input, session, "cp_button", spec_title = "College")
     shown <- cedar_shown_scope(input, session, run, active, "cp_college", spec_title = "College")
+    # The prompt stands where the tiles go until a college is shown.
+    cedar_ran_output(output, reactive({ s <- shown(); !is.null(s) && nzchar(s$cp_college %||% "") }))
 
     # The page reads nothing until a college is picked and run.
     page <- reactive({
