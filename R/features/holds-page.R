@@ -1,16 +1,20 @@
-# Bird's Eye > Holds: what the page draws
+# Bird's Eye > Holds > Codes and Offices: what the tab draws from the holds
 #
-# Hold Codes: every hold code in the data or in the institution's
-# hold_codes.csv, what the file says the code stops, how many students have
-# had it, and what the pulls cover. A code the file has not decided, or does
-# not list, comes first, with the line to edit or the row to add: the page is
-# where whoever keeps the file sees what is left. R/modules/holds.R lays it out.
+# Every pull of the Student Holds report, how many holds each listed; every
+# hold code in the data or in the institution's hold_codes.csv, what the file
+# says the code stops and how many students have had it. A code the file has
+# not decided, or does not list, comes first, with the line to edit or the
+# row to add: the tab is where whoever keeps the file sees what is left. Its
+# By Office table reads the At Registration payload
+# (holds_office_table(), features/holds-leaving-view.R). R/modules/holds.R
+# lays it out.
 #
 # Exported functions:
 #   build_hold_codes_page(holds, codes)   the payload
 #   hold_codes_lead(page)                 its lead sentence
 #   describe_holds_scope(page)            the scope bar's facts
 #   hold_code_rows_to_add(page)           file rows for the codes it lacks
+#   plot_holds_pulls(page)                each pull's holds, a bar a term
 
 #' The Hold Codes payload
 #'
@@ -124,4 +128,37 @@ hold_code_rows_to_add <- function(page) {
   quote <- function(x) ifelse(grepl("[\",]", x), paste0("\"", gsub("\"", "\"\"", x, fixed = TRUE), "\""), x)
   name <- ifelse(is.na(add$report_name), "", add$report_name)
   paste(add$hold_code, quote(name), "", "", "", "", sep = ",")
+}
+
+
+#' Each pull of the report, a bar a term: how many holds it listed
+#'
+#' A pull lists every hold its students have had in the ten years before it,
+#' ended or not, so a bar is the size of the pull, not that term's holds, and
+#' the bars carry no trend. A summer pull is smaller (fewer students enrolled):
+#' a bar far short of its own season's is a pull to look at again. Each bar's
+#' day and students on hover.
+#'
+#' @param page build_hold_codes_page() output, with holds.
+#' @return A plotly bar chart, terms oldest first.
+plot_holds_pulls <- function(page) {
+  if (!isTRUE(page$has_holds)) {
+    stop("[holds-page.R] plot_holds_pulls(): no Student Holds report is loaded.", call. = FALSE)
+  }
+  pulls <- page$coverage$pulls
+  missing <- setdiff(c("pull_term", "as_of_date", "students", "rows"), names(pulls))
+  if (length(missing)) {
+    stop("[holds-page.R] plot_holds_pulls(): pulls lack ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  pulls <- pulls[order(pulls$pull_term), , drop = FALSE]
+  terms <- fmt_term(pulls$pull_term)
+  plotly::plot_ly(
+    x = terms, y = pulls$rows, type = "bar", name = "Holds listed",
+    marker = list(color = unname(CEDAR_SEMANTIC_COLORS[["neutral"]])),
+    hovertext = paste0(terms, ", pulled on ", format(pulls$as_of_date, "%Y-%m-%d"), "<br>", fmt_count(pulls$rows),
+                       " holds on ", fmt_count(pulls$students), " students"),
+    hoverinfo = "text", textposition = "none") %>%
+    plotly::layout(xaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = terms),
+                   yaxis = list(title = "Holds the pull listed", tickformat = ",d", rangemode = "tozero"),
+                   bargap = 0.35, showlegend = FALSE)
 }

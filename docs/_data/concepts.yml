@@ -349,12 +349,13 @@ concepts:
     and in different ways and draw different students, and none of that is in
     the grades.
   holds.codes: >-
-    Every kind of hold students have had, and whether it stops a student
-    registering. The answer for each kind comes from the institution's own
-    list, which anyone can read, and each answer says where it came from. A
-    kind nobody has decided yet is listed first, as undecided, so the list can
-    be finished; it is never treated as harmless. This view says which holds
-    stand in a student's way, not which students they stopped.
+    The holds themselves, behind the other two tabs: what each download of
+    the holds report held, every kind of hold students have had and whether
+    it stops a student registering, and the offices that place them. The
+    answer for each kind comes from the institution's own list, which anyone
+    can read, and each answer says where it came from. A kind nobody has
+    decided yet is listed first, as undecided, so the list can be finished;
+    it is never treated as harmless.
   holds.registration: >-
     Each fall and spring, the students who could come back the next term,
     and what stood between them and registering on the day the next term's
@@ -384,8 +385,9 @@ concepts:
     GPA. It shows what goes with registering late, not what registering late
     causes.
   holds.offices: >-
-    The offices whose holds were in force on the opening day, with how many
-    students each office's holds stood in front of. A student with holds
+    The offices whose holds were in force on the day registration opened,
+    with how many students each office's holds stood in front of and how many
+    of them came back the next term, group by group. A student with holds
     from two offices is under both. It says where holds come from, not which
     office's holds matter most.
   holds.leaving: >-
@@ -399,8 +401,8 @@ concepts:
   holds.withdrew-all: >-
     Students who withdrew from every course that term are counted here and
     nowhere else on this tab or At Registration: not in a return rate, a
-    comparison, a chart, or the tables by code and by office. (Hold Codes
-    counts holds, whoever has them.) They left during the term, for reasons
+    comparison, a chart, or the tables by code and by office. (Hold Codes,
+    on Codes and Offices, counts holds, whoever has them.) They left during the term, for reasons
     the records do not give, and a hold on them can be a result of
     withdrawing, such as money owed back, as well as something that was there
     first. The table says which: for each student with a hold, whether it

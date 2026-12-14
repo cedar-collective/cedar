@@ -1,20 +1,23 @@
-// Bird's Eye > Holds > Hold Codes: every hold code in the data or in the
-// institution's hold_codes.csv (R/modules/holds.R over build_hold_codes_page()).
+// Bird's Eye > Holds: At Registration and Holds and Leaving first
+// (R/modules/holds-leaving.R, one build_holds_leaving() payload built ahead at
+// start), then Codes and Offices (R/modules/holds.R over
+// build_hold_codes_page()).
 //
-// Asserts the tab counts with no click: the scope bar's facts, the lead
-// sentence and its link to edit the file, one table row a code with the codes
-// not decided first, every decided code with its source, every row's link to
-// its line of the file (or to the file, for a code it lacks), the lead's
-// counts agreeing with the table, the terms pulled agreeing with the bar, and
-// the method slot filled.
+// Asserts the tabs' order and that the page opens on At Registration; the
+// bar's facts, each term's groups adding to its students, the term-type
+// switch, every term read in one of the two term types; the grades chart and
+// Term by Term keeping one scale when their switch moves; each group's return
+// counts out of the At Registration counts; every student who could come back
+// listed from the highest rate down, the groups adding to the bar's students
+// and to those counted separately.
 //
-// Then At Registration and Holds and Leaving (R/modules/holds-leaving.R, one
-// build_holds_leaving() payload built ahead at start): the bar's facts for
-// them, each term's groups adding to its students, the term-type switch, every
-// term read in one of the two term types, each group's return counts out of
-// the At Registration counts, the groups adding to the bar's students and to
-// those counted separately, and every method slot filled. Reads institutional data:
-// the synthetic institution has no holds report.
+// Then Codes and Offices: a bar a term pulled, as many as the bar says, with
+// its table in the data fold; the lead sentence and its link to edit the file,
+// one table row a code with the codes not decided first, every decided code
+// with its source, every row's link to its line of the file (or to the file,
+// for a code it lacks), the lead's counts agreeing with the table; By Office,
+// here and on neither other tab; and every method slot filled. Reads
+// institutional data: the synthetic institution has no holds report.
 //
 //   node tests/e2e/holds.test.mjs
 
@@ -47,79 +50,28 @@ const GROUPS = ['Stops registering', 'Not decided', 'A step only', 'Does not sto
 const { browser, page, jsErrors } = await launch({ width: 1500, height: 1100 });
 
 try {
-  await connect(page, { tab: 'holds', expect: 'Holds' });
-  await waitFor(page, () => !!document.querySelector('#holds-codes_table .rt-tbody .rt-tr'), { timeout: 120000 });
-  await waitForIdle(page, { timeout: 120000 });
-  await requireIds(page, [`${NS}scope`, `${NS}codes_lead`, `${NS}codes_to_add`, `${NS}codes_table`,
-                          `${NS}pulls_table`, `${NS}method_codes`]);
-
-  // The bar: what the pulls cover, as facts.
-  const chips = await readChips(page);
-  ok(['Terms pulled', 'Pulled on', 'Holds', 'Students', 'Codes'].every((k) => chips[k]),
-     `the bar gives the terms pulled, the day, the holds, the students and the codes (${Object.keys(chips)})`);
-
-  const lead = await page.$eval(`#${NS}codes_lead`, (el) => el.innerText);
-  ok(/hold codes in the data/.test(lead), `the lead counts the codes in the data (${lead.slice(0, 90)})`);
-  const edit = await page.$eval(`#${NS}codes_lead a`, (el) => el.href);
-  ok(/\/edit\/.+\/hold_codes\.csv$/.test(edit), `the lead links to the file in GitHub's editor (${edit})`);
-
-  const table = await readReactable(page, `${NS}codes_table`, { limit: 200 });
-  const col = (name) => colIndex(table.headers, name);
-  ok(['Code', 'Name', 'Stops registering', 'Kind', 'Students', 'Holds', 'Started', 'Source', 'Note', 'File']
-       .every((h) => col(h) >= 0), `the table's columns (${table.headers})`);
-  const rows = table.rows || [];
-  ok(rows.length > 0 && new Set(rows.map((r) => r[col('Code')])).size === rows.length,
-     `one row a code (${rows.length})`);
-
-  const answer = rows.map((r) => r[col('Stops registering')]);
-  const open = (a) => a === 'Not decided' || a === 'Not in the file';
-  ok(answer.every((a) => open(a) || a === 'Yes' || a === 'No'), `each code is Yes, No, Not decided or Not in the file (${[...new Set(answer)]})`);
-  const firstDecided = answer.findIndex((a) => !open(a));
-  ok(firstDecided >= 0 && answer.slice(firstDecided).every((a) => !open(a)), 'the codes not decided come first');
-  const unsourced = rows.filter((r) => !open(r[col('Stops registering')]) && r[col('Source')] === '—');
-  ok(unsourced.length === 0, `every decided code names its source (${unsourced.map((r) => r[col('Code')])})`);
-
-  // Each row links to its line of the file, or to the file for a code it lacks.
-  const links = await page.$$eval(`#${NS}codes_table .rt-tbody .rt-tr`, (trs) => trs.map((tr) => {
-    const a = [...tr.querySelectorAll('.rt-td')].pop()?.querySelector('a');
-    return { text: a?.innerText.trim(), href: a?.href || '' };
-  }));
-  const badLinks = links.filter((l) => !(/^Line \d+$/.test(l.text) ? /hold_codes\.csv\?plain=1#L\d+$/.test(l.href)
-                                                                   : l.text === 'Add a row' && /\/edit\/.+hold_codes\.csv$/.test(l.href)));
-  ok(links.length === rows.length && badLinks.length === 0, `every row links to its line or to the file (${badLinks.length} not)`);
-  const missing = answer.filter((a) => a === 'Not in the file').length;
-  const toAdd = await page.$eval(`#${NS}codes_to_add`, (el) => el.querySelector('pre')?.innerText.trim().split('\n').length || 0);
-  ok(toAdd === missing, `a row to paste for each code the file lacks (${toAdd} and ${missing})`);
-
-  // The lead's counts are the table's.
-  const inData = rows.filter((r) => num(r[col('Students')]) > 0);
-  const m = lead.match(/^([0-9,]+) of the ([0-9,]+) hold codes in the data/) || lead.match(/^All ([0-9,]+) hold codes/);
-  const leadCodes = m ? num(m[2] ?? m[1]) : NaN;
-  ok(leadCodes === inData.length, `the lead's codes in the data are the table's codes with students (${leadCodes} and ${inData.length})`);
-  if (m && m[2]) {
-    const openInData = inData.filter((r) => open(r[col('Stops registering')])).length;
-    ok(num(m[1]) === openInData, `the lead's codes not decided are the table's (${m[1]} and ${openInData})`);
-  }
-
-  const pulls = await readReactable(page, `${NS}pulls_table`, { limit: 200 });
-  const nTerms = num((chips['Terms pulled'] || '').split(':')[0]);
-  ok(pulls.rows?.length === nTerms && nTerms > 0, `a row a term pulled, as many as the bar says (${pulls.rows?.length} and ${nTerms})`);
-
-  const method = await page.$eval(`#${NS}method_codes`, (el) => el.textContent.trim());
-  ok(method.length > 100 && /hold-code file/.test(method), 'the method slot says where the answers come from');
-
-  // ── At Registration ──
+  // ── At Registration, the tab the page opens on ──
   const L = `${NS}leaving-`;
-  await openSubTab(page, 'At Registration', { timeout: 120000 });
+  await connect(page, { tab: 'holds', expect: 'Holds' });
   await waitFor(page, (id) => !!document.querySelector(`#${id} .rt-tbody .rt-tr`),
                 { timeout: 120000, args: [`${L}opening_table`] });
   await waitForIdle(page);
+  const tabs = await page.$$eval(`#${NS}view .nav-link`, (els) => els.map((el) => ({
+    label: el.textContent.trim(), active: el.classList.contains('active') })));
+  ok(tabs.map((t) => t.label).join(' | ') === 'At Registration | Holds and Leaving | Codes and Offices',
+     `the tabs: the two analyses, then the holds themselves (${tabs.map((t) => t.label).join(' | ')})`);
+  ok(tabs[0]?.active, 'the page opens on At Registration');
   await openDataFolds(page);
   await requireIds(page, [`${L}opening_type`, `${L}opening_plot`, `${L}opening_table`, `${L}registered_cards`,
                           `${L}registered_table`, `${L}ended_cards`, `${L}followed_table`, `${L}late_gpa`,
-                          `${L}late_plot`, `${L}late_table`, `${L}office_counts`, `${L}method_registration`,
+                          `${L}late_plot`, `${L}late_table`, `${L}method_registration`,
                           `${L}method_opening`, `${L}method_registered`, `${L}method_ended`, `${L}method_followed`,
-                          `${L}method_late`, `${L}method_office_counts`]);
+                          `${L}method_late`]);
+  const headings = await page.$$eval(`#${NS}view ~ .tab-content > .tab-pane.active .cedar-dashboard-section-title`,
+                                     (els) => els.map((el) => el.textContent.trim()));
+  ok(headings[0] === 'When Registration Opens', `the first section is When Registration Opens (${headings.slice(0, 3)})`);
+  ok(!(await page.$(`#${L}office_counts`)) && !(await page.$(`#${L}office_back`)),
+     'By Office is on neither analysis tab');
   const bar = await readChips(page);
   ok(['Students', 'Terms read', 'Terms not read', 'Could come back', 'Withdrew from every course', 'Left out', 'Returns through']
        .every((k) => bar[k]), `the bar gives the tabs' scope (${Object.keys(bar)})`);
@@ -193,6 +145,10 @@ try {
   // Registering Late and the Term's Grades: a bar for each group and part
   // with enough students, and the same chart among students of one GPA band.
   const readBars = () => page.$eval(`#${L}late_plot`, (el) => (el.data || []).map((t) => ({ name: t.name, y: [...t.y] })));
+  const yRange = (id) => page.$eval(`#${id}`, (el) => {
+    const p = el.classList.contains('js-plotly-plot') ? el : el.querySelector('.js-plotly-plot');
+    return (p?.layout?.yaxis?.range || []).map((v) => Math.round(v * 100) / 100).join(' to ');
+  });
   await waitFor(page, (id) => (document.getElementById(id)?.data || []).length > 0, { timeout: 60000, args: [`${L}late_plot`] });
   const every = await readBars();
   ok(every.length === 3 && every.every((t) => t.y.length > 0 && t.y.every((y) => y >= 0 && y <= 100)),
@@ -203,24 +159,25 @@ try {
      `the fold under it has a row a bar, its D, F and W courses out of its graded courses (${lateAll.rows?.length})`);
   const band = await page.$$eval(`#${L}late_gpa input`, (els) => els.map((el) => el.value));
   ok(band.length === 5 && band[0] === 'all', `the switch offers every student and four GPA bands (${band})`);
+  const lateScale = await yRange(`${L}late_plot`);
   await page.click(`#${L}late_gpa input[value="${band[1]}"]`);
   await waitForIdle(page);
   const lateBand = await readReactable(page, `${L}late_table`);
+  const bandScale = await yRange(`${L}late_plot`);
+  ok(lateScale !== '' && bandScale === lateScale, `the grades chart keeps its scale when the switch moves (${lateScale} and ${bandScale})`);
   const students = (t) => t.rows.reduce((a, r) => a + num(r[lAt('Students')]), 0);
   ok(students(lateBand) > 0 && students(lateBand) < students(lateAll),
      `one GPA band reads fewer students than every student (${students(lateBand)} of ${students(lateAll)})`);
   await page.click(`#${L}late_gpa input[value="all"]`);
   await waitForIdle(page);
-  const offices = await readReactable(page, `${L}office_counts`);
-  ok(offices.rows?.length > 0 && colIndex(offices.headers, 'Office') === 0, `By Office lists the offices (${offices.rows?.length})`);
 
   // ── Holds and Leaving ──
   await openSubTab(page, 'Holds and Leaving', { timeout: 120000 });
   await requireIds(page, [`${L}alike_cards`, `${L}band_plot`, `${L}band_table`, `${L}method_bands`,
                           `${L}overall_meters`, `${L}return_type`, `${L}return_plot`, `${L}trend_table`,
-                          `${L}return_table`, `${L}codes_back`, `${L}office_back`, `${L}withdrew_table`,
+                          `${L}return_table`, `${L}codes_back`, `${L}withdrew_table`,
                           `${L}method_leaving`, `${L}method_alike`, `${L}method_terms`, `${L}method_codes_back`,
-                          `${L}method_office_back`, `${L}method_withdrew`]);
+                          `${L}method_withdrew`]);
   await openDataFolds(page);
   // Each card leads with the gap, in points, and draws the two rates it is
   // the difference of: the held students' and the rate expected of them.
@@ -271,8 +228,10 @@ try {
   // Each group's students add to the bar's; those who withdrew from every
   // course to the bar's count of them.
   const meters = await page.$eval(`#${L}overall_meters`, (el) => el.innerText);
-  const backOf = [...meters.matchAll(/([0-9,]+) of ([0-9,]+) came back/g)];
+  const backOf = [...meters.matchAll(/([0-9,]+) of ([0-9,]+) came back · ([0-9.]+)%/g)];
   ok(backOf.length === GROUPS.length, `a meter a group (${backOf.length})`);
+  const meterRates = backOf.map((m) => parseFloat(m[3]));
+  ok(meterRates.every((r, i) => i === 0 || r <= meterRates[i - 1]), `the groups go from the highest rate down (${meterRates})`);
   const meterTotal = backOf.reduce((a, m) => a + num(m[2]), 0);
   ok(meterTotal === num(bar['Could come back']), `the groups add to the bar's students (${meterTotal} and ${bar['Could come back']})`);
   const withdrew = await readReactable(page, `${L}withdrew_table`);
@@ -301,19 +260,21 @@ try {
      `the bar gives each term not read with its reason (${bar['Terms not read']})`);
   const boxes = await page.evaluate((ids) => Object.fromEntries(ids.map((id) =>
     [id, document.getElementById(id)?.textContent.replace(/\s+/g, ' ') || ''])),
-    ['method_leaving', 'method_alike', 'method_terms', 'method_codes_back', 'method_office_back', 'method_withdrew'].map((m) => `${L}${m}`));
+    ['method_leaving', 'method_alike', 'method_terms', 'method_codes_back', 'method_withdrew'].map((m) => `${L}${m}`));
   const noMeaning = Object.keys(boxes).filter((id) => !/Came back means enrolled in the very next regular term/.test(boxes[id]));
-  ok(noMeaning.length === 0, `every box that gives a return rate says what coming back means (${noMeaning.join(', ') || 'all six'})`);
+  ok(noMeaning.length === 0, `every box that gives a return rate says what coming back means (${noMeaning.join(', ') || 'all five'})`);
   ok(/Kept out means they are in no rate, comparison, chart or table/.test(boxes[`${L}method_leaving`]) &&
      /A hold that began after the student withdrew cannot have caused the withdrawal/.test(boxes[`${L}method_withdrew`]) &&
      /The withdrawals carry a date in [0-9,]+ of these [0-9,]+ student-terms/.test(boxes[`${L}method_withdrew`]),
      'the boxes say what kept out means, what the order of hold and withdrawal can show, and how many withdrawals are dated');
 
   // Each term's return counts are out of the At Registration counts.
+  const returnScales = [];
   for (const type of ['fall', 'spring']) {
     await page.click(`#${L}return_type input[value="${type}"]`);
     await waitForIdle(page);
     const { t, at } = await readTerms(`${L}return_table`);
+    returnScales.push(await yRange(`${L}return_plot`));
     const off = [];
     for (const r of t.rows || []) {
       for (const g of GROUPS) {
@@ -332,6 +293,8 @@ try {
     ok(legend.length === GROUPS.length && legend.every((name, i) => name === `${GROUPS[i]} · ${verdicts[i]}`),
        `each ${type} line's legend name carries its trend (${legend.join(' | ')})`);
   }
+  ok(returnScales[0] !== '' && returnScales[0] === returnScales[1],
+     `Term by Term keeps its scale for both term types (${returnScales.join(' and ')})`);
   // Under the chart only the chart shows: both tables are in its data fold.
   const folded = await page.evaluate((ids) => ids.map((id) => !!document.getElementById(id)?.closest('details.cedar-fold-data')),
                                      [`${L}return_table`, `${L}trend_table`]);
@@ -339,8 +302,89 @@ try {
   const codesBack = await readReactable(page, `${L}codes_back`, { limit: 200 });
   ok(codesBack.rows?.length > 0 && colIndex(codesBack.headers, 'Registered while it was on') >= 0,
      `By Code lists the codes with registered while on (${codesBack.rows?.length})`);
-  const officeBack = await readReactable(page, `${L}office_back`);
-  ok(officeBack.rows?.length > 0, `By Office lists the offices (${officeBack.rows?.length})`);
+
+  // ── Codes and Offices ──
+  await openSubTab(page, 'Codes and Offices', { timeout: 120000 });
+  await waitFor(page, () => !!document.querySelector('#holds-codes_table .rt-tbody .rt-tr'), { timeout: 120000 });
+  await waitForIdle(page, { timeout: 120000 });
+  await openDataFolds(page);
+  await requireIds(page, [`${NS}scope`, `${NS}pulls_plot`, `${NS}pulls_table`, `${NS}method_pulls`, `${NS}codes_lead`,
+                          `${NS}codes_to_add`, `${NS}codes_table`, `${NS}method_codes`, `${L}office_table`,
+                          `${L}method_office`]);
+
+  // The bar: what the pulls cover, as facts.
+  const chips = await readChips(page);
+  ok(['Terms pulled', 'Pulled on', 'Holds', 'Students', 'Codes'].every((k) => chips[k]),
+     `the bar gives the terms pulled, the day, the holds, the students and the codes (${Object.keys(chips)})`);
+
+  const lead = await page.$eval(`#${NS}codes_lead`, (el) => el.innerText);
+  ok(/hold codes in the data/.test(lead), `the lead counts the codes in the data (${lead.slice(0, 90)})`);
+  const edit = await page.$eval(`#${NS}codes_lead a`, (el) => el.href);
+  ok(/\/edit\/.+\/hold_codes\.csv$/.test(edit), `the lead links to the file in GitHub's editor (${edit})`);
+
+  const table = await readReactable(page, `${NS}codes_table`, { limit: 200 });
+  const col = (name) => colIndex(table.headers, name);
+  ok(['Code', 'Name', 'Stops registering', 'Kind', 'Students', 'Holds', 'Started', 'Source', 'Note', 'File']
+       .every((h) => col(h) >= 0), `the table's columns (${table.headers})`);
+  const rows = table.rows || [];
+  ok(rows.length > 0 && new Set(rows.map((r) => r[col('Code')])).size === rows.length,
+     `one row a code (${rows.length})`);
+
+  const answer = rows.map((r) => r[col('Stops registering')]);
+  const open = (a) => a === 'Not decided' || a === 'Not in the file';
+  ok(answer.every((a) => open(a) || a === 'Yes' || a === 'No'), `each code is Yes, No, Not decided or Not in the file (${[...new Set(answer)]})`);
+  const firstDecided = answer.findIndex((a) => !open(a));
+  ok(firstDecided >= 0 && answer.slice(firstDecided).every((a) => !open(a)), 'the codes not decided come first');
+  const unsourced = rows.filter((r) => !open(r[col('Stops registering')]) && r[col('Source')] === '—');
+  ok(unsourced.length === 0, `every decided code names its source (${unsourced.map((r) => r[col('Code')])})`);
+
+  // Each row links to its line of the file, or to the file for a code it lacks.
+  const links = await page.$$eval(`#${NS}codes_table .rt-tbody .rt-tr`, (trs) => trs.map((tr) => {
+    const a = [...tr.querySelectorAll('.rt-td')].pop()?.querySelector('a');
+    return { text: a?.innerText.trim(), href: a?.href || '' };
+  }));
+  const badLinks = links.filter((l) => !(/^Line \d+$/.test(l.text) ? /hold_codes\.csv\?plain=1#L\d+$/.test(l.href)
+                                                                   : l.text === 'Add a row' && /\/edit\/.+hold_codes\.csv$/.test(l.href)));
+  ok(links.length === rows.length && badLinks.length === 0, `every row links to its line or to the file (${badLinks.length} not)`);
+  const missing = answer.filter((a) => a === 'Not in the file').length;
+  const toAdd = await page.$eval(`#${NS}codes_to_add`, (el) => el.querySelector('pre')?.innerText.trim().split('\n').length || 0);
+  ok(toAdd === missing, `a row to paste for each code the file lacks (${toAdd} and ${missing})`);
+
+  // The lead's counts are the table's.
+  const inData = rows.filter((r) => num(r[col('Students')]) > 0);
+  const m = lead.match(/^([0-9,]+) of the ([0-9,]+) hold codes in the data/) || lead.match(/^All ([0-9,]+) hold codes/);
+  const leadCodes = m ? num(m[2] ?? m[1]) : NaN;
+  ok(leadCodes === inData.length, `the lead's codes in the data are the table's codes with students (${leadCodes} and ${inData.length})`);
+  if (m && m[2]) {
+    const openInData = inData.filter((r) => open(r[col('Stops registering')])).length;
+    ok(num(m[1]) === openInData, `the lead's codes not decided are the table's (${m[1]} and ${openInData})`);
+  }
+
+  // The pulls: a bar a term, at the top, the table in the fold under it.
+  const pulls = await readReactable(page, `${NS}pulls_table`, { limit: 200 });
+  const nTerms = num((chips['Terms pulled'] || '').split(':')[0]);
+  ok(pulls.rows?.length === nTerms && nTerms > 0, `a row a term pulled, as many as the bar says (${pulls.rows?.length} and ${nTerms})`);
+  const pullBars = await page.$eval(`#${NS}pulls_plot`, (el) => (el.data || []).map((t) => (t.x || []).length));
+  ok(pullBars.length === 1 && pullBars[0] === nTerms, `the chart draws a bar a term pulled (${pullBars})`);
+  ok(await page.$eval(`#${NS}pulls_table`, (el) => !!el.closest('details.cedar-fold-data')), 'the pulls table is in the data fold');
+  const order = await page.evaluate((ids) => ids.map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? -1),
+                                    [`${NS}pulls_plot`, `${NS}codes_table`, `${L}office_table`]);
+  ok(order.every((y, i) => y >= 0 && (i === 0 || y > order[i - 1])), `the pulls first, then the codes, then the offices (${order.map(Math.round)})`);
+
+  const method = await page.$eval(`#${NS}method_codes`, (el) => el.textContent.trim());
+  ok(method.length > 100 && /hold-code file/.test(method), 'the method slot says where the answers come from');
+  const pullsMethod = await page.$eval(`#${NS}method_pulls`, (el) => el.textContent.trim());
+  ok(/not a count of that term's holds/.test(pullsMethod), 'the pulls method says a bar is a pull, not a trend');
+
+  const offices = await readReactable(page, `${L}office_table`);
+  ok(offices.rows?.length > 0 && colIndex(offices.headers, 'Office') === 0, `By Office lists the offices (${offices.rows?.length})`);
+  const officeCells = (offices.rows || []).flatMap((r) => r.slice(2)).filter((c) => c !== '\u2014');
+  ok(officeCells.length > 0 && officeCells.every((c) => /^[0-9,]+ of [0-9,]+ · [0-9.]+%$/.test(c)),
+     `each office cell gives who came back, of how many (${officeCells.slice(0, 2)})`);
+  const officeMethod = await page.$eval(`#${L}method_office`, (el) => el.textContent.replace(/\s+/g, ' '));
+  ok(/Came back means enrolled in the very next regular term/.test(officeMethod), 'By Office says what coming back means');
+
+
 
   const methods = await page.$$eval(`[id^="${L}method_"]`, (els) => els.map((el) => [el.id, el.textContent.trim().length]));
   const empty = methods.filter(([, len]) => len < 40).map(([id]) => id);

@@ -17,7 +17,8 @@
 #   holds_term_rows(payload, term_type)      one row per term and group
 #   holds_term_table(rows, measure)          one row per term, a cell per group
 #   holds_trend_rows(payload, term_type)
-#   holds_office_table(payload, measure)
+#   holds_overall_meters(payload)            every group's rate, highest first
+#   holds_office_table(payload)              each office's students, who came back
 #   holds_code_rows(payload)
 #   holds_withdrew_rows(payload)             who withdrew from every course
 #   holds_band_finding(band)
@@ -28,8 +29,10 @@
 #   holds_registered_rows(payload)           every group by when it registered
 #   HOLDS_LATE_GROUPS, holds_late_gpa_choices()
 #   holds_late_rows(payload, gpa_band)       the term's D, F and W share
-#   plot_holds_opening(rows), plot_holds_return(rows, trend)
-#   plot_holds_bands(rows), plot_holds_late(rows)
+#   holds_late_range(payload), holds_return_range(payload)
+#                                            one scale across each chart's switch
+#   plot_holds_opening(rows), plot_holds_return(rows, trend, y_range)
+#   plot_holds_bands(rows), plot_holds_late(rows, y_range)
 #
 # Depends on: CEDAR_HOLD_GROUPS, CEDAR_HOLD_GROUP_SHORT (lists/hold_codes.R)
 #             hold_decision_label() (features/holds-page.R)
@@ -40,7 +43,8 @@
 #             HOLDS_NO_GPA_BAND, CEDAR_HOLD_WITHDRAWAL_TIMING
 #             (cones/holds-return.R)
 #             rate_chance_range() (branches/comparison.R)
-#             CEDAR_SEMANTIC_COLORS, fmt_term(), fmt_count() (trunk/utils.R)
+#             CEDAR_SEMANTIC_COLORS, fmt_term() (trunk/utils.R)
+#             fmt_count(), shared_axis_range() (trunk/display-format.R)
 #             trend_verdict(), trend_legend_name(), CEDAR_TREND_WORDS
 #             (lists/trend_words.R)
 
@@ -160,20 +164,33 @@ holds_trend_words <- function(verdict) {
   paste0(toupper(substr(words, 1L, 1L)), substring(words, 2L))
 }
 
+#' Every group's return rate before any comparison, highest first
+#'
+#' @param payload build_holds_leaving() output.
+#' @return Data frame for cedar_meter_list(): `label`, `share` (0 to 1) and
+#'   `text`, a row per group with students, the highest rate on top.
+holds_overall_meters <- function(payload) {
+  o <- payload$return$overall
+  o <- o[o$students > 0L, , drop = FALSE]
+  o <- o[order(-o$return_pct, match(as.character(o$group), CEDAR_HOLD_GROUPS)), , drop = FALSE]
+  data.frame(label = unname(CEDAR_HOLD_GROUP_LABELS[as.character(o$group)]), share = o$returned / o$students,
+             text = paste0(fmt_count(o$returned), " of ", fmt_count(o$students), " came back · ",
+                           .holds_pct(o$return_pct)),
+             stringsAsFactors = FALSE)
+}
+
 #' One row per office that placed a hold in force on an opening day
 #'
 #' A student-term is under the first group its holds from the office meet,
 #' and under every office whose hold it had.
 #'
 #' @param payload build_holds_leaving() output.
-#' @param measure "students" (how many, every term read together) or
-#'   "return" (how many of them came back, of how many).
 #' @return Data frame: `office` (its name, or "No office recorded"), `codes`
 #'   (its codes in force), `held` (its students with a hold that stops
 #'   registering, the order of the rows), and one character column per held
-#'   group.
-holds_office_table <- function(payload, measure = c("students", "return")) {
-  measure <- match.arg(measure)
+#'   group: how many of the group's students came back, of how many, every
+#'   term read together.
+holds_office_table <- function(payload) {
   bo <- payload$return$by_office %>%
     dplyr::mutate(office = dplyr::coalesce(origin_office, "No office recorded"), group = as.character(group))
   if (nrow(bo) == 0L) {
@@ -186,9 +203,7 @@ holds_office_table <- function(payload, measure = c("students", "return")) {
                      codes = paste(sort(unique(unlist(strsplit(codes, ", ", fixed = TRUE)))), collapse = ", "),
                      .by = c(origin_office_code, office)) %>%
     dplyr::arrange(dplyr::desc(held), dplyr::desc(total), office)
-  cell <- if (measure == "students") fmt_count(bo$students) else {
-    paste0(fmt_count(bo$returned), " of ", fmt_count(bo$students), " · ", .holds_pct(bo$return_pct))
-  }
+  cell <- paste0(fmt_count(bo$returned), " of ", fmt_count(bo$students), " · ", .holds_pct(bo$return_pct))
   wide <- dplyr::mutate(bo, cell = cell) %>%
     dplyr::select(origin_office_code, office, group, cell) %>%
     tidyr::pivot_wider(names_from = group, values_from = cell)
@@ -472,6 +487,27 @@ holds_late_rows <- function(payload, gpa_band = HOLDS_LATE_ALL_GPA) {
     dplyr::arrange(match(as.character(group), HOLDS_LATE_GROUPS), timing)
 }
 
+#' The grades chart's scale, the same under every choice of its GPA switch
+#'
+#' @param payload build_holds_leaving() output.
+#' @return c(0, top): room above the highest rate any GPA band draws for
+#'   HOLDS_LATE_GROUPS (shared_axis_range()).
+holds_late_range <- function(payload) {
+  rates <- payload$late$rates
+  shared_axis_range(rates$dfw_pct[as.character(rates$group) %in% HOLDS_LATE_GROUPS], low = 0, pad = 0.08,
+                    limits = c(0, 100))
+}
+
+#' Term by Term's scale, the same for fall to spring and spring to fall
+#'
+#' @param payload build_holds_leaving() output.
+#' @return c(bottom, 100): below the lowest rate of any group with students
+#'   in any term of either term type (shared_axis_range()).
+holds_return_range <- function(payload) {
+  rows <- payload$return$by_term
+  shared_axis_range(rows$return_pct[rows$students > 0L], low = NULL, high = 100, pad = 0.15, limits = c(0, 100))
+}
+
 # ── Plots ────────────────────────────────────────────────────────────────────
 
 .holds_term_axis <- function(rows) {
@@ -511,7 +547,11 @@ plot_holds_opening <- function(rows) {
 #'
 #' @param rows holds_term_rows() output.
 #' @param trend holds_trend_rows() output for the same term type.
-plot_holds_return <- function(rows, trend) {
+#' @param y_range holds_return_range(): one scale for both term types.
+plot_holds_return <- function(rows, trend, y_range) {
+  if (!is.numeric(y_range) || length(y_range) != 2L) {
+    stop("[holds-leaving-view.R] plot_holds_return(): y_range must be the two ends of the shared scale.", call. = FALSE)
+  }
   missing <- setdiff(c("group", "verdict"), names(trend))
   if (length(missing)) {
     stop("[holds-leaving-view.R] plot_holds_return(): trend lacks ", paste(missing, collapse = ", "), call. = FALSE)
@@ -532,8 +572,7 @@ plot_holds_return <- function(rows, trend) {
       hoverinfo = "text")
   }
   plotly::layout(p, xaxis = .holds_term_axis(rows),
-                 yaxis = list(title = "Came back the next regular term", ticksuffix = "%",
-                              range = c(max(0, min(rows$return_pct, na.rm = TRUE) - 8), 100)),
+                 yaxis = list(title = "Came back the next regular term", ticksuffix = "%", range = y_range),
                  legend = list(orientation = "h", y = -0.15))
 }
 
@@ -602,7 +641,11 @@ plot_holds_bands <- function(rows) {
 #' bar's students, graded courses and rate on hover.
 #'
 #' @param rows holds_late_rows() output.
-plot_holds_late <- function(rows) {
+#' @param y_range holds_late_range(): one scale for every GPA band.
+plot_holds_late <- function(rows, y_range) {
+  if (!is.numeric(y_range) || length(y_range) != 2L) {
+    stop("[holds-leaving-view.R] plot_holds_late(): y_range must be the two ends of the shared scale.", call. = FALSE)
+  }
   missing <- setdiff(c("group", "timing", "when", "students", "attempts", "n_dfw", "dfw_pct"), names(rows))
   if (length(missing)) {
     stop("[holds-leaving-view.R] plot_holds_late(): rows lack ", paste(missing, collapse = ", "), call. = FALSE)
@@ -624,6 +667,6 @@ plot_holds_late <- function(rows) {
   }
   plotly::layout(p, barmode = "group", bargap = 0.3,
                  xaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = bands),
-                 yaxis = list(title = "Graded courses that ended in a D, F or W", ticksuffix = "%", rangemode = "tozero"),
+                 yaxis = list(title = "Graded courses that ended in a D, F or W", ticksuffix = "%", range = y_range),
                  legend = list(orientation = "h", y = -0.25))
 }

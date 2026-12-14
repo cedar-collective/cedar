@@ -1,10 +1,11 @@
-# Bird's Eye > Holds > At Registration and Holds and Leaving
+# Bird's Eye > Holds > At Registration, Holds and Leaving, and By Office
 #
 # Of the students who could come back next term, what stood between them and
 # registering on the day the next term's registration opened (At
 # Registration), and did those with a hold that stops registering come back
-# less often (Holds and Leaving)? Both tabs read one payload,
-# build_holds_leaving() (features/holds-leaving.R), shaped for the page by
+# less often (Holds and Leaving)? Both tabs, and the By Office section on
+# Codes and Offices, read one payload, build_holds_leaving()
+# (features/holds-leaving.R), shaped for the page by
 # features/holds-leaving-view.R. The module holds no analysis.
 #
 # The payload is the same for every session and takes about 20 seconds, so it
@@ -14,6 +15,7 @@
 #
 # Exported functions:
 #   holdsRegistrationTab(id), holdsLeavingTab(id)   the two nav panels
+#   holdsOfficeSection(id)                          By Office, on Codes and Offices
 #   holds_leaving_job(tables, level), holds_leaving_preload_jobs(tables)
 #   holdsLeavingServer(id, tables, active)          returns the payload reactive
 
@@ -32,7 +34,7 @@ holdsRegistrationTab <- function(id) {
       method = uiOutput(ns("method_registration")), concept = "holds.registration"),
       uiOutput(ns("registration_status"))),
     dashboard_section(
-      "On the Opening Day",
+      "When Registration Opens",
       "Each term's students who could come back, by what was in force the day registration opened.",
       method = uiOutput(ns("method_opening")), concept = "holds.opening-day",
       radioButtons(ns("opening_type"), NULL, choices = .holds_term_type_choices, inline = TRUE),
@@ -63,12 +65,7 @@ holdsRegistrationTab <- function(id) {
       uiOutput(ns("late_status")),
       plotly::plotlyOutput(ns("late_plot"), height = "400px"),
       cedar_data_panel(reactable::reactableOutput(ns("late_table")),
-                       description = "Each bar's students and courses, and the group's average GPA coming in.")),
-    dashboard_section(
-      "By Office",
-      "The offices whose holds were in force on the opening day, and how many students each stood in front of.",
-      method = uiOutput(ns("method_office_counts")), concept = "holds.offices",
-      reactable::reactableOutput(ns("office_counts"))))
+                       description = "Each bar's students and courses, and the group's average GPA coming in.")))
 }
 
 holdsLeavingTab <- function(id) {
@@ -113,15 +110,21 @@ holdsLeavingTab <- function(id) {
       method = uiOutput(ns("method_codes_back")),
       reactable::reactableOutput(ns("codes_back"))),
     dashboard_section(
-      "By Office",
-      "How often the students each office's holds were in force on came back the next term.",
-      method = uiOutput(ns("method_office_back")),
-      reactable::reactableOutput(ns("office_back"))),
-    dashboard_section(
       "Who Withdrew From Every Course",
       "How often students who withdrew from every course that term came back the next term, and whether a hold on them began before they withdrew or after. They are counted here and in no other number on this tab or At Registration.",
       method = uiOutput(ns("method_withdrew")), concept = "holds.withdrew-all",
       reactable::reactableOutput(ns("withdrew_table"))))
+}
+
+# The offices whose holds were in force on an opening day: Codes and Offices
+# holds it (holdsUI()), and holdsLeavingServer() fills it from the payload.
+holdsOfficeSection <- function(id) {
+  ns <- NS(id)
+  dashboard_section(
+    "By Office",
+    "The offices whose holds were in force the day registration opened: how many students each stood in front of, and how many of them came back the next term.",
+    method = uiOutput(ns("method_office")), concept = "holds.offices",
+    reactable::reactableOutput(ns("office_table")))
 }
 
 # ── Shared result ────────────────────────────────────────────────────────────
@@ -273,7 +276,7 @@ holdsLeavingServer <- function(id, tables, active) {
     })
     output$late_plot <- plotly::renderPlotly({
       rows <- late_rows(); req(any(!is.na(rows$dfw_pct)))
-      plot_holds_late(rows)
+      plot_holds_late(rows, holds_late_range(payload()))
     })
     output$late_table <- reactable::renderReactable({
       rows <- late_rows()
@@ -289,13 +292,15 @@ holdsLeavingServer <- function(id, tables, active) {
                  rate = reactable::colDef(name = "Share", align = "right", minWidth = 80),
                  gpa = reactable::colDef(name = "Average GPA coming in", align = "right", minWidth = 120)))
     })
-    office_cols <- function() c(list(office = reactable::colDef(name = "Office", minWidth = 170),
-                                     codes = reactable::colDef(name = "Codes", minWidth = 90),
-                                     held = reactable::colDef(show = FALSE)),
-                                group_cols(setdiff(CEDAR_HOLD_GROUPS, "none")))
-    output$office_counts <- reactable::renderReactable({
+    output$office_table <- reactable::renderReactable({
       p <- payload(); req(p)
-      table(holds_office_table(p, "students"), office_cols())
+      table(holds_office_table(p),
+            c(list(office = reactable::colDef(name = "Office", minWidth = 170),
+                   codes = reactable::colDef(name = "Codes", minWidth = 90),
+                   held = reactable::colDef(show = FALSE)),
+              group_cols(setdiff(CEDAR_HOLD_GROUPS, "none"))),
+            columnGroups = list(reactable::colGroup(name = "Came back, of the students in each group",
+                                                    columns = setdiff(CEDAR_HOLD_GROUPS, "none"))))
     })
 
     # ── Holds and Leaving ──
@@ -357,17 +362,14 @@ holdsLeavingServer <- function(id, tables, active) {
     })
     output$overall_meters <- renderUI({
       p <- payload(); req(p)
-      o <- p$return$overall[p$return$overall$students > 0L, , drop = FALSE]
-      cedar_meter_list(data.frame(label = group_label(o$group), share = o$returned / o$students,
-                                  text = paste0(n(o$returned), " of ", n(o$students), " came back · ",
-                                                pct(o$return_pct)), stringsAsFactors = FALSE))
+      cedar_meter_list(holds_overall_meters(p))
     })
 
     return_rows <- reactive({ p <- payload(); req(p, input$return_type); holds_term_rows(p, input$return_type) })
     trend_rows <- reactive({ p <- payload(); req(p, input$return_type); holds_trend_rows(p, input$return_type) })
     output$return_plot <- plotly::renderPlotly({
       rows <- return_rows(); req(nrow(rows) > 0L)
-      plot_holds_return(rows, trend_rows())
+      plot_holds_return(rows, trend_rows(), holds_return_range(payload()))
     })
     # Each line's fitted trend, in the fold with the counts: the chart's legend
     # carries the verdict, and these are the figures behind it.
@@ -410,10 +412,6 @@ holdsLeavingServer <- function(id, tables, active) {
                  students = cedar_count_coldef("Students"),
                  back = reactable::colDef(name = "Came back", align = "right", minWidth = 120),
                  while_on = reactable::colDef(name = "Registered while it was on", align = "right", minWidth = 150)))
-    })
-    output$office_back <- reactable::renderReactable({
-      p <- payload(); req(p)
-      table(holds_office_table(p, "return"), office_cols())
     })
     output$withdrew_table <- reactable::renderReactable({
       p <- payload(); req(p)
@@ -458,8 +456,9 @@ holds_leaving_methods <- function(output, payload) {
          " student-terms."),
       li("Kept out of that count: ", n(pop$n_withdrew_all), " student-terms in which the student withdrew from ",
          "every course (enrolled that term, with no course still registered at its end). Kept out means they are ",
-         "in no rate, comparison, chart or table on At Registration or Holds and Leaving, except Who Withdrew ",
-         "From Every Course at the foot of Holds and Leaving, which counts only them and says why."),
+         "in no rate, comparison, chart or table on At Registration or Holds and Leaving, nor in By Office on ",
+         "Codes and Offices, except Who Withdrew From Every Course at the foot of Holds and Leaving, which ",
+         "counts only them and says why."),
       tags$li("Left out, under the first reason that applies:",
               tags$ul(lapply(seq_len(nrow(left)), function(i) tags$li(paste0(n(left$n[[i]]), ": ", left$label[[i]]))))),
       li("The opening day is the first day before classes on which at least half as many students first ",
@@ -541,9 +540,11 @@ holds_leaving_methods <- function(output, payload) {
        "under both, in the first group that office's holds meet; Codes lists the office's codes in force."),
     li("Every term read together, students who withdrew from every course left out. A hold placed with no ",
        "office recorded is under No office recorded."))
-  output$method_office_counts <- opened(function(p) tags$ul(office(p)))
-  output$method_office_back <- opened(function(p) tags$ul(
-    back, office(p), li("Each cell: how many came back, of how many.")))
+  output$method_office <- opened(function(p) tags$ul(
+    li("Each cell is one group's students whose hold from the office was in force on the day the next term's ",
+       "registration opened: how many of them came back, of how many."),
+    back, office(p),
+    li("The groups and the students are At Registration's; a student with no hold is under no office.")))
   output$method_alike <- opened(function(p) {
     b <- p$return$bands
     tags$ul(
@@ -603,7 +604,8 @@ holds_leaving_methods <- function(output, payload) {
          "course still registered at its end. A student who dropped every course before census was not enrolled ",
          "that term and is on neither tab."),
       li("They are counted in this table only: ", n(p$return$population$n_withdrew_all), " student-terms. ",
-         "Every other rate, comparison, chart and table on At Registration and Holds and Leaving leaves them out."),
+         "Every other rate, comparison, chart and table on At Registration and Holds and Leaving, and By ",
+         "Office on Codes and Offices, leaves them out."),
       li("Why: they left during the term, for reasons the records do not give, and a hold on them can be a ",
          "result of withdrawing (money owed back) as well as something that was there first. When the hold ",
          "began says which."),

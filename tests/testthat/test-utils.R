@@ -217,6 +217,18 @@ test_that("course_level_from_number returns NA when there is no course number", 
   expect_equal(course_level_from_number(c("HIST ABC", NA)), c(NA_character_, NA_character_))
 })
 
+test_that("shared_axis_range() gives every choice of a switch one scale", {
+  # Bars from 0, room above the largest value any choice draws.
+  expect_equal(shared_axis_range(c(12, NA, 40), pad = 0.1), c(0, 44))
+  # Rates against a fixed top: the bottom sits below the lowest, within 0 to 100.
+  expect_equal(shared_axis_range(c(70, 90), low = NULL, high = 100, pad = 0.1), c(67, 100))
+  expect_equal(shared_axis_range(c(2, 90), low = NULL, high = 100, pad = 0.5, limits = c(0, 100)), c(0, 100))
+  # One value still has a span.
+  expect_equal(shared_axis_range(5, pad = 0.2), c(0, 6))
+  expect_error(shared_axis_range(c(NA_real_, NA_real_)), "no value to scale")
+  expect_error(shared_axis_range("40"), "takes numbers")
+})
+
 test_that("fmt_count() writes a whole number with separators, an em dash for NA, and no padding", {
   expect_equal(fmt_count(c(5, 1234, 1234567.6, NA)), c("5", "1,234", "1,234,568", "\u2014"))
   expect_equal(fmt_count(integer(0)), character(0))

@@ -94,6 +94,16 @@ test_that("the Hold Codes page counts what waits on a decision", {
   expect_identical(hold_code_rows_to_add(page), "RG,Registrar,,,,")
 })
 
+test_that("the pulls chart draws a bar a pull, oldest first, its holds listed", {
+  page <- build_hold_codes_page(cedar_holds_hc01, validate_hold_codes(hold_codes_hc01))
+  drawn <- plotly::plotly_build(plot_holds_pulls(page))$x$data
+  expect_length(drawn, 1L)
+  expect_identical(as.character(drawn[[1]]$x), c("Fall 2025", "Spring 2026"))
+  expect_equal(as.numeric(drawn[[1]]$y), c(3, 5))
+  expect_error(plot_holds_pulls(build_hold_codes_page(NULL, validate_hold_codes(hold_codes_hc01))),
+               "no Student Holds report")
+})
+
 test_that("a file that lists every code in the data has no row to add", {
   # HC01's file with the one code it lacks, RG, added undecided.
   codes <- rbind(hold_codes_hc01, data.frame(hold_code = "RG", hold = "Registrar", blocks_registration = "",

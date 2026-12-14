@@ -400,15 +400,24 @@ test_that("a term's groups as shares of its students, and as how many came back"
   expect_identical(nrow(holds_term_rows(holds_leaving_hr01, "spring")), 0L)
 })
 
-test_that("offices are listed by their students with a hold that stops registering", {
-  counts <- holds_office_table(holds_leaving_hr01, "students")
-  expect_identical(counts$office, c("Bursar", "Student Health", "Advisement", "No office recorded"))
-  expect_identical(counts$held, c(6L, 0L, 0L, 0L))
-  expect_identical(counts$codes[[1]], "BA, BP")
-  expect_identical(unname(unlist(counts[1, c("blocking", "undecided", "step", "not_blocking")])),
-                   c("6", "—", "—", "1"))
-  back <- holds_office_table(holds_leaving_hr01, "return")
-  expect_identical(c(back$blocking[[1]], back$not_blocking[[1]]), c("5 of 6 · 83.3%", "0 of 1 · 0.0%"))
+test_that("offices are listed by their students with a hold that stops registering, and who came back", {
+  offices <- holds_office_table(holds_leaving_hr01)
+  expect_identical(offices$office, c("Bursar", "Student Health", "Advisement", "No office recorded"))
+  expect_identical(offices$held, c(6L, 0L, 0L, 0L))
+  expect_identical(offices$codes[[1]], "BA, BP")
+  # One cell gives a group's students and how many came back.
+  expect_identical(unname(unlist(offices[1, c("blocking", "undecided", "step", "not_blocking")])),
+                   c("5 of 6 · 83.3%", "—", "—", "0 of 1 · 0.0%"))
+  expect_identical(offices$undecided[[4]], "1 of 1 · 100.0%")
+})
+
+test_that("every student who could come back: the groups by their rate, highest first", {
+  m <- holds_overall_meters(holds_leaving_hr01)
+  # 2 of 2 and 1 of 1 tie at 100%, 5 of 6 twice at 83.3%: a tie keeps the
+  # groups' own order.
+  expect_identical(m$label, unname(CEDAR_HOLD_GROUP_LABELS[c("undecided", "step", "blocking", "none", "not_blocking")]))
+  expect_equal(m$share, c(1, 1, 5 / 6, 5 / 6, 0))
+  expect_identical(m$text[[5]], "0 of 1 came back · 0.0%")
 })
 
 test_that("each code in force, with its name and how many registered while it was on", {
@@ -490,11 +499,19 @@ test_that("the grades chart's rows are one GPA band's, no hold first", {
   expect_identical(banded$students[1:4], c(2L, 0L, 0L, 0L))
   expect_identical(unname(holds_late_gpa_choices()), c(HOLDS_LATE_ALL_GPA, CEDAR_ENTERING_GPA_BANDS))
   expect_error(holds_late_rows(holds_leaving_hr01, "4.0"), "no GPA band")
+  # One scale for every GPA band: room above the highest rate any band
+  # draws (33.3%, every student with no hold), not the band shown.
+  range <- holds_late_range(holds_leaving_hr01)
+  expect_equal(range, c(0, 100 * 2 / 6 * 1.08))
   # A bar for each cell with a rate, and none for a cell under min_n.
-  drawn <- plotly::plotly_build(plot_holds_late(rows))$x$data
+  built <- plotly::plotly_build(plot_holds_late(rows, range))$x
+  drawn <- built$data
+  expect_equal(built$layout$yaxis$range, range)
+  expect_equal(plotly::plotly_build(plot_holds_late(banded, range))$x$layout$yaxis$range, range)
   expect_identical(vapply(drawn, function(t) t$name, character(1)), unname(CEDAR_HOLD_GROUP_SHORT[["none"]]))
   expect_equal(as.numeric(drawn[[1]]$y), 100 * 2 / 6)
-  expect_error(plot_holds_late(dplyr::select(rows, -when)), "rows lack")
+  expect_error(plot_holds_late(dplyr::select(rows, -when), range), "rows lack")
+  expect_error(plot_holds_late(rows, NULL), "two ends of the shared scale")
 })
 
 test_that("each GPA and credit cell gives every group's rate, how far chance could move it, and the gap", {
@@ -545,13 +562,23 @@ test_that("the charts draw one series per group present, in its colour", {
   expect_identical(vapply(opening, function(d) d$marker$color, character(1)), unname(HOLDS_GROUP_COLORS))
   # not_blocking's one student did not come back: drawn at 0, never dropped.
   trend <- holds_trend_rows(holds_leaving_hr01, "fall")
-  back <- plotly::plotly_build(plot_holds_return(rows, trend))$x$data
+  # One scale for both term types: the fixture's lowest rate is 0%, so the
+  # axis runs 0 to 100. The change: without that group the lowest is 83.3%,
+  # and the axis starts 15% of the way to 100 below it.
+  range <- holds_return_range(holds_leaving_hr01)
+  expect_equal(range, c(0, 100))
+  higher <- holds_leaving_hr01
+  higher$return$by_term <- higher$return$by_term[higher$return$by_term$group != "not_blocking", ]
+  expect_equal(holds_return_range(higher), c(250 / 3 - 0.15 * (100 - 250 / 3), 100))
+  built <- plotly::plotly_build(plot_holds_return(rows, trend, range))$x
+  expect_equal(built$layout$yaxis$range, range)
+  back <- built$data
   expect_identical(length(back), 5L)
   # Each line's legend name carries its verdict (one term each on the fixture).
   expect_identical(vapply(back, `[[`, character(1), "name"),
                    unname(trend_legend_name(unname(CEDAR_HOLD_GROUP_SHORT),
                                             rep("too_few_terms", length(CEDAR_HOLD_GROUP_SHORT)))))
-  expect_error(plot_holds_return(rows, trend[c("group", "trend")]), "trend lacks verdict")
+  expect_error(plot_holds_return(rows, trend[c("group", "trend")], range), "trend lacks verdict")
   # Band by band: the joining line, then a mark for no hold and one for a
   # hold that stops registering. One gap a joined row, under the column's
   # heading. The change: a floor of 1 student, so the one student with other

@@ -1,18 +1,21 @@
 # Bird's Eye > Holds
 #
 # Which holds stop students registering, and do the students they stop come
-# back? At Registration and Holds and Leaving read holds against coming back
-# (modules/holds-leaving.R, a nested module). Hold Codes lists every hold code in
-# the data or in the institution's hold_codes.csv (R/lists/hold_codes.R): what
-# the file says the code stops, where that answer came from, how many students
-# have had it, and a link to its line. A code the file leaves blank, or does
-# not list, comes first, so whoever keeps the file sees what is left: the
-# answer is an edit to the file, by pull request, read at the next start.
+# back? At Registration and Holds and Leaving, the tabs the page opens on,
+# read holds against coming back (modules/holds-leaving.R, a nested module).
+# Codes and Offices, last, is about the holds themselves: each pull of the
+# report, every hold code in the data or in the institution's hold_codes.csv
+# (R/lists/hold_codes.R) with what the file says the code stops, where that
+# answer came from, how many students have had it and a link to its line, and
+# the offices that place them (holdsOfficeSection(), from the nested module).
+# A code the file leaves blank, or does not list, comes first, so whoever
+# keeps the file sees what is left: the answer is an edit to the file, by pull
+# request, read at the next start.
 #
 # The module holds no analysis. build_hold_codes_page()
-# (features/holds-page.R) makes the payload once a process
+# (features/holds-page.R) makes the codes payload once a process
 # (cedar_shared_result()): it counts the whole holds table, in about a
-# second. It is built when the app starts, with the payload the other two tabs
+# second. It is built when the app starts, with the payload the other tabs
 # share (holds_preload_jobs(), called from global.R), so every tab opens on a
 # result already made.
 #
@@ -50,25 +53,30 @@ holdsUI <- function(id) {
                           loading_label = "Reading holds against coming back\u2026",
     navset_tab(
       id = ns("view"),
-      nav_panel(
-        "Hold Codes", value = "codes",
-        subtab_header(
-          "Hold Codes",
-          "What does each hold code stop, and how many students have had it?",
-          method = uiOutput(ns("method_codes")), concept = "holds.codes"),
-        uiOutput(ns("codes_lead")),
-        uiOutput(ns("codes_to_add")),
-        dashboard_subsection(
-          "Every Code",
-          "Codes not yet decided come first, then the rest by how many students have had them.",
-          reactable::reactableOutput(ns("codes_table"))),
-        dashboard_subsection(
-          "Terms Pulled",
-          "Each term the report was pulled for: the day, and the students and holds it listed.",
-          reactable::reactableOutput(ns("pulls_table")))
-      ),
       holdsRegistrationTab(ns("leaving")),
-      holdsLeavingTab(ns("leaving"))
+      holdsLeavingTab(ns("leaving")),
+      nav_panel(
+        "Codes and Offices", value = "codes",
+        subtab_header(
+          "Codes and Offices",
+          "What did each pull of the report hold, what does each hold code stop, and which offices place them?",
+          concept = "holds.codes"),
+        dashboard_section(
+          "Terms Pulled",
+          "Each term the report was pulled for, and how many holds the pull listed.",
+          method = uiOutput(ns("method_pulls")),
+          uiOutput(ns("pulls_chart")),
+          cedar_data_panel(reactable::reactableOutput(ns("pulls_table")),
+                           description = "Each pull's day, and the students and holds it listed.")),
+        dashboard_section(
+          "Hold Codes",
+          "What each code stops, and how many students have had it: codes not yet decided first, then the rest by how many students have had them.",
+          method = uiOutput(ns("method_codes")),
+          uiOutput(ns("codes_lead")),
+          uiOutput(ns("codes_to_add")),
+          reactable::reactableOutput(ns("codes_table"))),
+        holdsOfficeSection(ns("leaving"))
+      )
     ))
   )
 }
@@ -88,8 +96,11 @@ holdsUI <- function(id) {
 # leaving_tables   the tables holdsLeavingServer() reads (holds_leaving_job()).
 holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
   moduleServer(id, function(input, output, session) {
+    # The two analysis tabs show the payload's scope on the bar; Codes and
+    # Offices reads the payload too, for By Office, under the pulls' scope.
     leaving_open <- reactive(isTRUE(active()) && isTRUE(input$view %in% c("registration", "leaving")))
-    leaving <- holdsLeavingServer("leaving", leaving_tables, leaving_open)
+    leaving <- holdsLeavingServer("leaving", leaving_tables,
+                                  reactive(isTRUE(active()) && isTRUE(input$view %in% c("registration", "leaving", "codes"))))
 
     # Shared by every session: the tables and the file are fixed for the life
     # of the process.
@@ -170,6 +181,16 @@ holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
           })))
     })
 
+    output$pulls_chart <- renderUI({
+      p <- page(); req(p)
+      if (!p$has_holds) return(empty_state("No Student Holds report has been loaded."))
+      plotly::plotlyOutput(session$ns("pulls_plot"), height = "300px")
+    })
+    output$pulls_plot <- plotly::renderPlotly({
+      p <- page(); req(p, p$has_holds)
+      plot_holds_pulls(p)
+    })
+
     output$pulls_table <- reactable::renderReactable({
       p <- page(); req(p)
       if (!p$has_holds) {
@@ -185,6 +206,24 @@ holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
                        pulled = reactable::colDef(name = "Pulled on", minWidth = 110),
                        students = cedar_count_coldef("Students with a hold"),
                        rows = cedar_count_coldef("Holds listed")))
+    })
+
+    output$method_pulls <- renderUI({
+      p <- page(); req(p)
+      if (!p$has_holds) return(tags$ul(tags$li("No Student Holds report has been loaded, so no pull is listed.")))
+      cv <- p$coverage
+      tags$ul(
+        tags$li(paste0(
+          "A pull is the Student Holds report as downloaded for one term. It lists every hold its students have ",
+          "had, ended or not, that began in the ten years before the pull; the earliest began on ",
+          format(cv$earliest_start, "%Y-%m-%d"), ".")),
+        tags$li(paste0(
+          "So a bar is the size of the pull, not a count of that term's holds, and the bars are not a trend. A ",
+          "summer pull is smaller because fewer students are enrolled in summer: a bar far short of the same ",
+          "season's other bars is a pull worth downloading again.")),
+        tags$li(paste0(
+          "A student in two pulls is in both bars. Every other count on this tab reads each student's holds as ",
+          "their latest pull lists them.")))
     })
 
     output$method_codes <- renderUI({
@@ -203,10 +242,8 @@ holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
           "twice, with two end dates, counts twice. ", n(cv$n_not_latest), " holds an earlier pull listed are ",
           "no longer listed and are not counted.")),
         if (p$has_holds) tags$li(paste0(
-          "A pull lists every hold its students have had, ended or not, that began in the ten years before the ",
-          "pull; the earliest began on ", format(cv$earliest_start, "%Y-%m-%d"), ". Started is the year of the ",
-          "first and the last; ", n(cv$n_after_pull), " holds are dated to begin after the day they were pulled ",
-          "and are left out of it.")),
+          "Started is the year the code's first and last holds began; ", n(cv$n_after_pull), " holds are dated ",
+          "to begin after the day they were pulled and are left out of it.")),
         if (p$has_holds && t$n_file_only > 0L) tags$li(paste0(
           n(t$n_file_only), if (t$n_file_only == 1L) " code in the file has" else " codes in the file have",
           " no hold in the data as last seen, and show no students.")))

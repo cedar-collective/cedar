@@ -18,38 +18,15 @@ for a missing document. Some holds stop a student registering until the office
 lifts them; others stop only a transcript, or nothing at all. Holds lives
 under **Bird's Eye > Holds**.
 
-The page has three tabs. **Hold Codes** lists every kind of hold and what it
-stops. **At Registration** shows what stood between students and registering
-on the day the next term's registration opened, and how soon they registered.
-**Holds and Leaving** asks whether the students a hold stood in front of came
-back the next term less often.
+The page has three tabs. **At Registration** shows what stood between
+students and registering on the day the next term's registration opened, and
+how soon they registered. **Holds and Leaving** asks whether the students a
+hold stood in front of came back the next term less often. **Codes and
+Offices** is about the holds themselves: each download of the report, every
+kind of hold and what it stops, and the offices that place them.
 
-## Hold Codes
-
-Every hold code students have had, and every code the institution's list
-names, one row each:
-
-- **Stops registering** is what the institution's hold-code file says: Yes,
-  No, **Not decided** (the file has the code but nobody has said), or **Not in
-  the file**. A code that is not decided is never taken to stop nothing.
-- **Kind** says what the hold is for. *A step everyone takes* is placed on a
-  whole group as something each must do, meeting an advisor or attending
-  orientation, so having one is ordinary. The others (money owed, conduct,
-  admissions, records, health) are placed on a student for a reason of their
-  own.
-- **Students** and **Holds** count each student's holds as their latest pull
-  of the report lists them. **Started** gives the years the code's holds began.
-- **Source** is where the answer came from: a web page, or who said so and
-  when. **File** links to the code's line in the hold-code file, or to the file
-  when the code has no line yet.
-
-The lead sentence says how many codes are not decided and what share of all
-holds they make up. Codes not decided come first in the table.
-
-**Terms Pulled** lists each term the Student Holds report was pulled for, the
-day of the pull, and how many students and holds it listed. A pull lists every
-hold its students have had in the ten years before the pull, ended or not.
-The bar at the top gives the same coverage in one line.
+A chart with a switch above it keeps one scale for every choice, so moving the
+switch moves the bars or lines, never the axis under them.
 
 ## At Registration
 
@@ -72,7 +49,7 @@ A term whose next class list was exported without status dates has no opening
 day and is not read; the bar at the top names every term not read, and the
 view's "What this view counts" says why.
 
-- **On the Opening Day** shows each term's students by group, one term type at
+- **When Registration Opens** shows each term's students by group, one term type at
   a time (fall to spring, or spring to fall), as a chart and a table of counts
   and shares.
 - **When They Registered** takes the students who came back and shows when
@@ -89,9 +66,6 @@ view's "What this view counts" says why.
   with a step and with a hold that stops registering. A switch reads the same
   chart among students who came in with a similar GPA. It is a difference
   between groups, not a cause.
-- **By Office** lists the offices whose holds were in force on the opening day,
-  their codes, and how many students in each group their holds stood in front
-  of.
 
 ## Holds and Leaving
 
@@ -105,19 +79,18 @@ is not a step.
   The expected rate is what students with no hold in the same cells did,
   weighted to the held students' mix; the card gives both rates, the gap and
   how many students were compared. **Every Student Who Could Come Back** gives
-  each group's rate before any comparison.
+  each group's rate before any comparison, the highest first.
 - **Term by Term** draws each group's rate across terms, one term type at a
   time, with each group's trend: points a year and whether it is rising,
   falling or steady.
-- **By Code** and **By Office** give how often the students each code, or each
-  office's holds, stood in front of came back. For a code that stops
-  registering, **Registered while it was on** counts the students who
-  registered with the hold still in force: a high share suggests the file's
-  answer, or the hold's dates, need a second look.
+- **By Code** gives how often the students each code stood in front of came
+  back. For a code that stops registering, **Registered while it was on**
+  counts the students who registered with the hold still in force: a high
+  share suggests the file's answer, or the hold's dates, need a second look.
 - **Who Withdrew From Every Course** counts the students who withdrew from
   every course that term, who are kept out of every other number on At
-  Registration and Holds and Leaving: no return rate, comparison, chart or
-  table by code or office includes them. They left during the term for reasons
+  Registration and Holds and Leaving, or in By Office: no return rate,
+  comparison, chart or table by code or office includes them. They left during the term for reasons
   the records do not give, and a hold on them can be a result of withdrawing
   (money owed back) as well as something that was there first. The table
   shows how often they came back, by the same groups, and under **When the
@@ -140,6 +113,44 @@ term's class list. A class list downloaded without those dates gives no
 opening day, so the term before it is not read until that class list is
 downloaded again. The newest term is not read until the term after it has
 settled.
+
+## Codes and Offices
+
+**Terms Pulled** draws a bar for each term the Student Holds report was
+downloaded for: how many holds the download listed. A download lists every
+hold its students have had in the ten years before it, ended or not, so a bar
+is the size of the download, not that term's holds, and the bars are not a
+trend. Summer downloads are smaller, since fewer students are enrolled in
+summer; a bar far short of the same season's other bars is a download worth
+making again.
+Under the chart, the table gives each download's day and its students and
+holds. The bar at the top of the page gives the same coverage in one line.
+
+**Hold Codes** lists every hold code students have had, and every code the
+institution's list names, one row each:
+
+- **Stops registering** is what the institution's hold-code file says: Yes,
+  No, **Not decided** (the file has the code but nobody has said), or **Not in
+  the file**. A code that is not decided is never taken to stop nothing.
+- **Kind** says what the hold is for. *A step everyone takes* is placed on a
+  whole group as something each must do, meeting an advisor or attending
+  orientation, so having one is ordinary. The others (money owed, conduct,
+  admissions, records, health) are placed on a student for a reason of their
+  own.
+- **Students** and **Holds** count each student's holds as their latest pull
+  of the report lists them. **Started** gives the years the code's holds began.
+- **Source** is where the answer came from: a web page, or who said so and
+  when. **File** links to the code's line in the hold-code file, or to the file
+  when the code has no line yet.
+
+The lead sentence says how many codes are not decided and what share of all
+holds they make up. Codes not decided come first in the table.
+
+**By Office** lists the offices whose holds were in force on the day
+registration opened, with their codes. For each group, a cell gives how many
+of the students the office's holds stood in front of came back the next term,
+of how many. It reads the same students as At Registration; a student with
+holds from two offices is under both.
 
 ## Deciding a code
 

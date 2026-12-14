@@ -514,6 +514,29 @@ fold whose colour says what it holds (`info_panel(tone =)`):
   (`empty_state()`). The words a chart replaced may stay in the page's text
   preview, which has no chart.
 
+### One scale across a switch
+
+A chart that a switch redraws (radio buttons choosing a term type, a GPA band,
+a group) is read by moving the switch and comparing what moves. If each choice
+sets its own axis, two choices are drawn on two scales: a bar that halved can
+look the same height, and a reader compares the axis labels instead of the
+bars. So the axis range comes from every choice's values, computed once from
+the payload, and the plot function takes it as an argument:
+
+```r
+range <- holds_late_range(payload)          # shared_axis_range() over every GPA band
+plot_holds_late(holds_late_rows(payload, input$late_gpa), range)
+```
+
+`shared_axis_range(values, low, high, pad, limits)` (`R/trunk/display-format.R`)
+takes every value any choice draws, with error bars' ends where they are
+drawn: `low = 0` for bars, `low = NULL` to start below the lowest value, a
+fixed `high` (100) for a share. A plot function behind a switch requires the
+range and stops without one, so a new choice cannot quietly bring its own
+axis back. A switch between different measures (a count and a share) is two
+charts and keeps two scales. A control that reruns the analysis (a filter
+bar's Term type) is a new result, not a switch.
+
 ### Data scope bars
 
 The light strip under a filter bar says **what the numbers cover**, as facts a

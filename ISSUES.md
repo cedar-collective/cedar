@@ -7561,7 +7561,7 @@ this table says which entries are one piece of work, and of what kind.
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6, M89, M90, M92, M97, M102 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90, M92, M97, M102, M103 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -7788,6 +7788,21 @@ variants ("Lower div", "Lower division", "lower-division") are written in
 bar's Level and Against Non-Takers show the values themselves.
 *Done when:* one labelled constant beside `CEDAR_COURSE_LEVELS`
 (`R/lists/institution_files.R`) serves each.
+
+**M103 — Charts behind a switch elsewhere may still change scale with it.**
+Open; found 2026-12-14 giving Holds' grades and Term by Term charts one scale
+(the rule: [one scale across a switch](docs/developers/shiny-modules.md#one-scale-across-a-switch)).
+These pages redraw a chart from a radio switch without a rerun, and none
+passes a shared range: Retention's stage headline (`stage_entry`,
+`stage_started`), summer pace (`pace_started`, `pace_step`,
+`pace_summer_year`) and bands (`band_by`); Retention's entering classes
+(`entry`); Coming Back group by group (`by`); Course Formats' rate chart
+(`cf_axis`); Concurrent Courses by Major and the instructor gap
+(`term_type`); Pathways' tenure chart (`mc_tenure_arrival`). Each needs
+looking at: a switch between two measures (Graduation's count or share) is
+two charts and is exempt, and a table behind a switch has no scale.
+*Done when:* each chart above takes its range from every choice's values
+(`shared_axis_range()`), or its line here says why it is exempt.
 
 **M102 — Some test declarations spell a student's level the way the class
 list codes it.** Open; found 2026-12-13 running the College page on the
