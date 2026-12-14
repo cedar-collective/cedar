@@ -11,6 +11,10 @@
 # A row with no class-list side (`census_enrl` NA: a schedule row no student is
 # on) is left out of the sum and counted (`n_no_class_list`).
 #
+# A scope can be grouped by something the course-terms do not hold, such as a
+# course's Gen Ed area: `opt$course_groups` names each course's group, and only
+# its courses are counted.
+#
 # The series stops at the last settled term (`last_enrolled_complete`): a term
 # still enrolling has no census yet. One term type at a time, so the trend
 # compares like with like. A count's trend is compute_rate_trend() over the
@@ -24,9 +28,11 @@
 #' @param course_terms `cedar_course_terms`.
 #' @param opt `data_edges` (required: the series stops at
 #'   `last_enrolled_complete`), `term_type` (required, one), `group_cols`
-#'   (default "level": a line a course level), and any scope
-#'   filter_course_terms() answers (`course_college`, `course_campus`,
-#'   `dept_code`, `level`, ...).
+#'   (default "level": a line a course level), `course_groups` (optional: a
+#'   table keyed by `subject_course`, a course id, one row a course, whose
+#'   other columns are groups to name in `group_cols`; only its courses are
+#'   counted), and any scope filter_course_terms() answers (`course_college`,
+#'   `course_campus`, `dept_code`, `level`, ...).
 #' @return list(`series`: one row per group and term with `census_enrl` (NA
 #'   when no row of the group-term has a class-list side), `n_rows` (the
 #'   course-term rows) and `n_no_class_list`; `trend`: one row per group,
@@ -50,13 +56,30 @@ get_census_enrollment <- function(course_terms, opt = list()) {
          "like terms.", call. = FALSE)
   }
   group_cols <- opt$group_cols %||% "level"
+  groups <- opt$course_groups
+  if (!is.null(groups)) {
+    if (!"subject_course" %in% names(groups)) {
+      stop("[census-enrollment.R] get_census_enrollment(): opt$course_groups must be keyed by subject_course.",
+           call. = FALSE)
+    }
+    if (anyDuplicated(groups$subject_course)) {
+      stop("[census-enrollment.R] get_census_enrollment(): opt$course_groups names a course twice: each course ",
+           "is in one group.", call. = FALSE)
+    }
+    clash <- intersect(setdiff(names(groups), "subject_course"), names(course_terms))
+    if (length(clash)) {
+      stop("[census-enrollment.R] get_census_enrollment(): opt$course_groups' ", paste(clash, collapse = ", "),
+           " is already a course-terms column.", call. = FALSE)
+    }
+    course_terms <- course_terms %>% inner_join(groups, by = "subject_course")
+  }
   missing <- setdiff(group_cols, names(course_terms))
   if (length(missing)) {
     stop("[census-enrollment.R] get_census_enrollment(): no column ", paste(missing, collapse = ", "),
          " to group by.", call. = FALSE)
   }
 
-  scope <- opt[setdiff(names(opt), c("data_edges", "group_cols"))]
+  scope <- opt[setdiff(names(opt), c("data_edges", "group_cols", "course_groups"))]
   rows <- filter_course_terms(course_terms, scope) %>%
     ungroup() %>%
     filter(term <= edge)

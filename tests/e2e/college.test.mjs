@@ -20,9 +20,9 @@ import { launch, connect, waitFor, waitForIdle, requireIds, waitForSelector, run
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
 const NS = 'college-';
-const LINES = ['majors', 'returning', 'enrollment', 'dfw', 'online'];
+const LINES = ['majors', 'returning', 'enrollment', 'gen_ed', 'dfw', 'online'];
 const LINKS = { majors: 'headcount', returning: 'retention', leaving: 'graduation', enrollment: 'enrollment',
-                dfw: 'dfw-rates', online: 'course-formats' };
+                gen_ed: 'gen-ed', dfw: 'dfw-rates', online: 'course-formats' };
 
 const { browser, page, jsErrors } = await launch({ width: 1500, height: 1100 });
 
@@ -30,7 +30,8 @@ const plot = (id) => page.evaluate((el) => {
   const root = document.getElementById(el);
   const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
   if (!p || !p.data) return null;
-  return { names: p.data.map((t) => t.name), dash: p.data.map((t) => t.line?.dash || '') };
+  return { names: p.data.map((t) => t.name), dash: p.data.map((t) => t.line?.dash || ''),
+           hovers: p.data.map((t) => (t.hovertext || t.text || []).map(String)) };
 }, `${NS}${id}`);
 const href = (id) => page.$eval(`#${NS}${id} a`, (a) => a.getAttribute('href')).catch(() => '');
 const text = (id) => page.$eval(`#${NS}${id}`, (el) => el.innerText.replace(/\s+/g, ' ').trim()).catch(() => '');
@@ -44,7 +45,8 @@ try {
   await connect(page, { tab: 'college', expect: 'College' });
   await requireIds(page, [`${NS}cp_college`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}majors_plot`,
                           `${NS}majors_table`, `${NS}returning_plot`, `${NS}returning_table`, `${NS}leaving_figure`,
-                          `${NS}enrollment_plot`, `${NS}enrollment_table`, `${NS}dfw_plot`, `${NS}dfw_table`,
+                          `${NS}enrollment_plot`, `${NS}enrollment_table`, `${NS}gen_ed_plot`, `${NS}gen_ed_table`,
+                          `${NS}dfw_plot`, `${NS}dfw_table`,
                           `${NS}online_plot`, `${NS}online_table`]);
 
   const menu = await page.evaluate(() => {
@@ -76,7 +78,7 @@ try {
   for (const part of LINES) {
     const latest = await page.$$eval(`#${NS}${part}_latest .stat-card`, (els) => els.length);
     const why = await text(`${part}_latest`);
-    ok(latest > 0 || /no line|no figure|No student|no student|No term/.test(why),
+    ok(latest > 0 || /no line|no figure|No student|no student|No term|None of/.test(why),
        `${part}: its latest figures, or why it has none (${why.slice(0, 70)})`);
     if (latest === 0) continue;
     drawn += 1;
@@ -94,6 +96,17 @@ try {
   }
   ok(drawn >= 3, `most parts are drawn for ${college} (${drawn} of ${LINES.length})`);
 
+  // Coming back is a line a semester, the 2nd read in the springs and the
+  // others in the falls.
+  const semesters = await plot('returning_plot');
+  if (semesters) {
+    const named = semesters.names.map((n) => n.split(' · ')[0]);
+    ok(named.every((n) => /^(1st|2nd|3rd|5th) semester$/.test(n)), `coming back is a line a semester (${named})`);
+    const seasons = semesters.hovers.map((h) => [...new Set(h.map((x) => (x.match(/(Fall|Spring|Summer) \d{4}/) || [])[1]))]);
+    ok(named.every((n, i) => seasons[i].length === 1 && seasons[i][0] === (n === '2nd semester' ? 'Spring' : 'Fall')),
+       `the 2nd semester is read in the springs and the others in the falls (${seasons.map((x) => x.join('/'))})`);
+  }
+
   const leaving = await page.$$eval(`#${NS}leaving_figure .segment-legend li`,
                                     (els) => els.map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
   ok(leaving.length === 4 && /Fewer credits/.test(leaving[leaving.length - 1]),
@@ -104,8 +117,9 @@ try {
     ok(new RegExp(`tab=${slug}(&|$)`).test(link), `${part} links to its page (${link.slice(0, 70)})`);
   }
   ok(new RegExp(`college=${college}`).test(await href('leaving_link')), 'the students who left link to Graduation set to the college');
+  ok(new RegExp(`college=${college}`).test(await href('gen_ed_link')), 'the Gen Ed courses link to Gen Ed set to the college');
 
-  const methods = await page.evaluate((ns) => ['majors', 'returning', 'leaving', 'enrollment', 'dfw', 'online']
+  const methods = await page.evaluate((ns) => ['majors', 'returning', 'leaving', 'enrollment', 'gen_ed', 'dfw', 'online']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every part's method is filled (${methods})`);
 

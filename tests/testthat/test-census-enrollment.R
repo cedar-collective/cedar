@@ -41,6 +41,28 @@ test_that("the census is the scope's own: its campuses, and terms through the la
   expect_equal(missing$trend$n_terms, 3L)
 })
 
+test_that("a scope's courses can be grouped by a table, and only its courses count", {
+  opt <- list(course_college = "ARTS", course_campus = c("ABQ", "EA"), term_type = "fall", data_edges = cm01_edges)
+  shelves <- get_census_enrollment(course_history_terms, c(opt, list(course_groups = cm02_course_groups,
+                                                                    group_cols = "shelf")))
+  s <- shelves$series
+  expect_equal(unique(s$shelf), c("Intro", "Methods"))
+  # SOCI 100 and 101 over the falls, SOCI 102 apart; SOCI 103 and 104 in neither.
+  expect_equal(sum(s$census_enrl[s$shelf == "Intro"]), 278L + 75L + 260L)
+  expect_equal(sum(s$census_enrl[s$shelf == "Methods"]), 100L)
+  expect_equal(shelves$trend$shelf, c("Intro", "Methods"))
+
+  # A course in two groups, a group named like a course-terms column, or a
+  # table not keyed by course is refused.
+  expect_error(get_census_enrollment(course_history_terms, c(opt, list(
+    course_groups = rbind(cm02_course_groups, cm02_course_groups[1, ]), group_cols = "shelf"))), "twice")
+  expect_error(get_census_enrollment(course_history_terms, c(opt, list(
+    course_groups = dplyr::rename(cm02_course_groups, level = shelf), group_cols = "level"))), "already a course-terms")
+  expect_error(get_census_enrollment(course_history_terms, c(opt, list(
+    course_groups = dplyr::rename(cm02_course_groups, course = subject_course), group_cols = "shelf"))),
+    "keyed by subject_course")
+})
+
 test_that("the census refuses what it cannot count", {
   opt <- list(course_college = "ARTS", term_type = "fall", data_edges = cm01_edges)
   expect_error(get_census_enrollment(course_history_terms["term"], opt), "lacks")

@@ -122,10 +122,10 @@ unusually; provost: cross-college patterns and risks).
 - [ ] **The College page, its next lines.** The page and the Departments menu
   are built (2026-12-13), as one college at a glance (the user's direction:
   its own trends from the Bird's Eye pages, no college set beside another):
-  majors, coming back and leaving for its students; census, lower-division
-  DFW and delivery for its courses. Still to add, each read from its own
-  page's counting: Holds by college (students), Gen Ed (its Gen Ed courses'
-  students), and the term being registered for (courses: no open seats,
+  majors, coming back after the 1st, 2nd, 3rd and 5th semesters and leaving
+  for its students; census, Gen Ed census by area, lower-division DFW and
+  delivery for its courses (2026-12-14). Still to add, each read from its own
+  page's counting: Holds by college (students), and the term being registered for (courses: no open seats,
   waitlist demand, sections running small, Regstats' Worth a Look, whose
   rollup is already college by pattern).
 - [ ] **A registration watch: what is worth a look, ranked.** One list built

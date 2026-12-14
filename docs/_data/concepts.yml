@@ -489,7 +489,8 @@ concepts:
     a university-wide gap between formats is partly a gap between colleges.
   college.students: >-
     These are the students whose major is in the college, wherever they take
-    their courses: how many there are, how many came back the next term, and
+    their courses: how many there are, how many of those who started here
+    came back after each of their first semesters, and
     how many left without a degree, by the credits they had. Each line is the
     college's own from the page it comes from, set against its own past:
     read it for which way it is going, named beside it in the legend, and
@@ -498,6 +499,7 @@ concepts:
     These are the students in the courses the college teaches, whatever their
     major. A college's introductory courses often hold more students from
     other colleges than from its own, so this part can tell a different story
-    from the one above: how many students its courses hold at census, how
-    many of its lower-division attempts end in a D, F or W, and how its
+    from the one above: how many students its courses hold at census, its
+    Gen Ed courses among them, how many of its lower-division attempts end in
+    a D, F or W, and how its
     lower-division sections are delivered.

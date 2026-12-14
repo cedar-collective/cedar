@@ -194,6 +194,23 @@ test_that("RT01: students with no start on record are counted apart, never dropp
   expect_error(plot_return_stages(rr01$dashboard, "first_time"), "no semester is read")
 })
 
+test_that("RT03: each college's semester lines are its own students', and every student together is unchanged", {
+  cs <- rt03$dashboard$college_stages
+  as <- cs$series[cs$series$college == "AS" & cs$series$entry_type == "first_time", ]
+  expect_equal(sort(unique(as$stage)), c(1L, 3L, 8L))
+  first <- as[as$stage == 1L, ]
+  expect_equal(first$n_observable, rep(200L, 4))
+  expect_equal(first$n_returned, c(140L, 148L, 156L, 164L))
+  en <- cs$series[cs$series$college == "EN", ]
+  expect_equal(unique(en$entry_type), "first_time")
+  expect_equal(unique(en$stage), 5L)
+  expect_equal(en$n_returned, c(92L, 86L, 80L, 74L))
+  expect_equal(cs$trend$direction[cs$trend$college == "EN"], "falling")
+  # Every student together reads as RT01 does.
+  expect_equal(rt03$dashboard$stages$series, rt01$dashboard$stages$series)
+  expect_error(retention_college_stages(rt01$by_semester, 5L, 202380L, 201610L), "primary_college_code")
+})
+
 test_that("RT01: each semester's line is named with its verdict over the terms", {
   d <- rt01$dashboard
   for (entry in c("first_time", "transfer")) {

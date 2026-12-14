@@ -50,6 +50,9 @@ changelog:
         tab: "holds"
       - kind: easier
         text: "Every page loads the same way. A page that shows results as it opens (DFW Rates, Course Formats, Retention, Graduation, Holds, Projections) is grayed behind its loading notice from the moment it opens until every chart is drawn, so it never looks finished while its charts are still on their way. Pressing a page's run button grays it at once, even when the result is ready. A page that waits for a choice (College, Gen Ed and the rest) says what to pick where its results will go, instead of showing its sections empty."
+      - kind: deeper
+        text: "The College page reads how its first-time students come back semester by semester, and its Gen Ed courses. Coming Back the Next Term draws a line each for the 1st, 2nd, 3rd and 5th semesters, as Retention reads them, so a college can see where its students are lost; the 2nd semester is read in the springs and the others in the falls, so each line compares like terms. A new tile, Students in Its Gen Ed Courses, counts registrations at census in the college's Gen Ed courses each fall, a line for each Gen Ed area, and links to Gen Ed set to the college."
+        tab: "college"
       - kind: easier
         text: "Dept Dashboard and Dept Trends sit together under a Departments menu on the navigation bar, beside Courses, Pathways and Bird's Eye. A link or start page set to either still opens it."
       - kind: clearer

@@ -32,7 +32,7 @@ The figures are read the way each page opens, so they are the numbers you would 
 
 **Majors.** The students whose first major is in the college each fall, a line for undergraduates and one for graduate students. A second major, a minor or a concentration elsewhere does not move a student. From **Bird's Eye > Headcount**, which has every department and program.
 
-**Coming Back the Next Term.** The share of the college's undergraduates who came back the next term, fall after fall. Students who finished a degree are left out, so finishing never counts as not coming back. The college's line from **Bird's Eye > Retention**.
+**Coming Back the Next Term.** Of the college's first-time undergraduates, the share who came back the next term after their 1st, 2nd, 3rd and 5th semesters, a line each. A student who started in a fall is in their 1st, 3rd and 5th semesters in a fall and their 2nd in a spring, so the 2nd semester's line is read spring after spring and the others fall after fall. Transfer students are not in these lines, and students who finished a degree are left out, so finishing never counts as not coming back. The lines are Retention's semester lines for the college's students, from **Bird's Eye > Retention**.
 
 **Leaving Without a Degree.** Everyone in the college's majors who left without a degree, split by the credits they had: close to a degree (90 to 119 earned), with the credits (120 or more), past the aid limit (160 or more attempted), and the rest. This is one count over a span of terms, not a line: the credits of students whose records began before the class lists cannot be read, so an early term would hold only some of its students. The link opens **Bird's Eye > Graduation** set to the college.
 
@@ -41,6 +41,8 @@ The figures are read the way each page opens, so they are the numbers you would 
 ## Courses It Teaches
 
 **Students at Census.** Registrations in the college's courses on the 15th day of classes each fall, a line for each course level. A student in two of its courses counts twice; a late drop still counts, as at census. A course is the college's when its subject is.
+
+**Students in Its Gen Ed Courses.** Registrations at census in the college's courses on the institution's Gen Ed list, each fall, a line for each Gen Ed area. Counted as Students at Census counts them. The list is read as it stands now, so an earlier fall counts the courses on today's list. The link opens **Bird's Eye > Gen Ed** set to the college, which reads each course's sections and how they are delivered.
 
 **DFW Grades.** The share of attempts in the college's lower-division courses that ended in a D, an F or a withdrawal. The college's line from **Bird's Eye > DFW Rates**, which has the courses behind the rate.
 

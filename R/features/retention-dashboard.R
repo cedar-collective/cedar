@@ -60,7 +60,10 @@ RETENTION_SIGNS <- c(late_withdrawal = "A late withdrawal", dfw = "A DFW grade")
 #'   share of the term's non-returners who had it); `signs_latest` (each
 #'   sign's latest term); `stages` (retention_stage_series(): each semester
 #'   since arrival's series and trend, first-time and transfer students apart,
-#'   and who is in no semester's line; NULL without `programs`); `groups` (each college read
+#'   and who is in no semester's line; NULL without `programs`);
+#'   `college_stages` (the same lines for each college's students, by their
+#'   primary major's college in the term read: retention_college_stages(),
+#'   which the College page reads; NULL without `programs`); `groups` (each college read
 #'   in the latest term: its series and trend; `meta$n_groups_past` counts
 #'   the others); `courses`
 #'   (get_stopout()'s `by_course` over the latest `course_terms` anchors with
@@ -93,7 +96,8 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
   # this level, say) is an answer, not an error: an empty payload says so.
   if (nrow(series) == 0L) {
     return(structure(list(meta = meta, who = NULL, series = series, trend = NULL, signs = NULL, signs_latest = NULL,
-                          stages = NULL, groups = NULL, courses = list(terms = integer(0), by_course = NULL, listed = NULL),
+                          stages = NULL, college_stages = NULL, groups = NULL,
+                          courses = list(terms = integer(0), by_course = NULL, listed = NULL),
                           milestones = NULL),
                      class = "retention_dashboard"))
   }
@@ -125,17 +129,23 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
 
   latest <- max(series$term)
   # Each semester since arrival, for the students whose arrival is on
-  # record; without the declarations there is none to read.
-  stages <- if (is.null(programs)) NULL else {
+  # record, for the scope and for each college's students; without the
+  # declarations there is none to read.
+  stages <- NULL
+  college_stages <- NULL
+  if (!is.null(programs)) {
     semesters <- student_term_semesters(student_terms %>% filter(enrolled), programs) %>%
       select(student_id, term, entry_type, semester_here)
-    by_semester <- get_return_rates(
-      student_terms %>% left_join(semesters, by = c("student_id", "term")),
-      c(scope, list(group_cols = c("entry_type", "semester_here"))), degrees)$rates
+    placed <- student_terms %>% left_join(semesters, by = c("student_id", "term"))
+    by_semester <- function(extra) {
+      get_return_rates(placed, c(scope, list(group_cols = c("entry_type", "semester_here", extra))), degrees)$rates
+    }
     # The declarations' first term is the first whose arrivals are recorded.
     recorded <- as.integer(programs$term[!is.na(programs$student_population)])
     if (length(recorded) == 0L) stop("[retention-dashboard.R] programs records no student_population.", call. = FALSE)
-    retention_stage_series(by_semester, min_n, latest, arrivals_from = min(recorded))
+    stages <- retention_stage_series(by_semester(character(0)), min_n, latest, arrivals_from = min(recorded))
+    college_stages <- retention_college_stages(by_semester("primary_college_code"), min_n, latest,
+                                               arrivals_from = min(recorded))
   }
 
   # Each college: its series (rates and their counts) and trend, over the
@@ -164,7 +174,7 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
     who = if (is.null(programs)) NULL else retention_scope_facts(student_terms, programs, opt, latest),
     series = series, trend = trend, signs = signs,
     signs_latest = signs %>% group_by(sign) %>% filter(term == max(term)) %>% ungroup(),
-    stages = stages, groups = groups, courses = courses,
+    stages = stages, college_stages = college_stages, groups = groups, courses = courses,
     milestones = if (isFALSE(opt$milestones)) NULL else retention_dashboard_milestones(student_terms, degrees, opt, programs)
   ), class = "retention_dashboard")
 }
@@ -265,6 +275,45 @@ retention_stage_series <- function(rates, min_n, latest, arrivals_from, last = R
     anti_join(distinct(current, entry_type, stage), by = c("entry_type", "stage")) %>%
     count(entry_type, name = "n_past")
   list(series = current, trend = trend, unplaced = unplaced, n_past = past, last = last, arrivals_from = arrivals_from)
+}
+
+#' Each college's semester-since-arrival lines
+#'
+#' retention_stage_series() for each college's students apart: a student is
+#' in the college whose primary major they held in the term read, as
+#' Retention's college line counts them. A college's stage is read on its own
+#' students, under the same `min_n` and records' reach, and kept only when it
+#' is read in the scope's latest term.
+#'
+#' @param rates get_return_rates()'s `rates`, grouped by `entry_type`,
+#'   `semester_here` and `primary_college_code`, over fall or spring terms.
+#' @param min_n,latest,arrivals_from,last As retention_stage_series().
+#' @return list(`series`, `trend`): retention_stage_series()'s, with
+#'   `college` first; a student-term with no college is in neither.
+retention_college_stages <- function(rates, min_n, latest, arrivals_from, last = RETENTION_SEMESTER_LAST) {
+  if (!"primary_college_code" %in% names(rates)) {
+    stop("[retention-dashboard.R] rates lacks primary_college_code.", call. = FALSE)
+  }
+  rates <- rates[!is.na(rates$primary_college_code) & nzchar(rates$primary_college_code), , drop = FALSE]
+  each <- lapply(split(rates, rates$primary_college_code), function(r) {
+    s <- retention_stage_series(r %>% select(-primary_college_code), min_n, latest, arrivals_from, last)
+    college <- r$primary_college_code[[1]]
+    list(series = tibble::add_column(s$series, college = rep(college, nrow(s$series)), .before = 1),
+         trend = if (is.null(s$trend)) NULL else tibble::add_column(s$trend, college = rep(college, nrow(s$trend)),
+                                                                     .before = 1))
+  })
+  series <- bind_rows(lapply(each, `[[`, "series"))
+  trend <- bind_rows(lapply(each, `[[`, "trend"))
+  # No college read: the columns a reader looks for, with no row.
+  if (ncol(series) == 0L) {
+    series <- tibble::tibble(college = character(), entry_type = character(), stage = integer(),
+                             stage_label = character(), term = integer(), n_observable = integer(),
+                             n_returned = integer(), return_pct = numeric())
+  }
+  if (ncol(trend) == 0L) {
+    trend <- tibble::tibble(college = character(), entry_type = character(), stage = integer(), direction = character())
+  }
+  list(series = series, trend = trend)
 }
 
 # The season a semester's students started in, as the page's switch names it.

@@ -753,6 +753,11 @@ bd03_courses <- tibble::tribble(
 # ── test-course-planning-history.R ──────────────────────────────────────────────
 
 course_history_terms <- course_terms_for(test_students_course_history, test_sections_course_history)
+# CM02: a grouping of some of course_history_terms' courses
+# (test-census-enrollment.R): SOCI 100 and 101 on one shelf, SOCI 102 on
+# another; SOCI 103 and 104 on none.
+cm02_course_groups <- tibble::tibble(subject_course = c("SOCI 100", "SOCI 101", "SOCI 102"),
+                                     shelf = c("Intro", "Intro", "Methods"))
 
 pending_session_terms <- course_terms_for(test_students_pending_session, test_sections_pending_session)
 
@@ -3678,6 +3683,64 @@ rt01 <- local({
   list(student_terms = student_terms, programs = programs, dashboard = dashboard, by_semester = by_semester)
 })
 
+# RT03: RT01's students with its 5th-semester block (RT01-F5) in college EN
+# and every other student in AS, read the same way (test-retention-dashboard.R,
+# test-college-page.R). Each college's semester lines are its own students':
+# AS holds the first-time 1st (200 a fall; 140, 148, 156, 164 back), 3rd (100;
+# 85 back) and 8th semesters and the transfers' 1st; EN only the first-time
+# 5th (100; 92, 86, 80, 74 back: falling). Every student together reads as
+# RT01 does.
+rt03 <- local({
+  student_terms <- rt01$student_terms %>%
+    dplyr::mutate(primary_college_code = ifelse(grepl("^RT01-F5[0-9]{3}-", student_id), "EN", primary_college_code))
+  list(student_terms = student_terms,
+       dashboard = build_retention_dashboard(student_terms, NULL, NULL, list(
+         term_type = "fall", student_level = "UG", data_edges = rr01_edges, min_n = 5L,
+         courses = FALSE, milestones = FALSE), programs = rt01$programs))
+})
+
+# RT04: three springs (202110, 202210, 202310, k = 1..3), every undergraduate
+# at home campus ABQ with a major in college AS, every return observable, read
+# with min_n 5 (test-college-page.R). Each row is its own student:
+#   RT04-S2  50 first-time students who arrived the fall before, in their 2nd
+#            semester: 36 + 2k back (38, 40, 42).
+#   RT04-S1  20 first-time students who arrived that spring, in their 1st
+#            semester (a spring start): 10 back.
+#   RT04-T2  20 new transfers who arrived the fall before, in their 2nd
+#            semester: all back.
+#   RT04-S4  10 first-time students who arrived three regular terms before,
+#            in their 4th semester: all back. Their arrivals (from Fall 2019)
+#            take the records back past a 2nd semester's earliest start (the
+#            summer before its fall), so every spring's 2nd semester is read.
+rt04 <- local({
+  springs <- c(202110L, 202210L, 202310L)
+  block <- function(tag, n, back, arrived, entry) {
+    tibble::tibble(i = seq_len(n), tag = tag, returned = seq_len(n) <= back, arrived = arrived, entry = entry)
+  }
+  one <- function(term, k) {
+    dplyr::bind_rows(
+      block("S2", 50L, 36L + 2L * k, term - 30L, "first_time"),
+      block("S1", 20L, 10L, term, "first_time"),
+      block("T2", 20L, 20L, term - 30L, "transfer"),
+      block("S4", 10L, 10L, term - 130L, "first_time")
+    ) %>%
+      dplyr::mutate(term = term, student_id = sprintf("RT04-%s%03d-%d", tag, i, term))
+  }
+  rows <- dplyr::bind_rows(lapply(seq_along(springs), function(k) one(springs[[k]], k)))
+  student_terms <- rows %>%
+    dplyr::transmute(student_id, term, enrolled = TRUE, student_level = "UG", student_campus = "ABQ",
+                     student_classification = "Freshman, 1st Yr, 2nd Sem", primary_college_code = "AS",
+                     late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 1L, returned_next_regular_term = returned,
+                     return_observable = TRUE, degree_awarded = FALSE)
+  programs <- rows %>%
+    dplyr::transmute(student_id, term = arrived, student_level = "Undergraduate",
+                     student_population = ifelse(entry == "first_time", "First Time Freshman", "New Transfer"))
+  list(student_terms = student_terms, programs = programs,
+       dashboard = build_retention_dashboard(student_terms, NULL, NULL, list(
+         term_type = "spring", student_level = "UG", data_edges = rr01_edges, min_n = 5L,
+         courses = FALSE, milestones = FALSE), programs = programs))
+})
+
 # RT02: how student_term_semesters() counts (test-return-rates.R). Arrivals
 # in programs' student_population, rows in student_terms:
 #   A  first-time Fall 2020: Fall 2020, Spring 2021, Fall 2021 are its
@@ -4277,15 +4340,24 @@ cd01 <- local({
 #               majors, undergraduate 27, 4, 7 and 15 in Spring 2020 to Spring
 #               2021 (one BA each), graduate 2 in Spring 2020; Fall 2020's 7
 #               is the one fall.
-#   retention   RR01's payload: college AS (40 ABQ freshmen a fall, 28, 30, 32
-#               and 34 came back; two seniors who finished, left out) and EN
-#               (20 EA sophomores, 15 back), Fall 2020 to Fall 2023.
+#   retention   Retention's semester lines, a fall's and a spring's: RT03 (AS's
+#               first-time 1st semester, 200 a fall, 140, 148, 156, 164 back;
+#               its 3rd, 100, 85 back; EN's 5th, 100, 92, 86, 80, 74 back) and
+#               RT04 (AS's first-time 2nd semester, 50 a spring, 38, 40, 42
+#               back).
 #   leaving     Graduation's three groups over XC01 and CS01 (gg01), every
 #               student in college AS: 7 left, 2 close to a degree, 1 with the
 #               credits, 1 past the aid limit, 3 with fewer credits.
 #   enrollment  census over course_history_terms for ARTS's courses at ABQ and
 #               EA, falls through Fall 2021 (cm01_edges): lower division 159,
 #               194, 320 (SOCI 104's row has no class-list side) and 120.
+#   gen_ed      census in SOSC's Gen Ed courses over the designed data
+#               (test_course_terms) at ABQ and EA, springs through Spring 2021
+#               (cp02_edges): area 4 (ANTH 1140, ANTH 2175, PSYC 1110) 64 and
+#               21 in Spring 2020 and 2021; area 3's one course (ANTH 2190C)
+#               is on the schedule with no class list, so it has no census;
+#               ANTH 480, ANTH 490 and PSYC 2210 are not on the list, and POLS
+#               1110 is taught at Gallup.
 #   dfw         DFW Rates over df_attempts, fall, lower division: AS 20, 35,
 #               26 and 42 of 100 attempts, Fall 2019 to Fall 2022; UC 12, 9, 6
 #               and 3 of 40.
@@ -4295,10 +4367,15 @@ cd01 <- local({
 cp01 <- list(
   majors = suppressMessages(get_headcount(test_programs, list(college = "ARTS"),
                                           group_by = c("term", "student_level", "program_type"), dims = test_dims)),
-  retention = rr01$dashboard,
+  retention = list(fall = rt03$dashboard, spring = rt04$dashboard),
   leaving = build_graduation_groups(gg01$exit, gg01$standing),
   enrollment = get_census_enrollment(course_history_terms, list(
     course_college = "ARTS", course_campus = c("ABQ", "EA"), term_type = "fall", data_edges = cm01_edges)),
+  gen_ed = local({
+    dimension <- suppressMessages(build_cedar_courses(test_sections, test_students, test_dims))
+    college_gen_ed_census(test_course_terms, dimension$courses, dimension$codes, list(
+      course_college = "SOSC", course_campus = c("ABQ", "EA"), term_type = "spring", data_edges = cp02_edges))
+  }),
   dfw = build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt),
   formats = build_course_formats(df_format_attempts, df_format_sections, df_format_student_terms, test_dims,
                                  section_formats_sf, df01_fall_opt))
