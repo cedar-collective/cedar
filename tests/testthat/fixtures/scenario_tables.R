@@ -964,6 +964,10 @@ demo_files <- read_institution_mappings(cedar_institution_dir(cedar_base_dir, "d
 # The demo institution's files, whichever institution load_funcs() read.
 demo_dims <- build_cedar_dims(demo_files)
 
+# RN01's course dimension, read with the demo file as rn01_course_tables is:
+# the titles course_picker_choices() names each course by.
+rn01_courses <- suppressMessages(build_cedar_courses(test_sections_rn, test_students_rn, demo_dims))$courses
+
 # ── test-credit-hours-outside-colors.R ──────────────────────────────────────────
 
 # Home major codes the way Dept Trends resolves them (set_payload's prog_codes).

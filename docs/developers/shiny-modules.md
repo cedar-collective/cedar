@@ -386,7 +386,7 @@ cedar_linked_server_selectize(
   session = session,
   root_session = parent_session,
   input_id = "wl_course",
-  choices = sort(unique(students$subject_course)),
+  choices = course_picker_choices(students, courses),
   spec_title = "Waitlists",
   key = "course"
 )
@@ -394,6 +394,16 @@ cedar_linked_server_selectize(
 
 - Declare the key as `type = "select_server"` in the share spec. The module restores it through `cedar_linked_server_selectize()`; the controller only waits for its real server input value. Never add a second controller-side write, which can make a transient value look ready before module initialization settles.
 - The `selectize_set_value` handler must include selectize's `label` field; adding only `value`/`text` renders the chip as the literal string `undefined`.
+
+**A box that picks courses is the course box.** Every page that asks for a course out of every course asks with `course_picker_input(input_id, label, multiple)` (`R/modules/ui-helpers.R`), filled with `course_picker_choices(tbl, courses)` (`R/branches/courses.R`, the course dimension's `courses` for the titles) through `cedar_linked_server_selectize()` or `updateSelectizeInput(server = TRUE)`. Before it (M104) Course Dynamics, Enrollment and Waitlists each had their own: bare codes, matched as typed, retired codes interleaved, nothing said while the app was busy, and a reader took the twenty listed for the catalog. The box:
+
+- lists each course by its code and title, a code a course carried before right after the course it became (`now SOCI 371`), the courses by code;
+- finds a course by its code with or without the space (`chem1215`) or by part of its title, through each row's `search` text, which the server searches at each keystroke (Shiny's `selectizeJSON()`: every typed word in it) and the browser filters again;
+- lists the first 20 that match, and says so in a line over the list;
+- says when it waits on the app, once it has waited 0.4 s: "Loading courses…" until the server first fills it (a session starting on a busy app can take seconds, and a box with no search yet takes no keystroke), "Searching…" while a search waits (selectize's `loading` class); what was typed before it was filled is searched once it is, which Shiny's first load (an empty search) passes over;
+- holds codes as its values, so a link, `course_ids_of()` and the shared `course` filter read a pick as before: a former code picks its course. A box holding several courses shows each as its code, its title on hover.
+
+A short list a page builds for one course (Course Dynamics' Other Courses, its Topics) is sent whole with the page and is not this box.
 
 **A tab inside a page is module-owned too.** A link can name the tab it was copied from: declare a key as `type = "tab"` (Regstats' is `subtab`), send the tabset's value from the module's `values_fn`, and open it with `cedar_linked_tab(session, spec_title, key, tabs, open)`, which hands the module the tab's name once, when the link state arrives and before the link's run. The controller neither writes nor waits for a `tab` field: a tabset drawn with the page's result (Regstats') does not exist while the other fields are restored, and an item waited for would hold the run forever. So `open` is whatever the tabset is drawn from (Regstats passes the `reactiveVal` its `tabsetPanel(selected =)` reads); a page whose tabset is always there passes a function that calls `updateTabsetPanel()`. `tabs` is the page's own tab names: a link naming a tab the page no longer has opens the page on its first tab and says so.
 

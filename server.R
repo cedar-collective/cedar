@@ -220,7 +220,7 @@ server <- function(input, output, session) {
     session = session,
     root_session = session,
     input_id = "enrl_course",
-    choices = course_picker_choices(cedar_sections),
+    choices = course_picker_choices(cedar_sections, data_objects[["cedar_courses"]]),
     spec_title = "Enrollment",
     key = "course"
   )
@@ -229,7 +229,7 @@ server <- function(input, output, session) {
     session = session,
     root_session = session,
     input_id = "cr_course",
-    choices = course_picker_choices(cedar_sections),
+    choices = course_picker_choices(cedar_sections, data_objects[["cedar_courses"]]),
     spec_title = "Course Dynamics",
     key = "course"
   )
@@ -852,9 +852,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       secs <- secs[secs$department %in% input$enrl_dept, ]
     if (!is.null(input$enrl_subj) && length(input$enrl_subj) > 0)
       secs <- secs[secs$subject %in% input$enrl_subj, ]
-    choices <- course_picker_choices(secs)
+    choices <- course_picker_choices(secs, data_objects[["cedar_courses"]])
     selected <- isolate(input$enrl_course)
-    selected <- selected[selected %in% choices]
+    selected <- selected[selected %in% choices$value]
     updateSelectizeInput(session, "enrl_course",
                          choices = choices, selected = selected, server = TRUE)
   }, ignoreNULL = FALSE)
@@ -3818,7 +3818,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   waitlistServer("waitlist", cedar_registrations, session,
                  sections      = data_objects[["cedar_sections"]],
                  course_terms  = data_objects[["cedar_course_terms"]],
-                 student_terms = cedar_student_terms)
+                 student_terms = cedar_student_terms,
+                 courses       = data_objects[["cedar_courses"]])
 
 
   # ===========================================================================

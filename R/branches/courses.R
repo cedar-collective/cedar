@@ -357,17 +357,65 @@ course_code_lookup <- function(tbl, caller = "course_code_lookup") {
   lookup
 }
 
-#' A course picker's choices: every course and every code it has carried
+#' A course picker's choices: every course by its code and title, and every
+#' code it has carried
 #'
-#' For a picker whose reader resolves a picked code to its course (the shared
-#' `course` filter in filter.R, course_id_of(), course_ids_of()), so a reader
-#' can find a course by the code it knows: SOC 371 and SOCI 371 both pick the
-#' one course.
+#' For course_picker_input() (R/modules/ui-helpers.R), the one course box,
+#' whose reader resolves a picked code to its course (the shared `course`
+#' filter in filter.R, course_id_of(), course_ids_of()): SOC 371 and SOCI 371
+#' both pick the one course. One row per code the table carries. A course's own
+#' code is named with its title; a code it carried before is listed right
+#' after it, named with the course it became, so a reader who knows the old
+#' code finds the course and sees what it is now. `search` is what a reader
+#' may type to find the row: the code with and without its space, and for a
+#' course its title. A former code is found by its own code only, so a title
+#' lists its course once.
 #'
 #' @param tbl A loaded table.
-#' @return The sorted course ids and registrar's codes, each once.
-course_picker_choices <- function(tbl) {
-  sort(unique(c(tbl$subject_course, .listed_codes(tbl, "course_picker_choices"))))
+#' @param courses The course dimension's `courses` (`cedar_courses`), for each
+#'   course's title. Stops on a course of `tbl` it does not hold: it was built
+#'   from other tables.
+#' @return A data frame, one row per code, in the order listed (courses by
+#'   code, each former code under its course): `value` the code, `label` what
+#'   the box shows once picked, `detail` what follows the code in the list (the
+#'   title, or the course a former code became), `search`, `order`.
+course_picker_choices <- function(tbl, courses) {
+  listed <- .listed_codes(tbl, "course_picker_choices")
+  .courses_need(courses, c("course_id", "course_title"), "course_picker_choices(): courses")
+  pairs <- unique(data.frame(course_id = tbl$course_id, code = listed, stringsAsFactors = FALSE))
+  pairs <- pairs[!is.na(pairs$course_id), , drop = FALSE]
+  ids <- unique(pairs$course_id)
+  unknown <- setdiff(ids, courses$course_id)
+  if (length(unknown)) {
+    stop("[courses.R] course_picker_choices(): ", length(unknown), " course(s) of the table are not in ",
+         "the course dimension (", paste(utils::head(unknown, 5), collapse = ", "), "); build it from ",
+         "the tables the picker reads.")
+  }
+  title <- courses$course_title[match(ids, courses$course_id)]
+  title[!is.na(title) & !nzchar(trimws(title))] <- NA_character_
+  former <- pairs[!is.na(pairs$code) & pairs$code != pairs$course_id, , drop = FALSE]
+  former <- former[!former$code %in% ids, , drop = FALSE]
+  bare <- function(code) gsub(" ", "", code, fixed = TRUE)
+  # recycle0: a table with no course, or no former code, gives no row (paste0()
+  # would make one of "now " alone).
+  named <- !is.na(title)
+  detail <- ifelse(named, title, "")
+  rows <- rbind(
+    data.frame(value = ids, course = ids, former = rep(FALSE, length(ids)),
+               label = ifelse(named, paste0(ids, " \u00b7 ", detail, recycle0 = TRUE), ids),
+               detail = as.character(detail),
+               search = tolower(paste(ids, bare(ids), detail, recycle0 = TRUE)),
+               stringsAsFactors = FALSE),
+    data.frame(value = former$code, course = former$course_id, former = rep(TRUE, nrow(former)),
+               label = paste0(former$code, " \u00b7 now ", former$course_id, recycle0 = TRUE),
+               detail = paste0("now ", former$course_id, recycle0 = TRUE),
+               search = tolower(paste(former$code, bare(former$code), recycle0 = TRUE)),
+               stringsAsFactors = FALSE)
+  )
+  rows <- rows[order(rows$course, rows$former, rows$value, method = "radix"), , drop = FALSE]
+  rows$order <- seq_len(nrow(rows))
+  rownames(rows) <- NULL
+  rows[, c("value", "label", "detail", "search", "order")]
 }
 
 #' The courses a list of picked codes belongs to

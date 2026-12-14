@@ -7848,6 +7848,39 @@ bar's Level and Against Non-Takers show the values themselves.
 *Done when:* one labelled constant beside `CEDAR_COURSE_LEVELS`
 (`R/lists/institution_files.R`) serves each.
 
+**M104 — Course pickers search and list courses differently from page to
+page.** **Done 2026-12-14:** Course Dynamics, Enrollment and Waitlists ask
+with one box, `course_picker_input()` (`R/modules/ui-helpers.R`), filled by
+`course_picker_choices(tbl, courses)` (`R/branches/courses.R`): a row a code,
+each course named by its code and title, found by its code with or without the
+space or by part of its title, a former code right after the course it became
+and named with it, a line over the list saying how to search it and that the
+first 20 matches are listed, and the box saying when it waits on the app:
+"Loading courses…" until the server first fills it, "Searching…" while a
+search waits, and what was typed meanwhile searched once it is filled (a
+session starting on a busy app left the box empty, and a query typed then was
+never searched). The values are still codes, so links and readers are
+unchanged. Retention's two course boxes (`R/modules/retention.R`) are on a
+page that is not mounted and were left as they are. Found 2026-12-14 when the
+user reported that Course Dynamics' course box "is only loading a few courses"
+and could not be searched, "not true for all course boxes". The box works as
+built, locally and on production: Course Dynamics (`cr_course`), Enrollment
+(`enrl_course`) and Waitlists (`wl_course`) offer `course_picker_choices()`,
+every code any section was listed under, retired codes included, as bare codes
+filled from the server (`cedar_linked_server_selectize()`) 20 at a time
+(`maxOptions = 20`, `ui.R`). Each keystroke is a request to the app, answered
+only when the app is free, so a busy app (another session's build, a browser
+suite) makes the box seem dead. The server matches code text only: of seven
+searches typed into Course Dynamics' box, "chem", "1215", "CHEM 1215" and
+"math 1215" found their courses, and "chem1215" and "Chemistry" found nothing;
+"chem" lists retired 100-level codes (CHEM 131, 132, ...) first. The shorter
+pickers (Course Dynamics' Other Courses, Topics) send their whole list with
+the page and search it in the browser.
+*Done when:* one course picker serves every page, named by its code and
+title, matching either with or without the space, listing a retired code
+beside the course it became, and saying when it is waiting on the app; the
+three server-filled boxes use it.
+
 **M103 — Charts behind a switch elsewhere may still change scale with it.**
 Open; found 2026-12-14 giving Holds' grades and Term by Term charts one scale
 (the rule: [one scale across a switch](docs/developers/shiny-modules.md#one-scale-across-a-switch)).

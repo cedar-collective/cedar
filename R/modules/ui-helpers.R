@@ -800,6 +800,65 @@ cedar_carried_input <- function(input, what = "college", role = c("carries", "na
     `data-cedar-carry-values` = as.character(jsonlite::toJSON(as.list(values), auto_unbox = TRUE)))
 }
 
+# ── The course box ───────────────────────────────────────────────────────────
+# Every page that asks for one course, or several, out of every course asks with
+# this box (M104). It lists each course by its code and title, finds one by its
+# code with or without the space or by part of its title, lists a code a course
+# carried before right after the course it became, and says when it is
+# waiting on the app: "Loading courses…" until the server first fills it (a
+# session starting on a busy app can take a while), then "Searching…" while a
+# search waits; what was typed before it was filled is searched once it is. It
+# holds the first `shown` that match: the server fills it
+# with course_picker_choices() (R/branches/courses.R), through
+# cedar_linked_server_selectize() or updateSelectizeInput(server = TRUE), and
+# searches every course at each keystroke.
+#   input_id, label  as selectizeInput()'s.
+#   multiple         TRUE for a box that holds several courses: a picked course
+#                    then shows as its code alone, its title on hover.
+#   shown            how many matches the box lists.
+course_picker_input <- function(input_id, label, multiple = FALSE, shown = 20L) {
+  header <- paste0("Type a code, with or without its space, or part of a title. ",
+                   "The first ", shown, " that match are listed.")
+  box <- shiny::selectizeInput(input_id, label, choices = NULL, multiple = multiple, options = list(
+    placeholder = "Type a code or part of a title",
+    maxOptions = shown, valueField = "value", labelField = "label",
+    searchField = "search", sortField = "order",
+    plugins = list(list(name = "dropdown_header", options = list(title = header))),
+    render = I(COURSE_PICKER_RENDER),
+    onInitialize = I(COURSE_PICKER_WAIT),
+    onLoad = I(COURSE_PICKER_FILLED)
+  ))
+  htmltools::tagAppendAttributes(box, class = "cedar-course-picker")
+}
+
+# How the box draws a course: in the list, the code and then, quieter, its
+# title or the course a former code became; once picked, the label in a box
+# that holds one course and the code alone in one that holds several.
+COURSE_PICKER_RENDER <- r"---({
+  option: function(item, escape) {
+    var detail = item.detail ? '<span class="cedar-course-detail">' + escape(item.detail) + '</span>' : '';
+    return '<div class="option"><span class="cedar-course-code">' + escape(item.value) + '</span>' + detail + '</div>';
+  },
+  item: function(item, escape) {
+    var full = item.label || item.value;
+    var shown = this.settings.mode === 'multi' ? item.value : full;
+    return '<div class="item" title="' + escape(full) + '">' + escape(shown) + '</div>';
+  }
+})---"
+
+# Until the server sends the box its search (Shiny sets `load` when it does),
+# the box is waiting; its first answer ends the wait and searches what was
+# typed meanwhile, which Shiny's first load (an empty search) passes over.
+COURSE_PICKER_WAIT <- r"---(function() {
+  if (!this.settings.load) this.$wrapper.addClass('cedar-course-picker-waiting');
+})---"
+COURSE_PICKER_FILLED <- r"---(function() {
+  if (!this.$wrapper.hasClass('cedar-course-picker-waiting')) return;
+  this.$wrapper.removeClass('cedar-course-picker-waiting');
+  var typed = this.$control_input.val();
+  if (typed) this.onSearchChange(typed);
+})---"
+
 # ── The scope inputs of a page that lists sections ───────────────────────────
 # Campus, College, Term, Part of term, Department, Method and Level are the
 # same seven questions on Regstats, Open Seats, Waitlists, Low Enrollment,

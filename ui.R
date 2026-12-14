@@ -1039,15 +1039,7 @@ nav_panel(
         )
       ),
       column(4,
-        selectizeInput(
-          inputId = "cr_course",
-          label = "Select Course:",
-          choices = NULL,
-          options = list(
-            placeholder = "Type to search courses...",
-            maxOptions = 20
-          )
-        )
+        course_picker_input("cr_course", "Course")
       ),
       column(4,
         filter_actions(
@@ -1522,11 +1514,7 @@ nav_panel(
 
       column(2,
              cedar_carried_input(
-               selectizeInput(
-                 inputId = "enrl_course",
-                 label = "Course",
-                 multiple = TRUE,
-                 choices = NULL),
+               course_picker_input("enrl_course", "Course", multiple = TRUE),
                "college", role = "narrower"),
       ),
 

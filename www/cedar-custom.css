@@ -1493,6 +1493,38 @@ a:hover { color: var(--link-color); }
   line-height: 18px !important;
 }
 .selectize-input .item .remove       { color: var(--action-brown) !important; opacity: 0.6; }
+/* The course box (course_picker_input()): each course by its code, then,
+   quieter, its title or the course a former code became. A line over the list
+   says how to search it; the box says when it waits on the app (until the
+   server first fills it, and while a search waits), once it has waited long
+   enough to notice. */
+.cedar-course-picker .cedar-course-code { font-weight: 600; }
+.cedar-course-picker .cedar-course-detail { color: var(--text-muted); margin-left: 0.45em; }
+.cedar-course-picker .selectize-dropdown-header {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background-color: var(--surface-raised);
+  border-bottom: 1px solid var(--border-warm);
+}
+.cedar-course-picker .selectize-dropdown-header-close { display: none; }
+.cedar-course-picker .selectize-control { position: relative; }
+.cedar-course-picker .selectize-control.cedar-course-picker-waiting::after,
+.cedar-course-picker .selectize-control.loading::after {
+  content: "Loading courses\2026";
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  pointer-events: none;
+  opacity: 0;
+  animation: cedar-course-picker-wait 0.01s linear 0.4s forwards;
+}
+.cedar-course-picker .selectize-control.loading::after { content: "Searching\2026"; }
+@keyframes cedar-course-picker-wait { to { opacity: 1; } }
 .selectize-input .item .remove:hover { opacity: 1; color: var(--action-brown-dark) !important; }
 /* Compact sizing scoped to filter bars only */
 .filters-compact .selectize-input {

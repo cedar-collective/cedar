@@ -5,7 +5,8 @@
 #
 # Exported functions:
 #   waitlistUI(id, sections, default_term, dept_choices)
-#   waitlistServer(id, students, parent_session, sections, course_terms)
+#   waitlistServer(id, students, parent_session, sections, course_terms,
+#                  student_terms, courses)
 #
 # Cross-tab note: the regstats tab triggers navigation here via
 # Shiny.setInputValue('waitlist-wl_navigate', ...) — the namespace prefix is
@@ -154,7 +155,7 @@ waitlistUI <- function(id, sections, default_term, dept_choices) {
           fields = c("campus", "college", "term", "pt", "dept", "level"),
           widths = c(campus = 1), level_selected = NULL),
         column(2,
-          selectizeInput(ns("wl_course"), "Course", multiple = TRUE, choices = NULL)
+          course_picker_input(ns("wl_course"), "Course", multiple = TRUE)
         ),
         column(2,
           filter_actions(
@@ -191,7 +192,9 @@ waitlistUI <- function(id, sections, default_term, dept_choices) {
 }
 
 waitlistServer <- function(id, students, parent_session, sections = NULL,
-                           course_terms = NULL, student_terms = NULL) {
+                           course_terms = NULL, student_terms = NULL, courses = NULL) {
+  # The course box names each course by its title, from the course dimension.
+  if (is.null(courses)) stop("waitlistServer(): courses (cedar_courses) is required for the course box.")
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -374,7 +377,7 @@ waitlistServer <- function(id, students, parent_session, sections = NULL,
       session = session,
       root_session = parent_session,
       input_id = "wl_course",
-      choices = course_picker_choices(students),
+      choices = course_picker_choices(students, courses),
       spec_title = "Waitlists",
       key = "course"
     )
