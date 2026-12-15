@@ -200,6 +200,19 @@
   --table-band-group-strong:  rgba(112, 104, 88, 0.30);
   --table-band-header:        #5f5849;
   --table-band-header-strong: #4b453a;
+  /* A chart's line colours, in the order lines take them (CEDAR_PALETTE's
+     validated core, R/trunk/utils.R; test-architecture.R holds the two
+     together), for a key that ties a figure to its line (cedar_stat_card()'s
+     `series`). A chart draws its lines in these colours in both modes, so a
+     key has no dark value of its own. */
+  --series-1: #2F7F55;
+  --series-2: #C08519;
+  --series-3: #3F6FB5;
+  --series-4: #BE5138;
+  --series-5: #0B7C9E;
+  --series-6: #7A9A3C;
+  --series-7: #8B5A9C;
+  --series-8: #91561C;
   /* Charts (cedar-theme.js reads these into each plotly figure) */
   --chart-text:  #444444;
   --chart-grid:  #eeeeee;
@@ -2389,6 +2402,23 @@ h4.cedar-section-heading {
 .stat-card--neutral  { background: var(--alert-neutral-bg);  border-top-color: var(--alert-neutral-border); }
 .stat-num { font-size: 1.6em; font-weight: bold; margin: 0; color: var(--charcoal-soil); }
 .stat-lbl { font-size: 0.8em; color: var(--text-muted); margin: 2px 0 0 0; }
+/* The key of the chart line a card's figure is the latest of. */
+.stat-key {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.3em;
+  margin-right: 0.4em;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.cedar-series-1 { background-color: var(--series-1); }
+.cedar-series-2 { background-color: var(--series-2); }
+.cedar-series-3 { background-color: var(--series-3); }
+.cedar-series-4 { background-color: var(--series-4); }
+.cedar-series-5 { background-color: var(--series-5); }
+.cedar-series-6 { background-color: var(--series-6); }
+.cedar-series-7 { background-color: var(--series-7); }
+.cedar-series-8 { background-color: var(--series-8); }
 
 /* Third line on a stat card: this row's value read against a benchmark row.
    Counts show a share of the total; rates show a signed gap in points. Only
@@ -2569,29 +2599,46 @@ h4.cedar-section-heading {
   max-width: 760px;
   margin-bottom: var(--space-3);
 }
-/* College: one college at a glance, a tile a page's line, three to a row on a
-   wide screen, one on a narrow one. A tile's latest figures sit in a row of
-   small cards above its chart. */
+/* College: one college, a topic a row, each the full width so its trend has
+   room. A topic's latest figures stand beside its chart, a card a line keyed
+   to the line it is the latest of, with where the line started; its data and
+   its links run under both. On a narrow screen the figures go above the
+   chart. */
 .college-glance {
-  display: grid;
-  gap: var(--space-3) var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-  align-items: start;
-}
-.college-glance-tile { margin: 0; min-width: 0; }
-.college-glance-latest {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.college-glance-tile {
+  margin: 0;
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-warm);
+}
+.college-glance-tile:first-child { border-top: none; padding-top: 0; }
+.college-topic-body {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  margin-bottom: var(--space-2);
+}
+@media (max-width: 900px) {
+  .college-topic-body { grid-template-columns: minmax(0, 1fr); }
+}
+.college-glance-latest {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: var(--space-2);
 }
 .college-glance-latest > .stat-card {
-  flex: 1 1 76px;
-  margin-bottom: var(--space-2);
-  padding: 8px 6px;
+  margin-bottom: 0;
+  padding: 8px 10px;
+  text-align: left;
 }
-.college-glance-latest .stat-num { font-size: 1.3rem; }
-.college-glance-latest .stat-lbl,
-.college-glance-latest .stat-compare { font-size: 0.75rem; }
+.college-glance-latest .stat-num { font-size: 1.35rem; }
+.college-glance-latest .stat-lbl { font-size: 0.8rem; color: var(--text-secondary); }
+.college-glance-latest .stat-compare { font-size: 0.75rem; min-height: 0; }
 .downstream-glance-measure { margin: 0.25rem 0 0.5rem; }
 .downstream-glance-step--pending,
 .downstream-glance-step--none { opacity: 0.75; }

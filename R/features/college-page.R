@@ -9,21 +9,25 @@
 # "The college" is two things, kept apart in this payload and on the page:
 #
 #   students  the students whose major is in the college (a program's unit):
-#             how many there are (Headcount, first majors), how many of its
+#             how many there are (Headcount, first majors) and how many of its
 #             first-time students came back after their 1st, 2nd, 3rd and 5th
-#             semesters (Retention's semester lines) and those who left
-#             without a degree, by the credits they had (Graduation).
+#             semesters (Retention's semester lines).
 #   courses   the courses the college teaches (a subject's unit, `college` on
 #             the course-terms and attempts): its students at census
 #             (get_census_enrollment()), those in its Gen Ed courses, an area a
 #             line, DFW grades in its lower-division courses (DFW Rates) and
 #             how its lower-division sections are delivered (Course Formats).
 #
+# Every part is a trend: a figure is shown only beside its line, so the page
+# holds nothing read as one span of terms. Graduation's students who left
+# without a degree are read that way (who can be placed by their credits
+# shifts from term to term) and are left to Graduation, which the page links
+# to.
+#
 # Little is counted here. Each line is read from the result its own page
 # builds, at the scope that page opens on: Headcount's count for the college
 # (get_headcount()), Retention's college semester lines, a fall's and a
-# spring's (build_retention_dashboard()'s `college_stages`),
-# Graduation's three groups for the college (build_graduation_groups()), DFW
+# spring's (build_retention_dashboard()'s `college_stages`), DFW
 # Rates' by_college line (build_dfw_dashboard()), Course Formats' where-taught
 # series (course_format_college_series()) and the census series, the college's
 # Gen Ed courses' among them (college_gen_ed_census()). This file
@@ -37,8 +41,8 @@
 #   build_college_page()              the payload
 #   college_line_absent()             why a part has no line, if it has none
 #   college_line_table()              one part's terms, a column group a line
-#   college_line_latest()             one part's latest term, a line each
-#   college_leaving_parts()           the students who left, for a segment figure
+#   college_line_latest()             one part's latest term, a line each, with
+#                                     where the line started and its colour
 #   prepare_college_line_plot_data(), plotted by plot_rate_lines()
 #   college_page_method_notes()       how each part is counted
 #   format_college_page()             the text preview
@@ -114,8 +118,6 @@ college_page_program_campuses <- function(program_campuses, codes) {
 #' @param retention build_retention_dashboard() at the scope Retention opens
 #'   on, for fall and for spring terms, with `programs` (its semester lines):
 #'   list(`fall`, `spring`).
-#' @param leaving build_graduation_groups() for the college, at the scope
-#'   Graduation opens on.
 #' @param enrollment get_census_enrollment() for the college's courses, a
 #'   line a course level.
 #' @param gen_ed college_gen_ed_census() for the college's courses.
@@ -125,13 +127,13 @@ college_page_program_campuses <- function(program_campuses, codes) {
 #'   counted for the majors: the last settled term) and `campus` (the majors'
 #'   home campuses, for the method).
 #' @return A `college_page`: `college`, `college_name`, `students` (`majors`,
-#'   `returning`: lines; `leaving`: the three groups), `courses`
+#'   `returning`: lines), `courses`
 #'   (`enrollment`, `gen_ed`, `dfw`, `online`: lines) and `scopes` (each part's scope,
 #'   for its method). A line is `series` (one row per line and term: `line`,
 #'   `term`, `value` (a count, or a rate in percent), `k`, `n` (NA on a
 #'   count)), `trend` (one row per line: `direction`), `lines` (the lines in
 #'   drawing order) and `absent` (why the college has no line, or NA).
-build_college_page <- function(college, dims, majors, retention, leaving, enrollment, gen_ed, dfw, formats, opt) {
+build_college_page <- function(college, dims, majors, retention, enrollment, gen_ed, dfw, formats, opt) {
   names_of <- college_code_names(dims)
   if (length(college) != 1L || is.na(college) || !college %in% names(names_of)) {
     stop("[college-page.R] '", paste(college, collapse = ", "), "' is not a college in the mapping files.",
@@ -143,15 +145,13 @@ build_college_page <- function(college, dims, majors, retention, leaving, enroll
   structure(list(
     college = college, college_name = unname(names_of[[college]]),
     students = list(majors = .college_majors_line(majors, opt$term_type, opt$edge),
-                    returning = .college_return_line(retention, college),
-                    leaving = .college_leaving(leaving)),
+                    returning = .college_return_line(retention, college)),
     courses = list(enrollment = .college_enrollment_line(enrollment),
                    gen_ed = .college_gen_ed_line(gen_ed),
                    dfw = .college_dfw_line(dfw, college),
                    online = .college_online_line(formats, college)),
     scopes = list(majors = list(term_type = opt$term_type, edge = opt$edge, campus = opt$campus),
                   retention = retention$fall$meta,
-                  graduation = leaving$meta,
                   enrollment = enrollment$meta,
                   gen_ed = gen_ed$meta,
                   dfw = c(dfw$meta, list(min_term_n = dfw$overall$meta$min_term_n)),
@@ -350,16 +350,6 @@ college_gen_ed_census <- function(course_terms, courses, course_codes, opt = lis
                                 "so it has no line here."))
 }
 
-# Graduation's three groups for the college.
-.college_leaving <- function(groups) {
-  need <- c("group", "label", "who", "n_left", "left_share_pct")
-  missing <- setdiff(need, names(groups$groups))
-  if (length(missing)) {
-    stop("[college-page.R] the graduation result lacks ", paste(missing, collapse = ", "), call. = FALSE)
-  }
-  list(rows = groups$groups[need], n_left = groups$meta$n_left)
-}
-
 # ── Display shapers ──────────────────────────────────────────────────────────
 
 .college_page_check <- function(page) {
@@ -403,41 +393,33 @@ college_line_table <- function(page, part) {
 
 #' One part's latest term, a line each
 #'
+#' A figure on the page is read with its line: each comes with where the line
+#' started in the terms drawn, its trend and its colour on the chart.
+#'
 #' @return One row per line, in drawing order: `line`, `term` (the line's
-#'   latest), `value`, `k`, `n`, `direction`.
+#'   latest), `value`, `k`, `n`, `direction`, `first_term` and `first_value`
+#'   (the line's earliest term drawn and its value) and `series` (the line's
+#'   place in the drawing order, the colour plot_rate_lines() gives it).
 college_line_latest <- function(page, part) {
   shown <- .college_page_line(page, part)
   s <- shown$series
-  if (nrow(s) == 0L) return(dplyr::mutate(s, direction = character()))
+  if (nrow(s) == 0L) {
+    return(dplyr::mutate(s, direction = character(), first_term = integer(), first_value = numeric(),
+                         series = integer()))
+  }
   latest <- s %>%
     dplyr::group_by(line) %>%
     dplyr::filter(term == max(term)) %>%  # MAX-TERM-OK: each line's own latest term, for its figure
     dplyr::ungroup()
+  first <- s %>%
+    dplyr::group_by(line) %>%
+    dplyr::filter(term == min(term)) %>%
+    dplyr::ungroup()
   latest$direction <- shown$trend$direction[match(latest$line, shown$trend$line)]
-  latest[order(match(latest$line, shown$lines)), , drop = FALSE]
-}
-
-#' The students who left without a degree, for a segment figure
-#'
-#' Everyone in the college's majors who left without a degree: Graduation's
-#' three groups (which do not overlap), then the rest, who left with fewer
-#' credits than any group.
-#'
-#' @return cedar_segment_figure()'s parts: `n`, `tone`, `label`, `detail`
-#'   (who they are), the three groups in Graduation's order and the rest last.
-college_leaving_parts <- function(page) {
-  .college_page_check(page)
-  leaving <- page$students$leaving
-  r <- leaving$rows
-  rest <- leaving$n_left - sum(r$n_left)
-  if (is.na(rest) || rest < 0L) {
-    stop("[college-page.R] Graduation's groups hold more students than left (", sum(r$n_left), " of ",
-         leaving$n_left, "): the groups must not overlap.", call. = FALSE)
-  }
-  tibble::tibble(n = c(as.integer(r$n_left), as.integer(rest)),
-                 tone = c(rep_len(c("info", "warning", "critical"), nrow(r)), "muted"),
-                 label = c(r$label, "Fewer credits"),
-                 detail = c(r$who, "Left with fewer credits than any of the three groups"))
+  latest$first_term <- first$term[match(latest$line, first$line)]
+  latest$first_value <- first$value[match(latest$line, first$line)]
+  latest$series <- match(latest$line, shown$lines)
+  latest[order(latest$series), , drop = FALSE]
 }
 
 #' A part's lines, for plot_rate_lines()
@@ -462,7 +444,7 @@ prepare_college_line_plot_data <- function(page, part) {
 
 #' How each part of the page is counted
 #'
-#' @param part A name of `COLLEGE_PAGE_PARTS`, or "leaving".
+#' @param part A name of `COLLEGE_PAGE_PARTS`.
 #' @return A character vector, a sentence each.
 college_page_method_notes <- function(page, part) {
   .college_page_check(page)
@@ -487,13 +469,6 @@ college_page_method_notes <- function(page, part) {
              fmt_term(s$retention$edge), ", the last settled term."),
       paste0("A term is drawn when at least ", fmt_count(s$retention$min_n), " of the semester's students could be ",
              "followed, and a line when it is read in the latest term. ", trend)),
-    leaving = c(
-      paste0("The students who left without a degree between ", fmt_term(s$graduation$first_exit_term), " and ",
-             fmt_term(s$graduation$last_exit_term), ", whose last major was in the college, placed by the credits ",
-             "they had when they left, as Graduation reads them."),
-      paste0("Graduation reads them as one span of terms, not term by term: the credits of a student whose record ",
-             "began before the class lists cannot be read, so an early term's count would hold only part of its ",
-             "students.")),
     enrollment = c(
       paste0("A student is counted at census (the 15th day of instruction) in each of the college's courses they ",
              "were registered in, a late drop included: a student in two of its courses is counted twice. A ",
@@ -564,22 +539,23 @@ format_college_page <- function(page) {
     shown <- .college_page_line(page, part)
     if (!is.na(shown$absent)) return(c(paste0(" ", title), paste0("  ", shown$absent)))
     latest <- college_line_latest(page, part)
+    rate <- COLLEGE_PAGE_PARTS[[part]]$kind == "rate"
+    from <- ifelse(latest$first_term == latest$term, "",
+                   paste0(", from ", if (rate) sprintf("%.1f%%", latest$first_value) else fmt_count(latest$first_value),
+                          " in ", vapply(latest$first_term, fmt_term, character(1))))
     c(paste0(" ", title),
       paste0("  ", latest$line, ": ", vapply(latest$term, fmt_term, character(1)), " ",
-             mapply(function(v, k, n) figure(part, v, k, n), latest$value, latest$k, latest$n), "; ",
+             mapply(function(v, k, n) figure(part, v, k, n), latest$value, latest$k, latest$n), from, "; ",
              ifelse(is.na(latest$direction), "trend not read", unname(CEDAR_TREND_WORDS[latest$direction])),
              " (", vapply(latest$line, function(l) {
                n <- sum(shown$series$line == l)
                paste0(n, if (n == 1L) " term" else " terms")
              }, character(1)), ")"))
   }
-  leaving <- college_leaving_parts(page)
   c(paste0("College: ", page$college_name, " (", page$college, ")"),
     "Students in its majors",
     part_text("majors", "Majors"),
     part_text("returning", "Coming back the next term, first-time students"),
-    " Leaving without a degree",
-    paste0("  ", leaving$label, ": ", fmt_count(leaving$n)),
     "Courses it teaches",
     part_text("enrollment", "Students at census"),
     part_text("gen_ed", "Students at census in its Gen Ed courses"),

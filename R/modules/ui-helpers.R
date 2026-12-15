@@ -152,14 +152,32 @@ cedar_section_lede <- function(description_tag, method_panel, class = NULL) {
 
 # Shared compact metric card. Keep the card itself column-agnostic so callers
 # can place it in fluid rows, grids, or repeated campus summaries.
-cedar_stat_card <- function(value, label, note = NULL, class = NULL) {
+#   note    a line under the label (text or a tag), or several lines of text.
+#   series  for a card that gives the latest figure of a chart's line: the
+#           line's place in the chart's colours (1 for CEDAR_PALETTE's first),
+#           drawn as a key in the line's colour ahead of the label, so the
+#           figure is read with its line (CEDAR_SERIES_KEYS; --series-* tokens).
+cedar_stat_card <- function(value, label, note = NULL, class = NULL, series = NULL) {
+  key <- NULL
+  if (!is.null(series)) {
+    if (length(series) != 1L || is.na(series) || !series %in% seq_len(CEDAR_SERIES_KEYS)) {
+      stop("cedar_stat_card(): series is a chart colour from 1 to ", CEDAR_SERIES_KEYS, ".")
+    }
+    key <- span(class = paste0("stat-key cedar-series-", series), `aria-hidden` = "true")
+  }
   div(
     class = paste(c("stat-card", class), collapse = " "),
     p(value, class = "stat-num"),
-    p(label, class = "stat-lbl"),
-    if (!is.null(note)) p(note, class = "stat-compare")
+    p(key, label, class = "stat-lbl"),
+    if (is.character(note)) lapply(note, function(line) p(line, class = "stat-compare"))
+    else if (!is.null(note)) p(note, class = "stat-compare")
   )
 }
+
+# How many of a chart's line colours have a key (the --series-1 ... tokens in
+# www/cedar-custom.css, CEDAR_PALETTE's validated core; test-architecture.R
+# holds the two together).
+CEDAR_SERIES_KEYS <- 8L
 
 # ── CEDAR's own scripts and stylesheets ─────────────────────────────────────
 # A browser keeps a script it has fetched and runs that copy after a deploy
@@ -2084,6 +2102,13 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
     awaitingServer = true;
   });
   Shiny.addCustomMessageHandler(PREFIX + "_load_complete", function(msg) { completeOverlay(msg || {}); });
+  // The part of the run the server is on: the label only, the clock runs on.
+  Shiny.addCustomMessageHandler(PREFIX + "_load_progress", function(msg) {
+    var box = el("-loading-overlay");
+    if (!box || box.style.display === "none" || !msg || typeof msg.label !== "string") return;
+    customLabel = msg.label;
+    el("-loading-label").textContent = loadingLabel();
+  });
   Shiny.addCustomMessageHandler(PREFIX + "_timing_estimates", function(msg) {
     EXPECTED = msg && msg.fresh !== null && msg.fresh !== undefined ? msg.fresh : activeFreshDefault;
     CACHED = msg && msg.cached !== null && msg.cached !== undefined ? msg.cached : activeCachedDefault;
@@ -2332,6 +2357,14 @@ signal_load_start <- function(session, id, label = NULL, report_type = NULL, fre
                             list(label = label, report_type = report_type, fresh_default = fresh_default))
 }
 
+# Name the part of a run the overlay `id` is waiting on ("Reading its Gen Ed
+# courses (6 of 9)…"), for a page that builds several results behind one
+# overlay. The message is sent at once, while the work goes on; it changes the
+# label only, never the run's clock or its estimate.
+signal_load_progress <- function(session, id, label) {
+  session$sendCustomMessage(paste0(id, "_load_progress"), list(label = label))
+}
+
 # Run `expr` behind the loading overlay `id` (session$ns("load") in a module,
 # cedar_loading_overlay(ns("load"), ...) in its UI): opens it with `label`,
 # and always closes it, with the elapsed time when `expr` returns a value and
@@ -2340,8 +2373,12 @@ signal_load_start <- function(session, id, label = NULL, report_type = NULL, fre
 # working, in place of withProgress().
 # With `report_type`, the work is timed into its own log (start_report_timer()),
 # and the overlay's "usually ~Ns" is read from those runs.
+# `cached`, for work that reads results some of which may already be built: a
+# function asked once the work is done, TRUE when nothing had to be built.
+# The run is then logged and shown as the cached path, so the overlay's two
+# estimates ("cached ~1s; fresh ~15s") each come from runs of their own kind.
 cedar_with_loading <- function(session, id, expr, label = NULL, report_type = NULL,
-                               fresh_default = NULL) {
+                               fresh_default = NULL, cached = NULL) {
   signal_load_start(session, id, label, report_type, fresh_default)
   timer <- if (!is.null(report_type)) start_report_timer(report_type, session = session)
   started <- Sys.time()
@@ -2349,12 +2386,14 @@ cedar_with_loading <- function(session, id, expr, label = NULL, report_type = NU
   finished <- FALSE
   on.exit({
     ok <- finished && !is.null(value)
+    path <- if (ok && is.function(cached)) isTRUE(cached())
     duration <- if (!is.null(timer)) {
-      if (ok) end_report_timer(timer, result = value) else end_report_timer(timer, success = FALSE, result = NULL)
+      if (ok) end_report_timer(timer, cached = isTRUE(path), result = value)
+      else end_report_timer(timer, success = FALSE, result = NULL)
     } else if (ok) {
       as.numeric(difftime(Sys.time(), started, units = "secs"))
     }
-    signal_load_complete(session, id, duration_sec = if (ok) duration, error = !ok)
+    signal_load_complete(session, id, duration_sec = if (ok) duration, cached = path, error = !ok)
   }, add = TRUE)
   value <- expr
   finished <- TRUE

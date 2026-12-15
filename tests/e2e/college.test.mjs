@@ -3,14 +3,17 @@
 //
 // Asserts the page is on the navigation bar beside the Departments menu,
 // which holds Dept Dashboard and Dept Trends; it reads nothing until a
-// college is picked, and Show College waits for one; once run, each line tile
-// (majors, coming back, students at census, DFW grades, delivery) has its
-// latest figures or says why it has none, a chart of the college's own lines
-// only, each named with its trend, and a table with a tinted column group a
-// line; the students who left are the three groups and the rest; every link
-// goes to the page its figures come from, Graduation set to the college;
-// every method slot is filled; and a copied link restores the college and
-// runs.
+// college is picked, and Show College waits for one; the loading notice gives
+// a cached and a fresh estimate and names a part only while it is built; once
+// run, each topic is a row of its own, and each (majors, coming back,
+// students at census, Gen Ed, DFW grades, delivery) has its latest figures or
+// says why it has none: a card a line beside the chart, keyed in the line's
+// colour and saying where the line started and its trend; a chart of the
+// college's own lines only, each named with its trend, and a table with a
+// tinted column group a line; every link goes to the page its figures come
+// from, Coming Back's also to Graduation set to the college; every method
+// slot is filled; and a copied link restores the college and runs, naming no
+// part, since each is built.
 //
 //   node tests/e2e/college.test.mjs
 
@@ -21,8 +24,10 @@ const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
 const NS = 'college-';
 const LINES = ['majors', 'returning', 'enrollment', 'gen_ed', 'dfw', 'online'];
-const LINKS = { majors: 'headcount', returning: 'retention', leaving: 'graduation', enrollment: 'enrollment',
+const LINKS = { majors: 'headcount', returning: 'retention', enrollment: 'enrollment',
                 gen_ed: 'gen-ed', dfw: 'dfw-rates', online: 'course-formats' };
+const LABEL = 'college-load-loading-label';
+const PROGRESS = /^Reading .+ \(\d of \d\)…/;
 
 const { browser, page, jsErrors } = await launch({ width: 1500, height: 1100 });
 
@@ -31,20 +36,32 @@ const plot = (id) => page.evaluate((el) => {
   const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
   if (!p || !p.data) return null;
   return { names: p.data.map((t) => t.name), dash: p.data.map((t) => t.line?.dash || ''),
+           colors: p.data.map((t) => t.line?.color || t.marker?.color || ''),
            hovers: p.data.map((t) => (t.hovertext || t.text || []).map(String)) };
 }, `${NS}${id}`);
 const href = (id) => page.$eval(`#${NS}${id} a`, (a) => a.getAttribute('href')).catch(() => '');
 const text = (id) => page.$eval(`#${NS}${id}`, (el) => el.innerText.replace(/\s+/g, ' ').trim()).catch(() => '');
 const waitShown = async () => {
   await waitForSelector(page, `#${NS}online_latest .stat-card, #${NS}online_latest .text-note`, { timeout: 300000 });
-  await waitForSelector(page, `#${NS}leaving_figure .finding-card`, { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
 };
+// Every label the loading notice shows from now on.
+const recordLabels = () => page.evaluate((id) => {
+  window.__collegeLabels = [];
+  const el = document.getElementById(id);
+  window.__collegeObserver?.disconnect();
+  window.__collegeObserver = new MutationObserver(() => window.__collegeLabels.push(el.textContent));
+  window.__collegeObserver.observe(el, { childList: true, characterData: true, subtree: true });
+}, LABEL);
+const labels = () => page.evaluate(() => [...new Set(window.__collegeLabels || [])]);
+// A computed rgb() as the #RRGGBB a plotly trace is given.
+const hex = (rgb) => '#' + (rgb.match(/\d+/g) || []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0'))
+  .join('').toUpperCase();
 
 try {
   await connect(page, { tab: 'college', expect: 'College' });
   await requireIds(page, [`${NS}cp_college`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}majors_plot`,
-                          `${NS}majors_table`, `${NS}returning_plot`, `${NS}returning_table`, `${NS}leaving_figure`,
+                          `${NS}majors_table`, `${NS}majors_latest`, `${NS}returning_plot`, `${NS}returning_table`,
                           `${NS}enrollment_plot`, `${NS}enrollment_table`, `${NS}gen_ed_plot`, `${NS}gen_ed_table`,
                           `${NS}dfw_plot`, `${NS}dfw_table`,
                           `${NS}online_plot`, `${NS}online_table`]);
@@ -68,8 +85,15 @@ try {
   const college = choices.includes('AS') ? 'AS' : choices[0];
   ok(choices.length >= 3, `the colleges are offered (${choices.length})`);
   await page.evaluate((id, v) => document.getElementById(id).selectize.setValue(v), `${NS}cp_college`, college);
+  await recordLabels();
   await runAndWait(page, `${NS}cp_button`, { timeout: 300000 });
   await waitShown();
+  const first = await labels();
+  ok(first.length > 0 && first.every((l) => /cached .+; fresh /.test(l)),
+     `the loading notice gives a cached and a fresh estimate (${first[0]?.slice(0, 90)})`);
+  const parts = first.filter((l) => !/^Reading the college's students and courses/.test(l));
+  ok(parts.every((l) => PROGRESS.test(l)), `a part is named as it is built (${parts.map((l) => l.split(' (cached')[0])})`);
+  console.log(`     ${parts.length} part(s) built on this run`);
 
   const scope = await text('scope');
   ok(new RegExp(`\\(${college}\\)`).test(scope), `the scope bar names the college (${scope.slice(0, 80)})`);
@@ -93,6 +117,33 @@ try {
     const bands = await readBands(page, `${NS}${part}_table`);
     ok(bandsFault(bands) === '' && bands?.groups.length === latest,
        `${part}: a tinted column group a line (${bands?.groups.map((g) => g.name)})`);
+
+    // Each card is keyed to its line: the key is the line's colour on the
+    // chart, and the card says where the line started and which way it goes.
+    const cards = await page.$$eval(`#${NS}${part}_latest .stat-card`, (els) => els.map((el) => ({
+      label: el.querySelector('.stat-lbl')?.innerText.trim(),
+      key: el.querySelector('.stat-key') ? getComputedStyle(el.querySelector('.stat-key')).backgroundColor : '',
+      notes: [...el.querySelectorAll('.stat-compare')].map((n) => n.innerText.trim()) })));
+    const colour = Object.fromEntries(lines.names.map((n, i) => [n.split(' · ')[0], String(lines.colors[i]).toUpperCase()]));
+    ok(cards.every((c) => c.key && hex(c.key) === colour[c.label]),
+       `${part}: each card's key is its line's colour (${cards.map((c) => `${c.label} ${c.key && hex(c.key)}/${colour[c.label]}`)})`);
+    ok(cards.every((c) => c.notes.some((n) => /^(from .+ in (Fall|Spring|Summer) \d{4}|its only term drawn), /.test(n))),
+       `${part}: each card says where its line started, and its trend (${cards[0]?.notes.join(' | ')})`);
+
+    // The cards stand beside the chart, the topic the full width.
+    // A DOMRect's fields are getters, which do not cross back from the page:
+    // copy the numbers out.
+    const place = await page.evaluate((ns, pt) => {
+      const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, width: b.width }; };
+      const plotEl = document.getElementById(`${ns}${pt}_plot`);
+      // The cards' output takes no box of its own: the grid lays out the cards' block.
+      return { cards: box(document.querySelector(`#${ns}${pt}_latest .college-glance-latest`)), plot: box(plotEl),
+               tile: box(plotEl.closest('.college-glance-tile')), glance: box(plotEl.closest('.college-glance')) };
+    }, NS, part);
+    ok(place.cards.right <= place.plot.left + 1 && Math.abs(place.cards.top - place.plot.top) < 40,
+       `${part}: its cards stand beside its chart (cards end at ${Math.round(place.cards.right)}, chart starts at ${Math.round(place.plot.left)})`);
+    ok(place.tile.width >= place.glance.width - 2,
+       `${part}: the topic is the full width (${Math.round(place.tile.width)} of ${Math.round(place.glance.width)})`);
   }
   ok(drawn >= 3, `most parts are drawn for ${college} (${drawn} of ${LINES.length})`);
 
@@ -107,31 +158,31 @@ try {
        `the 2nd semester is read in the springs and the others in the falls (${seasons.map((x) => x.join('/'))})`);
   }
 
-  const leaving = await page.$$eval(`#${NS}leaving_figure .segment-legend li`,
-                                    (els) => els.map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
-  ok(leaving.length === 4 && /Fewer credits/.test(leaving[leaving.length - 1]),
-     `the students who left are the three groups and the rest (${leaving.map((l) => l.slice(0, 24))})`);
-
   for (const [part, slug] of Object.entries(LINKS)) {
     const link = await href(`${part}_link`);
     ok(new RegExp(`tab=${slug}(&|$)`).test(link), `${part} links to its page (${link.slice(0, 70)})`);
   }
-  ok(new RegExp(`college=${college}`).test(await href('leaving_link')), 'the students who left link to Graduation set to the college');
+  const returning = await page.$$eval(`#${NS}returning_link a`, (els) => els.map((a) => a.getAttribute('href')));
+  ok(returning.some((h) => /tab=graduation(&|$)/.test(h) && new RegExp(`college=${college}`).test(h)),
+     `coming back also links to Graduation set to the college (${returning.length} links)`);
   ok(new RegExp(`college=${college}`).test(await href('gen_ed_link')), 'the Gen Ed courses link to Gen Ed set to the college');
 
-  const methods = await page.evaluate((ns) => ['majors', 'returning', 'leaving', 'enrollment', 'gen_ed', 'dfw', 'online']
+  const methods = await page.evaluate((ns) => ['majors', 'returning', 'enrollment', 'gen_ed', 'dfw', 'online']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every part's method is filled (${methods})`);
 
   await page.screenshot({ path: '/tmp/cedar-college.png', fullPage: true });
 
   await connect(page, { tab: 'college', search: `tab=college&autorun=true&college=${college}`, expect: 'College' });
+  await recordLabels();
   const restored = await waitFor(page, (id, v) => document.getElementById(id)?.value === v,
                                  { timeout: 60000, args: [`${NS}cp_college`, college] });
   ok(restored, 'a link restores the college');
   if (restored) {
     await waitShown();
-    ok(!!(await page.$(`#${NS}leaving_figure .finding-card`)), 'and runs it');
+    ok(!!(await page.$(`#${NS}majors_latest .stat-card, #${NS}majors_latest .text-note`)), 'and runs it');
+    const again = (await labels()).filter((l) => PROGRESS.test(l));
+    ok(again.length === 0, `a college already built names no part (${again.map((l) => l.split(' (cached')[0])})`);
   }
 
   const inError = await outputsInError(page, NS);

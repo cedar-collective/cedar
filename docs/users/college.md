@@ -12,7 +12,7 @@ nav_order: 1.5
 
 ---
 
-College shows, for one college, its own line from each of the Bird's Eye pages: a small chart each, with the latest term's figures above it and the line's trend named in the legend (rising, falling, no clear trend). It is on the navigation bar, beside Departments. Read it for which way each line is going, then follow the link under a chart to the page it comes from, where the full account is.
+College shows, for one college, its own line from each of the Bird's Eye pages, a topic a row. Each topic's chart draws the college's line term by term, its trend named in the legend (rising, falling, no clear trend), and beside the chart a small card a line gives the latest term's figure, where the line started and which way it is going, marked in the line's colour. It is on the navigation bar, beside Departments. Read it for which way each line is going, then follow the link under a chart to the page it comes from, where the full account is.
 
 **"The college" means two things here, and the page keeps them apart.** **Students in Its Majors** counts the students whose major is in the college, wherever they take their courses. **Courses It Teaches** counts the students in the college's courses, whatever their major. A college can do well by one and not the other: its majors may come back at a high rate while its introductory courses hold many students from other colleges who struggle in them.
 
@@ -22,7 +22,7 @@ College shows, for one college, its own line from each of the Bird's Eye pages: 
 
 ## Controls
 
-Pick a college and press **Show College**. The page opens with no college; the college you last picked on another page is filled in for you. The first time anyone opens a college it takes a few seconds; after that it is kept for everyone.
+Pick a college and press **Show College**. The page opens with no college; the college you last picked on another page is filled in for you. The first time anyone opens a college it takes a few seconds, and the loading notice names each part as it is read; after that it is kept for everyone, and the notice's estimate tells the two apart.
 
 The figures are read the way each page opens, so they are the numbers you would see there: fall terms, the main campus for students and the main and online campuses for courses.
 
@@ -32,9 +32,7 @@ The figures are read the way each page opens, so they are the numbers you would 
 
 **Majors.** The students whose first major is in the college each fall, a line for undergraduates and one for graduate students. A second major, a minor or a concentration elsewhere does not move a student. From **Bird's Eye > Headcount**, which has every department and program.
 
-**Coming Back the Next Term.** Of the college's first-time undergraduates, the share who came back the next term after their 1st, 2nd, 3rd and 5th semesters, a line each. A student who started in a fall is in their 1st, 3rd and 5th semesters in a fall and their 2nd in a spring, so the 2nd semester's line is read spring after spring and the others fall after fall. Transfer students are not in these lines, and students who finished a degree are left out, so finishing never counts as not coming back. The lines are Retention's semester lines for the college's students, from **Bird's Eye > Retention**.
-
-**Leaving Without a Degree.** Everyone in the college's majors who left without a degree, split by the credits they had: close to a degree (90 to 119 earned), with the credits (120 or more), past the aid limit (160 or more attempted), and the rest. This is one count over a span of terms, not a line: the credits of students whose records began before the class lists cannot be read, so an early term would hold only some of its students. The link opens **Bird's Eye > Graduation** set to the college.
+**Coming Back the Next Term.** Of the college's first-time undergraduates, the share who came back the next term after their 1st, 2nd, 3rd and 5th semesters, a line each. A student who started in a fall is in their 1st, 3rd and 5th semesters in a fall and their 2nd in a spring, so the 2nd semester's line is read spring after spring and the others fall after fall. Transfer students are not in these lines, and students who finished a degree are left out, so finishing never counts as not coming back. The lines are Retention's semester lines for the college's students, from **Bird's Eye > Retention**. A second link opens **Bird's Eye > Graduation** set to the college, for its students who left without a degree, by the credits they had. They are not drawn here: Graduation reads them as one span of terms, since the credits of students whose records began before the class lists cannot be read, and a count with no line to read it against is not on this page.
 
 ---
 

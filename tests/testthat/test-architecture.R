@@ -715,6 +715,29 @@ test_that("colours written into R code do not grow, and the backlog shrinks on r
   architecture_expect_ratchet(measured, allowance, "colour(s) written as a hex value")
 })
 
+test_that("a card's key to a chart line is the colour the line is drawn in", {
+  # cedar_stat_card()'s `series` draws the key of the chart line a figure is
+  # the latest of, in the stylesheet's --series-N token. A chart draws its
+  # lines in CEDAR_PALETTE's order, so the tokens are the palette's validated
+  # core, slot for slot, and CEDAR_SERIES_KEYS (R/modules/ui-helpers.R, not
+  # loaded by the R suite) counts them.
+  css <- readLines(file.path(cedar_base_dir, "www", "cedar-custom.css"), warn = FALSE)
+  tokens <- regmatches(css, regexec("^\\s*--series-([0-9]+):\\s*(#[0-9A-Fa-f]{6});", css))
+  tokens <- tokens[lengths(tokens) == 3L]
+  slots <- as.integer(vapply(tokens, `[[`, character(1), 2L))
+  colours <- toupper(vapply(tokens, `[[`, character(1), 3L))
+  helpers <- readLines(file.path(cedar_base_dir, "R", "modules", "ui-helpers.R"), warn = FALSE)
+  declared <- regmatches(helpers, regexec("^CEDAR_SERIES_KEYS <- ([0-9]+)L$", helpers))
+  declared <- as.integer(unlist(lapply(declared[lengths(declared) == 2L], `[[`, 2L)))
+  expect_length(declared, 1L)
+  expect_equal(slots, seq_len(declared))
+  expect_equal(colours, toupper(unname(CEDAR_PALETTE[seq_len(declared)])))
+  for (n in seq_len(declared)) {
+    expect_true(any(grepl(paste0("^\\.cedar-series-", n, " \\{ background-color: var\\(--series-", n, "\\); \\}$"), css)),
+                info = paste("no .cedar-series-", n, " rule"))
+  }
+})
+
 test_that("a max(term) is a stated latest term, or it does not grow (M3)", {
   # AGENTS.md, Right edges: never bound an analysis with max(term); the edges
   # are cedar_report_edges()'s, computed in R/branches/data-edges.R. A

@@ -1,18 +1,21 @@
 # College (Shiny module)
 #
 # One college at a glance, in two parts kept apart: the students whose major
-# is in it and the courses it teaches. Each is a small chart of the college's
-# own line from a Bird's Eye page, its trend named in the legend, and a link to
+# is in it and the courses it teaches. Each topic is a row of its own, the full
+# width: its latest figures, a card a line keyed to its line and saying where
+# the line started and which way it is going, beside the chart of the
+# college's own line from a Bird's Eye page; the data under both, and a link to
 # that page. No business logic here: R/features/college-page.R picks the
 # college's lines out of each page's result.
 #
 # The results are those pages' own, under the same keys (the jobs their
 # modules define, college_page_jobs()): Retention's (a fall's and a spring's),
 # DFW Rates' and Course Formats' at the scope each opens on are built when the
-# app starts. The college's Graduation groups, its Headcount count and its
-# students at census, in all its courses and in its Gen Ed courses, are built
-# here, the first time anyone asks for that college, and kept for every
-# session.
+# app starts. The college's Headcount count and its students at census, in all
+# its courses and in its Gen Ed courses, are built here, the first time anyone
+# asks for that college, and kept for every session. The overlay names each
+# result as it is built, and a run that built nothing is timed apart from one
+# that did, so each of its two estimates is read from runs of its own kind.
 #
 # Exported functions:
 #   collegeUI(id, choices), collegeServer(id, ...)
@@ -23,14 +26,16 @@
 # choices  college_page_choices(): college codes named "Name (CODE)".
 collegeUI <- function(id, choices) {
   ns <- NS(id)
-  # One tile: its heading and sentence, its latest figures, chart, data and
-  # link (ids written out, so the browser suites' selector check can find
-  # them). A chart of many lines is taller, so its legend fits under it.
-  tile <- function(title, sentence, method, latest, plot, table, link, height = "250px") {
+  # One topic, a row: its heading and sentence, its latest figures beside its
+  # chart, then its data and links (ids written out, so the browser suites'
+  # selector check can find them). A chart of many lines is taller, so its
+  # legend fits under it.
+  tile <- function(title, sentence, method, latest, plot, table, link, height = "320px") {
     dashboard_subsection(
       title, sentence, method = uiOutput(ns(method)), class = "college-glance-tile",
-      uiOutput(ns(latest)),
-      plotly::plotlyOutput(ns(plot), height = height),
+      div(class = "college-topic-body",
+          uiOutput(ns(latest)),
+          plotly::plotlyOutput(ns(plot), height = height)),
       cedar_data_panel(reactable::reactableOutput(ns(table)), description = "Each term's figures, a column group a line."),
       uiOutput(ns(link)))
   }
@@ -49,9 +54,13 @@ collegeUI <- function(id, choices) {
       ),
       filter_scope_stripe(uiOutput(ns("scope")))
     ),
+    # Its runs are timed as college_page: those under "college" (before
+    # 2026-12-14) logged a run that built nothing as one that built
+    # everything, and an estimate read from both fits neither.
     cedar_loading_overlay(
       ns("load"), run_button = ns("cp_button"), emoji = "\U0001f3db",
       loading_label = "Reading the college's students and courses…",
+      report_type = "college_page", fresh_default = 15L, cached_default = 1L,
       cedar_until_run(ns, "Pick a college, then press Show College.",
       dashboard_section(
         "Students in Its Majors",
@@ -62,13 +71,7 @@ collegeUI <- function(id, choices) {
                "method_majors", "majors_latest", "majors_plot", "majors_table", "majors_link"),
           tile("Coming Back the Next Term",
                "The share of its first-time students who came back after their 1st, 2nd, 3rd and 5th semesters.",
-               "method_returning", "returning_latest", "returning_plot", "returning_table", "returning_link"),
-          dashboard_subsection(
-            "Leaving Without a Degree",
-            "Its students who left without a degree, by the credits they had.",
-            method = uiOutput(ns("method_leaving")), class = "college-glance-tile",
-            uiOutput(ns("leaving_figure")),
-            uiOutput(ns("leaving_link"))))
+               "method_returning", "returning_latest", "returning_plot", "returning_table", "returning_link"))
       ),
       dashboard_section(
         "Courses It Teaches",
@@ -80,7 +83,7 @@ collegeUI <- function(id, choices) {
           tile("Students in Its Gen Ed Courses",
                "Registrations in its Gen Ed courses on the 15th day of classes, each fall, an area a line.",
                "method_gen_ed", "gen_ed_latest", "gen_ed_plot", "gen_ed_table", "gen_ed_link",
-               height = "360px"),
+               height = "400px"),
           tile("DFW Grades", "The share of attempts in its lower-division courses that ended in a D, F or W.",
                "method_dfw", "dfw_latest", "dfw_plot", "dfw_table", "dfw_link"),
           tile("How Its Sections Are Delivered",
@@ -97,7 +100,7 @@ collegeUI <- function(id, choices) {
 # Graduation's are the jobs their own pages make for the scope each opens on,
 # so a result built ahead for that page is the one read here; the college's
 # Headcount count and its students at census are this page's own.
-#   tables         list(headcount, retention, graduation, census, dfw, formats):
+#   tables         list(headcount, retention, census, dfw, formats):
 #                  the tables each reads (census with the course dimension,
 #                  for its Gen Ed courses).
 #   home_campuses  the students' home campuses Retention and Graduation offer.
@@ -105,7 +108,6 @@ collegeUI <- function(id, choices) {
 college_page_jobs <- function(tables, college, home_campuses, dfw_offers) {
   r <- retention_default_scope(home_campuses)
   d <- dfw_rates_default_scope(dfw_offers$campuses, dfw_offers$terms)
-  g <- graduation_default_scope(home_campuses)
   f <- course_formats_default_scope(dfw_offers$campuses, dfw_offers$terms)
   edge <- tables$census$edges[["last_enrolled_complete"]]
   list(
@@ -119,7 +121,6 @@ college_page_jobs <- function(tables, college, home_campuses, dfw_offers) {
     retention = retention_payload_job(tables$retention, r),
     # The 2nd semester of a fall starter is a spring.
     retention_spring = retention_payload_job(tables$retention, retention_page_scope("spring", r$level, r$campus)),
-    leaving = graduation_groups_job(tables$graduation, g$level, g$campus, college = college),
     enrollment = list(
       key = list("college_census", college, d$campus, d$term_type, edge),
       build = function() get_census_enrollment(tables$census$course_terms, list(
@@ -134,6 +135,11 @@ college_page_jobs <- function(tables, college, home_campuses, dfw_offers) {
     dfw = dfw_rates_payload_job(tables$dfw, d$term_type, d$campus, d$from_term, d$to_term),
     formats = course_formats_payload_job(tables$formats, f$term_type, f$campus, f$from_term, f$to_term, f$level))
 }
+
+# What the overlay names while a job is built, in a phrase after "Reading".
+COLLEGE_PAGE_READING <- c(majors = "its majors", retention = "Retention's fall terms",
+                          retention_spring = "Retention's spring terms", enrollment = "its students at census",
+                          gen_ed = "its Gen Ed courses", dfw = "DFW Rates", formats = "Course Formats")
 
 # The links out: each page as it opens, set to the college where it has one.
 .college_links <- function(page, home_campuses, dfw_offers) {
@@ -161,10 +167,13 @@ college_page_jobs <- function(tables, college, home_campuses, dfw_offers) {
 }
 
 # Each link's words and the page it opens.
+# A topic's links: its own page's, and for Coming Back Graduation's too, which
+# reads the students who left without a degree.
 COLLEGE_PAGE_LINKS <- list(
   majors = c("Every department and program, by level:", "Bird's Eye > Headcount"),
   returning = c("Every college's line, and who came back semester by semester:", "Bird's Eye > Retention"),
-  leaving = c("Where these students were a year before they left:", "Bird's Eye > Graduation, set to this college"),
+  leaving = c("Its students who left without a degree, by the credits they had:",
+              "Bird's Eye > Graduation, set to this college"),
   enrollment = c("Its courses and sections in the latest of these terms:", "Bird's Eye > Enrollment"),
   gen_ed = c("Each Gen Ed course, its sections and how they are delivered:", "Bird's Eye > Gen Ed, set to this college"),
   dfw = c("Every college's line, and the courses behind the rate:", "Bird's Eye > DFW Rates"),
@@ -172,21 +181,19 @@ COLLEGE_PAGE_LINKS <- list(
 
 # ── Server ───────────────────────────────────────────────────────────────────
 
-# student_terms, attempts, degrees, programs, applicants, terms, dims, edges,
-# boards, sections, course_terms, formats   the tables each page read here
-#          reads (as their servers take them).
+# student_terms, attempts, degrees, programs, applicants, dims, edges,
+# sections, course_terms, formats   the tables each page read here reads (as
+#          their servers take them).
 # courses, course_codes   the course dimension, for the Gen Ed courses.
 # home_campuses, dfw_offers  as college_page_jobs() takes them.
 # active   reactive: TRUE while College is the open tab.
-collegeServer <- function(id, student_terms, attempts, degrees, programs, applicants, terms, dims, edges, boards,
+collegeServer <- function(id, student_terms, attempts, degrees, programs, applicants, dims, edges,
                           sections, course_terms, formats, courses, course_codes, home_campuses, dfw_offers, active) {
   moduleServer(id, function(input, output, session) {
     tables <- list(
       headcount = list(programs = programs, dims = dims),
       retention = list(student_terms = student_terms, attempts = attempts, degrees = degrees, programs = programs,
                        applicants = applicants, edges = edges),
-      graduation = list(student_terms = student_terms, programs = programs, degrees = degrees, terms = terms,
-                        dims = dims, edges = edges, attempts = attempts, boards = boards),
       census = list(course_terms = course_terms, edges = edges, courses = courses, course_codes = course_codes),
       dfw = list(attempts = attempts, student_terms = student_terms, dims = dims, edges = edges),
       formats = list(attempts = attempts, sections = sections, student_terms = student_terms, dims = dims,
@@ -205,9 +212,16 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       req(isTRUE(active()), s, nzchar(s$cp_college %||% ""))
       college <- s$cp_college
       jobs <- college_page_jobs(tables, college, home_campuses, dfw_offers)
-      cedar_with_loading(session, session$ns("load"), report_type = "college", tryCatch({
-        r <- lapply(jobs, function(job) cedar_shared_result(job$key, job$build))
-        build_college_page(college, dims, r$majors, list(fall = r$retention, spring = r$retention_spring), r$leaving,
+      built <- 0L
+      cedar_with_loading(session, session$ns("load"), report_type = "college_page",
+                         cached = function() built == 0L, tryCatch({
+        r <- Map(function(job, name, i) cedar_shared_result(job$key, function() {
+          built <<- built + 1L
+          signal_load_progress(session, session$ns("load"), paste0(
+            "Reading ", COLLEGE_PAGE_READING[[name]], " (", i, " of ", length(jobs), ")…"))
+          job$build()
+        }), jobs, names(jobs), seq_along(jobs))
+        build_college_page(college, dims, r$majors, list(fall = r$retention, spring = r$retention_spring),
                            r$enrollment, r$gen_ed, r$dfw, r$formats,
                            list(term_type = retention_default_scope(home_campuses)$term_type,
                                 edge = edges[["last_enrolled_complete"]],
@@ -274,7 +288,9 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       })
       output[[paste0(part, "_link")]] <- renderUI({
         req(links())
-        .college_link_out(links()[[part]], COLLEGE_PAGE_LINKS[[part]][[1]], COLLEGE_PAGE_LINKS[[part]][[2]])
+        keys <- if (part == "returning") c("returning", "leaving") else part
+        tagList(lapply(keys, function(k) .college_link_out(links()[[k]], COLLEGE_PAGE_LINKS[[k]][[1]],
+                                                           COLLEGE_PAGE_LINKS[[k]][[2]])))
       })
       output[[paste0("method_", part)]] <- renderUI({
         p <- page(); req(p)
@@ -283,39 +299,28 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       })
     })
 
-    output$leaving_figure <- renderUI({
-      p <- page(); req(p)
-      parts <- college_leaving_parts(p)
-      cedar_finding_card(
-        "Left without a degree",
-        headline = fmt_count(sum(parts$n)), caption = "students in its majors",
-        cedar_segment_figure(parts, description = paste0(
-          "Of ", fmt_count(sum(parts$n)), " who left: ",
-          paste0(tolower(parts$label), " ", fmt_count(parts$n), collapse = ", "), ".")))
-    })
-    output$leaving_link <- renderUI({
-      req(links())
-      .college_link_out(links()$leaving, COLLEGE_PAGE_LINKS$leaving[[1]], COLLEGE_PAGE_LINKS$leaving[[2]])
-    })
-    output$method_leaving <- renderUI({
-      p <- page(); req(p)
-      tags$ul(lapply(college_page_method_notes(p, "leaving"), tags$li))
-    })
   })
 }
 
-# A tile's latest figures: a small figure a line (its latest term), or why the
-# college has no line.
+# A topic's latest figures, a card a line, each keyed to its line on the chart
+# beside it: the latest term's figure, then where the line started and which
+# way it is going, so no figure is read without its trend. Or why the college
+# has no line.
 .college_latest <- function(latest, absent, rate) {
   if (nrow(latest) == 0L) {
     return(p(class = "text-note", if (is.na(absent)) "The college has no figure here." else absent))
   }
+  figure <- function(v) if (rate) sprintf("%.1f%%", v) else fmt_count(v)
   div(class = "college-glance-latest",
       lapply(seq_len(nrow(latest)), function(i) {
         l <- latest[i, ]
-        cedar_stat_card(if (rate) sprintf("%.1f%%", l$value) else fmt_count(l$value),
-                        paste0(l$line, ", ", fmt_term(l$term)),
-                        note = if (rate) paste0(fmt_count(l$k), " of ", fmt_count(l$n)))
+        since <- if (l$first_term == l$term) "its only term drawn"
+                 else paste0("from ", figure(l$first_value), " in ", fmt_term(l$first_term))
+        trend <- if (is.na(l$direction)) "trend not read" else unname(CEDAR_TREND_WORDS[[l$direction]])
+        cedar_stat_card(figure(l$value), l$line,
+                        note = c(paste0(fmt_term(l$term), if (rate) paste0(", ", fmt_count(l$k), " of ", fmt_count(l$n))),
+                                 paste0(since, ", ", trend)),
+                        series = if (l$series <= CEDAR_SERIES_KEYS) l$series)
       }))
 }
 

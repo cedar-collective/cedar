@@ -618,6 +618,55 @@ test_that("loading estimates use recent browser totals and show the slow tail", 
   expect_equal(estimates$fresh_range$source, "default")
 })
 
+test_that("an estimate read from compute times adds the page's drawing time", {
+  # College, 2026-12-14: four browser runs that built nothing (about 3 s,
+  # drawing included) and two fresh runs logged by the server only (about 2 s
+  # of compute). The fresh estimate is the compute plus the drawing the
+  # browser runs show, never the compute alone beside a browser total.
+  report_file <- tempfile(fileext = ".csv")
+  client_file <- tempfile(fileext = ".csv")
+  old_report <- report_timing_log_file
+  old_client <- client_render_timing_log_file
+  assign("report_timing_log_file", report_file, envir = .GlobalEnv)
+  assign("client_render_timing_log_file", client_file, envir = .GlobalEnv)
+  on.exit({
+    assign("report_timing_log_file", old_report, envir = .GlobalEnv)
+    assign("client_render_timing_log_file", old_client, envir = .GlobalEnv)
+    unlink(c(report_file, client_file))
+  }, add = TRUE)
+
+  report <- empty_report_timings()[rep(NA_integer_, 2), , drop = FALSE]
+  report$timestamp <- c("2026-01-01 10:00:00", "2026-01-01 10:01:00")
+  report$report_type <- "college_page"
+  report$duration_sec <- c(1.9, 2.2)
+  report$cached <- 0L
+  write_report_timings(report, report_file)
+
+  client <- empty_client_timings()[rep(NA_integer_, 4), , drop = FALSE]
+  client$timestamp <- sprintf("2026-01-01 10:02:%02d", 1:4)
+  client$report_type <- "college_page"
+  client$overlay_id <- "college-load"
+  client$compute_sec <- c(0.2, 0.3, 0.5, 0.6)
+  client$post_compute_sec <- c(2.6, 2.8, 3.0, 3.2)
+  client$total_sec <- client$compute_sec + client$post_compute_sec
+  client$cached <- 1L
+  write_client_timings(client, client_file)
+
+  estimates <- report_time_estimates("college_page", fresh_default = 15, cached_default = 1)
+  expect_equal(estimates$cached_range$source, "browser_total")
+  expect_equal(estimates$cached, 3L)
+  # median(1.9, 2.2) + median drawing 2.9 = 4.95
+  expect_equal(estimates$fresh_range$source, "server_compute_plus_drawing")
+  expect_equal(estimates$fresh, 5L)
+  expect_gt(estimates$fresh, estimates$cached)
+
+  # With no browser run to read a drawing time from, a compute time stands alone.
+  write_client_timings(empty_client_timings(), client_file)
+  alone <- report_time_estimates("college_page", fresh_default = 15, cached_default = 1)
+  expect_equal(alone$fresh_range$source, "server_compute")
+  expect_equal(alone$fresh, 2L)
+})
+
 test_that("performance summary combines browser latency with server memory", {
   report_file <- tempfile(fileext = ".csv")
   client_file <- tempfile(fileext = ".csv")

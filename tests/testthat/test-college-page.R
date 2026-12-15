@@ -1,10 +1,10 @@
 # The College page's payload (R/features/college-page.R) over CP01
 # (fixtures/scenario_tables.R): Headcount over test_programs, Retention over
-# RR01, Graduation's three groups over XC01 / CS01, census over
-# course_history_terms, DFW Rates over df_attempts and Course Formats over DF01.
+# RT03 / RT04, census over course_history_terms and the designed data, DFW Rates
+# over df_attempts and Course Formats over DF01.
 
 test_that("the majors are Headcount's first majors, a line a level, in the page's terms", {
-  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed, cp01$dfw,
+  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed, cp01$dfw,
                              cp01$formats, cp01_opt)
   m <- page$students$majors
   # Fall 2020's 7 undergraduates: the springs and the graduate students' one
@@ -22,12 +22,12 @@ test_that("the majors are Headcount's first majors, a line a level, in the page'
   # And a minor that term, which is not a first major.
   majors$data <- rbind(majors$data, tibble::tibble(term = 202080L, student_level = "Undergraduate",
                                                    program_type = "First Minor", degree = "BA", student_count = 5L))
-  page <- build_college_page("AS", test_dims, majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed, cp01$dfw,
+  page <- build_college_page("AS", test_dims, majors, cp01$retention, cp01$enrollment, cp01$gen_ed, cp01$dfw,
                              cp01$formats, cp01_opt)
   expect_equal(page$students$majors$series$value, 10)
 
   # Before Fall 2020 settles there is no fall to read, and the page says so.
-  early <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed, cp01$dfw,
+  early <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed, cp01$dfw,
                               cp01$formats, utils::modifyList(cp01_opt, list(edge = 202060L)))
   expect_equal(nrow(early$students$majors$series), 0L)
   expect_false(is.na(college_line_absent(early, "majors")))
@@ -42,7 +42,7 @@ test_that("the majors' campus is passed to Headcount as the declarations spell i
 })
 
 test_that("coming back is the college's first-time students after their 1st, 2nd, 3rd and 5th semesters", {
-  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed,
+  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed,
                              cp01$dfw, cp01$formats, cp01_opt)
   r <- page$students$returning
   # RT03 and RT04: AS's own first-time students. The 5th semester is EN's.
@@ -67,44 +67,26 @@ test_that("coming back is the college's first-time students after their 1st, 2nd
                t$direction[t$college == "AS" & t$entry_type == "first_time" & t$stage == 1L])
 
   # EN's students are in their 5th semester only.
-  en <- build_college_page("EN", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed,
+  en <- build_college_page("EN", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed,
                            cp01$dfw, cp01$formats, cp01_opt)
   expect_equal(en$students$returning$lines, "5th semester")
   expect_equal(en$students$returning$series$k, c(92L, 86L, 80L, 74L))
   expect_equal(en$students$returning$trend$direction, "falling")
 
   # A college with no semester read says why, and has no line.
-  uc <- build_college_page("UC", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed,
+  uc <- build_college_page("UC", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed,
                            cp01$dfw, cp01$formats, cp01_opt)
   expect_equal(nrow(uc$students$returning$series), 0L)
   expect_false(is.na(college_line_absent(uc, "returning")))
 
   # The spring payload is not a fall's.
   swapped <- list(fall = cp01$retention$spring, spring = cp01$retention$fall)
-  expect_error(build_college_page("AS", test_dims, cp01$majors, swapped, cp01$leaving, cp01$enrollment, cp01$gen_ed,
+  expect_error(build_college_page("AS", test_dims, cp01$majors, swapped, cp01$enrollment, cp01$gen_ed,
                                   cp01$dfw, cp01$formats, cp01_opt), "reads spring terms")
 })
 
-test_that("the students who left are everyone who left: the three groups, then the rest", {
-  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed, cp01$dfw,
-                             cp01$formats, cp01_opt)
-  parts <- college_leaving_parts(page)
-  # 7 left: 2 close to a degree, 1 with the credits, 1 past the aid limit and
-  # 3 with fewer credits than any group.
-  expect_equal(parts$label, c(cp01$leaving$groups$label, "Fewer credits"))
-  expect_equal(parts$n, c(2L, 1L, 1L, 3L))
-  expect_equal(sum(parts$n), cp01$leaving$meta$n_left)
-
-  # Groups holding more students than left cannot be drawn as parts of them.
-  overlapping <- cp01$leaving
-  overlapping$meta$n_left <- 3L
-  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, overlapping, cp01$enrollment, cp01$gen_ed, cp01$dfw,
-                             cp01$formats, cp01_opt)
-  expect_error(college_leaving_parts(page), "must not overlap")
-})
-
 test_that("the courses' lines are the census series, DFW Rates' college line and its formats", {
-  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed, cp01$dfw,
+  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed, cp01$dfw,
                              cp01$formats, cp01_opt)
   e <- page$courses$enrollment
   expect_equal(e$lines, "Lower division")
@@ -124,7 +106,7 @@ test_that("the courses' lines are the census series, DFW Rates' college line and
 })
 
 test_that("its Gen Ed courses at census are a line an area, and only its listed courses count", {
-  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed,
+  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed,
                              cp01$dfw, cp01$formats, cp01_opt)
   g <- page$courses$gen_ed
   # SOSC's Gen Ed courses in the springs: area 4 is ANTH 1140, ANTH 2175 and
@@ -143,7 +125,7 @@ test_that("a part's table puts each line in its own columns, empty where the lin
   dfw <- cp01$dfw
   first <- dfw$by_college$terms$college == "UC" & dfw$by_college$terms$term == 201980L
   dfw$by_college$terms$in_trend[first] <- FALSE
-  page <- build_college_page("UC", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed, dfw,
+  page <- build_college_page("UC", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed, dfw,
                              cp01$formats, cp01_opt)
   t <- college_line_table(page, "dfw")
   expect_equal(unname(t$lines), "l1")
@@ -151,7 +133,7 @@ test_that("a part's table puts each line in its own columns, empty where the lin
   expect_equal(t$rows$l1_k, c(3L, 6L, 9L))
 
   # Two lines, one missing a term: the formats with Fall 2022's hybrid 0.
-  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed, cp01$dfw,
+  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed, cp01$dfw,
                              cp01$formats, cp01_opt)
   t <- college_line_table(page, "online")
   expect_equal(names(t$lines), c("In person", "Online", "Hybrid", "Not classified"))
@@ -161,6 +143,16 @@ test_that("a part's table puts each line in its own columns, empty where the lin
   latest <- college_line_latest(page, "online")
   expect_equal(latest$term, rep(202280L, 4))
   expect_equal(latest$line, c("In person", "Online", "Hybrid", "Not classified"))
+  # Each figure comes with where its line started and its colour on the chart:
+  # Hybrid from 40% in Fall 2019 to 0 in Fall 2022, the third line drawn.
+  expect_equal(latest$series, 1:4)
+  expect_equal(latest$first_term, rep(201980L, 4))
+  hybrid <- latest[latest$line == "Hybrid", ]
+  expect_equal(c(hybrid$first_value, hybrid$value), c(40, 0))
+  # A line read in two terms: Gen Ed's area 4, 64 in Spring 2020 and 21 in
+  # Spring 2021.
+  g <- college_line_latest(page, "gen_ed")
+  expect_equal(c(g$first_term, g$first_value, g$term, g$value), c(202010, 64, 202110, 21))
 
   p <- prepare_college_line_plot_data(page, "enrollment")
   expect_equal(levels(p$line), "Lower division")
@@ -168,14 +160,14 @@ test_that("a part's table puts each line in its own columns, empty where the lin
 })
 
 test_that("the College page refuses what it cannot read", {
-  args <- list(test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed, cp01$dfw, cp01$formats,
+  args <- list(test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed, cp01$dfw, cp01$formats,
                cp01_opt)
   expect_error(do.call(build_college_page, c(list("ZZ"), args)), "not a college")
   bad <- args
   bad[[3]] <- list()
   expect_error(do.call(build_college_page, c(list("AS"), bad)), "build_retention_dashboard")
   bad <- args
-  bad[[9]] <- list(edge = 202110L)
+  bad[[8]] <- list(edge = 202110L)
   expect_error(do.call(build_college_page, c(list("AS"), bad)), "term_type")
   bad <- args
   bad[[2]] <- list(data = cp01$majors$data["term"])
@@ -187,9 +179,9 @@ test_that("the College page refuses what it cannot read", {
 
 test_that("the College page's words", {
   testthat::local_edition(3)
-  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$leaving, cp01$enrollment, cp01$gen_ed, cp01$dfw,
+  page <- build_college_page("AS", test_dims, cp01$majors, cp01$retention, cp01$enrollment, cp01$gen_ed, cp01$dfw,
                              cp01$formats, cp01_opt)
   expect_snapshot(format_college_page(page))
-  expect_snapshot(lapply(c("majors", "returning", "leaving", "enrollment", "gen_ed", "dfw", "online"),
+  expect_snapshot(lapply(c("majors", "returning", "enrollment", "gen_ed", "dfw", "online"),
                          function(part) college_page_method_notes(page, part)))
 })

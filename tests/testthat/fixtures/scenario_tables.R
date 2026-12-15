@@ -4349,9 +4349,6 @@ cd01 <- local({
 #               its 3rd, 100, 85 back; EN's 5th, 100, 92, 86, 80, 74 back) and
 #               RT04 (AS's first-time 2nd semester, 50 a spring, 38, 40, 42
 #               back).
-#   leaving     Graduation's three groups over XC01 and CS01 (gg01), every
-#               student in college AS: 7 left, 2 close to a degree, 1 with the
-#               credits, 1 past the aid limit, 3 with fewer credits.
 #   enrollment  census over course_history_terms for ARTS's courses at ABQ and
 #               EA, falls through Fall 2021 (cm01_edges): lower division 159,
 #               194, 320 (SOCI 104's row has no class-list side) and 120.
@@ -4372,7 +4369,6 @@ cp01 <- list(
   majors = suppressMessages(get_headcount(test_programs, list(college = "ARTS"),
                                           group_by = c("term", "student_level", "program_type"), dims = test_dims)),
   retention = list(fall = rt03$dashboard, spring = rt04$dashboard),
-  leaving = build_graduation_groups(gg01$exit, gg01$standing),
   enrollment = get_census_enrollment(course_history_terms, list(
     course_college = "ARTS", course_campus = c("ABQ", "EA"), term_type = "fall", data_edges = cm01_edges)),
   gen_ed = local({

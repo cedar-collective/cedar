@@ -1015,10 +1015,19 @@ get_average_report_time <- function(report_type, fresh_only = TRUE, cached_only 
 # totals take precedence over calculation-only timings. The median-to-P90 range
 # communicates both a typical run and the slow tail; static defaults are used
 # only until observations exist.
+#
+# A path with too few browser totals reads the server's compute times plus the
+# time the page's browser runs spend after the compute (drawing its outputs,
+# post_compute_sec, either path's runs): a compute time alone leaves the
+# drawing out, and set beside the other path's browser total it made a page's
+# label read "cached ~3s; fresh ~2s" (College, 2026-12-14).
 report_time_estimates <- function(report_type, fresh_default = NULL, cached_default = NULL) {
   client_history <- tryCatch(
     read_client_timings(), error = function(e) empty_client_timings()
   )
+  drawn <- client_history$post_compute_sec[client_history$report_type == report_type]
+  drawn <- tail(drawn[is.finite(drawn) & drawn >= 0], 100L)
+  drawing <- if (length(drawn)) stats::median(drawn) else 0
   server_history <- NULL
   load_server_history <- function() {
     if (is.null(server_history)) {
@@ -1050,8 +1059,8 @@ report_time_estimates <- function(report_type, fresh_default = NULL, cached_defa
         is.na(server$cached) | server$cached == 0L
       }
       values <- tail(server$duration_sec[keep], 100L)
-      values <- values[is.finite(values) & values >= 0]
-      source <- "server_compute"
+      values <- values[is.finite(values) & values >= 0] + drawing
+      source <- if (drawing > 0) "server_compute_plus_drawing" else "server_compute"
     }
 
     if (length(values) == 0L) {
