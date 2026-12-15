@@ -582,55 +582,6 @@ course_listing_overlap_note <- function(overlap, n_codes) {
 }
 
 
-#' Say which other codes the course has been listed under
-#'
-#' Reads `listed_as` off the overview's section history: the schedule's code
-#' for the course in each campus-term, beside the `course_id` the report is
-#' keyed on. Names every former code with the terms it covered, so a reader
-#' knows the SOC 371 years are in SOCI 371's charts and why.
-#'
-#' @param overview Overview payload from `assemble_course_overview()`.
-#' @param course_code The course's id, the code the report is named by.
-#' @param selected_code The code that was picked, when it differs.
-#' @return One or two sentences, or NULL when the course has carried one code.
-course_former_codes_note <- function(overview, course_code, selected_code = NULL) {
-  sections <- overview$sections
-  spans <- character(0)
-  former <- tibble::tibble(listed_as = character(), term = integer())
-  if (!is.null(sections) && nrow(sections) > 0 && "listed_as" %in% names(sections)) {
-    former <- sections %>%
-      dplyr::filter(!is.na(listed_as), nzchar(listed_as)) %>%
-      tidyr::separate_rows(listed_as, sep = " / ") %>%
-      dplyr::filter(listed_as != .env$course_code)
-  }
-  if (nrow(former) > 0) {
-    former <- former %>%
-      dplyr::group_by(listed_as) %>%
-      dplyr::summarize(first = min(term), last = max(term), .groups = "drop") %>%
-      dplyr::arrange(first)
-    spans <- paste0(
-      former$listed_as, " (",
-      ifelse(former$first == former$last, fmt_term(former$first),
-             paste(fmt_term(former$first), "to", fmt_term(former$last))),
-      ")"
-    )
-  }
-  picked <- if (!is.null(selected_code) && !identical(selected_code, course_code)) {
-    paste0(selected_code, " is now ", course_code, ". ")
-  } else {
-    ""
-  }
-  if (length(spans) == 0 && !nzchar(picked)) return(NULL)
-  listed <- if (length(spans) > 0) {
-    paste0("Also listed as ", paste(spans, collapse = ", "),
-           ": every term under a former code is counted here as ", course_code, ".")
-  } else {
-    ""
-  }
-  paste0(picked, listed)
-}
-
-
 build_course_overview_metric_plot <- function(overview, source, metric, y_label,
                                               term_type = NULL, campuses = NULL) {
   source <- match.arg(source, c("lifecycle", "sections"))
@@ -1362,12 +1313,11 @@ create_course_base_data <- function(data_objects, opt) {
     stop("[course_report.R] create_course_base_data requires opt$course")
   }
   # The report is for the course (ADR-001 step 4), named by its current code:
-  # a former code picked from the schedule resolves to it here, once, and every
-  # tab below reads opt$course as that course_id. `selected_code` keeps what
-  # was picked so the page can say "SOC 371 is now SOCI 371".
+  # a former code (an old link, an analyst's call) resolves to it here, once,
+  # and every tab below reads opt$course as that course_id.
   sections <- data_objects[["cedar_sections"]]
-  selected_code <- as.character(opt[["course"]])[[1]]
-  opt[["course"]] <- course_id_of(sections, selected_code, "create_course_base_data")
+  opt[["course"]] <- course_id_of(sections, as.character(opt[["course"]])[[1]],
+                                  "create_course_base_data")
   enrollment_payload <- assemble_course_enrollment_payload(
     data_objects[["cedar_registrations"]], sections, opt
   )
@@ -1378,7 +1328,6 @@ create_course_base_data <- function(data_objects, opt) {
   list(
     course_code  = opt[["course"]],
     course_name  = opt[["course"]],
-    selected_code = selected_code,
     overview     = enrollment_payload$overview,
     plots        = list(),
     tables       = course_data,

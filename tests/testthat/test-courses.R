@@ -188,33 +188,34 @@ test_that("course_former_code_spans names each course's former codes with their 
   expect_error(course_former_code_spans(dplyr::select(test_sections, -course_id)), "course_id")
 })
 
-test_that("a course picker names each course by its code and title, a former code under the course it became", {
+test_that("a course picker lists each course once, by its current code and title, and finds it by an earlier code", {
   rn <- rn01_course_tables
   secs <- course_picker_choices(rn$cedar_sections, rn01_courses)
   expect_equal(names(secs), c("value", "label", "detail", "search", "order"))
-  # Courses by code, each former code right after its course.
-  expect_equal(secs$value, c("HIST 3201", "HIST 320", "LING 2110", "PHIL 1115", "PHIL 150",
-                             "SOCI 2315", "SOC 250", "SOCI 371", "SOC 371"))
-  expect_equal(secs$order, seq_len(9L))
+  # One row a course, by code; a code a course carried before (HIST 320, SOC
+  # 250, SOC 371) is not listed. PHIL 150's renumbering is not confirmed, so it
+  # and PHIL 1115 are two courses, each listed.
+  expect_equal(secs$value, c("HIST 3201", "LING 2110", "PHIL 1115", "PHIL 150", "SOCI 2315", "SOCI 371"))
+  expect_equal(secs$order, seq_len(6L))
   row <- function(tbl, code) tbl[tbl$value == code, ]
   expect_equal(row(secs, "SOCI 2315")$label, "SOCI 2315 \u00b7 Social Problems")
   expect_equal(row(secs, "SOCI 2315")$detail, "Social Problems")
-  expect_equal(row(secs, "SOC 250")$label, "SOC 250 \u00b7 now SOCI 2315")
-  expect_equal(row(secs, "SOC 250")$detail, "now SOCI 2315")
-  # Found with or without the space, and a course by its title; a former code
-  # by its own code only, so a title lists its course once.
+  # Found with or without the space, by its title, and by the code it carried
+  # before, which finds that course alone.
   words <- function(tbl, code) strsplit(row(tbl, code)$search, " ", fixed = TRUE)[[1]]
-  expect_true(all(c("soci", "2315", "soci2315", "social", "problems") %in% words(secs, "SOCI 2315")))
-  expect_setequal(words(secs, "SOC 250"), c("soc", "250", "soc250"))
+  expect_true(all(c("soci", "2315", "soci2315", "social", "problems", "soc", "250", "soc250") %in%
+                    words(secs, "SOCI 2315")))
+  expect_equal(secs$value[grepl("soc250", secs$search, fixed = TRUE)], "SOCI 2315")
+  expect_equal(secs$value[grepl("hist320", secs$search, fixed = TRUE)], "HIST 3201")
   expect_equal(secs$value[grepl("problems", secs$search, fixed = TRUE)], "SOCI 2315")
   # The class list carries its own codes: SOCI 250, where the schedule said SOC 250.
   regs <- course_picker_choices(rn$cedar_registrations, rn01_courses)
-  expect_equal(row(regs, "SOCI 250")$label, "SOCI 250 \u00b7 now SOCI 2315")
-  expect_false("SOC 250" %in% regs$value)
-  # Every pick resolves to its course, as the readers resolve it.
-  expect_equal(unique(vapply(secs$value[secs$value %in% c("SOC 250", "SOCI 2315")],
-                             function(code) course_id_of(rn$cedar_sections, code), "")), "SOCI 2315")
-  # A table with no former code (Enrollment narrowed to one subject), or no row.
+  expect_false(any(c("SOCI 250", "SOC 250") %in% regs$value))
+  expect_true("soci250" %in% words(regs, "SOCI 2315"))
+  expect_false("soc250" %in% words(regs, "SOCI 2315"))
+  # A course with one code is searched by its code and title only.
+  expect_setequal(words(secs, "LING 2110"), c("ling", "2110", "ling2110", "language", "matters"))
+  # A table narrowed to one subject (Enrollment), or with no row.
   ling <- course_picker_choices(rn$cedar_sections[rn$cedar_sections$course_id == "LING 2110", ], rn01_courses)
   expect_equal(ling$value, "LING 2110")
   expect_equal(ling$label, "LING 2110 \u00b7 Language Matters")
@@ -225,6 +226,27 @@ test_that("a course picker names each course by its code and title, a former cod
                "not in the course dimension")
   expect_error(course_picker_choices(test_sections_rn, rn01_courses), "needs columns course_id and listed_code")
   expect_error(course_picker_choices(rn$cedar_sections, dplyr::select(rn01_courses, -course_title)), "course_title")
+})
+
+test_that("a page scoped to picked courses names the earlier numbers counted in them", {
+  rn <- rn01_course_tables
+  # One course: its earlier numbers and the terms each covered.
+  expect_equal(course_earlier_numbers("HIST 3201", rn$cedar_sections),
+               "HIST 320 (Spring 2020 to Fall 2020)")
+  # The schedule and the class list each carry their own earlier code.
+  expect_equal(course_earlier_numbers("SOCI 2315", rn$cedar_sections, rn$cedar_registrations),
+               "SOC 250 (Spring 2020), SOCI 250 (Spring 2020)")
+  # Several: each course that has any, named first, in pick order; one that
+  # has carried a single code is left out.
+  expect_equal(course_earlier_numbers(c("SOCI 2315", "LING 2110", "HIST 3201"), rn$cedar_sections),
+               "SOCI 2315: SOC 250 (Spring 2020); HIST 3201: HIST 320 (Spring 2020 to Fall 2020)")
+  # Nothing to say: one code only, or no pick.
+  expect_null(course_earlier_numbers("LING 2110", rn$cedar_sections, rn$cedar_registrations))
+  expect_null(course_earlier_numbers(c("LING 2110", "LING 2110"), rn$cedar_sections))
+  expect_null(course_earlier_numbers(NULL, rn$cedar_sections))
+  expect_null(course_earlier_numbers(character(0), rn$cedar_sections))
+  expect_error(course_earlier_numbers("HIST 3201", dplyr::select(rn$cedar_sections, -course_id)),
+               "needs columns course_id and listed_code")
 })
 
 test_that("course_ids_of resolves picked codes, current or former, over a reader's tables", {

@@ -443,8 +443,16 @@ cedar_link_value <- function(state, spec_title, key) {
 # arrives. Linked sessions initialize directly to the declared value; ordinary
 # sessions initialize empty. This avoids racing an unselected choices update
 # against a later selected update in the browser.
+#   resolve   optional: a function of the link's values giving the choices'
+#             own values for them, for a box whose links may carry a value it
+#             no longer lists (a course's earlier number, in a link copied
+#             before the box listed current numbers only). The resolved value
+#             is kept on the root session (`cedar_link_resolved`, by the box's
+#             full id): the link's run waits for the box to hold it
+#             (cedar_schedule_link_restore()), and a page that refills the
+#             box's choices keeps it selected until it arrives.
 cedar_linked_server_selectize <- function(session, root_session, input_id, choices,
-                                          spec_title, key) {
+                                          spec_title, key, resolve = NULL) {
   link_state <- root_session$userData$cedar_link_state
   if (!is.function(link_state)) {
     stop("cedar_link_server() must be installed before linked selectizes")
@@ -452,6 +460,12 @@ cedar_linked_server_selectize <- function(session, root_session, input_id, choic
 
   shiny::observeEvent(link_state(), {
     selected <- cedar_link_value(link_state(), spec_title, key)
+    if (!is.null(resolve) && !is.null(selected)) {
+      selected <- resolve(selected)
+      resolved <- root_session$userData$cedar_link_resolved %||% list()
+      resolved[[session$ns(input_id)]] <- selected
+      root_session$userData$cedar_link_resolved <- resolved
+    }
     shiny::updateSelectizeInput(
       session, input_id, choices = choices,
       selected = selected %||% character(0), server = TRUE
@@ -567,7 +581,10 @@ cedar_schedule_link_restore <- function(session, input, items, autorun = FALSE,
     i <- item_index()
     if (i <= length(items)) {
       item <- items[[i]]
-      if (cedar_restore_values_match(input[[item$id]], item$value)) {
+      # A box whose module resolved the link's value (a course's earlier
+      # number: cedar_linked_server_selectize(resolve =)) holds the resolved one.
+      expected <- session$userData$cedar_link_resolved[[item$id]] %||% item$value
+      if (cedar_restore_values_match(input[[item$id]], expected)) {
         item_index(i + 1L)
       } else {
         cedar_apply_restore_item(session, item)

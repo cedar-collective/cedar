@@ -357,28 +357,26 @@ course_code_lookup <- function(tbl, caller = "course_code_lookup") {
   lookup
 }
 
-#' A course picker's choices: every course by its code and title, and every
-#' code it has carried
+#' A course picker's choices: every course by its current code and title
 #'
 #' For course_picker_input() (R/modules/ui-helpers.R), the one course box,
 #' whose reader resolves a picked code to its course (the shared `course`
-#' filter in filter.R, course_id_of(), course_ids_of()): SOC 371 and SOCI 371
-#' both pick the one course. One row per code the table carries. A course's own
-#' code is named with its title; a code it carried before is listed right
-#' after it, named with the course it became, so a reader who knows the old
-#' code finds the course and sees what it is now. `search` is what a reader
-#' may type to find the row: the code with and without its space, and for a
-#' course its title. A former code is found by its own code only, so a title
-#' lists its course once.
+#' filter in filter.R, course_id_of(), course_ids_of()). One row per course,
+#' named by the code it carries now with its title: a code it carried before
+#' is not listed, because a course is followed across its renumberings and a
+#' page scoped to it says which earlier numbers it counts
+#' (course_earlier_numbers_chip()). `search` is what a reader may type to find
+#' the row: the code with and without its space, its title, and each code it
+#' carried before, so a reader who types the old number is shown the course
+#' under its current one.
 #'
 #' @param tbl A loaded table.
 #' @param courses The course dimension's `courses` (`cedar_courses`), for each
 #'   course's title. Stops on a course of `tbl` it does not hold: it was built
 #'   from other tables.
-#' @return A data frame, one row per code, in the order listed (courses by
-#'   code, each former code under its course): `value` the code, `label` what
-#'   the box shows once picked, `detail` what follows the code in the list (the
-#'   title, or the course a former code became), `search`, `order`.
+#' @return A data frame, one row per course, by code: `value` the course's
+#'   current code (its id), `label` what the box shows once picked, `detail`
+#'   what follows the code in the list (the title), `search`, `order`.
 course_picker_choices <- function(tbl, courses) {
   listed <- .listed_codes(tbl, "course_picker_choices")
   .courses_need(courses, c("course_id", "course_title"), "course_picker_choices(): courses")
@@ -393,26 +391,23 @@ course_picker_choices <- function(tbl, courses) {
   }
   title <- courses$course_title[match(ids, courses$course_id)]
   title[!is.na(title) & !nzchar(trimws(title))] <- NA_character_
-  former <- pairs[!is.na(pairs$code) & pairs$code != pairs$course_id, , drop = FALSE]
-  former <- former[!former$code %in% ids, , drop = FALSE]
   bare <- function(code) gsub(" ", "", code, fixed = TRUE)
-  # recycle0: a table with no course, or no former code, gives no row (paste0()
-  # would make one of "now " alone).
+  # The codes a course carried before, for the search only.
+  former <- pairs[!is.na(pairs$code) & pairs$code != pairs$course_id & !pairs$code %in% ids, , drop = FALSE]
+  formerly <- vapply(split(former$code, former$course_id), function(codes) {
+    paste(c(codes, bare(codes)), collapse = " ")
+  }, character(1))
+  formerly <- unname(formerly[ids])
+  formerly[is.na(formerly)] <- ""
   named <- !is.na(title)
   detail <- ifelse(named, title, "")
-  rows <- rbind(
-    data.frame(value = ids, course = ids, former = rep(FALSE, length(ids)),
-               label = ifelse(named, paste0(ids, " \u00b7 ", detail, recycle0 = TRUE), ids),
-               detail = as.character(detail),
-               search = tolower(paste(ids, bare(ids), detail, recycle0 = TRUE)),
-               stringsAsFactors = FALSE),
-    data.frame(value = former$code, course = former$course_id, former = rep(TRUE, nrow(former)),
-               label = paste0(former$code, " \u00b7 now ", former$course_id, recycle0 = TRUE),
-               detail = paste0("now ", former$course_id, recycle0 = TRUE),
-               search = tolower(paste(former$code, bare(former$code), recycle0 = TRUE)),
-               stringsAsFactors = FALSE)
-  )
-  rows <- rows[order(rows$course, rows$former, rows$value, method = "radix"), , drop = FALSE]
+  # recycle0: a table with no course gives no row.
+  rows <- data.frame(value = ids,
+                     label = ifelse(named, paste0(ids, " \u00b7 ", detail, recycle0 = TRUE), ids),
+                     detail = as.character(detail),
+                     search = trimws(tolower(paste(ids, bare(ids), detail, formerly, recycle0 = TRUE))),
+                     stringsAsFactors = FALSE)
+  rows <- rows[order(rows$value, method = "radix"), , drop = FALSE]
   rows$order <- seq_len(nrow(rows))
   rownames(rows) <- NULL
   rows[, c("value", "label", "detail", "search", "order")]
@@ -533,8 +528,8 @@ course_code_renames <- function(tbl) {
 #' One row per course the tables list under more than one code: every code
 #' other than its `course_id`, each with the terms it ran under, oldest first
 #' (`"HIST 320 (Spring 2020 to Fall 2020)"`). The text a scan over many
-#' courses puts beside a course it follows across its codes, as
-#' course_former_codes_note() does for one course.
+#' courses puts beside a course it follows across its codes, and what
+#' course_earlier_numbers() reads for a page scoped to picked courses.
 #'
 #' @param ... Loaded tables (with `term`).
 #' @return A tibble with `subject_course` (the `course_id`) and
@@ -564,6 +559,38 @@ course_former_code_spans <- function(...) {
     # course, the same on every campus; the rows this text joins keep theirs.
     dplyr::group_by(subject_course = course_id) %>%
     dplyr::summarize(former_codes = paste(span, collapse = ", "), .groups = "drop")
+}
+
+#' The earlier numbers counted in the courses a page is scoped to
+#'
+#' The course box lists a course once, under the number it carries now, and
+#' every term it ran under an earlier number is counted with it. This is the
+#' line a page scoped to picked courses puts in its scope bar
+#' (course_earlier_numbers_chip(), R/modules/ui-helpers.R), so a reader sees
+#' that the earlier years are in the figures: course_former_code_spans() over
+#' the picked courses' own rows.
+#'
+#' @param course_ids The picked courses' ids (what the box sends, or
+#'   course_ids_of()); NULL or none is no pick.
+#' @param ... Loaded tables (with `term`): the ones the page counts from.
+#' @return One line, or NULL when no course is picked or none of them was
+#'   listed under another number. For one course, its earlier numbers with the
+#'   terms each covered (`"HIST 320 (Spring 2020 to Fall 2020)"`); for several,
+#'   each course that has any, named first (`"HIST 3201: HIST 320 (...); SOCI
+#'   371: SOC 371 (...)"`), in pick order.
+course_earlier_numbers <- function(course_ids, ...) {
+  course_ids <- unique(as.character(course_ids))
+  course_ids <- course_ids[!is.na(course_ids) & nzchar(course_ids)]
+  if (length(course_ids) == 0L) return(NULL)
+  tables <- lapply(list(...), function(tbl) {
+    .listed_codes(tbl, "course_earlier_numbers")
+    dplyr::filter(tbl, !is.na(course_id), course_id %in% .env$course_ids)
+  })
+  spans <- do.call(course_former_code_spans, tables)
+  spans <- spans[match(course_ids, spans$subject_course, nomatch = 0L), , drop = FALSE]
+  if (nrow(spans) == 0L) return(NULL)
+  if (length(course_ids) == 1L) return(spans$former_codes)
+  paste(paste0(spans$subject_course, ": ", spans$former_codes), collapse = "; ")
 }
 
 #' Screen the data for codes that look like successions of other codes

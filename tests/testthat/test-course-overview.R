@@ -495,7 +495,7 @@ test_that("overview plot builders return campus-separated Plotly charts", {
 # SOC 371 became SOCI 371 (RN01A/B). Before, a report for HIST 3201 began in
 # Spring 2021 and HIST 320's two terms were a different course.
 
-test_that("Course Dynamics follows a course across its codes and names the former ones", {
+test_that("Course Dynamics follows a course across the codes it has carried", {
   rn <- rn01_course_tables
   opt <- create_test_opt(list(course = "HIST 3201"))
   payload <- assemble_course_enrollment_payload(rn$cedar_registrations, rn$cedar_sections, opt)
@@ -527,23 +527,11 @@ test_that("Course Dynamics follows a course across its codes and names the forme
   expect_equal(row("Final")$current, "1")
   expect_equal(row("Final")$prior[[1]], "1")
 
-  # The page says so, with the terms each former code covered.
-  expect_equal(
-    course_former_codes_note(payload$overview, "HIST 3201"),
-    paste0("Also listed as HIST 320 (Spring 2020 to Fall 2020): every term under a ",
-           "former code is counted here as HIST 3201.")
-  )
-  expect_equal(
-    course_former_codes_note(payload$overview, "HIST 3201", selected_code = "HIST 320"),
-    paste0("HIST 320 is now HIST 3201. Also listed as HIST 320 (Spring 2020 to Fall 2020): ",
-           "every term under a former code is counted here as HIST 3201.")
-  )
-  # A course that has carried one code gets no note.
+  # A course that has carried one code is listed under it every term.
   one_code <- assemble_course_enrollment_payload(
     rn$cedar_registrations, rn$cedar_sections, create_test_opt(list(course = "LING 2110"))
   )
   expect_equal(one_code$overview$sections$listed_as, c("LING 2110", "LING 2110"))
-  expect_null(course_former_codes_note(one_code$overview, "LING 2110"))
 
   # A former code picked from the schedule is the same course, named by its
   # current code; a section table without the id is refused.
@@ -573,9 +561,8 @@ test_that("the whole Course Dynamics payload is keyed on the course", {
   base <- suppressMessages(
     create_course_base_data(rn_objects, list(course = "HIST 320", skip_cache = TRUE))
   )
-  # Named by the current code; what was picked is kept for the page.
+  # Named by the current code.
   expect_equal(base$course_code, "HIST 3201")
-  expect_equal(base$selected_code, "HIST 320")
   expect_equal(base$opt$course, "HIST 3201")
   expect_equal(base$overview$lifecycle$term, c(202010L, 202110L))
   # Rollcall reads the class list by course: both terms, one course.

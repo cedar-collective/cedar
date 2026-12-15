@@ -1052,7 +1052,8 @@ nav_panel(
           cedar_link_menu("cr_copy_url")
         )
       )
-    )
+    ),
+    filter_scope_stripe(uiOutput("cr_scope"))
   ),
 
   cedar_loading_overlay(

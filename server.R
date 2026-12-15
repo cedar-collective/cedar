@@ -222,7 +222,10 @@ server <- function(input, output, session) {
     input_id = "enrl_course",
     choices = course_picker_choices(cedar_sections, data_objects[["cedar_courses"]]),
     spec_title = "Enrollment",
-    key = "course"
+    key = "course",
+    # A link copied before the box listed current numbers only may name an
+    # earlier one: it picks the course that number became.
+    resolve = function(codes) course_ids_of(codes, cedar_sections, caller = "Enrollment link")
   )
   updateSelectizeInput(session, 'enrl_inst', choices = sort(unique(cedar_sections$instructor_name)), server = TRUE)
   cedar_linked_server_selectize(
@@ -231,7 +234,8 @@ server <- function(input, output, session) {
     input_id = "cr_course",
     choices = course_picker_choices(cedar_sections, data_objects[["cedar_courses"]]),
     spec_title = "Course Dynamics",
-    key = "course"
+    key = "course",
+    resolve = function(codes) course_ids_of(codes, cedar_sections, caller = "Course Dynamics link")
   )
 
 
@@ -451,12 +455,15 @@ output$enrl_filter_summary <- renderUI({
     labels[["Level"]] <- paste(level_labels, collapse = ", ")
   }
   if (length(opt$pt)             > 0) labels[["PoT"]]     <- paste(opt$pt,              collapse = ", ")
+  if (length(opt[["course"]])    > 0) labels[["Course"]]  <- paste(opt[["course"]],     collapse = ", ")
 
   filter_chips <- if (length(labels) > 0) {
     lapply(names(labels), function(k) scope_chip(k, labels[[k]]))
   } else {
     list(scope_chip("Sections", "all"))
   }
+  # A picked course is counted with every earlier number it was listed under.
+  earlier_chip <- course_earlier_numbers_chip(opt[["course"]], cedar_sections)
 
   tab <- as.character(input$enrl_crosslist_tabs %||% "home")[[1]]
   view_shown <- .enrl_view(tab)
@@ -526,6 +533,7 @@ output$enrl_filter_summary <- renderUI({
   tagList(
     div(class = "enrl-scope-bar",
       tagList(filter_chips),
+      earlier_chip,
       tags$span(class = "scope-count", count_str),
       tagList(fact_chips),
       dedup_note
@@ -840,6 +848,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                          choices = sort(unique(secs$subject)), server = TRUE)
   }, ignoreNULL = FALSE)
 
+  # Whether the course box has held a course yet this session.
+  enrl_link_course_arrived <- FALSE
+  observeEvent(input$enrl_course, { enrl_link_course_arrived <<- TRUE }, once = TRUE)
+
   # Update course choices when academic-unit or subject scope changes. Preserve
   # a linked selection when it remains valid so URL restoration cannot be
   # erased by the dependent choices refresh.
@@ -854,6 +866,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       secs <- secs[secs$subject %in% input$enrl_subj, ]
     choices <- course_picker_choices(secs, data_objects[["cedar_courses"]])
     selected <- isolate(input$enrl_course)
+    # A link's course is on its way to the box as the page opens and has not
+    # reached the server yet: this refill would empty the box before it
+    # arrived, and the link would open with no course and never run (I146).
+    # Kept until the box first holds a course.
+    if (length(selected) == 0L && !enrl_link_course_arrived) {
+      selected <- session$userData$cedar_link_resolved[["enrl_course"]]
+    }
     selected <- selected[selected %in% choices$value]
     updateSelectizeInput(session, "enrl_course",
                          choices = choices, selected = selected, server = TRUE)
@@ -1362,21 +1381,32 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     } else {
       NULL
     }
-    former_codes <- course_former_codes_note(
-      data$overview, data$course_code, data$selected_code
-    )
-    former_note <- if (!is.null(former_codes)) {
-      tagList(" ", tags$strong("One course, more than one code: "), former_codes)
-    } else {
-      NULL
-    }
     tags$p(
       class = "cedar-body text-hint",
       tags$strong(paste0(type_label, ";")),
       paste0(" campuses shown separately: ", paste(campuses, collapse = ", "), "."),
-      former_note,
       crosslist_note
     )
+  })
+
+  # What the report covers: the course by the number it carries now, the
+  # campuses it was run for, and the earlier numbers counted with it (the
+  # course box lists a course once, under its current number).
+  output$cr_scope <- renderUI({
+    data <- course_report_data()
+    if (is.null(data)) {
+      return(div(class = "scope-bar scope-bar-placeholder",
+                 "Choose a course and click Analyze Course to see what is counted."))
+    }
+    course <- data$course_code
+    courses <- data_objects[["cedar_courses"]]
+    title <- courses$course_title[match(course, courses$course_id)]
+    named <- if (is.na(title) || !nzchar(trimws(title))) course else paste0(course, " \u00b7 ", title)
+    campuses <- data$opt$course_campus
+    div(class = "scope-bar scope-bar--line",
+        scope_chip("Course", named),
+        scope_chip("Campus", if (length(campuses) > 0) campuses else "all"),
+        course_earlier_numbers_chip(course, cedar_sections, cr_students))
   })
 
   output$cr_overview_metrics <- renderUI({

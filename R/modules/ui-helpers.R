@@ -892,10 +892,11 @@ cedar_carried_input <- function(input, what = "college", role = c("carries", "na
 
 # ── The course box ───────────────────────────────────────────────────────────
 # Every page that asks for one course, or several, out of every course asks with
-# this box (M104). It lists each course by its code and title, finds one by its
-# code with or without the space or by part of its title, lists a code a course
-# carried before right after the course it became, and says when it is
-# waiting on the app: "Loading courses…" until the server first fills it (a
+# this box (M104). It lists each course once, by the number it carries now and
+# its title, finds one by its code with or without the space, by part of its
+# title or by a number it carried before (which is not listed: the page says
+# which earlier numbers it counts, course_earlier_numbers_chip()), and says
+# when it is waiting on the app: "Loading courses…" until the server first fills it (a
 # session starting on a busy app can take a while), then "Searching…" while a
 # search waits; what was typed before it was filled is searched once it is. It
 # holds the first `shown` that match: the server fills it
@@ -922,8 +923,8 @@ course_picker_input <- function(input_id, label, multiple = FALSE, shown = 20L) 
 }
 
 # How the box draws a course: in the list, the code and then, quieter, its
-# title or the course a former code became; once picked, the label in a box
-# that holds one course and the code alone in one that holds several.
+# title; once picked, the label in a box that holds one course and the code
+# alone in one that holds several.
 COURSE_PICKER_RENDER <- r"---({
   option: function(item, escape) {
     var detail = item.detail ? '<span class="cedar-course-detail">' + escape(item.detail) + '</span>' : '';
@@ -948,6 +949,16 @@ COURSE_PICKER_FILLED <- r"---(function() {
   var typed = this.$control_input.val();
   if (typed) this.onSearchChange(typed);
 })---"
+
+# The scope-bar chip of a page scoped to picked courses: the earlier numbers
+# counted in them, with the terms each covered (course_earlier_numbers(),
+# R/branches/courses.R). Nothing when no course is picked or none of them was
+# listed under another number.
+#   course_ids  the picked courses, as the box sends them.
+#   ...         the loaded tables the page counts from.
+course_earlier_numbers_chip <- function(course_ids, ...) {
+  scope_chip("Includes earlier numbers", course_earlier_numbers(course_ids, ...))
+}
 
 # ── The scope inputs of a page that lists sections ───────────────────────────
 # Campus, College, Term, Part of term, Department, Method and Level are the

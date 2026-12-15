@@ -156,6 +156,26 @@ test_that("generic link restore publishes one server-side run event", {
   expect_length(messages, 0)
 })
 
+test_that("a link's run waits for the value its box resolved the link to", {
+  domain <- shiny::MockShinySession$new()
+  inputs <- shiny::reactiveValues()
+  run_event <- shiny::reactiveVal(NULL)
+  # The module resolved the link's earlier number to the course it became.
+  session <- list(userData = list(cedar_link_resolved = list(cr_course = "SOCI 371")))
+  shiny::withReactiveDomain(domain, {
+    cedar_schedule_link_restore(
+      session, inputs,
+      list(list(id = "cr_course", key = "course", type = "select_server", value = "SOC 371")),
+      autorun = TRUE, tab_name = "Course Dynamics", run_event = run_event
+    )
+  })
+  domain$flushReact()
+  expect_null(shiny::isolate(run_event()))
+  inputs$cr_course <- "SOCI 371"
+  domain$flushReact()
+  expect_equal(shiny::isolate(run_event())$tab_name, "Course Dynamics")
+})
+
 test_that("manual and linked runs share one reusable trigger", {
   domain <- shiny::MockShinySession$new()
   inputs <- shiny::reactiveValues(cr_generate_button = 0)

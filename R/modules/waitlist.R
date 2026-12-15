@@ -178,7 +178,9 @@ waitlistUI <- function(id, sections, default_term, dept_choices) {
           tags$span(class = "wl-scope-label", "Minimum waitlisted"),
           sliderInput(ns("wl_min"), label = NULL, min = 1, max = 50,
                       value = 5, step = 1, ticks = FALSE, width = "240px"),
-          tags$span(class = "wl-scope-suffix", "hides smaller rows in all three tables")
+          tags$span(class = "wl-scope-suffix", "hides smaller rows in all three tables"),
+          # The earlier numbers counted in the courses the last run was for.
+          uiOutput(ns("wl_earlier_numbers"), inline = TRUE)
         )
       )
     ),
@@ -199,6 +201,14 @@ waitlistServer <- function(id, students, parent_session, sections = NULL,
     ns <- session$ns
 
     wl_has_run <- reactiveVal(FALSE)
+    # The courses the last run was for (none when it was for a whole term): the
+    # course box lists a course once, under its current number, so the scope
+    # strip names the earlier numbers counted with it.
+    wl_run_courses <- reactiveVal(NULL)
+    output$wl_earlier_numbers <- renderUI({
+      tables <- Filter(Negate(is.null), list(students, sections))
+      do.call(course_earlier_numbers_chip, c(list(wl_run_courses()), tables))
+    })
 
     # Minimum-waitlist display filter, driven by the sliderInput in the filter
     # scope strip (see waitlistUI). NULL-guarded to the slider's own default (5)
@@ -298,6 +308,7 @@ waitlistServer <- function(id, students, parent_session, sections = NULL,
         }
       )
       if (is.null(waitlist_data)) return()
+      wl_run_courses(course_ids_of(course, students, caller = "Waitlists"))
 
       duration_sec <- end_report_timer(timer, result = waitlist_data)
       signal_load_complete(session, id, duration_sec = duration_sec)
@@ -379,7 +390,10 @@ waitlistServer <- function(id, students, parent_session, sections = NULL,
       input_id = "wl_course",
       choices = course_picker_choices(students, courses),
       spec_title = "Waitlists",
-      key = "course"
+      key = "course",
+      # A link copied before the box listed current numbers only may name an
+      # earlier one: it picks the course that number became.
+      resolve = function(codes) course_ids_of(codes, students, caller = "Waitlists link")
     )
 
     wl_run <- cedar_run_trigger(input, session, "wl_button", "Waitlists")

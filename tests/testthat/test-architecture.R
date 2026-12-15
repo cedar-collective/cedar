@@ -768,7 +768,7 @@ test_that("a max(term) is a stated latest term, or it does not grow (M3)", {
     "R/cones/gen-ed-conversion.R" = 2L,
     "R/cones/gen-ed-grads.R" = 2L,
     "R/features/admin.R" = 2L,
-    "R/features/course-report.R" = 2L,
+    "R/features/course-report.R" = 1L,
     "R/features/course-topics.R" = 1L,
     "R/features/dept-dashboard.R" = 4L,
     "R/features/dept-trends.R" = 1L,
