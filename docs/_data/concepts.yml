@@ -38,11 +38,15 @@ concepts:
     Entering Class follows one class from its start; this asks, of everyone
     in a given semester, how many come back for the next.
   retention.warning-signs: >-
-    By the end of a term two things are already known about a student: whether
-    they withdrew from a course late, and whether they got a D, F or other
-    non-passing grade. This shows how often students with each sign came back,
-    beside students without it, and how much of the group that did not come
-    back carried the sign. A sign marks who to reach, not why they left.
+    By the end of a term five things are already known about a student: a
+    course withdrawn from late, a D, F or other non-passing grade, no course
+    passed at all, a term finished in fewer credits than a full-time load, and
+    a GPA under 2.0 coming in. The chart counts how many of the five each
+    student had and draws a line for each count: how often students with none,
+    one, two, or three or more came back. Almost everyone who leaves had at
+    least one. Each Sign on Its Own then takes one sign at a time, beside the
+    students without it. A sign marks who to reach before the term ends, not
+    why they left.
   retention.groups: >-
     The same return rate, read separately for each college, so you can see
     whether a change is everywhere or in one place. The small line in each row

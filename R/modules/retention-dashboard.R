@@ -76,9 +76,25 @@ retentionDashboardUI <- function(id, campuses) {
     ),
     dashboard_section(
       "Who Isn't Coming Back",
-      "How often do students with a warning sign by the end of the term come back, and how many of those who left had one?",
+      "By the end of a term, how many warning signs did each student have, and how often did students with none, one, two or more of them come back?",
       method = uiOutput(ns("method_signs")), concept = "retention.warning-signs",
-      reactable::reactableOutput(ns("signs_table"))
+      # The figures stand beside the chart, a card a line (cedar_trend_cards()).
+      div(class = "trend-row",
+          uiOutput(ns("sign_count_latest")),
+          plotly::plotlyOutput(ns("sign_count_plot"), height = "380px")),
+      cedar_data_panel(reactable::reactableOutput(ns("sign_count_table")),
+                       description = "Each term's students by how many signs they had: how many came back, and how many did not."),
+      dashboard_subsection(
+        "Each Sign on Its Own",
+        "How often did students with one sign come back, beside the students without it, and how many of those who did not come back had it?",
+        method = uiOutput(ns("method_sign")),
+        radioButtons(ns("sign"), "Sign", choices = stats::setNames(names(RETENTION_SIGNS), unname(RETENTION_SIGNS)),
+                     selected = names(RETENTION_SIGNS)[[1]], inline = TRUE),
+        div(class = "trend-row",
+            uiOutput(ns("sign_latest")),
+            plotly::plotlyOutput(ns("sign_plot"), height = "360px")),
+        cedar_data_panel(reactable::reactableOutput(ns("signs_table")),
+                         description = "Every sign, term by term: the students with it, how many came back, and its share of those who did not."))
     ),
     dashboard_section(
       "Still Here, and Moving Forward?",
@@ -619,32 +635,82 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                             m$min_n, " of them is not listed.")))
     })
 
-    output$signs_table <- reactable::renderReactable({
-      p <- payload(); req(p, NROW(p$signs) > 0L)
-      last <- p$signs_latest
+    # ── Who Isn't Coming Back: the signs counted, then each on its own ──────
+    sign_counted <- reactive({ p <- payload(); req(p, NROW(p$sign_counts) > 0L); prepare_sign_count_plot_data(p) })
+    output$sign_count_latest <- renderUI(cedar_trend_cards(rate_lines_latest(sign_counted())))
+    output$sign_count_plot <- plotly::renderPlotly({
+      plotly::layout(plot_rate_lines(sign_counted(), "Came back the next regular term"), yaxis = list(range = c(0, 100)))
+    })
+    output$sign_count_table <- reactable::renderReactable({
+      p <- payload(); req(p, NROW(p$sign_counts) > 0L)
+      rows <- p$sign_counts[order(-p$sign_counts$term, p$sign_counts$n_signs), , drop = FALSE]
       shown <- data.frame(
-        sign = unname(RETENTION_SIGNS[last$sign]), term = vapply(last$term, fmt_term, character(1)),
-        n_with = last$n_with, return_with = last$return_with_pct, return_without = last$return_without_pct,
-        share = last$share_of_nonreturners_pct, stringsAsFactors = FALSE)
-      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, columns = list(
-        sign = reactable::colDef(name = "Warning sign", minWidth = 140),
-        term = reactable::colDef(name = "Term"),
-        n_with = cedar_count_coldef("Students with it"),
-        return_with = .retention_rate_coldef("Came back, with it"),
-        return_without = .retention_rate_coldef("Came back, without it"),
-        share = .retention_rate_coldef("Of those who didn't come back, had it")))
+        term = vapply(rows$term, fmt_term, character(1)), signs = rows$label, n = rows$n_observable,
+        back = rows$n_returned, back_pct = rows$return_pct, left = rows$n_left, left_share = rows$left_share_pct,
+        stringsAsFactors = FALSE)
+      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, defaultPageSize = 20, columns = list(
+        term = reactable::colDef(name = "Term"), signs = reactable::colDef(name = "Warning signs", minWidth = 120),
+        n = cedar_count_coldef("Students"), back = cedar_count_coldef("Came back"),
+        back_pct = .retention_rate_coldef("Came back, share"),
+        left = cedar_count_coldef("Did not come back"),
+        left_share = .retention_rate_coldef("Of everyone who did not come back")))
     })
     output$method_signs <- renderUI({
       p <- payload(); req(p)
       tags$ul(
-        tags$li("The same students as the section above: everyone enrolled that term at the chosen level and home campus, transfer students included."),
+        tags$li("The same students as the first section: everyone enrolled that term at the chosen level and home campus, transfer students included."),
+        tags$li(paste0("Five signs are counted for each student, each known by the end of the term: ",
+                       .retention_and(tolower(unname(RETENTION_SIGNS))), ". Each is defined under Each Sign on Its Own.")),
+        tags$li(paste0("The signs overlap: a student who withdraws from a course can fall under ", FULL_TIME_TERM_CREDITS,
+                       " credits by that alone, and one who passed none usually holds a DFW grade too. The count says ",
+                       "how much is going wrong at once, not five separate things.")),
+        tags$li("A sign that cannot be read for a student (no grade posted, or no GPA on record yet) is counted as not held, so a count is a floor."),
+        tags$li(paste0("Read in terms with posted grades, through ", fmt_term(p$meta$graded_edge),
+                       "; a line's rate needs ", p$meta$min_n, " students that term.")),
+        tags$li("A sign marks who to reach before the term ends. It does not say why a student left."))
+    })
+    one_sign <- reactive({ p <- payload(); req(p, NROW(p$signs) > 0L, input$sign); prepare_sign_plot_data(p, input$sign) })
+    output$sign_latest <- renderUI(cedar_trend_cards(rate_lines_latest(one_sign())))
+    output$sign_plot <- plotly::renderPlotly({
+      # One scale whichever sign is drawn: the switch moves the lines only.
+      plotly::layout(plot_rate_lines(one_sign(), "Share of students"),
+                     yaxis = list(range = retention_sign_axis_range(payload())))
+    })
+    output$signs_table <- reactable::renderReactable({
+      p <- payload(); req(p, NROW(p$signs) > 0L)
+      rows <- p$signs[order(-p$signs$term, match(p$signs$sign, names(RETENTION_SIGNS))), , drop = FALSE]
+      shown <- data.frame(
+        term = vapply(rows$term, fmt_term, character(1)), sign = unname(RETENTION_SIGNS[rows$sign]),
+        n_with = rows$n_with, return_with = rows$return_with_pct, return_without = rows$return_without_pct,
+        left_with = rows$n_with - rows$returned_with, share = rows$share_of_nonreturners_pct, stringsAsFactors = FALSE)
+      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, defaultPageSize = 20, columns = list(
+        term = reactable::colDef(name = "Term"),
+        sign = reactable::colDef(name = "Warning sign", minWidth = 160),
+        n_with = cedar_count_coldef("Students with it"),
+        return_with = .retention_rate_coldef("Came back, with it"),
+        return_without = .retention_rate_coldef("Came back, without it"),
+        left_with = cedar_count_coldef("Did not come back, with it"),
+        share = .retention_rate_coldef("Of those who didn't come back, had it")))
+    })
+    output$method_sign <- renderUI({
+      p <- payload(); req(p)
+      tags$ul(
         tags$li("A late withdrawal: at least one course dropped after census that term."),
         tags$li(paste0("A DFW grade: at least one D, F or other non-passing grade posted that term (a late ",
-                       "withdrawal is counted apart). Read only for terms with posted grades, through ",
-                       fmt_term(p$meta$graded_edge), "; a student with no grade posted is in neither group.")),
-        tags$li("Each sign is read apart: a student may carry both, so the shares can add to more than 100%."),
-        tags$li(paste0("The latest term with the sign known is shown; a rate needs ", p$meta$min_n,
-                       " students.")))
+                       "withdrawal is counted apart).")),
+        tags$li(paste0("Passed none of their courses: no credit completed that term, whether every grade posted was ",
+                       "a non-passing one or every course was withdrawn from.")),
+        tags$li(paste0("Fewer than ", FULL_TIME_TERM_CREDITS, " credits: the courses the student was still registered ",
+                       "in at the end of the term add up to fewer, the load most aid counts as full time for an ",
+                       "undergraduate. A course withdrawn from is not carried.")),
+        tags$li(paste0("GPA under ", formatC(EXIT_GPA_FLOOR, format = "f", digits = 1), " coming in: the grades earned ",
+                       "here before the term average under it. Not read in a student's first graded term, or where ",
+                       "their record began before the class lists.")),
+        tags$li(paste0("A student whose sign cannot be read is in neither line: with no grade posted, for the two ",
+                       "signs that read a grade; with no GPA on record, for the last. The grade signs are read ",
+                       "through ", fmt_term(p$meta$graded_edge), ".")),
+        tags$li("Each sign is read apart: a student may carry several, so the shares of those who did not come back add to more than 100%."),
+        tags$li(paste0("A line's rate needs ", p$meta$min_n, " students that term.")))
     })
 
     output$college_table <- reactable::renderReactable({

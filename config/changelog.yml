@@ -60,6 +60,9 @@ changelog:
         text: "Dept Dashboard and Dept Trends sit together under a Departments menu on the navigation bar, beside Courses, Pathways and Bird's Eye. A link or start page set to either still opens it."
       - kind: clearer
         text: "Retention > Courses Harder on Students with Lower GPAs says what its Gap is and sorts by it. Each table now opens with the widest gap first, where it was ranked by a number that was not on the page. That number is a column of its own (the DFW grades the gap stands for), each group has a More here column so the gap can be read as one less the other, every such course is listed, and a guide above the tables works the first course through."
+      - kind: deeper
+        text: "Retention > Who Isn't Coming Back counts five warning signs and draws them. By the end of a term a student may have withdrawn from a course late, got a D, F or other non-passing grade, passed nothing, finished in fewer than 12 credits, or come in with a GPA under 2.0. The section counts how many of the five each student had and draws a line for students with none, one, two, and three or more: how often each came back the next term, with the latest figures beside the chart and how many of the students who did not come back were in each group. Each Sign on Its Own takes one sign at a time, beside the students without it. The table of two signs in one term it replaces is in the fold under each chart, for every term."
+        tab: "retention"
 
   - version: "v2.5.0"
     date: "2026-12-05"

@@ -137,7 +137,7 @@ try {
       const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, width: b.width }; };
       const plotEl = document.getElementById(`${ns}${pt}_plot`);
       // The cards' output takes no box of its own: the grid lays out the cards' block.
-      return { cards: box(document.querySelector(`#${ns}${pt}_latest .college-glance-latest`)), plot: box(plotEl),
+      return { cards: box(document.querySelector(`#${ns}${pt}_latest .trend-cards`)), plot: box(plotEl),
                tile: box(plotEl.closest('.college-glance-tile')), glance: box(plotEl.closest('.college-glance')) };
     }, NS, part);
     ok(place.cards.right <= place.plot.left + 1 && Math.abs(place.cards.top - place.plot.top) < 40,

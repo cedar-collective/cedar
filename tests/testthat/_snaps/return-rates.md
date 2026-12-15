@@ -86,6 +86,13 @@
         Fall 2023: 49 of 60 returned, 81.7%.
       A late withdrawal, Fall 2023: 6 students, 0.0% returned against 90.7% without; 54.5% of those who did not return.
       A DFW grade, Fall 2022: 7 students, 28.6% returned against 86.5% without; 41.7% of those who did not return.
+      Passed none of their courses, Fall 2022: 5 students, 0.0% returned against 85.5% without; 38.5% of those who did not return.
+      Fewer than 12 credits, Fall 2023: 8 students, 25.0% returned against 90.4% without; 54.5% of those who did not return.
+      GPA under 2.0 coming in, Fall 2023: 6 students, 66.7% returned against 82.7% without; 18.2% of those who did not return.
+      No sign, Fall 2022: 43 of 48 returned, 89.6%; 5 did not, 38.5% of those who did not return.
+      One sign, Fall 2022: 2 of 2 returned, —; 0 did not, 0.0% of those who did not return.
+      Two signs, Fall 2022: 2 of 4 returned, —; 2 did not, 15.4% of those who did not return.
+      Three or more, Fall 2022: 0 of 6 returned, 0.0%; 6 did not, 46.2% of those who did not return.
       College AS: 85.0% in Fall 2023; steady.
       College EN: 75.0% in Fall 2023; steady.
       Entered Fall 2021 (62): 0.0% 2nd semester (spring); 0.0% 3rd semester (fall); 0.0% 4th semester (spring); 0.0% 5th semester (fall).

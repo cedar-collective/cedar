@@ -2600,10 +2600,7 @@ h4.cedar-section-heading {
   margin-bottom: var(--space-3);
 }
 /* College: one college, a topic a row, each the full width so its trend has
-   room. A topic's latest figures stand beside its chart, a card a line keyed
-   to the line it is the latest of, with where the line started; its data and
-   its links run under both. On a narrow screen the figures go above the
-   chart. */
+   room; its data and its links run under its figures and chart. */
 .college-glance {
   display: flex;
   flex-direction: column;
@@ -2616,7 +2613,10 @@ h4.cedar-section-heading {
   border-top: 1px solid var(--border-warm);
 }
 .college-glance-tile:first-child { border-top: none; padding-top: 0; }
-.college-topic-body {
+/* A chart with its latest figures beside it (cedar_trend_cards()): a card a
+   line, keyed to the line it is the latest of, with where the line started.
+   On a narrow screen the figures go above the chart. */
+.trend-row {
   display: grid;
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
   gap: var(--space-4);
@@ -2624,21 +2624,21 @@ h4.cedar-section-heading {
   margin-bottom: var(--space-2);
 }
 @media (max-width: 900px) {
-  .college-topic-body { grid-template-columns: minmax(0, 1fr); }
+  .trend-row { grid-template-columns: minmax(0, 1fr); }
 }
-.college-glance-latest {
+.trend-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: var(--space-2);
 }
-.college-glance-latest > .stat-card {
+.trend-cards > .stat-card {
   margin-bottom: 0;
   padding: 8px 10px;
   text-align: left;
 }
-.college-glance-latest .stat-num { font-size: 1.35rem; }
-.college-glance-latest .stat-lbl { font-size: 0.8rem; color: var(--text-secondary); }
-.college-glance-latest .stat-compare { font-size: 0.75rem; min-height: 0; }
+.trend-cards .stat-num { font-size: 1.35rem; }
+.trend-cards .stat-lbl { font-size: 0.8rem; color: var(--text-secondary); }
+.trend-cards .stat-compare { font-size: 0.75rem; min-height: 0; }
 .downstream-glance-measure { margin: 0.25rem 0 0.5rem; }
 .downstream-glance-step--pending,
 .downstream-glance-step--none { opacity: 0.75; }

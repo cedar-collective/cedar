@@ -174,6 +174,36 @@ cedar_stat_card <- function(value, label, note = NULL, class = NULL, series = NU
   )
 }
 
+# A chart's latest figures, a card a line, each keyed to its line on the chart
+# beside it: the latest term's figure, then where the line started and which
+# way it is going, so no figure is read without its trend. Laid out beside the
+# chart by a `trend-row` (figures left, chart right; www/cedar-custom.css).
+#   latest  rate_lines_latest() rows (features/dfw-dashboard-view.R): `line`,
+#           `term`, `value`, `direction`, `first_term`, `first_value`,
+#           `series`; a rate's `k` and `n` are printed when present, and a
+#           `note` column adds a line of its own to each card.
+#   rate    TRUE for a rate in percent, FALSE for a count.
+#   absent  what to say when there is no line (NA or NULL: a plain "no figure").
+cedar_trend_cards <- function(latest, rate = TRUE, absent = NULL) {
+  if (NROW(latest) == 0L) {
+    return(p(class = "text-note", if (is.null(absent) || is.na(absent)) "There is no figure here." else absent))
+  }
+  figure <- function(v) if (rate) sprintf("%.1f%%", v) else fmt_count(v)
+  counted <- rate && all(c("k", "n") %in% names(latest))
+  div(class = "trend-cards",
+      lapply(seq_len(nrow(latest)), function(i) {
+        l <- latest[i, ]
+        since <- if (l$first_term == l$term) "its only term drawn"
+                 else paste0("from ", figure(l$first_value), " in ", fmt_term(l$first_term))
+        trend <- if (is.na(l$direction)) "trend not read" else unname(CEDAR_TREND_WORDS[[l$direction]])
+        cedar_stat_card(figure(l$value), l$line,
+                        note = c(paste0(fmt_term(l$term), if (counted) paste0(", ", fmt_count(l$k), " of ", fmt_count(l$n))),
+                                 if ("note" %in% names(latest) && !is.na(l$note)) l$note,
+                                 paste0(since, ", ", trend)),
+                        series = if (!is.na(l$series) && l$series <= CEDAR_SERIES_KEYS) l$series)
+      }))
+}
+
 # How many of a chart's line colours have a key (the --series-1 ... tokens in
 # www/cedar-custom.css, CEDAR_PALETTE's validated core; test-architecture.R
 # holds the two together).

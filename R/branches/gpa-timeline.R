@@ -56,6 +56,30 @@
 #     terms at `last_graded`. `gpa_entering` at a term reads only earlier terms.
 
 
+#' The cumulative GPA a student entered each term with
+#'
+#' The running grade points less the term's own, over the running graded
+#' hours less the term's own, for every row given: a term with no graded hours
+#' of its own (every course withdrawn from) still has the GPA the student
+#' walked in with. It does not read `timeline_valid`: the caller filters.
+#'
+#' @param student_terms Rows of `cedar_student_terms`, with `quality_points`,
+#'   `graded_hours`, `cumulative_quality_points` and `cumulative_graded_hours`.
+#' @return A number a row. NA where no graded hours came before the term:
+#'   there is no record to average, and 0.0 would be a failing student and not
+#'   an unknown one.
+student_term_gpa_entering <- function(student_terms) {
+  needed <- c("quality_points", "graded_hours", "cumulative_quality_points", "cumulative_graded_hours")
+  missing_cols <- setdiff(needed, names(student_terms))
+  if (length(missing_cols) > 0) {
+    stop("[gpa-timeline.R] student_term_gpa_entering(): student_terms lacks ", paste(missing_cols, collapse = ", "),
+         call. = FALSE)
+  }
+  hours <- student_terms$cumulative_graded_hours - student_terms$graded_hours
+  points <- student_terms$cumulative_quality_points - student_terms$quality_points
+  ifelse(!is.na(hours) & hours > 0, points / hours, NA_real_)
+}
+
 #' Build a Per-Term Cumulative GPA for Students
 #'
 #' One row per (student, term in which they earned graded hours) giving the
@@ -110,11 +134,8 @@ build_gpa_timeline <- function(student_terms, opt = list()) {
       graded_hours_entering = cumulative_graded_hours - graded_hours,
       # No prior graded hours means no prior record. NA, not 0 — a 0.0 here would
       # be read as a failing student and would drag every group mean it enters.
-      gpa_entering = dplyr::if_else(
-        graded_hours_entering > 0,
-        (cumulative_quality_points - quality_points) / graded_hours_entering,
-        NA_real_
-      ),
+      gpa_entering = student_term_gpa_entering(dplyr::pick(quality_points, graded_hours, cumulative_quality_points,
+                                                           cumulative_graded_hours)),
       gpa_after = cumulative_quality_points / cumulative_graded_hours,
       timeline_valid = dplyr::coalesce(timeline_valid, FALSE)
     ) %>%

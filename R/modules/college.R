@@ -33,7 +33,7 @@ collegeUI <- function(id, choices) {
   tile <- function(title, sentence, method, latest, plot, table, link, height = "320px") {
     dashboard_subsection(
       title, sentence, method = uiOutput(ns(method)), class = "college-glance-tile",
-      div(class = "college-topic-body",
+      div(class = "trend-row",
           uiOutput(ns(latest)),
           plotly::plotlyOutput(ns(plot), height = height)),
       cedar_data_panel(reactable::reactableOutput(ns(table)), description = "Each term's figures, a column group a line."),
@@ -251,7 +251,9 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       rate <- words$kind == "rate"
       output[[paste0(part, "_latest")]] <- renderUI({
         p <- page(); req(p)
-        .college_latest(college_line_latest(p, part), college_line_absent(p, part), rate)
+        absent <- college_line_absent(p, part)
+        cedar_trend_cards(college_line_latest(p, part), rate,
+                          absent = if (is.na(absent)) "The college has no figure here." else absent)
       })
       output[[paste0(part, "_plot")]] <- plotly::renderPlotly({
         p <- page(); req(p)
@@ -300,28 +302,6 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
     })
 
   })
-}
-
-# A topic's latest figures, a card a line, each keyed to its line on the chart
-# beside it: the latest term's figure, then where the line started and which
-# way it is going, so no figure is read without its trend. Or why the college
-# has no line.
-.college_latest <- function(latest, absent, rate) {
-  if (nrow(latest) == 0L) {
-    return(p(class = "text-note", if (is.na(absent)) "The college has no figure here." else absent))
-  }
-  figure <- function(v) if (rate) sprintf("%.1f%%", v) else fmt_count(v)
-  div(class = "college-glance-latest",
-      lapply(seq_len(nrow(latest)), function(i) {
-        l <- latest[i, ]
-        since <- if (l$first_term == l$term) "its only term drawn"
-                 else paste0("from ", figure(l$first_value), " in ", fmt_term(l$first_term))
-        trend <- if (is.na(l$direction)) "trend not read" else unname(CEDAR_TREND_WORDS[[l$direction]])
-        cedar_stat_card(figure(l$value), l$line,
-                        note = c(paste0(fmt_term(l$term), if (rate) paste0(", ", fmt_count(l$k), " of ", fmt_count(l$n))),
-                                 paste0(since, ", ", trend)),
-                        series = if (l$series <= CEDAR_SERIES_KEYS) l$series)
-      }))
 }
 
 .college_link_out <- function(href, words, page_name) {

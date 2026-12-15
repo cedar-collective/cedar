@@ -655,6 +655,47 @@ plot_dfw_standing <- function(plot_data) {
   plot_rate_lines(plot_data, "DFW rate")
 }
 
+#' Each line's latest term, for the figure that stands beside the chart
+#'
+#' A figure on a page is read with its line: the line's latest term, where it
+#' started in the terms drawn, its trend and its colour on the chart
+#' (cedar_trend_cards(), modules/ui-helpers.R, lays them out).
+#'
+#' @param plot_data plot_rate_lines()'s rows, with `term`. Whatever else a row
+#'   carries (a rate's `k` and `n`, a `note`) comes back with it.
+#' @param y The column holding the value drawn. A term with no value (a rate
+#'   under its floor) is not a line's latest.
+#' @return One row per line with a value, in drawing order: `line` (its
+#'   name), `term` (the line's latest), `value`, `direction`, `first_term` and
+#'   `first_value` (the line's earliest term drawn and its value) and
+#'   `series` (the line's place among the coloured lines, the colour
+#'   plot_rate_lines() gives it; NA for the dotted line the others are set
+#'   against), with the rows' other columns.
+rate_lines_latest <- function(plot_data, y = "pct") {
+  missing <- setdiff(c("line", "direction", "term", y), names(plot_data))
+  if (length(missing)) {
+    stop("[dfw-dashboard-view.R] rate_lines_latest(): plot_data lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  lines <- levels(droplevels(plot_data$line))
+  reference <- if ("everyone" %in% names(plot_data)) as.character(plot_data$line[plot_data$everyone %in% TRUE]) else character(0)
+  coloured <- setdiff(lines, reference)
+  rows <- plot_data[!is.na(plot_data[[y]]), , drop = FALSE]
+  rows$value <- rows[[y]]
+  rows$line <- as.character(rows$line)
+  latest <- rows %>%
+    dplyr::group_by(line) %>%
+    dplyr::filter(term == max(term)) %>%  # MAX-TERM-OK: each line's own latest term drawn, for its figure
+    dplyr::ungroup()
+  first <- rows %>%
+    dplyr::group_by(line) %>%
+    dplyr::filter(term == min(term)) %>%
+    dplyr::ungroup()
+  latest$first_term <- first$term[match(latest$line, first$line)]
+  latest$first_value <- first$value[match(latest$line, first$line)]
+  latest$series <- match(latest$line, coloured)
+  latest[order(match(latest$line, lines)), , drop = FALSE]
+}
+
 #' A rate (or a count) term by term, a line a group, and the line they are set against
 #'
 #' Each group's line in the palette's order, the line every group is set

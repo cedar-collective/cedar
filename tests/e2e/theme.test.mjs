@@ -20,7 +20,7 @@ const figure = () => page.evaluate(() => {
   return gd && gd._fullLayout ? { paper: gd._fullLayout.paper_bgcolor, font: gd._fullLayout.font.color } : null;
 });
 const header = () => page.evaluate(() => {
-  const h = document.querySelector('#retention_dashboard-signs_table .rt-th');
+  const h = document.querySelector('#retention_dashboard-college_table .rt-th');
   return h ? getComputedStyle(h).backgroundColor : null;
 });
 
@@ -45,7 +45,7 @@ try {
     return !!(p && p.data && p.data.length);
   }, { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
-  await waitFor(page, () => !!document.querySelector('#retention_dashboard-signs_table .rt-th'), { timeout: 120000 });
+  await waitFor(page, () => !!document.querySelector('#retention_dashboard-college_table .rt-th'), { timeout: 120000 });
   const darkFig = await waitFor(page, () => {
     const gd = (() => { const r = document.getElementById('retention_dashboard-overall_plot'); return r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot'); })();
     return gd && gd._fullLayout && gd._fullLayout.paper_bgcolor === 'rgba(0, 0, 0, 0)';

@@ -12,7 +12,7 @@ nav_order: 16
 
 ---
 
-Retention is the institution-wide view of whether students come back, the first of two pages: Retention reads every enrolled student term by term and each entering class from its first semesters on, and [Graduation](graduation) reads the end. It lives under **Bird's Eye > Retention**. It answers five questions, in order: after each semester here, is the share who come back rising or falling; how often students with a warning sign came back; whether each college is moving the same way; how much of each entering class is still here, semester by semester and then year by year with its pace; and in which courses a D, F or withdrawal goes with not coming back the most.
+Retention is the institution-wide view of whether students come back, the first of two pages: Retention reads every enrolled student term by term and each entering class from its first semesters on, and [Graduation](graduation) reads the end. It lives under **Bird's Eye > Retention**. It answers five questions, in order: after each semester here, is the share who come back rising or falling; how many warning signs each student had by the end of the term and how often students with none, one or several came back; whether each college is moving the same way; how much of each entering class is still here, semester by semester and then year by year with its pace; and in which courses a D, F or withdrawal goes with not coming back the most.
 
 One course's retention is **Course Dynamics > Downstream > Coming Back** ([guide](course-reports#retention)).
 
@@ -60,7 +60,7 @@ The two course sections read the courses of the students counted, on each campus
 | Section | What it shows |
 |---|---|
 | **How Often Students Come Back** | Choose first-time or transfer students. One sentence naming the semester after which they came back least often over the terms and the semesters whose share is rising or falling, then one line for each semester from the 1st to the 8th, with every student together as a dotted line behind. Hover a point for its counts. A student's semester is counted from the term they arrived, not from their classification, whose meaning changed in Summer 2025; one whose students started in a spring is marked "(spring start)". "How this is counted" gives each semester's trend arithmetic and counts the students in no line: no start on record, past their 8th semester, or in a semester reaching back before the arrival records begin. With no start on record for the chosen students, one line for every student, with its trend. |
-| **Who Isn't Coming Back** | For a late withdrawal and for a DFW grade: how many students had it, how often they came back against those without it, and what share of the students who did not come back had it. |
+| **Who Isn't Coming Back** | Five warning signs known by the end of a term: a late withdrawal, a DFW grade, no course passed, a term finished in fewer than 12 credits, and a GPA under 2.0 coming in. The chart draws a line for students with none, one, two, and three or more of them: how often each came back, term by term, with the latest figures beside it and how many of the students who did not come back were in each group. **Each Sign on Its Own** takes one sign at a time: its students, the students without it, and the share of those who did not come back who had it. |
 | **By College** | Each primary-major college: its latest rate, its rate over the terms and its terms as a small line with the trend. |
 | **Each Entering Class, Semester by Semester** | One line for each of a class's 2nd, 3rd, 4th and 5th semesters, with a point for each entering class. [More below](#each-entering-class-semester-by-semester). |
 | **Still Here, and Moving Forward?** | The same fall classes a year at a time. Each fall's new students as each year begins: awarded a degree, enrolled and on pace for four or six years, enrolled and slower, or not enrolled. [More below](#still-here-and-moving-forward). |
@@ -77,9 +77,10 @@ Each section's **How this is counted** gives its thresholds and the edge it read
 - **Coming back means enrolled the next regular term,** registered or withdrawn after census, at UNM on any campus. Summer is not a step: a spring's next term is the fall.
 - **A degree that term is finishing, not leaving,** and so is a degree in the summer after a spring. Those students are left out of the rate and counted in the method note. Where a summer's degrees are not posted yet, students who have applied to graduate then are counted as finishing, and the note says how many. A degree on hold is not a degree.
 - **The latest terms wait for their next term to settle.** A term whose next term is still registering has no rate yet.
-- **A DFW sign needs posted grades.** A term past the last graded term, or a student with no grade posted, is in neither group.
-- **A course's gap describes who fails it as much as the course.** Students who fail one course often struggle in others. Open the course in Course Dynamics for its full picture.
-- **Academic standing is not one of the signs.** The two read are a late withdrawal and a non-passing grade.
+- **A sign that reads a grade needs posted grades.** A DFW grade and passing no course are read only in terms with posted grades; a student with no grade posted is in neither group, and the count of signs is not drawn for a term past the last graded one.
+- **The signs overlap.** A student who withdraws from a course can fall under 12 credits by that alone, and one who passed nothing usually holds a DFW grade as well. The count says how much is going wrong at once; it is not five separate things.
+- **A count is a floor.** A sign that cannot be read for a student (no GPA on record in a first term, or a record that began before the class lists) is counted as not held.
+- **Academic standing is not one of the signs.** The five read are the ones a term's own class list and grades show.
 - **The first-summer comparison shows what summer goes with, not what it causes.** A student who signs up for summer has usually already decided to come back.
 
 ---

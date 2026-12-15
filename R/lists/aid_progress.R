@@ -17,6 +17,9 @@
 DEGREE_PACE_TERM_CREDITS <- c(four_year = 15, six_year = 10)
 
 EXIT_GPA_FLOOR <- 2.0
+# The credits a term that most aid counts as a full-time undergraduate load.
+# Retention's warning signs read a student who finished a term in fewer.
+FULL_TIME_TERM_CREDITS <- 12
 EXIT_CREDIT_CEILING <- 160
 EXIT_CREDIT_BREAKS <- c(30, 60, 90, 105, 120)
 

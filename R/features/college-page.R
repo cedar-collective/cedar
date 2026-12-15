@@ -403,23 +403,9 @@ college_line_table <- function(page, part) {
 college_line_latest <- function(page, part) {
   shown <- .college_page_line(page, part)
   s <- shown$series
-  if (nrow(s) == 0L) {
-    return(dplyr::mutate(s, direction = character(), first_term = integer(), first_value = numeric(),
-                         series = integer()))
-  }
-  latest <- s %>%
-    dplyr::group_by(line) %>%
-    dplyr::filter(term == max(term)) %>%  # MAX-TERM-OK: each line's own latest term, for its figure
-    dplyr::ungroup()
-  first <- s %>%
-    dplyr::group_by(line) %>%
-    dplyr::filter(term == min(term)) %>%
-    dplyr::ungroup()
-  latest$direction <- shown$trend$direction[match(latest$line, shown$trend$line)]
-  latest$first_term <- first$term[match(latest$line, first$line)]
-  latest$first_value <- first$value[match(latest$line, first$line)]
-  latest$series <- match(latest$line, shown$lines)
-  latest[order(latest$series), , drop = FALSE]
+  s$direction <- shown$trend$direction[match(s$line, shown$trend$line)]
+  s$line <- factor(s$line, levels = shown$lines)
+  rate_lines_latest(s, "value")
 }
 
 #' A part's lines, for plot_rate_lines()

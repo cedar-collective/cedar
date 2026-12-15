@@ -65,6 +65,93 @@ test_that("RR01: a late withdrawal is any course dropped after census", {
   expect_equal(fall23$n_returned, c(49L, 0L))
 })
 
+test_that("RR01: passed none, a light load and a low GPA coming in are each known, held or unknown", {
+  opt <- list(term_type = "fall", student_level = "UG", data_edges = rr01_edges)
+  one <- function(sign, term) {
+    r <- get_return_rates(rr01$student_terms, c(opt, list(group_cols = sign)))$rates
+    r[r$term == term, c(sign, "n_observable", "n_returned")]
+  }
+  # Fall 2022: A36..A40 completed no credit (A38 by withdrawing from every
+  # course, so no grade is awaited and the sign is known); none came back.
+  none <- one("passed_none", 202280L)
+  expect_equal(none$passed_none, c(FALSE, TRUE))
+  expect_equal(none$n_observable, c(55L, 5L))
+  expect_equal(none$n_returned, c(47L, 0L))
+  # Past the graded edge the sign is unknown for everyone.
+  expect_true(is.na(one("passed_none", 202380L)$passed_none))
+  # Fall 2023: A33..A40 finished in under the full-time load; A33 and A34 came back.
+  light <- one("light_load", 202380L)
+  expect_equal(light$light_load, c(FALSE, TRUE))
+  expect_equal(light$n_observable, c(52L, 8L))
+  expect_equal(light$n_returned, c(47L, 2L))
+  # Six entered under a 2.0; A01 (record began before the class lists) and A02
+  # (no earlier graded hours) are unknown, never "not low".
+  gpa <- one("low_gpa", 202380L)
+  expect_equal(gpa$low_gpa, c(FALSE, TRUE, NA))
+  expect_equal(gpa$n_observable, c(52L, 6L, 2L))
+  expect_equal(gpa$n_returned, c(43L, 4L, 2L))
+
+  # A course still registered with no grade posted leaves passed-none unknown:
+  # A38 carrying 9 ungraded credits in place of none.
+  awaiting <- dplyr::mutate(rr01$student_terms,
+                            attempted_unm_credits = ifelse(grepl("^RR01-A38-", student_id), 9, attempted_unm_credits))
+  r <- get_return_rates(awaiting, c(opt, list(group_cols = "passed_none")))$rates
+  fall22 <- r[r$term == 202280L, ]
+  expect_equal(fall22$passed_none, c(FALSE, TRUE, NA))
+  expect_equal(fall22$n_observable, c(55L, 4L, 1L))
+})
+
+test_that("RR01: the dashboard counts each student's signs, three or more as one group, in graded terms only", {
+  counts <- rr01$dashboard$sign_counts
+  # Fall 2023 is past the graded edge: two signs unknown for everyone, so no count.
+  expect_equal(unique(counts$term), c(202080L, 202180L, 202280L))
+  fall22 <- counts[counts$term == 202280L, ]
+  expect_equal(fall22$label, RETENTION_SIGN_COUNTS)
+  expect_equal(fall22$n_observable, c(48L, 2L, 4L, 6L))
+  expect_equal(fall22$n_returned, c(43L, 2L, 2L, 0L))
+  # A rate needs 5 students: the one- and two-sign groups have none.
+  expect_equal(fall22$return_pct, c(100 * 43 / 48, NA, NA, 0))
+  expect_equal(fall22$n_left, c(5L, 0L, 2L, 6L))
+  expect_equal(fall22$left_share_pct, 100 * c(5, 0, 2, 6) / 13)
+  # Each count's students over the falls: the same 60 every fall.
+  expect_equal(as.integer(tapply(counts$n_observable, counts$term, sum)), c(60L, 60L, 60L))
+  expect_equal(rr01$dashboard$sign_count_trend$n_signs, 0:3)
+
+  latest <- rr01$dashboard$signs_latest
+  expect_setequal(latest$sign, names(RETENTION_SIGNS))
+  none <- latest[latest$sign == "passed_none", ]
+  expect_equal(none$term, 202280L)
+  expect_equal(none$share_of_nonreturners_pct, 100 * 5 / 13)
+  gpa <- latest[latest$sign == "low_gpa", ]
+  expect_equal(c(gpa$term, gpa$n_with, gpa$returned_with, gpa$n_without, gpa$returned_without),
+               c(202380L, 6L, 4L, 52L, 43L))
+  expect_equal(gpa$share_of_nonreturners_pct, 100 * 2 / 11)
+})
+
+test_that("RR01: the signs' charts draw a line a count, three lines a sign, and each line's latest figure", {
+  p <- rr01$dashboard
+  counted <- prepare_sign_count_plot_data(p)
+  expect_equal(levels(counted$line), RETENTION_SIGN_COUNTS)
+  expect_false(any(counted$everyone))
+  latest <- rate_lines_latest(counted)
+  # The one- and two-sign groups never reach a rate in Fall 2022; one sign
+  # does not in any fall, so it has no figure, and two signs never does either.
+  expect_equal(latest$line, c("No sign", "Three or more"))
+  expect_equal(latest$term, c(202280L, 202280L))
+  expect_equal(latest$value, c(100 * 43 / 48, 0))
+  expect_equal(latest$first_term, c(202080L, 202080L))
+  # A card is keyed to its line's colour: the first and the fourth drawn.
+  expect_equal(latest$series, c(1L, 4L))
+  expect_equal(c(latest$k[[1]], latest$n[[1]]), c(43L, 48L))
+
+  one <- prepare_sign_plot_data(p, "light_load")
+  expect_equal(levels(one$line), unname(RETENTION_SIGN_LINES))
+  fall23 <- one[one$term == 202380L, ]
+  expect_equal(fall23$pct, 100 * c(2 / 8, 47 / 52, 6 / 11))
+  expect_equal(retention_sign_axis_range(p), c(0, 100))
+  expect_error(prepare_sign_plot_data(p, "standing"), "sign must be one of")
+})
+
 test_that("get_return_rates() stops on an unknown group, a missing edge or a missing column", {
   st <- rr01$student_terms
   expect_error(get_return_rates(st, c(list(term_type = "fall", student_level = "UG", data_edges = rr01_edges), list(group_cols = "major"))), "group_cols")

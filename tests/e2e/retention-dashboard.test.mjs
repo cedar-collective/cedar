@@ -59,7 +59,7 @@ const waitBuilt = async () => {
 try {
   await connect(page, { tab: 'retention', expect: 'Retention' });
   await waitBuilt();
-  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}overall_plot`, `${NS}signs_table`,
+  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}overall_plot`, `${NS}sign_count_plot`, `${NS}sign_plot`, `${NS}sign`, `${NS}signs_table`,
                           `${NS}college_table`, `${NS}courses_table`]);
   const termType = await page.$eval(`input[name="${NS}term_type"]:checked`, (el) => el.value);
   ok(termType === 'fall', `the page opens on fall terms (${termType})`);
@@ -192,9 +192,55 @@ try {
   await waitForIdle(page, { timeout: 120000 });
   ok(JSON.stringify(await traces()) === JSON.stringify(firstLines), 'back on first-time students, the same lines');
 
-  const signs = await readReactable(page, `${NS}signs_table`, { limit: 5 });
-  ok(signs.rows?.map((r) => r[0]).join('|') === 'A late withdrawal|A DFW grade', `the two warning signs (${signs.rows?.map((r) => r[0])})`);
-  ok(signs.rows?.every((r) => parseFloat(r[3]) < parseFloat(r[4])), `each sign comes back less often than without it (${signs.rows?.map((r) => `${r[3]} vs ${r[4]}`)})`);
+  // Who Isn't Coming Back: a line a count of warning signs, each with its
+  // latest figure on a card beside the chart, the more signs the fewer back.
+  const lineYs = (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return p?.data?.length ? p.data.map((t) => ({ name: t.name, y: t.y })) : null;
+  };
+  await waitFor(page, lineYs, { timeout: 300000, args: [`${NS}sign_count_plot`] });
+  const signLines = await page.evaluate(lineYs, `${NS}sign_count_plot`);
+  ok(signLines.map((t) => t.name.split(' · ')[0]).join('|') === 'No sign|One sign|Two signs|Three or more',
+     `a line for none, one, two and three or more signs (${signLines.map((t) => t.name)})`);
+  const lastOf = signLines.map((t) => t.y[t.y.length - 1]);
+  ok(lastOf.every((v, i) => i === 0 || v < lastOf[i - 1]), `the more signs, the fewer came back (${lastOf.map((v) => v.toFixed(1))})`);
+  const countCards = await page.$$eval(`#${NS}sign_count_latest .trend-cards .stat-card`, (cards) => cards.map((c) => ({
+    figure: c.querySelector('.stat-num')?.textContent.trim(), label: c.querySelector('.stat-lbl')?.textContent.trim(),
+    keyed: !!c.querySelector('.stat-key'), notes: [...c.querySelectorAll('.stat-compare')].map((n) => n.textContent.trim()) })));
+  ok(countCards.length === 4 && countCards.every((c) => c.keyed && /%$/.test(c.figure)),
+     `each line's latest figure stands on a card keyed to it (${countCards.map((c) => `${c.label} ${c.figure}`)})`);
+  ok(countCards.every((c) => c.notes.some((n) => /did not come back/.test(n)) && c.notes.some((n) => /^from /.test(n))),
+     'each card says how many did not come back and where its line started');
+  ok(parseFloat(countCards[0].figure) === Math.round(lastOf[0] * 10) / 10, `the card is the line's last point (${countCards[0].figure})`);
+
+  // Each Sign on Its Own: one chart, three lines, redrawn by the Sign control
+  // on one scale.
+  await waitFor(page, lineYs, { timeout: 120000, args: [`${NS}sign_plot`] });
+  const signAxis = () => {
+    const r = document.getElementById('retention_dashboard-sign_plot');
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return JSON.stringify(p?._fullLayout?.yaxis?.range);
+  };
+  const firstSign = await page.evaluate(lineYs, `${NS}sign_plot`);
+  ok(firstSign.length === 3 && firstSign[0].y[firstSign[0].y.length - 1] < firstSign[1].y[firstSign[1].y.length - 1],
+     `a sign's students come back less often than students without it (${firstSign.map((t) => t.name)})`);
+  const axisBefore = await page.evaluate(signAxis);
+  const signChoices = await page.$$eval(`input[name="${NS}sign"]`, (els) => els.map((el) => el.value));
+  ok(signChoices.join('|') === 'late_withdrawal|dfw|passed_none|light_load|low_gpa', `five signs to choose from (${signChoices})`);
+  const firstSignJson = JSON.stringify(firstSign);
+  await setInput(page, `${NS}sign`, 'passed_none');
+  await waitFor(page, (id, before) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return !!p?.data?.length && JSON.stringify(p.data.map((t) => ({ name: t.name, y: t.y }))) !== before;
+  }, { timeout: 120000, args: [`${NS}sign_plot`, firstSignJson] });
+  await waitForIdle(page, { timeout: 120000 });
+  ok(await page.evaluate(signAxis) === axisBefore, `the Sign control moves the lines, never the scale (${axisBefore})`);
+  const noneCards = await page.$$eval(`#${NS}sign_latest .trend-cards .stat-card .stat-num`, (els) => els.map((e) => parseFloat(e.textContent)));
+  ok(noneCards.length === 3 && noneCards[0] < noneCards[1], `passing no course: ${noneCards[0]}% came back against ${noneCards[1]}% without it`);
+  await setInput(page, `${NS}sign`, 'late_withdrawal');
+  await waitForIdle(page, { timeout: 120000 });
 
   for (const id of ['college_table']) {
     const t = await readReactable(page, `${NS}${id}`, { limit: 5 });
@@ -239,7 +285,7 @@ try {
   ok(guide.length === 6 && guide[2].startsWith('Gap is') && guide[5].includes(harder.rows[0][0]),
      `the guide explains each column and works the first course through (${guide.length} lines; ${guide[5]?.slice(0, 40)})`);
 
-  const methods = await page.evaluate((ns) => ['method_overall', 'method_signs', 'method_groups', 'method_courses']
+  const methods = await page.evaluate((ns) => ['method_overall', 'method_signs', 'method_sign', 'method_groups', 'method_courses']
     .map((id) => document.getElementById(ns + id)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
   const who = await page.$eval(`#${NS}method_overall`, (el) => el.textContent);

@@ -36,7 +36,18 @@
 # Depends on: get_return_rates(), get_stopout(), compute_rate_trend(),
 #             get_entering_class_retention(), student_term_semesters()
 
-RETENTION_SIGNS <- c(late_withdrawal = "A late withdrawal", dfw = "A DFW grade")
+# The warning signs known by the end of a term (get_return_rates()'s
+# RETURN_RATE_SIGNS), as the page names them.
+RETENTION_SIGNS <- c(late_withdrawal = "A late withdrawal", dfw = "A DFW grade",
+                     passed_none = "Passed none of their courses",
+                     light_load = paste0("Fewer than ", FULL_TIME_TERM_CREDITS, " credits"),
+                     low_gpa = paste0("GPA under ", formatC(EXIT_GPA_FLOOR, format = "f", digits = 1), " coming in"))
+# How many of them a student had, the last group every count from it up.
+RETENTION_SIGN_COUNTS <- c("No sign", "One sign", "Two signs", "Three or more")
+# One sign's three lines: its students, the students without it, and how much
+# of the group that did not come back carried it.
+RETENTION_SIGN_LINES <- c(with = "With the sign", without = "Without it",
+                          share = "Of those who did not come back, had it")
 
 #' Build the retention dashboard payload
 #'
@@ -58,7 +69,12 @@ RETENTION_SIGNS <- c(late_withdrawal = "A late withdrawal", dfw = "A DFW grade")
 #'   term: the counts and `return_pct`); `trend` (compute_rate_trend() of the
 #'   series); `signs` (per sign and term: with and without the sign, and the
 #'   share of the term's non-returners who had it); `signs_latest` (each
-#'   sign's latest term); `stages` (retention_stage_series(): each semester
+#'   sign's latest term); `sign_counts` (per term with posted grades and
+#'   number of signs, `n_signs` 0 to 3 where 3 is three or more: `label`,
+#'   `n_observable`, `n_returned`, `return_pct`, `n_left` and
+#'   `left_share_pct`, its share of the term's students who did not come
+#'   back; every count a row in every term) and `sign_count_trend`
+#'   (compute_rate_trend() of each count's line); `stages` (retention_stage_series(): each semester
 #'   since arrival's series and trend, first-time and transfer students apart,
 #'   and who is in no semester's line; NULL without `programs`);
 #'   `college_stages` (the same lines for each college's students, by their
@@ -96,6 +112,7 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
   # this level, say) is an answer, not an error: an empty payload says so.
   if (nrow(series) == 0L) {
     return(structure(list(meta = meta, who = NULL, series = series, trend = NULL, signs = NULL, signs_latest = NULL,
+                          sign_counts = NULL, sign_count_trend = NULL,
                           stages = NULL, college_stages = NULL, groups = NULL,
                           courses = list(terms = integer(0), by_course = NULL, listed = NULL),
                           milestones = NULL),
@@ -103,12 +120,14 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
   }
   trend <- compute_rate_trend(series %>% transmute(term, k = n_returned, n = n_observable))
 
-  # Each sign apart (a student may carry both): with it, without it, and the
-  # share of the term's non-returners who had it. An unknown DFW sign (no
-  # posted grade) is neither.
+  # Every sign in one pass: a row a term and combination of signs. Each sign
+  # apart (a student may carry several): with it, without it, and the share
+  # of the term's non-returners who had it. A sign that is unknown for a
+  # student (no posted grade, say) puts them in neither group.
+  combos <- rates(names(RETENTION_SIGNS))$rates %>% filter(n_observable > 0L)
   signs <- bind_rows(lapply(names(RETENTION_SIGNS), function(sign) {
-    r <- rates(sign)$rates %>% filter(!is.na(.data[[sign]]), n_observable > 0L)
-    r %>%
+    combos %>%
+      filter(!is.na(.data[[sign]])) %>%
       group_by(term) %>%
       summarize(
         n_with = sum(n_observable[.data[[sign]]]),
@@ -126,6 +145,11 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
   })) %>%
     select(sign, term, n_with, returned_with, return_with_pct, n_without, returned_without,
            return_without_pct, nonreturners, share_of_nonreturners_pct)
+
+  sign_counts <- retention_sign_counts(combos, overall$meta$graded_edge, min_n)
+  sign_count_trend <- compute_rate_trend(
+    sign_counts %>% filter(n_observable > 0L) %>% transmute(n_signs, term, k = n_returned, n = n_observable),
+    group_cols = "n_signs")
 
   latest <- max(series$term)
   # Each semester since arrival, for the students whose arrival is on
@@ -174,9 +198,43 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
     who = if (is.null(programs)) NULL else retention_scope_facts(student_terms, programs, opt, latest),
     series = series, trend = trend, signs = signs,
     signs_latest = signs %>% group_by(sign) %>% filter(term == max(term)) %>% ungroup(),
+    sign_counts = sign_counts, sign_count_trend = sign_count_trend,
     stages = stages, college_stages = college_stages, groups = groups, courses = courses,
     milestones = if (isFALSE(opt$milestones)) NULL else retention_dashboard_milestones(student_terms, degrees, opt, programs)
   ), class = "retention_dashboard")
+}
+
+#' How many warning signs each student had, and how often each count came back
+#'
+#' A student's signs counted over RETENTION_SIGNS, an unknown sign counted as
+#' not held; the counts from the last of RETENTION_SIGN_COUNTS up are one
+#' group. Read only in terms with posted grades: past them two of the signs
+#' are unknown for everyone, and a count of the rest is not the same count.
+#'
+#' @param combos get_return_rates()'s rows grouped by every sign.
+#' @param graded_edge The last term with posted grades.
+#' @param min_n Students whose return can be read that a rate needs.
+#' @return One row per term and count (every count in every term): `term`,
+#'   `n_signs`, `label`, `n_observable`, `n_returned`, `return_pct`, `n_left`,
+#'   `left_share_pct`.
+retention_sign_counts <- function(combos, graded_edge, min_n) {
+  top <- length(RETENTION_SIGN_COUNTS) - 1L
+  counted <- combos %>%
+    filter(term <= graded_edge) %>%
+    mutate(n_signs = pmin(as.integer(rowSums(across(all_of(names(RETENTION_SIGNS)), ~ .x %in% TRUE))), top)) %>%
+    group_by(term, n_signs) %>%
+    summarize(n_observable = sum(n_observable), n_returned = sum(n_returned), .groups = "drop")
+  terms <- sort(unique(counted$term))
+  tibble::tibble(term = rep(terms, each = top + 1L), n_signs = rep(0:top, times = length(terms))) %>%
+    left_join(counted, by = c("term", "n_signs"), relationship = "one-to-one") %>%
+    mutate(across(c(n_observable, n_returned), ~ dplyr::coalesce(.x, 0L)),
+           label = RETENTION_SIGN_COUNTS[n_signs + 1L],
+           return_pct = if_else(n_observable >= min_n, 100 * n_returned / n_observable, NA_real_),
+           n_left = n_observable - n_returned) %>%
+    group_by(term) %>%
+    mutate(left_share_pct = if (sum(n_left) > 0L) 100 * n_left / sum(n_left) else NA_real_) %>%
+    ungroup() %>%
+    select(term, n_signs, label, n_observable, n_returned, return_pct, n_left, left_share_pct)
 }
 
 # The last semester drawn as a line. Later semesters are not pooled into it:
@@ -619,6 +677,15 @@ format_retention_dashboard <- function(payload) {
                              " students, ", pct(g$return_with_pct), " returned against ", pct(g$return_without_pct),
                              " without; ", pct(g$share_of_nonreturners_pct), " of those who did not return."))
   }
+  counts <- payload$sign_counts
+  # MAX-TERM-OK: the latest term whose signs are counted, not an edge of its own
+  counts <- counts[counts$term == suppressWarnings(max(counts$term)), , drop = FALSE]
+  for (i in seq_len(nrow(counts))) {
+    g <- counts[i, ]
+    lines <- c(lines, paste0(g$label, ", ", fmt_term(g$term), ": ", n(g$n_returned), " of ", n(g$n_observable),
+                             " returned, ", pct(g$return_pct), "; ", n(g$n_left), " did not, ",
+                             pct(g$left_share_pct), " of those who did not return."))
+  }
   st <- payload$stages
   for (i in seq_len(NROW(st$trend))) {
     g <- st$trend[i, ]
@@ -656,6 +723,80 @@ format_retention_dashboard <- function(payload) {
                              formatC(c$excess_not_back, format = "f", digits = 1), " beyond the passers' rate."))
   }
   lines
+}
+
+# ── Plot preparation: the warning signs ──────────────────────────────────────
+
+#' The return rate by how many warning signs a student had, for plot_rate_lines()
+#'
+#' @param payload `build_retention_dashboard()` output.
+#' @return plot_rate_lines()'s rows, a line a count of RETENTION_SIGN_COUNTS:
+#'   `line`, `direction`, `term`, `term_label`, `pct`, `k`, `n`, `everyone`
+#'   (FALSE), `hover` and `note` (the students of the count who did not come
+#'   back, and their share of everyone who did not).
+prepare_sign_count_plot_data <- function(payload) {
+  s <- payload$sign_counts
+  if (NROW(s) == 0L) stop("[retention-dashboard.R] prepare_sign_count_plot_data(): no term has its signs counted.", call. = FALSE)
+  trend <- payload$sign_count_trend
+  left <- paste0(fmt_count(s$n_left), " did not come back: ",
+                 ifelse(is.na(s$left_share_pct), "—", sprintf("%.1f%%", s$left_share_pct)), " of those who did not")
+  rows <- tibble::tibble(
+    line = factor(s$label, levels = RETENTION_SIGN_COUNTS),
+    direction = trend$direction[match(s$n_signs, trend$n_signs)],
+    term = s$term, term_label = term_axis_factor(s$term), pct = s$return_pct, k = s$n_returned, n = s$n_observable,
+    everyone = FALSE,
+    hover = paste0(s$label, ", ", vapply(s$term, fmt_term, character(1)), "<br>",
+                   ifelse(is.na(s$return_pct), "too few students for a rate", sprintf("%.1f%% came back", s$return_pct)),
+                   ": ", fmt_count(s$n_returned), " of ", fmt_count(s$n_observable), "<br>", left),
+    note = left)
+  rows[order(rows$line, rows$term), , drop = FALSE]
+}
+
+#' One warning sign term by term, for plot_rate_lines()
+#'
+#' Three lines (RETENTION_SIGN_LINES): the students with the sign and the
+#' students without it, each the share who came back, and the share of the
+#' students who did not come back who had it.
+#'
+#' @param payload `build_retention_dashboard()` output.
+#' @param sign A name of `RETENTION_SIGNS`.
+#' @return plot_rate_lines()'s rows: `line`, `direction`, `term`,
+#'   `term_label`, `pct`, `k`, `n`, `everyone` (FALSE) and `hover`.
+prepare_sign_plot_data <- function(payload, sign) {
+  if (length(sign) != 1L || !sign %in% names(RETENTION_SIGNS)) {
+    stop("[retention-dashboard.R] prepare_sign_plot_data(): sign must be one of ",
+         paste(names(RETENTION_SIGNS), collapse = ", "), call. = FALSE)
+  }
+  s <- payload$signs[payload$signs$sign == sign, , drop = FALSE]
+  one <- function(which, pct, k, n, of) {
+    tibble::tibble(key = which, term = s$term, pct = pct, k = k, n = n,
+                   hover = paste0(RETENTION_SIGNS[[sign]], ": ", tolower(RETENTION_SIGN_LINES[[which]]), ", ",
+                                  vapply(s$term, fmt_term, character(1)), "<br>",
+                                  ifelse(is.na(pct), "too few students for a rate", sprintf("%.1f%%", pct)), ": ",
+                                  fmt_count(k), " of ", fmt_count(n), " ", of))
+  }
+  rows <- bind_rows(
+    one("with", s$return_with_pct, s$returned_with, s$n_with, "came back"),
+    one("without", s$return_without_pct, s$returned_without, s$n_without, "came back"),
+    one("share", s$share_of_nonreturners_pct, s$n_with - s$returned_with, s$nonreturners, "who did not come back"))
+  drawn <- rows %>% filter(!is.na(pct), n > 0L)
+  trend <- compute_rate_trend(drawn %>% select(key, term, k, n), group_cols = "key")
+  rows %>%
+    transmute(line = factor(unname(RETENTION_SIGN_LINES[key]), levels = unname(RETENTION_SIGN_LINES)),
+              direction = trend$direction[match(key, trend$key)],
+              term, term_label = term_axis_factor(term), pct, k, n, everyone = FALSE, hover) %>%
+    arrange(line, term)
+}
+
+#' The scale every warning sign's chart shares
+#'
+#' The Sign control redraws one chart, so its axis is set from every sign's
+#' lines (shared_axis_range()): the switch moves the lines, never the scale.
+#'
+#' @return c(low, high), in percent.
+retention_sign_axis_range <- function(payload) {
+  s <- payload$signs
+  shared_axis_range(c(s$return_with_pct, s$return_without_pct, s$share_of_nonreturners_pct), low = 0, high = 100)
 }
 
 # ── Plotting ─────────────────────────────────────────────────────────────────

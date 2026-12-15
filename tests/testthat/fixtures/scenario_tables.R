@@ -3573,6 +3573,18 @@ cc01 <- local({
 #     Each takes MATH 101 too and gets a DFW: 15 attempts over the three
 #     graded falls that an undergraduate reading of the course never holds.
 # Fall 2024: ten ABQ freshmen whose return cannot be observed yet.
+# The other three warning signs, among the ABQ freshmen only (every other
+# student carries 15 credits, passes them, and entered with a 3.0):
+#   A33..A40 finished the term in 9 credits or fewer (under the full-time
+#     load); A38 withdrew from every course (no credit left registered).
+#   A36..A40 completed no credit: a non-passing grade in everything, or (A38)
+#     everything withdrawn from.
+#   A29..A32, A39, A40 entered with a 1.5 GPA. A01 did too, but their record
+#     began before the class lists (`timeline_valid` FALSE), and A02 has no
+#     earlier graded hours: for both the GPA sign is unknown.
+# So a freshman's signs number: A01..A28 none, A29..A30 one, A31..A34 two,
+# A35..A40 three or more. With the 20 EA sophomores (none), each graded fall
+# holds 48, 2, 4 and 6 students by count.
 rr01 <- local({
   falls <- c(202080L, 202180L, 202280L, 202380L)
   one <- function(term, k) {
@@ -3580,7 +3592,11 @@ rr01 <- local({
                         student_classification = "Freshman, 1st Yr, 1st Sem", primary_college_code = "AS",
                         returned = (1:40) <= 26 + 2 * k, late_withdrawals = as.integer((1:40) >= 35),
                         dfw_grades = as.integer((1:40) >= 31 & (1:40) <= 37),
-                        graded_rows = ifelse((1:40) == 38, 0L, 1L))
+                        graded_rows = ifelse((1:40) == 38, 0L, 1L),
+                        attempted_unm_credits = ifelse((1:40) == 38, 0, ifelse((1:40) >= 33, 9, 15)),
+                        completed_unm_credits = ifelse((1:40) >= 36, 0, attempted_unm_credits),
+                        entering_gpa = ifelse((1:40) %in% c(1, 29:32, 39, 40), 1.5, 3),
+                        entering_hours = ifelse((1:40) == 2, 0, 30), timeline_valid = (1:40) != 1)
     e <- tibble::tibble(i = 1:20, id = sprintf("RR01-E%02d", 1:20), student_campus = "EA",
                         student_classification = ifelse(k <= 2 & (1:20) <= 6, "Junior, 3rd Yr", "Sophomore, 2nd Yr"),
                         primary_college_code = "EN",
@@ -3594,17 +3610,28 @@ rr01 <- local({
     dplyr::bind_rows(a, e, s, g) %>%
       dplyr::mutate(term = term, student_id = paste0(id, "-", term), enrolled = TRUE,
                     student_level = ifelse(grepl("-G", id), "GR", "UG"),
-                    return_observable = TRUE, degree_awarded = grepl("-S", id))
+                    return_observable = TRUE, degree_awarded = grepl("-S", id),
+                    attempted_unm_credits = dplyr::coalesce(attempted_unm_credits, 15),
+                    completed_unm_credits = dplyr::coalesce(completed_unm_credits, 15),
+                    entering_gpa = dplyr::coalesce(entering_gpa, 3), entering_hours = dplyr::coalesce(entering_hours, 30),
+                    timeline_valid = dplyr::coalesce(timeline_valid, TRUE))
   }
   rows <- dplyr::bind_rows(lapply(seq_along(falls), function(k) one(falls[[k]], k)))
   unsettled <- tibble::tibble(
     id = sprintf("RR01-A%02d", 1:10), term = 202480L, student_id = paste0(id, "-", term), enrolled = TRUE,
     student_level = "UG", student_campus = "ABQ", student_classification = "Freshman, 1st Yr, 1st Sem",
     primary_college_code = "AS", returned = NA, late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 0L,
-    return_observable = FALSE, degree_awarded = FALSE)
+    return_observable = FALSE, degree_awarded = FALSE, attempted_unm_credits = 15, completed_unm_credits = 0,
+    entering_gpa = 3, entering_hours = 0, timeline_valid = TRUE)
+  # The term's own grades are 15 graded hours at a 3.0; the running sums hold
+  # them and the hours and points the student entered with.
   student_terms <- dplyr::bind_rows(rows, unsettled) %>%
     dplyr::transmute(student_id, term, enrolled, student_level, student_campus, student_classification,
                      primary_college_code, late_withdrawals, dfw_grades, graded_rows,
+                     attempted_unm_credits, completed_unm_credits,
+                     quality_points = 45, graded_hours = 15,
+                     cumulative_quality_points = 45 + entering_gpa * entering_hours,
+                     cumulative_graded_hours = 15 + entering_hours, timeline_valid,
                      returned_next_regular_term = dplyr::if_else(return_observable, returned, NA),
                      return_observable, degree_awarded)
   # MATH 101 attempts, stamped as test_attempts is (one of its rows, restated).
@@ -3670,7 +3697,11 @@ rt01 <- local({
   student_terms <- rows %>%
     dplyr::transmute(student_id, term, enrolled = TRUE, student_level = "UG", student_campus = "ABQ",
                      student_classification = "Sophomore, 2nd Yr", primary_college_code = "AS", late_withdrawals = 0L,
-                     dfw_grades = 0L, graded_rows = 1L, returned_next_regular_term = returned,
+                     dfw_grades = 0L, graded_rows = 1L,
+                     # No warning sign on anyone: a full load passed, a 3.0 coming in.
+                     attempted_unm_credits = 15, completed_unm_credits = 15, quality_points = 45, graded_hours = 15,
+                     cumulative_quality_points = 135, cumulative_graded_hours = 45, timeline_valid = TRUE,
+                     returned_next_regular_term = returned,
                      return_observable = TRUE, degree_awarded = FALSE)
   programs <- rows %>%
     dplyr::filter(!is.na(arrived)) %>%
@@ -3734,7 +3765,11 @@ rt04 <- local({
   student_terms <- rows %>%
     dplyr::transmute(student_id, term, enrolled = TRUE, student_level = "UG", student_campus = "ABQ",
                      student_classification = "Freshman, 1st Yr, 2nd Sem", primary_college_code = "AS",
-                     late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 1L, returned_next_regular_term = returned,
+                     late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 1L,
+                     # No warning sign on anyone: a full load passed, a 3.0 coming in.
+                     attempted_unm_credits = 15, completed_unm_credits = 15, quality_points = 45, graded_hours = 15,
+                     cumulative_quality_points = 135, cumulative_graded_hours = 45, timeline_valid = TRUE,
+                     returned_next_regular_term = returned,
                      return_observable = TRUE, degree_awarded = FALSE)
   programs <- rows %>%
     dplyr::transmute(student_id, term = arrived, student_level = "Undergraduate",
