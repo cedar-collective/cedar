@@ -1,5 +1,6 @@
-# holds-leaving-view.R — Bird's Eye > Holds: what the At Registration and
-# Holds and Leaving tabs show, shaped from build_holds_leaving()'s payload
+# holds-leaving-view.R — Bird's Eye > Holds: what the At a Glance, At
+# Registration and Holds and Leaving tabs show, shaped from
+# build_holds_leaving()'s payload
 #
 # Every number arrives computed in the payload (get_holds_return(),
 # get_hold_clearing(), get_late_registration_outcomes()); these pick the rows a view shows, set two numbers in
@@ -31,6 +32,13 @@
 #   holds_late_rows(payload, gpa_band)       the term's D, F and W share
 #   holds_late_range(payload), holds_return_range(payload)
 #                                            one scale across each chart's switch
+#   HOLDS_GLANCE_LINES, prepare_holds_glance_plot_data(payload, topic, term_type),
+#   holds_glance_latest(payload, topic, term_type),
+#   holds_glance_gap(payload, topic, term_type), holds_glance_range(payload, topic),
+#   holds_glance_table(payload, topic, term_type)
+#                                            At a Glance: a topic's lines, the gap
+#                                            that leads its figures, its scale and
+#                                            the terms behind it
 #   plot_holds_opening(rows), plot_holds_return(rows, trend, y_range)
 #   plot_holds_bands(rows), plot_holds_late(rows, y_range)
 #
@@ -43,10 +51,11 @@
 #             HOLDS_NO_GPA_BAND, CEDAR_HOLD_WITHDRAWAL_TIMING
 #             (cones/holds-return.R)
 #             rate_chance_range() (branches/comparison.R)
-#             CEDAR_SEMANTIC_COLORS, fmt_term() (trunk/utils.R)
+#             CEDAR_SEMANTIC_COLORS, fmt_term(), term_axis_factor() (trunk/utils.R)
 #             fmt_count(), shared_axis_range() (trunk/display-format.R)
 #             trend_verdict(), trend_legend_name(), CEDAR_TREND_WORDS
 #             (lists/trend_words.R)
+#             rate_lines_latest() (features/dfw-dashboard-view.R)
 
 # One colour per group, the same on every chart and figure of the page.
 HOLDS_GROUP_COLORS <- c(
@@ -287,7 +296,7 @@ holds_band_finding <- function(band) {
   list(
     compared = TRUE, actual = .holds_pct(band$actual_pct), expected = .holds_pct(band$expected_pct),
     gap = gap,
-    gap_figure = sub("^-", "\u2212", gap),
+    gap_figure = .holds_gap_figure(band$actual_pct - band$expected_pct),
     reading = if (shown < 0) "came back less often than" else if (shown > 0) "came back more often than"
               else "came back as often as",
     meters = data.frame(label = c("Students with these holds", "Students with no hold, alike in GPA and credits"),
@@ -388,7 +397,7 @@ holds_registered_parts <- function(payload, group) {
   all <- .holds_band_parts(payload$clearing$registered, "timing", group, CEDAR_REGISTRATION_TIMING, tones)
   parts <- all[all$band != "no_date", , drop = FALSE]
   n_dated <- sum(parts$n)
-  n_late <- sum(parts$n[parts$band %in% c("last_month", "after_start")])
+  n_late <- sum(parts$n[parts$band %in% CEDAR_REGISTRATION_LATE])
   list(parts = dplyr::select(parts, -band), n_dated = n_dated, n_no_date = all$n[all$band == "no_date"],
        n_late = n_late, late_pct = .holds_share(n_late, n_dated))
 }
@@ -506,6 +515,165 @@ holds_late_range <- function(payload) {
 holds_return_range <- function(payload) {
   rows <- payload$return$by_term
   shared_axis_range(rows$return_pct[rows$students > 0L], low = NULL, high = 100, pad = 0.15, limits = c(0, 100))
+}
+
+# ── At a Glance ──────────────────────────────────────────────────────────────
+#
+# The three figures the page watches term by term (build_holds_glance(),
+# features/holds-leaving.R), shaped for a row each: the lines as
+# plot_rate_lines() draws them, the gap that leads the row's figures, the
+# scale both term types share, and the terms behind the chart.
+
+# Each topic's lines as the page names them, in drawing order; a topic's last
+# line is the one the others are set against, where it has one.
+HOLDS_GLANCE_LINES <- list(
+  held = c(blocking = unname(CEDAR_HOLD_GROUP_LABELS[["blocking"]]), step = unname(CEDAR_HOLD_GROUP_LABELS[["step"]])),
+  late = c(blocking = unname(CEDAR_HOLD_GROUP_LABELS[["blocking"]]), step = unname(CEDAR_HOLD_GROUP_LABELS[["step"]]),
+           none = unname(CEDAR_HOLD_GROUP_LABELS[["none"]])),
+  back = c(blocking = unname(CEDAR_HOLD_GROUP_LABELS[["blocking"]]), alike = "Students alike with no hold"))
+# What each topic's rate counts, as a hover, a figure and a table say it.
+HOLDS_GLANCE_COUNTED <- c(held = "students", late = "registered late", back = "came back")
+# Who a topic's first line is set against, as its gap names them.
+HOLDS_GLANCE_AGAINST <- c(late = "students with no hold", back = "students alike with no hold")
+
+# A gap in points as a figure shows it: signed, with a minus sign.
+.holds_gap_figure <- function(gap) sub("^-", "−", sprintf("%+.1f points", gap))
+
+.holds_glance <- function(payload, topic) {
+  if (is.null(payload$glance)) {
+    stop("[holds-leaving-view.R] the payload has no glance; build it with build_holds_leaving().", call. = FALSE)
+  }
+  if (length(topic) != 1L || !topic %in% names(HOLDS_GLANCE_LINES)) {
+    stop("[holds-leaving-view.R] not a topic of At a Glance: ", paste(topic, collapse = ", "), call. = FALSE)
+  }
+  payload$glance
+}
+
+.holds_lower_first <- function(x) paste0(tolower(substr(x, 1L, 1L)), substring(x, 2L))
+
+#' One topic's lines for one term type, as plot_rate_lines() draws them
+#'
+#' @param payload build_holds_leaving() output.
+#' @param topic "held", "late" or "back" (HOLDS_GLANCE_LINES).
+#' @param term_type "fall" or "spring".
+#' @return plot_rate_lines()'s rows: `line` (a factor, in the topic's
+#'   order), `direction` (the line's trend verdict; NA on the students-alike
+#'   line, which no trend is read for), `term`, `term_label`, `pct`, `k`,
+#'   `n`, `everyone` (TRUE on the line the others are set against) and
+#'   `hover`.
+prepare_holds_glance_plot_data <- function(payload, topic, term_type) {
+  g <- .holds_glance(payload, topic)
+  names_of <- HOLDS_GLANCE_LINES[[topic]]
+  counted <- HOLDS_GLANCE_COUNTED[[topic]]
+  rows <- g$lines[g$lines$topic == topic & g$lines$term_type == term_type, , drop = FALSE]
+  trend <- g$trend[g$trend$topic == topic & g$trend$term_type == term_type, , drop = FALSE]
+  shown <- unname(names_of[rows$line])
+  tibble::tibble(
+    line = factor(shown, levels = unname(names_of)),
+    direction = trend$verdict[match(rows$line, trend$line)],
+    term = rows$term, term_label = term_axis_factor(rows$term), pct = rows$pct, k = rows$k, n = rows$n,
+    everyone = rows$reference,
+    hover = paste0(fmt_term(rows$term), "<br>", shown, ": ",
+                   ifelse(is.na(rows$k), paste(.holds_pct(rows$pct), counted),
+                          paste0(fmt_count(rows$k), " of ", fmt_count(rows$n), " ", counted, " · ",
+                                 .holds_pct(rows$pct))))) %>%
+    dplyr::arrange(line, term)
+}
+
+#' Each counted line's latest term in a topic, for the figures beside its chart
+#'
+#' @param payload,topic,term_type As prepare_holds_glance_plot_data().
+#' @return rate_lines_latest() of the topic's lines that count students (the
+#'   students-alike line is a weighted rate with no count, and its figure is
+#'   in the gap that leads the row): one row a line, with `k` and `n`.
+holds_glance_latest <- function(payload, topic, term_type) {
+  rows <- prepare_holds_glance_plot_data(payload, topic, term_type)
+  rate_lines_latest(rows[!is.na(rows$k), , drop = FALSE])
+}
+
+#' A topic's latest gap in one term type, for the figure that leads its row
+#'
+#' @param payload build_holds_leaving() output.
+#' @param topic "late" or "back": the topics whose first line is set against
+#'   another.
+#' @param term_type "fall" or "spring".
+#' @return NULL when no term of the type has both rates. Otherwise a list:
+#'   `term` (the latest with both), `gap` (points), `figure` (the gap as a
+#'   card leads with it), `reading` (what it is a gap in), `parts` (the two
+#'   rates it is the difference of), `since` (where the gap started, and
+#'   which way it is going: widening or narrowing for a gap with a trend,
+#'   the trend's own words otherwise).
+holds_glance_gap <- function(payload, topic, term_type) {
+  g <- .holds_glance(payload, topic)
+  if (!topic %in% names(HOLDS_GLANCE_AGAINST)) {
+    stop("[holds-leaving-view.R] holds_glance_gap(): ", topic, " has no line it is set against.", call. = FALSE)
+  }
+  rows <- g$gaps[g$gaps$topic == topic & g$gaps$term_type == term_type, , drop = FALSE]
+  if (nrow(rows) == 0L) return(NULL)
+  rows <- rows[order(rows$term), , drop = FALSE]
+  last <- rows[nrow(rows), , drop = FALSE]
+  first <- rows[1L, , drop = FALSE]
+  trend <- g$trend[g$trend$topic == topic & g$trend$term_type == term_type & g$trend$line == "gap", , drop = FALSE]
+  verdict <- if (nrow(trend) == 1L) trend$verdict else NA_character_
+  # Read from the figure as shown, so a gap that rounds to nothing says so.
+  shown <- as.numeric(sprintf("%.1f", last$gap))
+  often <- if (shown > 0) "more often than" else if (shown < 0) "less often than" else "as often as"
+  against <- HOLDS_GLANCE_AGAINST[[topic]]
+  going <- if (is.na(verdict)) NULL
+           else if (verdict %in% c("rising", "falling") && shown != 0) {
+             if ((verdict == "rising") == (shown > 0)) "widening" else "narrowing"
+           } else unname(CEDAR_TREND_WORDS[[verdict]])
+  list(
+    term = last$term, gap = last$gap, figure = .holds_gap_figure(last$gap),
+    reading = paste0(toupper(substr(HOLDS_GLANCE_COUNTED[[topic]], 1L, 1L)),
+                     substring(HOLDS_GLANCE_COUNTED[[topic]], 2L), " ", often, " ", against),
+    parts = paste0(fmt_term(last$term), ": ", .holds_pct(last$pct), " with ",
+                   .holds_lower_first(HOLDS_GLANCE_LINES[[topic]][[1]]), ", ", .holds_pct(last$reference_pct),
+                   " for ", against),
+    since = paste0(if (first$term == last$term) "its only term read"
+                   else paste0("from ", .holds_gap_figure(first$gap), " in ", fmt_term(first$term)),
+                   if (!is.null(going)) paste0(", ", going)))
+}
+
+#' A topic's scale, the same for fall to spring and spring to fall
+#'
+#' @param payload build_holds_leaving() output.
+#' @param topic "held", "late" or "back".
+#' @return c(0, top): above the highest rate of any line in any term of
+#'   either term type (shared_axis_range()).
+holds_glance_range <- function(payload, topic) {
+  g <- .holds_glance(payload, topic)
+  shared_axis_range(g$lines$pct[g$lines$topic == topic], low = 0, high = NULL, pad = 0.1, limits = c(0, 100))
+}
+
+#' The terms behind a topic's chart, newest first
+#'
+#' @param payload build_holds_leaving() output.
+#' @param topic "held", "late" or "back".
+#' @param term_type "fall" or "spring".
+#' @return Data frame: `term` (its label), a column per line of the topic
+#'   (named by HOLDS_GLANCE_LINES' keys: the count, of how many, and the
+#'   rate; the rate alone on the students-alike line; a dash for a term the
+#'   line has no student in) and, for a topic with a gap, `gap` (points,
+#'   signed).
+holds_glance_table <- function(payload, topic, term_type) {
+  g <- .holds_glance(payload, topic)
+  keys <- names(HOLDS_GLANCE_LINES[[topic]])
+  rows <- g$lines[g$lines$topic == topic & g$lines$term_type == term_type, , drop = FALSE]
+  terms <- sort(unique(rows$term), decreasing = TRUE)
+  cell <- ifelse(is.na(rows$k), .holds_pct(rows$pct),
+                 paste0(fmt_count(rows$k), " of ", fmt_count(rows$n), " · ", .holds_pct(rows$pct)))
+  of <- function(key) {
+    at <- match(paste(terms, key), paste(rows$term, rows$line))
+    ifelse(is.na(at), "—", cell[at])
+  }
+  out <- data.frame(term = fmt_term(terms), stats::setNames(lapply(keys, of), keys), stringsAsFactors = FALSE)
+  gaps <- g$gaps[g$gaps$topic == topic & g$gaps$term_type == term_type, , drop = FALSE]
+  if (topic != "held") {
+    at <- match(terms, gaps$term)
+    out$gap <- ifelse(is.na(at), "—", sub(" points$", "", .holds_gap_figure(gaps$gap[at])))
+  }
+  out
 }
 
 # ── Plots ────────────────────────────────────────────────────────────────────

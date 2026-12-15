@@ -1,8 +1,9 @@
 # Bird's Eye > Holds
 #
 # Which holds stop students registering, and do the students they stop come
-# back? At Registration and Holds and Leaving, the tabs the page opens on,
-# read holds against coming back (modules/holds-leaving.R, a nested module).
+# back? At a Glance, the tab the page opens on, watches the answers term by
+# term; At Registration and Holds and Leaving read holds against coming back
+# and break each answer down (modules/holds-leaving.R, a nested module).
 # Codes and Offices, last, is about the holds themselves: each pull of the
 # report, every hold code in the data or in the institution's hold_codes.csv
 # (R/lists/hold_codes.R) with what the file says the code stops, where that
@@ -53,6 +54,7 @@ holdsUI <- function(id) {
                           loading_label = "Reading holds against coming back\u2026",
     navset_tab(
       id = ns("view"),
+      holdsGlanceTab(ns("leaving")),
       holdsRegistrationTab(ns("leaving")),
       holdsLeavingTab(ns("leaving")),
       nav_panel(
@@ -96,11 +98,12 @@ holdsUI <- function(id) {
 # leaving_tables   the tables holdsLeavingServer() reads (holds_leaving_job()).
 holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
   moduleServer(id, function(input, output, session) {
-    # The two analysis tabs show the payload's scope on the bar; Codes and
+    # The three analysis tabs show the payload's scope on the bar; Codes and
     # Offices reads the payload too, for By Office, under the pulls' scope.
-    leaving_open <- reactive(isTRUE(active()) && isTRUE(input$view %in% c("registration", "leaving")))
+    leaving_open <- reactive(isTRUE(active()) && isTRUE(input$view %in% c("glance", "registration", "leaving")))
     leaving <- holdsLeavingServer("leaving", leaving_tables,
-                                  reactive(isTRUE(active()) && isTRUE(input$view %in% c("registration", "leaving", "codes"))))
+                                  reactive(isTRUE(active()) &&
+                                             isTRUE(input$view %in% c("glance", "registration", "leaving", "codes"))))
 
     # Shared by every session: the tables and the file are fixed for the life
     # of the process.

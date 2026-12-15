@@ -337,6 +337,136 @@ test_that("the term's D, F and W share by when students registered and their hol
                                               opt = list(level = "UG", data_edges = hr01_edges)), "outcome_category")
 })
 
+test_that("HR02: within each term's cells, held students are read against that term's students with no hold", {
+  b <- holds_leaving_hr02$return$bands$by_term
+  expect_identical(names(b), c("term", "group", "students", "left_out", "returned", "return_pct", "expected_pct", "gap",
+                               "term_type"))
+  blocking <- b[b$group == "blocking", ]
+  expect_equal(blocking$term, c(202510L, 202580L))
+  expect_identical(blocking$term_type, c("spring", "fall"))
+  # Spring 2025: 1 of 2 back against the 2 of 3 of that spring's students with
+  # no hold. Fall 2025 is HR01's: 4 of 5 against 86.7%, HR-19 in a cell with
+  # no one to compare.
+  expect_equal(blocking$students, c(2L, 5L))
+  expect_equal(blocking$returned, c(1L, 4L))
+  expect_equal(blocking$left_out, c(0L, 1L))
+  expect_equal(blocking$return_pct, c(50, 80))
+  expect_equal(blocking$expected_pct, c(200 / 3, 100 * (3 + 2 * 2 / 3) / 5))
+  expect_equal(blocking$gap, blocking$return_pct - blocking$expected_pct)
+  # No student in the spring had only holds that stop nothing: no rate, never a zero.
+  other <- b[b$group == "not_blocking", ]
+  expect_equal(other$students, c(0L, 1L))
+  expect_true(is.na(other$return_pct[[1]]) && is.na(other$gap[[1]]))
+  # Every term together mixes the two terms' students in a cell: 5 of 7
+  # against 76.2%, which is neither term's.
+  pooled <- holds_leaving_hr02$return$bands$blocking
+  expect_equal(c(pooled$n_focal_covered, pooled$n_focal_events), c(7L, 5L))
+  expect_equal(pooled$expected_pct, 100 * (5 * 0.8 + 2 * 2 / 3) / 7)
+})
+
+test_that("HR02: how many of each group's returning students registered late, term by term", {
+  r <- holds_leaving_hr02$clearing$registered_by_term
+  expect_equal(nrow(r), 2L * length(CEDAR_HOLD_GROUPS))
+  of <- function(term, g) unlist(r[r$term == term & r$group == g, c("dated", "late")], use.names = FALSE)
+  # Spring 2025: HS-01 in the last 30 days; of HS-03 and HS-05, HS-05 after her first class began.
+  expect_equal(of(202510L, "blocking"), c(1L, 1L))
+  expect_equal(of(202510L, "none"), c(2L, 1L))
+  expect_equal(of(202510L, "step"), c(1L, 0L))
+  # Fall 2025, HR01's: HR-15 and HR-01 of the four dated; HR-17 and HR-24 of the five with no hold.
+  expect_equal(of(202580L, "blocking"), c(4L, 2L))
+  expect_equal(of(202580L, "none"), c(5L, 2L))
+  expect_identical(r$term_type[r$term == 202510L][[1]], "spring")
+  # A group with no dated student that term has no rate.
+  expect_true(is.na(r$late_pct[r$term == 202510L & r$group == "undecided"]))
+  # The terms together are the page's pooled parts.
+  both <- holds_registered_parts(holds_leaving_hr02, "blocking")
+  expect_equal(c(both$n_dated, both$n_late), c(5L, 3L))
+})
+
+test_that("HR02: At a Glance's lines, their gaps and their trends, a term type at a time", {
+  g <- holds_leaving_hr02$glance
+  line <- function(topic, l, term) {
+    unlist(g$lines[g$lines$topic == topic & g$lines$line == l & g$lines$term == term, c("k", "n")], use.names = FALSE)
+  }
+  expect_identical(unique(g$lines$topic), HOLDS_GLANCE_TOPICS)
+  expect_equal(line("held", "blocking", 202510L), c(2L, 6L))
+  expect_equal(line("held", "blocking", 202580L), c(6L, 16L))
+  expect_equal(line("held", "step", 202580L), c(1L, 16L))
+  expect_equal(line("late", "blocking", 202580L), c(2L, 4L))
+  expect_equal(line("late", "none", 202510L), c(1L, 2L))
+  expect_equal(line("back", "blocking", 202510L), c(1L, 2L))
+  # The students-alike line is a weighted rate: no count, and the line the first is set against.
+  alike <- g$lines[g$lines$topic == "back" & g$lines$line == "alike", ]
+  expect_true(all(alike$reference) && all(is.na(alike$k)) && all(is.na(alike$n)))
+  expect_equal(alike$pct[order(alike$term)], c(200 / 3, 100 * (3 + 2 * 2 / 3) / 5))
+  expect_identical(unique(g$lines$line[g$lines$reference]), c("none", "alike"))
+  gap <- function(topic) g$gaps$gap[g$gaps$topic == topic][order(g$gaps$term[g$gaps$topic == topic])]
+  expect_equal(gap("late"), c(50, 10))
+  expect_equal(gap("back"), c(50 - 200 / 3, 80 - 100 * (3 + 2 * 2 / 3) / 5))
+  # Chance's share of a gap: the held students' own error for coming back
+  # (one term a type, so the term's rate is the type's).
+  back <- g$gaps[g$gaps$topic == "back", ]
+  expect_equal(back$se[order(back$term)], 100 * c(sqrt(0.5 * 0.5 / 2), sqrt(0.8 * 0.2 / 5)))
+  late <- g$gaps[g$gaps$topic == "late", ]
+  expect_equal(late$se[order(late$term)], 100 * c(sqrt(0.5 * 0.5 / 2), sqrt(0.5 * 0.5 / 4 + 0.4 * 0.6 / 5)))
+  # A trend for every line that counts students and for each gap, within its term type.
+  expect_equal(nrow(g$trend), 16L)
+  expect_equal(sum(g$trend$line == "gap"), 4L)
+  expect_false("alike" %in% g$trend$line)
+  expect_identical(unique(g$trend$verdict), "too_few_terms")
+})
+
+test_that("HR02: a topic's row as the page draws it: its lines, its figures, its gap, its scale and its terms", {
+  testthat::local_edition(3)
+  rows <- prepare_holds_glance_plot_data(holds_leaving_hr02, "back", "fall")
+  expect_identical(as.character(rows$line), unname(HOLDS_GLANCE_LINES$back))
+  expect_identical(rows$everyone, c(FALSE, TRUE))
+  expect_identical(rows$direction, c("too_few_terms", NA))
+  expect_s3_class(plot_rate_lines(rows, "Came back"), "plotly")
+  # A figure a line that counts students, keyed to its line; the gap leads.
+  latest <- holds_glance_latest(holds_leaving_hr02, "back", "fall")
+  expect_equal(c(latest$k, latest$n, latest$series), c(4L, 5L, 1L))
+  late <- holds_glance_latest(holds_leaving_hr02, "late", "fall")
+  expect_identical(late$line, unname(HOLDS_GLANCE_LINES$late))
+  expect_equal(late$series, c(1L, 2L, NA))
+  gap <- holds_glance_gap(holds_leaving_hr02, "back", "fall")
+  expect_equal(c(gap$term, gap$gap), c(202580, 80 - 100 * (3 + 2 * 2 / 3) / 5))
+  expect_null(holds_glance_gap(holds_leaving_hr01, "back", "spring"))
+  expect_error(holds_glance_gap(holds_leaving_hr02, "held", "fall"), "no line it is set against")
+  expect_error(prepare_holds_glance_plot_data(holds_leaving_hr02, "office", "fall"), "not a topic")
+  # One scale for both term types: the spring's 100% sets Registering Late's.
+  expect_equal(holds_glance_range(holds_leaving_hr02, "late"), c(0, 100))
+  expect_equal(holds_glance_range(holds_leaving_hr02, "held"), c(0, 37.5 * 1.1))
+  shown <- holds_glance_table(holds_leaving_hr02, "late", "fall")
+  expect_identical(names(shown), c("term", "blocking", "step", "none", "gap"))
+  expect_identical(names(holds_glance_table(holds_leaving_hr02, "held", "spring")), c("term", "blocking", "step"))
+  expect_snapshot({
+    str(gap[c("figure", "reading", "parts", "since")])
+    str(holds_glance_gap(holds_leaving_hr02, "late", "spring")[c("figure", "reading", "parts", "since")])
+    print(shown)
+    print(holds_glance_table(holds_leaving_hr02, "back", "spring"))
+  })
+})
+
+test_that("HR02: a gap with a trend is widening or narrowing by whether it is moving away from zero", {
+  testthat::local_edition(3)
+  gaps <- function(verdict, topic) {
+    p <- holds_leaving_hr02
+    at <- p$glance$trend$topic == topic & p$glance$trend$term_type == "fall" & p$glance$trend$line == "gap"
+    p$glance$trend$verdict[at] <- verdict
+    holds_glance_gap(p, topic, "fall")$since
+  }
+  expect_snapshot({
+    # Coming back, a gap below zero: falling is away from zero.
+    gaps("falling", "back")
+    gaps("rising", "back")
+    # Registering late, a gap above zero: rising is away from zero.
+    gaps("rising", "late")
+    gaps("falling", "late")
+    gaps("swinging", "late")
+  })
+})
+
 test_that("the text preview says what was counted, and that it is not a cause", {
   testthat::local_edition(3)
   expect_snapshot(writeLines(format_holds_leaving(holds_leaving_hr01)))

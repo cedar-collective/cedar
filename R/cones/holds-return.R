@@ -26,7 +26,9 @@
 #                      to the held students' mix (standardize_rate(),
 #                      branches/comparison.R); the same for students whose only
 #                      holds do not stop registering, which separates owing
-#                      money from being stopped
+#                      money from being stopped; and the same comparison one
+#                      term at a time (`bands$by_term`), each term's held
+#                      students against that term's students with no hold
 #
 # Not causal. A hold marks a student who owes money, has not met an advisor or
 # has a record problem, and those students differ in ways the bands do not see.
@@ -74,6 +76,28 @@ CEDAR_HOLD_WITHDRAWAL_TIMING <- c(
                   return_pct = dplyr::if_else(students > 0L, 100 * returned / students, NA_real_),
                   group = factor(group, levels = CEDAR_HOLD_GROUPS)) %>%
     dplyr::arrange(dplyr::across(dplyr::all_of(by)), group)
+}
+
+# The comparison among students alike, one term at a time: each held group
+# against that term's students with no hold in the same cells
+# (standardize_rate()), a row a term and group. A term whose held students
+# are all in cells with too few students with no hold has no rates.
+.holds_bands_by_term <- function(placed, keys, min_band_n) {
+  cells <- placed %>%
+    dplyr::summarize(n = dplyr::n(), n_events = sum(returned), .by = dplyr::all_of(c("term", keys, "group")))
+  grid <- tidyr::crossing(term = sort(unique(cells$term)), group = c("blocking", "not_blocking"))
+  rows <- lapply(seq_len(nrow(grid)), function(i) {
+    s <- standardize_rate(cells[cells$term == grid$term[[i]], , drop = FALSE], keys, grid$group[[i]], "none",
+                          min_band_n)
+    tibble::tibble(term = grid$term[[i]], group = grid$group[[i]], students = s$n_focal_covered,
+                   left_out = s$n_focal_left_out, returned = s$n_focal_events, return_pct = s$actual_pct,
+                   expected_pct = s$expected_pct)
+  })
+  empty <- tibble::tibble(term = integer(), group = character(), students = integer(), left_out = integer(),
+                          returned = integer(), return_pct = numeric(), expected_pct = numeric())
+  dplyr::bind_rows(c(list(empty), rows)) %>%
+    dplyr::mutate(gap = return_pct - expected_pct) %>%
+    add_term_type_col("term")
 }
 
 # For the students who withdrew from every course (`apart`, the population's
@@ -168,6 +192,11 @@ CEDAR_HOLD_WITHDRAWAL_TIMING <- c(
 #'   `codes`, those holds' codes; `students`, `returned`, `return_pct`; a
 #'   student with holds from two offices is under each); `bands` (`cells`, every GPA × credit cell's groups;
 #'   `blocking` and `not_blocking`, each standardize_rate() against no hold;
+#'   `by_term`, the same comparison within each term: `term`, `term_type`,
+#'   `group` (blocking or not_blocking), `students` (in cells with enough
+#'   students with no hold that term), `left_out` (the group's others that
+#'   term), `returned`, `return_pct`, `expected_pct` and `gap`, the two rates
+#'   apart, in points (NA where no student is covered);
 #'   `n_left_out`, the student-terms whose running totals cannot be rebuilt);
 #'   `population` (holds_next_term_population()'s `left_out`, `opens` and
 #'   `level`, and `n_counted`, `n_withdrew_all`); `transfer_credit` (whether
@@ -255,6 +284,7 @@ get_holds_return <- function(student_terms, holds, codes, terms, degrees, progra
     bands = list(cells = cells,
                  blocking = standardize_rate(cells, keys, "blocking", "none", min_band_n),
                  not_blocking = standardize_rate(cells, keys, "not_blocking", "none", min_band_n),
+                 by_term = .holds_bands_by_term(placed, keys, min_band_n),
                  n_left_out = sum(!valid)),
     population = list(left_out = pop$left_out, terms_not_read = pop$terms_not_read, opens = pop$opens,
                       level = pop$level,

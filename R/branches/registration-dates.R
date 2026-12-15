@@ -49,6 +49,9 @@ CEDAR_REGISTRATION_TIMING <- c(
   last_month = "In the 30 days before their first class",
   after_start = "Once their first class had begun",
   no_date = "No registration date")
+# The bands that are registering late: in the 30 days before the first
+# class, or once it had begun.
+CEDAR_REGISTRATION_LATE <- c("last_month", "after_start")
 # Registering by this many days after the opening day is registering in
 # registration's first week; within this many days of the first class is
 # registering in the last month.

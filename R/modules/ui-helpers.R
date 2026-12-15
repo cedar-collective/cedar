@@ -186,14 +186,18 @@ cedar_stat_card <- function(value, label, note = NULL, class = NULL, series = NU
 #   absent  what to say when there is no line (NA or NULL: a plain "no figure").
 #   trend   FALSE for lines no trend is read for: a card then says where its
 #           line started and names no direction.
-cedar_trend_cards <- function(latest, rate = TRUE, absent = NULL, trend = TRUE) {
-  if (NROW(latest) == 0L) {
+#   lead    a card that goes first, ahead of the lines' own: the gap between
+#           two of the lines, where that is what the row finds
+#           (cedar_stat_card(), with no key: it is no one line's figure).
+cedar_trend_cards <- function(latest, rate = TRUE, absent = NULL, trend = TRUE, lead = NULL) {
+  if (NROW(latest) == 0L && is.null(lead)) {
     return(p(class = "text-note", if (is.null(absent) || is.na(absent)) "There is no figure here." else absent))
   }
   figure <- function(v) if (rate) sprintf("%.1f%%", v) else fmt_count(v)
   counted <- rate && all(c("k", "n") %in% names(latest))
   div(class = "trend-cards",
-      lapply(seq_len(nrow(latest)), function(i) {
+      lead,
+      lapply(seq_len(NROW(latest)), function(i) {
         l <- latest[i, ]
         since <- if (l$first_term == l$term) "its only term drawn"
                  else paste0("from ", figure(l$first_value), " in ", fmt_term(l$first_term))

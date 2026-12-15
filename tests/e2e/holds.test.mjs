@@ -1,9 +1,14 @@
-// Bird's Eye > Holds: At Registration and Holds and Leaving first
+// Bird's Eye > Holds: At a Glance, At Registration and Holds and Leaving first
 // (R/modules/holds-leaving.R, one build_holds_leaving() payload built ahead at
 // start), then Codes and Offices (R/modules/holds.R over
 // build_hold_codes_page()).
 //
-// Asserts the tabs' order and that the page opens on At Registration; the
+// Asserts the tabs' order and that the page opens on At a Glance: three rows,
+// each a topic's latest figures beside its term line (held when registration
+// opened, registering late, coming back against students alike), the gap
+// leading the two rows that compare, the figures being their lines' last
+// points, the switch moving every row's lines on one scale, and the held row
+// counting At Registration's students. Then At Registration: the
 // bar's facts, each term's groups adding to its students, the term-type
 // switch, every term read in one of the two term types; the grades chart and
 // Term by Term keeping one scale when their switch moves; each group's return
@@ -50,17 +55,106 @@ const GROUPS = ['Stops registering', 'Not decided', 'A step only', 'Does not sto
 const { browser, page, jsErrors } = await launch({ width: 1500, height: 1100 });
 
 try {
-  // ── At Registration, the tab the page opens on ──
+  // ── At a Glance, the tab the page opens on ──
   const L = `${NS}leaving-`;
+  const TOPICS = ['held', 'late', 'back'];
+  const glancePlot = (topic) => page.evaluate((id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    if (!p?.data?.length) return null;
+    return { lines: p.data.map((t) => ({ name: t.name, x: t.x, y: (t.y || []).map(Number), dash: t.line?.dash })),
+             range: JSON.stringify(p._fullLayout?.yaxis?.range) };
+  }, `${L}glance_${topic}_plot`);
+  const glanceCards = (topic) => page.$$eval(`#${L}glance_${topic}_cards .trend-cards .stat-card`, (cards) => cards.map((c) => ({
+    figure: c.querySelector('.stat-num')?.textContent.trim(), label: c.querySelector('.stat-lbl')?.textContent.trim(),
+    keyed: !!c.querySelector('.stat-key'), notes: [...c.querySelectorAll('.stat-compare')].map((n) => n.textContent.trim()) })));
+  const glanceDrawn = (season) => waitFor(page, (prefix, topics, s) => topics.every((t) => {
+    const r = document.getElementById(`${prefix}glance_${t}_plot`);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return p?.data?.length > 0 && p.data.every((line) => line.x.every((x) => String(x).startsWith(s)));
+  }), { timeout: 120000, args: [L, TOPICS, season] });
+  const last = (a) => a[a.length - 1];
+  const points = (s) => Number(String(s).replace('\u2212', '-').replace(/[^0-9.+-]/g, ''));
+
   await connect(page, { tab: 'holds', expect: 'Holds' });
-  await waitFor(page, (id) => !!document.querySelector(`#${id} .rt-tbody .rt-tr`),
-                { timeout: 120000, args: [`${L}opening_table`] });
+  ok(await glanceDrawn('Fa'), 'At a Glance draws its three rows, on the fall terms');
   await waitForIdle(page);
   const tabs = await page.$$eval(`#${NS}view .nav-link`, (els) => els.map((el) => ({
     label: el.textContent.trim(), active: el.classList.contains('active') })));
-  ok(tabs.map((t) => t.label).join(' | ') === 'At Registration | Holds and Leaving | Codes and Offices',
-     `the tabs: the two analyses, then the holds themselves (${tabs.map((t) => t.label).join(' | ')})`);
-  ok(tabs[0]?.active, 'the page opens on At Registration');
+  ok(tabs.map((t) => t.label).join(' | ') === 'At a Glance | At Registration | Holds and Leaving | Codes and Offices',
+     `the tabs: the figures to watch, the two analyses, then the holds themselves (${tabs.map((t) => t.label).join(' | ')})`);
+  ok(tabs[0]?.active, 'the page opens on At a Glance');
+  await openDataFolds(page);
+  await requireIds(page, [`${L}glance_type`, ...TOPICS.flatMap((t) => [`${L}glance_${t}_cards`, `${L}glance_${t}_plot`,
+                          `${L}glance_${t}_table`, `${L}method_glance_${t}`]), `${L}method_glance`]);
+  const glanceHeadings = await page.$$eval(`#${NS}view ~ .tab-content > .tab-pane.active .cedar-dashboard-section-title`,
+                                           (els) => els.map((el) => el.textContent.trim()));
+  ok(glanceHeadings.join(' | ') === 'Held When Registration Opened | Registering Late | Coming Back',
+     `a row a topic (${glanceHeadings.join(' | ')})`);
+  const glanceBar = await readChips(page);
+  ok(!!glanceBar['Could come back'] && !!glanceBar['Terms read'], `the bar gives the students the rows count (${Object.keys(glanceBar)})`);
+
+  const fall = {};
+  for (const t of TOPICS) fall[t] = { plot: await glancePlot(t), cards: await glanceCards(t) };
+  const named = (line, name) => line.name === name || line.name.startsWith(`${name} \u00b7 `);
+  // Held: a line for each of the two groups a hold stands in front of, each with its figure.
+  ok(fall.held.plot.lines.length === 2 && named(fall.held.plot.lines[0], 'A hold that stops registering') &&
+     named(fall.held.plot.lines[1], 'Only a step everyone takes') && fall.held.plot.lines.every((l) => l.dash === 'solid'),
+     `Held When Registration Opened draws the two groups a hold stands in front of (${fall.held.plot.lines.map((l) => l.name)})`);
+  ok(fall.held.cards.length === 2 && fall.held.cards.every((c, i) => c.keyed &&
+       Math.abs(parseFloat(c.figure) - last(fall.held.plot.lines[i].y)) <= 0.051),
+     `each figure is its line's latest term, keyed to the line (${fall.held.cards.map((c) => c.figure)})`);
+  ok(fall.held.cards.every((c) => /^Fall \d{4}, [0-9,]+ of [0-9,]+$/.test(c.notes[0]) && /^(from |its only term)/.test(c.notes[1])),
+     `and says its counts, where the line started and which way it is going (${fall.held.cards[0]?.notes.join(' | ')})`);
+  // Registering Late and Coming Back: the gap leads, the line it is set against is dotted.
+  for (const [t, lines, against] of [['late', 3, 'No hold'], ['back', 2, 'Students alike with no hold']]) {
+    const { plot, cards } = fall[t];
+    const ref = last(plot.lines);
+    ok(plot.lines.length === lines && ref.dash === 'dot' && named(ref, against) &&
+       plot.lines.slice(0, -1).every((l) => l.dash === 'solid'),
+       `${t}: the line the others are set against is dotted (${plot.lines.map((l) => `${l.name} ${l.dash}`).join('; ')})`);
+    const lead = cards[0];
+    const both = plot.lines[0].x.filter((x) => ref.x.includes(x));
+    const at = last(both);
+    const gap = plot.lines[0].y[plot.lines[0].x.indexOf(at)] - ref.y[ref.x.indexOf(at)];
+    ok(lead && !lead.keyed && /^[+\u2212]?\d+\.\d points$/.test(lead.figure) && Math.abs(points(lead.figure) - gap) <= 0.051,
+       `${t}: the gap leads the row's figures, the two lines' latest terms apart (${lead?.figure}; ${gap.toFixed(2)})`);
+    ok(/ than | as often as /.test(lead.label) && lead.notes.length === 2 && /^Fall \d{4}: /.test(lead.notes[0]),
+       `${t}: it says what it is a gap in, and its two rates (${lead.label}; ${lead.notes[0]})`);
+    ok(cards.slice(1).filter((c) => c.keyed).length === lines - 1,
+       `${t}: then a figure a line, keyed to it (${cards.slice(1).map((c) => c.label)})`);
+  }
+  ok(fall.back.plot.lines[1].name === 'Students alike with no hold', 'no trend is named for the students-alike line');
+
+  // The held row counts At Registration's students: read here, checked there.
+  const heldTable = {};
+  for (const type of ['fall', 'spring']) {
+    await page.click(`#${L}glance_type input[value="${type}"]`);
+    const season = type === 'fall' ? 'Fa' : 'Sp';
+    ok(await glanceDrawn(season), `the ${type} switch redraws every row on its own terms`);
+    await waitForIdle(page);
+    const t = await readReactable(page, `${L}glance_held_table`, { limit: 100 });
+    const at = (h) => colIndex(t.headers, h);
+    for (const r of t.rows) heldTable[r[at('Term')]] = countsOf(r[at('A hold that stops registering')]);
+    if (type === 'spring') {
+      for (const topic of TOPICS) {
+        const spring = await glancePlot(topic);
+        ok(spring.range === fall[topic].plot.range, `${topic}: the switch moves the lines, never the scale (${spring.range})`);
+      }
+    }
+  }
+  await page.click(`#${L}glance_type input[value="fall"]`);
+  await glanceDrawn('Fa');
+  await waitForIdle(page);
+  const glanceMethods = await page.evaluate((ids) => ids.map((id) => document.getElementById(id)?.textContent.trim().length || 0),
+                                            [`${L}method_glance`, ...TOPICS.map((t) => `${L}method_glance_${t}`)]);
+  ok(glanceMethods.every((n) => n > 80), `At a Glance's methods are filled (${glanceMethods})`);
+
+  // ── At Registration ──
+  await openSubTab(page, 'At Registration', { timeout: 120000 });
+  await waitFor(page, (id) => !!document.querySelector(`#${id} .rt-tbody .rt-tr`),
+                { timeout: 120000, args: [`${L}opening_table`] });
+  await waitForIdle(page);
   await openDataFolds(page);
   await requireIds(page, [`${L}opening_type`, `${L}opening_plot`, `${L}opening_table`, `${L}registered_cards`,
                           `${L}registered_table`, `${L}ended_cards`, `${L}followed_table`, `${L}late_gpa`,
@@ -96,6 +190,9 @@ try {
     for (const r of t.rows) opening[r[at('Term')]] = Object.fromEntries(GROUPS.map((g) => [g, countsOf(r[at(g)])?.k ?? 0]));
   }
   ok(Object.keys(opening).length === nRead, `every term read is in one term type (${Object.keys(opening).length} and ${nRead})`);
+  const heldApart = Object.keys(opening).filter((term) => heldTable[term]?.k !== opening[term]['Stops registering']);
+  ok(Object.keys(heldTable).length === nRead && heldApart.length === 0,
+     `At a Glance's held row counts these students, term by term (${Object.keys(heldTable).length} terms; apart: ${heldApart})`);
 
   // When They Registered: a card a group, each part's share beside its count
   // (the cards' wholes differ, so the counts alone do not compare), and the

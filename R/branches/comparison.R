@@ -521,9 +521,9 @@ CEDAR_CLOSENESS_MIN_COVERED <- 0.5
 #' @param focal,reference The two values of `group` compared.
 #' @param min_band_n The fewest reference students a cell needs.
 #' @return A list: `matched_on` (the keys), `n_focal_covered`,
-#'   `n_focal_left_out`, `bands_used` (the cells used, their keys joined by
-#'   " · "), `min_band_n`, `actual_pct` and `expected_pct` (NA when no focal
-#'   student is covered).
+#'   `n_focal_events` (those of them the rate counts), `n_focal_left_out`,
+#'   `bands_used` (the cells used, their keys joined by " · "), `min_band_n`,
+#'   `actual_pct` and `expected_pct` (NA when no focal student is covered).
 standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
   missing <- setdiff(c(keys, "group", "n", "n_events"), names(cells))
   if (length(missing)) {
@@ -541,6 +541,7 @@ standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
   list(
     matched_on       = keys,
     n_focal_covered  = n_covered,
+    n_focal_events   = sum(usable$n_events_focal),
     n_focal_left_out = sum(wide$n_focal) - n_covered,
     bands_used       = do.call(paste, c(lapply(keys, function(k) as.character(usable[[k]])), sep = " · ")),
     min_band_n       = min_band_n,

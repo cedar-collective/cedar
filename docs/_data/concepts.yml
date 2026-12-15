@@ -345,6 +345,15 @@ concepts:
     The gap cannot say why instructors differ: they teach at different times
     and in different ways and draw different students, and none of that is in
     the grades.
+  holds.glance: >-
+    Three figures to watch, each counted one term at a time so a change
+    shows when it happens. How many of the students who could come back had
+    a hold in front of them on the day the next term's registration opened.
+    How much more often those students then registered late than students
+    with no hold. And how much less often they came back the next term than
+    students with no hold who entered the term with the same GPA and
+    credits. Each row gives the latest term's figure beside its line; the
+    other tabs read every term together and break each figure down.
   holds.codes: >-
     The holds themselves, behind the other two tabs: what each download of
     the holds report held, every kind of hold students have had and whether

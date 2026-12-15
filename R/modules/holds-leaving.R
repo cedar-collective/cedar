@@ -1,9 +1,12 @@
-# Bird's Eye > Holds > At Registration, Holds and Leaving, and By Office
+# Bird's Eye > Holds > At a Glance, At Registration, Holds and Leaving, and
+# By Office
 #
 # Of the students who could come back next term, what stood between them and
 # registering on the day the next term's registration opened (At
 # Registration), and did those with a hold that stops registering come back
-# less often (Holds and Leaving)? Both tabs, and the By Office section on
+# less often (Holds and Leaving)? At a Glance, the tab the page opens on,
+# watches three of those answers term by term, a row each: a topic's latest
+# figures beside its line. The three tabs, and the By Office section on
 # Codes and Offices, read one payload, build_holds_leaving()
 # (features/holds-leaving.R), shaped for the page by
 # features/holds-leaving-view.R. The module holds no analysis.
@@ -14,13 +17,52 @@
 # holdsServer(), which shows its scope on the page's bar.
 #
 # Exported functions:
-#   holdsRegistrationTab(id), holdsLeavingTab(id)   the two nav panels
+#   holdsGlanceTab(id), holdsRegistrationTab(id), holdsLeavingTab(id)   the three nav panels
 #   holdsOfficeSection(id)                          By Office, on Codes and Offices
 #   holds_leaving_job(tables, level), holds_leaving_preload_jobs(tables)
 #   holdsLeavingServer(id, tables, active)          returns the payload reactive
 
 # The switch's choices: its labels as names, the term types as values.
 .holds_term_type_choices <- stats::setNames(names(HOLDS_LEAVING_TERM_TYPES), HOLDS_LEAVING_TERM_TYPES)
+
+holdsGlanceTab <- function(id) {
+  ns <- NS(id)
+  # A topic's row: its latest figures beside its line, the terms folded under.
+  row <- function(topic, table_holds) {
+    tagList(
+      div(class = "trend-row", uiOutput(ns(paste0("glance_", topic, "_cards"))),
+          plotly::plotlyOutput(ns(paste0("glance_", topic, "_plot")), height = "340px")),
+      cedar_data_panel(reactable::reactableOutput(ns(paste0("glance_", topic, "_table"))), description = table_holds))
+  }
+  nav_panel(
+    "At a Glance", value = "glance",
+    # The status and the switch sit inside the header, so the first section
+    # still follows it (cedar-custom.css closes the gap only for a section
+    # right after a header). The switch is every row's.
+    tagAppendChildren(
+      subtab_header(
+        "At a Glance",
+        "Term by term: how many students did a hold stand in front of, how late did they register, and how often did they come back?",
+        method = uiOutput(ns("method_glance")), concept = "holds.glance"),
+      uiOutput(ns("glance_status")),
+      radioButtons(ns("glance_type"), NULL, choices = .holds_term_type_choices, inline = TRUE)),
+    dashboard_section(
+      "Held When Registration Opened",
+      "Of each term's students who could come back, how many had a hold in front of them the day the next term's registration opened?",
+      method = uiOutput(ns("method_glance_held")),
+      row("held", "Each term's students with each kind of hold, of the students who could come back.")),
+    dashboard_section(
+      "Registering Late",
+      paste0("Of those who came back, how many first registered in the ", CEDAR_REGISTRATION_LAST_DAYS,
+             " days before their first class, or once it had begun?"),
+      method = uiOutput(ns("method_glance_late")),
+      row("late", "Each term's students who registered late, of those who came back with a registration date, and the gap to students with no hold.")),
+    dashboard_section(
+      "Coming Back",
+      "How often did students with a hold that stops registering come back the next term, against students alike in GPA and credits with no hold?",
+      method = uiOutput(ns("method_glance_back")),
+      row("back", "Each term's students who came back, the rate of students alike with no hold, and the gap between them.")))
+}
 
 holdsRegistrationTab <- function(id) {
   ns <- NS(id)
@@ -157,7 +199,7 @@ holds_leaving_preload_jobs <- function(tables) {
 
 # ── Server ───────────────────────────────────────────────────────────────────
 
-# active   reactive: TRUE while At Registration or Holds and Leaving is open.
+# active   reactive: TRUE while a tab that reads the payload is open.
 holdsLeavingServer <- function(id, tables, active) {
   moduleServer(id, function(input, output, session) {
     n <- fmt_count
@@ -189,8 +231,44 @@ holdsLeavingServer <- function(id, tables, active) {
       if (is.null(payload())) return(empty_state("The holds could not be read against coming back; the notification says why."))
       NULL
     }
+    output$glance_status <- renderUI(status())
     output$registration_status <- renderUI(status())
     output$leaving_status <- renderUI(status())
+
+    # ── At a Glance ──
+    # A gap as the figure that leads its row: what the comparison finds, the
+    # two rates it is the difference of, and where it started.
+    glance_lead <- function(gap) {
+      if (is.null(gap)) return(NULL)
+      cedar_stat_card(gap$figure, gap$reading, note = c(gap$parts, gap$since))
+    }
+    glance_row <- function(topic, y_title) {
+      output[[paste0("glance_", topic, "_cards")]] <- renderUI({
+        p <- payload(); req(p, input$glance_type)
+        gap <- if (topic %in% names(HOLDS_GLANCE_AGAINST)) holds_glance_gap(p, topic, input$glance_type)
+        cedar_trend_cards(holds_glance_latest(p, topic, input$glance_type), lead = glance_lead(gap),
+                          absent = "No term of this type has been read.")
+      })
+      output[[paste0("glance_", topic, "_plot")]] <- plotly::renderPlotly({
+        p <- payload(); req(p, input$glance_type)
+        rows <- prepare_holds_glance_plot_data(p, topic, input$glance_type); req(nrow(rows) > 0L)
+        plotly::layout(plot_rate_lines(rows, y_title), yaxis = list(range = holds_glance_range(p, topic)))
+      })
+      output[[paste0("glance_", topic, "_table")]] <- reactable::renderReactable({
+        p <- payload(); req(p, input$glance_type)
+        shown <- holds_glance_table(p, topic, input$glance_type); req(nrow(shown) > 0L)
+        lines <- HOLDS_GLANCE_LINES[[topic]]
+        table(shown, c(
+          list(term = reactable::colDef(name = "Term", minWidth = 110)),
+          stats::setNames(lapply(unname(lines), function(l) reactable::colDef(name = l, align = "right", minWidth = 170)),
+                          names(lines)),
+          if ("gap" %in% names(shown)) list(gap = reactable::colDef(name = "Gap, in points", align = "right",
+                                                                    minWidth = 110))))
+      })
+    }
+    glance_row("held", "Share of the term's students")
+    glance_row("late", "Registered late")
+    glance_row("back", "Came back the next regular term")
 
     # ── At Registration ──
     opening_rows <- reactive({ p <- payload(); req(p, input$opening_type); holds_term_rows(p, input$opening_type) })
@@ -476,6 +554,64 @@ holds_leaving_methods <- function(output, payload) {
   opened <- function(fn) renderUI({ p <- payload(); req(p); fn(p) })
 
   output$method_registration <- opened(function(p) tags$ul(who(p)))
+  # At a Glance: the same students, read one term at a time.
+  glance_term <- li("A term is the term the students were enrolled in; the opening day is the next term's. Fall ",
+                    "to spring reads the fall terms, spring to fall the spring terms, each against its own ",
+                    "earlier terms on one scale.")
+  glance_trend <- li("A line's trend is a line fitted through its terms of the chosen type: rising or falling ",
+                     "when the slope is beyond both chance and the ordinary term-to-term swings, which takes ",
+                     "three terms; otherwise steady, or up and down when its terms sit more than ",
+                     CEDAR_TREND_SWING_POINTS, " points from the fitted line.")
+  glance_gap <- li("The figure that leads the row is the latest term's gap: the first rate less the second, in ",
+                   "points. A gap with a trend is widening when it is moving away from zero and narrowing when ",
+                   "it is moving toward it.")
+  output$method_glance <- opened(function(p) tags$ul(
+    li("Three figures from the two tabs beside this one, each counted one term at a time, so a change shows ",
+       "as it happens. At Registration and Holds and Leaving read every term together and break each figure ",
+       "down."),
+    who(p)))
+  output$method_glance_held <- opened(function(p) tags$ul(
+    li("Each point is the students in a group, of the term's students who could come back. A student is in ",
+       "one group, the first that applies: a hold that stops registering (not a step), a hold whose code the ",
+       "file has not decided or does not list, a step only, holds that stop nothing, no hold. The two groups ",
+       "drawn are the two that stand between a student and registering."),
+    li("A step is a hold every student in a group is given and clears by doing something: meeting an advisor, ",
+       "attending orientation."),
+    glance_term, glance_trend,
+    li("When Registration Opens, on At Registration, draws every group.")))
+  output$method_glance_late <- opened(function(p) tags$ul(
+    li("Each point is the students who first registered late, of the group's students who came back the next ",
+       "regular term with a registration date and a first class. Late is in the ", CEDAR_REGISTRATION_LAST_DAYS,
+       " days before their first class, or on or after the day it began."),
+    li("The group is the one the student was in on the day registration opened: the hold, if any, was in ",
+       "force that day. Students who did not come back are in no point."),
+    registration_date,
+    glance_gap, glance_term, glance_trend,
+    li("Registering late is not shown to be the hold's doing: students with a hold differ from students with ",
+       "none in other ways. When They Registered, on At Registration, sets each hold's end against the day ",
+       "the student registered.")))
+  output$method_glance_back <- opened(function(p) {
+    b <- p$return$bands
+    held <- b$by_term[b$by_term$group == "blocking", , drop = FALSE]
+    tags$ul(
+      back,
+      li("Each term's students are placed in a cell by the GPA they entered the term with (from grades before ",
+         "it) and the credits they entered it with",
+         if (isTRUE(p$return$transfer_credit)) " (attempted here, plus transfer credit)" else " (attempted here)",
+         ". The dotted line is the rate expected of the held students that term: each cell's rate among that ",
+         "term's students with no hold, weighted by how many held students are in it."),
+      li("A cell needs ", b$blocking$min_band_n, " students with no hold that term to give a rate. Over the ",
+         "terms read, ", n(sum(held$students)), " student-terms with a hold that stops registering are ",
+         "compared and ", n(sum(held$left_out)), " more, in smaller cells, are not. A term is a smaller group ",
+         "than every term together, so more are left out here than in Among Students Alike on Holds and ",
+         "Leaving."),
+      glance_gap, glance_term,
+      li("The solid line's trend is read as any rate's. The gap's is read against how far chance moves the ",
+         "held students' rate and the terms' own swings; the dotted line is a weighted rate, and no trend is ",
+         "read for it."),
+      li("This is how far apart the groups are among students alike in GPA and credits, not what a hold does: ",
+         "students with a hold differ from students with none in ways GPA and credits do not hold."))
+  })
   output$method_leaving <- opened(function(p) tags$ul(
     back,
     who(p),

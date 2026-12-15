@@ -1,7 +1,7 @@
 # holds-leaving.R — Bird's Eye > Holds: holds and coming back
 #
-# The payload the At Registration and Holds and Leaving tabs will draw, and
-# its text preview: get_holds_return() (cones/holds-return.R),
+# The payload the At a Glance, At Registration and Holds and Leaving tabs
+# draw, and its text preview: get_holds_return() (cones/holds-return.R),
 # get_hold_clearing() (cones/holds-clearing.R) and
 # get_late_registration_outcomes() (cones/holds-late-outcomes.R) over the one
 # population holds_next_term_population() defines (branches/holds.R), with
@@ -17,9 +17,16 @@
 # a difference between groups, never a cause: format_holds_leaving() says so
 # in its last line, as the page will.
 #
+# At a Glance watches three of those answers one term at a time
+# (build_holds_glance()): how many students a hold stood in front of on the
+# opening day, how much more often they then registered late, and how much
+# less often they came back than students alike with no hold. Each is read
+# off the cones' per-term rows, with its trend; none is counted again here.
+#
 # Exported functions:
 #   build_holds_leaving(student_terms, holds, codes, terms, registrations, programs,
 #                       sections, attempts, opt)
+#   build_holds_glance(ret, clearing)
 #   format_holds_leaving(payload)
 #   holds_terms_not_read_text(terms_not_read)
 
@@ -42,6 +49,7 @@
 #'   as get_late_registration_outcomes().
 #' @return A list: `level`, `return` (get_holds_return()), `clearing`
 #'   (get_hold_clearing()), `late` (get_late_registration_outcomes()),
+#'   `glance` (build_holds_glance() of the first two),
 #'   `names` (each code the file lists and its name, `hold_code` and `hold`).
 build_holds_leaving <- function(student_terms, holds, codes, terms, degrees, registrations, programs = NULL,
                                 sections, attempts, opt = list()) {
@@ -52,12 +60,100 @@ build_holds_leaving <- function(student_terms, holds, codes, terms, degrees, reg
   opt$level <- opt$level %||% names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
   regular <- terms$term[terms$is_regular %in% TRUE]
   registered_on <- first_registration_dates(registrations, terms = regular, section_starts = sections)
+  ret <- get_holds_return(student_terms, holds, codes, terms, degrees, programs,
+                          withdrew_on = withdrawal_dates(registrations, terms = regular), opt = opt)
+  clearing <- get_hold_clearing(student_terms, holds, codes, terms, degrees, registered_on, opt)
   list(level = opt$level,
-       return = get_holds_return(student_terms, holds, codes, terms, degrees, programs,
-                                 withdrew_on = withdrawal_dates(registrations, terms = regular), opt = opt),
-       clearing = get_hold_clearing(student_terms, holds, codes, terms, degrees, registered_on, opt),
+       return = ret,
+       clearing = clearing,
        late = get_late_registration_outcomes(student_terms, holds, codes, terms, degrees, registered_on, attempts, opt),
+       glance = build_holds_glance(ret, clearing),
        names = tibble::tibble(hold_code = codes$hold_code, hold = codes$hold))
+}
+
+# The three figures At a Glance watches, in the page's order.
+HOLDS_GLANCE_TOPICS <- c("held", "late", "back")
+
+#' The figures At a Glance watches, term by term
+#'
+#' Three topics, each a few lines of one rate a term, read one term type at
+#' a time:
+#'   held  of the term's students who could come back, the share with a hold
+#'         that stops registering, and with only a step, in force the day
+#'         the next term's registration opened (get_holds_return()'s
+#'         `by_term`)
+#'   late  of those who came back with a registration date, the share who
+#'         first registered late (CEDAR_REGISTRATION_LATE): with a hold that
+#'         stops registering and with only a step, set against no hold
+#'         (get_hold_clearing()'s `registered_by_term`)
+#'   back  how often students with a hold that stops registering came back,
+#'         set against students alike in GPA and credits with no hold that
+#'         term (get_holds_return()'s `bands$by_term`)
+#'
+#' A gap is the first line less the line it is set against, in points. How
+#' far chance moves it is the two rates' binomial error at each line's rate
+#' over the term type's terms; the students-alike rate is taken as given, so
+#' the scatter of the terms around the fitted line guards the verdict
+#' (compute_rate_trend()).
+#'
+#' @param ret get_holds_return() output.
+#' @param clearing get_hold_clearing() output.
+#' @return A list: `lines` (`topic`, `term_type`, `line`, `term`, `k`, `n`
+#'   (both NA on the students-alike line, a weighted rate), `pct`,
+#'   `reference`, TRUE on the line the others are set against; a term with
+#'   no student on a line is not a row); `gaps` (`topic` "late" or "back",
+#'   `term_type`, `term`, `pct`, `reference_pct`, `gap` and `se`, both in
+#'   points: the terms where both rates are known); `trend`
+#'   (compute_rate_trend() within `topic`, `term_type` and `line`, a gap's
+#'   under `line` "gap", with `verdict`, trend_verdict()).
+build_holds_glance <- function(ret, clearing) {
+  held <- ret$by_term %>%
+    dplyr::mutate(n = sum(students), .by = term) %>%
+    dplyr::filter(as.character(group) %in% c("blocking", "step"), n > 0L) %>%
+    dplyr::transmute(topic = "held", term_type, line = as.character(group), term, k = students, n,
+                     pct = 100 * k / n, reference = FALSE)
+  late <- clearing$registered_by_term %>%
+    dplyr::filter(as.character(group) %in% c("blocking", "step", "none"), dated > 0L) %>%
+    dplyr::transmute(topic = "late", term_type, line = as.character(group), term, k = late, n = dated,
+                     pct = late_pct, reference = line == "none")
+  alike <- dplyr::filter(ret$bands$by_term, group == "blocking", students > 0L)
+  back <- dplyr::bind_rows(
+    dplyr::transmute(alike, topic = "back", term_type, line = "blocking", term, k = returned, n = students,
+                     pct = return_pct, reference = FALSE),
+    dplyr::transmute(alike, topic = "back", term_type, line = "alike", term, k = NA_integer_, n = NA_integer_,
+                     pct = expected_pct, reference = TRUE))
+  lines <- dplyr::bind_rows(held, late, back) %>%
+    dplyr::arrange(match(topic, HOLDS_GLANCE_TOPICS), term_type, line, term)
+
+  # Each line's rate over its term type's terms, for chance's share of a gap.
+  pooled <- function(rows) dplyr::mutate(rows, p = sum(k) / sum(n), .by = term_type)
+  late_gaps <- dplyr::inner_join(
+    dplyr::select(pooled(late[late$line == "blocking", , drop = FALSE]), term_type, term, pct, n, p),
+    dplyr::select(pooled(late[late$line == "none", , drop = FALSE]), term, reference_pct = pct, n_ref = n,
+                  p_ref = p),
+    by = "term") %>%
+    dplyr::transmute(topic = "late", term_type, term, pct, reference_pct, gap = pct - reference_pct,
+                     se = 100 * sqrt(p * (1 - p) / n + p_ref * (1 - p_ref) / n_ref))
+  back_gaps <- pooled(back[!back$reference, , drop = FALSE]) %>%
+    dplyr::inner_join(dplyr::select(alike, term, reference_pct = expected_pct), by = "term") %>%
+    dplyr::transmute(topic = "back", term_type, term, pct, reference_pct, gap = pct - reference_pct,
+                     se = 100 * sqrt(p * (1 - p) / n))
+  gaps <- dplyr::bind_rows(late_gaps, back_gaps) %>% dplyr::arrange(match(topic, HOLDS_GLANCE_TOPICS), term)
+
+  keys <- c("topic", "term_type", "line")
+  counted <- lines %>%
+    dplyr::filter(!is.na(k)) %>%
+    dplyr::select(dplyr::all_of(keys), term, k, n) %>%
+    compute_rate_trend(keys)
+  # A term type whose rates leave chance no room (every student late, or
+  # none) has no error to judge a gap's slope against, and no verdict.
+  measured <- gaps %>%
+    dplyr::filter(se > 0) %>%
+    dplyr::transmute(topic, term_type, line = "gap", term, value = gap, se) %>%
+    compute_rate_trend(keys)
+  trend <- dplyr::bind_rows(counted, measured) %>%
+    dplyr::mutate(verdict = trend_verdict(direction, resid_sd))
+  list(lines = lines, gaps = gaps, trend = trend)
 }
 
 #' The terms not read, set together by why, as one phrase
@@ -162,6 +258,21 @@ format_holds_leaving <- function(payload) {
           fmt_count(rows$attempts), pct(rows$dfw_pct),
           ifelse(is.na(rows$gpa_mean), dash, sprintf("%.2f", rows$gpa_mean)), widths = w, left = 2L))
   }
+  # holds_glance_table(): each topic's terms, and the gap that leads its row.
+  glance_lines <- function(term_type) {
+    unlist(lapply(HOLDS_GLANCE_TOPICS, function(topic) {
+      t <- holds_glance_table(payload, topic, term_type)
+      keys <- names(HOLDS_GLANCE_LINES[[topic]])
+      heads <- c(blocking = "Stops", step = "Step", none = "No hold", alike = "Alike")[keys]
+      gap <- if (topic == "held") NULL else holds_glance_gap(payload, topic, term_type)
+      widths <- c(14, rep(24, length(keys)), if (topic != "held") 8)
+      c(paste0("  ", unname(HOLDS_LEAVING_TERM_TYPES[[term_type]]), ", ", HOLDS_GLANCE_COUNTED[[topic]], ":",
+               if (!is.null(gap)) paste0(" ", gap$figure, ". ", gap$reading, " (", gap$parts, "; ", gap$since, ")")),
+        do.call(row, c(list("Term"), as.list(unname(heads)), if (topic != "held") list("Gap"), list(widths = widths))),
+        do.call(row, c(list(t$term), lapply(keys, function(k) t[[k]]), if (topic != "held") list(t$gap),
+                       list(widths = widths))))
+    }))
+  }
   c(
     paste0("# Holds and coming back: ", level_label, " students"),
     paste0("Terms read: ", paste(fmt_term(opens$term), collapse = ", "), "."),
@@ -177,6 +288,9 @@ format_holds_leaving <- function(payload) {
     "",
     "## Came back the next term, by what stood in the way on the opening day",
     rates(r$overall),
+    "",
+    "## At a glance, term by term",
+    unlist(lapply(holds_leaving_term_types(payload), glance_lines)),
     "",
     "## Among students alike in GPA and credits entering the term",
     band_line(group_label("blocking"), r$bands$blocking),

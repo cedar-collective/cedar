@@ -118,13 +118,29 @@ CEDAR_HOLD_END_CLASS_DAYS <- 14L
 #'   `by_code` (`hold_code`, `kind`, `students` who came back with it in
 #'   force and a dated registration, `while_in_force`, `while_in_force_pct`);
 #'   `from_opening` (`group`, `students` who came back, `dated`,
-#'   `median_days`); `level`.
+#'   `median_days`); `registered_by_term` (`term`, the term they came back
+#'   from, with its `term_type`; `group`, every CEDAR_HOLD_GROUPS; `dated`,
+#'   the group's returning students with a registration date and a first
+#'   class; `late`, those of them who first registered in a band of
+#'   CEDAR_REGISTRATION_LATE; `late_pct`, NA with none dated); `level`.
 get_hold_clearing <- function(student_terms, holds, codes, terms, degrees, registered_on, opt = list()) {
   pop <- holds_next_term_population(student_terms, holds, codes, terms, degrees, opt)
   back <- holds_returning_registrations(pop, registered_on)
   stopping <- dplyr::filter(pop$in_force, blocks_registration %in% TRUE) %>%
     dplyr::mutate(step = kind %in% "step")
   registered <- dplyr::count(back, group, timing, name = "students", .drop = FALSE)
+  # The same students term by term: how many of each group registered late.
+  registered_by_term <- back %>%
+    dplyr::filter(timing != "no_date") %>%
+    dplyr::summarize(dated = dplyr::n(), late = sum(timing %in% CEDAR_REGISTRATION_LATE), .by = c(term, group)) %>%
+    dplyr::mutate(group = as.character(group)) %>%
+    dplyr::right_join(tidyr::crossing(term = sort(unique(back$term)), group = CEDAR_HOLD_GROUPS),
+                      by = c("term", "group")) %>%
+    dplyr::mutate(dated = dplyr::coalesce(dated, 0L), late = dplyr::coalesce(late, 0L),
+                  late_pct = dplyr::if_else(dated > 0L, 100 * late / dated, NA_real_),
+                  group = factor(group, levels = CEDAR_HOLD_GROUPS)) %>%
+    dplyr::arrange(term, group) %>%
+    add_term_type_col("term")
 
   # Each student's hold end: the last end among the holds of their group's
   # kind (a step for the step group, the others for the blocking group).
@@ -166,5 +182,5 @@ get_hold_clearing <- function(student_terms, holds, codes, terms, degrees, regis
   cedar_debug(sprintf("[holds-clearing.R] %d came back; %d with a hold that stops registering or a step",
                       nrow(back), nrow(ends)))
   list(registered = registered, ended = ended, timing = timing, by_code = by_code,
-       from_opening = from_opening, level = pop$level)
+       from_opening = from_opening, registered_by_term = registered_by_term, level = pop$level)
 }

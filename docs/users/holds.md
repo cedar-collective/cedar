@@ -18,7 +18,8 @@ for a missing document. Some holds stop a student registering until the office
 lifts them; others stop only a transcript, or nothing at all. Holds lives
 under **Bird's Eye > Holds**.
 
-The page has three tabs. **At Registration** shows what stood between
+The page has four tabs. **At a Glance**, the one it opens on, watches three
+figures term by term. **At Registration** shows what stood between
 students and registering on the day the next term's registration opened, and
 how soon they registered. **Holds and Leaving** asks whether the students a
 hold stood in front of came back the next term less often. **Codes and
@@ -27,6 +28,35 @@ kind of hold and what it stops, and the offices that place them.
 
 A chart with a switch above it keeps one scale for every choice, so moving the
 switch moves the bars or lines, never the axis under them.
+
+## At a Glance
+
+Three rows, each a figure to watch beside its line, term by term. A switch
+above them chooses the fall terms (fall to spring) or the spring terms (spring
+to fall); every row keeps one scale for both.
+
+- **Held When Registration Opened.** Of each term's students who could come
+  back, the share with a hold that stops registering, and the share with only
+  a step to complete (advising, orientation), in force the day the next term's
+  registration opened.
+- **Registering Late.** Of those who came back, the share who first registered
+  in the 30 days before their first class or once it had begun: students with
+  a hold that stops registering and students with only a step, against
+  students with no hold (the dotted line). The first figure is the gap between
+  a hold that stops registering and no hold, in points.
+- **Coming Back.** How often students with a hold that stops registering came
+  back the next term, against the rate expected of them from that term's
+  students with no hold who entered it with the same GPA and credits (the
+  dotted line). The first figure is the gap between the two.
+
+Each figure gives its term, its counts, where its line started and which way
+it is going. A gap with a trend is *widening* when it is moving away from zero
+and *narrowing* when it is moving toward it. The terms behind a chart are
+folded under it.
+
+A gap is how far apart the groups are, not what a hold does: students with a
+hold differ from students with none in ways the records do not hold. The next
+two tabs read every term together and break each figure down.
 
 ## At Registration
 

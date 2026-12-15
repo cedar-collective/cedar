@@ -3004,6 +3004,80 @@ holds_leaving_hr01 <- build_holds_leaving(student_terms_hr01, cedar_holds_hr01, 
                                           attempts = attempts_hr01,
                                           opt = list(level = "UG", min_band_n = 2L, min_n = 2L, data_edges = hr01_edges))
 
+# HR02: HR01 with a second term read, for what is counted one term at a time
+# (test-holds-leaving.R). Spring 2025 (202510) joins Fall 2025: Fall 2025's
+# registration opened Monday 2025-04-07 and its classes began 2025-08-18
+# (section G1), and the report was pulled for Spring 2025 on 2026-11-20. All
+# six are in cell A (GPA entering 3.0, 15 credits).
+#
+#   id     holds in force on 2025-04-07   group     back  registered for 202580
+#   HS-01  BP to 2025-08-10               blocking  yes   2025-08-12 (the last 30 days)
+#   HS-02  BP open                        blocking  no
+#   HS-03  none                           none      yes   2025-04-08 (first week)
+#   HS-04  none                           none      no
+#   HS-05  none                           none      yes   2025-08-20 (after it began)
+#   HS-06  AV to 2025-04-20               step      yes   2025-04-22 (later)
+#
+# Term by term (min_band_n 2):
+#                                     Spring 2025      Fall 2025 (HR01's)
+#   could come back                   6                16
+#   a hold that stops registering     2 (33.3%)        6 (37.5%)
+#   a step only                       1 (16.7%)        1 (6.3%)
+#   registered late, of those dated:
+#     stops registering               1 of 1 (100%)    2 of 4 (50%)
+#     a step only                     0 of 1           0 of 1
+#     no hold                         1 of 2 (50%)     2 of 5 (40%)
+#     gap, stops less no hold         +50.0            +10.0
+#   came back, among students alike:
+#     stops registering               1 of 2 (50%)     4 of 5 (80%)
+#     students alike with no hold     66.7% (2 of 3)   86.7%
+#     gap                             -16.7            -6.7
+#
+# Read as one term the cells mix the two terms' students: 5 of 7 (71.4%)
+# against 76.2%, which neither term shows. A count that drops the term from
+# its cells is seen there.
+student_terms_hr02 <- dplyr::bind_rows(
+  student_terms_hr01,
+  student_terms_hr01 %>%
+    dplyr::filter(student_id == "HR-04") %>%
+    dplyr::slice(rep(1L, 6L)) %>%
+    dplyr::mutate(student_id = paste0("HS-0", 1:6), term = 202510L, next_regular_term = 202580L,
+                  returned_next_regular_term = c(TRUE, FALSE, TRUE, FALSE, TRUE, TRUE)))
+
+cedar_holds_hr02 <- local({
+  spring <- tibble::tribble(
+    ~student_id, ~hold_code, ~hold_from_date, ~hold_to_date,
+    "HS-01",     "BP",       "2025-03-01",    "2025-08-10",
+    "HS-02",     "BP",       "2025-03-01",    "2099-12-31",
+    "HS-06",     "AV",       "2025-03-01",    "2025-04-20") %>%
+    dplyr::mutate(dplyr::across(c(hold_from_date, hold_to_date), as.Date),
+                  open_ended = hold_to_date == as.Date("2099-12-31"), pull_term = 202510L,
+                  as_of_date = as.Date("2026-11-20"), in_latest_pull = TRUE,
+                  origin_office_code = unname(c(BP = "BU", AV = "AC")[hold_code]),
+                  origin_office = unname(c(BU = "Bursar", AC = "Advisement")[origin_office_code]))
+  holds <- dplyr::bind_rows(cedar_holds_hr01, spring[names(cedar_holds_hr01)])
+  attr(holds, "pulls") <- dplyr::bind_rows(
+    attr(cedar_holds_hr01, "pulls"),
+    tibble::tibble(pull_term = 202510L, as_of_date = as.Date("2026-11-20"), students = 3L, rows = 3L)) %>%
+    dplyr::arrange(pull_term)
+  holds
+})
+
+registrations_hr02 <- dplyr::bind_rows(
+  registrations_hr01,
+  tibble::tibble(student_id = c("HS-01", "HS-03", "HS-05", "HS-06"), term = 202580L, crn = "G1",
+                 registration_status_code = "RE",
+                 registration_date = as.Date(c("2025-08-12", "2025-04-08", "2025-08-20", "2025-04-22"))))
+
+section_starts_hr02 <- dplyr::bind_rows(
+  section_starts_hr01,
+  tibble::tibble(term = 202580L, crn = "G1", start_date = as.Date("2025-08-18")))
+
+holds_leaving_hr02 <- build_holds_leaving(student_terms_hr02, cedar_holds_hr02, validate_hold_codes(hold_codes_hr01),
+                                          terms_hr01, degrees_hr01, registrations_hr02, sections = section_starts_hr02,
+                                          attempts = attempts_hr01,
+                                          opt = list(level = "UG", min_band_n = 2L, min_n = 2L, data_edges = hr01_edges))
+
 # ── test-report-specs.R ─────────────────────────────────────────────────────────
 
 # A Student Holds export as xlsx2csv writes it: the report's title, a blank
