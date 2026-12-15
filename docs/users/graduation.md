@@ -113,6 +113,49 @@ the line in their first term on record, cannot be placed and is counted in the
 section's method. For the same reason the number reaching it each term is not
 shown as a trend.
 
+### Where Their Credits Came From
+
+This fall's students in the group, with no degree.
+
+- **Where their credits came from.** The average student's credits in three
+  parts: brought from other institutions, earned here, and attempted and not
+  earned; and the students by how much they brought.
+- **On the credits from here alone.** How many would be at the group's line
+  counting only their credits from this university. The others are in the
+  group because of credit they brought.
+- **Not enrolled a year later, by credit brought.** Last fall's students in
+  the group, a bar for each amount of credit brought: the share who were gone
+  a year later with no degree.
+
+### What They Took
+
+The courses the group's students took most in the latest fall with grades.
+The bars above the list give the share in their own major's department and
+the share numbered 300 or above, with the other two groups beside each.
+Where a degree plan is on file for a student's program, two more bars give
+the share of their courses their own plan names or their own department
+teaches, and how many students took no such course that fall. A plan names
+its required courses and the options of its choices; general education and
+free electives count toward a degree and are not named, so this is a floor,
+not a degree audit. A Program box narrows everything to one program.
+
+The list counts each course's students in parts that do not overlap: the
+majors in the course's own department, then, of the other majors with a
+degree plan on file, those whose plan names the course. A plan names a
+course by its present number, so a course renumbered since, where the
+renumbering is not yet on record, is not counted as named for a student who
+took it by its old number; "How this is counted" says how many of the plans'
+course numbers that applies to.
+
+### Which Programs
+
+Each program with students in the group this fall: how many, out of how many
+of its students in any of the three groups, beside the same share across
+every program and the difference in points. The table opens with the largest
+share, so a small program where the group is unusually common is not buried
+under the largest programs. The last columns follow the program's students in
+the group a fall ago for a year.
+
 ### The courses each program requires
 
 Each program's required courses, and how often the students who left failed
@@ -125,18 +168,18 @@ The middle tab adds four sections about students past the credits a degree
 asks for.
 
 - **How Far Past 120.** This fall's students in the group by how far past 120
-  they are, and how many of those credits they brought from elsewhere.
+  they are.
 - **By Program.** Each program's graduates by the credits they finished with,
-  beside what the program's degree asks for where its degree plan is on file,
-  then the program's students in the group now and where they were a year
-  later. A program whose own degree asks for more than 120 will show more
-  credits for that reason alone.
-- **What They Took.** The courses the group's students took most in the
-  latest fall with grades, and how much of what they took was in their own
-  major's department and upper-division, beside the same for students close
-  to a degree.
+  beside what the program's degree asks for where its degree plan is on file.
+  A program whose own degree asks for more than 120 will show more credits
+  for that reason alone.
+- **What Took Them Past It.** A program at a time: the courses the quarter of
+  its graduates who finished with the most credits took more often than its
+  others.
 - **Credits at Graduation.** Each spring's bachelor's graduates by the total
-  credits on their degree record.
+  credits on their degree record, and the recent graduates by how much credit
+  they had brought: the share who finished at 135 credits or more among those
+  who brought nothing is credit taken here.
 
 ## Finishing in the Summer
 

@@ -1,4 +1,5 @@
-# PC01 (fixtures/scenario_tables.R): the payload for the past-120 sections of Graduation > Has the Credits.
+# PC01 (fixtures/scenario_tables.R): the payload for Graduation's sections on the students enrolled in
+# each group this fall, and for the past-120 sections of Has the Credits.
 
 testthat::local_edition(3)
 
@@ -49,6 +50,107 @@ test_that("PC01: where this fall's students past the aid limit got their credits
   expect_error(past_degree_sources(p, "gone"), "no such group")
 })
 
+test_that("PC01: who would be in the group on the credits from here alone", {
+  p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
+  # Has the credits: C-I brought all 150 and has earned none here, so is past
+  # 120 only with the credit brought. Past the aid limit, read on attempted
+  # credits: C-B attempted 180 here and is past 160 alone; C-K attempted
+  # nothing here before the fall. No one is close.
+  expect_equal(p$sources$groups$group, c("close", "credits", "limit"))
+  expect_equal(p$sources$groups$n_here_alone, c(0L, 0L, 1L))
+  expect_equal(past_degree_sources(p, "limit")$n_here_alone, 1L)
+  # The aid limit reads attempted credits, so here alone does too. With the
+  # ceiling at 170, C-B (180 attempted here, 165 of them earned) is past it
+  # on the credits from here alone; C-K (165 attempted, all elsewhere) is
+  # under it and close to a degree, on credit brought.
+  scope <- pc01$opt[intersect(names(pc01$opt), c("data_edges", "student_level", "campus", "college", "dept_code"))]
+  standing <- get_credit_standing(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts,
+                                  c(scope, list(min_n = p$meta$min_n, ceiling = 170)))
+  high <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
+                                    opt = pc01$opt, standing = standing)
+  expect_equal(high$sources$groups$n, c(1L, 1L, 1L))
+  expect_equal(high$sources$groups$n_here_alone, c(0L, 0L, 1L))
+})
+
+test_that("PC01: last fall's students in each group a year later, by the credit they brought", {
+  p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
+  # Fall 2021. Close: C-A (brought 60) had a degree by the next fall. Has the
+  # credits: C-B (brought none) was enrolled, C-C (brought 150) had a degree.
+  # Past the limit: C-E (brought 170) was gone.
+  expect_equal(p$meta$followed_term, 202180)
+  close <- past_degree_followed_rows(p, "close")
+  expect_equal(c(close$band, close$n_followed, close$n_degree, close$n_gone), c("60 or more", "1", "1", "0"))
+  credits <- past_degree_followed_rows(p, "credits")
+  expect_equal(credits$band, c("None", "60 or more"))
+  expect_equal(credits$n_followed, c(1L, 1L))
+  expect_equal(credits$n_enrolled, c(1L, 0L))
+  expect_equal(credits$degree_share, c(0, 1))
+  expect_equal(credits$gone_share, c(0, 0))
+  limit <- past_degree_followed_rows(p, "limit")
+  expect_equal(c(limit$band, limit$gone_share, limit$degree_share), c("60 or more", "1", "0"))
+  # Every band is a row for every group in the payload; the view keeps those with a student.
+  expect_equal(nrow(p$sources$followed), 12L)
+  # Under the guard a band is listed with its count and no share.
+  guarded <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
+                                       opt = utils::modifyList(pc01$opt, list(min_n = 2L)))
+  g <- past_degree_followed_rows(guarded, "credits")
+  expect_equal(g$n_followed, c(1L, 1L))
+  expect_true(all(is.na(g$gone_share)) && all(is.na(g$degree_share)))
+  expect_error(past_degree_followed_rows(p, "gone"), "no such group")
+})
+
+test_that("PC01: which programs each group's students are in, against the program's students in the three groups", {
+  p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
+  # Fall 2022: C-I has the credits, C-B and C-K are past the limit, all three
+  # History majors. One of History's three is in the middle group and two
+  # past the limit, which is every program's share too: no gap.
+  all <- p$group_programs$groups
+  expect_equal(all$group, c("close", "credits", "limit"))
+  expect_equal(all$n_group, c(0L, 1L, 2L))
+  expect_equal(all$share, c(0, 1 / 3, 2 / 3))
+  credits <- past_degree_group_program_table(p, "credits")
+  expect_equal(c(credits$code, credits$label), c("HIST", "History"))
+  expect_equal(c(credits$n_group, credits$n_far), c(1L, 3L))
+  expect_equal(c(credits$share, credits$all_share, credits$gap_pts), c(1 / 3, 1 / 3, 0))
+  # Fall 2021's History students with the credits: C-B enrolled, C-C a degree
+  # (C-E, past 160 attempted and gone, is the limit group's).
+  expect_equal(c(credits$n_then, credits$degree_share, credits$enrolled_share, credits$gone_share), c(2, 1 / 2, 1 / 2, 0))
+  limit <- past_degree_group_program_table(p, "limit")
+  expect_equal(c(limit$n_group, limit$n_far, limit$n_then, limit$gone_share), c(2, 3, 1, 1))
+  expect_equal(nrow(past_degree_group_program_table(p, "close")), 0L)
+  # Here C-I is filed under Anthropology that fall. Anthropology's one
+  # far-along student has the credits (all of it, where a third of everyone
+  # does); History's two are both past the limit (all, against two thirds).
+  st <- pc01$student_terms
+  st$primary_major_code[st$student_id == "C-I" & st$term == 202280L] <- "ANTH"
+  moved <- build_credits_past_degree(st, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
+  anth <- past_degree_group_program_table(moved, "credits")
+  expect_equal(c(anth$code, anth$n_group, anth$n_far), c("ANTH", "1", "1"))
+  expect_equal(c(anth$share, anth$gap_pts), c(1, 100 * 2 / 3))
+  # No Anthropology student was in the group the fall before: nothing a year later.
+  expect_true(is.na(anth$n_then) && is.na(anth$gone_share))
+  hist <- past_degree_group_program_table(moved, "limit")
+  expect_equal(c(hist$code, hist$n_group, hist$n_far), c("HIST", "2", "2"))
+  expect_equal(c(hist$share, hist$gap_pts), c(1, 100 / 3))
+  # A share needs min_n of the program's students in the three groups, and a
+  # year later min_n followed: Anthropology's one is counted with no share.
+  guarded <- build_credits_past_degree(st, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
+                                       opt = utils::modifyList(pc01$opt, list(min_n = 2L)))
+  g <- past_degree_group_program_table(guarded, "credits")
+  expect_equal(g$n_group, 1L)
+  expect_true(is.na(g$share) && is.na(g$gap_pts))
+  expect_equal(past_degree_group_program_table(guarded, "limit")$share, 1)
+  # A program is listed for a group at min_list of its students in it: under
+  # that it is counted, not listed.
+  small <- build_credits_past_degree(st, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
+                                     opt = utils::modifyList(pc01$opt, list(min_list = 2L)))
+  expect_equal(nrow(past_degree_group_program_table(small, "credits")), 0L)
+  expect_equal(past_degree_group_program_table(small, "limit")$code, "HIST")
+  expect_equal(small$group_programs$groups$n_majors_unlisted, c(0L, 1L, 0L))
+  expect_equal(small$group_programs$groups$n_students_unlisted, c(0L, 1L, 0L))
+  expect_error(past_degree_group_program_table(p, "gone"), "no such group")
+})
+
 test_that("PC01: the plans on file give each major what its degree asks for", {
   totals <- degree_credit_totals(pc01$boards)
   expect_equal(totals$major_code, c("ANTH", "ARTS", "FHIS", "HIST"))
@@ -88,16 +190,10 @@ test_that("PC01: programs side by side: graduates' credits first, beside what th
   expect_equal(t$asks_for, c("120 to 128", "122"))
   expect_equal(t$beyond, c(NA, 10.5))
   expect_equal(c(p$meta$n_with_total, p$meta$n_two_totals, p$meta$n_total_draft), c(2L, 1L, 1L))
-  # History: C-I has the credits; C-B and C-K are past 160 attempted and are
-  # neither among its students with the credits nor among those they are a share of.
-  expect_equal(t$n_past[[2]], 1L)
-  expect_equal(t$past_share[[2]], 1)
-  expect_false("n_ceiling" %in% names(t))
-  # Fall 2021's History students with the credits: C-B enrolled, C-C a degree
-  # (C-E, past 160 attempted and gone, is not one of them).
-  expect_equal(c(t$n_then[[2]], t$degree_share[[2]], t$enrolled_share[[2]], t$gone_share[[2]]), c(2, 1 / 2, 1 / 2, 0))
-  # Anthropology is listed for its graduates, with no one enrolled past the line.
-  expect_equal(c(t$n_past[[1]], t$n_then[[1]]), c(0L, NA))
+  # A program is listed for its graduates alone: its students enrolled in a
+  # group now are Which Programs' (past_degree_group_program_table()).
+  # Anthropology, with no one enrolled past the line, is listed.
+  expect_false(any(c("n_past", "past_share", "n_then", "gone_share") %in% names(t)))
   # History's middle graduate brought 105, half a degree or more: marked
   # degree completion. Anthropology has no credit brought on record.
   expect_equal(t$completion, c(FALSE, TRUE))
@@ -123,17 +219,15 @@ test_that("PC01: programs side by side: graduates' credits first, beside what th
                                        opt = utils::modifyList(pc01$opt, list(min_list = 3L, min_n = 4L)))
   g <- past_degree_program_table(guarded)
   expect_equal(g$code, "HIST")
-  expect_true(is.na(g$past_share) && is.na(g$degree_share) && is.na(g$median_brought))
+  expect_true(is.na(g$median_brought))
   # History's graduates who can be read number four or more, none started
   # elsewhere: a share, and no department to name.
   expect_equal(g$started_elsewhere_share, 0)
   expect_true(is.na(g$top_origin))
-  expect_equal(c(guarded$meta$n_majors_unlisted, guarded$meta$n_past_unlisted), c(0L, 0L))
-  # History itself falls under a higher bar: its student with the credits is counted, not listed.
+  # History itself falls under a higher bar: its six graduates are not listed.
   none <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
                                     opt = utils::modifyList(pc01$opt, list(min_list = 7L)))
   expect_equal(nrow(past_degree_program_table(none)), 0L)
-  expect_equal(c(none$meta$n_majors_unlisted, none$meta$n_past_unlisted), c(1L, 1L))
 })
 
 test_that("PC01: a program's credit brought from elsewhere is its own graduates'", {
@@ -178,8 +272,8 @@ test_that("PC01: the middle of the graduates who brought nothing, and the degree
                    min_n = 4L)$median_credits_none, c(NA_real_, NA_real_))
 })
 
-test_that("PC01: What They Took for every program, or narrowed to one", {
-  # C-I is the one History major past the line in Fall 2022: History is the
+test_that("PC01: What They Took, a group at a time, for every program or narrowed to one", {
+  # C-I is the one History major with the credits in Fall 2022: History is the
   # one program to choose, and a course needs three of its students to list.
   p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
   progs <- past_degree_course_programs(p, test_dims)
@@ -187,17 +281,91 @@ test_that("PC01: What They Took for every program, or narrowed to one", {
   expect_equal(progs$n_students, 1L)
   every <- past_degree_course_view(p)
   expect_equal(every$courses$subject_course, c("HIST 301", "HIST 499"))
+  expect_equal(c(every$group, every$n_students), c("credits", "1"))
   expect_null(every$major)
+  # The other group with students that fall is set beside it.
+  expect_equal(c(every$mix$group, every$others$group), c("credits", "limit"))
   hist <- past_degree_course_view(p, "HIST")
   expect_equal(c(hist$n_students, hist$min_n), c(1L, 3L))
   expect_equal(nrow(hist$courses), 0L)
   expect_equal(hist$mix$n_courses, 2L)
   expect_identical(past_degree_course_view(p, ""), every)
-  expect_error(past_degree_course_view(p, "ANTH"), "no student past the line")
-  # A program needs min_list students past the line to be offered.
+  expect_error(past_degree_course_view(p, "ANTH"), "no student in the group in major ANTH")
+  # Past the aid limit: C-B and C-K, both History majors, each took HIST 301 and MATH 101.
+  limit <- past_degree_course_view(p, group = "limit")
+  expect_equal(limit$courses$subject_course, c("HIST 301", "MATH 101"))
+  expect_equal(limit$courses$n_students, c(2L, 2L))
+  expect_equal(c(limit$n_students, limit$mix$n_courses, limit$mix$n_own_dept), c(2L, 4L, 2L))
+  expect_equal(past_degree_course_programs(p, test_dims, "limit")$n_students, 2L)
+  # No one is close that fall: a view with no row, and no program to choose.
+  close <- past_degree_course_view(p, group = "close")
+  expect_equal(c(close$n_students, nrow(close$mix), nrow(close$courses)), c(0L, 0L, 0L))
+  expect_equal(nrow(past_degree_course_programs(p, test_dims, "close")), 0L)
+  expect_error(past_degree_course_view(p, group = "gone"), "no such group")
+  # A program needs min_list students in the group to be offered.
   expect_equal(nrow(past_degree_course_programs(
     build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
                               opt = utils::modifyList(pc01$opt, list(min_list = 2L))), test_dims)), 0L)
+})
+
+test_that("PC01: What They Took against the students' own degree plans", {
+  bare <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
+  expect_false(bare$meta$plans_read)
+  expect_true(is.na(past_degree_course_view(bare)$mix$n_toward))
+  p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt,
+                                 plan_courses = pc01$plan_courses)
+  expect_true(p$meta$plans_read)
+  # C-I, in History's B.A.: the plan names HIST 301 and not HIST 499, which
+  # is in their own department. Both are toward the major.
+  credits <- past_degree_course_view(p)
+  # Both are in C-I's own department, so no other major is read against a plan.
+  expect_equal(credits$courses$n_own_dept, c(1L, 1L))
+  expect_equal(credits$courses$n_other_with_plan, c(0L, 0L))
+  expect_equal(c(p$meta$n_plan_codes, p$meta$n_plan_codes_new), c(3L, 0L))
+  expect_equal(c(credits$mix$n_plan_students, credits$mix$n_plan_courses, credits$mix$n_in_plan,
+                 credits$mix$n_toward, credits$mix$n_none_toward), c(1L, 2L, 1L, 2L, 0L))
+  # Past the limit: C-B has a plan, which names both courses; C-K has none on file.
+  limit <- past_degree_course_view(p, group = "limit")
+  expect_equal(c(limit$mix$n_students, limit$mix$n_plan_students, limit$mix$n_plan_courses, limit$mix$n_in_plan),
+               c(2L, 1L, 2L, 2L))
+  # MATH 101 is in neither student's department: of the two, C-B has a plan,
+  # and it names the course.
+  expect_equal(limit$courses$n_own_dept, c(2L, 0L))
+  expect_equal(limit$courses$n_other_with_plan, c(0L, 1L))
+  expect_equal(limit$courses$n_other_named, c(0L, 1L))
+  # The scope's standing built ahead with the plans gives the same payload.
+  scope <- pc01$opt[intersect(names(pc01$opt), c("data_edges", "student_level", "campus", "college", "dept_code"))]
+  standing <- get_credit_standing(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts,
+                                  c(scope, list(min_n = p$meta$min_n)), plan_courses = pc01$plan_courses)
+  expect_identical(build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
+                                             opt = pc01$opt, standing = standing), p)
+})
+
+test_that("PC01: the recent graduates by the credit they brought", {
+  p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
+  # Past the second band's edge, 135: of the graduates with credit brought on
+  # record, C-A (150, brought 60) and C-C (162, brought 150) both are.
+  expect_equal(p$meta$graduates_past, 135)
+  b <- past_degree_graduates_brought(p)
+  expect_equal(c(b$band, b$n, b$n_past, b$median, b$past_share), c("60 or more", "2", "2", "156", "1"))
+  expect_equal(p$graduates_brought$band, c("None", "1 to 29", "30 to 59", "60 or more"))
+  # Here D-A (124), D-B (140, two majors: once) and D-H (118) have a record
+  # that says they brought nothing: one of the three finished at 135 or more.
+  nothing <- tibble::tibble(student_id = c("D-A", "D-B", "D-H"), student_level = "Undergraduate",
+                            inst_credits_attempted = c(124, 140, 118), overall_credits_attempted = c(124, 140, 118),
+                            inst_credits_earned = c(124, 140, 118), overall_credits_earned = c(124, 140, 118))
+  more <- build_credits_past_degree(pc01$student_terms, dplyr::bind_rows(pc01$programs, nothing), pc01$degrees,
+                                    pc01$attempts, test_dims, opt = pc01$opt)
+  m <- past_degree_graduates_brought(more)
+  expect_equal(m$band, c("None", "60 or more"))
+  expect_equal(m$n, c(3L, 2L))
+  expect_equal(m$n_past, c(1L, 2L))
+  expect_equal(m$median, c(124, 156))
+  expect_equal(m$past_share, c(1 / 3, 1))
+  # Under the guard a band keeps its count and has no share.
+  guarded <- build_credits_past_degree(pc01$student_terms, dplyr::bind_rows(pc01$programs, nothing), pc01$degrees,
+                                       pc01$attempts, test_dims, opt = utils::modifyList(pc01$opt, list(min_n = 3L)))
+  expect_equal(past_degree_graduates_brought(guarded)$past_share, c(1 / 3, NA))
 })
 
 test_that("PC01: What Took Them Past It reads the recent graduates with their credit brought", {
@@ -225,7 +393,8 @@ test_that("PT01: What Took Them Past It, a program at a time", {
 
 test_that("PC01: each spring's graduates by band, and the page's text", {
   p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
-                                 degree_totals = degree_credit_totals(pc01$boards), opt = pc01$opt)
+                                 degree_totals = degree_credit_totals(pc01$boards), opt = pc01$opt,
+                                 plan_courses = pc01$plan_courses)
   s <- p$grad_series
   # Spring 2021: D-H (118). Spring 2022: D-A 124, D-B 140, C-A and D-D 150.
   expect_equal(unique(s$term), c(202110L, 202210L))

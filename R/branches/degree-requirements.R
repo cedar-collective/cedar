@@ -60,18 +60,7 @@ degree_plan_course_marks <- function(boards, major_codes, declarations, course_c
   keyed <- boards$catalog$program_codes
   plan_ids <- unique(keyed$catalog_id[keyed$program_code %in% degree_programs])
   labels <- boards$catalog$catalogs$degree_label[match(plan_ids, boards$catalog$catalogs$catalog_id)]
-  named <- degree_named_requirements(boards$roadmaps, plan_ids)$courses %>%
-    transmute(catalog_id, subject_course, option = FALSE)
-  if (isTRUE(include_options)) {
-    roadmaps <- boards$roadmaps
-    main <- roadmaps$nodes[roadmaps$nodes$catalog_id %in% plan_ids & roadmaps$nodes$track == "main" &
-                             roadmaps$nodes$kind != "preparation", c("catalog_id", "node_id")]
-    options <- roadmaps$options %>%
-      semi_join(main, by = c("catalog_id", "node_id")) %>%
-      transmute(catalog_id, subject_course, option = TRUE)
-    named <- bind_rows(named, options)
-  }
-  courses <- named %>%
+  courses <- .degree_plan_named_courses(boards$roadmaps, plan_ids, include_options) %>%
     transmute(subject_course = course_code_ids(subject_course, course_codes),
               plan = labels[match(catalog_id, plan_ids)], option) %>%
     # CAMPUS_ROLLUP: a degree plan names a course, not a campus's offering of it.
@@ -81,6 +70,50 @@ degree_plan_course_marks <- function(boards, major_codes, declarations, course_c
     group_by(subject_course) %>%
     summarize(in_plan = paste(sort(plan), collapse = "; "), .groups = "drop")
   list(courses = courses, plans = sort(labels))
+}
+
+# The courses some plans name: each named requirement's (`option` FALSE) and,
+# with `include_options`, each option of a choice on a plan's main track
+# (`option` TRUE). One row a plan and course, and a course both ways twice.
+.degree_plan_named_courses <- function(roadmaps, plan_ids, include_options) {
+  named <- degree_named_requirements(roadmaps, plan_ids)$courses %>%
+    transmute(catalog_id, subject_course, option = FALSE)
+  if (!isTRUE(include_options)) return(named)
+  main <- roadmaps$nodes[roadmaps$nodes$catalog_id %in% plan_ids & roadmaps$nodes$track == "main" &
+                           roadmaps$nodes$kind != "preparation", c("catalog_id", "node_id")]
+  options <- roadmaps$options %>%
+    semi_join(main, by = c("catalog_id", "node_id")) %>%
+    transmute(catalog_id, subject_course, option = TRUE)
+  bind_rows(named, options)
+}
+
+#' The courses each degree program's plan names
+#'
+#' One row a Banner degree program (`BA-HIST-AS`) and course: every course
+#' its plan requires by name, and every option of a choice on the plan's main
+#' track. A page that reads each student against their own plan joins this to
+#' their declarations by `program_code`. An elective or a Gen Ed slot names no
+#' course, so a course a plan does not name may still count toward the
+#' degree: this says what a plan names, never what a student still needs.
+#'
+#' @param boards `publish_degree_drafts()` output (`catalog`, `roadmaps`).
+#' @param course_codes Optional `cedar_course_codes`: with it each code is
+#'   resolved to its course (a renamed course is one course). Without it the
+#'   plans' own codes are returned, which are the current catalog's.
+#' @return `program_code`, `subject_course`, one row a pair.
+degree_program_plan_courses <- function(boards, course_codes = NULL) {
+  keyed <- boards$catalog$program_codes
+  missing <- setdiff(c("catalog_id", "program_code"), names(keyed))
+  if (is.null(keyed) || length(missing) > 0) {
+    stop("[degree-requirements.R] the boards' program_codes lack ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  named <- .degree_plan_named_courses(boards$roadmaps, unique(keyed$catalog_id), include_options = TRUE)
+  if (!is.null(course_codes)) named$subject_course <- course_code_ids(named$subject_course, course_codes)
+  # CAMPUS_ROLLUP: a degree plan names a course, not a campus's offering of it.
+  named %>%
+    inner_join(distinct(keyed, catalog_id, program_code), by = "catalog_id", relationship = "many-to-many") %>%
+    distinct(program_code, subject_course) %>%
+    arrange(program_code, subject_course)
 }
 
 #' The credits each major's degree asks for, from the plans on file

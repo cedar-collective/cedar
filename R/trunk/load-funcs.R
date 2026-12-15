@@ -271,6 +271,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/graduation-past-total.R")  # Has the Credits > What Took Them Past It (nested in graduation-past.R)
     source_file("modules/graduation-past.R")  # Graduation > Has the Credits: its past-120 sections (nested in graduation.R)
     source_file("modules/graduation-group.R")  # Graduation: one group's tab (nested in graduation.R, once a group)
+    source_file("modules/graduation-group-now.R")  # Graduation: this fall's students in one group (nested in graduation.R, once a group)
     source_file("modules/graduation-three-groups.R")  # The three groups side by side (Graduation and Dept Trends)
     source_file("modules/graduation.R")  # Bird's Eye > Graduation
     source_file("modules/graduation-required.R")  # Dept Trends > Graduation: each program's required courses

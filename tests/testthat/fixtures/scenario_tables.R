@@ -4050,6 +4050,11 @@ ss01 <- local({
 # Fall 2022 courses: C-B HIST 301 and MATH 101 (ABQ), and ANTH 101 dropped
 # early; C-I HIST 301 (ABQ) and HIST 499 (EA); C-K HIST 301 and MATH 101.
 # All three are History majors that fall, so HIST is their own department.
+# Their degree programs that fall (`programs`), and the courses the degree
+# plans on file name (`plan_courses`): C-B and C-I are declared in History's
+# B.A. (BA-HIST-AS), whose plan names HIST 301 and MATH 101; C-K in
+# BA-HIST-UC, which has no plan on file. Anthropology's plan (ANTH 101) is
+# no one's as the scenario stands.
 cs01 <- local({
   student_terms <- dplyr::bind_rows(
     cc01$student_terms,
@@ -4061,7 +4066,14 @@ cs01 <- local({
     cc01$programs,
     tibble::tibble(student_id = c("C-K", "C-M"), student_level = "Undergraduate", inst_credits_attempted = 30,
                    overall_credits_attempted = c(195, 130), inst_credits_earned = 30,
-                   overall_credits_earned = c(130, 130)))
+                   overall_credits_earned = c(130, 130))) %>%
+    dplyr::mutate(term = 202280L,
+                  program_code = unname(c(`C-B` = "BA-HIST-AS", `C-I` = "BA-HIST-AS", `C-K` = "BA-HIST-UC")[student_id]))
+  plan_courses <- tibble::tribble(
+    ~program_code, ~subject_course,
+    "BA-HIST-AS",  "HIST 301",
+    "BA-HIST-AS",  "MATH 101",
+    "BA-ANTH-AS",  "ANTH 101")
   took <- tibble::tribble(
     ~student_id, ~subject_course, ~campus, ~department, ~level, ~outcome_category,
     "C-B", "HIST 301", "ABQ", "HIST", "upper", "pass",
@@ -4078,6 +4090,7 @@ cs01 <- local({
   # The records begin in Fall 2020, the scenario's first term.
   edges <- c(cc01$opt$data_edges, list(first_enrolled = 202080L))
   list(student_terms = student_terms, programs = programs, degrees = cc01$degrees, attempts = attempts,
+       plan_courses = plan_courses,
        opt = c(cc01$opt[c("student_level", "campus")], list(data_edges = edges, min_n = 1L)))
 })
 
@@ -4198,7 +4211,8 @@ pt01 <- local({
 # in Fall 2022 D-K is enrolled but not readable, and D-C, whose degree came
 # that spring, is left out as holding one. With the degree edge at Fall 2022,
 # D-K's degree counts among the graduates and D-C's total is still not read.
-# D-I's home campus is EA, outside the scope.
+# D-I's home campus is EA, outside the scope. CS01's degree programs and
+# the courses their plans name come with it (`programs`, `plan_courses`).
 # Its degree plans (`boards`), for what each program's degree asks for:
 #   History B.A.       122 credits, authored; keyed on HIST in two colleges
 #                      (one plan, once) and on the pre-major FHIS.
@@ -4238,6 +4252,7 @@ pc01 <- local({
   list(student_terms = dplyr::bind_rows(cs01$student_terms,
                                         dc01$student_terms %>% dplyr::mutate(primary_major_code = primary_dept_code)),
        programs = cs01$programs, degrees = degrees, attempts = cs01$attempts, boards = boards,
+       plan_courses = cs01$plan_courses,
        opt = c(cs01$opt[c("student_level", "campus", "data_edges")], list(min_list = 1L, min_n = 1L)))
 })
 

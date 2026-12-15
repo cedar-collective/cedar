@@ -110,15 +110,40 @@ concepts:
     them have earned fewer. 160 attempted credits is where financial aid
     generally stops paying. The data does not hold anyone's aid, so this is
     who would no longer meet the standard, not who lost aid.
-  graduation.limit-credit-sources: >-
-    These are the students enrolled this fall who are past 160 attempted
-    credits and have no degree. The card splits the credits the average one
-    of them has attempted into three parts: what they brought from other
-    institutions, what they earned here, and what they attempted and did
-    not earn. The three add up to the attempted credits the aid limit
-    counts. The figure under it sorts the students by how much credit they
-    brought. A large part brought from elsewhere means they arrived far
-    along; a large part not earned means courses that did not count.
+  graduation.group-credit-sources: >-
+    These are the students enrolled this fall in this group, with no degree.
+    The first card splits the credits the average one of them has attempted
+    into three parts: what they brought from other institutions, what they
+    earned here, and what they attempted and did not earn, and sorts the
+    students by how much they brought. The second card asks whether they
+    would be in the group anyway: how many would be at the group's line
+    counting only their credits from this university. A student who would
+    not is here because of credit brought from elsewhere. The third card
+    follows last fall's students in the group for a year, by how much they
+    had brought: the bar is the share who were gone a year later with no
+    degree.
+  graduation.group-courses: >-
+    These are the courses this group's students took most in the latest fall
+    with grades. The bars above the list say how much of what they took was
+    in their own major's department and how much was numbered 300 or above,
+    with the page's other two groups beside each for comparison. Where a
+    degree plan is on file for a student's program, two more bars say how
+    much of what they took their own plan names or their own department
+    teaches, and how many took no such course that fall. General education
+    and free electives count toward a degree too, and no plan names their
+    courses, so a course outside those bars may still have been needed.
+    The list under the bars counts each course's students as majors in the
+    course's own department first, then the other majors whose degree plan
+    names it. Choose a program to see its students alone.
+  graduation.group-programs: >-
+    Each row is a program with students in this group this fall. The share
+    sets them against the program's students in any of the page's three
+    groups: of a program's students who are far along, how many are in this
+    one. Beside it is the same share across every program, and the
+    difference between the two in points, so a program where this group is
+    more common than usual stands out whatever its size. The last columns
+    follow the program's students who were in the group a fall ago: how many
+    had a degree a year later, were still enrolled, or were gone.
   graduation.term-by-term: >-
     The students who left in this group, by the last term they were enrolled. A
     student counts as gone once two fall or spring terms pass without them.
@@ -146,9 +171,8 @@ concepts:
   graduation.past-120-enrolled: >-
     These are the students enrolled this fall in this group: they had earned
     120 credits or more when it began, hold no degree, and are under 160
-    attempted. The first figure shows how far past 120 they are. The second
-    shows how much of that credit they brought with them from somewhere else,
-    how much they earned here, and how much they attempted and did not earn.
+    attempted. The figure shows how far past 120 they are. Where their
+    credits came from is in the section of that name above.
   graduation.past-120-programs: >-
     Each row is a program, and the table opens with the one whose graduates
     finished with the most credits. Beside the middle graduate's credits is
@@ -163,9 +187,8 @@ concepts:
     is credit taken here. A program whose middle graduate brought half a
     degree is marked degree completion. Where its graduates started says how
     many began in another department, and which one most of them left. The
-    rest of the row is the program's students enrolled
-    past 120 credits now, how usual that is among its students near the end,
-    and where its students past 120 were a year later.
+    program's students enrolled past 120 credits now are in Which Programs
+    above.
   graduation.past-total-courses: >-
     Every graduate of a program had the same total to reach, so the quarter
     who finished with the most credits went furthest past it. Choose a
@@ -179,22 +202,15 @@ concepts:
     graduates whose whole record is in the class lists and who brought little
     credit from elsewhere are read, so what they took here is nearly all
     they took.
-  graduation.past-120-courses: >-
-    These are the courses the students past 120 credits took most in the
-    latest fall with grades. The two bars above the list say how much of
-    what they took was in their own major's department and how much was
-    upper-division, beside the same figures for students a little earlier in
-    their degree. Mostly their own department's upper-division courses means
-    they are finishing the major, not collecting extra courses. Choose a
-    program to see its students alone: the list shrinks to what they took,
-    and the bars compare them with the same program's students a little
-    earlier in their degree.
   graduation.credits-at-graduation: >-
     This counts each spring's bachelor's graduates by how many credits they
     had earned in total when they finished, transfer credit included. The
     blue part finished close to 120; the parts above it finished 15 or 30
     credits past it. The numbers come from the degree record, so every
-    graduate is in them.
+    graduate is in them. Under the chart, the recent graduates are sorted by
+    how much credit they had brought from elsewhere: a graduate who brought
+    nothing took every credit here, so the share of them who finished well
+    past 120 cannot be put down to transfer credit.
   dept-trends.three-groups: >-
     These are the department's undergraduate majors who are far along and have
     no degree, in the three groups the Graduation page follows. Close to a
@@ -352,8 +368,10 @@ concepts:
     How much more often those students then registered late than students
     with no hold. And how much less often they came back the next term than
     students with no hold who entered the term with the same GPA and
-    credits. Each row gives the latest term's figure beside its line; the
-    other tabs read every term together and break each figure down.
+    credits. Each row gives one figure beside its lines, the latest term's
+    share or gap, with the two rates behind a gap under it; the lines show
+    how it has moved, and hovering over one gives its counts. The other tabs
+    read every term together and break each figure down.
   holds.codes: >-
     The holds themselves, behind the other two tabs: what each download of
     the holds report held, every kind of hold students have had and whether

@@ -42,16 +42,33 @@
 #                 (follow_students()). NA where that term is past the settled
 #                 enrollment edge or the degree edge, so the latest terms
 #                 have no outcome and each band says how many were followed.
-#   Courses       what the students with the credits (at or past `opt$line`
-#                 earned and under the ceiling) took in the latest anchor
+#   Courses       what each group's students took in the latest anchor
 #                 term with posted grades: graded attempts and late
 #                 withdrawals (an early drop is not a course taken), by
 #                 course and the campus that taught it, and how many of them
-#                 were in the department of the student's own major. Beside
-#                 them, the students close to a degree. A student past the
-#                 ceiling is in neither. The same again for each major
-#                 (the anchor term's primary major), a course listed under
-#                 a major at `opt$min_major_n` of its students.
+#                 were in the department of the student's own major. The
+#                 same again for each major (the anchor term's primary
+#                 major), a course listed under a major at
+#                 `opt$min_major_n` of its students in the group.
+#   Their plan    given `plan_courses` (the courses each degree program's
+#                 plan names: `program_code`, `subject_course`), the same
+#                 courses against the student's own plan, found through the
+#                 degree programs they were declared in that term
+#                 (`programs`). A course is toward the major when their
+#                 plan names it or it is in their own major's department.
+#                 Only students with a plan on file are read; a plan names
+#                 what a degree asks for, never what a student still needs,
+#                 so nothing here says a course was needed or was not.
+#                 A course counts its students in three parts: majors in
+#                 its own department, other majors whose plan names it,
+#                 and the rest. A plan names a course by its present
+#                 number: one renumbered since, whose renumbering is not
+#                 on record (`code_history.csv`), is not matched under the
+#                 number the student took it by, so the plan numbers never
+#                 taught through that term are counted (`n_plan_codes_new`).
+#   Here alone    `attempted_here` and `earned_here`: the credits attempted
+#                 and earned here entering the term, so a reader can say who
+#                 would be at a line on the credits from here alone.
 #   Attempted     `attempted`: credits attempted entering the term, here
 #                 and elsewhere (the timeline's attempted position, the one
 #                 the ceiling reads; NA where the attempted credit from
@@ -83,7 +100,10 @@ CREDIT_STANDING_OUTCOMES <- c("degree", "enrolled", "gone")
 #'   and `primary_dept_code` (attached at load).
 #' @param programs `cedar_programs`, for the credit brought from elsewhere.
 #' @param degrees `cedar_degrees`.
-#' @param attempts `cedar_attempts`, for what the students past the line took.
+#' @param attempts `cedar_attempts`, for what each group's students took.
+#' @param plan_courses Optional: the courses each degree program's plan names
+#'   (`program_code`, `subject_course` as the course id). Without it the plan
+#'   columns are NA.
 #' @param opt `data_edges` (required: settled, graded and degree edges; its
 #'   `first_enrolled`, when it holds one, is recorded as `meta$records_begin`),
 #'   `term_type` (default "fall"), `student_level`, `campus`, `college`,
@@ -95,6 +115,7 @@ CREDIT_STANDING_OUTCOMES <- c("degree", "enrolled", "gone")
 #' @return list(`students` one row per readable student and anchor term:
 #'   `student_id`, `term`, `primary_major_code`, `college`, `dept_code`,
 #'   `student_campus`, `earned`, `band`, `elsewhere`, `earned_here`,
+#'   `attempted_here` (credits attempted here entering the term),
 #'   `attempted` (credits attempted entering the term, here and elsewhere:
 #'   what the ceiling reads; NA where the attempted credit from elsewhere is
 #'   not on record), so `attempted - earned` were attempted and not earned,
@@ -107,18 +128,29 @@ CREDIT_STANDING_OUTCOMES <- c("degree", "enrolled", "gone")
 #'   `n_not_readable` whose running total is not whole: the record began
 #'   before the class lists), `n_before_records_far` (those of them at
 #'   `opt$near` earned credits or more on the record that can be read, a floor
-#'   under what they hold), `n_placed`, `followed`); `courses`
-#'   (`subject_course`, `campus`, `n_students`, `n_own_dept`, `share_pct` of
-#'   `meta$n_course_students`); `course_mix` (`group` "past" or "near",
-#'   `n_students`, `n_courses`, `n_own_dept`, `n_upper`); `courses_by_major`
-#'   and `course_mix_by_major` (the same by `primary_major_code`, a course
-#'   listed under a major at `opt$min_major_n` of its students, its
-#'   `share_pct` of the major's students past the line); `meta`, with
+#'   under what they hold), `n_placed`, `followed`); `courses` (`group`,
+#'   `subject_course`, `campus`, `n_students`, `n_own_dept` (majors in the
+#'   course's department), `n_other_with_plan` (the other majors with a plan
+#'   on file) and `n_other_named` (those of them whose plan names the
+#'   course), `share_pct` of the group's students that term);
+#'   `course_mix` (one row a group with a student that term: `group`,
+#'   `n_students`, `n_courses`, `n_own_dept`, `n_upper`; then, of its
+#'   students with a plan on file, `n_plan_students`, `n_plan_took` (those
+#'   who took a course), `n_plan_courses` (the courses they took),
+#'   `n_in_plan` (courses their plan names), `n_toward` (courses their plan
+#'   names or in their own department) and `n_none_toward` (students none
+#'   of whose courses was either)); `courses_by_major` and
+#'   `course_mix_by_major` (the same by `primary_major_code`, a course
+#'   listed under a major at `opt$min_major_n` of its students in the group,
+#'   its `share_pct` of the major's students in the group); `meta`, with
+#'   `plans_read` (whether `plan_courses` was given), `n_plan_codes` (the
+#'   courses the plans name) and `n_plan_codes_new` (those never taught under
+#'   that number through the course term; both NA with no plans),
 #'   `latest_term` (the last anchor term), `followed_term` (the last one
 #'   with a year later to read; NULL when none has) and `records_begin` (the
 #'   first term of the data, `opt$data_edges$first_enrolled`; NULL when the
 #'   edges do not hold it)).
-get_credit_standing <- function(student_terms, programs, degrees, attempts, opt = list()) {
+get_credit_standing <- function(student_terms, programs, degrees, attempts, opt = list(), plan_courses = NULL) {
   needed <- c("student_id", "term", "enrolled", "student_level", "student_campus", "primary_major_code",
               "primary_college_code", "primary_dept_code", "attempted_unm_credits")
   missing <- setdiff(needed, names(student_terms))
@@ -151,6 +183,7 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
               whole = timeline_valid,
               readable = timeline_valid & transfer_earned_known & !is.na(total_earned_entering),
               earned = total_earned_entering, elsewhere = transfer_earned, earned_here = unm_earned_entering,
+              attempted_here = unm_credits_entering,
               attempted = ifelse(transfer_credits_known, total_credits_entering, NA_real_),
               past_ceiling = ifelse(transfer_credits_known, total_credits_entering >= ceiling, NA))
   awarded <- awarded_degrees(degrees) %>% filter(degree_term <= degree_edge)
@@ -177,7 +210,7 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
     left_join(followed, by = c("student_id", "term"), relationship = "one-to-one") %>%
     transmute(student_id, term, primary_major_code, college = primary_college_code, dept_code = primary_dept_code,
               student_campus, earned, band = factor(labels[findInterval(earned, breaks) + 1L], levels = labels),
-              elsewhere, earned_here, attempted, past_ceiling,
+              elsewhere, earned_here, attempted_here, attempted, past_ceiling,
               group = graduation_group(earned, past_ceiling, near, line),
               term_credits = as.numeric(attempted_unm_credits), outcome)
   count_outcomes <- function(rows) {
@@ -205,7 +238,7 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
     mutate(across(c(n, n_followed, n_degree, n_enrolled, n_gone), ~ dplyr::coalesce(.x, 0L)))
 
   took <- .credit_standing_courses(students, attempts, graded, as.integer(opt$min_n %||% 10L),
-                                   as.integer(opt$min_major_n %||% 3L))
+                                   as.integer(opt$min_major_n %||% 3L), programs, plan_courses)
   followed_terms <- terms$term[terms$followed]
   list(students = students, by_term = by_term, by_group = by_group, terms = terms, courses = took$courses,
        course_mix = took$mix, courses_by_major = took$courses_by_major, course_mix_by_major = took$mix_by_major,
@@ -215,76 +248,130 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
                    line = line, near = near, ceiling = ceiling, breaks = breaks, bands = labels,
                    follow_terms = follow_terms, settled_edge = settled, graded_edge = graded,
                    degree_edge = degree_edge, last_anchor = last_anchor, course_term = took$term,
-                   n_course_students = took$n_students, min_n = as.integer(opt$min_n %||% 10L),
+                   plans_read = !is.null(plan_courses), n_plan_codes = took$n_plan_codes,
+                   n_plan_codes_new = took$n_plan_codes_new, min_n = as.integer(opt$min_n %||% 10L),
                    min_major_n = as.integer(opt$min_major_n %||% 3L),
                    scope = list(student_level = opt$student_level, campus = opt$campus, college = opt$college,
                                 dept_code = opt$dept_code)))
 }
 
-# What the students with the credits ("past": past the line, under the
-# ceiling) took in the latest anchor term with grades, beside the students
-# close to a degree ("near"), who are the comparison. A student past the
-# ceiling is in neither. The same again by the student's major that term:
-# a course is listed under a major when `min_major_n` of its students past
-# the line took it (the major's count, not the pooled one, so a small
-# program's courses are not hidden behind the pooled floor).
-.credit_standing_courses <- function(students, attempts, graded, min_n, min_major_n) {
+# What each group's students took in the latest anchor term with grades:
+# the courses, by course and the campus that taught it, and the mix (how many
+# were in the student's own major's department, how many numbered 300 or
+# above). The same again by the student's major that term: a course is
+# listed under a major when `min_major_n` of its students in the group took
+# it (the major's count, not the pooled one, so a small program's courses
+# are not hidden behind the pooled floor).
+#
+# With `plan_courses` (the courses each degree program's plan names), the
+# same courses are read against the student's own plan: the plans of the
+# degree programs they were declared in that term (`programs`). A course is
+# toward the major when their plan names it or it is in their own major's
+# department. A student no plan is on file for is counted (`n_students`) and
+# left out of every plan figure, never read as taking nothing toward it.
+# A course's students are counted in parts that do not overlap: the majors in
+# its department (`n_own_dept`), and of the other majors with a plan on file
+# (`n_other_with_plan`), those whose plan names it (`n_other_named`).
+.credit_standing_courses <- function(students, attempts, graded, min_n, min_major_n, programs, plan_courses = NULL) {
   need <- c("student_id", "term", "subject_course", "campus", "department", "level", "outcome_category")
   missing <- setdiff(need, names(attempts))
   if (length(missing) > 0L) stop("[credit-standing.R] attempts lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  plans <- !is.null(plan_courses)
+  if (plans) {
+    missing <- setdiff(c("program_code", "subject_course"), names(plan_courses))
+    if (length(missing) > 0L) {
+      stop("[credit-standing.R] plan_courses lacks ", paste(missing, collapse = ", "), call. = FALSE)
+    }
+    missing <- setdiff(c("student_id", "term", "program_code"), names(programs))
+    if (length(missing) > 0L) stop("[credit-standing.R] programs lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
   graded_terms <- students$term[students$term <= graded]
-  no_courses <- tibble::tibble(subject_course = character(), campus = character(), n_students = integer(),
-                               n_own_dept = integer(), share_pct = numeric())
+  no_courses <- tibble::tibble(group = character(), subject_course = character(), campus = character(),
+                               n_students = integer(), n_own_dept = integer(), n_other_with_plan = integer(),
+                               n_other_named = integer(), share_pct = numeric())
   no_mix <- tibble::tibble(group = character(), n_students = integer(), n_courses = integer(),
-                           n_own_dept = integer(), n_upper = integer())
+                           n_own_dept = integer(), n_upper = integer(), n_plan_students = integer(),
+                           n_plan_took = integer(), n_plan_courses = integer(), n_in_plan = integer(),
+                           n_toward = integer(), n_none_toward = integer())
   empty <- list(courses = no_courses, mix = no_mix,
                 courses_by_major = dplyr::bind_cols(tibble::tibble(primary_major_code = character()), no_courses),
                 mix_by_major = dplyr::bind_cols(tibble::tibble(primary_major_code = character()), no_mix),
-                term = NULL, n_students = 0L)
+                term = NULL, n_plan_codes = NA_integer_, n_plan_codes_new = NA_integer_)
   if (length(graded_terms) == 0L) return(empty)
   course_term <- max(graded_terms)  # MAX-TERM-OK: the latest anchor term at or before last_graded, not an edge of its own
   who <- students %>%
-    filter(term == course_term, group %in% c("credits", "close")) %>%
-    transmute(student_id, primary_major_code, dept_code, group = ifelse(group == "credits", "past", "near"))
+    filter(term == course_term, !is.na(group)) %>%
+    transmute(student_id, primary_major_code, dept_code, group, has_plan = NA)
   rows <- attempts %>%
     filter(as.integer(term) == course_term, outcome_category != "early_drop") %>%
     inner_join(who, by = "student_id", relationship = "many-to-one") %>%
-    mutate(own = !is.na(dept_code) & !is.na(department) & department == dept_code)
-  n_past <- sum(who$group == "past")
-  courses <- rows %>%
-    filter(group == "past") %>%
-    group_by(subject_course, campus) %>%
-    summarize(n_students = n_distinct(student_id), n_own_dept = n_distinct(student_id[own]), .groups = "drop") %>%
-    filter(n_students >= min_n) %>%
-    mutate(share_pct = 100 * n_students / n_past) %>%
-    arrange(desc(n_students), subject_course, campus)
-  mix <- rows %>%
-    group_by(group) %>%
-    summarize(n_courses = n(), n_own_dept = sum(own), n_upper = sum(level != "lower"), .groups = "drop") %>%
-    right_join(who %>% count(group, name = "n_students"), by = "group", relationship = "one-to-one") %>%
-    mutate(across(c(n_courses, n_own_dept, n_upper), ~ dplyr::coalesce(.x, 0L))) %>%
-    select(group, n_students, n_courses, n_own_dept, n_upper) %>%
-    arrange(desc(group))
-  # By major: each major's students past the line, and the share of them who
-  # took each course.
-  major_past <- who %>% filter(group == "past") %>% count(primary_major_code, name = "n_major")
-  courses_by_major <- rows %>%
-    filter(group == "past") %>%
-    group_by(primary_major_code, subject_course, campus) %>%
-    summarize(n_students = n_distinct(student_id), n_own_dept = n_distinct(student_id[own]), .groups = "drop") %>%
-    filter(n_students >= min_major_n) %>%
-    inner_join(major_past, by = "primary_major_code", relationship = "many-to-one") %>%
-    mutate(share_pct = 100 * n_students / n_major) %>%
-    select(primary_major_code, subject_course, campus, n_students, n_own_dept, share_pct) %>%
-    arrange(primary_major_code, desc(n_students), subject_course, campus)
-  mix_by_major <- rows %>%
-    group_by(primary_major_code, group) %>%
-    summarize(n_courses = n(), n_own_dept = sum(own), n_upper = sum(level != "lower"), .groups = "drop") %>%
-    right_join(who %>% count(primary_major_code, group, name = "n_students"), by = c("primary_major_code", "group"),
-               relationship = "one-to-one") %>%
-    mutate(across(c(n_courses, n_own_dept, n_upper), ~ dplyr::coalesce(.x, 0L))) %>%
-    select(primary_major_code, group, n_students, n_courses, n_own_dept, n_upper) %>%
-    arrange(primary_major_code, desc(group))
-  list(courses = courses, mix = mix, courses_by_major = courses_by_major, mix_by_major = mix_by_major,
-       term = course_term, n_students = n_past)
+    mutate(own = !is.na(dept_code) & !is.na(department) & department == dept_code, in_plan = NA)
+  if (plans) {
+    # The degree programs each student was declared in that term, and the
+    # courses those programs' plans name.
+    declared <- programs %>%
+      filter(as.integer(term) == course_term, student_id %in% who$student_id,
+             program_code %in% plan_courses$program_code) %>%
+      distinct(student_id, program_code)
+    # CAMPUS_ROLLUP: a degree plan names a course, not a campus's offering of it.
+    named <- declared %>%
+      inner_join(distinct(plan_courses, program_code, subject_course), by = "program_code",
+                 relationship = "many-to-many") %>%
+      distinct(student_id, subject_course)
+    who$has_plan <- who$student_id %in% declared$student_id
+    rows$has_plan <- rows$student_id %in% declared$student_id
+    rows$in_plan <- paste(rows$student_id, rows$subject_course) %in% paste(named$student_id, named$subject_course)
+  }
+  # The courses the plans name, and those never taught under that number
+  # through the course term: no student could have taken one by that number.
+  plan_codes <- if (plans) unique(plan_courses$subject_course) else character()
+  taught <- unique(attempts$subject_course[as.integer(attempts$term) <= course_term])
+  in_order <- function(x) match(x, GRADUATION_GROUPS$group)
+  plan_cols <- c("n_plan_students", "n_plan_took", "n_plan_courses", "n_in_plan", "n_toward", "n_none_toward")
+  # One row a group (within `by`): its students, the courses they took, and
+  # of those of its students with a plan on file, what was toward the major.
+  count_mix <- function(by) {
+    keys <- c(by, "group")
+    taken <- rows %>%
+      group_by(across(all_of(keys))) %>%
+      summarize(n_courses = n(), n_own_dept = sum(own), n_upper = sum(level != "lower"),
+                n_plan_courses = sum(has_plan), n_in_plan = sum(in_plan), n_toward = sum(has_plan & (own | in_plan)),
+                .groups = "drop")
+    per_student <- rows %>%
+      group_by(across(all_of(c(keys, "student_id")))) %>%
+      summarize(has_plan = any(has_plan), toward = any(own | in_plan), .groups = "drop") %>%
+      group_by(across(all_of(keys))) %>%
+      summarize(n_plan_took = sum(has_plan), n_none_toward = sum(has_plan & !toward), .groups = "drop")
+    who %>%
+      group_by(across(all_of(keys))) %>%
+      summarize(n_students = n(), n_plan_students = sum(has_plan), .groups = "drop") %>%
+      left_join(taken, by = keys, relationship = "one-to-one") %>%
+      left_join(per_student, by = keys, relationship = "one-to-one") %>%
+      mutate(across(c(n_courses, n_own_dept, n_upper), ~ dplyr::coalesce(.x, 0L)),
+             # With no plans given every plan figure is NA, never a zero.
+             across(all_of(plan_cols), ~ if (plans) dplyr::coalesce(.x, 0L) else NA_integer_)) %>%
+      select(all_of(c(keys, names(no_mix)[-1L]))) %>%
+      arrange(across(all_of(by)), in_order(group))
+  }
+  # One row a course and campus (within `by`), at `floor` of the group's
+  # students, with its share of them.
+  count_courses <- function(by, floor) {
+    keys <- c(by, "group")
+    rows %>%
+      group_by(across(all_of(c(keys, "subject_course", "campus")))) %>%
+      summarize(n_students = n_distinct(student_id), n_own_dept = n_distinct(student_id[own]),
+                n_other_with_plan = if (plans) n_distinct(student_id[has_plan & !own]) else NA_integer_,
+                n_other_named = if (plans) n_distinct(student_id[in_plan & !own]) else NA_integer_,
+                .groups = "drop") %>%
+      filter(n_students >= floor) %>%
+      inner_join(who %>% count(across(all_of(keys)), name = "n_group"), by = keys, relationship = "many-to-one") %>%
+      mutate(share_pct = 100 * n_students / n_group) %>%
+      select(all_of(c(keys, names(no_courses)[-1L]))) %>%
+      arrange(across(all_of(by)), in_order(group), desc(n_students), subject_course, campus)
+  }
+  list(courses = count_courses(character(), min_n), mix = count_mix(character()),
+       courses_by_major = count_courses("primary_major_code", min_major_n),
+       mix_by_major = count_mix("primary_major_code"), term = course_term,
+       n_plan_codes = if (plans) length(plan_codes) else NA_integer_,
+       n_plan_codes_new = if (plans) sum(!plan_codes %in% taught) else NA_integer_)
 }

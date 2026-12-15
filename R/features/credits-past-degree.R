@@ -8,9 +8,14 @@
 # readable students only), and the graduates, by the credits on their degree
 # record (get_degree_credits(): the registrar's total, every graduate). A
 # student past the ceiling is the page's third group and is not counted in
-# those sections, but where this fall's students past it got their credits
-# is read here too (`sources`, every group), for Past the Aid Limit's card;
-# where each group was a year later is graduation-groups.R's. A graduate's
+# those sections. What every group's tab shows of this fall's students is
+# read here too, a group at a time: where their credits came from, how many
+# would be at the group's line on the credits from here alone, and where last
+# fall's students were a year later by how much they brought (`sources`);
+# what they took, against their own degree plan where one is on file
+# (past_degree_course_view()); and which programs they are in, each
+# program's students in the group set against its students in any of the
+# three (`group_programs`). A graduate's
 # credit brought from elsewhere is read beside their degree record
 # (credit_brought_from_elsewhere()), for each program's middle graduate,
 # and beside it the middle of the graduates who brought nothing, whose
@@ -29,7 +34,11 @@
 #   build_credits_past_degree()      the payload
 #   credits_past_degree_level()      the one level the view is read at
 #   past_degree_enrolled_parts(), past_degree_brought_parts()   the two figures
-#   past_degree_program_table()      the programs, for display
+#   past_degree_sources(), past_degree_followed_rows()   one group's credits, and a year later by credit brought
+#   past_degree_group_program_table()   one group's programs, for display
+#   past_degree_course_programs(), past_degree_course_view()   What They Took, a group and a program at a time
+#   past_degree_graduates_brought()  recent graduates by the credit they brought
+#   past_degree_program_table()      the programs' graduates, for display
 #   past_total_programs(), past_total_view()   What Took Them Past It, a program at a time
 #   plot_degree_credits()
 #   format_credits_past_degree()     the text preview
@@ -65,12 +74,28 @@ credits_past_degree_level <- function() names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
 #' @param standing Optional: `get_credit_standing()` already built for this
 #'   scope (the page builds it once and reads it here and in
 #'   `build_graduation_groups()`). One built under another scope is refused.
+#' @param plan_courses Optional: the courses each degree program's plan names
+#'   (`degree_program_plan_courses()`), for what the students took against
+#'   their own plan; read when `standing` is built here. A `standing` built
+#'   ahead holds its own.
 #' @return list(`standing` (get_credit_standing()), `graduates`
 #'   (get_degree_credits()), `enrolled` (this fall's students with the
 #'   credits: `bands`), `sources` (this fall's students in each group, where
 #'   their credits came from: `groups`, one row a group with `n`,
-#'   `mean_brought`, `mean_here`, `n_attempted`, `mean_not_earned`; and
-#'   `brought`, students by group and band of credit brought), `programs`
+#'   `mean_brought`, `mean_here`, `n_attempted`, `mean_not_earned` and
+#'   `n_here_alone`, the students at the group's line on the credits earned
+#'   here alone (attempted here, for the group past the ceiling); `brought`,
+#'   students by group and band of credit brought; and `followed`, last
+#'   fall's students in each group by the same bands, with how many were
+#'   followed a year and held a degree, were enrolled or were gone),
+#'   `group_programs` (`programs`: one row a group and listed major, the
+#'   major's students in the group `n_group`, in any group `n_far`, `share`
+#'   of the second (NA under `min_n`), `all_share` (every program's) and
+#'   `gap_pts`, then last fall's students of the major in the group a year
+#'   later; `groups`: one row a group with `n_group`, `share`, and the
+#'   programs and students too few to list), `graduates_brought` (the recent
+#'   graduates by band of credit brought: `n`, `n_past` at
+#'   `meta$graduates_past` credits or more, `median`), `programs`
 #'   (one row a listed major, the one whose middle graduate finished with the
 #'   most credits first; `median_brought` is its middle graduate's credit
 #'   brought from elsewhere and `n_brought` the graduates with it on record;
@@ -85,7 +110,7 @@ credits_past_degree_level <- function() names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
 #'   trend), `past_total` (get_past_total_courses() over the recent
 #'   graduates), `meta`).
 build_credits_past_degree <- function(student_terms, programs, degrees, attempts, dims, degree_totals = NULL,
-                                      opt = list(), standing = NULL) {
+                                      opt = list(), standing = NULL, plan_courses = NULL) {
   min_list <- as.integer(opt$min_list %||% 10L)
   min_n <- as.integer(opt$min_n %||% 10L)
   totals <- degree_totals %||% tibble::tibble(major_code = character(), credits_min = numeric(),
@@ -96,7 +121,8 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
   }
   scope <- opt[intersect(names(opt), c("data_edges", "student_level", "campus", "college", "dept_code"))]
   if (is.null(standing)) {
-    standing <- get_credit_standing(student_terms, programs, degrees, attempts, c(scope, list(min_n = min_n)))
+    standing <- get_credit_standing(student_terms, programs, degrees, attempts, c(scope, list(min_n = min_n)),
+                                    plan_courses = plan_courses)
   } else if (!identical(standing$meta$scope, list(student_level = opt$student_level, campus = opt$campus,
                                                   college = opt$college, dept_code = opt$dept_code)) ||
              !identical(standing$meta$min_n, min_n)) {
@@ -116,12 +142,14 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
   # Where each group's credits came from, this fall: brought from elsewhere,
   # earned here, and attempted (here or elsewhere) and not earned. The three
   # add up to the attempted credits the ceiling reads.
-  sources <- .past_degree_sources(now)
+  sources <- .past_degree_sources(now, then, c(close = sm$near, credits = line, limit = sm$ceiling))
   # A recent graduate's credit brought from elsewhere: for the programs'
   # middle, and to keep a graduate whose surplus was brought out of what the
   # graduates furthest past a total took.
   recent <- .past_degree_recent_graduates(graduates, programs, opt$student_level)
   grads_brought <- .past_degree_graduates_brought(recent, min_n)
+  graduates_past <- graduates$meta$breaks[[2]]
+  graduates_brought <- .past_degree_graduates_by_brought(recent, graduates_past)
   past_total <- get_past_total_courses(recent, attempts, student_terms,
                                        list(student_level = opt$student_level,
                                             terms = graduates$meta$recent_terms, min_n = min_n))
@@ -129,24 +157,15 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
     rows %>% summarize(n = n(), n_followed = sum(!is.na(outcome)), n_degree = sum(outcome %in% "degree"),
                        n_enrolled = sum(outcome %in% "enrolled"), n_gone = sum(outcome %in% "gone"), .groups = "drop")
   }
-  # A major's students with the credits, of its students close to a degree
-  # or with the credits: the two groups under the ceiling.
-  major_now <- now %>%
-    group_by(primary_major_code) %>%
-    summarize(n_near = sum(group %in% c("close", "credits")), n_past = sum(group %in% "credits"), .groups = "drop")
-  major_then <- then %>% filter(group %in% "credits") %>% group_by(primary_major_code) %>% outcome_counts() %>%
-    rename(n_then = n)
+  group_programs <- .past_degree_group_programs(now, then, dims, min_list, min_n, outcome_counts)
   major_grads <- graduates$by_major %>%
     transmute(primary_major_code = major_code, n_graduates = n, median_credits = median,
               n_past_30 = .data[[paste0("n_", max(graduates$meta$breaks))]],
               n_origin, n_started_elsewhere, top_origin_dept_code, n_top_origin) %>%
     left_join(grads_brought, by = "primary_major_code", relationship = "one-to-one")
-  listed <- major_now %>%
-    full_join(major_grads, by = "primary_major_code", relationship = "one-to-one") %>%
-    left_join(major_then, by = "primary_major_code", relationship = "one-to-one") %>%
-    mutate(across(c(n_near, n_past), ~ dplyr::coalesce(.x, 0L)))
-  shown <- listed %>% filter(n_past >= min_list | !is.na(n_graduates))
-  shown <- shown %>%
+  # A program is listed for its graduates; its students with the credits now
+  # are Which Programs' (`group_programs`).
+  shown <- major_grads %>%
     # What the program's degree asks for, where a plan is on file.
     left_join(totals %>% transmute(primary_major_code = major_code, asks_min = credits_min, asks_max = credits_max,
                                    n_plans, n_plans_draft = n_draft),
@@ -154,29 +173,25 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
     mutate(label = dplyr::coalesce(unname(name_program_codes(primary_major_code, dims)[primary_major_code]),
                                    "No major on record"),
            completion = !is.na(median_brought) & median_brought >= PAST_DEGREE_COMPLETION_BROUGHT,
-           top_origin = unit_names(dims)$dept_name[match(top_origin_dept_code, unit_names(dims)$dept_code)],
-           # A rate needs enough students under it.
-           past_share = ifelse(n_near >= min_n, n_past / n_near, NA_real_),
-           followed_enough = !is.na(n_followed) & n_followed >= min_n) %>%
+           top_origin = unit_names(dims)$dept_name[match(top_origin_dept_code, unit_names(dims)$dept_code)]) %>%
     # The programs whose graduates finish with the most credits first: ranked
-    # by count the table would list the largest programs. A program with too
-    # few graduates to have a middle comes after the ones that have one.
-    arrange(desc(median_credits), desc(n_past), primary_major_code)
-
-  # The programs with students past the line that are too small to list.
-  unlisted <- listed %>% filter(!primary_major_code %in% shown$primary_major_code)
+    # by count the table would list the largest programs.
+    arrange(desc(median_credits), desc(n_graduates), primary_major_code)
 
   list(standing = standing, graduates = graduates,
        enrolled = list(bands = past_now %>% count(band, name = "n", .drop = FALSE) %>%
                          filter(band %in% past_bands) %>% transmute(band = as.character(band), n)),
-       sources = sources,
+       sources = sources, group_programs = group_programs, graduates_brought = graduates_brought,
        programs = shown, grad_series = .past_degree_grad_series(graduates), past_total = past_total,
        meta = list(line = line, near = sm$near, ceiling = sm$ceiling, latest_term = latest,
                    followed_term = sm$followed_term, course_term = sm$course_term,
                    n_past = nrow(past_now), n_placed = nrow(now),
                    n_not_readable = sum(standing$terms$n_not_readable[standing$terms$term %in% latest]),
                    n_prior_degree = sum(standing$terms$n_prior_degree[standing$terms$term %in% latest]),
-                   n_majors_unlisted = sum(unlisted$n_past > 0L), n_past_unlisted = sum(unlisted$n_past),
+                   graduates_past = graduates_past, plans_read = isTRUE(sm$plans_read),
+                   # The courses the plans name, and those never taught under
+                   # that number through the course term.
+                   n_plan_codes = sm$n_plan_codes, n_plan_codes_new = sm$n_plan_codes_new,
                    # Listed programs by what is known of their degree's total.
                    n_with_total = sum(!is.na(shown$asks_min)),
                    n_two_totals = sum(shown$asks_min != shown$asks_max, na.rm = TRUE),
@@ -210,29 +225,96 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
     arrange(term, band)
 }
 
-# Each group's students this fall, where their credits came from: one row a
-# group (every group a row), with `n`, the means of credit brought from
-# elsewhere, earned here, and attempted and not earned (over the students
-# whose attempted credit from elsewhere is on record, `n_attempted`), and
-# `brought`, the students by how much they brought (every band a row).
-.past_degree_sources <- function(now) {
-  grouped <- now %>% filter(!is.na(group))
+# Each group's students this fall (`now`), where their credits came from:
+# one row a group (every group a row), with `n`, the means of credit brought
+# from elsewhere, earned here, and attempted and not earned (over the
+# students whose attempted credit from elsewhere is on record,
+# `n_attempted`), and `n_here_alone`, the students who would be at the
+# group's line (`lines`, by group) on the credits from here alone: earned
+# here, or attempted here for the group the ceiling defines. `brought` is
+# the students by how much they brought (every band a row). `followed` is
+# last fall's students in each group (`then`) by the same bands, with where
+# each was a year later; a student not followed (the term after is past an
+# edge) is in no row.
+.past_degree_sources <- function(now, then, lines) {
+  by_band <- function(rows) {
+    rows %>% mutate(group = factor(group, levels = GRADUATION_GROUPS$group),
+                    band = factor(PAST_DEGREE_BROUGHT_LABELS[findInterval(elsewhere, PAST_DEGREE_BROUGHT_BREAKS) + 1L],
+                                  levels = PAST_DEGREE_BROUGHT_LABELS))
+  }
+  as_text <- function(rows) mutate(rows, group = as.character(group), band = as.character(band))
+  grouped <- now %>%
+    filter(!is.na(group)) %>%
+    mutate(here = ifelse(group == "limit", attempted_here, earned_here), at = unname(lines[group]))
   means <- grouped %>%
     group_by(group) %>%
     summarize(n = n(), mean_brought = mean(elsewhere), mean_here = mean(earned_here),
               n_attempted = sum(!is.na(attempted)),
               mean_not_earned = ifelse(n_attempted > 0L, mean((attempted - earned)[!is.na(attempted)]), NA_real_),
+              n_here_alone = sum(here >= at),
               .groups = "drop")
-  bands <- grouped %>%
-    mutate(group = factor(group, levels = GRADUATION_GROUPS$group),
-           band = factor(PAST_DEGREE_BROUGHT_LABELS[findInterval(elsewhere, PAST_DEGREE_BROUGHT_BREAKS) + 1L],
-                         levels = PAST_DEGREE_BROUGHT_LABELS)) %>%
-    count(group, band, name = "n", .drop = FALSE) %>%
-    mutate(group = as.character(group), band = as.character(band))
+  followed <- then %>%
+    filter(!is.na(group), !is.na(outcome)) %>%
+    by_band() %>%
+    group_by(group, band, .drop = FALSE) %>%
+    summarize(n_followed = n(), n_degree = sum(outcome == "degree"), n_enrolled = sum(outcome == "enrolled"),
+              n_gone = sum(outcome == "gone"), .groups = "drop")
   list(groups = tibble::tibble(group = GRADUATION_GROUPS$group) %>%
          left_join(means, by = "group", relationship = "one-to-one") %>%
-         mutate(across(c(n, n_attempted), ~ dplyr::coalesce(.x, 0L))),
-       brought = bands)
+         mutate(across(c(n, n_attempted, n_here_alone), ~ dplyr::coalesce(.x, 0L))),
+       brought = grouped %>% by_band() %>% count(group, band, name = "n", .drop = FALSE) %>% as_text(),
+       followed = as_text(followed))
+}
+
+# Which programs each group's students are in, this fall. A program's
+# students in a group are set against its students in any of the three, so a
+# large program is not listed first for its size: `share`, beside every
+# program's (`all_share`) and the gap between them in points. A program is
+# listed for a group at `min_list` of its students in it, and has a share at
+# `min_n` in the three. Beside them, last fall's students of the program in
+# the group, a year later (`count_outcomes`, the payload's).
+.past_degree_group_programs <- function(now, then, dims, min_list, min_n, count_outcomes) {
+  far <- now %>% filter(!is.na(group))
+  every <- tibble::tibble(group = GRADUATION_GROUPS$group) %>%
+    left_join(count(far, group, name = "n_group"), by = "group", relationship = "one-to-one") %>%
+    mutate(n_group = dplyr::coalesce(n_group, 0L), share = if (nrow(far) > 0L) n_group / nrow(far) else NA_real_)
+  a_year_on <- then %>% filter(!is.na(group)) %>% group_by(primary_major_code, group) %>% count_outcomes() %>%
+    rename(n_then = n)
+  rows <- far %>%
+    count(primary_major_code, group, name = "n_group") %>%
+    inner_join(count(far, primary_major_code, name = "n_far"), by = "primary_major_code",
+               relationship = "many-to-one") %>%
+    left_join(a_year_on, by = c("primary_major_code", "group"), relationship = "one-to-one") %>%
+    mutate(label = dplyr::coalesce(unname(name_program_codes(primary_major_code, dims)[primary_major_code]),
+                                   "No major on record"),
+           share = ifelse(n_far >= min_n, n_group / n_far, NA_real_),
+           all_share = every$share[match(group, every$group)],
+           gap_pts = 100 * (share - all_share),
+           followed_enough = !is.na(n_followed) & n_followed >= min_n)
+  listed <- rows %>%
+    filter(n_group >= min_list) %>%
+    # The largest share first: a count alone lists the largest programs.
+    arrange(match(group, GRADUATION_GROUPS$group), desc(share), desc(n_group), primary_major_code)
+  unlisted <- rows %>% filter(n_group < min_list) %>%
+    group_by(group) %>% summarize(n_majors_unlisted = n(), n_students_unlisted = sum(n_group), .groups = "drop")
+  list(programs = listed,
+       groups = every %>% left_join(unlisted, by = "group", relationship = "one-to-one") %>%
+         mutate(across(c(n_majors_unlisted, n_students_unlisted), ~ dplyr::coalesce(.x, 0L))))
+}
+
+# The recent graduates by the credit they brought from elsewhere (a graduate
+# once, whatever their majors; one with none on record is in no band): how
+# many finished at `past` credits or more, and the middle graduate's credits.
+.past_degree_graduates_by_brought <- function(recent, past) {
+  recent %>%
+    filter(!is.na(brought)) %>%
+    distinct(student_id, .keep_all = TRUE) %>%
+    mutate(band = factor(PAST_DEGREE_BROUGHT_LABELS[findInterval(brought, PAST_DEGREE_BROUGHT_BREAKS) + 1L],
+                         levels = PAST_DEGREE_BROUGHT_LABELS)) %>%
+    group_by(band, .drop = FALSE) %>%
+    summarize(n = n(), n_past = sum(credits >= past), median = if (n() > 0L) stats::median(credits) else NA_real_,
+              .groups = "drop") %>%
+    mutate(band = as.character(band))
 }
 
 # The middle graduate's credit brought from elsewhere, by major, over the
@@ -310,9 +392,8 @@ past_degree_sources <- function(payload, group = "credits") {
 #'   `n_origin` (the graduates it can be read for),
 #'   `started_elsewhere_share` (of `n_origin`), `top_origin` and
 #'   `top_origin_share` (of those who started elsewhere), NA under the
-#'   guard; then the enrolled: `n_past`,
-#'   `past_share`; then a year later: `n_then`, `degree_share`,
-#'   `enrolled_share`, `gone_share` (NA under the guard).
+#'   guard. The program's students enrolled now are
+#'   [past_degree_group_program_table()]'s.
 past_degree_program_table <- function(payload) {
   min_n <- payload$meta$min_n
   payload$programs %>%
@@ -332,24 +413,72 @@ past_degree_program_table <- function(payload) {
                                                n_started_elsewhere / n_origin, NA_real_),
               top_origin = ifelse(!is.na(n_started_elsewhere) & n_started_elsewhere >= min_n, top_origin, NA_character_),
               top_origin_share = ifelse(!is.na(n_started_elsewhere) & n_started_elsewhere >= min_n,
-                                        n_top_origin / n_started_elsewhere, NA_real_),
-              n_past, past_share,
+                                        n_top_origin / n_started_elsewhere, NA_real_))
+}
+
+#' One group's programs, for display
+#'
+#' @param payload A `build_credits_past_degree()` result.
+#' @param group One of `GRADUATION_GROUPS$group`.
+#' @return The programs listed for the group, the largest share first:
+#'   `label`, `code`, `n_group` (its students in the group this fall),
+#'   `n_far` (its students in any of the three groups), `share` (the first
+#'   of the second; NA under the guard), `all_share` (every program's) and
+#'   `gap_pts` (the two apart, in points); then last fall's students of the
+#'   program in the group, a year later: `n_then`, `degree_share`,
+#'   `enrolled_share`, `gone_share` (NA under the guard).
+past_degree_group_program_table <- function(payload, group) {
+  if (!group %in% GRADUATION_GROUPS$group) stop("[credits-past-degree.R] no such group: ", group, call. = FALSE)
+  rows <- payload$group_programs$programs
+  rows[rows$group == group, , drop = FALSE] %>%
+    transmute(label, code = primary_major_code, n_group, n_far, share, all_share, gap_pts,
               n_then = ifelse(followed_enough, n_followed, NA_integer_),
               degree_share = ifelse(followed_enough, n_degree / n_followed, NA_real_),
               enrolled_share = ifelse(followed_enough, n_enrolled / n_followed, NA_real_),
               gone_share = ifelse(followed_enough, n_gone / n_followed, NA_real_))
 }
 
+#' Last fall's students in one group, a year later, by the credit they brought
+#'
+#' @param payload A `build_credits_past_degree()` result.
+#' @param group One of `GRADUATION_GROUPS$group`.
+#' @return One row a band of credit brought with a student followed: `band`,
+#'   `n_followed`, `n_degree`, `n_enrolled`, `n_gone`, and `gone_share` and
+#'   `degree_share` of those followed (NA under `meta$min_n` of them).
+past_degree_followed_rows <- function(payload, group) {
+  if (!group %in% GRADUATION_GROUPS$group) stop("[credits-past-degree.R] no such group: ", group, call. = FALSE)
+  f <- payload$sources$followed
+  enough <- function(n) n >= payload$meta$min_n
+  f[f$group == group & f$n_followed > 0L, , drop = FALSE] %>%
+    transmute(band, n_followed, n_degree, n_enrolled, n_gone,
+              gone_share = ifelse(enough(n_followed), n_gone / n_followed, NA_real_),
+              degree_share = ifelse(enough(n_followed), n_degree / n_followed, NA_real_))
+}
+
+#' The recent graduates by the credit they brought from elsewhere
+#'
+#' @param payload A `build_credits_past_degree()` result.
+#' @return One row a band with a graduate: `band`, `n`, `n_past` (those who
+#'   finished at `meta$graduates_past` credits or more), `past_share` (NA
+#'   under `meta$min_n` graduates) and `median`.
+past_degree_graduates_brought <- function(payload) {
+  g <- payload$graduates_brought
+  g[g$n > 0L, , drop = FALSE] %>%
+    mutate(past_share = ifelse(n >= payload$meta$min_n, n_past / n, NA_real_))
+}
+
 #' The programs What They Took can be narrowed to
 #'
-#' The majors with `min_list` of their students past the line in the term the
+#' The majors with `min_list` of their students in the group in the term the
 #' courses are read (`meta$course_term`), most students first.
 #' @param payload A `build_credits_past_degree()` result.
 #' @param dims The dimension tables, to name the majors.
+#' @param group One of `GRADUATION_GROUPS$group` (default the students with
+#'   the credits).
 #' @return `code`, `label`, `n_students`.
-past_degree_course_programs <- function(payload, dims) {
+past_degree_course_programs <- function(payload, dims, group = "credits") {
   mix <- payload$standing$course_mix_by_major
-  past <- mix[mix$group == "past" & mix$n_students >= payload$meta$min_list, , drop = FALSE]
+  past <- mix[mix$group == group & mix$n_students >= payload$meta$min_list, , drop = FALSE]
   if (nrow(past) == 0L) return(tibble::tibble(code = character(), label = character(), n_students = integer()))
   tibble::tibble(code = past$primary_major_code, n_students = past$n_students) %>%
     mutate(label = dplyr::coalesce(unname(name_program_codes(code, dims)[code]), code)) %>%
@@ -357,28 +486,41 @@ past_degree_course_programs <- function(payload, dims) {
     select(code, label, n_students)
 }
 
-#' What They Took, for every program or one
+#' What They Took, for one group: every program or one
 #'
 #' @param payload A `build_credits_past_degree()` result.
 #' @param major A major code from [past_degree_course_programs()], or NULL
 #'   (or "") for every program.
+#' @param group One of `GRADUATION_GROUPS$group` (default the students with
+#'   the credits).
 #' @return list(`courses` (`subject_course`, `campus`, `n_students`,
-#'   `n_own_dept`, `share_pct` of the students past the line, that major's
-#'   when one is named), `mix` (`group` "past" and "near", as
-#'   `get_credit_standing()$course_mix`), `n_students` (past the line),
-#'   `min_n` (the students a course needs to be listed), `major`).
-past_degree_course_view <- function(payload, major = NULL) {
+#'   `n_own_dept` (majors in the course's department), `n_other_with_plan`
+#'   and `n_other_named` (the other majors with a plan on file, and those of
+#'   them whose plan names the course), `share_pct` of the group's
+#'   students, that major's when one is named), `mix` (the group's row of
+#'   `get_credit_standing()$course_mix`; no row when it has no student) and
+#'   `others` (the other groups' rows, to set beside it), `n_students` (in
+#'   the group), `min_n` (the students a course needs to be listed), `major`,
+#'   `group`).
+past_degree_course_view <- function(payload, major = NULL, group = "credits") {
+  if (!group %in% GRADUATION_GROUPS$group) stop("[credits-past-degree.R] no such group: ", group, call. = FALSE)
   st <- payload$standing
-  if (is.null(major) || !nzchar(major)) {
-    return(list(courses = st$courses, mix = st$course_mix, n_students = st$meta$n_course_students,
-                min_n = st$meta$min_n, major = NULL))
+  every <- is.null(major) || !nzchar(major)
+  mix <- if (every) st$course_mix else {
+    st$course_mix_by_major[st$course_mix_by_major$primary_major_code == major, , drop = FALSE]
   }
-  mix <- st$course_mix_by_major[st$course_mix_by_major$primary_major_code == major, , drop = FALSE]
-  if (!any(mix$group == "past")) stop("[credits-past-degree.R] no student past the line in major ", major, call. = FALSE)
-  courses <- st$courses_by_major[st$courses_by_major$primary_major_code == major, , drop = FALSE]
-  list(courses = courses %>% select(subject_course, campus, n_students, n_own_dept, share_pct),
-       mix = mix %>% select(group, n_students, n_courses, n_own_dept, n_upper),
-       n_students = mix$n_students[mix$group == "past"], min_n = st$meta$min_major_n, major = major)
+  courses <- if (every) st$courses else {
+    st$courses_by_major[st$courses_by_major$primary_major_code == major, , drop = FALSE]
+  }
+  if (!every && !any(mix$group == group)) {
+    stop("[credits-past-degree.R] no student in the group in major ", major, call. = FALSE)
+  }
+  mix <- mix[, setdiff(names(mix), "primary_major_code"), drop = FALSE]
+  list(courses = courses[courses$group == group, , drop = FALSE] %>%
+         select(subject_course, campus, n_students, n_own_dept, n_other_with_plan, n_other_named, share_pct),
+       mix = mix[mix$group == group, , drop = FALSE], others = mix[mix$group != group, , drop = FALSE],
+       n_students = sum(mix$n_students[mix$group == group]),
+       min_n = if (every) st$meta$min_n else st$meta$min_major_n, major = if (every) NULL else major, group = group)
 }
 
 #' The programs What Took Them Past It can show, a program at a time
@@ -461,33 +603,49 @@ format_credits_past_degree <- function(payload) {
   t <- past_degree_program_table(payload)
   s <- payload$grad_series
   mix <- payload$standing$course_mix
-  courses <- utils::head(payload$standing$courses, 15L)
+  gb <- past_degree_graduates_brought(payload)
+  groups <- GRADUATION_GROUPS$group
   c(paste0("PAST ", m$line, " CREDITS"),
     paste0("Enrolled in ", term(m$latest_term), " with no degree: ", fmt_count(m$n_placed), " readable, ",
            fmt_count(m$n_not_readable), " not readable, ", fmt_count(m$n_prior_degree), " with an earlier degree left out"),
     paste0("Past ", m$line, " earned and under ", m$ceiling, " attempted: ", fmt_count(m$n_past), " (",
            paste0(payload$enrolled$bands$band, ": ", fmt_count(payload$enrolled$bands$n), collapse = "; "), ")"),
-    unlist(lapply(c("credits", "limit"), function(g) {
+    "", "WHERE THEIR CREDITS CAME FROM, a group at a time",
+    unlist(lapply(groups, function(g) {
       src <- past_degree_sources(payload, g)
       b <- payload$sources$brought[payload$sources$brought$group == g, ]
+      f <- past_degree_followed_rows(payload, g)
       dec <- function(x) ifelse(is.na(x), "--", sprintf("%.1f", x))
-      paste0("Where the credits came from (", graduation_group_words(g), ", ", fmt_count(src$n), "): ",
-             paste0(b$band, ": ", fmt_count(b$n), collapse = "; "), "; mean brought ", dec(src$mean_brought),
-             ", earned here ", dec(src$mean_here), ", attempted and not earned ", dec(src$mean_not_earned),
-             " (", fmt_count(src$n_attempted), " with attempted on record)")
+      c(paste0("  ", graduation_group_words(g), ", ", fmt_count(src$n), ": ",
+               paste0(b$band, ": ", fmt_count(b$n), collapse = "; "), "; mean brought ", dec(src$mean_brought),
+               ", earned here ", dec(src$mean_here), ", attempted and not earned ", dec(src$mean_not_earned),
+               " (", fmt_count(src$n_attempted), " with attempted on record); at the line on credits from here alone: ",
+               fmt_count(src$n_here_alone)),
+        if (nrow(f) > 0L) sprintf("    a year after %s, brought %-12s %5s followed: degree %s, not enrolled %s",
+                                  term(m$followed_term), f$band, num(f$n_followed), share(f$degree_share),
+                                  share(f$gone_share)))
     })),
-    "", paste0("PROGRAMS (", nrow(t), " listed, ", fmt_count(m$n_with_total), " with a degree total on file; ",
-               fmt_count(m$n_majors_unlisted), " more with ", fmt_count(m$n_past_unlisted),
-               " students past the line)"),
-    sprintf("  %-34s %-6s %6s %7s %8s %10s %7s %7s %6s %7s %7s %7s %7s", "Program", "Code", "Grads", "Median",
-            "Brought", "Asks for", "Beyond", "150+", "Past", "Of 90+", "Degree", "Enr.", "Gone"),
-    sprintf("  %-34s %-6s %6s %7s %8s %10s %7s %7s %6s %7s %7s %7s %7s", substr(t$label, 1, 34), t$code,
+    "", "WHICH PROGRAMS, a group at a time (a program's students in the group, of its students in the three)",
+    unlist(lapply(groups, function(g) {
+      gp <- past_degree_group_program_table(payload, g)
+      all <- payload$group_programs$groups[payload$group_programs$groups$group == g, ]
+      c(paste0("  ", graduation_group_words(g), ": ", fmt_count(all$n_group), " students, ", share(all$share),
+               " of those in the three groups; ", nrow(gp), " programs listed, ", fmt_count(all$n_majors_unlisted),
+               " more with ", fmt_count(all$n_students_unlisted), " students"),
+        if (nrow(gp) > 0L) sprintf("    %-30s %-6s %5s of %5s  %7s  %9s  a year later: %5s followed, degree %s, gone %s",
+                                   substr(gp$label, 1, 30), gp$code, num(gp$n_group), num(gp$n_far), share(gp$share),
+                                   ifelse(is.na(gp$gap_pts), "--", sprintf("%+.1f pts", gp$gap_pts)),
+                                   num(gp$n_then), share(gp$degree_share), share(gp$gone_share)))
+    })),
+    "", paste0("PROGRAMS' GRADUATES (", nrow(t), " listed, ", fmt_count(m$n_with_total),
+               " with a degree total on file)"),
+    sprintf("  %-34s %-6s %6s %7s %8s %10s %7s %7s", "Program", "Code", "Grads", "Median",
+            "Brought", "Asks for", "Beyond", "150+"),
+    sprintf("  %-34s %-6s %6s %7s %8s %10s %7s %7s", substr(t$label, 1, 34), t$code,
             num(t$n_graduates), ifelse(is.na(t$median_credits), "--", sprintf("%.0f", t$median_credits)),
             ifelse(is.na(t$median_brought), "--", sprintf("%.0f", t$median_brought)),
             ifelse(is.na(t$asks_for), "--", t$asks_for),
-            ifelse(is.na(t$beyond), "--", sprintf("%.0f", t$beyond)), share(t$past_30_share),
-            num(t$n_past), share(t$past_share), share(t$degree_share),
-            share(t$enrolled_share), share(t$gone_share)),
+            ifelse(is.na(t$beyond), "--", sprintf("%.0f", t$beyond)), share(t$past_30_share)),
     "", paste0("WHERE GRADUATES' CREDITS PAST THE TOTAL COME FROM (", fmt_count(m$n_completion),
                " marked degree completion; ", fmt_count(m$n_with_none), " with a middle for those who brought nothing; ",
                fmt_count(m$n_with_origin), " with where they started)"),
@@ -521,10 +679,26 @@ format_credits_past_degree <- function(payload) {
                fmt_count(g$n_no_record), " no term on record; ", fmt_count(g$n_under_line), " under ", g$line, ")"),
     if (nrow(s) > 0L) sprintf("  %-12s %-14s %6s of %6s  %s", vapply(s$term, fmt_term, character(1)), s$band,
                               num(s$k), num(s$n), pct(100 * s$k / s$n)),
-    "", paste0("WHAT THEY TOOK (", term(m$course_term), "; ", fmt_count(payload$standing$meta$n_course_students),
-               " students past the line)"),
-    sprintf("  %-6s students %6s  courses %6s  own department %s  300 or above %s", mix$group, num(mix$n_students),
+    if (nrow(gb) > 0L) c(
+      paste0("  Recent graduates by the credit they brought (finished at ", m$graduates_past, " or more):"),
+      sprintf("    brought %-12s %6s graduates, %6s at %s or more (%s), middle %s", gb$band, num(gb$n), num(gb$n_past),
+              m$graduates_past, share(gb$past_share), sprintf("%.0f", gb$median))),
+    "", paste0("WHAT THEY TOOK (", term(m$course_term), "), a group at a time",
+               if (m$plans_read) paste0("; the plans name ", num(m$n_plan_codes), " courses, ", num(m$n_plan_codes_new),
+                                        " never taught under that number through that term")
+               else "; no degree plans read"),
+    sprintf("  %-8s students %6s  courses %6s  own department %s  300 or above %s", mix$group, num(mix$n_students),
             num(mix$n_courses), pct(100 * mix$n_own_dept / mix$n_courses), pct(100 * mix$n_upper / mix$n_courses)),
-    if (nrow(courses) > 0L) sprintf("  %-12s %-4s %6s %7s  own dept %s", courses$subject_course, courses$campus,
-                                    num(courses$n_students), pct(courses$share_pct), num(courses$n_own_dept)))
+    if (m$plans_read && nrow(mix) > 0L) sprintf(
+      "  %-8s with a plan on file %6s: of their %s courses, their plan names %s, toward the major %s; %s of %s who took a course took none toward it",
+      mix$group, num(mix$n_plan_students), num(mix$n_plan_courses), pct(100 * mix$n_in_plan / mix$n_plan_courses),
+      pct(100 * mix$n_toward / mix$n_plan_courses), num(mix$n_none_toward), num(mix$n_plan_took)),
+    unlist(lapply(groups, function(g) {
+      courses <- utils::head(past_degree_course_view(payload, group = g)$courses, 8L)
+      if (nrow(courses) == 0L) return(NULL)
+      paste0(sprintf("  %-8s %-12s %-4s %6s %7s  own dept %s", g, courses$subject_course, courses$campus,
+                     num(courses$n_students), pct(courses$share_pct), num(courses$n_own_dept)),
+             if (m$plans_read) sprintf("  other majors whose plan names it %s of %s", num(courses$n_other_named),
+                                       num(courses$n_other_with_plan)))
+    })))
 }

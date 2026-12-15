@@ -23,6 +23,8 @@ test_that("CS01: each fall's students by credits earned entering it, and where t
   expect_equal(c(at("C-B", 202280L)$attempted - at("C-B", 202280L)$earned,
                  at("C-K", 202280L)$attempted - at("C-K", 202280L)$earned), c(15, 65))
   expect_true(all(s$attempted >= s$earned))
+  # Of that, attempted here: all of C-B's, none of C-K's.
+  expect_equal(c(at("C-B", 202280L)$attempted_here, at("C-K", 202280L)$attempted_here), c(180, 0))
   # The one of the three groups each student's credits put them in: under 90
   # earned is none; past the ceiling is the third whatever was earned (C-K, at
   # 100 earned, is not close to a degree; C-B and C-E are not counted as
@@ -62,54 +64,131 @@ test_that("CS01: each fall's students by credits earned entering it, and where t
   expect_equal(r$terms$followed, c(TRUE, TRUE, FALSE))
 })
 
-test_that("CS01: what the students with the credits took, by course and campus, beside those close to a degree", {
-  # As the scenario stands, C-B and C-K are past the ceiling in Fall 2022 and
-  # are in neither set: C-I alone has the credits, and no one is close.
+test_that("CS01: what each group's students took, by course and campus", {
+  # As the scenario stands, C-I has the credits in Fall 2022 and C-B and C-K
+  # are past the ceiling; no one is close.
   r <- get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, cs01$opt)
-  expect_equal(c(r$meta$course_term, r$meta$n_course_students), c(202280, 1))
-  expect_equal(r$courses$subject_course, c("HIST 301", "HIST 499"))
-  expect_equal(r$courses$n_students, c(1L, 1L))
-  expect_equal(r$course_mix$group, "past")
-  expect_equal(c(r$course_mix$n_students, r$course_mix$n_courses), c(1L, 2L))
-  # With the ceiling out of reach no one is past it, so the two sets are read
-  # on earned credits alone: C-B and C-I have the credits, C-K is close.
+  expect_equal(r$meta$course_term, 202280)
+  expect_equal(paste(r$courses$group, r$courses$subject_course),
+               c("credits HIST 301", "credits HIST 499", "limit HIST 301", "limit MATH 101"))
+  expect_equal(r$courses$n_students, c(1L, 1L, 2L, 2L))
+  expect_equal(r$course_mix$group, c("credits", "limit"))
+  expect_equal(r$course_mix$n_students, c(1L, 2L))
+  expect_equal(r$course_mix$n_courses, c(2L, 4L))
+  # With no plans given no plan is read, and no plan figure is a zero.
+  expect_false(r$meta$plans_read)
+  expect_true(all(is.na(r$course_mix$n_plan_students)) && all(is.na(r$courses$n_other_named)))
+  expect_true(is.na(r$meta$n_plan_codes) && is.na(r$meta$n_plan_codes_new))
+  # With the ceiling out of reach no one is past it, so the groups are read
+  # on earned credits alone: C-K is close, C-B and C-I have the credits.
   high <- utils::modifyList(cs01$opt, list(ceiling = 200))
   r <- get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, high)
-  expect_equal(c(r$meta$course_term, r$meta$n_course_students), c(202280, 2))
-  # C-B's early drop is not a course taken; C-K is close, not past the line.
-  expect_equal(r$courses$subject_course, c("HIST 301", "HIST 499", "MATH 101"))
-  expect_equal(r$courses$campus, c("ABQ", "EA", "ABQ"))
-  expect_equal(r$courses$n_students, c(2L, 1L, 1L))
-  expect_equal(r$courses$n_own_dept, c(2L, 1L, 0L))
-  expect_equal(r$courses$share_pct, c(100, 50, 50))
-  expect_equal(r$course_mix$group, c("past", "near"))
-  expect_equal(r$course_mix$n_students, c(2L, 1L))
-  expect_equal(r$course_mix$n_courses, c(4L, 2L))
-  expect_equal(r$course_mix$n_own_dept, c(3L, 1L))
-  expect_equal(r$course_mix$n_upper, c(3L, 1L))
-  expect_equal(get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts,
-                                   utils::modifyList(high, list(min_n = 2L)))$courses$subject_course, "HIST 301")
+  expect_equal(r$course_mix$group, c("close", "credits"))
+  # C-B's early drop is not a course taken.
+  credits <- r$courses[r$courses$group == "credits", ]
+  expect_equal(credits$subject_course, c("HIST 301", "HIST 499", "MATH 101"))
+  expect_equal(credits$campus, c("ABQ", "EA", "ABQ"))
+  expect_equal(credits$n_students, c(2L, 1L, 1L))
+  expect_equal(credits$n_own_dept, c(2L, 1L, 0L))
+  expect_equal(credits$share_pct, c(100, 50, 50))
+  # C-K withdrew late from MATH 101: still a course taken.
+  expect_equal(r$courses$subject_course[r$courses$group == "close"], c("HIST 301", "MATH 101"))
+  expect_equal(r$course_mix$n_students, c(1L, 2L))
+  expect_equal(r$course_mix$n_courses, c(2L, 4L))
+  expect_equal(r$course_mix$n_own_dept, c(1L, 3L))
+  expect_equal(r$course_mix$n_upper, c(1L, 3L))
+  # A course is listed at min_n of its group's students.
+  two <- get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts,
+                             utils::modifyList(high, list(min_n = 2L)))$courses
+  expect_equal(paste(two$group, two$subject_course), "credits HIST 301")
 })
 
-test_that("CS01: what the students with the credits took, major by major", {
-  # With the ceiling out of reach C-B and C-I have the credits and C-K is
-  # close, all History majors as the scenario stands. Here C-I is filed under
-  # Anthropology in Fall 2022, so each major has one student past the line.
+test_that("CS01: what they took, against their own degree plan", {
+  # C-B and C-I are declared in History's B.A., whose plan names HIST 301 and
+  # MATH 101; C-K's program has no plan on file. With the ceiling out of
+  # reach C-K is close and C-B and C-I have the credits.
+  high <- utils::modifyList(cs01$opt, list(ceiling = 200))
+  r <- get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, high,
+                           plan_courses = cs01$plan_courses)
+  expect_true(r$meta$plans_read)
+  mix <- r$course_mix
+  expect_equal(mix$group, c("close", "credits"))
+  # C-K, with no plan on file, is in the courses and in no plan figure.
+  expect_equal(mix$n_courses, c(2L, 4L))
+  expect_equal(mix$n_plan_students, c(0L, 2L))
+  expect_equal(mix$n_plan_took, c(0L, 2L))
+  expect_equal(mix$n_plan_courses, c(0L, 4L))
+  # The plan names C-B's two courses and C-I's HIST 301. HIST 499 is not
+  # named and is in C-I's own department: all four are toward the major.
+  expect_equal(mix$n_in_plan, c(0L, 3L))
+  expect_equal(mix$n_toward, c(0L, 4L))
+  expect_equal(mix$n_none_toward, c(0L, 0L))
+  credits <- r$courses[r$courses$group == "credits", ]
+  expect_equal(credits$subject_course, c("HIST 301", "HIST 499", "MATH 101"))
+  # A course's students in parts that do not overlap. History's two courses
+  # are in their takers' own department, so no other major is read against a
+  # plan; MATH 101 is not in C-B's, whose plan names it.
+  expect_equal(credits$n_own_dept, c(2L, 1L, 0L))
+  expect_equal(credits$n_other_with_plan, c(0L, 0L, 1L))
+  expect_equal(credits$n_other_named, c(0L, 0L, 1L))
+  expect_equal(r$courses$n_other_with_plan[r$courses$group == "close"], c(0L, 0L))
+  # Every course the plans name was taught that term. A plan that names a
+  # course by a number it was never taught under (HIST 301 renumbered since,
+  # the renumbering not on record) has one no student could have taken.
+  expect_equal(c(r$meta$n_plan_codes, r$meta$n_plan_codes_new), c(3L, 0L))
+  renumbered <- rbind(cs01$plan_courses, data.frame(program_code = "BA-HIST-AS", subject_course = "HIST 3010"))
+  since <- get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, high,
+                               plan_courses = renumbered)
+  expect_equal(c(since$meta$n_plan_codes, since$meta$n_plan_codes_new), c(4L, 1L))
+  expect_equal(since$courses, r$courses)
+  # Here C-I is filed under Anthropology and declared in its B.A., whose plan
+  # names ANTH 101 alone: neither of C-I's History courses is named or their
+  # own department's, so C-I took nothing toward the major.
+  st <- cs01$student_terms
+  st$primary_dept_code[st$student_id == "C-I" & st$term == 202280L] <- "ANTH"
+  programs <- cs01$programs
+  programs$program_code[programs$student_id == "C-I"] <- "BA-ANTH-AS"
+  moved <- get_credit_standing(st, programs, cs01$degrees, cs01$attempts, high,
+                               plan_courses = cs01$plan_courses)$course_mix
+  expect_equal(moved$n_own_dept, c(1L, 1L))
+  expect_equal(moved$n_in_plan, c(0L, 2L))
+  expect_equal(moved$n_toward, c(0L, 2L))
+  expect_equal(moved$n_none_toward, c(0L, 1L))
+  # A plan is found through the declarations of the term the courses were
+  # taken in: here they are filed under the fall before, and none is read.
+  earlier <- cs01$programs
+  earlier$term <- 202180L
+  expect_equal(get_credit_standing(cs01$student_terms, earlier, cs01$degrees, cs01$attempts, high,
+                                   plan_courses = cs01$plan_courses)$course_mix$n_plan_students, c(0L, 0L))
+  expect_error(get_credit_standing(cs01$student_terms, dplyr::select(cs01$programs, -program_code), cs01$degrees,
+                                   cs01$attempts, high, plan_courses = cs01$plan_courses),
+               "programs lacks program_code")
+  expect_error(get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, high,
+                                   plan_courses = tibble::tibble(program_code = "BA-HIST-AS")),
+               "plan_courses lacks subject_course")
+})
+
+test_that("CS01: what each group's students took, major by major", {
+  # With the ceiling out of reach C-K is close and C-B and C-I have the
+  # credits, all History majors as the scenario stands. Here C-I is filed
+  # under Anthropology in Fall 2022, so each major has one student with the
+  # credits.
   st <- cs01$student_terms
   st$primary_major_code[st$student_id == "C-I" & st$term == 202280L] <- "ANTH"
   opt <- utils::modifyList(cs01$opt, list(ceiling = 200, min_major_n = 1L))
   r <- get_credit_standing(st, cs01$programs, cs01$degrees, cs01$attempts, opt)
-  # The pooled list is the same as before: two students, HIST 301 twice.
-  expect_equal(r$courses$n_students, c(2L, 1L, 1L))
+  # The pooled list is the same as before: C-K's two, then HIST 301 twice.
+  expect_equal(r$courses$n_students, c(1L, 1L, 2L, 1L, 1L))
   by <- r$courses_by_major
-  expect_equal(by$primary_major_code, c("ANTH", "ANTH", "HIST", "HIST"))
-  expect_equal(by$subject_course, c("HIST 301", "HIST 499", "HIST 301", "MATH 101"))
-  expect_equal(by$campus, c("ABQ", "EA", "ABQ", "ABQ"))
-  expect_equal(by$n_students, c(1L, 1L, 1L, 1L))
-  # A share is of the major's own students past the line.
-  expect_equal(by$share_pct, c(100, 100, 100, 100))
+  expect_equal(paste(by$primary_major_code, by$group),
+               c("ANTH credits", "ANTH credits", "HIST close", "HIST close", "HIST credits", "HIST credits"))
+  expect_equal(by$subject_course, c("HIST 301", "HIST 499", "HIST 301", "MATH 101", "HIST 301", "MATH 101"))
+  expect_equal(by$campus, c("ABQ", "EA", "ABQ", "ABQ", "ABQ", "ABQ"))
+  expect_equal(by$n_students, rep(1L, 6L))
+  # A share is of the major's own students in the group.
+  expect_equal(by$share_pct, rep(100, 6L))
   mix <- r$course_mix_by_major
-  expect_equal(paste(mix$primary_major_code, mix$group), c("ANTH past", "HIST past", "HIST near"))
+  expect_equal(paste(mix$primary_major_code, mix$group), c("ANTH credits", "HIST close", "HIST credits"))
   expect_equal(mix$n_students, c(1L, 1L, 1L))
   # C-B's early drop is not a course taken; C-K (close) took two.
   expect_equal(mix$n_courses, c(2L, 2L, 2L))
@@ -132,9 +211,10 @@ test_that("CS01: a fall is read only when every term before it has its grades", 
   # groups are still counted, with no course.
   expect_equal(r$meta$course_term, 202180L)
   expect_equal(nrow(r$courses), 0L)
-  # C-B and C-C have the credits and C-A is close; C-E, past the ceiling, is in neither.
-  expect_equal(r$course_mix$n_students, c(2L, 1L))
-  expect_equal(r$course_mix$n_courses, c(0L, 0L))
+  # C-A is close, C-B and C-C have the credits, and C-E is past the ceiling.
+  expect_equal(r$course_mix$group, c("close", "credits", "limit"))
+  expect_equal(r$course_mix$n_students, c(1L, 2L, 1L))
+  expect_equal(r$course_mix$n_courses, c(0L, 0L, 0L))
 })
 
 test_that("CS01: scope and what the cone refuses", {

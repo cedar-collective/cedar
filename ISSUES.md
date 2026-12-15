@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Defect | Some courses renumbered for Spring and Fall 2026 have no row in `code_history.csv` (Operations Management, `MGMT 300` to `BUSA 3001`, is one), so each is two courses to every analysis that follows a course across terms, and a degree plan that names the new number matches no student who took the old one. Of the 377 course numbers the degree plans name, 18 first appear after Fall 2025 with no confirmed rename behind them. Graduation > What They Took counts the plan numbers it could not have matched and says so. |
 | [I139](#i139--four-readers-do-not-yet-read-a-crosslisted-classs-listings-on-their-own-seats) | Defect | Enrollment > Courses and Course Topics leave a crosslisted section's fill blank on the older reading that its listings share one set of seats; Regstats' full-course screen leaves out a course that is only another class's partner code (12 to 15 a term would be listed, most with room under the class's other code, which the table cannot yet say); and the projections' history reads a class's scheduled seats under its home listing only (not measured). Each listing has its own limit (I138) |
 | [I140](#i140--a-section-with-no-part-of-term-does-not-join-its-class-list-in-eleven-terms) | Defect | In eleven terms (Summer 2021 to Summer 2024, Summer 2025) a section with no part of term has `NA` on the schedule and a blank on the class list, so `cedar_course_terms` holds its seats and its students on two rows: about 100 course-terms a term read as offered with no class-list match and no fill |
 | [I134](#i134--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | Defect | `cedar_sections$capacity` holds the room's size (`ROOM_CAP`), not the section's enrollment limit: the schedule export has no `SECT_CAP`, the column the transform prefers. The data model documents it as the maximum enrollment, and Cancellations shows it as Cap. Seat counts and fill read `enrolled + available` and are not affected |
@@ -171,6 +172,79 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I145 — A renumbered course with no rename on record is two courses
+
+**Status:** open.
+**Found:** 2026-12-15, looking at Graduation > What They Took on the
+institutional data: a core business course read as named in no student's
+degree plan.
+**Severity:** medium. Wrong for the courses affected wherever a course is
+followed across the renumbering; no page stops.
+**Affects:** every reader of `course_id` across Fall 2025 to Fall 2026 for the
+courses below (enrollment history, DFW by term, course flows, the
+projections' course histories), and every reader that matches a degree plan's
+course numbers to what students took (Graduation > What They Took, Dept
+Trends > Courses Taken, Pathways > Course paths).
+
+### What is wrong
+
+`code_history.csv` holds 338 confirmed course renames, proposed by
+`scripts/propose-code-history.R` and confirmed in bulk by rule on 2026-11-07.
+The rule did not reach every renumbering. A degree plan is read from the
+current catalog, so it names a course by its present number; the students of
+an earlier fall took it by the old one; and with no row joining the two,
+`course_id` keeps them apart.
+
+Of the 377 course numbers the degree plans name
+(`degree_roadmap_courses.csv`, `degree_roadmap_options.csv`), 26 first appear
+in `cedar_sections` after Fall 2025. A confirmed rename covers 8. The other
+18:
+
+| Plan names | First taught | An earlier number with the same title |
+|---|---|---|
+| `BUSA 3001` Operations Management | Fall 2026 | `MGMT 300`, last taught Summer 2026 (`MGMT 720` shares the title) |
+| `BUSA 3060` Org Behavior & Diversity | Fall 2026 | `MGMT 306`, last taught Summer 2026 (`MGMT 706` shares the title) |
+| `BUSA 4988` Strategic Management | Fall 2026 | `MGMT 498`, last taught Summer 2026 (`MGMT 798` shares the title) |
+| `BUSA 3980` Strategic Career Planning | Fall 2026 | none by title |
+| `NURS 2224` Applc Growth & Dev Health Care | Fall 2026 | `NURS 224`, last taught Summer 2026 |
+| `CSCI 1210`, `1230`, `1260`, `2260`, `2293`, `2310` | Spring 2026 | none by title (`ECE 131` shares `CSCI 1210`'s, last taught 2019) |
+| `POPH 1110`, `1120`, `2010`, `2210`, `2330`, `2400`, `2410` | Fall 2026 | none by title |
+
+Graduation > What They Took reads every board, the ones compiled from catalog
+readings included, and resolves confirmed renames: it counts 609 plan course
+numbers, 26 of them never taught under that number through Fall 2025.
+
+The three business courses were likely passed over because a graduate course
+shares each title, so the title is not distinctive. Whether the Computer
+Science and Population Health numbers are renumberings or new courses was not
+checked. The list covers plan-named courses only; the same gap among courses
+no plan names was not counted.
+
+### Reproduce
+
+For each `subject_course` in `degree_roadmap_courses.csv` and
+`degree_roadmap_options.csv`, take its first term in the saved
+`cedar_sections` (the registrar's code): keep those after 202580 that are not
+a `to_code` of a confirmed `kind = course` row in `code_history.csv`. For an
+earlier number, match the title among codes whose last term is before the
+plan number's first.
+
+### Fix (proposed)
+
+A person confirms each renumbering (the catalog's course page names the
+former number) and adds its row to `code_history.csv`; the measure tables
+rebuild on the next deploy, and adding a row rebuilds both projection bundles
+if the file is model source. Then widen the proposing rule so a title shared
+with a course at another level does not hide a renumbering, and have the
+transform's mapping audit list a code that begins the term another with its
+title ends.
+
+Until then Graduation > What They Took counts a course's students as majors
+in its own department first, so a renumbered course in a student's own
+department is not read as outside their plan, and its method note gives the
+number of plan course numbers not yet taught by the term it reads
+(`get_credit_standing()`'s `n_plan_codes_new`).
 
 ## I144 — Pages opened or ran without the overlay while their charts drew
 
@@ -7847,6 +7921,45 @@ variants ("Lower div", "Lower division", "lower-division") are written in
 bar's Level and Against Non-Takers show the values themselves.
 *Done when:* one labelled constant beside `CEDAR_COURSE_LEVELS`
 (`R/lists/institution_files.R`) serves each.
+
+**M106 — A signed gap in points is formatted by hand in 22 files.**
+Open; found 2026-12-15 adding Which Programs' "Against every program" column.
+`sprintf("%+.1f", x)`, with or without " points" and with or without the
+hyphen turned into a minus sign (`sub("^-", "−", ...)`), is written in
+`features/holds-leaving-view.R` (`.holds_gap_figure()`),
+`features/course-format-comparison-view.R`, `features/dept-courses-not-passed.R`,
+`features/course-similar-students.R`, `features/downstream-glance.R`,
+`features/course-report.R`, `features/retention-dashboard.R`,
+`features/dfw-dashboard.R`, `features/later-course.R`,
+`features/credits-past-degree.R`, `features/holds-leaving.R` and
+`modules/graduation-group-now.R`, among others (`grep -rl 'sprintf("%+.1f' R`
+lists them). Some show a hyphen for a
+negative gap and some a minus sign, so the same kind of figure reads two ways
+across pages. AGENTS.md says a signed number is formatted in R and passed as
+text; it does not say by which function.
+*Done when:* one formatter in `R/trunk/` (a gap in points, signed, one
+decimal, a minus sign, an em dash for none) serves each, and the pages agree.
+
+**M105 — Graduation matches a degree plan's course codes to courses without
+resolving renames.** Open; found 2026-12-15 adding What They Took's degree-plan
+bars. Two readers set what students took against the courses their degree plan
+names, by the plan's own code: `graduation_standing_job()`
+(`R/modules/graduation.R`), which passes
+`degree_program_plan_courses(tables$boards)` to `get_credit_standing()` with
+no `course_codes`, and `get_exit_requirement_progress()`
+(`R/cones/exit-requirements.R`). On the loaded tables `subject_course` is the
+course id, so a plan that still names the old side of a confirmed rename in
+`code_history.csv` would match no attempt, and the course would read as not
+named or not taken. Nothing is wrong today: of the 381 course codes the plans
+name, none is the old side of a confirmed rename (58 are the new side, which
+is the course id). It becomes wrong the day a plan-named course is renumbered
+and the plan is not re-read. `degree_program_plan_courses()` already takes
+`course_codes` and resolves through `course_code_ids()`, as
+`degree_plan_course_marks()` does for Dept Trends and Pathways; the Graduation
+page's tables (`GRADUATION_TABLES`) hold no course-code table to give it.
+*Done when:* the Graduation page passes `cedar_course_codes` to both readers
+(a `global.R` change, so the synthetic demo suite runs with it), and a fixture
+plan naming a renamed course's old code is matched.
 
 **M104 — Course pickers search and list courses differently from page to
 page.** **Done 2026-12-14:** Course Dynamics, Enrollment and Waitlists ask

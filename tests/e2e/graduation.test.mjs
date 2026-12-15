@@ -10,13 +10,15 @@
 // the same sections (R/modules/graduation-group.R): who left term by term, the college, department and major tables, the
 // students who reached the credits the group begins at, and the courses their
 // program requires, with every method slot filled. A student who left is in
-// one tab only, so the three tabs add to the overview. The middle tab adds
-// the past-120 sections (R/modules/graduation-past.R): its two figures, the
+// one tab only, so the three tabs add to the overview. Every tab then has the
+// same three sections on the students enrolled in the group this fall
+// (R/modules/graduation-group-now.R): where their credits came from (the
+// students the overview counts), what they took, for every program and
+// narrowed to one, and which programs they are in. The middle tab adds
+// the past-120 sections (R/modules/graduation-past.R): its figure, the
 // program table with its graduates' credit from elsewhere, what a program's
 // graduates furthest past its total took more often (graduation-past-total.R),
-// the courses for every program and narrowed to one, and each spring's graduates by credits;
-// Past the Aid Limit adds where its students' credits came from, the same
-// students the overview counts. Then the
+// and each spring's graduates by credits. Then the
 // summer finishers' tab; a college, run on one tab and read again on another;
 // the home card's link; and a copied link that restores and runs, its overlay
 // closing on a scope already built.
@@ -230,37 +232,112 @@ try {
     ok(inError.length === 0, `${label}: no output in error (${inError.join('; ')})`);
     await page.screenshot({ path: `/tmp/cedar-graduation-${group}.png`, fullPage: true });
 
-    if (group === 'limit') {
-      // Past the Aid Limit's own section: where this fall's students past 160
-      // attempted got their credits, the same students the overview counts.
-      const L = `${NS}limit_sources-`;
-      await waitFor(page, (l) => !!document.querySelector(`#${l}card .finding-card`), { timeout: 300000, args: [L] });
-      await waitForIdle(page, { timeout: 300000 });
-      const card = await page.evaluate((l) => {
-        const c = document.querySelector(`#${l}card .finding-card`);
-        return { headline: c.querySelector('.finding-card-headline .stat-num')?.textContent.trim() || '',
-                 text: c.innerText.replace(/\s+/g, ' '),
-                 legend: [...c.querySelectorAll('.segment-legend-count')].map((el) => Number(el.textContent.replace(/,/g, ''))) };
-      }, L);
-      const scoped = num((card.text.match(/the ([\d,]+) students past 160 attempted/) || [])[1]);
-      ok(/^\d+$/.test(card.headline) && /earned here and \d+ attempted and not earned/.test(card.text),
-         `Past the Aid Limit: brought, earned here and attempted and not earned (${card.headline}; ${card.text.slice(0, 120)})`);
-      ok(card.legend.length === 4 && card.legend.reduce((a, b) => a + b, 0) === scoped && scoped === enrolled[i],
-         `Past the Aid Limit: the students by credit brought add to the group's enrolled count (${card.legend}, ${scoped}, ${enrolled[i]})`);
-      const limitMethod = await page.$eval(`#${L}method`, (el) => el.textContent.trim().length);
-      ok(limitMethod > 80, `Past the Aid Limit: where the credits came from has its method filled (${limitMethod})`);
-      const limitInError = await outputsInError(page, L);
-      ok(limitInError.length === 0, `Past the Aid Limit: no credit-source output in error (${limitInError.join('; ')})`);
+    // The same three sections on this fall's students in the group
+    // (graduation-group-now.R): where their credits came from, what they
+    // took, and which programs they are in.
+    const W = `${NS}${group}_now-`;
+    await waitFor(page, (w) => document.querySelectorAll(`#${w}sources .finding-card`).length >= 2,
+                  { timeout: 300000, args: [W] });
+    await waitForIdle(page, { timeout: 300000 });
+    const sourceCards = await page.evaluate((w) => [...document.querySelectorAll(`#${w}sources .finding-card`)].map((c) => ({
+      title: c.querySelector('.finding-card-title span')?.textContent.trim() || '',
+      headline: c.querySelector('.finding-card-headline .stat-num')?.textContent.trim() || '',
+      text: c.innerText.replace(/\s+/g, ' '),
+      legend: [...c.querySelectorAll('.segment-legend-count')].map((el) => Number(el.textContent.replace(/,/g, ''))),
+      meters: c.querySelectorAll('.meter-list dt').length })), W);
+    const [from, alone, later] = sourceCards;
+    const scoped = num((from.text.match(/the ([\d,]+) students (with|past) /) || [])[1]);
+    ok(/^\d+$/.test(from.headline) && /earned here and \d+ attempted and not earned/.test(from.text),
+       `${label}: brought, earned here and attempted and not earned (${from.headline}; ${from.text.slice(0, 120)})`);
+    ok(from.legend.length === 4 && from.legend.reduce((x, y) => x + y, 0) === scoped && scoped === enrolled[i],
+       `${label}: the students by credit brought add to the group's enrolled count (${from.legend}, ${scoped}, ${enrolled[i]})`);
+    ok(alone.title === 'On the credits from here alone' && alone.legend.length === 2 &&
+       alone.legend[0] === num(alone.headline) && alone.legend[0] + alone.legend[1] === scoped,
+       `${label}: those at the line on credits from here alone, and the rest, are the group (${alone.legend} of ${scoped})`);
+    ok(!later || (/a year later/i.test(later.title) && later.meters >= 1),
+       `${label}: a bar for each amount of credit brought says who was gone a year later (${later?.meters})`);
+    const taken = await readReactable(page, `${W}course_table`, { limit: 5 });
+    const takenAt = (name) => colIndex(taken.headers, name);
+    ok(taken.rows?.length > 0 && takenAt('Course') === 0 && takenAt('Title') === 1 && takenAt('Students') > 1,
+       `${label}: the courses they took are listed, with titles (${taken.headers})`);
+    const meters = await page.$$eval(`#${W}course_mix .meter-list dt`, (els) => els.map((el) => el.textContent.trim()));
+    const planRead = takenAt('Other majors whose degree plan names it') > 0;
+    ok(meters.length === (planRead ? 4 : 2) && /own major's department/.test(meters[0]) && /300 or above/.test(meters[1]),
+       `${label}: bars for their own department and courses at 300 or above${planRead ? ', and two against their degree plan' : ''} (${meters})`);
+    if (planRead) {
+      // A course's students in parts that do not overlap: the majors in its
+      // department, then the other majors with a plan on file.
+      const at = { n: takenAt('Students'), own: takenAt("Of them, majors in the course's department"),
+                   named: takenAt('Other majors whose degree plan names it') };
+      const parts = taken.rows.map((r) => {
+        const m = /^([0-9,]+) of ([0-9,]+)$/.exec(r[at.named]);
+        return { n: num(r[at.n]), own: num(r[at.own]), named: m ? num(m[1]) : 0, others: m ? num(m[2]) : 0, cell: r[at.named] };
+      });
+      ok(at.own > 0 && parts.every((x) => (x.cell === '\u2014' || /^[0-9,]+ of [0-9,]+$/.test(x.cell)) &&
+           x.named <= x.others && x.own + x.others <= x.n),
+         `${label}: a course's majors in its department and its other majors with a plan do not overlap (${parts.map((x) => `${x.n}: ${x.own} + ${x.cell}`).join('; ')})`);
     }
+    const beside = await page.$eval(`#${W}course_mix`, (el) => el.innerText.replace(/\s+/g, ' '));
+    const others = GROUPS.filter(([g]) => g !== group).map(([, l]) => l);
+    ok(others.some((l) => beside.includes(l)), `${label}: the other groups' figures sit beside each bar (${others})`);
+    // What They Took narrows to one program, and back.
+    const offered = await page.evaluate((w) => {
+      const sel = document.getElementById(`${w}course_program`);
+      if (sel?.selectize) return Object.values(sel.selectize.options).sort((x, y) => x.$order - y.$order).map((o) => o.value);
+      return [...(sel?.options || [])].map((o) => o.value);
+    }, W);
+    const choosable = offered.filter((v) => v !== 'all');
+    ok(offered[0] === 'all' && choosable.length > 0,
+       `${label}: What They Took offers every program and each program with enough students (${choosable.length}; ${offered.slice(0, 3)})`);
+    if (choosable.length > 0) {
+      // textContent: the headers are set in capitals by the stylesheet.
+      await setInput(page, `${W}course_program`, choosable[0]);
+      const narrowed = await waitFor(page, (w) => [...document.querySelectorAll(`#${w}course_table .rt-th`)]
+        .some((el) => /program's students/.test(el.textContent)), { timeout: 120000, args: [W] });
+      await waitForIdle(page, { timeout: 120000 });
+      ok(narrowed, `${label}: choosing ${choosable[0]} lists that program's courses`);
+      const one = await outputsInError(page, W);
+      ok(one.length === 0, `${label}: no output in error with a program chosen (${one.join('; ')})`);
+      await setInput(page, `${W}course_program`, 'all');
+      const back = await waitFor(page, (w) => [...document.querySelectorAll(`#${w}course_table .rt-th`)]
+        .some((el) => /this group's students/.test(el.textContent)), { timeout: 120000, args: [W] });
+      ok(back, `${label}: every program again lists the whole group`);
+    }
+    // Which Programs: a program's students in the group, of its students in
+    // the three, the largest share first, beside every program's share.
+    const which = await readReactable(page, `${W}program_table`, { limit: 15 });
+    const wAt = (name) => colIndex(which.headers, name);
+    const [inAt, farAt, shareAt, gapAt] = [wAt('In this group'), wAt('In any of the three groups'),
+                                           wAt('Share in this group'), wAt('Against every program')];
+    ok(which.rows?.length > 0 && [inAt, farAt, shareAt, gapAt].every((k) => k > 0) && wAt('Not enrolled') > gapAt,
+       `${label}: Which Programs sets each program's students in the group against its students in the three (${which.headers?.length} columns)`);
+    const shared = which.rows.filter((r) => /%$/.test(r[shareAt]));
+    ok(shared.length > 0 && shared.every((r) => Math.abs(parseFloat(r[shareAt]) - 100 * num(r[inAt]) / num(r[farAt])) <= 0.051),
+       `${label}: a program's share is its students in the group of its students in the three (${shared.slice(0, 3).map((r) => r[shareAt])})`);
+    const shares = which.rows.map((r) => (/%$/.test(r[shareAt]) ? parseFloat(r[shareAt]) : null));
+    const firstNone = shares.indexOf(null);
+    ok(shares.filter((v) => v !== null).every((v, k, arr) => k === 0 || v <= arr[k - 1]) &&
+       (firstNone === -1 || shares.slice(firstNone).every((v) => v === null)),
+       `${label}: Which Programs opens with the largest share first (${shares.slice(0, 5)})`);
+    // The gap is signed points against one share for every program.
+    const gaps = shared.map((r) => parseFloat(r[shareAt]) - Number(r[gapAt].replace('−', '-').replace(/[^0-9.+-]/g, '')));
+    ok(shared.every((r) => /^[+−][\d.]+ points$/.test(r[gapAt])) &&
+       gaps.every((v) => Math.abs(v - gaps[0]) <= 0.11),
+       `${label}: each gap is the program's share less every program's (${shared.slice(0, 3).map((r) => r[gapAt])})`);
+    const nowMethods = await page.evaluate((w) => ['method_sources', 'method_courses', 'method_programs']
+      .map((id) => document.getElementById(w + id)?.textContent.trim().length || 0), W);
+    ok(nowMethods.every((v) => v > 80), `${label}: the three sections on this fall's students have their methods filled (${nowMethods})`);
+    const nowInError = await outputsInError(page, W);
+    ok(nowInError.length === 0, `${label}: no output in error on this fall's students (${nowInError.join('; ')})`);
     if (group !== 'credits') continue;
     // The middle tab's own sections: students past the credits a degree asks for.
     const P = `${NS}past-`;
-    await waitFor(page, (p) => document.querySelectorAll(`#${p}enrolled_cards .finding-card`).length === 2,
+    await waitFor(page, (p) => document.querySelectorAll(`#${p}enrolled_cards .finding-card`).length === 1,
                   { timeout: 300000, args: [P] });
     await waitForIdle(page, { timeout: 300000 });
     const figures = await page.$$eval(`#${P}enrolled_cards .finding-card-headline .stat-num`,
                                       (els) => els.map((el) => el.textContent.trim()));
-    ok(figures.length === 2 && figures.every((t) => /^\d[\d,]*$/.test(t)), `two figures: past 120 earned, credits brought (${figures})`);
+    ok(figures.length === 1 && /^\d[\d,]*$/.test(figures[0]), `one figure: the students past 120 earned (${figures})`);
     ok(num(figures[0]) === enrolled[i], `the students past 120 are the group's enrolled count in the overview (${figures[0]} and ${enrolled[i]})`);
     const legend = await page.$$eval(`#${P}enrolled_cards .finding-card:first-child .segment-legend-count`,
                                      (els) => els.map((el) => Number(el.textContent.replace(/,/g, ''))));
@@ -272,9 +349,9 @@ try {
     const col = (name) => colIndex(programs.headers, name);
     const [middleAt, broughtAt, asksAt, pastAt] = [col("Middle graduate's credits"), col('Brought from elsewhere'),
                                                    col('The degree asks for'), col('Credits past that')];
-    ok(programs.rows?.length > 0 && programs.rows[0].length === 17 && col('Graduates') === 2 && middleAt === 3 &&
-       broughtAt === 4 && asksAt === 5 && pastAt === 6,
-       `programs are listed graduates first, then students in the group and a year later (${programs.headers?.length} columns)`);
+    ok(programs.rows?.length > 0 && programs.rows[0].length === 11 && col('Graduates') === 2 && middleAt === 3 &&
+       broughtAt === 4 && asksAt === 5 && pastAt === 6 && col('Not enrolled') < 0,
+       `programs are listed for their graduates alone (${programs.headers?.length} columns)`);
     // Beside them, the graduates who brought nothing (their middle is the
     // second column of that name), then where the graduates started.
     const noneAt = programs.headers.map((h) => h.toLowerCase()).lastIndexOf("middle graduate's credits");
@@ -348,42 +425,14 @@ try {
         ok(ptErr.length === 0, `no What Took Them Past It output in error with another program chosen (${ptErr.join('; ')})`);
       }
     }
-    const taken = await readReactable(page, `${P}course_table`, { limit: 5 });
-    ok(taken.rows?.length > 0 && taken.rows[0].length === 6, `the courses they took are listed, with titles (${taken.rows?.length})`);
-    const meters = await page.$$eval(`#${P}course_mix .meter-list dt`, (els) => els.map((el) => el.textContent.trim()));
-    ok(meters.length === 2, `two bars say how much was in their own department and upper-division (${meters})`);
-    // What They Took narrows to one program, and back.
-    const offered = await page.evaluate((p) => {
-      const sel = document.getElementById(`${p}course_program`);
-      if (sel?.selectize) return Object.values(sel.selectize.options).sort((x, y) => x.$order - y.$order).map((o) => o.value);
-      return [...(sel?.options || [])].map((o) => o.value);
-    }, P);
-    const choosable = offered.filter((v) => v !== 'all');
-    ok(offered[0] === 'all' && choosable.length > 0,
-       `What They Took offers every program and each program with enough students (${choosable.length}; ${offered.slice(0, 3)})`);
-    if (choosable.length > 0) {
-      const header = () => page.$$eval(`#${P}course_table .rt-th`, (els) => els.map((el) => el.textContent.replace(/\s+/g, ' ').trim()).join('|'));
-      // textContent: the headers are set in capitals by the stylesheet.
-      await setInput(page, `${P}course_program`, choosable[0]);
-      const narrowed = await waitFor(page, (p) => [...document.querySelectorAll(`#${p}course_table .rt-th`)]
-        .some((el) => /program's students/.test(el.textContent)), { timeout: 120000, args: [P] });
-      await waitForIdle(page, { timeout: 120000 });
-      const mixText = await page.$eval(`#${P}course_mix`, (el) => el.innerText);
-      ok(narrowed && (/its students with/.test(mixText) || !/students with/.test(mixText)),
-         `choosing ${choosable[0]} lists that program's courses and bars (${(await header()).slice(0, 80)})`);
-      const one = await outputsInError(page, P);
-      ok(one.length === 0, `no past-120 output in error with a program chosen (${one.join('; ')})`);
-      await setInput(page, `${P}course_program`, 'all');
-      const back = await waitFor(page, (p) => [...document.querySelectorAll(`#${p}course_table .rt-th`)]
-        .some((el) => /this group's students/.test(el.textContent)), { timeout: 120000, args: [P] });
-      ok(back, 'every program again lists the whole group');
-    }
     await waitFor(page, plotTraces, { timeout: 300000, args: [`${P}graduates_plot`] });
     const gradParts = await page.evaluate(plotTraces, `${P}graduates_plot`);
     ok(gradParts?.length === 4 && /^150 or more credits/.test(gradParts[3]),
        `each spring's graduates are drawn by credits at the degree (${gradParts})`);
-    const pastMethods = await page.evaluate((p) => ['method_enrolled', 'method_programs', 'past_total-method', 'method_courses',
-                                                    'method_graduates']
+    const byBrought = await page.$$eval(`#${P}graduates_brought .meter-list dt`, (els) => els.map((el) => el.textContent.trim()));
+    ok(byBrought.length >= 2 && byBrought[0] === 'Brought none',
+       `the recent graduates are sorted by the credit they brought, those who brought none first (${byBrought})`);
+    const pastMethods = await page.evaluate((p) => ['method_enrolled', 'method_programs', 'past_total-method', 'method_graduates']
       .map((id) => document.getElementById(p + id)?.textContent.trim().length || 0), P);
     ok(pastMethods.every((n) => n > 80), `every past-120 section has its method filled (${pastMethods})`);
     const pastInError = await outputsInError(page, P);

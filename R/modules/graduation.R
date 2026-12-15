@@ -6,9 +6,11 @@
 # 119 earned credits), has the credits (120 earned or more), and past the aid
 # limit (160 attempted or more, whatever they earned). It opens with the three
 # term by term (modules/graduation-three-groups.R, which Dept Trends shares),
-# then gives each a tab with the same sections
-# (modules/graduation-group.R, a nested module mounted once a group); the
-# middle tab adds what is particular to students past 120 credits
+# then gives each a tab with the same sections: the students who left in the
+# group (modules/graduation-group.R) and the students enrolled in it now,
+# where their credits came from, what they took and which programs they are
+# in (modules/graduation-group-now.R), each a nested module mounted once a
+# group. The middle tab adds what is particular to students past 120 credits
 # (modules/graduation-past.R). A last tab reads the spring students who
 # finish in the summer.
 #
@@ -39,7 +41,8 @@ graduationUI <- function(id, campuses, colleges) {
   opens_on <- graduation_default_scope(campuses)
   group_panel <- function(group, concept, ...) {
     nav_panel(GRADUATION_GROUPS$label[GRADUATION_GROUPS$group == group], value = group,
-              graduationGroupUI(ns(group), group, concept), ...)
+              graduationGroupUI(ns(group), group, concept),
+              graduationGroupNowUI(ns(paste0(group, "_now")), group), ...)
   }
   tagList(
     filter_bar(
@@ -67,7 +70,7 @@ graduationUI <- function(id, campuses, colleges) {
       id = ns("view"),
       group_panel("close", concept = "graduation.group-close"),
       group_panel("credits", concept = "graduation.group-credits", graduationPastUI(ns("past"))),
-      group_panel("limit", concept = "graduation.group-limit", graduationLimitSourcesUI(ns("limit_sources"))),
+      group_panel("limit", concept = "graduation.group-limit"),
       nav_panel(
         "Finishing in the Summer", value = "summer",
         subtab_header(
@@ -188,7 +191,11 @@ graduation_payload_job <- function(tables, level, campus, line = GRADUATION_LINE
 # with (get_credit_standing()), for one level, home campuses and colleges: the
 # enrolled side of the three-group view and of the middle tab's past-120
 # sections, built once for both. term_type "spring" is the same reading of
-# each spring, which only the three-group view's spring line draws.
+# each spring, which only the three-group view's spring line draws. What the
+# students took is read against their own degree plan
+# (degree_program_plan_courses()), by the plans' own course codes: the page's
+# tables hold no course-code table to resolve a renamed course through
+# (ISSUES M105).
 graduation_standing_job <- function(tables, level, campus, college = NULL, dept_code = NULL, term_type = "fall") {
   .graduation_check_tables(tables)
   scope <- graduation_page_scope(level, campus, college = college, dept_code = dept_code)
@@ -196,7 +203,8 @@ graduation_standing_job <- function(tables, level, campus, college = NULL, dept_
        build = function() get_credit_standing(
          tables$student_terms, tables$programs, tables$degrees, tables$attempts,
          list(data_edges = tables$edges, term_type = term_type, student_level = scope$level, campus = scope$campus,
-              college = scope$college, dept_code = scope$dept_code, min_n = 10L)))
+              college = scope$college, dept_code = scope$dept_code, min_n = 10L),
+         plan_courses = degree_program_plan_courses(tables$boards)))
 }
 
 # The three groups term by term. The enrolled side is read at the level a
@@ -301,9 +309,14 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     lapply(GRADUATION_GROUPS$group, function(group) {
       graduationGroupServer(group, group, tables, shown, active = open_tab(group), overlay = overlay)
     })
+    # Each tab's students enrolled now read one payload for the scope, the
+    # one the middle tab's own sections read.
+    lapply(GRADUATION_GROUPS$group, function(group) {
+      graduationGroupNowServer(paste0(group, "_now"), group, tables, shown, active = open_tab(group),
+                               overlay = overlay, courses = courses, course_codes = course_codes)
+    })
     graduationPastServer("past", tables, shown, active = open_tab("credits"), overlay = overlay,
                          courses = courses, course_codes = course_codes)
-    graduationLimitSourcesServer("limit_sources", tables, shown, active = open_tab("limit"), overlay = overlay)
     graduationThreeGroupsServer("groups", groups)
 
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Graduation",

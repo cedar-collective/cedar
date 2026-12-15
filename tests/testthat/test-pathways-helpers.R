@@ -227,6 +227,16 @@ test_that("a degree plan names its required courses and, when asked, its choices
   expect_equal(marks$courses$in_plan[match(c("HIST 1110", "MATH 1215", "HIST 300", "POLS 300"), marks$courses$subject_course)],
                c("History B.A.", "History B.A.", "History B.A. (one of a choice)", "History B.A. (one of a choice)"))
   expect_false("MATH 1220" %in% marks$courses$subject_course)
+  # The same courses a degree program at a time, for a reader that sets each
+  # student against their own plan: a course both required and an option is
+  # once, and Anthropology's plan is its own program's.
+  by_program <- degree_program_plan_courses(st01_plan_options$boards)
+  expect_equal(paste(by_program$program_code, by_program$subject_course),
+               c("BA-ANTH-AS ENGL 1110", "BA-HIST-AS HIST 1110", "BA-HIST-AS HIST 300", "BA-HIST-AS MATH 1215",
+                 "BA-HIST-AS POLS 300"))
+  expect_identical(degree_program_plan_courses(st01_plan_options$boards, codes), by_program)
+  expect_error(degree_program_plan_courses(list(catalog = list(program_codes = tibble::tibble(catalog_id = "hist-ba")))),
+               "program_codes lack program_code")
 })
 
 test_that("the course grid's cells read as text, one arrival at a time", {
