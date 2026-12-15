@@ -28,7 +28,7 @@
 //   node tests/e2e/retention-dashboard.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, waitForSelector,
-         readReactable, outputsInError, runAndWait } from './lib.mjs';
+         readReactable, outputsInError, runAndWait, readTakeaways, TREND_WORDS } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -192,8 +192,8 @@ try {
   await waitForIdle(page, { timeout: 120000 });
   ok(JSON.stringify(await traces()) === JSON.stringify(firstLines), 'back on first-time students, the same lines');
 
-  // Who Isn't Coming Back: a line a count of warning signs, each with its
-  // latest figure on a card beside the chart, the more signs the fewer back.
+  // Who Isn't Coming Back: a line a count of warning signs, the more signs
+  // the fewer back, and one figure on a card beside the chart.
   const lineYs = (id) => {
     const r = document.getElementById(id);
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
@@ -205,14 +205,25 @@ try {
      `a line for none, one, two and three or more signs (${signLines.map((t) => t.name)})`);
   const lastOf = signLines.map((t) => t.y[t.y.length - 1]);
   ok(lastOf.every((v, i) => i === 0 || v < lastOf[i - 1]), `the more signs, the fewer came back (${lastOf.map((v) => v.toFixed(1))})`);
-  const countCards = await page.$$eval(`#${NS}sign_count_latest .trend-cards .stat-card`, (cards) => cards.map((c) => ({
-    figure: c.querySelector('.stat-num')?.textContent.trim(), label: c.querySelector('.stat-lbl')?.textContent.trim(),
-    keyed: !!c.querySelector('.stat-key'), notes: [...c.querySelectorAll('.stat-compare')].map((n) => n.textContent.trim()) })));
-  ok(countCards.length === 4 && countCards.every((c) => c.keyed && /%$/.test(c.figure)),
-     `each line's latest figure stands on a card keyed to it (${countCards.map((c) => `${c.label} ${c.figure}`)})`);
-  ok(countCards.every((c) => c.notes.some((n) => /did not come back/.test(n)) && c.notes.some((n) => /^from /.test(n))),
-     'each card says how many did not come back and where its line started');
-  ok(parseFloat(countCards[0].figure) === Math.round(lastOf[0] * 10) / 10, `the card is the line's last point (${countCards[0].figure})`);
+  // One figure beside the chart: how much less often the students with three
+  // or more signs came back than the students with none, and the two rates
+  // it is the gap between, each keyed to its line.
+  const gapCard = async (cardsId, plotId, lines, of, against, keys) => {
+    const cards = await readTakeaways(page, cardsId, plotId);
+    const card = cards[0];
+    const rates = [lines[of].y, lines[against].y].map((y) => y[y.length - 1]);
+    ok(cards.length === 1 && card.unit === 'points' && /^[+\u2212]\d/.test(card.figure) &&
+       Math.abs(parseFloat(card.figure.replace('\u2212', '-')) - (rates[0] - rates[1])) <= 0.051,
+       `${cardsId}: one figure, the gap between two of the lines (${card?.figure} ${card?.unit}; ${rates.map((r) => r.toFixed(1))})`);
+    ok(card.reading === 'Came back less often' && card.parts.length === 2 &&
+       card.parts.every((x, i) => Math.abs(parseFloat(x.value) - rates[i]) <= 0.051 && new RegExp(`cedar-series-${keys[i]}\\b`).test(x.key)),
+       `${cardsId}: under it the two rates, each keyed to its line (${card.reading}; ${card.parts.map((x) => `${x.value} ${x.label}`).join('; ')})`);
+    ok(!TREND_WORDS.test(card.text) && Math.abs(card.height - card.beside) <= 4,
+       `${cardsId}: it words no trend and fills the space beside the chart (${Math.round(card.height)} / ${Math.round(card.beside)})`);
+    return card;
+  };
+  const countCard = await gapCard(`${NS}sign_count_latest`, `${NS}sign_count_plot`, signLines, 3, 0, [4, 1]);
+  ok(countCard.parts.map((x) => x.label).join('|') === 'Three or more|No sign', `three or more signs against none (${countCard.parts.map((x) => x.label)})`);
 
   // Each Sign on Its Own: one chart, three lines, redrawn by the Sign control
   // on one scale.
@@ -237,8 +248,10 @@ try {
   }, { timeout: 120000, args: [`${NS}sign_plot`, firstSignJson] });
   await waitForIdle(page, { timeout: 120000 });
   ok(await page.evaluate(signAxis) === axisBefore, `the Sign control moves the lines, never the scale (${axisBefore})`);
-  const noneCards = await page.$$eval(`#${NS}sign_latest .trend-cards .stat-card .stat-num`, (els) => els.map((e) => parseFloat(e.textContent)));
-  ok(noneCards.length === 3 && noneCards[0] < noneCards[1], `passing no course: ${noneCards[0]}% came back against ${noneCards[1]}% without it`);
+  const noneLines = await page.evaluate(lineYs, `${NS}sign_plot`);
+  const noneCard = await gapCard(`${NS}sign_latest`, `${NS}sign_plot`, noneLines, 0, 1, [1, 2]);
+  ok(noneCard.parts.map((x) => x.label).join('|') === 'With the sign|Without it',
+     `passing no course: ${noneCard.parts[0].value} came back against ${noneCard.parts[1].value} without it`);
   await setInput(page, `${NS}sign`, 'late_withdrawal');
   await waitForIdle(page, { timeout: 120000 });
 

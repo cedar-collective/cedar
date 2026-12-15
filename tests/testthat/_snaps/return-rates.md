@@ -1,3 +1,32 @@
+# RR01: each signs chart has one figure, the gap between two of its lines
+
+    Code
+      str(counted[c("figure", "unit", "reading")])
+    Output
+      List of 3
+       $ figure : chr "−89.6"
+       $ unit   : chr "points"
+       $ reading: chr "Came back less often"
+    Code
+      as.data.frame(counted$parts)
+    Output
+        value         label series
+      1  0.0% Three or more      4
+      2 89.6%       No sign      1
+    Code
+      str(one[c("figure", "unit", "reading")])
+    Output
+      List of 3
+       $ figure : chr "−65.4"
+       $ unit   : chr "points"
+       $ reading: chr "Came back less often"
+    Code
+      as.data.frame(one$parts)
+    Output
+        value         label series
+      1 25.0% With the sign      1
+      2 90.4%    Without it      2
+
 # RT01: the dashboard as text carries each semester's line and who has none
 
     Code

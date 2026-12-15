@@ -92,6 +92,47 @@ test_that("the dashboard's last term sets each standing's attempts beside its DF
   expect_equal(levels(prepare_dfw_standing_plot_data(p, min_share = 0.6)$line), "Every student")
   expect_equal(levels(prepare_dfw_standing_plot_data(p, max_lines = 1L)$line), c("First term here", "Every student"))
 
+  # The one figure a chart of lines finds (rate_lines_takeaway()), over these
+  # lines. A gap is read in the latest term both lines have: a first line
+  # with no rate in the latest fall is set against the other in the fall
+  # before it.
+  falls <- sort(unique(lines$term))
+  last <- lines[lines$term == falls[[4]], ]
+  gap <- rate_lines_takeaway(lines, "gap", "ended in a DFW", lines = c("Sophomore", "Every student"), y = "dfw_pct")
+  expect_equal(c(gap$term, gap$value),
+               c(falls[[4]], last$dfw_pct[last$line == "Sophomore"] - last$dfw_pct[last$line == "Every student"]))
+  # The dotted line it is set against has no colour of its own.
+  expect_identical(gap$parts$series, c(2L, NA_integer_))
+  short <- lines
+  short$dfw_pct[short$line == "Sophomore" & short$term == falls[[4]]] <- NA_real_
+  before <- lines[lines$term == falls[[3]], ]
+  earlier <- rate_lines_takeaway(short, "gap", "ended in a DFW", lines = c("Sophomore", "Every student"), y = "dfw_pct")
+  expect_equal(c(earlier$term, earlier$value),
+               c(falls[[3]], before$dfw_pct[before$line == "Sophomore"] - before$dfw_pct[before$line == "Every student"]))
+  # A figure is the first line drawn that has a value, named to its reading.
+  first <- rate_lines_takeaway(lines, "figure", function(line) paste("DFW rate,", line), y = "dfw_pct")
+  expect_identical(first$reading, "DFW rate, First term here")
+  expect_null(first$parts)
+  # A total adds the coloured lines' counts, never the dotted line's.
+  total <- rate_lines_takeaway(lines, "total", "DFW grades", y = "n_dfw", percent = FALSE)
+  expect_equal(total$value, sum(last$n_dfw[!last$everyone]))
+  expect_identical(total$parts$label, c("First term here", "Sophomore"))
+  # A line that stopped before the latest term has no one to add in it.
+  stopped <- lines
+  stopped$n_dfw[stopped$line == "Sophomore" & stopped$term == falls[[4]]] <- NA_integer_
+  alone <- rate_lines_takeaway(stopped, "total", "DFW grades", y = "n_dfw", percent = FALSE)
+  expect_equal(c(alone$term, alone$value), c(falls[[4]], last$n_dfw[last$line == "First term here"]))
+  expect_null(alone$parts)
+  # No parts past max_parts lines: the chart has them.
+  expect_null(rate_lines_takeaway(lines, "total", "DFW grades", y = "n_dfw", percent = FALSE, max_parts = 1L)$parts)
+  none <- lines
+  none$dfw_pct <- NA_real_
+  expect_null(rate_lines_takeaway(none, "figure", "DFW rate", y = "dfw_pct"))
+  expect_null(rate_lines_takeaway(none, "gap", "ended in a DFW", lines = c("Sophomore", "Every student"), y = "dfw_pct"))
+  expect_error(rate_lines_takeaway(lines, "total", "DFW grades", y = "dfw_pct"), "adds counts")
+  expect_error(rate_lines_takeaway(lines, "gap", "ended in a DFW", lines = "Sophomore", y = "dfw_pct"), "two lines")
+  expect_error(rate_lines_takeaway(lines, "share", "DFW rate", y = "dfw_pct"), "kind is")
+
   # Built without the student-term table, the payload has no such series.
   expect_null(build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)$by_standing)
   expect_error(dfw_standing_table(build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)), "student_terms")

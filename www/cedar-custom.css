@@ -2402,7 +2402,7 @@ h4.cedar-section-heading {
 .stat-card--neutral  { background: var(--alert-neutral-bg);  border-top-color: var(--alert-neutral-border); }
 .stat-num { font-size: 1.6em; font-weight: bold; margin: 0; color: var(--charcoal-soil); }
 .stat-lbl { font-size: 0.8em; color: var(--text-muted); margin: 2px 0 0 0; }
-/* The key of the chart line a card's figure is the latest of. */
+/* The key of the chart line a part of a card's figure is read from. */
 .stat-key {
   display: inline-block;
   width: 0.9em;
@@ -2613,9 +2613,8 @@ h4.cedar-section-heading {
   border-top: 1px solid var(--border-warm);
 }
 .college-glance-tile:first-child { border-top: none; padding-top: 0; }
-/* A chart with its latest figures beside it (cedar_trend_cards()): a card a
-   line, keyed to the line it is the latest of, with where the line started.
-   On a narrow screen the figures go above the chart. */
+/* A chart with its one figure beside it (cedar_takeaway_card()). On a narrow
+   screen the figure goes above the chart. */
 .trend-row {
   display: grid;
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
@@ -2626,19 +2625,6 @@ h4.cedar-section-heading {
 @media (max-width: 900px) {
   .trend-row { grid-template-columns: minmax(0, 1fr); }
 }
-.trend-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: var(--space-2);
-}
-.trend-cards > .stat-card {
-  margin-bottom: 0;
-  padding: 8px 10px;
-  text-align: left;
-}
-.trend-cards .stat-num { font-size: 1.35rem; }
-.trend-cards .stat-lbl { font-size: 0.8rem; color: var(--text-secondary); }
-.trend-cards .stat-compare { font-size: 0.75rem; min-height: 0; }
 /* One figure a chart (cedar_takeaway_card()): the card fills the space beside
    the chart, the figure large, what it is made of in a keyed list under a
    rule. */

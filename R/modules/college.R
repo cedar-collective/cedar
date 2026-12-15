@@ -2,10 +2,9 @@
 #
 # One college at a glance, in two parts kept apart: the students whose major
 # is in it and the courses it teaches. Each topic is a row of its own, the full
-# width: its latest figures, a card a line keyed to its line and saying where
-# the line started and which way it is going, beside the chart of the
-# college's own line from a Bird's Eye page; the data under both, and a link to
-# that page. No business logic here: R/features/college-page.R picks the
+# width: its one figure (a count topic's lines added together, a rate topic's
+# first line) beside the chart of the college's own lines from a Bird's Eye
+# page; the data under both, and a link to that page. No business logic here: R/features/college-page.R picks the
 # college's lines out of each page's result.
 #
 # The results are those pages' own, under the same keys (the jobs their
@@ -26,14 +25,14 @@
 # choices  college_page_choices(): college codes named "Name (CODE)".
 collegeUI <- function(id, choices) {
   ns <- NS(id)
-  # One topic, a row: its heading and sentence, its latest figures beside its
-  # chart, then its data and links (ids written out, so the browser suites'
-  # selector check can find them). A chart of many lines is taller, so its
-  # legend fits under it.
+  # One topic, a row: its heading and sentence, its one figure beside its
+  # chart (cedar_takeaway()), then its data and links (ids written out, so
+  # the browser suites' selector check can find them). A chart of many lines
+  # is taller, so its legend fits under it.
   tile <- function(title, sentence, method, latest, plot, table, link, height = "320px") {
     dashboard_subsection(
       title, sentence, method = uiOutput(ns(method)), class = "college-glance-tile",
-      div(class = "trend-row",
+      div(class = "trend-row trend-row--takeaway",
           uiOutput(ns(latest)),
           plotly::plotlyOutput(ns(plot), height = height)),
       cedar_data_panel(reactable::reactableOutput(ns(table)), description = "Each term's figures, a column group a line."),
@@ -245,15 +244,15 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
         `Grades through` = fmt_term(s$dfw$graded_edge)))
     })
 
-    # One tile a line part: its latest figures, chart, data, link and method.
+    # One tile a line part: its one figure, chart, data, link and method.
     lapply(c("majors", "returning", "enrollment", "gen_ed", "dfw", "online"), function(part) {
       words <- COLLEGE_PAGE_PARTS[[part]]
       rate <- words$kind == "rate"
       output[[paste0(part, "_latest")]] <- renderUI({
         p <- page(); req(p)
         absent <- college_line_absent(p, part)
-        cedar_trend_cards(college_line_latest(p, part), rate,
-                          absent = if (is.na(absent)) "The college has no figure here." else absent)
+        if (!is.na(absent)) return(tags$p(class = "text-note", absent))
+        cedar_takeaway(college_line_takeaway(p, part), absent = "The college has no figure here.")
       })
       output[[paste0(part, "_plot")]] <- plotly::renderPlotly({
         p <- page(); req(p)

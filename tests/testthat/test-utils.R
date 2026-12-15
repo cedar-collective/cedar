@@ -235,6 +235,13 @@ test_that("fmt_count() writes a whole number with separators, an em dash for NA,
   expect_error(fmt_count("12"), "numbers")
 })
 
+test_that("fmt_points() writes a gap signed, to one decimal, with a minus sign and an em dash for NA", {
+  expect_equal(fmt_points(c(18.34, -18.06, 0, NA)), c("+18.3 points", "\u221218.1 points", "+0.0 points", "\u2014"))
+  expect_equal(fmt_points(-4, unit = FALSE), "\u22124.0")
+  expect_equal(fmt_points(numeric(0)), character(0))
+  expect_error(fmt_points("4"), "numbers")
+})
+
 # ISSUES I81, M70: Shiny runs the function its own read of server.R returns,
 # so that read has to return the one compiled at start.
 test_that("Shiny is handed the server function compiled at start, and an edited file's own", {

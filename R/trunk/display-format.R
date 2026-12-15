@@ -6,6 +6,7 @@
 #
 # Exported functions:
 #   fmt_count(x)
+#   fmt_points(x, unit)                                 a gap between two rates
 #   shared_axis_range(values, low, high, pad, limits)   one scale across a switch
 
 #' A count as text: a whole number with thousands separators
@@ -20,6 +21,28 @@ fmt_count <- function(x) {
   out <- rep("—", length(x))
   known <- !is.na(x)
   out[known] <- formatC(round(as.numeric(x[known])), format = "f", digits = 0, big.mark = ",")
+  out
+}
+
+#' A gap between two rates as text: signed points, one decimal
+#'
+#' One way to write a gap wherever a page shows one (a card, a table, a
+#' hover): always signed, with a minus sign and not a hyphen. Plotly prints
+#' every digit of a signed template format, so a gap is formatted here and
+#' passed as text.
+#'
+#' @param x Gaps, in percentage points.
+#' @param unit TRUE to end in " points"; FALSE where the unit is shown apart
+#'   from the figure.
+#' @return Character, the same length: "+18.3 points", "−18.1 points"; an
+#'   em dash where `x` is NA.
+fmt_points <- function(x, unit = TRUE) {
+  if (!is.numeric(x) && !is.logical(x)) {
+    stop("[display-format.R] fmt_points() takes numbers, not ", class(x)[[1]], ".", call. = FALSE)
+  }
+  out <- rep("—", length(x))
+  known <- !is.na(x)
+  out[known] <- paste0(sub("^-", "−", sprintf("%+.1f", as.numeric(x[known]))), if (isTRUE(unit)) " points")
   out
 }
 

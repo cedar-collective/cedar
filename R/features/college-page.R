@@ -41,8 +41,10 @@
 #   build_college_page()              the payload
 #   college_line_absent()             why a part has no line, if it has none
 #   college_line_table()              one part's terms, a column group a line
+#   college_line_takeaway()           one part's one figure, for the card beside
+#                                     its chart
 #   college_line_latest()             one part's latest term, a line each, with
-#                                     where the line started and its colour
+#                                     where the line started (the text preview)
 #   prepare_college_line_plot_data(), plotted by plot_rate_lines()
 #   college_page_method_notes()       how each part is counted
 #   format_college_page()             the text preview
@@ -50,16 +52,23 @@
 # Each part's words: its kind (a count or a rate), the axis title, what one of
 # its counts is and of what (a table's column names), and which section it is
 # in. The order is the page's.
+# `card` is what the part's one figure counts, in a few words
+# (college_line_takeaway()): a count part's lines added together; a rate
+# part's first line, which the words name where the part has several.
 COLLEGE_PAGE_PARTS <- list(
-  majors = list(section = "students", kind = "count", y_title = "Students", value = "Students"),
+  majors = list(section = "students", kind = "count", y_title = "Students", value = "Students",
+                card = "Students with a major in it"),
   returning = list(section = "students", kind = "rate", y_title = "Came back the next term",
-                   k = "Came back", n = "Could be followed", of = "students who could be followed"),
-  enrollment = list(section = "courses", kind = "count", y_title = "Students at census", value = "At census"),
-  gen_ed = list(section = "courses", kind = "count", y_title = "Students at census", value = "At census"),
+                   k = "Came back", n = "Could be followed", of = "students who could be followed",
+                   card = function(line) paste("Came back after their", line)),
+  enrollment = list(section = "courses", kind = "count", y_title = "Students at census", value = "At census",
+                    card = "Registrations at census"),
+  gen_ed = list(section = "courses", kind = "count", y_title = "Students at census", value = "At census",
+                card = "Gen Ed registrations at census"),
   dfw = list(section = "courses", kind = "rate", y_title = "DFW rate", k = "DFW grades", n = "Attempts",
-             of = "attempts"),
+             of = "attempts", card = "Ended in a D, F or W"),
   online = list(section = "courses", kind = "rate", y_title = "Share of attempts", k = "Attempts", n = "Of all",
-                of = "lower-division attempts")
+                of = "lower-division attempts", card = function(line) line)
 )
 
 # The semesters the college's return is read after, and the term type each
@@ -391,10 +400,31 @@ college_line_table <- function(page, part) {
   list(rows = rows, lines = keys)
 }
 
+#' One part's one figure, for the card beside its chart
+#'
+#' A count part (majors, students at census) is its lines added together in
+#' the latest term any has, a part a line where they are few. A rate part is
+#' its first line's latest term with the count behind it: the 1st semester's
+#' return, the DFW rate, the first way of teaching drawn.
+#'
+#' @return rate_lines_takeaway()'s list (features/dfw-dashboard-view.R), or
+#'   NULL when the part has no line.
+college_line_takeaway <- function(page, part) {
+  shown <- .college_page_line(page, part)
+  words <- COLLEGE_PAGE_PARTS[[part]]
+  rate <- words$kind == "rate"
+  s <- shown$series
+  s$direction <- shown$trend$direction[match(s$line, shown$trend$line)]
+  s$line <- factor(s$line, levels = shown$lines)
+  rate_lines_takeaway(s, if (rate) "figure" else "total", reading = words$card, of = if (rate) words$of,
+                      y = "value", percent = rate)
+}
+
 #' One part's latest term, a line each
 #'
-#' A figure on the page is read with its line: each comes with where the line
-#' started in the terms drawn, its trend and its colour on the chart.
+#' Each line's latest figure with where the line started in the terms drawn
+#' and its trend, for the text preview (the page's card is
+#' college_line_takeaway()).
 #'
 #' @return One row per line, in drawing order: `line`, `term` (the line's
 #'   latest), `value`, `k`, `n`, `direction`, `first_term` and `first_value`
@@ -526,10 +556,14 @@ format_college_page <- function(page) {
     if (!is.na(shown$absent)) return(c(paste0(" ", title), paste0("  ", shown$absent)))
     latest <- college_line_latest(page, part)
     rate <- COLLEGE_PAGE_PARTS[[part]]$kind == "rate"
+    card <- college_line_takeaway(page, part)
     from <- ifelse(latest$first_term == latest$term, "",
                    paste0(", from ", if (rate) sprintf("%.1f%%", latest$first_value) else fmt_count(latest$first_value),
                           " in ", vapply(latest$first_term, fmt_term, character(1))))
     c(paste0(" ", title),
+      # The page's card, then the lines the chart draws.
+      paste0("  Card: ", fmt_term(card$term), " ", card$figure, ", ", card$reading,
+             if (!is.null(card$parts)) paste0(" (", paste(card$parts$value, card$parts$label, collapse = "; "), ")")),
       paste0("  ", latest$line, ": ", vapply(latest$term, fmt_term, character(1)), " ",
              mapply(function(v, k, n) figure(part, v, k, n), latest$value, latest$k, latest$n), from, "; ",
              ifelse(is.na(latest$direction), "trend not read", unname(CEDAR_TREND_WORDS[latest$direction])),

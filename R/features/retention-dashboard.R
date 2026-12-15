@@ -732,7 +732,7 @@ format_retention_dashboard <- function(payload) {
 #' @param payload `build_retention_dashboard()` output.
 #' @return plot_rate_lines()'s rows, a line a count of RETENTION_SIGN_COUNTS:
 #'   `line`, `direction`, `term`, `term_label`, `pct`, `k`, `n`, `everyone`
-#'   (FALSE), `hover` and `note` (the students of the count who did not come
+#'   (FALSE) and `hover` (with the students of the count who did not come
 #'   back, and their share of everyone who did not).
 prepare_sign_count_plot_data <- function(payload) {
   s <- payload$sign_counts
@@ -747,8 +747,7 @@ prepare_sign_count_plot_data <- function(payload) {
     everyone = FALSE,
     hover = paste0(s$label, ", ", vapply(s$term, fmt_term, character(1)), "<br>",
                    ifelse(is.na(s$return_pct), "too few students for a rate", sprintf("%.1f%% came back", s$return_pct)),
-                   ": ", fmt_count(s$n_returned), " of ", fmt_count(s$n_observable), "<br>", left),
-    note = left)
+                   ": ", fmt_count(s$n_returned), " of ", fmt_count(s$n_observable), "<br>", left))
   rows[order(rows$line, rows$term), , drop = FALSE]
 }
 
@@ -786,6 +785,33 @@ prepare_sign_plot_data <- function(payload, sign) {
               direction = trend$direction[match(key, trend$key)],
               term, term_label = term_axis_factor(term), pct, k, n, everyone = FALSE, hover) %>%
     arrange(line, term)
+}
+
+#' The one figure beside the signs counted
+#'
+#' How much less often the students with the most signs came back than the
+#' students with none: the gap between the last line and the first, in the
+#' latest term both have a rate.
+#'
+#' @param payload `build_retention_dashboard()` output.
+#' @return rate_lines_takeaway()'s list (features/dfw-dashboard-view.R), or
+#'   NULL when no term has both rates.
+retention_sign_count_takeaway <- function(payload) {
+  rate_lines_takeaway(prepare_sign_count_plot_data(payload), "gap", reading = "came back",
+                      lines = RETENTION_SIGN_COUNTS[c(length(RETENTION_SIGN_COUNTS), 1L)])
+}
+
+#' The one figure beside one sign's chart
+#'
+#' How much less often the students with the sign came back than the
+#' students without it, in the latest term both have a rate.
+#'
+#' @param payload `build_retention_dashboard()` output.
+#' @param sign A name of `RETENTION_SIGNS`.
+#' @return rate_lines_takeaway()'s list, or NULL when no term has both rates.
+retention_sign_takeaway <- function(payload, sign) {
+  rate_lines_takeaway(prepare_sign_plot_data(payload, sign), "gap", reading = "came back",
+                      lines = unname(RETENTION_SIGN_LINES[c("with", "without")]))
 }
 
 #' The scale every warning sign's chart shares

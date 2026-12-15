@@ -667,6 +667,32 @@ export function outputsInError(page, ns) {
 
 // A reactable's column header cells, leaving out the headings over groups of
 // columns, so a header's position is its cells' position in a row.
+// A chart's one figure: the card beside it (cedar_takeaway_card()), as it
+// reads, where it stands and how tall, with the chart's own box to set it
+// against. `parts` are what the figure is made of: each value, its label, and
+// its key's class and colour (the line it is read from).
+export function readTakeaways(page, cardsId, plotId) {
+  return page.evaluate((cid, pid) => {
+    const plot = document.getElementById(pid)?.getBoundingClientRect();
+    return [...document.querySelectorAll(`#${cid} .takeaway-card`)].map((c) => {
+      const box = c.getBoundingClientRect();
+      return {
+        term: c.querySelector('.takeaway-term')?.textContent.trim(),
+        figure: c.querySelector('.takeaway-figure')?.firstChild?.textContent.trim(),
+        unit: c.querySelector('.takeaway-unit')?.textContent.trim() || null,
+        reading: c.querySelector('.takeaway-reading')?.textContent.trim(),
+        parts: [...c.querySelectorAll('.takeaway-part-value')].map((v) => ({
+          value: v.textContent.trim(), label: v.nextElementSibling?.textContent.trim(),
+          key: v.previousElementSibling?.className || '',
+          color: v.previousElementSibling ? getComputedStyle(v.previousElementSibling).backgroundColor : '' })),
+        text: c.innerText, height: box.height, right: box.right, top: box.top,
+        beside: plot?.height, plotLeft: plot?.left, plotTop: plot?.top };
+    });
+  }, cardsId, plotId);
+}
+// What a card must never word: the chart beside it draws the trend.
+export const TREND_WORDS = /rising|falling|steady|up and down|widening|narrowing|no clear trend|too few terms|from /i;
+
 export const COLUMN_HEADER = '.rt-thead .rt-th:not(.rt-th-group):not(.rt-th-group-none)';
 
 // Case-insensitive column lookup for the headers returned by readReactable().

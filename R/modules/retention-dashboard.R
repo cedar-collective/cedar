@@ -78,8 +78,9 @@ retentionDashboardUI <- function(id, campuses) {
       "Who Isn't Coming Back",
       "By the end of a term, how many warning signs did each student have, and how often did students with none, one, two or more of them come back?",
       method = uiOutput(ns("method_signs")), concept = "retention.warning-signs",
-      # The figures stand beside the chart, a card a line (cedar_trend_cards()).
-      div(class = "trend-row",
+      # One figure beside the chart: how much less often the students with
+      # the most signs came back than the students with none.
+      div(class = "trend-row trend-row--takeaway",
           uiOutput(ns("sign_count_latest")),
           plotly::plotlyOutput(ns("sign_count_plot"), height = "380px")),
       cedar_data_panel(reactable::reactableOutput(ns("sign_count_table")),
@@ -90,7 +91,7 @@ retentionDashboardUI <- function(id, campuses) {
         method = uiOutput(ns("method_sign")),
         radioButtons(ns("sign"), "Sign", choices = stats::setNames(names(RETENTION_SIGNS), unname(RETENTION_SIGNS)),
                      selected = names(RETENTION_SIGNS)[[1]], inline = TRUE),
-        div(class = "trend-row",
+        div(class = "trend-row trend-row--takeaway",
             uiOutput(ns("sign_latest")),
             plotly::plotlyOutput(ns("sign_plot"), height = "360px")),
         cedar_data_panel(reactable::reactableOutput(ns("signs_table")),
@@ -637,7 +638,11 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
 
     # ── Who Isn't Coming Back: the signs counted, then each on its own ──────
     sign_counted <- reactive({ p <- payload(); req(p, NROW(p$sign_counts) > 0L); prepare_sign_count_plot_data(p) })
-    output$sign_count_latest <- renderUI(cedar_trend_cards(rate_lines_latest(sign_counted())))
+    output$sign_count_latest <- renderUI({
+      p <- payload(); req(p, NROW(p$sign_counts) > 0L)
+      cedar_takeaway(retention_sign_count_takeaway(p),
+                     absent = "No term has a rate for both the students with no sign and those with three or more.")
+    })
     output$sign_count_plot <- plotly::renderPlotly({
       plotly::layout(plot_rate_lines(sign_counted(), "Came back the next regular term"), yaxis = list(range = c(0, 100)))
     })
@@ -670,7 +675,11 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
         tags$li("A sign marks who to reach before the term ends. It does not say why a student left."))
     })
     one_sign <- reactive({ p <- payload(); req(p, NROW(p$signs) > 0L, input$sign); prepare_sign_plot_data(p, input$sign) })
-    output$sign_latest <- renderUI(cedar_trend_cards(rate_lines_latest(one_sign())))
+    output$sign_latest <- renderUI({
+      p <- payload(); req(p, NROW(p$signs) > 0L, input$sign)
+      cedar_takeaway(retention_sign_takeaway(p, input$sign),
+                     absent = "No term has a rate for both the students with this sign and those without it.")
+    })
     output$sign_plot <- plotly::renderPlotly({
       # One scale whichever sign is drawn: the switch moves the lines only.
       plotly::layout(plot_rate_lines(one_sign(), "Share of students"),

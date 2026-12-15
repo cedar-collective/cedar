@@ -26,7 +26,8 @@
 //
 //   node tests/e2e/holds.test.mjs
 
-import { launch, connect, waitFor, waitForIdle, requireIds, readReactable, colIndex, outputsInError, openSubTab } from './lib.mjs';
+import { launch, connect, waitFor, waitForIdle, requireIds, readReactable, colIndex, outputsInError, openSubTab,
+         readTakeaways, TREND_WORDS } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -66,18 +67,7 @@ try {
              range: JSON.stringify(p._fullLayout?.yaxis?.range) };
   }, `${L}glance_${topic}_plot`);
   // A row's one figure: the card beside its chart, and how tall each stands.
-  const glanceCards = (topic) => page.evaluate((cardsId, plotId) => {
-    const plot = document.getElementById(plotId);
-    return [...document.querySelectorAll(`#${cardsId} .takeaway-card`)].map((c) => ({
-      term: c.querySelector('.takeaway-term')?.textContent.trim(),
-      figure: c.querySelector('.takeaway-figure')?.firstChild?.textContent.trim(),
-      unit: c.querySelector('.takeaway-unit')?.textContent.trim() || null,
-      reading: c.querySelector('.takeaway-reading')?.textContent.trim(),
-      parts: [...c.querySelectorAll('.takeaway-part-value')].map((v) => ({
-        value: v.textContent.trim(), label: v.nextElementSibling?.textContent.trim(),
-        key: v.previousElementSibling?.className || '' })),
-      text: c.innerText, height: c.getBoundingClientRect().height, beside: plot?.getBoundingClientRect().height }));
-  }, `${L}glance_${topic}_cards`, `${L}glance_${topic}_plot`);
+  const glanceCards = (topic) => readTakeaways(page, `${L}glance_${topic}_cards`, `${L}glance_${topic}_plot`);
   const glanceDrawn = (season) => waitFor(page, (prefix, topics, s) => topics.every((t) => {
     const r = document.getElementById(`${prefix}glance_${t}_plot`);
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
@@ -145,7 +135,7 @@ try {
   const figures = TOPICS.flatMap((t) => fall[t].cards);
   ok(figures.every((c) => Math.abs(c.height - c.beside) <= 4),
      `each figure stands as tall as the chart beside it (${figures.map((c) => `${Math.round(c.height)} / ${Math.round(c.beside)}`).join(', ')})`);
-  ok(figures.every((c) => !/rising|falling|steady|up and down|widening|narrowing|from /i.test(c.text)),
+  ok(figures.every((c) => !TREND_WORDS.test(c.text)),
      `no figure words a trend (${figures.map((c) => c.text.replace(/\s+/g, ' ')).join(' | ')})`);
   ok(fall.back.plot.lines[1].name === 'Students alike with no hold', 'no trend is named for the students-alike line');
 

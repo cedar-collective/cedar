@@ -537,7 +537,7 @@ HOLDS_GLANCE_COUNTED <- c(held = "students", late = "registered late", back = "c
 HOLDS_GLANCE_COMPARED <- c("late", "back")
 
 # A gap in points as a figure shows it: signed, with a minus sign.
-.holds_gap_figure <- function(gap) sub("^-", "−", sprintf("%+.1f points", gap))
+.holds_gap_figure <- function(gap) fmt_points(gap)
 
 .holds_glance <- function(payload, topic) {
   if (is.null(payload$glance)) {
@@ -590,38 +590,32 @@ prepare_holds_glance_plot_data <- function(payload, topic, term_type) {
 #' table under it.
 #'
 #' @param payload,topic,term_type As prepare_holds_glance_plot_data().
-#' @return NULL when no term of the type has the figure. Otherwise a list:
-#'   `term`; `gap` (points; NA where the figure is a rate); `figure` (as
-#'   shown) and `unit` ("points" for a gap, NULL for a rate); `reading` (what
-#'   it counts, in a few words); `parts` (what the figure is made of, a row
-#'   each: `value` (as shown), `label`, and `series`, the line's colour on the
-#'   chart, NA for the dotted line the others are set against).
+#' @return NULL when no term of the type has the figure. Otherwise
+#'   rate_lines_takeaway()'s list (features/dfw-dashboard-view.R): `term`;
+#'   `value` (the rate, or the gap in points); `figure` (as shown) and `unit`
+#'   ("points" for a gap, NULL for a rate); `reading` (what it counts, in a
+#'   few words); `parts` (what the figure is made of, a row each: `value` (as
+#'   shown), `label`, and `series`, the line's colour on the chart, NA for
+#'   the dotted line the others are set against).
 holds_glance_takeaway <- function(payload, topic, term_type) {
   g <- .holds_glance(payload, topic)
   lines <- unname(HOLDS_GLANCE_LINES[[topic]])
   counted <- HOLDS_GLANCE_COUNTED[[topic]]
-  latest <- rate_lines_latest(prepare_holds_glance_plot_data(payload, topic, term_type))
-  first <- latest[latest$line == lines[[1L]], , drop = FALSE]
+  plot_data <- prepare_holds_glance_plot_data(payload, topic, term_type)
   if (!topic %in% HOLDS_GLANCE_COMPARED) {
-    if (nrow(first) == 0L) return(NULL)
-    return(list(term = first$term, gap = NA_real_, figure = .holds_pct(first$value), unit = NULL,
-                reading = paste("Had", .holds_lower_first(lines[[1L]])),
-                parts = tibble::tibble(value = fmt_count(first$k), label = paste("of", fmt_count(first$n), counted),
-                                       series = first$series)))
+    return(rate_lines_takeaway(plot_data, "figure", reading = function(line) paste("Had", .holds_lower_first(line)),
+                               lines = lines[[1L]], of = counted))
   }
+  # The gap is the payload's own, the one the table under the chart lists.
   rows <- g$gaps[g$gaps$topic == topic & g$gaps$term_type == term_type, , drop = FALSE]
   if (nrow(rows) == 0L) return(NULL)
   last <- rows[order(rows$term), , drop = FALSE][nrow(rows), , drop = FALSE]
-  # Read from the figure as shown, so a gap that rounds to nothing says so.
-  shown <- as.numeric(sprintf("%.1f", last$gap))
-  often <- if (shown > 0) "more often" else if (shown < 0) "less often" else "as often"
-  list(term = last$term, gap = last$gap, figure = sub(" points$", "", .holds_gap_figure(last$gap)), unit = "points",
-       reading = paste0(toupper(substr(counted, 1L, 1L)), substring(counted, 2L), " ", often),
-       # The two rates the gap is the difference of: the first line, then the
-       # line it is set against (a topic's last).
-       parts = tibble::tibble(value = .holds_pct(c(last$pct, last$reference_pct)),
-                              label = c(lines[[1L]], lines[[length(lines)]]),
-                              series = c(first$series, NA_integer_)))
+  first <- rate_lines_latest(plot_data)
+  first <- first[first$line == lines[[1L]], , drop = FALSE]
+  # The two rates the gap is the difference of: the first line, then the
+  # line it is set against (a topic's last).
+  gap_takeaway(last$term, last$gap, c(last$pct, last$reference_pct), c(lines[[1L]], lines[[length(lines)]]),
+               c(first$series, NA_integer_), counted)
 }
 
 #' A topic's scale, the same for fall to spring and spring to fall

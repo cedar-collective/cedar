@@ -4,7 +4,8 @@
 # Who is close to a degree, who has the credits for one, and who is past the
 # aid limit: how many students are enrolled in each, term by term, a line a
 # group, with the students who are in a group and cannot be put in one drawn
-# beside them. Each line's latest count stands on a card beside the chart. It lays out one
+# beside them. One figure stands beside the chart: the students in the three
+# groups in the latest term, and each group's part of them. It lays out one
 # build_graduation_groups() payload (features/graduation-groups.R) and holds
 # no analysis. Both pages mount it, so one scope's three groups read alike
 # wherever they are shown; each page builds its own payload
@@ -28,7 +29,8 @@ graduationThreeGroupsUI <- function(id, question, concept) {
     radioButtons(ns("term_type"), "Term type", inline = TRUE,
                  choices = stats::setNames(names(GRADUATION_SERIES_TERM_TYPES), GRADUATION_SERIES_TERM_TYPES),
                  selected = names(GRADUATION_SERIES_TERM_TYPES)[[1]]),
-    div(class = "trend-row", uiOutput(ns("latest")), plotly::plotlyOutput(ns("plot"), height = "380px")),
+    div(class = "trend-row trend-row--takeaway", uiOutput(ns("latest")),
+        plotly::plotlyOutput(ns("plot"), height = "380px")),
     cedar_data_panel(
       reactable::reactableOutput(ns("table")),
       description = "Each term's students in each group, and the students who could not be placed or were left out."),
@@ -75,7 +77,10 @@ graduationThreeGroupsServer <- function(id, groups, who = NULL) {
                            " term in this scope can be drawn yet."))
       }
     })
-    output$latest <- renderUI(cedar_trend_cards(rate_lines_latest(lines(), "n"), rate = FALSE, trend = FALSE))
+    output$latest <- renderUI({
+      cedar_takeaway(graduation_group_series_takeaway(groups(), drawn_type()),
+                     absent = "No term of this type has students in a group.")
+    })
     output$plot <- plotly::renderPlotly({
       # One scale whichever term type is drawn: the switch moves the lines only.
       plotly::layout(plot_rate_lines(lines(), "Students enrolled, no degree", y = "n", percent = FALSE),

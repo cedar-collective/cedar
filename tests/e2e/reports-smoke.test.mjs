@@ -370,7 +370,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       }
       // The three groups are four lines, each with its card, whatever the
       // department holds; a scope with no term to place says so instead.
-      const groupsDrawn = leaving.groupLines === 4 && leaving.groupCards === 4;
+      const groupsDrawn = leaving.groupLines === 4 && leaving.groupCards === 1;
       if (groupsDrawn === leaving.groupStatus.length > 0 || (!groupsDrawn && leaving.groupLines > 0)) {
         throw new Error(`The Three Groups: ${leaving.groupLines} lines, ${leaving.groupCards} cards, status "${leaving.groupStatus}"`);
       }

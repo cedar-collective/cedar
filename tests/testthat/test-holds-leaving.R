@@ -423,15 +423,15 @@ test_that("HR02: a topic's row as the page draws it: its lines, its figures, its
   # line's latest term, keyed to that line: Fall 2025, 6 of 16 held by a hold
   # that stops registering (the step line's 1 of 16 is in the chart, not a figure).
   held <- holds_glance_takeaway(holds_leaving_hr02, "held", "fall")
-  expect_equal(held$term, 202580)
-  expect_true(is.na(held$gap) && is.null(held$unit))
+  expect_equal(c(held$term, held$value), c(202580, 100 * 6 / 16))
+  expect_null(held$unit)
   expect_equal(held$parts$series, 1L)
   expect_null(holds_glance_takeaway(holds_leaving_hr01, "held", "spring"))
   # Where a line is set against another, the figure is the gap, and its parts
   # are the two rates: the first line's, keyed to its colour, then the dotted
   # line's it is set against.
   gap <- holds_glance_takeaway(holds_leaving_hr02, "back", "fall")
-  expect_equal(c(gap$term, gap$gap), c(202580, 80 - 100 * (3 + 2 * 2 / 3) / 5))
+  expect_equal(c(gap$term, gap$value), c(202580, 80 - 100 * (3 + 2 * 2 / 3) / 5))
   expect_identical(gap$parts$label, unname(HOLDS_GLANCE_LINES$back))
   expect_identical(gap$parts$series, c(1L, NA_integer_))
   late <- holds_glance_takeaway(holds_leaving_hr02, "late", "fall")
@@ -443,7 +443,7 @@ test_that("HR02: a topic's row as the page draws it: its lines, its figures, its
   first_fall$term <- 202480L
   first_fall$gap <- first_fall$gap + 30
   earlier$glance$gaps <- rbind(first_fall, earlier$glance$gaps)
-  expect_equal(holds_glance_takeaway(earlier, "late", "fall")[c("term", "gap")], late[c("term", "gap")])
+  expect_equal(holds_glance_takeaway(earlier, "late", "fall")[c("term", "value")], late[c("term", "value")])
   expect_null(holds_glance_takeaway(holds_leaving_hr01, "back", "spring"))
   expect_error(holds_glance_takeaway(holds_leaving_hr02, "office", "fall"), "not a topic")
   expect_error(prepare_holds_glance_plot_data(holds_leaving_hr02, "office", "fall"), "not a topic")

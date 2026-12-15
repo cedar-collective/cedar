@@ -154,6 +154,19 @@ test_that("a part's table puts each line in its own columns, empty where the lin
   g <- college_line_latest(page, "gen_ed")
   expect_equal(c(g$first_term, g$first_value, g$term, g$value), c(202010, 64, 202110, 21))
 
+  # The card beside each chart is one figure. A rate part's is its first
+  # line's latest term with the count behind it, keyed to that line.
+  card <- college_line_takeaway(page, "online")
+  expect_equal(c(card$term, card$value), c(202280, 30))
+  expect_identical(card$reading, "In person")
+  expect_identical(card$parts$series, 1L)
+  back <- college_line_takeaway(page, "returning")
+  expect_equal(c(back$term, back$value), c(202380, 82))
+  # A count part's is its lines added together; one line has no parts to list.
+  census <- college_line_takeaway(page, "gen_ed")
+  expect_equal(c(census$term, census$value), c(202110, 21))
+  expect_null(census$parts)
+
   p <- prepare_college_line_plot_data(page, "enrollment")
   expect_equal(levels(p$line), "Lower division")
   expect_false(any(p$everyone))

@@ -153,63 +153,14 @@ cedar_section_lede <- function(description_tag, method_panel, class = NULL) {
 # Shared compact metric card. Keep the card itself column-agnostic so callers
 # can place it in fluid rows, grids, or repeated campus summaries.
 #   note    a line under the label (text or a tag), or several lines of text.
-#   series  for a card that gives the latest figure of a chart's line: the
-#           line's place in the chart's colours (1 for CEDAR_PALETTE's first),
-#           drawn as a key in the line's colour ahead of the label, so the
-#           figure is read with its line (CEDAR_SERIES_KEYS; --series-* tokens).
-cedar_stat_card <- function(value, label, note = NULL, class = NULL, series = NULL) {
-  key <- NULL
-  if (!is.null(series)) {
-    if (length(series) != 1L || is.na(series) || !series %in% seq_len(CEDAR_SERIES_KEYS)) {
-      stop("cedar_stat_card(): series is a chart colour from 1 to ", CEDAR_SERIES_KEYS, ".")
-    }
-    key <- span(class = paste0("stat-key cedar-series-", series), `aria-hidden` = "true")
-  }
+cedar_stat_card <- function(value, label, note = NULL, class = NULL) {
   div(
     class = paste(c("stat-card", class), collapse = " "),
     p(value, class = "stat-num"),
-    p(key, label, class = "stat-lbl"),
+    p(label, class = "stat-lbl"),
     if (is.character(note)) lapply(note, function(line) p(line, class = "stat-compare"))
     else if (!is.null(note)) p(note, class = "stat-compare")
   )
-}
-
-# A chart's latest figures, a card a line, each keyed to its line on the chart
-# beside it: the latest term's figure, then where the line started and which
-# way it is going, so no figure is read without its trend. Laid out beside the
-# chart by a `trend-row` (figures left, chart right; www/cedar-custom.css).
-#   latest  rate_lines_latest() rows (features/dfw-dashboard-view.R): `line`,
-#           `term`, `value`, `direction`, `first_term`, `first_value`,
-#           `series`; a rate's `k` and `n` are printed when present, and a
-#           `note` column adds a line of its own to each card.
-#   rate    TRUE for a rate in percent, FALSE for a count.
-#   absent  what to say when there is no line (NA or NULL: a plain "no figure").
-#   trend   FALSE for lines no trend is read for: a card then says where its
-#           line started and names no direction.
-#   lead    a card that goes first, ahead of the lines' own: the gap between
-#           two of the lines, where that is what the row finds
-#           (cedar_stat_card(), with no key: it is no one line's figure).
-cedar_trend_cards <- function(latest, rate = TRUE, absent = NULL, trend = TRUE, lead = NULL) {
-  if (NROW(latest) == 0L && is.null(lead)) {
-    return(p(class = "text-note", if (is.null(absent) || is.na(absent)) "There is no figure here." else absent))
-  }
-  figure <- function(v) if (rate) sprintf("%.1f%%", v) else fmt_count(v)
-  counted <- rate && all(c("k", "n") %in% names(latest))
-  div(class = "trend-cards",
-      lead,
-      lapply(seq_len(NROW(latest)), function(i) {
-        l <- latest[i, ]
-        since <- if (l$first_term == l$term) "its only term drawn"
-                 else paste0("from ", figure(l$first_value), " in ", fmt_term(l$first_term))
-        going <- if (!isTRUE(trend)) NULL
-                 else if (is.na(l$direction)) ", trend not read"
-                 else paste0(", ", unname(CEDAR_TREND_WORDS[[l$direction]]))
-        cedar_stat_card(figure(l$value), l$line,
-                        note = c(paste0(fmt_term(l$term), if (counted) paste0(", ", fmt_count(l$k), " of ", fmt_count(l$n))),
-                                 if ("note" %in% names(latest) && !is.na(l$note)) l$note,
-                                 paste0(since, going)),
-                        series = if (!is.na(l$series) && l$series <= CEDAR_SERIES_KEYS) l$series)
-      }))
 }
 
 # The one figure a chart's row finds, filling the space beside the chart: the
@@ -224,7 +175,10 @@ cedar_trend_cards <- function(latest, rate = TRUE, absent = NULL, trend = TRUE, 
 #   reading  what the figure counts, in a few words.
 #   parts    NULL, or what the figure is made of, a row each: `value` (as
 #            shown), `label`, and `series` (the line's place in the chart's
-#            colours; NA for the dotted line the others are set against).
+#            colours, 1 for CEDAR_PALETTE's first, drawn as a key in the line's
+#            colour so the part is read with its line: CEDAR_SERIES_KEYS, the
+#            --series-* tokens; NA for the dotted line the others are set
+#            against).
 cedar_takeaway_card <- function(term, figure, reading, unit = NULL, parts = NULL) {
   if (!is.null(parts)) {
     missing <- setdiff(c("value", "label", "series"), names(parts))
@@ -244,6 +198,15 @@ cedar_takeaway_card <- function(term, figure, reading, unit = NULL, parts = NULL
                 span(class = "takeaway-part-value", parts$value[[i]]),
                 span(class = "takeaway-part-label", parts$label[[i]]))
       })))
+}
+
+# A chart's one figure as its feature gives it, or why there is none.
+#   found   rate_lines_takeaway()'s list (features/dfw-dashboard-view.R):
+#           `term`, `figure`, `unit`, `reading`, `parts`; NULL for no figure.
+#   absent  what to say where there is none.
+cedar_takeaway <- function(found, absent = "There is no figure here.") {
+  if (is.null(found)) return(p(class = "text-note", absent))
+  cedar_takeaway_card(fmt_term(found$term), found$figure, found$reading, unit = found$unit, parts = found$parts)
 }
 
 # How many of a chart's line colours have a key (the --series-1 ... tokens in

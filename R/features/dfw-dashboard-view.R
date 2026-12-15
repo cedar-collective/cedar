@@ -16,11 +16,16 @@
 #                 prepare_dfw_standing_plot_data()
 #   plotting      plot_dfw_overall(), plot_dfw_course_bars(), plot_dfw_slopes(),
 #                 plot_dfw_spread_course_bars(), plot_dfw_standing(), plot_rate_lines()
+#   any page's    plot_rate_lines() draws a line a group for every page that
+#   lines         has them; rate_lines_latest() gives each line's latest term
+#                 and rate_lines_takeaway() / gap_takeaway() the one figure
+#                 that stands beside the chart.
 #
 # Depends on: dfw_trend_sentence(), dfw_spread_direction_phrase(),
 #             DFW_SPREAD_DIRECTIONS, DFW_NR_NOTE_SHARE (features/dfw-dashboard.R),
 #             fmt_term(), term_axis_factor(), CEDAR_PALETTE,
 #             CEDAR_SEMANTIC_COLORS (trunk/utils.R),
+#             fmt_count(), fmt_points() (trunk/display-format.R),
 #             trend_legend_name() (lists/trend_words.R),
 #             CLASSIFICATION_NOT_KNOWN (branches/student-terms.R)
 
@@ -657,9 +662,9 @@ plot_dfw_standing <- function(plot_data) {
 
 #' Each line's latest term, for the figure that stands beside the chart
 #'
-#' A figure on a page is read with its line: the line's latest term, where it
-#' started in the terms drawn, its trend and its colour on the chart
-#' (cedar_trend_cards(), modules/ui-helpers.R, lays them out).
+#' Each line's latest term, where it started in the terms drawn, and its
+#' colour on the chart: what rate_lines_takeaway() picks the chart's one
+#' figure from.
 #'
 #' @param plot_data plot_rate_lines()'s rows, with `term`. Whatever else a row
 #'   carries (a rate's `k` and `n`, a `note`) comes back with it.
@@ -701,6 +706,117 @@ rate_lines_latest <- function(plot_data, y = "pct") {
   latest$first_value <- first$value[match(latest$line, first$line)]
   latest$series <- match(latest$line, coloured)
   latest[order(match(latest$line, lines)), , drop = FALSE]
+}
+
+#' The one figure a chart of lines finds, for the card beside it
+#'
+#' A chart's card is its one takeaway (cedar_takeaway_card(),
+#' modules/ui-helpers.R), never a card a line: the chart draws every line and
+#' its hover holds every term. Three kinds of figure:
+#'
+#' - `"figure"`: one line's latest term, a rate with the count behind it as
+#'   its one part, or a count;
+#' - `"total"`: the coloured lines' counts in the latest term any of them
+#'   has, added together, a part a line (no parts past `max_parts` lines:
+#'   the chart has them);
+#' - `"gap"`: one line's rate less another's, in points, in the latest term
+#'   both have, the two rates its parts (gap_takeaway()).
+#'
+#' @param plot_data plot_rate_lines()'s rows, with `term`; a rate's `k` and
+#'   `n` for the count behind a `"figure"`.
+#' @param kind "figure", "total" or "gap".
+#' @param reading What the figure counts, in a few words, or a function of
+#'   the line's name giving them (a `"figure"` names the line it found). For
+#'   a gap, what the two rates are rates of ("came back"): the card says the
+#'   first line did it more often, less often or as often.
+#' @param lines `"figure"`: the line (default: the first drawn that has a
+#'   value). `"gap"`: the line, then the line it is set against. Not read by
+#'   `"total"`.
+#' @param of `"figure"` on a rate: what `n` counts ("attempts").
+#' @param y The column holding the value drawn.
+#' @param percent TRUE where `y` is a rate in percent, FALSE for a count.
+#' @param max_parts `"total"`: the most lines listed as its parts.
+#' @return NULL when there is no figure (no line has a value; for a gap, no
+#'   term has both lines). Otherwise a list: `term`; `value` (the rate, the
+#'   count, the total or the gap, unrounded); `figure` (as shown) and `unit`
+#'   ("points" for a gap, NULL otherwise); `reading`; `parts` (NULL, or a row
+#'   each: `value` as shown, `label`, and `series`, the line's colour on the
+#'   chart, NA for the dotted line the others are set against).
+rate_lines_takeaway <- function(plot_data, kind, reading, lines = NULL, of = NULL, y = "pct", percent = TRUE,
+                                max_parts = 4L) {
+  if (length(kind) != 1L || !kind %in% c("figure", "total", "gap")) {
+    stop("[dfw-dashboard-view.R] rate_lines_takeaway(): kind is \"figure\", \"total\" or \"gap\".", call. = FALSE)
+  }
+  if (kind == "total" && isTRUE(percent)) {
+    stop("[dfw-dashboard-view.R] rate_lines_takeaway(): a total adds counts, not rates.", call. = FALSE)
+  }
+  if (kind == "gap" && (!isTRUE(percent) || length(lines) != 2L)) {
+    stop("[dfw-dashboard-view.R] rate_lines_takeaway(): a gap is between two lines of rates: ",
+         "the line, then the line it is set against.", call. = FALSE)
+  }
+  latest <- rate_lines_latest(plot_data, y)
+  if (nrow(latest) == 0L) return(NULL)
+  shown <- function(v) if (isTRUE(percent)) sprintf("%.1f%%", v) else fmt_count(v)
+  words <- function(line) if (is.function(reading)) reading(line) else reading
+
+  if (kind == "figure") {
+    line <- lines %||% latest$line[[1L]]
+    if (length(line) != 1L) {
+      stop("[dfw-dashboard-view.R] rate_lines_takeaway(): a figure is one line's.", call. = FALSE)
+    }
+    l <- latest[latest$line == line, , drop = FALSE]
+    if (nrow(l) == 0L) return(NULL)
+    counted <- isTRUE(percent) && all(c("k", "n") %in% names(l)) && !is.na(l$k) && !is.na(l$n)
+    return(list(term = l$term, value = l$value, figure = shown(l$value), unit = NULL, reading = words(line),
+                parts = if (counted) tibble::tibble(value = fmt_count(l$k),
+                                                    label = paste(c("of", fmt_count(l$n), of), collapse = " "),
+                                                    series = l$series)))
+  }
+
+  if (kind == "total") {
+    # The dotted line is what the others are set against, never one of them.
+    rows <- latest[!is.na(latest$series), , drop = FALSE]
+    if (nrow(rows) == 0L) return(NULL)
+    term <- max(rows$term)  # MAX-TERM-OK: the latest term any line drawn has, for the chart's own figure
+    # A line that stopped before it has no one to add in that term.
+    rows <- rows[rows$term == term, , drop = FALSE]
+    return(list(term = term, value = sum(rows$value), figure = shown(sum(rows$value)), unit = NULL,
+                reading = words(rows$line),
+                parts = if (nrow(rows) > 1L && nrow(rows) <= max_parts) {
+                  tibble::tibble(value = shown(rows$value), label = rows$line, series = rows$series)
+                }))
+  }
+
+  rows <- plot_data[!is.na(plot_data[[y]]), , drop = FALSE]
+  at <- lapply(lines, function(l) rows[as.character(rows$line) == l, , drop = FALSE])
+  both <- intersect(at[[1L]]$term, at[[2L]]$term)
+  if (length(both) == 0L) return(NULL)
+  term <- max(both)  # MAX-TERM-OK: the latest term both lines drawn have, for the chart's own figure
+  rates <- vapply(at, function(a) a[[y]][a$term == term][[1L]], numeric(1))
+  gap_takeaway(term, rates[[1L]] - rates[[2L]], rates, lines, latest$series[match(lines, latest$line)], words(lines))
+}
+
+#' A gap between two rates as the one figure beside their chart
+#'
+#' @param term The term the gap is read in.
+#' @param gap The first rate less the second, in points.
+#' @param rates The two rates, in percent: the line's, then the line's it is
+#'   set against.
+#' @param labels Their lines' names.
+#' @param series Their lines' colours on the chart (NA for a dotted line).
+#' @param counted What the rates are rates of ("came back").
+#' @return rate_lines_takeaway()'s list, `value` the gap.
+gap_takeaway <- function(term, gap, rates, labels, series, counted) {
+  if (length(rates) != 2L || length(labels) != 2L || length(series) != 2L) {
+    stop("[dfw-dashboard-view.R] gap_takeaway(): a gap has two rates, two labels and two series.", call. = FALSE)
+  }
+  # Read from the figure as shown, so a gap that rounds to nothing says so.
+  shown <- as.numeric(sprintf("%.1f", gap))
+  often <- if (shown > 0) "more often" else if (shown < 0) "less often" else "as often"
+  list(term = term, value = gap, figure = fmt_points(gap, unit = FALSE), unit = "points",
+       reading = paste0(toupper(substr(counted, 1L, 1L)), substring(counted, 2L), " ", often),
+       parts = tibble::tibble(value = sprintf("%.1f%%", rates), label = as.character(labels),
+                              series = as.integer(series)))
 }
 
 #' A rate (or a count) term by term, a line a group, and the line they are set against

@@ -93,7 +93,9 @@ test_that("GG01: the lines are counts on one scale, a group a line and the unpla
   # No trend is read from a line that rises as records fill in.
   expect_true(all(is.na(rows$direction)))
   expect_equal(unique(as.character(rows$line[rows$everyone])), GRADUATION_UNPLACED_LABEL)
-  expect_equal(rows$note[rows$line == "Close to a Degree"][[1]], graduation_group_words("close"))
+  # A point's hover says who is on its line.
+  expect_true(endsWith(rows$hover[rows$line == "Close to a Degree"][[1]], graduation_group_words("close")))
+  expect_true(endsWith(rows$hover[rows$everyone][[1]], GRADUATION_UNPLACED_WORDS))
   fig <- plotly::plotly_build(plot_rate_lines(rows, "Students", y = "n", percent = FALSE))
   expect_equal(vapply(fig$x$data, function(d) d$name, character(1)), levels(rows$line))
   expect_equal(as.numeric(fig$x$data[[2]]$y), c(2, 1))
@@ -102,6 +104,15 @@ test_that("GG01: the lines are counts on one scale, a group a line and the unpla
   expect_equal(latest$value, c(0L, 1L, 2L, 0L))
   expect_equal(latest$first_value, c(1L, 2L, 1L, 1L))
   expect_equal(latest$series, c(1L, 2L, 3L, NA))
+  # The one figure beside the chart: the three groups' students in the latest
+  # fall, added together, a part a group. The dotted line is no part of it.
+  card <- graduation_group_series_takeaway(g, "fall")
+  expect_equal(c(card$term, card$value), c(max(rows$term), 3))
+  expect_identical(card$figure, "3")
+  expect_null(card$unit)
+  expect_identical(card$parts$label, GRADUATION_GROUPS$label)
+  expect_identical(card$parts$value, c("0", "1", "2"))
+  expect_identical(card$parts$series, 1:3)
   # One scale for both term types: from every count either draws.
   expect_equal(graduation_group_series_range(g), shared_axis_range(c(0, 2)))
   spring <- prepare_group_series_plot_data(g, "spring")

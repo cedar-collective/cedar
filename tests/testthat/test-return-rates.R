@@ -152,6 +152,30 @@ test_that("RR01: the signs' charts draw a line a count, three lines a sign, and 
   expect_error(prepare_sign_plot_data(p, "standing"), "sign must be one of")
 })
 
+test_that("RR01: each signs chart has one figure, the gap between two of its lines", {
+  testthat::local_edition(3)
+  p <- rr01$dashboard
+  # The signs counted: three or more against none, in Fall 2022, the latest
+  # fall both have a rate (0 of its students came back, against 43 of 48).
+  counted <- retention_sign_count_takeaway(p)
+  expect_equal(c(counted$term, counted$value), c(202280, 0 - 100 * 43 / 48))
+  expect_identical(counted$parts$label, c("Three or more", "No sign"))
+  # Each rate is keyed to its own line: the fourth drawn, then the first.
+  expect_identical(counted$parts$series, c(4L, 1L))
+  # One sign: its students against the students without it, in Fall 2023.
+  one <- retention_sign_takeaway(p, "light_load")
+  expect_equal(c(one$term, one$value), c(202380, 100 * (2 / 8 - 47 / 52)))
+  expect_identical(one$parts$label, unname(RETENTION_SIGN_LINES[c("with", "without")]))
+  expect_identical(one$parts$series, 1:2)
+  expect_error(retention_sign_takeaway(p, "standing"), "sign must be one of")
+  expect_snapshot({
+    str(counted[c("figure", "unit", "reading")])
+    as.data.frame(counted$parts)
+    str(one[c("figure", "unit", "reading")])
+    as.data.frame(one$parts)
+  })
+})
+
 test_that("get_return_rates() stops on an unknown group, a missing edge or a missing column", {
   st <- rr01$student_terms
   expect_error(get_return_rates(st, c(list(term_type = "fall", student_level = "UG", data_edges = rr01_edges), list(group_cols = "major"))), "group_cols")

@@ -213,8 +213,8 @@ describe_graduation_groups <- function(payload) {
 #' @return plot_rate_lines()'s rows (features/dfw-dashboard-view.R), drawn as
 #'   counts (`y = "n"`): `line`, `term`, `term_label`, `n`, `direction` (NA: no
 #'   trend is read, see the file header), `everyone` (TRUE on the line of
-#'   students who cannot be placed), `note` (who is on the line, for its
-#'   card) and `hover`.
+#'   students who cannot be placed) and `hover` (the term's count, and who
+#'   is on the line).
 prepare_group_series_plot_data <- function(payload, term_type) {
   s <- payload$series[payload$series$term_type %in% term_type, , drop = FALSE]
   if (length(term_type) != 1L || nrow(s) == 0L) {
@@ -223,10 +223,25 @@ prepare_group_series_plot_data <- function(payload, term_type) {
   who <- stats::setNames(graduation_group_words(GRADUATION_GROUPS$group), GRADUATION_GROUPS$group)
   s %>%
     mutate(direction = NA_character_, term_label = term_axis_factor(term), everyone = !placed,
-           note = ifelse(placed, unname(who[group]), GRADUATION_UNPLACED_WORDS),
            hover = paste0(as.character(line), ", ", vapply(term, fmt_term, character(1)), "<br>", fmt_count(n),
-                          ifelse(n == 1L, " student", " students"))) %>%
+                          ifelse(n == 1L, " student", " students"), "<br>",
+                          ifelse(placed, unname(who[group]), GRADUATION_UNPLACED_WORDS))) %>%
     arrange(line, term)
+}
+
+#' The one figure beside a term type's lines: the students in a group
+#'
+#' The three groups' students in the latest term drawn, added together (a
+#' student is in one group), each group a part. The students who cannot be
+#' placed are the chart's dotted line and no part of the figure.
+#'
+#' @param payload A `build_graduation_groups()` result.
+#' @param term_type One of `graduation_group_series_types(payload)`.
+#' @return rate_lines_takeaway()'s list (features/dfw-dashboard-view.R), or
+#'   NULL when no group has a count.
+graduation_group_series_takeaway <- function(payload, term_type) {
+  rate_lines_takeaway(prepare_group_series_plot_data(payload, term_type), "total",
+                      reading = "Students in the three groups", y = "n", percent = FALSE)
 }
 
 #' The one scale every term type's lines are drawn on

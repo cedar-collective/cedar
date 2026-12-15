@@ -8047,8 +8047,11 @@ lists them). Some show a hyphen for a
 negative gap and some a minus sign, so the same kind of figure reads two ways
 across pages. AGENTS.md says a signed number is formatted in R and passed as
 text; it does not say by which function.
-*Done when:* one formatter in `R/trunk/` (a gap in points, signed, one
-decimal, a minus sign, an em dash for none) serves each, and the pages agree.
+The formatter exists since 2026-12-15: `fmt_points()`
+(`R/trunk/display-format.R`), which the one-figure cards
+(`gap_takeaway()`) and Holds (`.holds_gap_figure()`) read. The other files
+still write their own.
+*Done when:* `fmt_points()` serves each, and the pages agree.
 
 **M105 — Graduation matches a degree plan's course codes to courses without
 resolving renames.** Open; found 2026-12-15 adding What They Took's degree-plan

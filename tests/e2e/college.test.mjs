@@ -6,9 +6,10 @@
 // college is picked, and Show College waits for one; the loading notice gives
 // a cached and a fresh estimate and names a part only while it is built; once
 // run, each topic is a row of its own, and each (majors, coming back,
-// students at census, Gen Ed, DFW grades, delivery) has its latest figures or
-// says why it has none: a card a line beside the chart, keyed in the line's
-// colour and saying where the line started and its trend; a chart of the
+// students at census, Gen Ed, DFW grades, delivery) has its one figure or
+// says why it has none: one card filling the space beside the chart (a count
+// topic's lines added together, a rate topic's first line with the count
+// behind it, keyed in that line's colour), wording no trend; a chart of the
 // college's own lines only, each named with its trend, and a table with a
 // tinted column group a line; every link goes to the page its figures come
 // from, Coming Back's also to Graduation set to the college; every method
@@ -18,12 +19,14 @@
 //   node tests/e2e/college.test.mjs
 
 import { launch, connect, waitFor, waitForIdle, requireIds, waitForSelector, runAndWait,
-         readBands, bandsFault, outputsInError } from './lib.mjs';
+         readBands, bandsFault, outputsInError, readTakeaways, TREND_WORDS } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
 const NS = 'college-';
 const LINES = ['majors', 'returning', 'enrollment', 'gen_ed', 'dfw', 'online'];
+// The topics whose lines are rates: their figure is the first line's.
+const RATES = ['returning', 'dfw', 'online'];
 const LINKS = { majors: 'headcount', returning: 'retention', enrollment: 'enrollment',
                 gen_ed: 'gen-ed', dfw: 'dfw-rates', online: 'course-formats' };
 const LABEL = 'college-load-loading-label';
@@ -37,6 +40,8 @@ const plot = (id) => page.evaluate((el) => {
   if (!p || !p.data) return null;
   return { names: p.data.map((t) => t.name), dash: p.data.map((t) => t.line?.dash || ''),
            colors: p.data.map((t) => t.line?.color || t.marker?.color || ''),
+           x: p.data.map((t) => (t.x || []).map(String)), y: p.data.map((t) => (t.y || []).map((v) => (v == null ? null : Number(v)))),
+           order: (p.layout?.xaxis?.categoryarray || []).map(String),
            hovers: p.data.map((t) => (t.hovertext || t.text || []).map(String)) };
 }, `${NS}${id}`);
 const href = (id) => page.$eval(`#${NS}${id} a`, (a) => a.getAttribute('href')).catch(() => '');
@@ -100,14 +105,14 @@ try {
 
   let drawn = 0;
   for (const part of LINES) {
-    const latest = await page.$$eval(`#${NS}${part}_latest .stat-card`, (els) => els.length);
+    const cards = await readTakeaways(page, `${NS}${part}_latest`, `${NS}${part}_plot`);
     const why = await text(`${part}_latest`);
-    ok(latest > 0 || /no line|no figure|No student|no student|No term|None of/.test(why),
-       `${part}: its latest figures, or why it has none (${why.slice(0, 70)})`);
-    if (latest === 0) continue;
+    ok(cards.length === 1 || (cards.length === 0 && /no line|no figure|No student|no student|No term|None of/.test(why)),
+       `${part}: its one figure, or why it has none (${why.slice(0, 70)})`);
+    if (cards.length === 0) continue;
     drawn += 1;
     const lines = await plot(`${part}_plot`);
-    ok(lines && lines.names.length === latest, `${part}: a line a figure (${lines?.names})`);
+    ok(lines && lines.names.length >= 1, `${part}: its lines are drawn (${lines?.names})`);
     ok(lines && lines.names.every((n) => / · /.test(n)), `${part}: each line is named with its trend`);
     ok(lines && !lines.dash.includes('dot') && !lines.names.some((n) => /university/i.test(n)),
        `${part}: the college's own lines only, no other set beside them`);
@@ -115,33 +120,45 @@ try {
     await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}${part}_table`);
     await waitForSelector(page, `#${NS}${part}_table .rt-tbody .rt-tr`, { timeout: 60000 });
     const bands = await readBands(page, `${NS}${part}_table`);
-    ok(bandsFault(bands) === '' && bands?.groups.length === latest,
+    ok(bandsFault(bands) === '' && bands?.groups.length === lines.names.length,
        `${part}: a tinted column group a line (${bands?.groups.map((g) => g.name)})`);
 
-    // Each card is keyed to its line: the key is the line's colour on the
-    // chart, and the card says where the line started and which way it goes.
-    const cards = await page.$$eval(`#${NS}${part}_latest .stat-card`, (els) => els.map((el) => ({
-      label: el.querySelector('.stat-lbl')?.innerText.trim(),
-      key: el.querySelector('.stat-key') ? getComputedStyle(el.querySelector('.stat-key')).backgroundColor : '',
-      notes: [...el.querySelectorAll('.stat-compare')].map((n) => n.innerText.trim()) })));
-    const colour = Object.fromEntries(lines.names.map((n, i) => [n.split(' · ')[0], String(lines.colors[i]).toUpperCase()]));
-    ok(cards.every((c) => c.key && hex(c.key) === colour[c.label]),
-       `${part}: each card's key is its line's colour (${cards.map((c) => `${c.label} ${c.key && hex(c.key)}/${colour[c.label]}`)})`);
-    ok(cards.every((c) => c.notes.some((n) => /^(from .+ in (Fall|Spring|Summer) \d{4}|its only term drawn), /.test(n))),
-       `${part}: each card says where its line started, and its trend (${cards[0]?.notes.join(' | ')})`);
+    // The one figure. A rate topic's is its first line's latest term, with
+    // the count behind it keyed in that line's colour; a count topic's is its
+    // lines added together in the latest term any of them has.
+    const card = cards[0];
+    const known = (ys) => ys.filter((v) => v != null);
+    if (RATES.includes(part)) {
+      const last = known(lines.y[0]).pop();
+      ok(/%$/.test(card.figure) && Math.abs(parseFloat(card.figure) - last) <= 0.051,
+         `${part}: the figure is its first line's latest rate (${card.figure}, ${card.reading}; the line ends at ${last?.toFixed(2)})`);
+      ok(card.parts.length === 1 && /^of [\d,]+ \S/.test(card.parts[0].label) &&
+         hex(card.parts[0].color) === String(lines.colors[0]).toUpperCase(),
+         `${part}: with the count behind it, keyed in that line's colour (${card.parts.map((x) => `${x.value} ${x.label} ${hex(x.color)}`)})`);
+    } else {
+      const at = Math.max(...lines.x.map((xs) => lines.order.indexOf(xs[xs.length - 1])));
+      const inTerm = lines.x.map((xs, i) => lines.y[i][xs.indexOf(lines.order[at])]).filter((v) => v != null);
+      const total = inTerm.reduce((a, b) => a + b, 0);
+      ok(Number(card.figure.replace(/,/g, '')) === total,
+         `${part}: the figure is its lines added together in their latest term (${card.figure}, ${card.reading}; ${inTerm})`);
+      ok(card.parts.length === 0 || card.parts.length === inTerm.length,
+         `${part}: its parts are its lines, where they are few (${card.parts.map((x) => `${x.value} ${x.label}`)})`);
+    }
+    ok(/^(Fall|Spring|Summer) \d{4}$/.test(card.term) && !TREND_WORDS.test(card.text),
+       `${part}: the card names its term and words no trend (${card.text.replace(/\s+/g, ' ')})`);
+    ok(Math.abs(card.height - card.beside) <= 4,
+       `${part}: the card fills the space beside its chart (${Math.round(card.height)} / ${Math.round(card.beside)})`);
 
-    // The cards stand beside the chart, the topic the full width.
+    // The card stands beside the chart, the topic the full width.
     // A DOMRect's fields are getters, which do not cross back from the page:
     // copy the numbers out.
     const place = await page.evaluate((ns, pt) => {
       const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, width: b.width }; };
       const plotEl = document.getElementById(`${ns}${pt}_plot`);
-      // The cards' output takes no box of its own: the grid lays out the cards' block.
-      return { cards: box(document.querySelector(`#${ns}${pt}_latest .trend-cards`)), plot: box(plotEl),
-               tile: box(plotEl.closest('.college-glance-tile')), glance: box(plotEl.closest('.college-glance')) };
+      return { tile: box(plotEl.closest('.college-glance-tile')), glance: box(plotEl.closest('.college-glance')) };
     }, NS, part);
-    ok(place.cards.right <= place.plot.left + 1 && Math.abs(place.cards.top - place.plot.top) < 40,
-       `${part}: its cards stand beside its chart (cards end at ${Math.round(place.cards.right)}, chart starts at ${Math.round(place.plot.left)})`);
+    ok(card.right <= card.plotLeft + 1 && Math.abs(card.top - card.plotTop) < 40,
+       `${part}: its card stands beside its chart (card ends at ${Math.round(card.right)}, chart starts at ${Math.round(card.plotLeft)})`);
     ok(place.tile.width >= place.glance.width - 2,
        `${part}: the topic is the full width (${Math.round(place.tile.width)} of ${Math.round(place.glance.width)})`);
   }
