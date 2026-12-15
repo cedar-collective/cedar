@@ -18,8 +18,13 @@
 #   Readable      the running total is whole and the credit from elsewhere is
 #                 on record; the rest are counted (`terms$n_not_readable`),
 #                 never placed. They are mostly a term's new students, and
-#                 students whose record began before the class lists, who are
-#                 among the furthest along: every count here is a floor.
+#                 students whose record began before the class lists
+#                 (`terms$n_before_records`, counted apart), so every count
+#                 here is a floor. Of those, the students already at the near
+#                 line on the part of their record that can be read
+#                 (`terms$n_before_records_far`) are in one of the groups for
+#                 certain, their earlier credits coming on top: which group
+#                 cannot be said.
 #   No degree     awarded_degrees(). A student awarded a degree before the
 #                 term is working on another and is left out
 #                 (`terms$n_prior_degree`).
@@ -79,7 +84,8 @@ CREDIT_STANDING_OUTCOMES <- c("degree", "enrolled", "gone")
 #' @param programs `cedar_programs`, for the credit brought from elsewhere.
 #' @param degrees `cedar_degrees`.
 #' @param attempts `cedar_attempts`, for what the students past the line took.
-#' @param opt `data_edges` (required: settled, graded and degree edges),
+#' @param opt `data_edges` (required: settled, graded and degree edges; its
+#'   `first_enrolled`, when it holds one, is recorded as `meta$records_begin`),
 #'   `term_type` (default "fall"), `student_level`, `campus`, `college`,
 #'   `dept_code` (of the anchor term; NULL keeps all), `breaks` (lower edges
 #'   of the bands), `line` (default `DEGREE_CREDITS`), `ceiling` (default
@@ -97,15 +103,21 @@ CREDIT_STANDING_OUTCOMES <- c("degree", "enrolled", "gone")
 #'   or NA); `by_term` (`term`, `band`, `n`, `n_followed`, `n_degree`,
 #'   `n_enrolled`, `n_gone`); `by_group` (the same counts by `term` and
 #'   `group`, every group a row in every term); `terms` (`term`, `n_enrolled`,
-#'   `n_prior_degree`, `n_not_readable`, `n_placed`, `followed`); `courses`
+#'   `n_prior_degree`, `n_not_readable`, `n_before_records` (those of
+#'   `n_not_readable` whose running total is not whole: the record began
+#'   before the class lists), `n_before_records_far` (those of them at
+#'   `opt$near` earned credits or more on the record that can be read, a floor
+#'   under what they hold), `n_placed`, `followed`); `courses`
 #'   (`subject_course`, `campus`, `n_students`, `n_own_dept`, `share_pct` of
 #'   `meta$n_course_students`); `course_mix` (`group` "past" or "near",
 #'   `n_students`, `n_courses`, `n_own_dept`, `n_upper`); `courses_by_major`
 #'   and `course_mix_by_major` (the same by `primary_major_code`, a course
 #'   listed under a major at `opt$min_major_n` of its students, its
 #'   `share_pct` of the major's students past the line); `meta`, with
-#'   `latest_term` (the last anchor term) and `followed_term` (the last one
-#'   with a year later to read; NULL when none has)).
+#'   `latest_term` (the last anchor term), `followed_term` (the last one
+#'   with a year later to read; NULL when none has) and `records_begin` (the
+#'   first term of the data, `opt$data_edges$first_enrolled`; NULL when the
+#'   edges do not hold it)).
 get_credit_standing <- function(student_terms, programs, degrees, attempts, opt = list()) {
   needed <- c("student_id", "term", "enrolled", "student_level", "student_campus", "primary_major_code",
               "primary_college_code", "primary_dept_code", "attempted_unm_credits")
@@ -136,6 +148,7 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
 
   timeline <- build_credit_timeline(anchors, programs, list(earned = TRUE)) %>%
     transmute(student_id, term = as.integer(term),
+              whole = timeline_valid,
               readable = timeline_valid & transfer_earned_known & !is.na(total_earned_entering),
               earned = total_earned_entering, elsewhere = transfer_earned, earned_here = unm_earned_entering,
               attempted = ifelse(transfer_credits_known, total_credits_entering, NA_real_),
@@ -176,7 +189,10 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
   terms <- placed %>%
     group_by(term) %>%
     summarize(n_enrolled = n(), n_prior_degree = sum(prior_degree),
-              n_not_readable = sum(!prior_degree & !readable), n_placed = sum(!prior_degree & readable),
+              n_not_readable = sum(!prior_degree & !readable), n_before_records = sum(!prior_degree & !whole),
+              # What can be read of a record that began earlier is a floor under the student's credits.
+              n_before_records_far = sum(!prior_degree & !whole & !is.na(earned) & earned >= near),
+              n_placed = sum(!prior_degree & readable),
               .groups = "drop") %>%
     mutate(followed = term %in% followed$term) %>%
     arrange(term)
@@ -194,7 +210,9 @@ get_credit_standing <- function(student_terms, programs, degrees, attempts, opt 
   list(students = students, by_term = by_term, by_group = by_group, terms = terms, courses = took$courses,
        course_mix = took$mix, courses_by_major = took$courses_by_major, course_mix_by_major = took$mix_by_major,
        meta = list(term_type = term_type, latest_term = if (nrow(terms) > 0L) terms$term[[nrow(terms)]],
-                   followed_term = if (length(followed_terms) > 0L) followed_terms[[length(followed_terms)]], line = line, near = near, ceiling = ceiling, breaks = breaks, bands = labels,
+                   followed_term = if (length(followed_terms) > 0L) followed_terms[[length(followed_terms)]],
+                   records_begin = if (!is.null(opt$data_edges[["first_enrolled"]])) as.integer(opt$data_edges[["first_enrolled"]]),
+                   line = line, near = near, ceiling = ceiling, breaks = breaks, bands = labels,
                    follow_terms = follow_terms, settled_edge = settled, graded_edge = graded,
                    degree_edge = degree_edge, last_anchor = last_anchor, course_term = took$term,
                    n_course_students = took$n_students, min_n = as.integer(opt$min_n %||% 10L),

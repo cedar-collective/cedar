@@ -8,8 +8,9 @@ test_that("PC01: this fall's students with the credits, and where their credits 
   expect_equal(c(m$latest_term, m$followed_term, m$course_term), c(202280, 202180, 202280))
   # Fall 2022: C-I (150) has the credits. C-B (165 earned) and C-K (100) are
   # past 160 attempted: the page's third group, not counted here. D-K cannot
-  # be read; D-C holds a degree from the spring and is left out.
-  expect_equal(c(m$n_placed, m$n_past, m$n_not_readable, m$n_prior_degree), c(3L, 1L, 1L, 1L))
+  # be read, nor can C-L (new that fall, nothing on record of credit from
+  # elsewhere); D-C holds a degree from the spring and is left out.
+  expect_equal(c(m$n_placed, m$n_past, m$n_not_readable, m$n_prior_degree), c(3L, 1L, 2L, 1L))
   expect_equal(p$enrolled$bands$band, c("120 to 134", "135 to 149", "150 or more"))
   expect_equal(p$enrolled$bands$n, c(0L, 0L, 1L))
   # C-I brought 150, earned none here and attempted nothing more.

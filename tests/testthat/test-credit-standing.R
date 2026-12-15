@@ -46,10 +46,18 @@ test_that("CS01: each fall's students by credits earned entering it, and where t
   expect_equal(f21$n, c(1L, 1L, 2L))
   expect_equal(c(f21$n_degree, f21$n_enrolled, f21$n_gone), c(1L, 0L, 1L, 0L, 1L, 0L, 0L, 0L, 1L))
   expect_equal(r$by_term$n_followed[r$by_term$term == 202280L], rep(0L, 8L))
-  # Counted, not placed: C-G holds a degree by Fall 2021 and C-F's record is not whole.
-  expect_equal(r$terms$n_enrolled, c(4L, 6L, 3L))
+  # Counted, not placed: C-G holds a degree by Fall 2021, C-F's and C-M's
+  # records are not whole, and C-L, new in Fall 2022, has nothing on record of
+  # credit from elsewhere.
+  expect_equal(r$terms$n_enrolled, c(4L, 7L, 4L))
   expect_equal(r$terms$n_prior_degree, c(0L, 1L, 0L))
-  expect_equal(r$terms$n_not_readable, c(0L, 1L, 0L))
+  expect_equal(r$terms$n_not_readable, c(0L, 2L, 1L))
+  # C-F's and C-M's records began before the class lists: counted apart from
+  # C-L. Of the two, C-M already has 100 earned credits on record (in a group
+  # for certain); C-F has none on record entering the fall.
+  expect_equal(r$terms$n_before_records, c(0L, 2L, 0L))
+  expect_equal(r$terms$n_before_records_far, c(0L, 1L, 0L))
+  expect_equal(r$meta$records_begin, 202080L)
   expect_equal(r$terms$n_placed, c(4L, 4L, 3L))
   expect_equal(r$terms$followed, c(TRUE, TRUE, FALSE))
 })

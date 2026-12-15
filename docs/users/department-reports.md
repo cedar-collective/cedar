@@ -75,11 +75,13 @@ Limit** (160 attempted credits or more, whatever they earned). A student
 counts under their primary major in the term counted, on every home campus;
 the Campus box does not apply here.
 
-- **The Three Groups.** How many of the department's majors are enrolled in
-  each group this fall, where the majors in each group in the latest fall that
-  can be followed were a year later, and how many have left in each. A small
-  department has few students in a group, so a share needs 10 students behind
-  it; the counts are always shown.
+- **The Three Groups.** How many of the department's majors were enrolled in
+  each group, term by term, a line a group, with each line's latest count
+  beside the chart and a dotted line for the majors who are in one of the
+  groups and cannot be placed in one (their record began before the class
+  lists and already holds 90 earned credits). Term type switches between
+  falls and springs. A small department has few students in a group, so a
+  line may move by a handful of students.
 - **Courses Not Yet Passed.** The department's own courses its majors in the
   groups have tried and not passed.
 - **Leaving Without a Degree.** The majors in the three groups who left, term

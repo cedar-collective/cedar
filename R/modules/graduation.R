@@ -5,7 +5,7 @@
 # and with each student in one of them or in none: close to a degree (90 to
 # 119 earned credits), has the credits (120 earned or more), and past the aid
 # limit (160 attempted or more, whatever they earned). It opens with the three
-# side by side (modules/graduation-three-groups.R, which Dept Trends shares),
+# term by term (modules/graduation-three-groups.R, which Dept Trends shares),
 # then gives each a tab with the same sections
 # (modules/graduation-group.R, a nested module mounted once a group); the
 # middle tab adds what is particular to students past 120 credits
@@ -60,8 +60,9 @@ graduationUI <- function(id, campuses, colleges) {
     # The three groups side by side (modules/graduation-three-groups.R, shared
     # with Dept Trends).
     graduationThreeGroupsUI(
-      ns("groups"), "Who is close to a degree, who has the credits for one, and who is past the aid limit?",
-      concept = "graduation.three-groups", later_concept = "graduation.groups-year-later"),
+      ns("groups"),
+      "Term by term, how many students are close to a degree, have the credits for one, or are past the aid limit?",
+      concept = "graduation.three-groups"),
     navset_tab(
       id = ns("view"),
       group_panel("close", concept = "graduation.group-close"),
@@ -186,30 +187,37 @@ graduation_payload_job <- function(tables, level, campus, line = GRADUATION_LINE
 # The students enrolled each fall with no degree, by the credits they began it
 # with (get_credit_standing()), for one level, home campuses and colleges: the
 # enrolled side of the three-group view and of the middle tab's past-120
-# sections, built once for both.
-graduation_standing_job <- function(tables, level, campus, college = NULL, dept_code = NULL) {
+# sections, built once for both. term_type "spring" is the same reading of
+# each spring, which only the three-group view's spring line draws.
+graduation_standing_job <- function(tables, level, campus, college = NULL, dept_code = NULL, term_type = "fall") {
   .graduation_check_tables(tables)
   scope <- graduation_page_scope(level, campus, college = college, dept_code = dept_code)
-  list(key = list("graduation_standing", scope$level, scope$campus, scope$college, scope$dept_code),
+  list(key = list("graduation_standing", scope$level, scope$campus, scope$college, scope$dept_code, term_type),
        build = function() get_credit_standing(
          tables$student_terms, tables$programs, tables$degrees, tables$attempts,
-         list(data_edges = tables$edges, student_level = scope$level, campus = scope$campus,
+         list(data_edges = tables$edges, term_type = term_type, student_level = scope$level, campus = scope$campus,
               college = scope$college, dept_code = scope$dept_code, min_n = 10L)))
 }
 
-# The three groups side by side. The enrolled side is read at the level a
+# The three groups term by term. The enrolled side is read at the level a
 # bachelor's degree is earned at: the groups are that degree's credits. The
-# page has no department box; Dept Trends reads one department's
-# (graduation_summary_payload()).
+# falls are the shared standing the middle tab reads too; the springs are
+# read here for their line alone and not kept. The page has no department
+# box; Dept Trends reads one department's (graduation_summary_payload()).
 graduation_groups_job <- function(tables, level, campus, college = NULL, dept_code = NULL) {
   .graduation_check_tables(tables)
   scope <- graduation_page_scope(level, campus, college = college, dept_code = dept_code)
   opt <- graduation_page_opt(scope, tables$edges)
   standing <- graduation_standing_job(tables, level, campus, college, dept_code)
+  springs <- graduation_standing_job(tables, level, campus, college, dept_code, term_type = "spring")
   list(key = list("graduation_groups", scope$level, scope$campus, scope$college, scope$dept_code),
-       build = function() build_graduation_groups(
-         .graduation_parts(tables, scope, opt)$exit,
-         if (identical(scope$level, credits_past_degree_level())) cedar_shared_result(standing$key, standing$build)))
+       build = function() {
+         enrolled <- identical(scope$level, credits_past_degree_level())
+         build_graduation_groups(
+           .graduation_parts(tables, scope, opt)$exit,
+           if (enrolled) cedar_shared_result(standing$key, standing$build),
+           other_terms = if (enrolled) springs$build())
+       })
 }
 
 # One department's courses its majors in the three groups have tried and not

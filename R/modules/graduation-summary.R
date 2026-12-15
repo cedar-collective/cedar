@@ -74,9 +74,9 @@ graduationSummaryUI <- function(id) {
   tagList(
   graduationThreeGroupsUI(
     ns("groups"),
-    paste("Of this department's undergraduate majors who are far along with no degree, how many are close to a",
-          "degree, how many have the credits for one, and how many are past the aid limit?"),
-    concept = "dept-trends.three-groups", later_concept = "dept-trends.groups-year-later"),
+    paste("Term by term, how many of this department's undergraduate majors are close to a degree, have the",
+          "credits for one, or are past the aid limit?"),
+    concept = "dept-trends.three-groups"),
   dashboard_section(
     "Courses Not Yet Passed",
     "Which of the department's courses have its majors in the three groups tried and not yet passed?",

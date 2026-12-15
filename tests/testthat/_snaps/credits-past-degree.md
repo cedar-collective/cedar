@@ -4,7 +4,7 @@
       cat(format_credits_past_degree(p), sep = "\n")
     Output
       PAST 120 CREDITS
-      Enrolled in Fall 2022 with no degree: 3 readable, 1 not readable, 1 with an earlier degree left out
+      Enrolled in Fall 2022 with no degree: 3 readable, 2 not readable, 1 with an earlier degree left out
       Past 120 earned and under 160 attempted: 1 (120 to 134: 0; 135 to 149: 0; 150 or more: 1)
       Where the credits came from (120 earned credits or more and under 160 attempted, 1): None: 0; 1 to 29: 0; 30 to 59: 0; 60 or more: 1; mean brought 150.0, earned here 0.0, attempted and not earned 0.0 (1 with attempted on record)
       Where the credits came from (160 attempted credits or more, whatever they earned, 2): None: 1; 1 to 29: 0; 30 to 59: 0; 60 or more: 1; mean brought 50.0, earned here 82.5, attempted and not earned 40.0 (2 with attempted on record)

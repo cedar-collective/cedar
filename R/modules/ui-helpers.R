@@ -184,7 +184,9 @@ cedar_stat_card <- function(value, label, note = NULL, class = NULL, series = NU
 #           `note` column adds a line of its own to each card.
 #   rate    TRUE for a rate in percent, FALSE for a count.
 #   absent  what to say when there is no line (NA or NULL: a plain "no figure").
-cedar_trend_cards <- function(latest, rate = TRUE, absent = NULL) {
+#   trend   FALSE for lines no trend is read for: a card then says where its
+#           line started and names no direction.
+cedar_trend_cards <- function(latest, rate = TRUE, absent = NULL, trend = TRUE) {
   if (NROW(latest) == 0L) {
     return(p(class = "text-note", if (is.null(absent) || is.na(absent)) "There is no figure here." else absent))
   }
@@ -195,11 +197,13 @@ cedar_trend_cards <- function(latest, rate = TRUE, absent = NULL) {
         l <- latest[i, ]
         since <- if (l$first_term == l$term) "its only term drawn"
                  else paste0("from ", figure(l$first_value), " in ", fmt_term(l$first_term))
-        trend <- if (is.na(l$direction)) "trend not read" else unname(CEDAR_TREND_WORDS[[l$direction]])
+        going <- if (!isTRUE(trend)) NULL
+                 else if (is.na(l$direction)) ", trend not read"
+                 else paste0(", ", unname(CEDAR_TREND_WORDS[[l$direction]]))
         cedar_stat_card(figure(l$value), l$line,
                         note = c(paste0(fmt_term(l$term), if (counted) paste0(", ", fmt_count(l$k), " of ", fmt_count(l$n))),
                                  if ("note" %in% names(latest) && !is.na(l$note)) l$note,
-                                 paste0(since, ", ", trend)),
+                                 paste0(since, going)),
                         series = if (!is.na(l$series) && l$series <= CEDAR_SERIES_KEYS) l$series)
       }))
 }

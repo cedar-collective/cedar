@@ -3956,14 +3956,20 @@ ss01 <- local({
 # CS01: enrolled students with no degree by credits earned, and a year later
 # (test-credit-standing.R). CC01's students, read at the start of each fall,
 # with C-K added (165 attempted elsewhere, 100 of them earned; Fall 2022
-# only). Earned credits
+# only), C-L (new in Fall 2022 with a whole record and nothing on record
+# yet of credit from elsewhere: not readable, and not because the record
+# began before the class lists, as C-F's did) and C-M (Fall 2021 only; the
+# record began before the class lists, as C-F's, and 100 earned credits
+# brought from elsewhere are on record, where C-F has none on record
+# entering that fall: C-M is in a group for certain, C-F may not be). Earned credits
 # entering each fall, and where each student was the fall after:
 #   Fall 2020  C-A 60 (enrolled), C-B 0 (enrolled), C-G 0 (degree that term),
 #              C-J 10 (not enrolled).
 #   Fall 2021  C-A 90 (degree, Spring 2022), C-B 120 (enrolled), C-C 150
-#              (degree that term), C-E 170 (not enrolled). C-F is not readable,
-#              C-G holds a degree already, C-H is a graduate student.
+#              (degree that term), C-E 170 (not enrolled). C-F and C-M are
+#              not readable, C-G holds a degree already, C-H is a graduate student.
 #   Fall 2022  C-B 165, C-I 150, C-K 100: the fall after is past the edge.
+#              C-L is not readable.
 # Past 160 attempted entering the fall: C-E in Fall 2021 (170), and in Fall
 # 2022 C-B (180) and C-K (165 attempted, 100 earned: the line is read on
 # attempted credits, so a student may be past it and not past 120 earned).
@@ -3973,12 +3979,15 @@ ss01 <- local({
 cs01 <- local({
   student_terms <- dplyr::bind_rows(
     cc01$student_terms,
-    cc01$student_terms %>% dplyr::filter(student_id == "C-I") %>% dplyr::mutate(student_id = "C-K")) %>%
+    cc01$student_terms %>% dplyr::filter(student_id == "C-I") %>% dplyr::mutate(student_id = "C-K"),
+    cc01$student_terms %>% dplyr::filter(student_id == "C-I") %>% dplyr::mutate(student_id = "C-L"),
+    cc01$student_terms %>% dplyr::filter(student_id == "C-F") %>% dplyr::mutate(student_id = "C-M")) %>%
     dplyr::mutate(attempted_unm_credits = cumulative_attempted_unm_credits - unm_credits_entering)
   programs <- dplyr::bind_rows(
     cc01$programs,
-    tibble::tibble(student_id = "C-K", student_level = "Undergraduate", inst_credits_attempted = 30,
-                   overall_credits_attempted = 195, inst_credits_earned = 30, overall_credits_earned = 130))
+    tibble::tibble(student_id = c("C-K", "C-M"), student_level = "Undergraduate", inst_credits_attempted = 30,
+                   overall_credits_attempted = c(195, 130), inst_credits_earned = 30,
+                   overall_credits_earned = c(130, 130)))
   took <- tibble::tribble(
     ~student_id, ~subject_course, ~campus, ~department, ~level, ~outcome_category,
     "C-B", "HIST 301", "ABQ", "HIST", "upper", "pass",
@@ -3992,8 +4001,10 @@ cs01 <- local({
     dplyr::mutate(student_id = took$student_id, term = 202280L, subject_course = took$subject_course,
                   campus = took$campus, department = took$department, level = took$level,
                   outcome_category = took$outcome_category)
+  # The records begin in Fall 2020, the scenario's first term.
+  edges <- c(cc01$opt$data_edges, list(first_enrolled = 202080L))
   list(student_terms = student_terms, programs = programs, degrees = cc01$degrees, attempts = attempts,
-       opt = c(cc01$opt, list(min_n = 1L)))
+       opt = c(cc01$opt[c("student_level", "campus")], list(data_edges = edges, min_n = 1L)))
 })
 
 # DC01: credits on the degree record when a bachelor's graduate finished
@@ -4166,12 +4177,21 @@ pc01 <- local({
 #                 X-C, X-H and X-I are in no group.
 #   Enrolled      Fall 2022: close 0, has the credits 1 (C-I), past the limit
 #                 2 (C-B, C-K).
-#   A year later  Fall 2021's students: close 1 (C-A, a degree), has the
-#                 credits 2 (C-B enrolled, C-C a degree), past the limit 1
-#                 (C-E, not enrolled).
+#   Term by term  The records begin in Fall 2020. Close / has the credits /
+#                 past the limit / cannot be placed (at 90 or more on a
+#                 record that began before the class lists):
+#                 Fall 2020 0 / 0 / 0 / 0 (no one at 90 earned yet), Fall
+#                 2021 1 (C-A) / 2 (C-B, C-C) / 1 (C-E) / 1 (C-M; C-F is
+#                 under 90 on record and in no line), Fall 2022
+#                 0 / 1 (C-I) / 2 (C-B, C-K) / 0. Springs (`springs`, the
+#                 same reading of each spring): Spring 2021 no one in a
+#                 group, Spring 2022 0 / 1 (C-D, 150 earned) / 2 (C-A, 96
+#                 earned and 165 attempted; C-B, 150 and 165) / 0.
 gg01 <- list(
   exit = get_exit_credits(xc01$student_terms, xc01$programs, xc01$degrees, xc01$terms, xc01$opt),
-  standing = get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, cs01$opt))
+  standing = get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts, cs01$opt),
+  springs = get_credit_standing(cs01$student_terms, cs01$programs, cs01$degrees, cs01$attempts,
+                                c(cs01$opt, list(term_type = "spring"))))
 
 # NP01: courses tried and not passed entering a term (test-courses-not-passed.R).
 # Graded through Fall 2022, so a student is read at Spring 2023 or earlier.

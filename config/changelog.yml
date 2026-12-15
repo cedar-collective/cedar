@@ -63,6 +63,9 @@ changelog:
       - kind: deeper
         text: "Retention > Who Isn't Coming Back counts five warning signs and draws them. By the end of a term a student may have withdrawn from a course late, got a D, F or other non-passing grade, passed nothing, finished in fewer than 12 credits, or come in with a GPA under 2.0. The section counts how many of the five each student had and draws a line for students with none, one, two, and three or more: how often each came back the next term, with the latest figures beside the chart and how many of the students who did not come back were in each group. Each Sign on Its Own takes one sign at a time, beside the students without it. The table of two signs in one term it replaces is in the fold under each chart, for every term."
         tab: "retention"
+      - kind: clearer
+        text: "Graduation opens on a chart in place of a table. The Three Groups draws how many students were enrolled close to a degree, with the credits for one, and past the aid limit, term by term, a line a group, with each group's latest count beside it and a switch between falls and springs. A dotted line counts the students who are in one of the groups and cannot be put in one, because their record began before the class lists, so a group's rise can be read against it. A Year Later is gone from the top of the page: what happened to each group's students is in its own tab. Dept Trends > Graduation shows the same chart for one department's majors."
+        tab: "graduation"
 
   - version: "v2.5.0"
     date: "2026-12-05"

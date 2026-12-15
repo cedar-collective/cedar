@@ -39,23 +39,30 @@ The page follows three groups. A student is in one of them or in none.
 - **Under 90 credits.** Students with fewer than 90 earned credits are on the
   Retention page.
 
-The table at the top sets the groups side by side: how many students are
-enrolled in each this fall, where the students who began an earlier fall in
-each were a year later (a degree, still enrolled, not enrolled), and how many
-have left, with the share ever Pell-eligible and the share with a GPA under
-2.0. The chart under it draws the year later for the three groups, by students
-or by share. It draws the latest fall that can be followed and no line of
-falls. The class lists begin in 2019, so in the early falls the only students
-this far along whose credits can be read had just arrived with most of their
-credit. A line would move because more records can be read, not because more
-students finished.
+The chart at the top draws how many students were enrolled in each group,
+term by term, a line a group, with each line's latest count on a card beside
+it. **Term type** switches between the falls and the springs, on one scale.
+The table behind the chart is folded under it.
+
+A student with no degree whose record began before the class lists do is in
+no group: what they earned before then cannot be read. A fourth, dotted line,
+**Cannot Be Placed**, counts those of them who already have 90 earned credits
+on the part of the record that can be read. They are in one of the three
+groups for certain, and which cannot be said. The others, under 90 on what can
+be read, are counted in the table behind the chart. The
+lines begin five years after the class lists (the class lists begin in 2019),
+because before then most students this far along could not be placed. Part of
+each line's rise since is records that can now be read, so a group's rise is
+read against the dotted line's fall. For that reason the page names no trend
+for these lines and gives no group as a share of a term's students.
 
 Two counts, never divided by each other:
 
-- **Enrolled.** Students enrolled in a fall with no degree, placed by the
+- **Enrolled.** Students enrolled in a term with no degree, placed by the
   credits they began it with, counted term by term from the class lists. A
   student whose record began before the class lists cannot be placed, so each
-  enrolled count is a floor.
+  enrolled count is a floor. In the latest term a new student has nothing on
+  record yet of credit brought from elsewhere and is not placed until it is.
 - **Left.** The last term a student was enrolled at the university, at any
   level, was followed by two regular terms with no enrollment (summer is not a
   step), and the student holds no degree of any kind. They are placed by the

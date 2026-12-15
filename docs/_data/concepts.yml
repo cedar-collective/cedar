@@ -86,16 +86,12 @@ concepts:
     bachelor's degree asks for. Past the aid limit: 160 attempted credits or
     more, whatever they earned, which is where financial aid generally stops
     paying. A student is in one group only: anyone past 160 attempted is in
-    the third and not in the first two. The table sets the groups side by
-    side: how many are enrolled now, where students like them were a year
-    later, and how many have left. Students with fewer than 90 credits are on
-    the Retention page.
-  graduation.groups-year-later: >-
-    This takes the students who began a fall in each group and shows where
-    they were the next fall: graduated, still enrolled, or gone. It compares
-    the groups by how many students each loses and by what share. Only the
-    latest fall is drawn: in earlier falls too few of these students' credits
-    can be read to compare one fall with another.
+    the third and not in the first two. The chart draws how many students were
+    enrolled in each group, term by term, with each group's latest count
+    beside it. A fourth, dotted line is the students who are in one of the
+    groups and cannot be put in one: their record began before the class lists
+    do, and the part that can be read already holds 90 earned credits.
+    Students with fewer than 90 credits are on the Retention page.
   graduation.group-close: >-
     These students have 90 to 119 earned credits: most of a degree, with about
     a year of courses to go. The tab shows how many leave and from which
@@ -206,16 +202,13 @@ concepts:
     credits: 120 earned credits or more, the number a bachelor's degree asks
     for. Past the aid limit: 160 attempted credits or more, whatever they
     earned, which is where financial aid generally stops paying. A student is
-    in one group only. The table sets the groups side by side: how many of the
-    department's majors are enrolled in each now, where the majors in each a
-    year earlier were by this fall, and how many have left. A small department
-    has few students in each group, so a share is shown only where enough
-    students are behind it.
-  dept-trends.groups-year-later: >-
-    This takes the department's majors who began a fall in each group and
-    shows where they were the next fall: graduated, still enrolled, or gone.
-    Only the latest fall is drawn: in earlier falls too few of these students'
-    credits can be read to compare one fall with another.
+    in one group only. The chart draws how many of the department's majors
+    were enrolled in each group, term by term, with each group's latest count
+    beside it. A fourth, dotted line is the majors who are in one of the
+    groups and cannot be put in one: their record began before the class lists
+    do, and the part that can be read already holds 90 earned credits. A small
+    department has few students in each group, so a line may move by a
+    handful of students.
   dept-trends.courses-not-passed: >-
     These are the department's own courses that its majors in the three groups
     have tried and not yet passed: they took the course, got a grade below C or

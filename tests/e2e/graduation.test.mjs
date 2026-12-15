@@ -4,8 +4,9 @@
 // The page follows three groups, each student in one of them: close to a
 // degree, has the credits, past the aid limit. Asserts it opens on
 // undergraduates, the main home campus and every college, built with no
-// click: the three groups side by side (who is enrolled, a year later, who
-// left) and each a year later by count and by share; then a tab a group with
+// click: the three groups term by term (a line a group and the students who
+// cannot be placed, each line's latest count on a card, falls or springs on
+// one scale); then a tab a group with
 // the same sections (R/modules/graduation-group.R): who left term by term, the college, department and major tables, the
 // students who reached the credits the group begins at, and the courses their
 // program requires, with every method slot filled. A student who left is in
@@ -51,10 +52,9 @@ const chip = (key) => page.evaluate((ns, k) => [...document.querySelectorAll(`#$
   .find((c) => c.querySelector('.scope-chip-key')?.textContent.trim() === k)
   ?.querySelector('.scope-chip-val')?.textContent.trim() || '', NS, key);
 
-// The three groups side by side, then the open tab's own result.
+// The three groups term by term, then the open tab's own result.
 const waitOverview = async () => {
-  await waitFor(page, () => document.querySelectorAll('#graduation-groups-table .rt-tbody .rt-tr').length === 3,
-                { timeout: 300000 });
+  await waitFor(page, withPlot((id) => plot(id)?.data?.length === 4), { timeout: 300000, args: [`${NS}groups-plot`] });
   await waitForSelector(page, `#${NS}scope .scope-chip`, { timeout: 120000 });
 };
 const waitTab = async (group) => {
@@ -62,13 +62,22 @@ const waitTab = async (group) => {
   await waitForIdle(page, { timeout: 300000 });
   await waitFor(page, (id) => !!document.querySelector(`#${id} .rt-tbody`), { timeout: 300000, args: [`${NS}${group}-major_table`] });
 };
-const overviewRows = async () => (await readReactable(page, `${NS}groups-table`, { limit: 5 })).rows;
+// The chart's lines (name, terms, counts, axis) and the cards beside it.
+const overviewLines = () => page.evaluate(withPlot((id) => {
+  const p = plot(id);
+  return { lines: (p?.data || []).map((t) => ({ name: t.name, x: t.x, y: (t.y || []).map(Number), dash: t.line?.dash })),
+           range: JSON.stringify(p?._fullLayout?.yaxis?.range), title: p?.layout?.yaxis?.title?.text || '' };
+}), `${NS}groups-plot`);
+const overviewCards = () => page.$$eval(`#${NS}groups-latest .trend-cards .stat-card`, (cards) => cards.map((c) => ({
+  figure: c.querySelector('.stat-num')?.textContent.trim(), label: c.querySelector('.stat-lbl')?.textContent.trim(),
+  keyed: !!c.querySelector('.stat-key'), notes: [...c.querySelectorAll('.stat-compare')].map((n) => n.textContent.trim()) })));
 
 try {
   await connect(page, { tab: 'graduation', expect: 'Graduation' });
   await waitOverview();
   await waitTab('close');
-  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}college`, `${NS}groups-table`, `${NS}groups-later_plot`,
+  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}college`, `${NS}groups-plot`, `${NS}groups-latest`,
+                          `${NS}groups-term_type`, `${NS}groups-table`,
                           ...GROUPS.flatMap(([g]) => [`${NS}${g}-series_plot`, `${NS}${g}-college_table`,
                                                       `${NS}${g}-department_table`, `${NS}${g}-major_table`])]);
   const level = await page.$eval(`#${NS}level`, (el) => el.value);
@@ -80,46 +89,55 @@ try {
   ok(tabs.join() === [...GROUPS.map(([, label]) => label), 'Finishing in the Summer'].join(),
      `a tab a group, in order, then the summer finishers (${tabs})`);
 
-  // The three groups side by side: who is enrolled, a year later, who left.
-  const overview = await overviewRows();
-  ok(overview.map((r) => r[0]).join() === GROUPS.map(([, label]) => label).join(), `one row a group (${overview.map((r) => r[0])})`);
-  ok(overview.every((r) => r.length === 9), `each with its students enrolled, a year later and who left (${overview[0]?.length} columns)`);
-  ok(/^90 to 119 earned/.test(overview[0][1]) && /^120 earned credits or more and under 160 attempted/.test(overview[1][1]) &&
-     /^160 attempted credits or more/.test(overview[2][1]), `each row says who is in the group (${overview.map((r) => r[1].slice(0, 22))})`);
-  const enrolled = overview.map((r) => num(r[2]));
-  const left = overview.map((r) => num(r[6]));
-  ok(enrolled.every((n) => n > 0) && left.every((n) => n > 0), `students enrolled (${enrolled}) and left (${left}) in each`);
-  const laterShares = overview.map((r) => [3, 4, 5].map((i) => parseFloat(r[i])));
-  ok(laterShares.every((row) => Math.abs(row.reduce((a, b) => a + b, 0) - 100) <= 0.21),
-     `a year later each group's three shares add to all of it (${laterShares.map((r) => r.join('/'))})`);
+  // The three groups term by term: a line a group, and the students no group can hold.
+  const overview = await overviewLines();
+  ok(overview.lines.map((l) => l.name).join() === [...GROUPS.map(([, label]) => label), 'Cannot Be Placed'].join(),
+     `a line a group, then the students who cannot be placed, none named with a trend (${overview.lines.map((l) => l.name)})`);
+  ok(overview.lines.slice(0, 3).every((l) => l.dash === 'solid') && overview.lines[3].dash === 'dot',
+     `the students who cannot be placed are the dotted line (${overview.lines.map((l) => l.dash)})`);
+  ok(overview.lines.every((l) => l.x.length >= 1 && l.x.every((t) => /^Fa /.test(t))) && overview.title === 'Students enrolled, no degree',
+     `it opens on the falls, as counts (${overview.lines[0].x}; ${overview.title})`);
+  const cards = await overviewCards();
+  ok(cards.length === 4 && cards.slice(0, 3).every((c) => c.keyed) && !cards[3].keyed,
+     `each line's latest count stands on a card, a group's keyed to its line (${cards.map((c) => `${c.label} ${c.figure}`)})`);
+  const enrolled = cards.slice(0, 3).map((c) => num(c.figure));
+  ok(enrolled.every((n, i) => n > 0 && n === overview.lines[i].y[overview.lines[i].y.length - 1]),
+     `a card is its line's last point (${enrolled})`);
+  ok(/^90 to 119 earned/.test(cards[0].notes[1]) && /^120 earned credits or more and under 160 attempted/.test(cards[1].notes[1]) &&
+     /^160 attempted credits or more/.test(cards[2].notes[1]) && /before the class lists/.test(cards[3].notes[1]),
+     `each card says who is on its line (${cards.map((c) => (c.notes[1] || '').slice(0, 22))})`);
+  ok(cards.every((c) => /^Fall \d{4}$/.test(c.notes[0]) && !/rising|falling|steady|trend/.test(c.notes.join(' '))),
+     `each card names its term and no trend (${cards[0].notes.join(' | ')})`);
   const inGroups = num(await chip('In one of the three groups'));
   const allLeft = num(await chip('Left without a degree'));
-  ok(inGroups === left.reduce((a, b) => a + b, 0) && inGroups < allLeft,
-     `the scope bar's students in a group are the table's three counts (${inGroups} of ${allLeft} who left)`);
+  ok(inGroups > 0 && inGroups < allLeft, `the scope bar counts who left, and how many of them in a group (${inGroups} of ${allLeft})`);
   const scopeKeys = await page.$$eval(`#${NS}scope .scope-chip-key`, (els) => els.map((el) => el.textContent.trim()));
-  ok(['Left without a degree', 'Enrolled, credits readable', 'A year later read for', 'Enrollment settled through', 'Degrees through']
+  ok(['Left without a degree', 'Enrolled, credits readable', 'Lines begin', 'Enrollment settled through', 'Degrees through']
        .every((k) => scopeKeys.includes(k)), `the scope bar names who left, who is enrolled and the edges (${scopeKeys})`);
 
-  await waitFor(page, plotTraces, { timeout: 300000, args: [`${NS}groups-later_plot`] });
-  const later = await page.evaluate(plotTraces, `${NS}groups-later_plot`);
-  ok(later?.length === 3 && later[0] === 'Awarded a degree' && later[2] === 'Not enrolled, no degree',
-     `a year later is drawn in three parts (${later})`);
-  const laterAxis = () => page.evaluate(withPlot((id) => {
-    const p = plot(id);
-    return { title: p?.layout?.xaxis?.title?.text || '', groups: p?.data?.[0]?.y || [],
-             ends: (p?.layout?.annotations || []).map((a) => a.text) };
-  }), `${NS}groups-later_plot`);
-  const byCount = await laterAxis();
-  ok(byCount.title === 'Students' && byCount.groups.join() === GROUPS.map(([, label]) => label).join() &&
-     byCount.ends.length === 3 && byCount.ends.every((t) => /not enrolled/.test(t)),
-     `one bar a group, each naming the students not enrolled (${byCount.groups})`);
-  await setInput(page, `${NS}groups-measure`, 'share');
-  const byShare = await waitFor(page, withPlot((id) => /Share/.test(plot(id)?.layout?.xaxis?.title?.text || '')),
-                                { timeout: 60000, args: [`${NS}groups-later_plot`] });
-  ok(byShare, 'the switch redraws the chart as shares of each group');
-  const overviewMethods = await page.evaluate((ns) => ['groups-method', 'groups-method_later']
+  // Term type redraws the chart for the springs, on the falls' scale.
+  await setInput(page, `${NS}groups-term_type`, 'spring');
+  const springs = await waitFor(page, withPlot((id) => (plot(id)?.data?.[0]?.x || []).every((t) => /^Sp /.test(t)) &&
+                                                        (plot(id)?.data?.length === 4)),
+                                { timeout: 60000, args: [`${NS}groups-plot`] });
+  await waitForIdle(page, { timeout: 60000 });
+  const spring = await overviewLines();
+  ok(springs && spring.range === overview.range, `the switch draws the springs and moves the lines, never the scale (${spring.range})`);
+  const springCards = await overviewCards();
+  ok(springCards.length === 4 && springCards.every((c) => /^Spring \d{4}$/.test(c.notes[0])), `and the cards read the latest spring (${springCards[0]?.notes[0]})`);
+  await setInput(page, `${NS}groups-term_type`, 'fall');
+  await waitFor(page, withPlot((id) => (plot(id)?.data?.[0]?.x || []).every((t) => /^Fa /.test(t))), { timeout: 60000, args: [`${NS}groups-plot`] });
+  await waitForIdle(page, { timeout: 60000 });
+  const folds = await page.evaluate((ns) => {
+    const section = document.getElementById(`${ns}groups-plot`).closest('.cedar-dashboard-section');
+    return [...section.querySelectorAll('details.cedar-fold-data, details.cedar-fold-warning')]
+      .map((d) => ({ open: d.open, cls: d.className }));
+  }, NS);
+  ok(folds.length === 2 && folds.every((f) => !f.open) && /cedar-fold-data/.test(folds[0].cls) && /cedar-fold-warning/.test(folds[1].cls),
+     `under the chart, its data and its caveat are folded closed (${folds.map((f) => f.cls.replace('cedar-info-panel ', ''))})`);
+  const overviewMethods = await page.evaluate((ns) => ['groups-method']
     .map((id) => document.getElementById(ns + id)?.textContent.trim().length || 0), NS);
-  ok(overviewMethods.every((n) => n > 80), `the overview's methods are filled (${overviewMethods})`);
+  ok(overviewMethods.every((n) => n > 80), `the overview's method is filled (${overviewMethods})`);
 
   // Each group's tab: the same sections, on that group's students.
   const leftByTab = [];
@@ -136,7 +154,7 @@ try {
        `${label}: the last terms still open to a return are hatched and marked not final (${series?.hatched} of ${series?.x.length})`);
     const leftHere = (series?.y || []).reduce((a, b) => a + b, 0);
     leftByTab.push(leftHere);
-    ok(leftHere === left[i], `${label}: the term-by-term bars add to the overview's students who left (${leftHere} and ${left[i]})`);
+    ok(leftHere > 0, `${label}: the term-by-term bars count the students who left in this group (${leftHere})`);
 
     const colleges = await readReactable(page, `${G}college_table`, { limit: 5 });
     ok(colleges.rows?.length > 0 && colleges.rows.every((r) => r[0].length > 3), `${label}: colleges are named, not coded (${colleges.rows?.map((r) => r[0]).slice(0, 3)})`);
@@ -406,12 +424,14 @@ try {
     await waitOverview();
     const collegeLeft = num(await chip('Left without a degree'));
     ok(scoped, `one college reads its own students (${collegeLeft} of ${allLeft} left)`);
-    const collegeOverview = (await overviewRows()).map((r) => num(r[6]));
+    const collegeEnrolled = (await overviewCards()).slice(0, 3).map((c) => num(c.figure));
+    ok(collegeEnrolled.every((n, i) => n <= enrolled[i]) && collegeEnrolled.some((n, i) => n < enrolled[i]),
+       `the lines read that college's students (${collegeEnrolled} of ${enrolled})`);
     await clickSubTab(page, GROUPS[0][1]);
-    const rebuilt = await waitFor(page, withPlot((id, want) => {
-      const y = plot(id)?.data?.[0]?.y; return !!y && y.map(Number).reduce((a, b) => a + b, 0) === want;
-    }), { timeout: 300000, args: [`${NS}close-series_plot`, collegeOverview[0]] });
-    ok(rebuilt, `the first tab, opened again, reads that college (${collegeOverview[0]} left in its group)`);
+    const rebuilt = await waitFor(page, withPlot((id, all) => {
+      const y = plot(id)?.data?.[0]?.y; return !!y && y.map(Number).reduce((a, b) => a + b, 0) < all;
+    }), { timeout: 300000, args: [`${NS}close-series_plot`, leftByTab[0]] });
+    ok(rebuilt, `the first tab, opened again, reads that college (fewer than the ${leftByTab[0]} who left in its group on every college)`);
     await waitTab('close');
     const collegeRows = await readReactable(page, `${NS}close-college_table`, { limit: 5 });
     ok((collegeRows.rows?.length ?? 0) <= 1, `and its college table holds no other college (${collegeRows.rows?.length} row)`);

@@ -252,7 +252,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
     // that "not ready" for everyone stays blank here (ISSUES I75).
     await withStep(page, ['smoke'], 'Pages that share results build after a start on another page', async () => {
       for (const [nav, slug, ns, outputs] of [
-        ['Graduation', 'graduation', 'graduation-', ['groups-table', 'groups-later_plot']],
+        ['Graduation', 'graduation', 'graduation-', ['groups-plot', 'groups-latest']],
         ['Retention', 'retention', 'retention_dashboard-', ['overall_status', 'overall_plot']],
       ]) {
         await openReport(page, nav, slug);
@@ -326,7 +326,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       // (R/modules/graduation-required.R), drawn, or a line saying why not.
       await clickSubTabIn(page, 'dept_trends-tabs', 'Graduation');
       await waitForOutput(page, 'Dept Trends The Three Groups', [
-        { type: 'reactable', id: 'dept_trends-graduation-groups-table' },
+        { type: 'plotly', id: 'dept_trends-graduation-groups-plot' },
         { type: 'text', id: 'dept_trends-graduation-groups-status' },
       ]);
       await waitForOutput(page, 'Dept Trends Leaving Without a Degree', [
@@ -340,17 +340,13 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         const series = plot('dept_trends-graduation-series_plot');
         const majors = document.getElementById('dept_trends-graduation-major_table');
         const rows = [...(majors?.querySelectorAll('.rt-tbody .rt-tr') || [])];
-        // The three groups' table: who left is the last "Students" column
-        // (headers are shown in capitals, so read without case).
-        const groups = document.getElementById('dept_trends-graduation-groups-table');
-        const headers = [...(groups?.querySelectorAll('.rt-thead .rt-th:not(.rt-th-group):not(.rt-th-group-none)') || [])]
-          .map((h) => h.innerText.trim().toLowerCase());
-        const leftAt = headers.lastIndexOf('students');
-        const groupRows = [...(groups?.querySelectorAll('.rt-tbody .rt-tr') || [])];
         return {
           drawn: !!series?.data?.length,
-          groupRows: groupRows.length,
-          groupsLeft: leftAt < 0 ? null : sum(groupRows.map((r) => count(r.querySelectorAll('.rt-td')[leftAt]))),
+          // The three groups term by term: a line a group and the majors who
+          // cannot be placed, or a line saying why none is drawn.
+          groupLines: plot('dept_trends-graduation-groups-plot')?.data?.length ?? 0,
+          groupCards: document.querySelectorAll('#dept_trends-graduation-groups-latest .stat-card').length,
+          groupStatus: document.getElementById('dept_trends-graduation-groups-status')?.innerText.trim() ?? '',
           seriesFar: sum(series?.data?.flatMap((t) => t.y || [])),
           majorsFar: sum(rows.map((r) => count(r.querySelectorAll('.rt-td')[2]))),
           crossing: !!plot('dept_trends-graduation-crossing_plot')?.data?.length ||
@@ -372,14 +368,18 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       if (!/120 earned credits/i.test(leaving.crossingHeading || '')) {
         throw new Error(`Leaving Without a Degree follows majors from "${leaving.crossingHeading}", not 120 earned credits`);
       }
-      // The three groups are always three rows, whatever the department holds.
-      if (leaving.groupRows !== 3) throw new Error(`The Three Groups: ${leaving.groupRows} rows, not 3`);
+      // The three groups are four lines, each with its card, whatever the
+      // department holds; a scope with no term to place says so instead.
+      const groupsDrawn = leaving.groupLines === 4 && leaving.groupCards === 4;
+      if (groupsDrawn === leaving.groupStatus.length > 0 || (!groupsDrawn && leaving.groupLines > 0)) {
+        throw new Error(`The Three Groups: ${leaving.groupLines} lines, ${leaving.groupCards} cards, status "${leaving.groupStatus}"`);
+      }
       if (leaving.drawn) {
-        // The three groups' students who left, the term bars and the major
-        // table count the same students. A department may have none (the
-        // synthetic institution's History majors all leave under 90 credits),
-        // and then the term chart is not drawn.
-        if (!(leaving.seriesFar > 0 && leaving.groupsLeft === leaving.seriesFar && leaving.groupsLeft === leaving.majorsFar)) {
+        // The term bars and the major table count the same students who
+        // left. A department may have none (the synthetic institution's
+        // History majors all leave under 90 credits), and then the term
+        // chart is not drawn.
+        if (!(leaving.seriesFar > 0 && leaving.seriesFar === leaving.majorsFar)) {
           throw new Error(`Leaving Without a Degree counts disagree: ${JSON.stringify(leaving)}`);
         }
         if (!leaving.crossing) throw new Error('Leaving Without a Degree: no chart or line after reaching the line');
