@@ -27,10 +27,10 @@
 
 holdsGlanceTab <- function(id) {
   ns <- NS(id)
-  # A topic's row: its latest figures beside its line, the terms folded under.
+  # A topic's row: the one figure it finds beside its lines, the terms folded under.
   row <- function(topic, table_holds) {
     tagList(
-      div(class = "trend-row", uiOutput(ns(paste0("glance_", topic, "_cards"))),
+      div(class = "trend-row trend-row--takeaway", uiOutput(ns(paste0("glance_", topic, "_cards"))),
           plotly::plotlyOutput(ns(paste0("glance_", topic, "_plot")), height = "340px")),
       cedar_data_panel(reactable::reactableOutput(ns(paste0("glance_", topic, "_table"))), description = table_holds))
   }
@@ -236,18 +236,16 @@ holdsLeavingServer <- function(id, tables, active) {
     output$leaving_status <- renderUI(status())
 
     # ── At a Glance ──
-    # A gap as the figure that leads its row: what the comparison finds, the
-    # two rates it is the difference of, and where it started.
-    glance_lead <- function(gap) {
-      if (is.null(gap)) return(NULL)
-      cedar_stat_card(gap$figure, gap$reading, note = c(gap$parts, gap$since))
-    }
     glance_row <- function(topic, y_title) {
+      # One figure a row, what the row finds, filling the space beside the
+      # chart: the gap where the first line is set against another, the first
+      # line's own latest term where it is not. The chart draws the trend and
+      # its hover has each line's terms, so the card words neither.
       output[[paste0("glance_", topic, "_cards")]] <- renderUI({
         p <- payload(); req(p, input$glance_type)
-        gap <- if (topic %in% names(HOLDS_GLANCE_AGAINST)) holds_glance_gap(p, topic, input$glance_type)
-        cedar_trend_cards(holds_glance_latest(p, topic, input$glance_type), lead = glance_lead(gap),
-                          absent = "No term of this type has been read.")
+        found <- holds_glance_takeaway(p, topic, input$glance_type)
+        if (is.null(found)) return(empty_state("No term of this type has been read."))
+        cedar_takeaway_card(fmt_term(found$term), found$figure, found$reading, unit = found$unit, parts = found$parts)
       })
       output[[paste0("glance_", topic, "_plot")]] <- plotly::renderPlotly({
         p <- payload(); req(p, input$glance_type)
@@ -558,13 +556,13 @@ holds_leaving_methods <- function(output, payload) {
   glance_term <- li("A term is the term the students were enrolled in; the opening day is the next term's. Fall ",
                     "to spring reads the fall terms, spring to fall the spring terms, each against its own ",
                     "earlier terms on one scale.")
-  glance_trend <- li("A line's trend is a line fitted through its terms of the chosen type: rising or falling ",
-                     "when the slope is beyond both chance and the ordinary term-to-term swings, which takes ",
-                     "three terms; otherwise steady, or up and down when its terms sit more than ",
-                     CEDAR_TREND_SWING_POINTS, " points from the fitted line.")
-  glance_gap <- li("The figure that leads the row is the latest term's gap: the first rate less the second, in ",
-                   "points. A gap with a trend is widening when it is moving away from zero and narrowing when ",
-                   "it is moving toward it.")
+  glance_trend <- li("A line's trend, named in the legend, is a line fitted through its terms of the chosen ",
+                     "type: rising or falling when the slope is beyond both chance and the ordinary ",
+                     "term-to-term swings, which takes three terms; otherwise steady, or up and down when its ",
+                     "terms sit more than ", CEDAR_TREND_SWING_POINTS, " points from the fitted line.")
+  glance_gap <- li("The figure beside the chart is the latest term's gap: the first rate less the second, in ",
+                   "points, with the two rates under it. Each line's own rate and counts, term by term, are in ",
+                   "the chart's hover and in the table under it, which also gives each term's gap.")
   output$method_glance <- opened(function(p) tags$ul(
     li("Three figures from the two tabs beside this one, each counted one term at a time, so a change shows ",
        "as it happens. At Registration and Holds and Leaving read every term together and break each figure ",
@@ -575,6 +573,9 @@ holds_leaving_methods <- function(output, payload) {
        "one group, the first that applies: a hold that stops registering (not a step), a hold whose code the ",
        "file has not decided or does not list, a step only, holds that stop nothing, no hold. The two groups ",
        "drawn are the two that stand between a student and registering."),
+    li("The figure beside the chart is the latest term's share with a hold that stops registering, with its ",
+       "count under it. Each line's rate and counts, term by term, are in the chart's hover and in the table ",
+       "under it."),
     li("A step is a hold every student in a group is given and clears by doing something: meeting an advisor, ",
        "attending orientation."),
     glance_term, glance_trend,
@@ -606,9 +607,9 @@ holds_leaving_methods <- function(output, payload) {
          "than every term together, so more are left out here than in Among Students Alike on Holds and ",
          "Leaving."),
       glance_gap, glance_term,
-      li("The solid line's trend is read as any rate's. The gap's is read against how far chance moves the ",
-         "held students' rate and the terms' own swings; the dotted line is a weighted rate, and no trend is ",
-         "read for it."),
+      li("The solid line's trend, named in the legend, is read as any rate's: rising or falling when the slope ",
+         "is beyond both chance and the ordinary term-to-term swings. The dotted line is a weighted rate, and ",
+         "no trend is read for it."),
       li("This is how far apart the groups are among students alike in GPA and credits, not what a hold does: ",
          "students with a hold differ from students with none in ways GPA and credits do not hold."))
   })

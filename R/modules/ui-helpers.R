@@ -212,6 +212,40 @@ cedar_trend_cards <- function(latest, rate = TRUE, absent = NULL, trend = TRUE, 
       }))
 }
 
+# The one figure a chart's row finds, filling the space beside the chart: the
+# term it is for, the figure, a few words for what it counts and, under a
+# rule, what it is made of, a row each, keyed to its line on the chart. It
+# words no trend (the chart beside it draws one) and repeats no line's terms
+# (the chart's hover has them). Laid out beside the chart by a
+# `trend-row trend-row--takeaway` (www/cedar-custom.css).
+#   term     the term the figure is for, as shown ("Fall 2025").
+#   figure   the figure, as shown ("+18.3", "11.7%").
+#   unit     what a figure with no unit of its own is in ("points"), or NULL.
+#   reading  what the figure counts, in a few words.
+#   parts    NULL, or what the figure is made of, a row each: `value` (as
+#            shown), `label`, and `series` (the line's place in the chart's
+#            colours; NA for the dotted line the others are set against).
+cedar_takeaway_card <- function(term, figure, reading, unit = NULL, parts = NULL) {
+  if (!is.null(parts)) {
+    missing <- setdiff(c("value", "label", "series"), names(parts))
+    if (length(missing)) stop("cedar_takeaway_card(): parts lacks ", paste(missing, collapse = ", "), ".")
+    if (any(!is.na(parts$series) & !parts$series %in% seq_len(CEDAR_SERIES_KEYS))) {
+      stop("cedar_takeaway_card(): a part's series is a chart colour from 1 to ", CEDAR_SERIES_KEYS, ", or NA.")
+    }
+  }
+  div(class = "stat-card takeaway-card",
+      p(class = "takeaway-term", term),
+      p(class = "takeaway-figure", figure, if (!is.null(unit)) span(class = "takeaway-unit", unit)),
+      p(class = "takeaway-reading", reading),
+      if (NROW(parts) > 0L) div(class = "takeaway-parts", lapply(seq_len(nrow(parts)), function(i) {
+        key <- if (is.na(parts$series[[i]])) "stat-key stat-key--reference"
+               else paste0("stat-key cedar-series-", parts$series[[i]])
+        tagList(span(class = key, `aria-hidden` = "true"),
+                span(class = "takeaway-part-value", parts$value[[i]]),
+                span(class = "takeaway-part-label", parts$label[[i]]))
+      })))
+}
+
 # How many of a chart's line colours have a key (the --series-1 ... tokens in
 # www/cedar-custom.css, CEDAR_PALETTE's validated core; test-architecture.R
 # holds the two together).

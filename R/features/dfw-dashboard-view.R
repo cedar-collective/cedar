@@ -682,6 +682,13 @@ rate_lines_latest <- function(plot_data, y = "pct") {
   rows <- plot_data[!is.na(plot_data[[y]]), , drop = FALSE]
   rows$value <- rows[[y]]
   rows$line <- as.character(rows$line)
+  # No line with a value: no figure, in the same columns (and no max() of nothing).
+  if (nrow(rows) == 0L) {
+    rows$first_term <- rows$term
+    rows$first_value <- rows$value
+    rows$series <- integer()
+    return(rows)
+  }
   latest <- rows %>%
     dplyr::group_by(line) %>%
     dplyr::filter(term == max(term)) %>%  # MAX-TERM-OK: each line's own latest term drawn, for its figure

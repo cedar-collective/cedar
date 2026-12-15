@@ -2639,6 +2639,77 @@ h4.cedar-section-heading {
 .trend-cards .stat-num { font-size: 1.35rem; }
 .trend-cards .stat-lbl { font-size: 0.8rem; color: var(--text-secondary); }
 .trend-cards .stat-compare { font-size: 0.75rem; min-height: 0; }
+/* One figure a chart (cedar_takeaway_card()): the card fills the space beside
+   the chart, the figure large, what it is made of in a keyed list under a
+   rule. */
+.trend-row--takeaway { align-items: stretch; }
+.trend-row--takeaway > .shiny-html-output {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.takeaway-card {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-bottom: 0;
+  padding: var(--space-4) var(--space-5);
+  text-align: left;
+}
+.takeaway-card p { margin: 0; }
+.takeaway-term {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.takeaway-figure {
+  margin-top: var(--space-1);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--charcoal-soil);
+}
+.takeaway-unit {
+  margin-left: var(--space-2);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.takeaway-reading {
+  margin-top: var(--space-1);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--charcoal-soil);
+}
+.takeaway-parts {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+  row-gap: var(--space-2);
+  align-items: baseline;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-warm);
+}
+.takeaway-parts .stat-key { margin-right: 0; align-self: center; }
+.takeaway-part-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--charcoal-soil);
+}
+.takeaway-part-label { font-size: 0.9rem; color: var(--text-secondary); }
+/* The key of the dotted line the others are set against. */
+.stat-key--reference {
+  height: 0;
+  border-top: 2px dotted var(--text-muted);
+  border-radius: 0;
+}
 .downstream-glance-measure { margin: 0.25rem 0 0.5rem; }
 .downstream-glance-step--pending,
 .downstream-glance-step--none { opacity: 0.75; }

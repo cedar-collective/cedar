@@ -31,28 +31,30 @@ switch moves the bars or lines, never the axis under them.
 
 ## At a Glance
 
-Three rows, each a figure to watch beside its line, term by term. A switch
+Three rows, each one figure to watch beside its lines, term by term. A switch
 above them chooses the fall terms (fall to spring) or the spring terms (spring
 to fall); every row keeps one scale for both.
 
 - **Held When Registration Opened.** Of each term's students who could come
   back, the share with a hold that stops registering, and the share with only
   a step to complete (advising, orientation), in force the day the next term's
-  registration opened.
+  registration opened. The figure is the latest term's share with a hold that
+  stops registering.
 - **Registering Late.** Of those who came back, the share who first registered
   in the 30 days before their first class or once it had begun: students with
   a hold that stops registering and students with only a step, against
-  students with no hold (the dotted line). The first figure is the gap between
-  a hold that stops registering and no hold, in points.
+  students with no hold (the dotted line). The figure is the gap between a
+  hold that stops registering and no hold, in points.
 - **Coming Back.** How often students with a hold that stops registering came
   back the next term, against the rate expected of them from that term's
   students with no hold who entered it with the same GPA and credits (the
-  dotted line). The first figure is the gap between the two.
+  dotted line). The figure is the gap between the two.
 
-Each figure gives its term, its counts, where its line started and which way
-it is going. A gap with a trend is *widening* when it is moving away from zero
-and *narrowing* when it is moving toward it. The terms behind a chart are
-folded under it.
+Each figure fills the space beside its chart: its term, the figure, and
+under it the two rates it is the difference of (or, for the first row, its
+count), each keyed to its line. The chart draws the trend, so the figure
+words none. Each line's own rate and counts are in the chart's hover, and the
+terms behind a chart, with each term's gap, are folded under it.
 
 A gap is how far apart the groups are, not what a hold does: students with a
 hold differ from students with none in ways the records do not hold. The next

@@ -65,9 +65,19 @@ try {
     return { lines: p.data.map((t) => ({ name: t.name, x: t.x, y: (t.y || []).map(Number), dash: t.line?.dash })),
              range: JSON.stringify(p._fullLayout?.yaxis?.range) };
   }, `${L}glance_${topic}_plot`);
-  const glanceCards = (topic) => page.$$eval(`#${L}glance_${topic}_cards .trend-cards .stat-card`, (cards) => cards.map((c) => ({
-    figure: c.querySelector('.stat-num')?.textContent.trim(), label: c.querySelector('.stat-lbl')?.textContent.trim(),
-    keyed: !!c.querySelector('.stat-key'), notes: [...c.querySelectorAll('.stat-compare')].map((n) => n.textContent.trim()) })));
+  // A row's one figure: the card beside its chart, and how tall each stands.
+  const glanceCards = (topic) => page.evaluate((cardsId, plotId) => {
+    const plot = document.getElementById(plotId);
+    return [...document.querySelectorAll(`#${cardsId} .takeaway-card`)].map((c) => ({
+      term: c.querySelector('.takeaway-term')?.textContent.trim(),
+      figure: c.querySelector('.takeaway-figure')?.firstChild?.textContent.trim(),
+      unit: c.querySelector('.takeaway-unit')?.textContent.trim() || null,
+      reading: c.querySelector('.takeaway-reading')?.textContent.trim(),
+      parts: [...c.querySelectorAll('.takeaway-part-value')].map((v) => ({
+        value: v.textContent.trim(), label: v.nextElementSibling?.textContent.trim(),
+        key: v.previousElementSibling?.className || '' })),
+      text: c.innerText, height: c.getBoundingClientRect().height, beside: plot?.getBoundingClientRect().height }));
+  }, `${L}glance_${topic}_cards`, `${L}glance_${topic}_plot`);
   const glanceDrawn = (season) => waitFor(page, (prefix, topics, s) => topics.every((t) => {
     const r = document.getElementById(`${prefix}glance_${t}_plot`);
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
@@ -97,15 +107,18 @@ try {
   const fall = {};
   for (const t of TOPICS) fall[t] = { plot: await glancePlot(t), cards: await glanceCards(t) };
   const named = (line, name) => line.name === name || line.name.startsWith(`${name} \u00b7 `);
-  // Held: a line for each of the two groups a hold stands in front of, each with its figure.
+  // Held: a line for each of the two groups a hold stands in front of, and one
+  // figure, the first line's: a card does not repeat what the chart's hover holds.
   ok(fall.held.plot.lines.length === 2 && named(fall.held.plot.lines[0], 'A hold that stops registering') &&
      named(fall.held.plot.lines[1], 'Only a step everyone takes') && fall.held.plot.lines.every((l) => l.dash === 'solid'),
      `Held When Registration Opened draws the two groups a hold stands in front of (${fall.held.plot.lines.map((l) => l.name)})`);
-  ok(fall.held.cards.length === 2 && fall.held.cards.every((c, i) => c.keyed &&
-       Math.abs(parseFloat(c.figure) - last(fall.held.plot.lines[i].y)) <= 0.051),
-     `each figure is its line's latest term, keyed to the line (${fall.held.cards.map((c) => c.figure)})`);
-  ok(fall.held.cards.every((c) => /^Fall \d{4}, [0-9,]+ of [0-9,]+$/.test(c.notes[0]) && /^(from |its only term)/.test(c.notes[1])),
-     `and says its counts, where the line started and which way it is going (${fall.held.cards[0]?.notes.join(' | ')})`);
+  const heldCard = fall.held.cards[0];
+  ok(fall.held.cards.length === 1 && heldCard.unit === null &&
+       Math.abs(parseFloat(heldCard.figure) - last(fall.held.plot.lines[0].y)) <= 0.051,
+     `one figure, a hold that stops registering at its latest term (${fall.held.cards.map((c) => c.figure)})`);
+  ok(/^Fall \d{4}$/.test(heldCard.term) && heldCard.parts.length === 1 && /cedar-series-1/.test(heldCard.parts[0].key) &&
+       /^[0-9,]+$/.test(heldCard.parts[0].value) && /^of [0-9,]+ students$/.test(heldCard.parts[0].label),
+     `and under it its count, keyed to its line (${heldCard.term}; ${heldCard.parts.map((x) => `${x.value} ${x.label}`)})`);
   // Registering Late and Coming Back: the gap leads, the line it is set against is dotted.
   for (const [t, lines, against] of [['late', 3, 'No hold'], ['back', 2, 'Students alike with no hold']]) {
     const { plot, cards } = fall[t];
@@ -116,14 +129,24 @@ try {
     const lead = cards[0];
     const both = plot.lines[0].x.filter((x) => ref.x.includes(x));
     const at = last(both);
-    const gap = plot.lines[0].y[plot.lines[0].x.indexOf(at)] - ref.y[ref.x.indexOf(at)];
-    ok(lead && !lead.keyed && /^[+\u2212]?\d+\.\d points$/.test(lead.figure) && Math.abs(points(lead.figure) - gap) <= 0.051,
-       `${t}: the gap leads the row's figures, the two lines' latest terms apart (${lead?.figure}; ${gap.toFixed(2)})`);
-    ok(/ than | as often as /.test(lead.label) && lead.notes.length === 2 && /^Fall \d{4}: /.test(lead.notes[0]),
-       `${t}: it says what it is a gap in, and its two rates (${lead.label}; ${lead.notes[0]})`);
-    ok(cards.slice(1).filter((c) => c.keyed).length === lines - 1,
-       `${t}: then a figure a line, keyed to it (${cards.slice(1).map((c) => c.label)})`);
+    const rates = [plot.lines[0].y[plot.lines[0].x.indexOf(at)], ref.y[ref.x.indexOf(at)]];
+    const gap = rates[0] - rates[1];
+    ok(lead && lead.unit === 'points' && /^[+\u2212]?\d+\.\d$/.test(lead.figure) && Math.abs(points(lead.figure) - gap) <= 0.051,
+       `${t}: the row's figure is the gap, the two lines' latest terms apart (${lead?.figure} ${lead?.unit}; ${gap.toFixed(2)})`);
+    ok(/ (more often|less often|as often)$/.test(lead.reading) && lead.parts.length === 2 &&
+       lead.parts.every((x, i) => Math.abs(parseFloat(x.value) - rates[i]) <= 0.051) &&
+       lead.parts[0].label === 'A hold that stops registering' && lead.parts[1].label === against,
+       `${t}: under it, the two rates it is the gap between (${lead.reading}; ${lead.parts.map((x) => `${x.value} ${x.label}`).join('; ')})`);
+    ok(/cedar-series-1/.test(lead.parts[0].key) && /stat-key--reference/.test(lead.parts[1].key),
+       `${t}: each rate is keyed to its line, the dotted one as dotted (${lead.parts.map((x) => x.key).join('; ')})`);
+    ok(cards.length === 1, `${t}: the gap is the row's one figure; each line's own are in the chart's hover (${cards.length})`);
   }
+  // A figure fills the space beside its chart and words no trend: the chart draws it.
+  const figures = TOPICS.flatMap((t) => fall[t].cards);
+  ok(figures.every((c) => Math.abs(c.height - c.beside) <= 4),
+     `each figure stands as tall as the chart beside it (${figures.map((c) => `${Math.round(c.height)} / ${Math.round(c.beside)}`).join(', ')})`);
+  ok(figures.every((c) => !/rising|falling|steady|up and down|widening|narrowing|from /i.test(c.text)),
+     `no figure words a trend (${figures.map((c) => c.text.replace(/\s+/g, ' ')).join(' | ')})`);
   ok(fall.back.plot.lines[1].name === 'Students alike with no hold', 'no trend is named for the students-alike line');
 
   // The held row counts At Registration's students: read here, checked there.

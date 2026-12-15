@@ -1,22 +1,37 @@
 # HR02: a topic's row as the page draws it: its lines, its figures, its gap, its scale and its terms
 
     Code
-      str(gap[c("figure", "reading", "parts", "since")])
+      str(held[c("figure", "reading")])
     Output
-      List of 4
-       $ figure : chr "−6.7 points"
-       $ reading: chr "Came back less often than students alike with no hold"
-       $ parts  : chr "Fall 2025: 80.0% with a hold that stops registering, 86.7% for students alike with no hold"
-       $ since  : chr "its only term read, too few terms to judge"
+      List of 2
+       $ figure : chr "37.5%"
+       $ reading: chr "Had a hold that stops registering"
     Code
-      str(holds_glance_gap(holds_leaving_hr02, "late", "spring")[c("figure",
-        "reading", "parts", "since")])
+      as.data.frame(held$parts)
     Output
-      List of 4
-       $ figure : chr "+50.0 points"
-       $ reading: chr "Registered late more often than students with no hold"
-       $ parts  : chr "Spring 2025: 100.0% with a hold that stops registering, 50.0% for students with no hold"
-       $ since  : chr "its only term read, too few terms to judge"
+        value          label series
+      1     6 of 16 students      1
+    Code
+      str(gap[c("figure", "unit", "reading")])
+    Output
+      List of 3
+       $ figure : chr "−6.7"
+       $ unit   : chr "points"
+       $ reading: chr "Came back less often"
+    Code
+      as.data.frame(gap$parts)
+    Output
+        value                         label series
+      1 80.0% A hold that stops registering      1
+      2 86.7%   Students alike with no hold     NA
+    Code
+      str(holds_glance_takeaway(holds_leaving_hr02, "late", "spring")[c("figure",
+        "unit", "reading")])
+    Output
+      List of 3
+       $ figure : chr "+50.0"
+       $ unit   : chr "points"
+       $ reading: chr "Registered late more often"
     Code
       print(shown)
     Output
@@ -27,29 +42,6 @@
     Output
                term       blocking alike   gap
       1 Spring 2025 1 of 2 · 50.0% 66.7% −16.7
-
-# HR02: a gap with a trend is widening or narrowing by whether it is moving away from zero
-
-    Code
-      gaps("falling", "back")
-    Output
-      [1] "its only term read, widening"
-    Code
-      gaps("rising", "back")
-    Output
-      [1] "its only term read, narrowing"
-    Code
-      gaps("rising", "late")
-    Output
-      [1] "its only term read, widening"
-    Code
-      gaps("falling", "late")
-    Output
-      [1] "its only term read, narrowing"
-    Code
-      gaps("swinging", "late")
-    Output
-      [1] "its only term read, up and down"
 
 # the text preview says what was counted, and that it is not a cause
 
@@ -79,13 +71,13 @@
         No hold                                            6    83.3%
       
       ## At a glance, term by term
-        Fall to spring, students:
+        Fall to spring, students: 37.5%. Had a hold that stops registering (6 of 16 students)
         Term                              Stops                     Step
         Fall 2025               6 of 16 · 37.5%           1 of 16 · 6.2%
-        Fall to spring, registered late: +10.0 points. Registered late more often than students with no hold (Fall 2025: 50.0% with a hold that stops registering, 40.0% for students with no hold; its only term read, too few terms to judge)
+        Fall to spring, registered late: +10.0 points. Registered late more often (50.0% A hold that stops registering; 40.0% No hold)
         Term                              Stops                     Step                  No hold      Gap
         Fall 2025                2 of 4 · 50.0%            0 of 1 · 0.0%           2 of 5 · 40.0%    +10.0
-        Fall to spring, came back: −6.7 points. Came back less often than students alike with no hold (Fall 2025: 80.0% with a hold that stops registering, 86.7% for students alike with no hold; its only term read, too few terms to judge)
+        Fall to spring, came back: −6.7 points. Came back less often (80.0% A hold that stops registering; 86.7% Students alike with no hold)
         Term                              Stops                    Alike      Gap
         Fall 2025                4 of 5 · 80.0%                    86.7%     −6.7
       
