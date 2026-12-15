@@ -56,6 +56,9 @@ changelog:
       - kind: easier
         text: "The course box on Course Dynamics, Enrollment and Waitlists is one box, and it lists each course by its code and title. Type a code with or without its space (CHEM 1215 or chem1215) or part of a title to find a course; a course is listed once, under the number it carries now, and a number it carried before finds it. The page you run for a course says, in the strip under its filters, which earlier numbers are counted with it and for which terms. A line over the list says the first 20 matches are listed, and the box says when it is waiting on CEDAR (Loading courses as a page opens on a busy moment, Searching as you type) and searches what you typed once it can, so a busy moment no longer looks like an empty list."
         tab: "course-dynamics"
+      - kind: deeper
+        text: "Retention > Who Isn't Coming Back shows how much of the loss showed a sign. A new chart reads the five warning signs from the side of the students who did not come back: of them, the share who had at least one sign by the end of the term, and the share who had two or more, term by term, with the latest term's share beside it. It is the figure to watch for how many of the students who leave could have been reached before the term ended."
+        tab: "retention"
       - kind: easier
         text: "Dept Dashboard and Dept Trends sit together under a Departments menu on the navigation bar, beside Courses, Pathways and Bird's Eye. A link or start page set to either still opens it."
       - kind: clearer

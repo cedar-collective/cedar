@@ -59,7 +59,7 @@ const waitBuilt = async () => {
 try {
   await connect(page, { tab: 'retention', expect: 'Retention' });
   await waitBuilt();
-  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}overall_plot`, `${NS}sign_count_plot`, `${NS}sign_plot`, `${NS}sign`, `${NS}signs_table`,
+  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}overall_plot`, `${NS}sign_count_plot`, `${NS}sign_reach_plot`, `${NS}sign_reach_latest`, `${NS}sign_reach_table`, `${NS}sign_plot`, `${NS}sign`, `${NS}signs_table`,
                           `${NS}college_table`, `${NS}courses_table`]);
   const termType = await page.$eval(`input[name="${NS}term_type"]:checked`, (el) => el.value);
   ok(termType === 'fall', `the page opens on fall terms (${termType})`);
@@ -224,6 +224,33 @@ try {
   };
   const countCard = await gapCard(`${NS}sign_count_latest`, `${NS}sign_count_plot`, signLines, 3, 0, [4, 1]);
   ok(countCard.parts.map((x) => x.label).join('|') === 'Three or more|No sign', `three or more signs against none (${countCard.parts.map((x) => x.label)})`);
+
+  // How Much of the Loss Showed a Sign: the same counts from the side of the
+  // students who did not come back, a line for at least one sign and one for
+  // two or more, with the first line's latest share on the card.
+  await waitFor(page, lineYs, { timeout: 120000, args: [`${NS}sign_reach_plot`] });
+  const reach = await page.evaluate(lineYs, `${NS}sign_reach_plot`);
+  ok(reach.map((t) => t.name.split(' · ')[0]).join('|') === 'Had at least one sign|Had two or more',
+     `of those who did not come back, a line for at least one sign and one for two or more (${reach.map((t) => t.name)})`);
+  ok(reach[0].y.every((v, i) => v >= reach[1].y[i] && v <= 100),
+     `at least one sign is never the smaller share (${reach.map((t) => t.y[t.y.length - 1].toFixed(1))})`);
+  const reachCards = await readTakeaways(page, `${NS}sign_reach_latest`, `${NS}sign_reach_plot`);
+  const reachCard = reachCards[0];
+  ok(reachCards.length === 1 && /%$/.test(reachCard.figure) &&
+     Math.abs(parseFloat(reachCard.figure) - reach[0].y[reach[0].y.length - 1]) <= 0.051 && reachCard.reading === 'Had at least one sign',
+     `its one figure is the latest share with a sign (${reachCard?.figure}, ${reachCard?.reading})`);
+  const behind = (reachCard.parts[0]?.label.match(/^of ([\d,]+) who did not come back$/) || [])[1];
+  ok(reachCard.parts.length === 1 && behind && /cedar-series-1\b/.test(reachCard.parts[0].key) &&
+     Math.abs(100 * Number(reachCard.parts[0].value.replace(/,/g, '')) / Number(behind.replace(/,/g, '')) - parseFloat(reachCard.figure)) <= 0.051,
+     `with the count behind it, keyed to its line (${reachCard.parts.map((x) => `${x.value} ${x.label}`)})`);
+  ok(!TREND_WORDS.test(reachCard.text) && Math.abs(reachCard.height - reachCard.beside) <= 4,
+     `it words no trend and fills the space beside the chart (${Math.round(reachCard.height)} / ${Math.round(reachCard.beside)})`);
+  // The card and the first chart agree: those with no sign are the rest.
+  await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}sign_reach_table`);
+  await waitForSelector(page, `#${NS}sign_reach_table .rt-tbody .rt-tr`, { timeout: 60000 });
+  const reachTable = await readReactable(page, `${NS}sign_reach_table`, { limit: 3 });
+  ok(reachTable.rows?.length > 0 && reachTable.rows[0].length === 6,
+     `the fold lists each term's students who did not come back and the two shares (${reachTable.rows?.[0]})`);
 
   // Each Sign on Its Own: one chart, three lines, redrawn by the Sign control
   // on one scale.

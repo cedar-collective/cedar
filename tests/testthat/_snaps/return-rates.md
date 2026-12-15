@@ -27,6 +27,20 @@
       1 25.0% With the sign      1
       2 90.4%    Without it      2
 
+# RR01: of the students who did not come back, the share who had a sign, term by term
+
+    Code
+      str(card[c("figure", "reading")])
+    Output
+      List of 2
+       $ figure : chr "61.5%"
+       $ reading: chr "Had at least one sign"
+    Code
+      as.data.frame(card$parts)
+    Output
+        value                       label series
+      1     8 of 13 who did not come back      1
+
 # RT01: the dashboard as text carries each semester's line and who has none
 
     Code
@@ -122,6 +136,7 @@
       One sign, Fall 2022: 2 of 2 returned, —; 0 did not, 0.0% of those who did not return.
       Two signs, Fall 2022: 2 of 4 returned, —; 2 did not, 15.4% of those who did not return.
       Three or more, Fall 2022: 0 of 6 returned, 0.0%; 6 did not, 46.2% of those who did not return.
+      Of the 13 who did not return in Fall 2022: 8 had at least one sign, 61.5%; 8 had two or more, 61.5%.
       College AS: 85.0% in Fall 2023; steady.
       College EN: 75.0% in Fall 2023; steady.
       Entered Fall 2021 (62): 0.0% 2nd semester (spring); 0.0% 3rd semester (fall); 0.0% 4th semester (spring); 0.0% 5th semester (fall).

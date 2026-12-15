@@ -86,6 +86,15 @@ retentionDashboardUI <- function(id, campuses) {
       cedar_data_panel(reactable::reactableOutput(ns("sign_count_table")),
                        description = "Each term's students by how many signs they had: how many came back, and how many did not."),
       dashboard_subsection(
+        "How Much of the Loss Showed a Sign",
+        "Of the students who did not come back, how many had at least one warning sign by the end of the term?",
+        method = uiOutput(ns("method_sign_reach")),
+        div(class = "trend-row trend-row--takeaway",
+            uiOutput(ns("sign_reach_latest")),
+            plotly::plotlyOutput(ns("sign_reach_plot"), height = "320px")),
+        cedar_data_panel(reactable::reactableOutput(ns("sign_reach_table")),
+                         description = "Each term's students who did not come back, and how many of them had a sign.")),
+      dashboard_subsection(
         "Each Sign on Its Own",
         "How often did students with one sign come back, beside the students without it, and how many of those who did not come back had it?",
         method = uiOutput(ns("method_sign")),
@@ -673,6 +682,40 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
         tags$li(paste0("Read in terms with posted grades, through ", fmt_term(p$meta$graded_edge),
                        "; a line's rate needs ", p$meta$min_n, " students that term.")),
         tags$li("A sign marks who to reach before the term ends. It does not say why a student left."))
+    })
+    # The same counts from the side of the students who did not come back.
+    output$sign_reach_latest <- renderUI({
+      p <- payload(); req(p, NROW(p$sign_counts) > 0L)
+      cedar_takeaway(retention_sign_reach_takeaway(p),
+                     absent = paste0("No term has ", p$meta$min_n, " students who did not come back."))
+    })
+    output$sign_reach_plot <- plotly::renderPlotly({
+      p <- payload(); req(p, NROW(p$sign_counts) > 0L)
+      plotly::layout(plot_rate_lines(prepare_sign_reach_plot_data(p), "Of those who did not come back"),
+                     yaxis = list(range = c(0, 100)))
+    })
+    output$sign_reach_table <- reactable::renderReactable({
+      p <- payload(); req(p, NROW(p$sign_counts) > 0L)
+      rows <- as.data.frame(retention_sign_reach_table(p))
+      rows$term <- vapply(rows$term, fmt_term, character(1))
+      lines <- unname(RETENTION_SIGN_REACH)
+      reactable::reactable(rows, theme = cedar_tbl_theme, compact = TRUE, defaultPageSize = 20,
+        columns = list(
+          term = reactable::colDef(name = "Term"), n = cedar_count_coldef("Did not come back"),
+          one_k = cedar_count_coldef("Students"), one_pct = .retention_rate_coldef("Share"),
+          two_k = cedar_count_coldef("Students"), two_pct = .retention_rate_coldef("Share")),
+        columnGroups = list(reactable::colGroup(name = lines[[1]], columns = c("one_k", "one_pct")),
+                            reactable::colGroup(name = lines[[2]], columns = c("two_k", "two_pct"))))
+    })
+    output$method_sign_reach <- renderUI({
+      p <- payload(); req(p)
+      tags$ul(
+        tags$li("The students who did not come back are those of the chart above: enrolled that term, followed into the next regular term, and not enrolled in it. A student awarded a degree is not among them."),
+        tags$li(paste0("Each is counted by how many of the five signs they had by the end of the term: at least one, ",
+                       "and two or more. A sign that cannot be read for a student is counted as not held, so each share is a floor.")),
+        tags$li(paste0("Read in terms with posted grades, through ", fmt_term(p$meta$graded_edge), "; a term's share needs ",
+                       p$meta$min_n, " students who did not come back.")),
+        tags$li("A sign is not a reason. It says how much of the loss could have been reached before the term ended."))
     })
     one_sign <- reactive({ p <- payload(); req(p, NROW(p$signs) > 0L, input$sign); prepare_sign_plot_data(p, input$sign) })
     output$sign_latest <- renderUI({

@@ -176,6 +176,36 @@ test_that("RR01: each signs chart has one figure, the gap between two of its lin
   })
 })
 
+test_that("RR01: of the students who did not come back, the share who had a sign, term by term", {
+  testthat::local_edition(3)
+  p <- rr01$dashboard
+  # Fall 2020: 17 did not come back, 5 of them with no sign, 2 with one, 4
+  # with two and 6 with three or more.
+  reach <- prepare_sign_reach_plot_data(p)
+  expect_equal(levels(reach$line), unname(RETENTION_SIGN_REACH))
+  fall20 <- reach[reach$term == 202080L, ]
+  expect_equal(fall20$n, c(17L, 17L))
+  expect_equal(fall20$k, c(12L, 10L))
+  expect_equal(fall20$pct, 100 * c(12, 10) / 17)
+  # The fold's table: a row a term, newest first.
+  shown <- retention_sign_reach_table(p)
+  expect_equal(shown$term, c(202280L, 202180L, 202080L))
+  expect_equal(c(shown$n[[1]], shown$one_k[[1]], shown$two_k[[1]]), c(13L, 8L, 8L))
+  # The card is the first line's latest term, with the count behind it.
+  card <- retention_sign_reach_takeaway(p)
+  expect_equal(c(card$term, card$value), c(202280, 100 * 8 / 13))
+  expect_identical(card$parts$series, 1L)
+  # A term with too few students who did not come back has no share.
+  few <- p
+  few$meta$min_n <- 14L
+  expect_equal(is.na(prepare_sign_reach_plot_data(few)$pct), rep(c(FALSE, FALSE, TRUE), 2))
+  expect_equal(retention_sign_reach_takeaway(few)$term, 202180)
+  expect_snapshot({
+    str(card[c("figure", "reading")])
+    as.data.frame(card$parts)
+  })
+})
+
 test_that("get_return_rates() stops on an unknown group, a missing edge or a missing column", {
   st <- rr01$student_terms
   expect_error(get_return_rates(st, c(list(term_type = "fall", student_level = "UG", data_edges = rr01_edges), list(group_cols = "major"))), "group_cols")
