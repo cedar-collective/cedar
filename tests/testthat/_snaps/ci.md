@@ -15,10 +15,12 @@
            projection reads the change, it belongs in a file that is not on the list
            (bash scripts/projection-model-source.sh prints it). If the model did
            change, say so in the pull request and merge it by itself.
+        => the whole R suite: R/trunk/display-format.R is shared code, read by every test
       
       == The helper alone
       change analysis:
         R/trunk/display-format.R                     computation -> R suite
+        => the whole R suite: R/trunk/display-format.R is shared code, read by every test
 
 # the pull-request checks name a merge that will rebuild the projection bundles
 
@@ -26,6 +28,159 @@
       writeLines(cost$name)
     Output
       ${{ needs.model-source.outputs.touched != '' && 'Deploy: rebuilds both projection bundles (about 45 minutes)' || 'Deploy: no projection rebuild' }}
+
+# a page change runs the R tests it reaches, and anything else runs them all
+
+    Code
+      writeLines(c(
+        "== A page: its feature, a feature new since main, its module, its guide, its snapshot",
+        changed(page, focused), "", "== Shared code among the changes", changed(c(
+          page, "R/branches/dims.R"),
+        "FULL R/branches/dims.R is shared code, read by every test"), "",
+        "== The reach script fails", changed(feature,
+          "Error in parse(text = lines) : unexpected symbol"), "",
+        "== The R tests run in an image", changed(feature, focused, args = c(
+          "--test-image", "cedar:ci", "--changed")), "",
+        "== Only text the app reads, beside a guide nothing reads", changed(c(
+          "docs/_data/definitions.yml", page[[4]]), c(
+          "FOCUSED architecture definitions waitlist",
+          "  docs/_data/definitions.yml: waitlist",
+          "  with every focused run: architecture definitions",
+          "  3 of 129 test files"))))
+    Output
+      == A page: its feature, a feature new since main, its module, its guide, its snapshot
+      change analysis:
+        R/features/college-page.R                    computation -> R suite
+        R/modules/college.R                          rendered surface -> R + browser
+        docs/users/college.md                        docs only
+        tests/testthat/_snaps/college-page.md        computation -> R suite
+        => browser suites: reports-smoke
+        => R tests the change reaches: 3 of 129 test files
+             R/features/college-page.R: college-page
+             with every focused run: architecture definitions
+           The whole suite is ./run-tests.sh: the end-of-day gate, and the deploy's.
+      -- the stages that passed, and the result
+      PASS  e2e selector check
+      PASS  R tests the change reaches (3 of 129 test files)
+      PASS  app responds at http://localhost:3838/
+      PASS  resource check
+      PASS  warm up app
+      PASS  app data surface
+      PASS  e2e: reports (smoke)
+        ALL 7 STAGES PASSED
+        The R suite did not run whole: 3 of 129 test files, the ones this change
+        reaches. ./run-tests.sh runs all of it.
+      -- what was asked of the stand-ins
+      reach asked about: R/features/college-page.R R/features/gone-since.R R/modules/college.R docs/users/college.md tests/testthat/_snaps/college-page.md
+      with the earlier text of: ./R/features/college-page.R ./R/modules/college.R 
+      R stage given: [architecture college-page definitions]
+      
+      == Shared code among the changes
+      change analysis:
+        R/branches/dims.R                            computation -> R suite
+        R/features/college-page.R                    computation -> R suite
+        R/modules/college.R                          rendered surface -> R + browser
+        docs/users/college.md                        docs only
+        tests/testthat/_snaps/college-page.md        computation -> R suite
+        => browser suites: reports-smoke
+        => the whole R suite: R/branches/dims.R is shared code, read by every test
+      -- the stages that passed, and the result
+      PASS  e2e selector check
+      PASS  R test suite
+      PASS  app responds at http://localhost:3838/
+      PASS  resource check
+      PASS  warm up app
+      PASS  app data surface
+      PASS  e2e: reports (smoke)
+        ALL 7 STAGES PASSED
+      -- what was asked of the stand-ins
+      reach asked about: R/branches/dims.R R/features/college-page.R R/features/gone-since.R R/modules/college.R docs/users/college.md tests/testthat/_snaps/college-page.md
+      with the earlier text of: ./R/features/college-page.R ./R/modules/college.R 
+      R stage given: []
+      
+      == The reach script fails
+      change analysis:
+        R/features/college-page.R                    computation -> R suite
+        => the whole R suite: scripts/test-reach.R gave no answer
+           Error in parse(text = lines) : unexpected symbol
+      -- the stages that passed, and the result
+      PASS  e2e selector check
+      PASS  R test suite
+        ALL 2 STAGES PASSED
+      -- what was asked of the stand-ins
+      reach asked about: R/features/college-page.R
+      with the earlier text of: ./R/features/college-page.R 
+      R stage given: []
+      
+      == The R tests run in an image
+      change analysis:
+        R/features/college-page.R                    computation -> R suite
+        => the whole R suite: it runs in the image, which this diff is not read against
+      -- the stages that passed, and the result
+      PASS  e2e selector check
+      PASS  R test suite (Docker: cedar:ci)
+        ALL 2 STAGES PASSED
+      -- what was asked of the stand-ins
+      R stage in the image
+      
+      == Only text the app reads, beside a guide nothing reads
+      change analysis:
+        docs/_data/definitions.yml                   text the app reads -> R tests
+        docs/users/college.md                        docs only
+        => R tests the change reaches: 3 of 129 test files
+             docs/_data/definitions.yml: waitlist
+             with every focused run: architecture definitions
+           The whole suite is ./run-tests.sh: the end-of-day gate, and the deploy's.
+      -- the stages that passed, and the result
+      PASS  e2e selector check
+      PASS  R tests the change reaches (3 of 129 test files)
+        ALL 2 STAGES PASSED
+        The R suite did not run whole: 3 of 129 test files, the ones this change
+        reaches. ./run-tests.sh runs all of it.
+      -- what was asked of the stand-ins
+      reach asked about: docs/_data/definitions.yml docs/users/college.md
+      with the earlier text of: 
+      R stage given: [architecture definitions waitlist]
+
+# a run says what each stage took, keeps it, and --times reads it back
+
+    Code
+      writeLines(c("== After a run that passed", after_result(passed), "",
+      "== After a run whose browser suite failed", after_result(failed), "",
+      "== --times", steady(run("--times"))))
+    Output
+      == After a run that passed
+        time by stage
+           m:ss  e2e selector check
+           m:ss  R test suite
+           m:ss  app responds at http://localhost:3838/
+           m:ss  resource check
+           m:ss  warm up app
+           m:ss  app data surface
+           m:ss  e2e: nav
+           m:ss  in all  (./run-tests.sh --times: earlier runs)
+      
+      == After a run whose browser suite failed
+        time by stage
+           m:ss  e2e selector check
+           m:ss  R test suite
+           m:ss  app responds at http://localhost:3838/
+           m:ss  resource check
+           m:ss  warm up app
+           m:ss  app data surface
+           m:ss  e2e: nav
+           m:ss  in all  (./run-tests.sh --times: earlier runs)
+      
+      == --times
+      the last 2 of 2 runs (<the history>)
+        when              commit      total  R tests  browser  result  what
+        <when>            <commit>  m:ss     m:ss     m:ss  pass    --e2e nav
+        <when>            <commit>  m:ss     m:ss     m:ss  fail    --e2e nav
+      
+      the slowest R test files, the last time the whole suite ran (<when>          ):
+           61.0 s  test-slow.R
+            7.5 s  test-middling.R
+            0.4 s  test-quick.R
 
 # after a failed browser stage the runner says what the app's container shows
 

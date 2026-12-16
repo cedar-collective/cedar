@@ -33,7 +33,9 @@ Commit the issue on `main` when they pass. Nothing is pushed.
 1. `git fetch && git status`: `main` is ahead of `origin/main`. If a
    contributor's pull request was merged meanwhile, `git pull --rebase` first;
    the checks below then cover it too.
-2. The R gate: `./run-tests.sh`.
+2. The R gate: `./run-tests.sh`, the whole suite. During the day
+   `--changed` ran only the test files each change reaches
+   ([the R tests a change reaches](testing.html#the-r-tests-a-change-reaches)).
 3. The browser suites of every page the day changed, against the local app:
    `./run-tests.sh --changed` selects them from the diff with `origin/main`;
    widen the list by hand when a shared helper changed.

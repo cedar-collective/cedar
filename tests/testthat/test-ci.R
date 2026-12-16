@@ -82,6 +82,8 @@ test_that("the change analysis says when a diff touches projection model source"
             '  "git merge-base --is-ancestor 1111111 0000000") [ "$CEDAR_FAKE_LATER" = main ] || exit 1 ;;',
             '  "git diff --name-only 1111111 HEAD") printf "%s\\n" $CEDAR_FAKE_SINCE_ORIGIN ;;',
             '  "git diff --name-only 0000000 HEAD") printf "%s\\n" $CEDAR_FAKE_SINCE_MAIN ;;',
+            # scripts/test-reach.R, which has its own tests: both files are trunk.
+            '  "Rscript --vanilla scripts/test-reach.R "*) echo "FULL R/trunk/display-format.R is shared code, read by every test" ;;',
             "esac",
             "exit 0")
   for (command in c("git", "node", "Rscript", "docker", "curl", "sleep")) {
@@ -142,6 +144,142 @@ test_that("the pull-request checks name a merge that will rebuild the projection
   expect_identical(cost$needs, "model-source")
   expect_false(any(grepl("exit [1-9]", vapply(cost$steps, function(step) step$run %||% "", character(1)))))
   expect_snapshot(writeLines(cost$name))
+})
+
+# The whole R suite ran for every R edit: five and a half minutes to check a
+# change two or three test files can see. --changed now asks
+# scripts/test-reach.R which test files the diff reaches and runs those; shared
+# code, and a question with no answer, still run them all.
+test_that("a page change runs the R tests it reaches, and anything else runs them all", {
+  testthat::local_edition(3)
+  # The real runner on stand-in commands. git answers with a diff of our
+  # choosing, the reach script with an answer of our choosing (its own tests
+  # are test-test-reach.R), and the R stage notes which test files it was
+  # given.
+  bin <- withr::local_tempdir()
+  log <- file.path(bin, "calls")
+  stub <- c("#!/bin/bash",
+            'case "${0##*/} $*" in',
+            '  "git merge-base HEAD "*) echo 1111111 ;;',
+            '  "git diff --name-only 1111111 HEAD") printf "%s\\n" $CEDAR_FAKE_DIFF ;;',
+            '  "git show 1111111:R/features/gone-since.R") exit 1 ;;',
+            '  "git show 1111111:"*) echo "earlier <- function() 1" ;;',
+            '  "Rscript --vanilla scripts/test-reach.R --base-dir "*)',
+            '    before="$4"; shift 4',
+            '    echo "reach asked about: $*" >> "$CEDAR_RUNNER_LOG"',
+            '    echo "with the earlier text of: $(cd "$before" && find . -type f | sort | tr "\\n" " ")" >> "$CEDAR_RUNNER_LOG"',
+            '    printf "%s\\n" "$CEDAR_FAKE_REACH" ;;',
+            '  "Rscript --vanilla -e "*) echo "R stage given: [$CEDAR_R_TESTS]" >> "$CEDAR_RUNNER_LOG" ;;',
+            '  "docker run "*) echo "R stage in the image" >> "$CEDAR_RUNNER_LOG" ;;',
+            "esac",
+            "exit 0")
+  for (command in c("git", "node", "Rscript", "docker", "curl", "sleep")) {
+    path <- file.path(bin, command)
+    writeLines(stub, path)
+    Sys.chmod(path, "0755")
+  }
+  withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                      CEDAR_MIN_FREE_GB = "0", CEDAR_RUNNER_LOG = log, CEDAR_URL = NA))
+  runner <- file.path(cedar_base_dir, "run-tests.sh")
+  changed <- function(diff, reach, args = "--changed") {
+    writeLines(character(), log)
+    withr::local_envvar(c(CEDAR_FAKE_DIFF = paste(diff, collapse = " "),
+                          CEDAR_FAKE_REACH = paste(reach, collapse = "\n")))
+    said <- system2("bash", c(shQuote(runner), args), stdout = TRUE, stderr = FALSE)
+    expect_null(attr(said, "status"))
+    from <- match("change analysis:", said)
+    result <- grep("STAGES PASSED", said)
+    c(said[from:(from + match("", said[-seq_len(from)]) - 1L)],
+      "-- the stages that passed, and the result",
+      grep("^PASS  ", said, value = TRUE), said[result:(grep("^  time by stage$", said) - 2L)],
+      "-- what was asked of the stand-ins", readLines(log))
+  }
+  # The page's paths are a helper's (reach_example_page), and its reason says why.
+  page <- reach_example_page
+  feature <- page[[1]]
+  focused <- c("FOCUSED architecture college-page definitions",
+               paste0("  ", feature, ": college-page"),
+               "  with every focused run: architecture definitions",
+               "  3 of 129 test files")
+
+  expect_snapshot(writeLines(c(
+    "== A page: its feature, a feature new since main, its module, its guide, its snapshot",
+    changed(page, focused),
+    "", "== Shared code among the changes",
+    changed(c(page, "R/branches/dims.R"), "FULL R/branches/dims.R is shared code, read by every test"),
+    "", "== The reach script fails",
+    changed(feature, "Error in parse(text = lines) : unexpected symbol"),
+    "", "== The R tests run in an image",
+    changed(feature, focused, args = c("--test-image", "cedar:ci", "--changed")),
+    # The runner asks only about paths that exist, so this one is real; a test
+    # that names a file is run when the file changes, and this file seldom does.
+    "", "== Only text the app reads, beside a guide nothing reads",
+    changed(c("docs/_data/definitions.yml", page[[4]]),
+            c("FOCUSED architecture definitions waitlist",
+              "  docs/_data/definitions.yml: waitlist",
+              "  with every focused run: architecture definitions",
+              "  3 of 129 test files"))
+  )))
+})
+
+# Nothing said what a run cost, so nobody saw the suite grow. Each run prints
+# the time every stage took and adds it to a file on the machine, which
+# --times reads. The R stage adds a row a test file to the same file; it is a
+# stand-in here, so its rows are written by hand.
+test_that("a run says what each stage took, keeps it, and --times reads it back", {
+  testthat::local_edition(3)
+  bin <- withr::local_tempdir()
+  times <- file.path(bin, "times.tsv")
+  # The stand-in R stage does with its time what the real one does: a row a
+  # test file, written as it ends, under the run the runner names for it.
+  stub <- c("#!/bin/bash",
+            'if [ "${0##*/}" = node ] && [ -n "$CEDAR_RUNNER_FAIL" ] && [[ "$*" = *"$CEDAR_RUNNER_FAIL"* ]]; then exit 1; fi',
+            'if [ "${0##*/}" = Rscript ]; then',
+            '  printf "%s\\ttest-file\\t%s\\tpass\\n" "$CEDAR_RUN_STAMP" "test-quick.R\t0.4" "$CEDAR_RUN_STAMP" "test-slow.R\t61.0" \\',
+            '    "$CEDAR_RUN_STAMP" "test-middling.R\t7.5" >> "$CEDAR_RUN_TIMES"',
+            'fi',
+            "exit 0")
+  for (command in c("node", "Rscript", "docker", "curl", "sleep")) {
+    path <- file.path(bin, command)
+    writeLines(stub, path)
+    Sys.chmod(path, "0755")
+  }
+  withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                      CEDAR_MIN_FREE_GB = "0", CEDAR_RUNNER_FAIL = "", CEDAR_URL = NA,
+                      CEDAR_RUN_TIMES = times))
+  runner <- file.path(cedar_base_dir, "run-tests.sh")
+  # Times, dates and the commit are this run's; everything else is the runner's.
+  steady <- function(said) {
+    said <- said[!startsWith(said, "locale: ")]
+    said <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}", "<when>          ", said)
+    said <- gsub("[0-9]+:[0-9]{2}", "m:ss", said)
+    said <- sub("^(  <when> +)[^ ]+ +", "\\1<commit>  ", said)
+    sub(times, "<the history>", said, fixed = TRUE)
+  }
+  run <- function(args, fail = "") {
+    withr::local_envvar(c(CEDAR_RUNNER_FAIL = fail))
+    suppressWarnings(system2("bash", c(shQuote(runner), args), stdout = TRUE, stderr = FALSE))
+  }
+  after_result <- function(said) steady(said[seq(grep("^  time by stage$", said), length(said))])
+
+  expect_equal(steady(run("--times")), "no run has been timed yet (<the history>)")
+  passed <- run(c("--e2e", "nav"))
+  failed <- run(c("--e2e", "nav"), fail = "nav.test.mjs")
+  kept <- utils::read.delim(times, header = FALSE, quote = "", stringsAsFactors = FALSE,
+                            col.names = c("run", "at", "commit", "what", "kind", "name", "seconds", "result"))
+  expect_equal(unique(kept$what), "--e2e nav")
+  expect_equal(kept$kind[kept$name == "all"], c("run", "run"))
+  expect_equal(kept$result[kept$name == "all"], c("pass", "fail"))
+  expect_equal(kept$result[kept$name == "e2e: nav"], c("pass", "fail"))
+  expect_equal(kept$result[kept$name == "R test suite"], c("pass", "pass"))
+  expect_equal(as.vector(table(kept$run)), c(11L, 11L))
+  expect_equal(sum(kept$kind == "test-file"), 6L)
+  expect_true(all(kept$seconds >= 0))
+
+  expect_snapshot(writeLines(c(
+    "== After a run that passed", after_result(passed),
+    "", "== After a run whose browser suite failed", after_result(failed),
+    "", "== --times", steady(run("--times")))))
 })
 
 test_that("the Docker R option preserves the standard runner and rejects malformed arguments", {

@@ -314,15 +314,15 @@ All test data is in `tests/testthat/fixtures/`. `designed_test_data.R` **is** th
 
 | Change | Required checks |
 |---|---|
-| Calculation or data contract | focused R tests while editing; `./run-tests.sh` when finished |
-| UI, routing, module wiring | the R gate plus `./run-tests.sh --e2e <suite>` for the changed behavior; look at layout changes |
+| Calculation or data contract | focused R tests while editing; `./run-tests.sh --changed` when finished |
+| UI, routing, module wiring | `./run-tests.sh --changed`, plus `./run-tests.sh --e2e <suite>` for changed behavior whose suite the diff does not touch; look at layout changes |
 | `global.R`, or a validator that can stop startup | also `bash scripts/dev.sh up && ./run-tests.sh --e2e demo` |
 | What the app or a session does as it starts (`global.R`, `entrypoint.sh`, the last line of `server.R`, `connect()`) | also `./run-tests.sh --all --fresh`: every other browser run meets a process already in use |
 | A grouping grain or join key | also a real-data check (`scripts/cedar-repl.R`): fixtures are often single-valued on the axis you changed |
 | Release candidate or major pipeline change | `./run-tests.sh --all` |
 | Documentation or presentation only | check links or appearance |
 
-`./run-tests.sh --changed` picks stages from the diff; it selects, it never certifies. When reporting, name the exact command, pass/fail counts, skips, whether Chrome and the app came up, and whether the image was rebuilt.
+`./run-tests.sh --changed` is the check for one issue: it picks stages from the diff and, for a cone, a feature, a page or a test, runs only the R test files the change reaches (`scripts/test-reach.R`); a change to shared code runs them all. It selects, it never certifies: **the whole R suite is `./run-tests.sh`, at the end-of-day gate and in the deploy.** A test file that lists files is named in the script's lists ([the R tests a change reaches](docs/developers/testing.md#the-r-tests-a-change-reaches)). When reporting, name the exact command, pass/fail counts, skips, whether Chrome and the app came up, and whether the image was rebuilt.
 
 **Running them.** R tests run as `Rscript --vanilla` from the repository root: CEDAR is not a package, and **module code is not loaded by the R suite** (`load_funcs(..., modules = FALSE)`), so a module change is parsed, rendered and looked at. A browser suite runs through `./run-tests.sh --e2e <suite>` against an app serving the source under test: the local app mounts the checkout, so restart it (`./rebuild-and-test.sh`) after a change; **an image bakes source with `COPY`**, so any other container needs a rebuild or a mount. One CEDAR app, one port (3838). One heavy job at a time on a development machine.
 

@@ -16,6 +16,11 @@ suppressPackageStartupMessages({
 # so every snapshot test would pass without comparing anything.
 Sys.setenv(NOT_CRAN = "true")
 
+# The tests start ./run-tests.sh themselves, on stand-in commands, and every
+# run of it adds what it took to a history. Theirs go to a file that is thrown
+# away, never into this machine's (tests/.run-times.tsv).
+Sys.setenv(CEDAR_RUN_TIMES = file.path(tempdir(), "run-times.tsv"))
+
 # -----------------------------------------------------------------------------
 # DESIGNED FIXTURES - hand-crafted, transparent, and inspectable
 # -----------------------------------------------------------------------------

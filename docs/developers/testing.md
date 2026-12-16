@@ -234,8 +234,9 @@ browser coverage are separate decisions.
 
 | Change / occasion | Required checks |
 |---|---|
-| Calculation or data contract | Focused committed R tests while editing; `./run-tests.sh` once when finished |
-| UI, routing or module wiring | R gate plus `./run-tests.sh --e2e <suite>` covering the change; look at layout changes |
+| Calculation or data contract | Focused committed R tests while editing; `./run-tests.sh --changed` once when finished: a cone or a feature runs the R test files it reaches, shared code (lists, trunk, branches, fixtures, helpers) runs them all ([below](#the-r-tests-a-change-reaches)) |
+| UI, routing or module wiring | `./run-tests.sh --changed`: the R tests the change reaches and the browser suites the diff names; `./run-tests.sh --e2e <suite>` for changed behavior whose suite the diff does not touch; look at layout changes |
+| The end of the day, before the push | `./run-tests.sh`: the whole R suite, whatever the day's `--changed` runs selected ([the daily deploy](release-runbook.md#the-daily-deploy)) |
 | Representative app check | `./run-tests.sh --e2e` (same as `--e2e smoke`): Enrollment and Course Dynamics |
 | PR acceptance | The synthetic CI gate ([below](#pull-request-checks-without-institutional-data)) |
 | What the app or a session does as it starts (`global.R`, `entrypoint.sh`, the last line of `server.R`, `connect()` in `tests/e2e/lib.mjs`) | `./run-tests.sh --all --fresh`: rebuild, then the new process's first sessions ([a process just started](e2e-testing.md#a-process-just-started)) |
@@ -260,7 +261,8 @@ Run from the host repository root.
 ```bash
 ./run-tests.sh                         # selector check + full R suite
 ./run-tests.sh --project-library       # same, with the prepared native library
-./run-tests.sh --changed               # stages chosen from the diff
+./run-tests.sh --changed               # stages chosen from the diff, and the R tests it reaches
+./run-tests.sh --times                 # what the last runs took, and the slowest R test files
 ./run-tests.sh --e2e                   # R gate + short smoke (two reports)
 ./run-tests.sh --e2e dept-trends       # R gate + one suite (one --e2e at a time)
 ./run-tests.sh --e2e reports           # full 16-scenario institutional report tour
@@ -287,15 +289,17 @@ source; never call focused or synthetic success a full institutional pass.
 
 | changed | selected |
 |---|---|
-| `R/cones/**`, `R/branches/**`, `tests/testthat/**` | R suite only, no browser |
-| `ui.R`, `server.R`, `R/modules/**`, `www/**` | R suite + browser |
+| `R/cones/**`, `R/features/**`, a test file, a snapshot, `config/changelog.yml` | the R test files the change reaches, no browser |
+| `R/lists/**`, `R/trunk/**`, `R/branches/**`, a fixture, a helper, `setup.R`, anything else | the whole R suite, no browser |
+| `ui.R`, `server.R`, `R/modules/**`, `www/**` | the R test files that read them + browser |
 | `tests/e2e/<name>.test.mjs` | that suite; R suite skipped |
 | `tests/e2e/lib.mjs` | `harness` |
 | `renv.lock`, `Dockerfile*`, `scripts/r-environment.R` | dependency check + R suite |
 | `dev/**` | R suite + `demo` |
 | `global.R`, `entrypoint.sh` | R suite, and a note that the app's start changed: run `--all --fresh` and the demo gate afterwards |
 | a file the projection model is hashed from (`bash scripts/projection-model-source.sh` prints the list) | what its path selects, marked `PROJECTION MODEL SOURCE`, and a note that the deploy after the merge rebuilds both projection bundles |
-| `docs/**`, `*.md` only | nothing |
+| `docs/_data/**` (the definitions and the sections' paragraphs, which the app reads) | the R test files that read their text |
+| any other `docs/**`, `*.md` only | nothing |
 
 The diff is this branch's since it left `origin/main` (as of the last fetch)
 or the local `main`, whichever is the later: a local `main` left weeks behind
@@ -306,11 +310,78 @@ both projection bundles (about 45 minutes)` or `Deploy: no projection rebuild`.
 It selects; it never certifies. It cannot know a cone change moved a rendered
 number, so widen it by hand when the blast radius is larger than the paths.
 
-Observed costs on the development machine, for judging what to skip, not as
-budgets: R suite ~2 min; `check-ids` under a second; app warm-up ~14 s; the
-institutional report tour ~1 m 45 s; the other browser suites together
-~3 m 40 s. The gate polls the app for responsiveness between suites rather than
-sleeping.
+#### The R tests a change reaches
+
+The whole R suite once ran for every R edit: five and a half minutes to check
+a change to one page that two or three test files can see. `--changed` now
+asks `scripts/test-reach.R` which test files the diff reaches and runs those,
+with the architecture and definitions tests, which read the whole source
+tree. One changed path that is shared (a list, trunk, a branch, a parser, a
+fixture, a helper, `setup.R`, a script, the institution's files) runs the
+whole suite, and so does a run in which the script gives no answer. The change
+analysis prints which, and why:
+
+```text
+  => R tests the change reaches: 6 of 129 test files
+       R/features/retention-dashboard.R: college-page course-band-dfw entering-class-retention return-rates
+       with every focused run: architecture definitions
+```
+
+**It is a selection, not a pass.** `./run-tests.sh` with no argument is the
+whole suite: the end-of-day gate runs it, and the deploy workflow runs it
+again in the production image. A focused run says so in its result.
+
+How reach is read (the script's header has every rule):
+
+- **By name.** A changed cone or feature reaches the names it defines, now
+  and before the change, then every function, fixture object and helper whose
+  code uses one of them, and so on up. A test file that holds a reached name
+  runs. A name a function binds itself (an argument, a local variable) and a
+  name in a comment are not uses.
+- **By file name.** A test file that names a changed file reads it
+  (`server.R`, a module, `changelog.yml`), and a helper or test that sources a
+  module runs with that module, and with the features it calls. Code that
+  names a changed file which is not R (`changelog.yml`, `concepts.yml`) is
+  reached as if it had changed.
+- **A module the suite loads** (`helper-load-functions.R` sources four) is
+  read by name, like a feature.
+
+What it cannot see, and what each costs:
+
+- **A test file that lists files** (`list.files()`, `Sys.glob()`). Whether it
+  lists the source tree or files of its own making is said in the script's
+  two lists, `READS_THE_SOURCE_TREE` and `LISTS_ITS_OWN_FILES`. A new test
+  file that lists files and is on neither makes every `--changed` run the
+  whole suite, and `test-test-reach.R` fails with the file's name, until it is
+  added to one.
+- **A function reached only through a name built at run time**
+  (`get(paste0("plot_", kind))`) or an S3 method. There is none in the cones
+  and features today; write the name out.
+- **A number that moves without its code changing hands**: a test that pins a
+  value two files away from the change, through data and not through a call.
+  The end-of-day run is what catches it.
+
+`Rscript --vanilla scripts/test-reach.R <path>...` prints the answer for any
+paths without running a test.
+
+#### What a run took
+
+Every run ends with the time each stage took, and the R stage with its ten
+slowest test files. Both are added to `tests/.run-times.tsv` on the machine
+(git-ignored; delete it whenever), and `./run-tests.sh --times` prints the
+last fifteen runs and the slowest R test files of the last whole-suite run.
+Look there before deciding a suite is slow, and after a change meant to make
+one faster.
+
+Measured on the development machine on 2026-12-16, one run each, for judging
+what to skip, not as budgets: the whole R suite 5 min 37 s (129 files, 12,394
+checks; 14 files hold half of it, and the runner's, the transform's and the
+catalog tooling's own tests about a third); a focused run for a page change
+well under a minute; `check-ids` under a second; a restart of the local app
+7 to 8 minutes, most of it the build-ahead; one browser suite 2 to 6 minutes.
+In the six weeks before, the R suite's checks doubled and the browser suites
+went from 13 to 32. The gate polls the app for responsiveness between suites
+rather than sleeping.
 
 ### The three environments
 
@@ -703,8 +774,9 @@ The number of tests and expectations says nothing about the suite's cost. Watch
 the **test lines changed per PR**: when a wording or shape change edits more
 test lines than source lines, a fact is pinned in more than one layer, and the
 fix is to move it to the one that owns it (`AGENTS.md`, one layer per fact),
-not to update every copy. Run time matters only when a file stops being run
-while iterating.
+not to update every copy. Run time is printed by every run and kept
+([what a run took](#what-a-run-took)): a test file that climbs the list of the
+slowest is looked at before it is accepted as the new cost.
 
 ---
 

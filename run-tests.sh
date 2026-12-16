@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The standard CEDAR test procedure. Run this; do not assemble it by hand.
 #
-#   ./run-tests.sh              # static checks + R suite  (fast, no browser)
-#   ./run-tests.sh --changed    # read the diff; run only the checks it implies
+#   ./run-tests.sh              # static checks + the whole R suite (no browser)
+#   ./run-tests.sh --changed    # read the diff; run only the checks it implies,
+#                               # and only the R test files a page change reaches
 #   ./run-tests.sh --e2e        # ...plus two representative report scenarios
 #   ./run-tests.sh --e2e nav    # one browser suite against the running app
 #   ./run-tests.sh --e2e reports # full institutional report tour, without rebuild
@@ -12,6 +13,7 @@
 #   ./run-tests.sh --all --fresh  # the same on a rebuilt container (tests the diff)
 #   ./run-tests.sh --test-image cedar:ci --e2e demo  # R in Docker; browser on host
 #   ./run-tests.sh --project-library  # same suite, prepared native dependencies
+#   ./run-tests.sh --times      # what the last runs took, and the slowest test files
 #
 # ORDER IS THE POINT. The stages run cheapest-first, and a failure stops the run:
 #
@@ -48,8 +50,11 @@ export LC_ALL="$_cedar_utf8_locale"
 unset _cedar_utf8_locale _charmap
 echo "locale: LC_ALL=$LC_ALL"
 
-E2E=0; REBUILD=0; ONLY=""; TEST_IMAGE=""; PROJECT_LIBRARY=0; CHANGED=0; SKIP_R=0; FRESH=0
+E2E=0; REBUILD=0; ONLY=""; TEST_IMAGE=""; PROJECT_LIBRARY=0; CHANGED=0; SKIP_R=0; FRESH=0; TIMES=0
 SELECTED=()   # populated by --changed; empty means "use ONLY / the default"
+R_TESTS=""    # populated by --changed: the R test files the diff reaches; empty means all
+R_TESTS_COUNT=""
+RUN_WHAT="${*:-(R gate)}"
 while [ "$#" -gt 0 ]; do
   arg="$1"
   case "$arg" in
@@ -57,13 +62,14 @@ while [ "$#" -gt 0 ]; do
     --all)  E2E=1; REBUILD=1 ;;
     --fresh) E2E=1; FRESH=1 ;;
     --changed) CHANGED=1 ;;
+    --times) TIMES=1 ;;
     --project-library) PROJECT_LIBRARY=1 ;;
     --test-image)
       if [ "$#" -lt 2 ] || [ -z "$2" ] || [[ "$2" == -* ]]; then
         echo "--test-image requires a prebuilt Docker image name" >&2; exit 2
       fi
       TEST_IMAGE="$2"; shift ;;
-    --help|-h) sed -n '2,24p' "$0"; exit 0 ;;
+    --help|-h) sed -n '2,27p' "$0"; exit 0 ;;
     -*) echo "unknown flag: $arg"; exit 2 ;;
     *)
       if [ -n "$ONLY" ]; then echo "only one e2e suite may be selected" >&2; exit 2; fi
@@ -75,6 +81,57 @@ if [ "$PROJECT_LIBRARY" -eq 1 ] && [ -n "$TEST_IMAGE" ]; then
   echo "--project-library is native-only; do not combine with --test-image" >&2; exit 2
 fi
 export CEDAR_TEST_PROJECT_LIBRARY="$PROJECT_LIBRARY"
+
+# ── What a run took ──────────────────────────────────────────────────────────
+#
+# Nothing said what the gate cost, so nobody could see it grow: in six weeks
+# the R suite went from about two minutes to five and a half, and the browser
+# suites from 13 to 32, one reasonable test at a time. Every run now prints
+# the time each stage took and the slowest R test files, and adds them to a
+# file on this machine (git-ignored; delete it whenever). --times reads it.
+# One row a run, a stage and an R test file, tab-separated:
+#   run  at  commit  what  kind (run | stage | test-file)  name  seconds  result
+: "${CEDAR_RUN_TIMES:=tests/.run-times.tsv}"
+clock() { printf '%d:%02d' $(( $1 / 60 )) $(( $1 % 60 )); }
+show_times() {
+  if [ ! -s "$CEDAR_RUN_TIMES" ]; then
+    echo "no run has been timed yet ($CEDAR_RUN_TIMES)"
+    return 0
+  fi
+  # The R stage writes its test files' rows as it ends and the run's own rows
+  # follow at the end of the run, so everything is kept by run and read at END.
+  awk -F '\t' -v file="$CEDAR_RUN_TIMES" -v show="${CEDAR_RUN_TIMES_SHOW:-15}" '
+    function clock(s) { return sprintf("%d:%02d", int(s / 60), int(s) % 60) }
+    $5 == "run" { n++; run[n] = $1; at[n] = $2; commit[n] = $3; what[n] = $4; total[n] = $7; result[n] = $8 }
+    $5 == "stage" {
+      if ($6 ~ /^R test suite/) { r[$1] = clock($7); whole[$1] = 1 }
+      else if ($6 ~ /^R tests the change reaches/) { r[$1] = clock($7) "*"; some = 1 }
+      else if ($6 ~ /^e2e: /) browser[$1] += $7
+    }
+    $5 == "test-file" { files[$1] = files[$1] sprintf("%09.1f\t%s\n", $7, $6) }
+    END {
+      from = n > show ? n - show + 1 : 1
+      printf "the last %d of %d runs (%s)\n", n - from + 1, n, file
+      printf "  %-16s  %-9s  %6s  %7s  %7s  %-6s  %s\n", "when", "commit", "total", "R tests", "browser", "result", "what"
+      for (i = from; i <= n; i++) {
+        id = run[i]
+        printf "  %-16s  %-9s  %6s  %7s  %7s  %-6s  %s\n", substr(at[i], 1, 10) " " substr(at[i], 12, 5), commit[i],
+               clock(total[i]), (id in r) ? r[id] : "-", (id in browser) ? clock(browser[id]) : "-", result[i], what[i]
+        if ((id in whole) && (id in files)) last = i
+      }
+      if (some) print "  * only the test files the change reached"
+      if (last) {
+        printf "\nthe slowest R test files, the last time the whole suite ran (%s):\n", substr(at[last], 1, 10) " " substr(at[last], 12, 5)
+        count = split(files[run[last]], rows, "\n") - 1
+        for (i = 1; i <= count; i++) for (j = i + 1; j <= count; j++) if (rows[j] > rows[i]) { t = rows[i]; rows[i] = rows[j]; rows[j] = t }
+        for (i = 1; i <= count && i <= 10; i++) { split(rows[i], f, "\t"); printf "  %7.1f s  %s\n", f[1], f[2] }
+      }
+    }' "$CEDAR_RUN_TIMES"
+}
+if [ "$TIMES" -eq 1 ]; then
+  show_times
+  exit 0
+fi
 
 # Validate selection before spending time on R or starting an app.
 suites=(fresh-start harness admin reports-smoke nav enrollment-projections course-dynamics-deeplink course-picker waitlist-deeplink waitlist-reconciliation gen-ed-deeplink gen-ed-grads credit-timeline course-impact-covariates course-cohort later-course downstream-glance course-topics course-sections concurrent-by-major dfw-rates course-formats college retention-dashboard graduation holds theme start-page run-buttons page-loading degree-explorer demo)
@@ -111,7 +168,10 @@ plan_from_changes() {
   fi
   # Deleted paths still appear in the diff. Selecting a suite for one asks for a
   # script that no longer exists, which aborts the run before anything is tested.
-  files="$(printf '%s\n' "$files" | sed '/^$/d' | sort -u | while IFS= read -r p; do
+  # The R tests' reach is asked about every path, the deleted ones among them.
+  local every_path
+  every_path="$(printf '%s\n' "$files" | sed '/^$/d' | sort -u)"
+  files="$(printf '%s\n' "$every_path" | while IFS= read -r p; do
     [ -e "$p" ] && printf '%s\n' "$p"
   done)"
   if [ -z "$files" ]; then
@@ -158,6 +218,10 @@ plan_from_changes() {
       # Everything else under R/ plus the fixtures is pure computation.
       R/*|tests/testthat/*|config/*|setup.R)
         need_r=1; only_docs=0; reason="computation -> R suite" ;;
+      # The definitions and the sections' paragraphs: the app reads them, and
+      # so do the tests of the pages that show them.
+      docs/_data/*)
+        need_r=1; only_docs=0; reason="text the app reads -> R tests" ;;
       docs/*|*.md)
         reason="docs only" ;;
       *)
@@ -213,7 +277,63 @@ plan_from_changes() {
     fi
     echo "  => browser suites: ${SELECTED[*]}"
   fi
-  [ "$need_r" -eq 1 ] || SKIP_R=1
+  if [ "$need_r" -eq 1 ]; then
+    focus_r_tests "$base" "$every_path"
+  else
+    SKIP_R=1
+  fi
+}
+
+# ── --changed: the R test files the diff can reach ───────────────────────────
+#
+# The whole R suite ran for every R edit, five and a half minutes to check a
+# change to one page that two or three test files can see. scripts/test-reach.R
+# reads which test files a change reaches (its header says how), and --changed
+# runs those when every changed path is one it can read: a cone, a feature, a
+# page, a test. Anything shared (lists, trunk, branches, fixtures, helpers,
+# tooling) still runs everything, and so does a run with no answer.
+#
+# A focused run is a selection, as the rest of --changed is. The whole suite
+# is ./run-tests.sh: the end-of-day gate, and the deploy workflow's.
+focus_r_tests() {
+  local base="$1" before answer first f text
+  local -a paths=()
+  if [ -n "$TEST_IMAGE" ]; then
+    echo "  => the whole R suite: it runs in the image, which this diff is not read against"
+    return
+  fi
+  # The earlier text of changed code, for the names a change took out. A file
+  # new since then has none, and git says so by failing.
+  before="$(mktemp -d)"
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    paths+=("$f")
+    case "$f" in R/cones/*.R|R/features/*.R|R/modules/*.R) ;; *) continue ;; esac
+    [ -n "$base" ] || continue
+    if text="$(git show "$base:$f" 2>/dev/null)"; then
+      mkdir -p "$before/$(dirname "$f")"
+      printf '%s\n' "$text" > "$before/$f"
+    fi
+  done <<< "$2"
+  answer="$(Rscript --vanilla scripts/test-reach.R --base-dir "$before" "${paths[@]}" 2>&1)" || true
+  rm -rf "${before:?}"
+  first="$(printf '%s\n' "$answer" | sed -n 1p)"
+  case "$first" in
+    "FOCUSED "*)
+      R_TESTS="${first#FOCUSED }"
+      R_TESTS_COUNT="$(printf '%s\n' "$answer" | sed -n '$p' | sed 's/^ *//')"
+      echo "  => R tests the change reaches: ${R_TESTS_COUNT}"
+      printf '%s\n' "$answer" | sed -e 1d -e '$d' -e 's/^/     /'
+      echo "     The whole suite is ./run-tests.sh: the end-of-day gate, and the deploy's."
+      ;;
+    "FULL "*)
+      echo "  => the whole R suite: ${first#FULL }"
+      ;;
+    *)
+      echo "  => the whole R suite: scripts/test-reach.R gave no answer"
+      if [ -n "$answer" ]; then printf '%s\n' "$answer" | sed 's/^/     /'; fi
+      ;;
+  esac
 }
 
 if [ "$CHANGED" -eq 1 ]; then
@@ -252,6 +372,11 @@ if [ "$E2E" -eq 1 ]; then
 fi
 
 pass=0; fail=0; failed_stages=()
+stage_names=(); stage_seconds=(); stage_results=()
+RUN_STARTED=$SECONDS
+RUN_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || true)"
+if [ -n "$(git status --porcelain 2>/dev/null | sed -n 1p)" ]; then RUN_COMMIT="${RUN_COMMIT}+"; fi
+RUN_STAMP="$(date +%s)-$$	$(date +%Y-%m-%dT%H:%M:%S)	${RUN_COMMIT:--}	${RUN_WHAT}"
 finish() {
   echo
   echo "═════════════════════════════════════════════════════════════"
@@ -261,8 +386,31 @@ finish() {
     echo "  $pass passed, $fail FAILED:"
     for s in "${failed_stages[@]}"; do echo "      - $s"; done
   fi
+  if [ -n "$R_TESTS" ]; then
+    echo "  The R suite did not run whole: ${R_TESTS_COUNT}, the ones this change"
+    echo "  reaches. ./run-tests.sh runs all of it."
+  fi
   echo "═════════════════════════════════════════════════════════════"
+  record_times || true
   if [ "$fail" -eq 0 ]; then exit 0; else exit 1; fi
+}
+
+# The time each stage took, printed and added to the history (above).
+record_times() {
+  [ "${#stage_names[@]}" -gt 0 ] || return 0
+  local i total=$(( SECONDS - RUN_STARTED )) result=pass
+  [ "$fail" -eq 0 ] || result=fail
+  echo "  time by stage"
+  for i in "${!stage_names[@]}"; do
+    printf '  %7s  %s\n' "$(clock "${stage_seconds[$i]}")" "${stage_names[$i]}"
+  done
+  printf '  %7s  in all  (./run-tests.sh --times: earlier runs)\n' "$(clock "$total")"
+  {
+    printf '%s\trun\tall\t%s\t%s\n' "$RUN_STAMP" "$total" "$result"
+    for i in "${!stage_names[@]}"; do
+      printf '%s\tstage\t%s\t%s\t%s\n' "$RUN_STAMP" "${stage_names[$i]}" "${stage_seconds[$i]}" "${stage_results[$i]}"
+    done
+  } 2>/dev/null >> "$CEDAR_RUN_TIMES"
 }
 
 stage() {
@@ -271,9 +419,12 @@ stage() {
   echo "─────────────────────────────────────────────────────────────"
   echo "  $name"
   echo "─────────────────────────────────────────────────────────────"
+  local began=$SECONDS
   if "$@"; then
+    stage_names+=("$name"); stage_seconds+=($(( SECONDS - began ))); stage_results+=(pass)
     echo "PASS  $name"; pass=$((pass+1))
   else
+    stage_names+=("$name"); stage_seconds+=($(( SECONDS - began ))); stage_results+=(fail)
     echo "FAIL  $name"; fail=$((fail+1)); failed_stages+=("$name")
     # A browser stage: say what the app's container shows (defined with the
     # browser stages below).
@@ -321,11 +472,29 @@ R_TEST_CODE='
   }
   suppressMessages(library(testthat))
   testthat::set_max_fails(Inf)
-  res <- testthat::test_dir("tests/testthat", stop_on_failure = FALSE)
+  # Read before the tests run: their set-up points CEDAR_RUN_TIMES elsewhere,
+  # for the runs of this script that the tests themselves start.
+  run_times <- Sys.getenv("CEDAR_RUN_TIMES")
+  run_stamp <- Sys.getenv("CEDAR_RUN_STAMP")
+  # --changed: only the test files the diff reaches (scripts/test-reach.R).
+  only <- strsplit(Sys.getenv("CEDAR_R_TESTS"), " ", fixed = TRUE)[[1]]
+  if (!all(grepl("^[A-Za-z0-9_.-]+$", only))) stop("CEDAR_R_TESTS holds something that is not a test file name")
+  only <- if (length(only) > 0L) paste0("^(", paste(gsub(".", "[.]", only, fixed = TRUE), collapse = "|"), ")$")
+  res <- testthat::test_dir("tests/testthat", filter = only, stop_on_failure = FALSE)
   df  <- as.data.frame(res)
   n_fail <- sum(df$failed) + sum(df$error)
   cat(sprintf("\n%d passed, %d failed, %d skipped\n",
               sum(df$passed), n_fail, sum(df$skipped)))
+  by_file <- tapply(df$real, df$file, sum)
+  slowest <- head(sort(by_file, decreasing = TRUE), 10)
+  cat(sprintf("\n%.0f s in the tests of %d files; the slowest:\n", sum(by_file), length(by_file)))
+  cat(sprintf("  %6.1f s  %s\n", slowest, names(slowest)), sep = "")
+  if (nzchar(run_times) && nzchar(run_stamp) && length(by_file) > 0L) {
+    failed <- tapply(df$failed + df$error, df$file, sum)[names(by_file)] > 0
+    try(cat(sprintf("%s\ttest-file\t%s\t%.1f\t%s", run_stamp, names(by_file), by_file,
+                    ifelse(failed, "fail", "pass")),
+            file = run_times, sep = "\n", append = TRUE), silent = TRUE)
+  }
   quit(status = if (n_fail > 0) 1 else 0)
 '
 if [ "$SKIP_R" -eq 1 ]; then
@@ -339,7 +508,11 @@ elif [ -n "$TEST_IMAGE" ]; then
   run_stage "R test suite (Docker: $TEST_IMAGE)" docker run --rm \
     --platform linux/amd64 --user root --entrypoint Rscript "$TEST_IMAGE" \
     --vanilla -e "$R_TEST_CODE"
+elif [ -n "$R_TESTS" ]; then
+  export CEDAR_RUN_TIMES CEDAR_RUN_STAMP="$RUN_STAMP" CEDAR_R_TESTS="$R_TESTS"
+  run_stage "R tests the change reaches (${R_TESTS_COUNT})" Rscript --vanilla -e "$R_TEST_CODE"
 else
+  export CEDAR_RUN_TIMES CEDAR_RUN_STAMP="$RUN_STAMP" CEDAR_R_TESTS=""
   run_stage "R test suite" Rscript --vanilla -e "$R_TEST_CODE"
 fi
 

@@ -35,3 +35,6 @@ renv/projects
 
 # What a start took on this machine (tests/e2e/fresh-start.test.mjs)
 tests/e2e/.fresh-start-history.jsonl
+
+# What each run of the tests took on this machine (./run-tests.sh --times)
+tests/.run-times.tsv
