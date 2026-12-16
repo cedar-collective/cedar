@@ -331,18 +331,28 @@ analysis prints which, and why:
 whole suite: the end-of-day gate runs it, and the deploy workflow runs it
 again in the production image. A focused run says so in its result.
 
+**The question is asked of what is not committed yet**, when anything is.
+Main is pushed once a day, so the diff since `origin/main` is every issue of
+the day, each one checked before its commit; asked about all of them, the
+first issue that touched shared code would make every later run that day the
+whole suite. With nothing uncommitted (a pull request's check, a run after
+the commit) the question is the whole diff. The stages other than the R tests
+still read the whole diff. So an issue is checked before it is committed: a
+commit made without its check is not seen again until the end-of-day run.
+
 How reach is read (the script's header has every rule):
 
 - **By name.** A changed cone or feature reaches the names it defines, now
   and before the change, then every function, fixture object and helper whose
-  code uses one of them, and so on up. A test file that holds a reached name
-  runs. A name a function binds itself (an argument, a local variable) and a
-  name in a comment are not uses.
+  code uses one of them (a default argument counts), and so on up. A test
+  file that holds a reached name runs. A name a function binds itself (an
+  argument, a local variable) and a name in a comment are not uses.
 - **By file name.** A test file that names a changed file reads it
   (`server.R`, a module, `changelog.yml`), and a helper or test that sources a
   module runs with that module, and with the features it calls. Code that
   names a changed file which is not R (`changelog.yml`, `concepts.yml`) is
-  reached as if it had changed.
+  reached as if it had changed; the loader reads each of the two files under
+  `docs/_data` into a global with `assign()`, and only that global is reached.
 - **A module the suite loads** (`helper-load-functions.R` sources four) is
   read by name, like a feature.
 

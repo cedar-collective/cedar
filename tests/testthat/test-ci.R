@@ -162,12 +162,15 @@ test_that("a page change runs the R tests it reaches, and anything else runs the
             'case "${0##*/} $*" in',
             '  "git merge-base HEAD "*) echo 1111111 ;;',
             '  "git diff --name-only 1111111 HEAD") printf "%s\\n" $CEDAR_FAKE_DIFF ;;',
+            '  "git diff --name-only HEAD") printf "%s\\n" $CEDAR_FAKE_IN_HAND ;;',
             '  "git show 1111111:R/features/gone-since.R") exit 1 ;;',
             '  "git show 1111111:"*) echo "earlier <- function() 1" ;;',
+            '  "git show HEAD:"*) echo "committed <- function() 1" ;;',
             '  "Rscript --vanilla scripts/test-reach.R --base-dir "*)',
             '    before="$4"; shift 4',
             '    echo "reach asked about: $*" >> "$CEDAR_RUNNER_LOG"',
             '    echo "with the earlier text of: $(cd "$before" && find . -type f | sort | tr "\\n" " ")" >> "$CEDAR_RUNNER_LOG"',
+            '    find "$before" -type f | sort | while read -r held; do sed "s/^/  /" "$held"; done >> "$CEDAR_RUNNER_LOG"',
             '    printf "%s\\n" "$CEDAR_FAKE_REACH" ;;',
             '  "Rscript --vanilla -e "*) echo "R stage given: [$CEDAR_R_TESTS]" >> "$CEDAR_RUNNER_LOG" ;;',
             '  "docker run "*) echo "R stage in the image" >> "$CEDAR_RUNNER_LOG" ;;',
@@ -181,9 +184,10 @@ test_that("a page change runs the R tests it reaches, and anything else runs the
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
                       CEDAR_MIN_FREE_GB = "0", CEDAR_RUNNER_LOG = log, CEDAR_URL = NA))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
-  changed <- function(diff, reach, args = "--changed") {
+  changed <- function(diff, reach, args = "--changed", in_hand = character()) {
     writeLines(character(), log)
-    withr::local_envvar(c(CEDAR_FAKE_DIFF = paste(diff, collapse = " "),
+    withr::local_envvar(c(CEDAR_FAKE_DIFF = paste(c(diff, in_hand), collapse = " "),
+                          CEDAR_FAKE_IN_HAND = paste(in_hand, collapse = " "),
                           CEDAR_FAKE_REACH = paste(reach, collapse = "\n")))
     said <- system2("bash", c(shQuote(runner), args), stdout = TRUE, stderr = FALSE)
     expect_null(attr(said, "status"))
@@ -211,6 +215,8 @@ test_that("a page change runs the R tests it reaches, and anything else runs the
     changed(feature, "Error in parse(text = lines) : unexpected symbol"),
     "", "== The R tests run in an image",
     changed(feature, focused, args = c("--test-image", "cedar:ci", "--changed")),
+    "", "== Shared code committed earlier in the day, and a page not committed yet",
+    changed("R/branches/dims.R", focused, in_hand = page[c(1, 4)]),
     # The runner asks only about paths that exist, so this one is real; a test
     # that names a file is run when the file changes, and this file seldom does.
     "", "== Only text the app reads, beside a guide nothing reads",

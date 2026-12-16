@@ -41,6 +41,8 @@
           "Error in parse(text = lines) : unexpected symbol"), "",
         "== The R tests run in an image", changed(feature, focused, args = c(
           "--test-image", "cedar:ci", "--changed")), "",
+        "== Shared code committed earlier in the day, and a page not committed yet",
+        changed("R/branches/dims.R", focused, in_hand = page[c(1, 4)]), "",
         "== Only text the app reads, beside a guide nothing reads", changed(c(
           "docs/_data/definitions.yml", page[[4]]), c(
           "FOCUSED architecture definitions waitlist",
@@ -73,6 +75,8 @@
       -- what was asked of the stand-ins
       reach asked about: R/features/college-page.R R/features/gone-since.R R/modules/college.R docs/users/college.md tests/testthat/_snaps/college-page.md
       with the earlier text of: ./R/features/college-page.R ./R/modules/college.R 
+        earlier <- function() 1
+        earlier <- function() 1
       R stage given: [architecture college-page definitions]
       
       == Shared code among the changes
@@ -96,6 +100,8 @@
       -- what was asked of the stand-ins
       reach asked about: R/branches/dims.R R/features/college-page.R R/features/gone-since.R R/modules/college.R docs/users/college.md tests/testthat/_snaps/college-page.md
       with the earlier text of: ./R/features/college-page.R ./R/modules/college.R 
+        earlier <- function() 1
+        earlier <- function() 1
       R stage given: []
       
       == The reach script fails
@@ -110,6 +116,7 @@
       -- what was asked of the stand-ins
       reach asked about: R/features/college-page.R
       with the earlier text of: ./R/features/college-page.R 
+        earlier <- function() 1
       R stage given: []
       
       == The R tests run in an image
@@ -122,6 +129,28 @@
         ALL 2 STAGES PASSED
       -- what was asked of the stand-ins
       R stage in the image
+      
+      == Shared code committed earlier in the day, and a page not committed yet
+      change analysis:
+        R/branches/dims.R                            computation -> R suite
+        R/features/college-page.R                    computation -> R suite
+        docs/users/college.md                        docs only
+        => R tests the change reaches: 3 of 129 test files
+             R/features/college-page.R: college-page
+             with every focused run: architecture definitions
+           Asked of what is not committed yet: the commits before it were checked as each was made.
+           The whole suite is ./run-tests.sh: the end-of-day gate, and the deploy's.
+      -- the stages that passed, and the result
+      PASS  e2e selector check
+      PASS  R tests the change reaches (3 of 129 test files)
+        ALL 2 STAGES PASSED
+        The R suite did not run whole: 3 of 129 test files, the ones this change
+        reaches. ./run-tests.sh runs all of it.
+      -- what was asked of the stand-ins
+      reach asked about: R/features/college-page.R docs/users/college.md
+      with the earlier text of: ./R/features/college-page.R 
+        committed <- function() 1
+      R stage given: [architecture college-page definitions]
       
       == Only text the app reads, beside a guide nothing reads
       change analysis:

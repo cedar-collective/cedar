@@ -278,7 +278,19 @@ plan_from_changes() {
     echo "  => browser suites: ${SELECTED[*]}"
   fi
   if [ "$need_r" -eq 1 ]; then
-    focus_r_tests "$base" "$every_path"
+    # The issue in hand is what is not committed yet. Main is pushed once a
+    # day, so the diff since origin/main is every issue of the day, each one
+    # checked before its commit; asked about all of them, the first that
+    # touched shared code would make every later run the whole suite. With
+    # nothing uncommitted (a pull request's check, a run after the commit)
+    # the question is the whole diff.
+    local in_hand
+    in_hand="$({ git diff --name-only HEAD 2>/dev/null; git ls-files --others --exclude-standard; } | sed '/^$/d' | sort -u)"
+    if [ -n "$in_hand" ] && [ -n "$base" ] && [ "$in_hand" != "$every_path" ]; then
+      focus_r_tests HEAD "$in_hand" "what is not committed yet"
+    else
+      focus_r_tests "$base" "$every_path" ""
+    fi
   else
     SKIP_R=1
   fi
@@ -295,8 +307,11 @@ plan_from_changes() {
 #
 # A focused run is a selection, as the rest of --changed is. The whole suite
 # is ./run-tests.sh: the end-of-day gate, and the deploy workflow's.
+#
+# $1 the commit the paths changed since, $2 the paths, a line each, $3 what
+# they are when they are not the whole diff (said under the answer).
 focus_r_tests() {
-  local base="$1" before answer first f text
+  local base="$1" asked="$3" before answer first f text
   local -a paths=()
   if [ -n "$TEST_IMAGE" ]; then
     echo "  => the whole R suite: it runs in the image, which this diff is not read against"
@@ -324,6 +339,9 @@ focus_r_tests() {
       R_TESTS_COUNT="$(printf '%s\n' "$answer" | sed -n '$p' | sed 's/^ *//')"
       echo "  => R tests the change reaches: ${R_TESTS_COUNT}"
       printf '%s\n' "$answer" | sed -e 1d -e '$d' -e 's/^/     /'
+      if [ -n "$asked" ]; then
+        echo "     Asked of ${asked}: the commits before it were checked as each was made."
+      fi
       echo "     The whole suite is ./run-tests.sh: the end-of-day gate, and the deploy's."
       ;;
     "FULL "*)
