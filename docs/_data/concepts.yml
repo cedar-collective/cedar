@@ -459,7 +459,7 @@ concepts:
     come back after the summer. A line is rising or falling only when its
     slope is beyond the ordinary ups and downs from term to term. A line that
     is neither is called steady when its terms stay close to it, and up and
-    down when they do not. Each line's name in the legend says which.
+    down when they do not. The table behind the chart says which.
   course-formats.share: >-
     Every section has a format: how long it runs (the whole term, a half of it,
     an intersession) and how it is delivered (in person, online, or part of
@@ -517,8 +517,8 @@ concepts:
     their courses: how many there are, and how many of those who started here
     came back after each of their first semesters. Each line is the
     college's own from the page it comes from, set against its own past:
-    read it for which way it is going, named beside it in the legend, and
-    open the page it links to for the students behind it.
+    read it for which way it is going, and open the page it links to for
+    the students behind it.
   college.courses: >-
     These are the students in the courses the college teaches, whatever their
     major. A college's introductory courses often hold more students from

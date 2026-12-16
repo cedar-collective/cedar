@@ -255,11 +255,11 @@ test_that("the same course taught two ways: each card reads its closest match", 
   expect_true(second$compared && second$partial)
   expect_equal(c(second$actual_pct, second$expected_pct), c(course$actual_pct, course$expected_pct))
   expect_false(cards$partial[[1]])
-  # The line: Online's four falls, named with its direction; by length no
-  # term reaches the page's floor of 30 attempts.
+  # The line: Online's four falls, under the format's name alone; by length
+  # no term reaches the page's floor of 30 attempts.
   lines <- prepare_course_format_gap_plot_data(cmp)
   expect_identical(lines$term, c(201980L, 202080L, 202180L, 202280L))
-  expect_identical(unique(lines$name), trend_legend_name("Online", "falling"))
+  expect_identical(unique(lines$name), "Online")
   expect_identical(nrow(prepare_course_format_gap_plot_data(by_length)), 0L)
   # Courses: the gap signed as text, and whether it passes chance.
   courses <- course_format_compare_course_table(cmp)

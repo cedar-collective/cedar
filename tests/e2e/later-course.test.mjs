@@ -14,7 +14,7 @@
 // check-ids-ignore: cr_later-course_y_next
 
 import { launch, connect, setInput, runAndWait, openSubTab, waitFor,
-         waitForIdle, requireIds, waitForSelector, readReactable } from './lib.mjs';
+         waitForIdle, requireIds, waitForSelector, readReactable, LEGEND_TREND_WORD } from './lib.mjs';
 
 const COURSE_X = process.env.CEDAR_COURSE_X || 'HIST 1110';
 const COURSE_Y = process.env.CEDAR_COURSE_Y || 'HIST 1120';
@@ -141,15 +141,15 @@ try {
   ok(await page.evaluate(() => !!document.querySelector(
        '#cr_later-trend_plot.js-plotly-plot svg.main-svg, #cr_later-trend_plot .js-plotly-plot svg.main-svg')),
      'the per-term chart rendered');
-  // The chart carries its verdicts: each line's legend name ends in one, and
-  // no sentence sits under it.
+  // The chart names its lines and words no trend: no legend name ends in a
+  // verdict, and no sentence sits under it.
   const legend = await page.evaluate(() => {
     const r = document.getElementById('cr_later-trend_plot');
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
     return (p?.data || []).map((d) => d.name);
   });
-  ok(legend.length > 0 && legend.every((n) => / · (rising|falling|no clear trend|too few terms to judge)$/.test(n)),
-     `each line is named with its verdict (${legend.join(' | ')})`);
+  ok(legend.length > 0 && legend.every((n) => !LEGEND_TREND_WORD.test(n)),
+     `each line is named for what it draws, with no trend word (${legend.join(' | ')})`);
   const under = await page.$eval('#cr_later-trend_status', (el) => el.innerText.trim());
   ok(under === '', `no sentence under the chart (${under.slice(0, 60)})`);
 

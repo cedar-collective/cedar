@@ -396,12 +396,11 @@ try {
     const trend = await readReactable(page, `${L}trend_table`);
     ok(trend.rows?.length === GROUPS.length && trend.rows.every((r) => r[colIndex(trend.headers, 'Trend')]),
        `a ${type} trend a group (${trend.rows?.length})`);
-    // The chart says what each line is doing: its legend name carries the
-    // verdict, in the words the fold's trend table gives.
+    // The chart names each line for its group and nothing more: a line's
+    // trend is the fold's table, never a word in the legend.
     const legend = await page.$$eval(`#${L}return_plot .legendtext`, (els) => els.map((el) => el.textContent.trim()));
-    const verdicts = trend.rows.map((r) => r[colIndex(trend.headers, 'Trend')].toLowerCase());
-    ok(legend.length === GROUPS.length && legend.every((name, i) => name === `${GROUPS[i]} · ${verdicts[i]}`),
-       `each ${type} line's legend name carries its trend (${legend.join(' | ')})`);
+    ok(legend.length === GROUPS.length && legend.every((name, i) => name === GROUPS[i]),
+       `each ${type} line's legend name is its group's (${legend.join(' | ')})`);
   }
   ok(returnScales[0] !== '' && returnScales[0] === returnScales[1],
      `Term by Term keeps its scale for both term types (${returnScales.join(' and ')})`);

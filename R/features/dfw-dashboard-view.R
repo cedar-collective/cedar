@@ -26,7 +26,6 @@
 #             fmt_term(), term_axis_factor(), CEDAR_PALETTE,
 #             CEDAR_SEMANTIC_COLORS (trunk/utils.R),
 #             fmt_count(), fmt_points() (trunk/display-format.R),
-#             trend_legend_name() (lists/trend_words.R),
 #             CLASSIFICATION_NOT_KNOWN (branches/student-terms.R)
 
 # What the DFW grades were, in the order they stack: the counts
@@ -667,17 +666,17 @@ plot_dfw_standing <- function(plot_data) {
 #' figure from.
 #'
 #' @param plot_data plot_rate_lines()'s rows, with `term`. Whatever else a row
-#'   carries (a rate's `k` and `n`, a `note`) comes back with it.
+#'   carries (a rate's `k` and `n`, the line's `direction`) comes back with it.
 #' @param y The column holding the value drawn. A term with no value (a rate
 #'   under its floor) is not a line's latest.
 #' @return One row per line with a value, in drawing order: `line` (its
-#'   name), `term` (the line's latest), `value`, `direction`, `first_term` and
+#'   name), `term` (the line's latest), `value`, `first_term` and
 #'   `first_value` (the line's earliest term drawn and its value) and
 #'   `series` (the line's place among the coloured lines, the colour
 #'   plot_rate_lines() gives it; NA for the dotted line the others are set
 #'   against), with the rows' other columns.
 rate_lines_latest <- function(plot_data, y = "pct") {
-  missing <- setdiff(c("line", "direction", "term", y), names(plot_data))
+  missing <- setdiff(c("line", "term", y), names(plot_data))
   if (length(missing)) {
     stop("[dfw-dashboard-view.R] rate_lines_latest(): plot_data lacks ", paste(missing, collapse = ", "), call. = FALSE)
   }
@@ -822,12 +821,14 @@ gap_takeaway <- function(term, gap, rates, labels, series, counted) {
 #' A rate (or a count) term by term, a line a group, and the line they are set against
 #'
 #' Each group's line in the palette's order, the line every group is set
-#' against dotted in the reference grey, each named in the legend with its
-#' trend. Drawn by DFW Rates (a line a standing), Course Formats (a line a
-#' format) and the College page (a college's own lines, rates and counts).
+#' against dotted in the reference grey, each under its own name in the
+#' legend and nothing more: no trend word is put on a chart. Drawn by DFW
+#' Rates (a line a standing), Course Formats (a line a format), the College
+#' page (a college's own lines, rates and counts), Retention's sign charts,
+#' Graduation's three groups and Holds > At a Glance.
 #'
 #' @param plot_data One row per line and term: `line` (a factor, in drawing
-#'   order), `direction` (the line's trend), `term_label`
+#'   order), `term_label`
 #'   (term_axis_factor()), the value drawn (the column `y` names),
 #'   `everyone` (TRUE on the dotted line) and `hover` (the point's hover
 #'   text).
@@ -836,7 +837,7 @@ gap_takeaway <- function(term, gap, rates, labels, series, counted) {
 #' @param percent TRUE for a rate in percent, FALSE for a count (whole
 #'   numbers on the axis).
 plot_rate_lines <- function(plot_data, y_title, y = "pct", percent = TRUE) {
-  missing <- setdiff(c("line", "direction", "term_label", y, "everyone", "hover"), names(plot_data))
+  missing <- setdiff(c("line", "term_label", y, "everyone", "hover"), names(plot_data))
   if (length(missing)) {
     stop("[dfw-dashboard-view.R] plot_rate_lines(): plot_data lacks ", paste(missing, collapse = ", "), call. = FALSE)
   }
@@ -849,7 +850,7 @@ plot_rate_lines <- function(plot_data, y_title, y = "pct", percent = TRUE) {
     whole <- rows$everyone[[1]]
     p <- plotly::add_trace(
       p, x = as.character(rows$term_label), y = rows[[y]], type = "scatter", mode = "lines+markers",
-      name = trend_legend_name(l, rows$direction[[1]]),
+      name = l,
       line = list(color = if (whole) CEDAR_SEMANTIC_COLORS[["reference"]] else colors[[l]],
                   width = if (whole) 2 else 2.5, dash = if (whole) "dot" else "solid"),
       marker = list(color = if (whole) CEDAR_SEMANTIC_COLORS[["reference"]] else colors[[l]], size = 7),
@@ -862,7 +863,7 @@ plot_rate_lines <- function(plot_data, y_title, y = "pct", percent = TRUE) {
                  categoryarray = as.character(levels(droplevels(plot_data$term_label)))),
     yaxis = c(list(title = y_title, rangemode = "tozero"),
               if (isTRUE(percent)) list(ticksuffix = "%") else list(tickformat = ",d")),
-    # Shown with one line too: the legend is where a line's trend is named.
+    # Shown with one line too: the legend is where the line is named.
     showlegend = TRUE, legend = .dfw_plot_legend
   )
 }

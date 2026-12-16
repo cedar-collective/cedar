@@ -28,7 +28,7 @@
 //   node tests/e2e/retention-dashboard.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, waitForSelector,
-         readReactable, outputsInError, runAndWait, readTakeaways, TREND_WORDS } from './lib.mjs';
+         readReactable, outputsInError, runAndWait, readTakeaways, TREND_WORDS, LEGEND_TREND_WORD } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -111,10 +111,9 @@ try {
   }, `${NS}overall_plot`);
   ok(/^Every student together/.test(stages[0]?.name || '') && stages[0]?.dash === 'dot',
      `every student together is the dotted line (${stages[0]?.name})`);
-  // Each line's legend name ends in its verdict over the terms.
-  const verdict = ' \u00b7 (rising|falling|no clear trend|too few terms to judge)$';
-  ok(stages.every((t) => new RegExp(verdict).test(t.name)), `each line is named with its verdict (${stages.map((t) => t.name).join(' | ')})`);
-  const semesterName = new RegExp(`^\\d+(st|nd|rd|th) semester( \\(spring start\\))?${verdict}`);
+  // Each line's legend name is the line's, with no trend word after it.
+  ok(stages.every((t) => !LEGEND_TREND_WORD.test(t.name)), `no line's name ends in a trend word (${stages.map((t) => t.name).join(' | ')})`);
+  const semesterName = /^\d+(st|nd|rd|th) semester( \(spring start\))?$/;
   ok(stages.length >= 3 && stages.length <= 5 && stages.slice(1).every((t) => semesterName.test(t.name) && t.dash === null),
      `a solid line a semester of the students who started in a fall, four at most (${stages.slice(1).map((t) => t.name).join(' | ')})`);
   // One starting season at a time. In a fall, the odd semesters started in a
@@ -201,7 +200,7 @@ try {
   };
   await waitFor(page, lineYs, { timeout: 300000, args: [`${NS}sign_count_plot`] });
   const signLines = await page.evaluate(lineYs, `${NS}sign_count_plot`);
-  ok(signLines.map((t) => t.name.split(' · ')[0]).join('|') === 'No sign|One sign|Two signs|Three or more',
+  ok(signLines.map((t) => t.name).join('|') === 'No sign|One sign|Two signs|Three or more',
      `a line for none, one, two and three or more signs (${signLines.map((t) => t.name)})`);
   const lastOf = signLines.map((t) => t.y[t.y.length - 1]);
   ok(lastOf.every((v, i) => i === 0 || v < lastOf[i - 1]), `the more signs, the fewer came back (${lastOf.map((v) => v.toFixed(1))})`);
@@ -230,7 +229,7 @@ try {
   // two or more, with the first line's latest share on the card.
   await waitFor(page, lineYs, { timeout: 120000, args: [`${NS}sign_reach_plot`] });
   const reach = await page.evaluate(lineYs, `${NS}sign_reach_plot`);
-  ok(reach.map((t) => t.name.split(' · ')[0]).join('|') === 'Had at least one sign|Had two or more',
+  ok(reach.map((t) => t.name).join('|') === 'Had at least one sign|Had two or more',
      `of those who did not come back, a line for at least one sign and one for two or more (${reach.map((t) => t.name)})`);
   ok(reach[0].y.every((v, i) => v >= reach[1].y[i] && v <= 100),
      `at least one sign is never the smaller share (${reach.map((t) => t.y[t.y.length - 1].toFixed(1))})`);

@@ -551,14 +551,16 @@ fold whose colour says what it holds (`info_panel(tone =)`):
   Open Seats' sections and the Course Report's lists are the result, not detail
   behind a chart.
 - Method stays behind its link (above); folds are for what sits under a result.
-- **No sentence reads the chart.** A computed sentence over or under a chart
-  says what the chart already shows, so it goes. What the eye cannot judge goes
-  on the chart: a trend verdict (is a line rising beyond chance and the terms'
-  own scatter?) ends each line's legend name or a panel's title
-  (`trend_legend_name()`, `R/lists/trend_words.R`; a line with no trend reads
-  steady or up and down by how far its terms sit from it, through
-  `trend_verdict()`, and ISSUES M87 lists the charts not yet on it), and a count a reader needs
-  beside the chart is a figure (`cedar_finding_card()`). A sentence still
+- **No sentence reads the chart, and no trend word is put on it.** A computed
+  sentence over or under a chart says what the chart already shows, so it
+  goes. A line's trend verdict (rising, falling, steady, up and down) is not
+  written on the chart either, in a legend name, a panel's title or the card
+  beside it: the line shows which way it is going (2026-12-16; legends ended
+  in the verdict until then). Where a verdict is given it is a Trend column
+  in the table behind the chart, with the figures it was read from
+  (`CEDAR_TREND_WORDS`, `trend_verdict()`, `R/lists/trend_words.R`; ISSUES
+  M87, M108). A count a reader needs beside the chart is a figure
+  (`cedar_takeaway_card()`, `cedar_finding_card()`). A sentence still
   appears where there is no chart to read: why it is empty, in its place
   (`empty_state()`). The words a chart replaced may stay in the page's text
   preview, which has no chart.

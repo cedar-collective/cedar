@@ -3508,7 +3508,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     p
   })
 
-  # Only why the chart is empty: each line's legend entry names its verdict.
+  # Only why the chart is empty.
   output$cr_impact_sequence_trend_status <- renderUI({
     result <- cr_impact_sequence_data()
     req(result, length(input$cr_impact_seq_term_type) > 0)
@@ -3609,7 +3609,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                " attempt", if (second_try) " (the second try, for the second group)", ". Read one term type at a time: a Fall holds mostly new students placed straight into ",
                y_label, ", a Spring mostly students who passed ", x,
                " the term before. A group under ", result$n_min_term,
-               " students in a term keeps its count and shows no rate. Each line's name in the legend gives its verdict across all of its terms: rising or falling when its slope a year is beyond what chance and the terms' own scatter would give with no trend, no clear trend when it is not, and too few terms under three.")),
+               " students in a term keeps its count and shows no rate.")),
         checkboxGroupInput(
           "cr_impact_seq_term_type", "Term types",
           choices = stats::setNames(unique(result$by_term$term_type),

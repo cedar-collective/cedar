@@ -558,8 +558,7 @@ past_total_view <- function(payload, major) {
 #' Bachelor's graduates each spring by the credits on their degree record
 #'
 #' @param payload A `build_credits_past_degree()` result.
-#' @return A plotly figure: one bar a spring, a part a band, each part named
-#'   with its trend across the springs.
+#' @return A plotly figure: one bar a spring, a part a band.
 plot_degree_credits <- function(payload) {
   s <- payload$grad_series
   if (nrow(s) == 0L) stop("[credits-past-degree.R] no spring's graduates to draw.", call. = FALSE)
@@ -572,7 +571,7 @@ plot_degree_credits <- function(payload) {
     share <- 100 * d$k / d$n
     fig <- plotly::add_trace(
       fig, x = when, y = d$k, type = "bar",
-      name = trend_legend_name(paste(bands[[i]], "credits"), d$direction[[1]]),
+      name = paste(bands[[i]], "credits"),
       marker = list(color = colours[[pmin(i, length(colours))]]),
       text = paste0(fmt_count(d$k), " · ", sprintf("%.0f%%", share)), textposition = "inside", textangle = 0,
       hovertext = paste0(when, "<br>", bands[[i]], " credits: ", fmt_count(d$k), " of ", fmt_count(d$n),

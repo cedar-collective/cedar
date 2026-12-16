@@ -508,8 +508,6 @@ test_that("a line with no trend is steady or up and down by how far its terms si
   expect_identical(trend_verdict("steady", 4, swing_points = 3), "swinging")
   expect_identical(holds_trend_words(c("flat", "swinging", "steady")),
                    c("Steady", "Up and down", "No clear trend"))
-  expect_identical(unname(trend_legend_name("A line", c("flat", "swinging"))),
-                   c("A line · steady", "A line · up and down"))
   expect_error(trend_verdict("sideways", 1), "not a compute_rate_trend\\(\\) direction")
   expect_error(trend_verdict(c("steady", "rising"), 1), "same length")
 })
@@ -697,15 +695,14 @@ test_that("the charts draw one series per group present, in its colour", {
   higher <- holds_leaving_hr01
   higher$return$by_term <- higher$return$by_term[higher$return$by_term$group != "not_blocking", ]
   expect_equal(holds_return_range(higher), c(250 / 3 - 0.15 * (100 - 250 / 3), 100))
-  built <- plotly::plotly_build(plot_holds_return(rows, trend, range))$x
+  built <- plotly::plotly_build(plot_holds_return(rows, range))$x
   expect_equal(built$layout$yaxis$range, range)
   back <- built$data
   expect_identical(length(back), 5L)
-  # Each line's legend name carries its verdict (one term each on the fixture).
-  expect_identical(vapply(back, `[[`, character(1), "name"),
-                   unname(trend_legend_name(unname(CEDAR_HOLD_GROUP_SHORT),
-                                            rep("too_few_terms", length(CEDAR_HOLD_GROUP_SHORT)))))
-  expect_error(plot_holds_return(rows, trend[c("group", "trend")], range), "trend lacks verdict")
+  # Each line is named for its group and nothing more: the trend is the
+  # fold's table (holds_trend_rows()), never a word on the chart.
+  expect_identical(vapply(back, `[[`, character(1), "name"), unname(CEDAR_HOLD_GROUP_SHORT))
+  expect_error(plot_holds_return(rows, range[[1]]), "two ends of the shared scale")
   # Band by band: the joining line, then a mark for no hold and one for a
   # hold that stops registering. One gap a joined row, under the column's
   # heading. The change: a floor of 1 student, so the one student with other

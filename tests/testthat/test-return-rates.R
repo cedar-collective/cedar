@@ -352,22 +352,20 @@ test_that("RT03: each college's semester lines are its own students', and every 
   expect_error(retention_college_stages(rt01$by_semester, 5L, 202380L, 201610L), "primary_college_code")
 })
 
-test_that("RT01: each semester's line is named with its verdict over the terms", {
+test_that("RT01: each semester's line is named for its semester, with no trend word", {
   d <- rt01$dashboard
   for (entry in c("first_time", "transfer")) {
     sel <- retention_stage_entry(d$stages, entry)
     names <- vapply(plotly::plotly_build(plot_return_stages(d, entry))$x$data, function(t) t$name, character(1))
-    expect_equal(names[[1]], trend_legend_name("Every student together", d$trend$direction[[1]]))
-    # A line a semester, in order, each with its own stage's verdict.
-    expected <- sel$trend %>% dplyr::arrange(stage)
-    expect_equal(names[-1], unname(trend_legend_name(expected$stage_label, expected$direction)))
+    expect_equal(names[[1]], "Every student together")
+    # A line a semester, in order, each under its own label.
+    expect_equal(names[-1], unique(dplyr::arrange(sel$series, stage)$stage_label))
   }
-  # Another verdict is another name: the legend follows the trend, not the line.
-  steady <- d
-  steady$stages$trend$direction <- "steady"
-  names <- vapply(plotly::plotly_build(plot_return_stages(steady, "first_time"))$x$data, function(t) t$name, character(1))
-  expect_true(all(grepl("\u00b7 no clear trend$", names[-1])))
-  expect_error(trend_legend_name("A line", "sideways"), "unknown trend direction")
+  # Another verdict is the same name: the legend follows the line, not its trend.
+  falling <- d
+  falling$stages$trend$direction <- "falling"
+  expect_equal(vapply(plotly::plotly_build(plot_return_stages(falling, "first_time"))$x$data, function(t) t$name, character(1)),
+               vapply(plotly::plotly_build(plot_return_stages(d, "first_time"))$x$data, function(t) t$name, character(1)))
 })
 
 test_that("RT01: the chart draws a semester a line, breaking it at a term not read", {

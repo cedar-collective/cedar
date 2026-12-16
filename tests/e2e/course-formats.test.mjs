@@ -21,7 +21,7 @@
 //   node tests/e2e/course-formats.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, waitForSelector,
-         readReactable, runAndWait, readBands, bandsFault, outputsInError } from './lib.mjs';
+         readReactable, runAndWait, readBands, bandsFault, outputsInError, LEGEND_TREND_WORD } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -74,7 +74,7 @@ try {
   const lines = await plot('rate_plot');
   ok(lines && lines.names.length >= 3 && /^Every student/.test(lines.names[lines.names.length - 1]),
      `a line a format and every student's last (${lines?.names})`);
-  ok(lines && lines.names.every((n) => / · /.test(n)), 'each line is named with its trend');
+  ok(lines && lines.names.every((n) => !LEGEND_TREND_WORD.test(n)), `each line is named for its format, with no trend word (${lines?.names})`);
   ok(lines && lines.dash[lines.dash.length - 1] === 'dot' && lines.dash.slice(0, -1).every((d) => d !== 'dot'),
      'only every student\'s line is dotted');
 
@@ -121,8 +121,8 @@ try {
      `a card each format but the full term (${cards.map((c) => c.title)})`);
   ok(cards.some((c) => /points|No gap/.test(c.headline)), `a card leads with its gap (${cards.map((c) => c.headline)})`);
   const gaps = await plot('compare_plot');
-  ok(gaps && /^No gap/.test(gaps.names[0]) && gaps.dash[0] === 'dot' && gaps.names.slice(1).every((n) => / · /.test(n)),
-     `the gap line a format, each named with its trend, beside no gap (${gaps?.names})`);
+  ok(gaps && /^No gap/.test(gaps.names[0]) && gaps.dash[0] === 'dot' && gaps.names.length > 1 && gaps.names.slice(1).every((n) => !LEGEND_TREND_WORD.test(n)),
+     `the gap line a format, each under its format's name, beside no gap (${gaps?.names})`);
   const compareBands = await readBands(page, `${NS}compare_course_table`);
   ok(bandsFault(compareBands) === '' && compareBands?.groups.some((g) => g.name === 'Full term'),
      `course by course: each side's columns are one tinted block (${compareBands?.groups.map((g) => g.name)})`);

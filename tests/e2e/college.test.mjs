@@ -19,7 +19,7 @@
 //   node tests/e2e/college.test.mjs
 
 import { launch, connect, waitFor, waitForIdle, requireIds, waitForSelector, runAndWait,
-         readBands, bandsFault, outputsInError, readTakeaways, TREND_WORDS } from './lib.mjs';
+         readBands, bandsFault, outputsInError, readTakeaways, TREND_WORDS, LEGEND_TREND_WORD } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -113,7 +113,7 @@ try {
     drawn += 1;
     const lines = await plot(`${part}_plot`);
     ok(lines && lines.names.length >= 1, `${part}: its lines are drawn (${lines?.names})`);
-    ok(lines && lines.names.every((n) => / · /.test(n)), `${part}: each line is named with its trend`);
+    ok(lines && lines.names.every((n) => !LEGEND_TREND_WORD.test(n)), `${part}: each line is named, with no trend word (${lines?.names})`);
     ok(lines && !lines.dash.includes('dot') && !lines.names.some((n) => /university/i.test(n)),
        `${part}: the college's own lines only, no other set beside them`);
     // The table is in the data fold under the chart: open it to read.
@@ -168,7 +168,7 @@ try {
   // others in the falls.
   const semesters = await plot('returning_plot');
   if (semesters) {
-    const named = semesters.names.map((n) => n.split(' · ')[0]);
+    const named = semesters.names;
     ok(named.every((n) => /^(1st|2nd|3rd|5th) semester$/.test(n)), `coming back is a line a semester (${named})`);
     const seasons = semesters.hovers.map((h) => [...new Set(h.map((x) => (x.match(/(Fall|Spring|Summer) \d{4}/) || [])[1]))]);
     ok(named.every((n, i) => seasons[i].length === 1 && seasons[i][0] === (n === '2nd semester' ? 'Spring' : 'Fall')),

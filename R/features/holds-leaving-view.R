@@ -39,7 +39,7 @@
 #                                            figure beside them (its gap, or its
 #                                            first line's latest term), its scale and
 #                                            the terms behind it
-#   plot_holds_opening(rows), plot_holds_return(rows, trend, y_range)
+#   plot_holds_opening(rows), plot_holds_return(rows, y_range)
 #   plot_holds_bands(rows), plot_holds_late(rows, y_range)
 #
 # Depends on: CEDAR_HOLD_GROUPS, CEDAR_HOLD_GROUP_SHORT (lists/hold_codes.R)
@@ -53,8 +53,7 @@
 #             rate_chance_range() (branches/comparison.R)
 #             CEDAR_SEMANTIC_COLORS, fmt_term(), term_axis_factor() (trunk/utils.R)
 #             fmt_count(), shared_axis_range() (trunk/display-format.R)
-#             trend_verdict(), trend_legend_name(), CEDAR_TREND_WORDS
-#             (lists/trend_words.R)
+#             trend_verdict(), CEDAR_TREND_WORDS (lists/trend_words.R)
 #             rate_lines_latest() (features/dfw-dashboard-view.R)
 
 # One colour per group, the same on every chart and figure of the page.
@@ -692,30 +691,24 @@ plot_holds_opening <- function(rows) {
 #' Each group's return rate, term by term
 #'
 #' One line per group in its colour; a group's term with no student is not
-#' drawn. Each point's counts on hover. A line's legend name carries its trend
-#' verdict, so the chart says what the line is doing and no table under it has
-#' to.
+#' drawn. Each point's counts on hover. A line is named for its group and
+#' nothing more; each line's fitted trend is in the fold under the chart
+#' (holds_trend_rows()).
 #'
 #' @param rows holds_term_rows() output.
-#' @param trend holds_trend_rows() output for the same term type.
 #' @param y_range holds_return_range(): one scale for both term types.
-plot_holds_return <- function(rows, trend, y_range) {
+plot_holds_return <- function(rows, y_range) {
   if (!is.numeric(y_range) || length(y_range) != 2L) {
     stop("[holds-leaving-view.R] plot_holds_return(): y_range must be the two ends of the shared scale.", call. = FALSE)
   }
-  missing <- setdiff(c("group", "verdict"), names(trend))
-  if (length(missing)) {
-    stop("[holds-leaving-view.R] plot_holds_return(): trend lacks ", paste(missing, collapse = ", "), call. = FALSE)
-  }
   rows <- rows[rows$students > 0L, , drop = FALSE]
-  verdicts <- stats::setNames(trend$verdict, as.character(trend$group))
   p <- plotly::plot_ly()
   for (g in CEDAR_HOLD_GROUPS) {
     s <- rows[as.character(rows$group) == g, , drop = FALSE]
     if (nrow(s) == 0L) next
     p <- plotly::add_trace(
       p, x = fmt_term(s$term), y = s$return_pct, type = "scatter", mode = "lines+markers",
-      name = trend_legend_name(unname(CEDAR_HOLD_GROUP_SHORT[[g]]), unname(verdicts[g])),
+      name = unname(CEDAR_HOLD_GROUP_SHORT[[g]]),
       line = list(color = HOLDS_GROUP_COLORS[[g]], width = 2), marker = list(color = HOLDS_GROUP_COLORS[[g]], size = 8),
       hovertext = paste0(fmt_term(s$term), "<br>", unname(CEDAR_HOLD_GROUP_SHORT[[g]]), ": ",
                          fmt_count(s$returned), " of ", fmt_count(s$students), " came back · ",

@@ -337,7 +337,7 @@ later_course_view <- function(r, ns, access) {
       paste0("Have the two rates risen or fallen from one term of ", x, " to the next?"),
       method = tags$p(paste0("The same two rates by the term students took ", x, ". Read one term type at a time: a Fall cohort and a Spring one are different students. A term needs ",
              r$min_n, " students for a rate; a recent term's students may not all be graded in ", y,
-             " yet, and the table counts them. Each term type has its own lines. Each line's name in the legend gives its verdict across all of its terms: rising or falling when its slope a year is beyond what chance and the terms' own scatter would give with no trend, no clear trend when it is not, and too few terms under ", LATER_COURSE_MIN_TREND_TERMS, ".")),
+             " yet, and the table counts them. Each term type has its own lines.")),
       checkboxGroupInput(ns("term_type"), "Term types",
                          choices = stats::setNames(types, tools::toTitleCase(types)),
                          selected = r$main_term_type, inline = TRUE),
@@ -735,7 +735,7 @@ laterCourseServer <- function(id, course, campus, students, attempts, programs, 
       req(!is.null(p))
       p
     })
-    # Only why the chart is empty: each line's legend entry names its verdict.
+    # Only why the chart is empty.
     output$trend_status <- renderUI({
       r <- result()
       req(r, length(input$term_type) > 0)

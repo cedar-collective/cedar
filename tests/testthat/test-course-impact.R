@@ -856,11 +856,11 @@ test_that("the sequence view's rates, chart and trend verdicts read the cone's b
   with_rate <- result$by_term[!is.na(result$by_term$dfw_pct), ]
   expect_equal(nrow(trend), nrow(dplyr::distinct(with_rate, term_type, group)))
   expect_equal(trend$group, c("treatment", "control"))
-  # MC02 has one Fall a group: too few terms to judge, and the legend says so.
+  # MC02 has one Fall a group: too few terms to judge.
   expect_equal(unique(trend$direction), "too_few_terms")
+  # A line is named for its group and nothing more.
   built <- plotly::plotly_build(plot_course_sequence_trend(result))
-  expect_equal(vapply(built$x$data, function(d) d$name, character(1)),
-               c("Passed SPAN 101 first \u00b7 too few terms to judge", "No prior pass \u00b7 too few terms to judge"))
+  expect_equal(vapply(built$x$data, function(d) d$name, character(1)), c("Passed SPAN 101 first", "No prior pass"))
   # A term type with no rate draws nothing.
   expect_null(plot_course_sequence_trend(result, "summer"))
 })

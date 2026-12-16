@@ -691,6 +691,9 @@ export function readTakeaways(page, cardsId, plotId) {
   }, cardsId, plotId);
 }
 // What a card must never word: the chart beside it draws the trend.
+// A legend name that ends in a trend verdict, as every line's did until
+// 2026-12-16: a chart names its lines and nothing more.
+export const LEGEND_TREND_WORD = / \u00b7 (rising|falling|steady|up and down|no clear trend|too few terms to judge)$/;
 export const TREND_WORDS = /rising|falling|steady|up and down|widening|narrowing|no clear trend|too few terms|from /i;
 
 export const COLUMN_HEADER = '.rt-thead .rt-th:not(.rt-th-group):not(.rt-th-group-none)';

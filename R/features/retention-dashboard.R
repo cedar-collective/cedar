@@ -805,7 +805,7 @@ prepare_sign_plot_data <- function(payload, sign) {
 #'
 #' @param payload `build_retention_dashboard()` output.
 #' @return plot_rate_lines()'s rows, a line each of RETENTION_SIGN_REACH:
-#'   `line`, `direction`, `term`, `term_label`, `pct`, `k` (the students who
+#'   `line`, `term`, `term_label`, `pct`, `k` (the students who
 #'   did not come back and had that many signs), `n` (everyone who did not
 #'   come back), `everyone` (FALSE) and `hover`. A term's share needs
 #'   `meta$min_n` students who did not come back.
@@ -821,12 +821,8 @@ prepare_sign_reach_plot_data <- function(payload) {
     tibble::tibble(key = from, term = terms$term, k = terms[[from]], n = terms$n)
   })) %>%
     mutate(pct = if_else(n >= min_n, 100 * k / n, NA_real_))
-  drawn <- rows %>% filter(!is.na(pct))
-  trend <- if (nrow(drawn) == 0L) tibble::tibble(key = character(), direction = character())
-           else compute_rate_trend(drawn %>% select(key, term, k, n), group_cols = "key")
   rows %>%
     transmute(line = factor(unname(RETENTION_SIGN_REACH[key]), levels = unname(RETENTION_SIGN_REACH)),
-              direction = trend$direction[match(key, trend$key)],
               term, term_label = term_axis_factor(term), pct, k, n, everyone = FALSE,
               hover = paste0(unname(RETENTION_SIGN_REACH[key]), ", ", vapply(term, fmt_term, character(1)), "<br>",
                              ifelse(is.na(pct), "too few students for a share", sprintf("%.1f%%", pct)), ": ",
@@ -947,7 +943,7 @@ plot_return_series <- function(payload) {
 #' Each semester's return rate as a line, with every student together faint behind
 #'
 #' One colour per semester, in its order (colour follows the semester, never
-#' its rank), a legend naming each line's trend verdict, and each term's counts
+#' its rank), a legend naming each line, and each term's counts
 #' on hover; no number on any point. The faint line is the page's overall series.
 #'
 #' @param payload `build_retention_dashboard()` output with `stages`.
@@ -961,12 +957,6 @@ plot_return_stages <- function(payload, entry, started = NULL) {
     stop("[retention-dashboard.R] plot_return_stages: no semester is read for ", paste(c(entry, started), collapse = ", "),
          call. = FALSE)
   }
-  # Each line's verdict over the terms, named in its legend entry.
-  stage_direction <- function(k) {
-    d <- sel$trend$direction[sel$trend$stage == k]
-    if (length(d) == 1L) d else NA_character_
-  }
-  overall_direction <- if (NROW(payload$trend) > 0L) payload$trend$direction[[1]] else NA_character_
   overall <- payload$series %>% filter(!is.na(return_pct))
   terms <- sort(unique(c(overall$term, st$term)))
   labels <- vapply(terms, fmt_term, character(1))
@@ -979,7 +969,7 @@ plot_return_stages <- function(payload, entry, started = NULL) {
     x = vapply(overall$term, fmt_term, character(1)), y = overall$return_pct, type = "scatter", mode = "lines",
     line = list(color = CEDAR_SEMANTIC_COLORS[["reference"]], width = 2, dash = "dot"),
     hovertext = hover("Every student together", overall), hoverinfo = "text",
-    name = trend_legend_name("Every student together", overall_direction))
+    name = "Every student together")
   for (k in unique(st$stage)) {
     rows <- st[st$stage == k, ]
     # A term between its first and last that is not read breaks the line.
@@ -991,7 +981,7 @@ plot_return_stages <- function(payload, entry, started = NULL) {
     }
     p <- plotly::add_trace(p, x = vapply(rows$term, fmt_term, character(1)), y = rows$return_pct,
                            type = "scatter", mode = "lines+markers",
-                           name = trend_legend_name(rows$stage_label[[1]], stage_direction(k)),
+                           name = rows$stage_label[[1]],
                            line = list(color = colours[[as.character(k)]], width = 2),
                            marker = list(color = colours[[as.character(k)]], size = 8),
                            hovertext = hover(rows$stage_label[[1]], rows), hoverinfo = "text", connectgaps = FALSE,

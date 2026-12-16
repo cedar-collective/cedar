@@ -36,7 +36,6 @@
 #             prepare_dfw_attempts(), DFW_TERM_TYPES (branches/dfw-scope.R)
 #             prepare_course_attempts() (branches/course-attempts.R)
 #             dfw_spread_direction_phrase() (features/dfw-dashboard.R)
-#             trend_legend_name() (lists/trend_words.R)
 #             CEDAR_SEMANTIC_COLORS, fmt_term(), fmt_count(), get_term_type()
 #             (trunk/utils.R)
 #
@@ -467,7 +466,7 @@ plot_section_strip <- function(strip) {
 
 #' The gap beyond chance term by term, beside what chance alone gives
 #'
-#' A solid line a series, the gap beyond chance, named with its direction;
+#' A solid line a series, the gap beyond chance;
 #' a dashed one beside it, what chance alone gives classes of that term's
 #' sizes. Where the solid line is above the dashed, most of that term's
 #' difference is more than chance.
@@ -476,8 +475,7 @@ plot_section_strip <- function(strip) {
 #' @param unit "section" or "instructor": how the lines name what they
 #'   compare.
 plot_section_spread_lines <- function(lines, unit = "section") {
-  missing <- setdiff(c("series", "term", "when", "spread_pts", "chance_pts", "n_sections", "n_attempts",
-                       "direction"), names(lines))
+  missing <- setdiff(c("series", "term", "when", "spread_pts", "chance_pts", "n_sections", "n_attempts"), names(lines))
   if (length(missing)) {
     stop("[course-section-spread.R] plot_section_spread_lines(): lines lack ", paste(missing, collapse = ", "),
          call. = FALSE)
@@ -499,7 +497,7 @@ plot_section_spread_lines <- function(lines, unit = "section") {
                     fmt_count(d$n_attempts), " students")
     fig <- plotly::add_trace(
       fig, x = d$when, y = d$spread_pts, type = "scatter", mode = "lines+markers",
-      name = trend_legend_name(paste0("Gap beyond chance", suffix), d$direction[[1]]),
+      name = paste0("Gap beyond chance", suffix),
       line = list(color = gap_colors[[i]], width = 3), marker = list(color = gap_colors[[i]], size = 8),
       hovertext = hover, hoverinfo = "text")
     fig <- plotly::add_trace(

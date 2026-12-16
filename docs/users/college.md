@@ -12,7 +12,7 @@ nav_order: 1.5
 
 ---
 
-College shows, for one college, its own line from each of the Bird's Eye pages, a topic a row. Each topic's chart draws the college's line term by term, its trend named in the legend (rising, falling, no clear trend), and beside the chart a small card a line gives the latest term's figure, where the line started and which way it is going, marked in the line's colour. It is on the navigation bar, beside Departments. Read it for which way each line is going, then follow the link under a chart to the page it comes from, where the full account is.
+College shows, for one college, its own line from each of the Bird's Eye pages, a topic a row. Each topic's chart draws the college's lines term by term, and beside the chart one card gives the topic's figure for the latest term: its students or registrations added together, or its first line's rate with the count behind it. It is on the navigation bar, beside Departments. Read it for which way each line is going, then follow the link under a chart to the page it comes from, where the full account is.
 
 **"The college" means two things here, and the page keeps them apart.** **Students in Its Majors** counts the students whose major is in the college, wherever they take their courses. **Courses It Teaches** counts the students in the college's courses, whatever their major. A college can do well by one and not the other: its majors may come back at a high rate while its introductory courses hold many students from other colleges who struggle in them.
 

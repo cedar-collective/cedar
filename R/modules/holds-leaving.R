@@ -445,10 +445,10 @@ holdsLeavingServer <- function(id, tables, active) {
     trend_rows <- reactive({ p <- payload(); req(p, input$return_type); holds_trend_rows(p, input$return_type) })
     output$return_plot <- plotly::renderPlotly({
       rows <- return_rows(); req(nrow(rows) > 0L)
-      plot_holds_return(rows, trend_rows(), holds_return_range(payload()))
+      plot_holds_return(rows, holds_return_range(payload()))
     })
-    # Each line's fitted trend, in the fold with the counts: the chart's legend
-    # carries the verdict, and these are the figures behind it.
+    # Each line's fitted trend, in the fold with the counts: the chart names
+    # no trend, and this is where a line's is read.
     output$trend_table <- reactable::renderReactable({
       t <- trend_rows()
       req(nrow(t) > 0L)
@@ -556,10 +556,6 @@ holds_leaving_methods <- function(output, payload) {
   glance_term <- li("A term is the term the students were enrolled in; the opening day is the next term's. Fall ",
                     "to spring reads the fall terms, spring to fall the spring terms, each against its own ",
                     "earlier terms on one scale.")
-  glance_trend <- li("A line's trend, named in the legend, is a line fitted through its terms of the chosen ",
-                     "type: rising or falling when the slope is beyond both chance and the ordinary ",
-                     "term-to-term swings, which takes three terms; otherwise steady, or up and down when its ",
-                     "terms sit more than ", CEDAR_TREND_SWING_POINTS, " points from the fitted line.")
   glance_gap <- li("The figure beside the chart is the latest term's gap: the first rate less the second, in ",
                    "points, with the two rates under it. Each line's own rate and counts, term by term, are in ",
                    "the chart's hover and in the table under it, which also gives each term's gap.")
@@ -578,7 +574,7 @@ holds_leaving_methods <- function(output, payload) {
        "under it."),
     li("A step is a hold every student in a group is given and clears by doing something: meeting an advisor, ",
        "attending orientation."),
-    glance_term, glance_trend,
+    glance_term,
     li("When Registration Opens, on At Registration, draws every group.")))
   output$method_glance_late <- opened(function(p) tags$ul(
     li("Each point is the students who first registered late, of the group's students who came back the next ",
@@ -587,7 +583,7 @@ holds_leaving_methods <- function(output, payload) {
     li("The group is the one the student was in on the day registration opened: the hold, if any, was in ",
        "force that day. Students who did not come back are in no point."),
     registration_date,
-    glance_gap, glance_term, glance_trend,
+    glance_gap, glance_term,
     li("Registering late is not shown to be the hold's doing: students with a hold differ from students with ",
        "none in other ways. When They Registered, on At Registration, sets each hold's end against the day ",
        "the student registered.")))
@@ -607,9 +603,6 @@ holds_leaving_methods <- function(output, payload) {
          "than every term together, so more are left out here than in Among Students Alike on Holds and ",
          "Leaving."),
       glance_gap, glance_term,
-      li("The solid line's trend, named in the legend, is read as any rate's: rising or falling when the slope ",
-         "is beyond both chance and the ordinary term-to-term swings. The dotted line is a weighted rate, and ",
-         "no trend is read for it."),
       li("This is how far apart the groups are among students alike in GPA and credits, not what a hold does: ",
          "students with a hold differ from students with none in ways GPA and credits do not hold."))
   })

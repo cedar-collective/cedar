@@ -210,8 +210,7 @@ course_format_compare_method_notes <- function(cmp) {
              "person is on two campuses. Every other campus is its own.")
     },
     paste0("Term by Term is the same-course gap, not matched on the students. A term with fewer than ",
-           m$min_term_n, " attempts in courses taught both ways is left out of the line, and the line's name ",
-           "says whether it is rising, falling or steady."),
+           m$min_term_n, " attempts in courses taught both ways is left out of the line."),
     paste0("Course by Course is over the terms a course was taught both ways. A course with fewer than ",
            m$min_course_n, " attempts on either side shows its counts and no rate. Beyond chance means a gap that ",
            "large would come by chance alone less than one time in twenty (a two-proportion test): among many ",
@@ -266,18 +265,17 @@ format_course_format_comparison <- function(cmp) {
 #' @param cmp get_course_format_comparison() output.
 #' @return The terms in each format's line: `format`, `term`, `term_label`,
 #'   `gap`, `actual_pct`, `expected_pct`, `n_covered`, `name` (the line's
-#'   legend name, with its direction), `color`, `reference` (the usual
-#'   format's label).
+#'   legend name, the format's), `color`, `reference` (the usual format's
+#'   label).
 prepare_course_format_gap_plot_data <- function(cmp) {
   cmp <- .course_format_compare(cmp)
   axis <- cmp$axis
   t <- cmp$by_term[cmp$by_term$in_trend %in% TRUE, , drop = FALSE]
   labels <- unname(CEDAR_SECTION_FORMAT_LABELS[[axis]])
-  direction <- if (is.null(cmp$trend)) character(0) else stats::setNames(cmp$trend$direction, cmp$trend$format)
   tibble::tibble(
     format = t$format, term = t$term, term_label = term_axis_factor(t$term), gap = t$gap,
     actual_pct = t$actual_pct, expected_pct = t$expected_pct, n_covered = t$n_covered,
-    name = vapply(t$format, function(f) trend_legend_name(f, unname(direction[f]) %||% NA_character_), character(1)),
+    name = as.character(t$format),
     # The format's colour on the share chart above (its place among the part's formats).
     color = unname(CEDAR_PALETTE[(match(t$format, labels) - 1L) %% length(CEDAR_PALETTE) + 1L]),
     reference = cmp$reference)

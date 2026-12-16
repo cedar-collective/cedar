@@ -19,7 +19,7 @@
 //   node tests/e2e/dfw-rates.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, waitForSelector,
-         readReactable, runAndWait, colIndex } from './lib.mjs';
+         readReactable, runAndWait, colIndex, LEGEND_TREND_WORD } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -171,7 +171,7 @@ try {
      `the classification chart draws a few groups, not every one (${standing?.names.length} lines)`);
   ok(standing && /^Every student/.test(standing.names[standing.names.length - 1]) && /^First term here/.test(standing.names[0]),
      `it runs from a first term here to every student's line (${standing?.names[0]} … ${standing?.names[standing.names.length - 1]})`);
-  ok(standing && standing.names.every((n) => / · /.test(n)), `each line's name carries its trend (${standing?.names.slice(0, 2)})`);
+  ok(standing && standing.names.every((n) => !LEGEND_TREND_WORD.test(n)), `each line is named for its group, with no trend word (${standing?.names.slice(0, 2)})`);
   const latest = await readReactable(page, `${NS}standing_table`, { limit: 30 });
   ok(latest.rows?.length >= standing?.names.length - 1 && latest.rows.every((r) => r.length === 6),
      `the latest term lists every group, drawn or not (${latest.rows?.length} rows)`);

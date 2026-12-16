@@ -3,8 +3,8 @@
 # The College page shows one college's own trend from each Bird's Eye page, a
 # small chart each, every one linking to the page it comes from. It sets the
 # college beside its own past only: what matters at a glance is which way each
-# line is going (its trend, named in the legend), not where the college stands
-# against another.
+# line is going, which the line shows, not where the college stands against
+# another.
 #
 # "The college" is two things, kept apart in this payload and on the page:
 #
@@ -465,15 +465,13 @@ prepare_college_line_plot_data <- function(page, part) {
 college_page_method_notes <- function(page, part) {
   .college_page_check(page)
   s <- page$scopes
-  trend <- "A line's trend is named when it is more than the year-to-year scatter."
   switch(part,
     majors = c(
       paste0("A student is counted in the college whose program holds their first major that term, as Headcount ",
              "counts students (a second major, a minor or a concentration elsewhere does not move them)."),
       paste0("Read in ", .college_term_type_words(s$majors$term_type), " terms through ", fmt_term(s$majors$edge),
              ", the last settled term, ", .college_campus_words(s$majors$campus, "home campus"),
-             ", a line a student level."),
-      trend),
+             ", a line a student level.")),
     returning = c(
       paste0("Each line is the college's first-time students in one semester since they arrived, and the share of ",
              "them who came back the next regular term, as Retention's semester lines count it. A student is in the ",
@@ -484,7 +482,7 @@ college_page_method_notes <- function(page, part) {
              .college_campus_words(s$retention$campus, "home campus"), ", followed into terms through ",
              fmt_term(s$retention$edge), ", the last settled term."),
       paste0("A term is drawn when at least ", fmt_count(s$retention$min_n), " of the semester's students could be ",
-             "followed, and a line when it is read in the latest term. ", trend)),
+             "followed, and a line when it is read in the latest term.")),
     enrollment = c(
       paste0("A student is counted at census (the 15th day of instruction) in each of the college's courses they ",
              "were registered in, a late drop included: a student in two of its courses is counted twice. A ",
@@ -493,8 +491,7 @@ college_page_method_notes <- function(page, part) {
              fmt_term(s$enrollment$edge), ", the last settled term, at teaching campus",
              if (length(s$enrollment$campus) > 1L) "es", " ", paste(s$enrollment$campus, collapse = " and "),
              ", a line a course level. A crosslisted class's students are counted under the listing they ",
-             "registered in."),
-      trend),
+             "registered in.")),
     gen_ed = c(
       paste0("A student is counted at census (the 15th day of instruction) in each of the college's Gen Ed courses ",
              "they were registered in, a late drop included. A course is the college's when its subject is, and a ",
@@ -503,23 +500,21 @@ college_page_method_notes <- function(page, part) {
       paste0("Read in ", .college_term_type_words(s$gen_ed$term_type), " terms through ", fmt_term(s$gen_ed$edge),
              ", the last settled term, at teaching campus", if (length(s$gen_ed$campus) > 1L) "es", " ",
              paste(s$gen_ed$campus, collapse = " and "), ", a line a Gen Ed area. The list is read as it stands ",
-             "now, so an earlier term counts the courses on today's list."),
-      trend),
+             "now, so an earlier term counts the courses on today's list.")),
     dfw = c(
       paste0("A course is the college's when its subject is, whoever takes it. The rate is DFW grades over graded ",
              "attempts in its lower-division courses, as DFW Rates counts it."),
       paste0("Read as DFW Rates opens: ", .college_term_type_words(s$dfw$term_type), " terms, ",
              .college_campus_words(s$dfw$campus, "teaching campus"), ", graded through ",
              fmt_term(s$dfw$graded_edge), "."),
-      paste0("A term is drawn when it has at least ", fmt_count(s$dfw$min_term_n), " attempts. ", trend)),
+      paste0("A term is drawn when it has at least ", fmt_count(s$dfw$min_term_n), " attempts.")),
     online = c(
       paste0("Each line is the part of the graded attempts in the college's lower-division courses that were in ",
              "sections delivered that way, as Course Formats reads a section's delivery."),
       paste0("Read as Course Formats opens: ", .college_term_type_words(s$formats$term_type), " terms, ",
              .college_campus_words(s$formats$campus, "teaching campus"), ", graded through ",
              fmt_term(s$formats$graded_edge), "."),
-      paste0("A term is drawn when the college has at least ", fmt_count(s$formats$min_term_n), " attempts. ",
-             trend)),
+      paste0("A term is drawn when the college has at least ", fmt_count(s$formats$min_term_n), " attempts.")),
     stop("[college-page.R] no part named '", part, "'.", call. = FALSE))
 }
 

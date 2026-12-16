@@ -1854,8 +1854,7 @@ format_course_sequence_closeness <- function(result) {
 #' The Course Sequence DFW rates' trend verdicts
 #'
 #' One row per term type and group: the fitted line's verdict across every
-#' term with a rate ([compute_rate_trend()]), which the chart names in each
-#' line's legend entry.
+#' term with a rate ([compute_rate_trend()]).
 #'
 #' @param result `get_course_sequence_effect()` output.
 #' @param term_types Term types of the Y attempt to read; NULL reads all.
@@ -1886,7 +1885,6 @@ plot_course_sequence_trend <- function(result, term_types = NULL) {
               control = unname(CEDAR_SEMANTIC_COLORS["reference"]))
   symbols <- c(fall = "circle", spring = "square", summer = "diamond")
   types <- intersect(c("fall", "spring", "summer"), unique(rows$term_type))
-  trend <- course_sequence_trend(result, term_types)
   p <- plotly::plot_ly()
   for (g in c("treatment", "control")) {
     for (type in types) {
@@ -1895,9 +1893,8 @@ plot_course_sequence_trend <- function(result, term_types = NULL) {
       p <- plotly::add_trace(
         p, data = d, x = ~term_label, y = ~dfw_pct / 100, customdata = ~n,
         type = "scatter", mode = "lines+markers",
-        name = trend_legend_name(paste(c(.course_sequence_group_label(result, g),
-                                         if (length(types) > 1L) tools::toTitleCase(type)), collapse = ", "),
-                                 trend$direction[trend$group == g & trend$term_type == type]),
+        name = paste(c(.course_sequence_group_label(result, g),
+                       if (length(types) > 1L) tools::toTitleCase(type)), collapse = ", "),
         line = list(color = colors[[g]]), marker = list(color = colors[[g]], symbol = symbols[[type]]),
         hovertemplate = "%{x}<br>DFW: %{y:.1%} of %{customdata}<extra>%{fullData.name}</extra>"
       )

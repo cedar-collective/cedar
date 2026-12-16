@@ -208,7 +208,7 @@ The DFW tab is intended to support conversations about course design and student
 How far apart the course's instructors sit on its DFW rate, term by term, and whether that gap is more than chance. Use it to set and follow a goal of closing the gap.
 
 - **The card** gives the gap beyond chance for the term type shown: about how far an instructor's DFW rate sits from the course's, once the difference chance alone gives classes of their sizes is taken out. Beneath it, on the same scale, is how far apart chance alone would put them. The card says whether most of the difference is more than chance, about half of it, or mostly chance.
-- **The line chart** draws both term by term. The solid line is the gap beyond chance, named with its direction; the dashed line is chance alone. Where the solid line runs above the dashed one, the instructors differ by more than their class sizes explain, and closing the gap means bringing the solid line down. The two do not add point for point (chance and the real difference combine as squares), so the gap as measured is not the solid line plus the dashed one.
+- **The line chart** draws both term by term. The solid line is the gap beyond chance; the dashed line is chance alone. Where the solid line runs above the dashed one, the instructors differ by more than their class sizes explain, and closing the gap means bringing the solid line down. The two do not add point for point (chance and the real difference combine as squares), so the gap as measured is not the solid line plus the dashed one.
 - **The dot chart** shows each term's instructors: a dot an instructor, at their students' DFW rate, larger for more students, coloured when it sits further from the course's rate than chance would put a class its size. About one instructor in twenty lands outside by chance.
 
 An instructor's rate is every section of theirs that term together. A term is drawn when the course had three or more instructors with ten or more graded students each on a campus; students whose section has no instructor recorded are left out and counted. The tab's grade rule applies. Only one term type is shown at a time, opening on the one most of the course's students take it in. Grades are read through the last graded term.
@@ -400,11 +400,7 @@ The view gives, for each campus that taught the course:
   yet graded).
 - **Over Time.** The same two rates by the term students took the course, as a
   chart and a table. Read one term type at a time with **Term types**: a Fall
-  cohort and a Spring one are different students. Under the chart, one
-  sentence per line says whether it is rising, falling or steady. The verdict
-  is the fitted line's across every term, set beside the movement that chance
-  and the terms' own scatter would give with no trend, so the first and last
-  terms can point one way and the verdict another.
+  cohort and a Spring one are different students.
 - **By grade in the course.** The grade a student earned separates their later
   results more than anything else on the page. Read every other comparison
   with that in mind.

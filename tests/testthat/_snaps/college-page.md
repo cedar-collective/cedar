@@ -39,32 +39,29 @@
       [[1]]
       [1] "A student is counted in the college whose program holds their first major that term, as Headcount counts students (a second major, a minor or a concentration elsewhere does not move them)."
       [2] "Read in fall terms through Spring 2021, the last settled term, home campus ABQ, a line a student level."                                                                                     
-      [3] "A line's trend is named when it is more than the year-to-year scatter."                                                                                                                      
       
       [[2]]
       [1] "Each line is the college's first-time students in one semester since they arrived, and the share of them who came back the next regular term, as Retention's semester lines count it. A student is in the college whose major was their first major that term; one who finished a degree is left out."
       [2] "The 1st, 3rd and 5th semesters of students who started in a fall are read in fall terms, the 2nd in spring terms, so each line compares like terms. Transfer students are not in these lines."                                                                                                        
       [3] "Read as Retention opens: undergraduate, every home campus, followed into terms through Fall 2024, the last settled term."                                                                                                                                                                             
-      [4] "A term is drawn when at least 5 of the semester's students could be followed, and a line when it is read in the latest term. A line's trend is named when it is more than the year-to-year scatter."                                                                                                  
+      [4] "A term is drawn when at least 5 of the semester's students could be followed, and a line when it is read in the latest term."                                                                                                                                                                         
       
       [[3]]
       [1] "A student is counted at census (the 15th day of instruction) in each of the college's courses they were registered in, a late drop included: a student in two of its courses is counted twice. A course is the college's when its subject is."
       [2] "Read in fall terms through Fall 2021, the last settled term, at teaching campuses ABQ and EA, a line a course level. A crosslisted class's students are counted under the listing they registered in."                                        
-      [3] "A line's trend is named when it is more than the year-to-year scatter."                                                                                                                                                                       
       
       [[4]]
       [1] "A student is counted at census (the 15th day of instruction) in each of the college's Gen Ed courses they were registered in, a late drop included. A course is the college's when its subject is, and a Gen Ed course when the institution's Gen Ed list names it; a course listed in two areas counts in the first."
       [2] "Read in spring terms through Spring 2021, the last settled term, at teaching campuses ABQ and EA, a line a Gen Ed area. The list is read as it stands now, so an earlier term counts the courses on today's list."                                                                                                    
-      [3] "A line's trend is named when it is more than the year-to-year scatter."                                                                                                                                                                                                                                               
       
       [[5]]
       [1] "A course is the college's when its subject is, whoever takes it. The rate is DFW grades over graded attempts in its lower-division courses, as DFW Rates counts it."
       [2] "Read as DFW Rates opens: fall terms, every teaching campus, graded through Fall 2022."                                                                              
-      [3] "A term is drawn when it has at least 30 attempts. A line's trend is named when it is more than the year-to-year scatter."                                           
+      [3] "A term is drawn when it has at least 30 attempts."                                                                                                                  
       
       [[6]]
       [1] "Each line is the part of the graded attempts in the college's lower-division courses that were in sections delivered that way, as Course Formats reads a section's delivery."
       [2] "Read as Course Formats opens: fall terms, every teaching campus, graded through Fall 2022."                                                                                  
-      [3] "A term is drawn when the college has at least 30 attempts. A line's trend is named when it is more than the year-to-year scatter."                                           
+      [3] "A term is drawn when the college has at least 30 attempts."                                                                                                                  
       
 

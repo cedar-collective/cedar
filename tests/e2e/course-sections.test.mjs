@@ -212,8 +212,8 @@ try {
   const points = lines.gap.reduce((a, t) => a + t.x.length, 0);
   ok(lines.gap.length > 0 && lines.gap.length === lines.chance.length,
      `it draws the gap beyond chance and what chance alone gives, a pair a campus (${lines.names.join(' | ')})`);
-  ok(lines.gap.every((t) => /^Gap beyond chance( \([^)]+\))? · (rising|falling|no clear trend|too few terms to judge)$/.test(t.name)),
-     `each gap line names its direction (${lines.gap.map((t) => t.name).join(' | ')})`);
+  ok(lines.gap.every((t) => /^Gap beyond chance( \([^)]+\))?$/.test(t.name)),
+     `each gap line is named for what it draws, with no trend word (${lines.gap.map((t) => t.name).join(' | ')})`);
   ok(points > 0 && lines.gap.every((t, i) => t.x.every((x) => x.startsWith(typeWord)) &&
                                      JSON.stringify(t.x) === JSON.stringify(lines.chance[i].x)),
      `each pair is the same ${opened} terms (${points} points)`);

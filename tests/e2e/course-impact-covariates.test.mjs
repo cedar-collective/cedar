@@ -25,7 +25,7 @@
 // check-ids-ignore: cr_later-course_y_next, cr_later-course_y_seq
 
 import { launch, connect, setInput, runAndWait, openSubTab,
-         waitFor, waitForIdle, requireIds, waitForSelector } from './lib.mjs';
+         waitFor, waitForIdle, requireIds, waitForSelector, LEGEND_TREND_WORD } from './lib.mjs';
 
 const COURSE_X = process.env.CEDAR_COURSE_X || 'HIST 1110';
 const COURSE_Y = process.env.CEDAR_COURSE_Y || 'HIST 1120';
@@ -155,8 +155,8 @@ try {
     const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
     return (p?.data || []).map((d) => d.name);
   });
-  ok(legend.length > 0 && legend.every((n) => / · (rising|falling|no clear trend|too few terms to judge)$/.test(n)),
-     `each line is named with its verdict, and no sentence reads the chart (${legend.join(' | ')})`);
+  ok(legend.length > 0 && legend.every((n) => !LEGEND_TREND_WORD.test(n)),
+     `each line is named for its group, with no trend word, and no sentence reads the chart (${legend.join(' | ')})`);
 
   // One balance table: a row per measured characteristic, the bands defined.
   ok(/under 0\.10 is a small difference/i.test(body) && /0\.10 to 0\.25 one to review/i.test(body) &&

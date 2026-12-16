@@ -1,12 +1,12 @@
-# CEDAR-PLATFORM: a trend verdict as a chart shows it
+# CEDAR-PLATFORM: a trend verdict in words
 #
 # compute_rate_trend() (R/trunk/utils.R) judges a line across its terms:
 # rising, falling, steady (a slope within chance and the terms' own scatter)
-# or too few terms to judge. A chart that draws several lines names each
-# line's verdict in its legend, in these words, so the verdict sits on the
-# chart and needs no sentence under it (shiny-modules.md#below-a-chart).
-# The words are neutral: whether rising is better depends on the measure,
-# which the line's colour or name already says.
+# or too few terms to judge. These are the words a table's Trend column and a
+# text preview give it. A chart carries none of them, on a line's legend name
+# or on the card beside it: the line shows which way it is going
+# (shiny-modules.md#below-a-chart). The words are neutral: whether rising is
+# better depends on the measure, which the column or the line already says.
 #
 # compute_rate_trend()'s "steady" is every line with no slope to report, and it
 # covers two lines a reader tells apart at a glance: one whose terms stay close
@@ -49,16 +49,4 @@ trend_verdict <- function(direction, resid_sd, swing_points = CEDAR_TREND_SWING_
   split <- !is.na(direction) & direction == "steady" & !is.na(resid_sd)
   verdict[split] <- ifelse(resid_sd[split] > swing_points, "swinging", "flat")
   verdict
-}
-
-#' A line's legend name with its trend verdict
-#'
-#' @param name The line's name.
-#' @param direction A `compute_rate_trend()` direction or a trend_verdict(), or
-#'   NA for a line no trend was read for (it keeps its name alone).
-#' @return "Passed it · rising".
-trend_legend_name <- function(name, direction) {
-  unknown <- setdiff(stats::na.omit(direction), names(CEDAR_TREND_WORDS))
-  if (length(unknown)) stop("[trend_words.R] unknown trend direction: ", paste(unknown, collapse = ", "), call. = FALSE)
-  ifelse(is.na(direction), name, paste0(name, " · ", CEDAR_TREND_WORDS[direction]))
 }

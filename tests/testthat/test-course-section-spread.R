@@ -296,7 +296,7 @@ test_that("each term's gap beyond chance is drawn beside what chance alone gives
 
   built <- plotly::plotly_build(plot_section_spread_lines(lines, "instructor"))$x
   expect_identical(vapply(built$data, `[[`, character(1), "name"),
-                   c("Gap beyond chance · falling", "What chance alone gives classes this size"))
+                   c("Gap beyond chance", "What chance alone gives classes this size"))
   expect_identical(unlist(built$layout$xaxis$categoryarray), lines$when)
   expect_error(plot_section_spread_lines(lines[0, ]), "no term to draw")
 

@@ -41,7 +41,7 @@ collegeUI <- function(id, choices) {
   tagList(
     filter_bar(
       "College",
-      "One college at a glance: its students and its courses, term by term, each with its trend.",
+      "One college at a glance: its students and its courses, term by term.",
       fluidRow(
         # The session's college is preselected here; the page reads it on its run.
         column(4, cedar_carried_input(

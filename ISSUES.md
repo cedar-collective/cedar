@@ -8016,6 +8016,24 @@ bar's Level and Against Non-Takers show the values themselves.
 *Done when:* one labelled constant beside `CEDAR_COURSE_LEVELS`
 (`R/lists/institution_files.R`) serves each.
 
+**M108 — Trends are still read for lines no page words.** Open. Until
+2026-12-16 a chart's legend ended each line's name in its trend verdict
+(`trend_legend_name()`, removed). The verdicts are still computed and carried
+to the charts' rows, where nothing reads them: `direction` on the rows of
+`plot_rate_lines()`'s callers (College's six topics, Retention's two sign
+charts, Graduation's three groups, Holds > At a Glance, where the payload's
+`glance$trend` exists for it alone), `later_course_trend()` and
+`course_sequence_trend()` (each now read by its text preview and its tests
+only), the same-course format gap's `trend`, the section-spread lines'
+`direction`, Past 120 Credits' band `direction`, and the similar-students
+panels' verdict (its fitted line is still drawn). The tables that give a
+verdict (Holds > Term by Term, DFW Rates and Course Formats under their
+line charts) and Retention's fitted line with its slope are unchanged. Left
+in place so that restoring the legend words is one revert; decide once the
+plain legends have been looked at. *Done when:* each of those trends is
+either shown in the table behind its chart or no longer computed, and no
+plot row carries a `direction` nothing reads.
+
 **M107 — Any edit to `code_history.csv` makes every measure table stale.**
 Open; found 2026-12-15 drafting the renumberings of I145. The measure tables
 are stamped with `cedar_dims_fingerprint()`, a hash of the dimension tables,
@@ -9023,12 +9041,12 @@ reader took the Holds one for a flat line while the chart beside it moved 30
 points between terms. `trend_verdict()` (`R/lists/trend_words.R`) now splits
 the direction by `resid_sd`, how far the terms typically sit from the fitted
 line: "steady" within `CEDAR_TREND_SWING_POINTS` (5), "up and down" beyond.
-Holds reads it, in its legend names. Still on the old words: Retention's
-lines and its sparkline titles, Graduation > Past 120 Credits' bands, the
-Course Report's sequence chart, Course Dynamics' later-course and
-similar-students charts (all "no clear trend"), and DFW Rates' direction
-label ("Steady"; its `swings` is another test, a course against courses in
-general). The split sits beside the helper and not in it because
+Holds reads it, in its trend table. Since 2026-12-16 no chart words a trend
+(legend names and panel titles are the line's name alone), so what is left
+is the tables and sentences: Retention's sparkline titles and its sentence
+over How Often Students Come Back ("no clear trend"), and DFW Rates' and
+Course Formats' direction label ("Steady"; its `swings` is another test, a
+course against courses in general). The split sits beside the helper and not in it because
 `R/trunk/utils.R` is projection model source: an edit there rebuilds both
 bundles at deploy.
 *Done when:* every page that names a trend reads `trend_verdict()`, or

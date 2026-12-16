@@ -40,8 +40,7 @@ graduationThreeGroupsUI <- function(id, question, concept) {
               "students finish or leave, the students who take their place can be placed, so a group's line rises",
               "for that reason as well as because more students are this far along.")),
       p(paste("Set a group's rise against the fall of the dotted line: students who are in one of the groups and",
-              "could not be placed. For the same reason no trend is named beside a line, and no group is given as",
-              "a share of a term's students."))))
+              "could not be placed. For the same reason no group is given as a share of a term's students."))))
 }
 
 # groups   reactive: a build_graduation_groups() result (NULL when its build
