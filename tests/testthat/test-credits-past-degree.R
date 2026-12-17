@@ -421,6 +421,39 @@ test_that("PC01: the recent graduates by the credit they brought", {
   guarded <- build_credits_past_degree(pc01$student_terms, dplyr::bind_rows(pc01$programs, nothing), pc01$degrees,
                                        pc01$attempts, test_dims, opt = utils::modifyList(pc01$opt, list(min_n = 3L)))
   expect_equal(past_degree_graduates_brought(guarded)$past_share, c(1 / 3, NA))
+
+  # The same graduates as two wholes, each divided by the credit brought: the
+  # three who finished at 135 or more (D-B, who brought none; C-A and C-C, 60
+  # or more) and the two who finished with fewer (D-A and D-H, none). A side's
+  # parts add to it and the sides to the graduates; a band with nobody is a
+  # part of zero, so both sides list the same four.
+  split <- past_degree_graduates_brought_split(more)
+  expect_equal(c(split$n, split$past$n, split$fewer$n), c(5L, 3L, 2L))
+  expect_equal(split$past$parts$n, c(1L, 0L, 0L, 2L))
+  expect_equal(split$fewer$parts$n, c(2L, 0L, 0L, 0L))
+  expect_equal(split$past$parts$n + split$fewer$parts$n, more$graduates_brought$n)
+  expect_equal(split$past$parts$n, more$graduates_brought$n_past)
+  # A band looks the same here as where this fall's students are divided by it.
+  expect_equal(split$past$parts[c("tone", "label")], past_degree_brought_parts(more, "credits")[c("tone", "label")])
+  expect_equal(split$fewer$parts$label, c("brought none", "brought 1 to 29", "brought 30 to 59", "brought 60 or more"))
+  # Under the guard a side keeps its count and is not divided.
+  held <- past_degree_graduates_brought_split(guarded)
+  expect_equal(held$past$parts$n, c(1L, 0L, 0L, 2L))
+  expect_equal(held$fewer$n, 2L)
+  expect_null(held$fewer$parts)
+  # Nobody on record: no side is divided. (Each payload below is `more` with
+  # its graduates_brought table replaced whole.)
+  nobody <- more
+  nobody$graduates_brought <- dplyr::mutate(more$graduates_brought, n = 0L, n_past = 0L)
+  none <- past_degree_graduates_brought_split(nobody)
+  expect_equal(none$n, 0L)
+  expect_null(none$past$parts)
+  no_counts <- more
+  no_counts$graduates_brought <- more$graduates_brought["band"]
+  expect_error(past_degree_graduates_brought_split(no_counts), "graduates_brought needs")
+  band_missing <- more
+  band_missing$graduates_brought <- more$graduates_brought[c(1, 2, 4), ]
+  expect_error(past_degree_graduates_brought_split(band_missing), "not a row each")
 })
 
 test_that("PC01: What Took Them Past It reads the recent graduates with their credit brought", {

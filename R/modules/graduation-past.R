@@ -52,8 +52,10 @@ graduationPastUI <- function(id) {
                        description = "Each degree term: graduates, the middle graduate's credits, and the shares past 135 and 150."),
       dashboard_subsection(
         "By the credit they brought",
-        "Of the recent graduates, how many finished well past 120 credits, by how much credit they had brought from elsewhere?",
-        uiOutput(ns("graduates_brought")))
+        "Had the recent graduates who finished well past 120 credits brought more credit from elsewhere than those who did not?",
+        uiOutput(ns("graduates_brought")),
+        cedar_data_panel(reactable::reactableOutput(ns("graduates_brought_table")), title = "Data behind the figures",
+                         description = "The same graduates by the credit they brought: how many, how many finished well past 120, and the middle graduate's credits."))
     )
   )
 }
@@ -218,16 +220,47 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
         past_30 = cedar_percent_coldef(paste(breaks[[3]], "credits or more"))))
     })
 
+    # Each side of the line is one whole, divided by the credit its graduates
+    # brought: a card a side, its parts adding to it.
     output$graduates_brought <- renderUI({
       p <- payload(); req(p)
+      split <- past_degree_graduates_brought_split(p)
+      past <- p$meta$graduates_past
+      if (is.null(split$past$parts) && is.null(split$fewer$parts)) {
+        return(empty_state("Too few recent graduates in this scope have their credit from elsewhere on record."))
+      }
+      side <- function(title, half, words) {
+        cedar_finding_card(
+          title, scope = paste(n(half$n), "of the", n(split$n), "recent graduates"),
+          if (is.null(half$parts)) {
+            empty_state(paste("Too few graduates to divide by the credit they brought."))
+          } else {
+            cedar_segment_figure(half$parts, shares = TRUE, description = paste(
+              "The", n(half$n), "recent graduates who finished with", words,
+              "by how many credits they had brought from elsewhere."))
+          })
+      }
+      div(class = "finding-card-row",
+          side(paste("Finished with", past, "credits or more"), split$past, paste(past, "credits or more")),
+          side(paste("Finished with fewer than", past), split$fewer, paste("fewer than", past, "credits")))
+    })
+
+    output$graduates_brought_table <- reactable::renderReactable({
+      p <- payload(); req(p)
       b <- past_degree_graduates_brought(p)
-      b <- b[!is.na(b$past_share), , drop = FALSE]
-      if (nrow(b) == 0L) return(empty_state("Too few recent graduates in this scope have their credit from elsewhere on record."))
-      cedar_meter_list(tibble::tibble(
-        label = ifelse(b$band == "None", "Brought none", paste("Brought", b$band)),
-        share = b$past_share,
-        text = paste0(n(b$n_past), " of ", n(b$n), " finished with ", p$meta$graduates_past,
-                      " credits or more · middle graduate ", round(b$median), " credits")))
+      if (nrow(b) == 0L) return(nothing("No recent graduate in this scope has their credit from elsewhere on record."))
+      past <- p$meta$graduates_past
+      shown <- data.frame(band = ifelse(b$band == "None", "Brought none", paste("Brought", b$band)), n = b$n,
+                          n_past = b$n_past, past_share = b$past_share, n_fewer = b$n - b$n_past, median = b$median,
+                          stringsAsFactors = FALSE)
+      table(shown, sortable = FALSE, columns = list(
+        band = reactable::colDef(name = "Credit brought from elsewhere", minWidth = 160),
+        n = cedar_count_coldef("Graduates"),
+        n_past = cedar_count_coldef(paste("Finished with", past, "or more")),
+        past_share = cedar_percent_coldef("Share of the row"),
+        n_fewer = cedar_count_coldef(paste("Finished with fewer than", past)),
+        median = reactable::colDef(name = "Middle graduate's credits", align = "right",
+                                   format = reactable::colFormat(digits = 0))))
     })
 
     # ── How each part is counted ──
@@ -321,9 +354,14 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
         tags$li("Each part's name says whether its share of graduates is rising, falling or neither across the springs shown."),
         tags$li(paste0("By the credit they brought reads the graduates of the latest ", length(g$recent_terms),
                        " degree terms who have their credit from other institutions on record (transfer, test and ",
-                       "dual credit), once each. A bar is the share who finished with ", p$meta$graduates_past,
-                       " credits or more; it needs ", p$meta$min_n, " graduates. A graduate who brought nothing ",
-                       "took every credit here, so theirs is the share that cannot be put down to credit from elsewhere.")))
+                       "dual credit), once each. They are split at ", p$meta$graduates_past, " credits: those who ",
+                       "finished with that many or more, and those who finished with fewer. Each side is divided by ",
+                       "the credit its graduates brought, so a side's parts add to 100%; a side needs ", p$meta$min_n,
+                       " graduates. A graduate who brought nothing took every credit here, so that part of the ",
+                       "first side cannot be put down to credit from elsewhere.")),
+        tags$li(paste0("The table under the figures reads the same graduates the other way, a row for each amount ",
+                       "of credit brought: its share is of the row's graduates, needs ", p$meta$min_n,
+                       " of them, and does not add to 100% down the column.")))
     })
 
     payload

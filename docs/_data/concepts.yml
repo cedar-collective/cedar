@@ -227,10 +227,12 @@ concepts:
     had earned in total when they finished, transfer credit included. The
     blue part finished close to 120; the parts above it finished 15 or 30
     credits past it. The numbers come from the degree record, so every
-    graduate is in them. Under the chart, the recent graduates are sorted by
-    how much credit they had brought from elsewhere: a graduate who brought
-    nothing took every credit here, so the share of them who finished well
-    past 120 cannot be put down to transfer credit.
+    graduate is in them. Under the chart, the recent graduates who finished
+    well past 120 are divided by how much credit they had brought from
+    elsewhere, beside the graduates who did not finish that far past it, so
+    each side adds to 100%. A graduate who brought nothing took every credit
+    here, so that part of the first side cannot be put down to transfer
+    credit.
   dept-trends.three-groups: >-
     These are the department's undergraduate majors who are far along and have
     no degree, in the three groups the Graduation page follows. Close to a

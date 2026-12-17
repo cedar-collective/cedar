@@ -84,6 +84,9 @@ changelog:
         text: "Graduation sets its three groups against each other. Under the chart of the three groups, How the Three Groups Differ shows, a bar a group: how many students are in the group on this university's credits alone, how much of what they took was in their own major's department, and how many of last fall's students were gone a year later. Each group's tab still holds the detail."
         tab: "graduation"
       - kind: clearer
+        text: "Graduation > Has the Credits > Credits at Graduation divides its graduates so the parts add to 100%. By the credit they brought showed four shares, one for each amount of credit brought, that read like parts of one whole and were not. It now shows two wholes side by side: the recent graduates who finished with 135 credits or more, and those who finished with fewer, each divided by how much credit they had brought from elsewhere. The earlier figures, the share of each amount's graduates who finished at 135 or more, are in the table folded under them."
+        tab: "graduation"
+      - kind: clearer
         text: "Retention opens on its two headline figures. At a Glance, now the first section, gives the share of students who came back the next term and, of those who did not, the share who had already shown a warning sign, each beside its line over the terms. The sections below read each in full."
         tab: "retention"
       - kind: new

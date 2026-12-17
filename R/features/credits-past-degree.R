@@ -38,6 +38,7 @@
 #   past_degree_group_program_table()   one group's programs, for display
 #   past_degree_course_programs(), past_degree_course_view()   What They Took, a group and a program at a time
 #   past_degree_graduates_brought()  recent graduates by the credit they brought
+#   past_degree_graduates_brought_split()  the same graduates, each side of 135 a whole
 #   past_degree_program_table()      the programs' graduates, for display
 #   past_total_programs(), past_total_view()   What Took Them Past It, a program at a time
 #   plot_degree_credits()
@@ -364,8 +365,18 @@ past_degree_enrolled_parts <- function(payload) {
 past_degree_brought_parts <- function(payload, group = "credits") {
   b <- payload$sources$brought[payload$sources$brought$group == group, ]
   if (nrow(b) == 0L) stop("[credits-past-degree.R] no such group: ", group, call. = FALSE)
-  tibble::tibble(n = b$n, tone = c("muted", "neutral", "info", "warning"),
-                 label = ifelse(b$band == "None", "brought none", paste("brought", b$band)), detail = NA_character_)
+  .past_degree_brought_part_rows(b$band, b$n)
+}
+
+# The credit-brought bands as a figure's parts: one tone and one label a band,
+# wherever the page divides students by the credit they brought.
+.past_degree_brought_part_rows <- function(band, n) {
+  if (!identical(as.character(band), PAST_DEGREE_BROUGHT_LABELS)) {
+    stop("[credits-past-degree.R] the credit-brought bands are not a row each, in order: ",
+         paste(band, collapse = ", "), call. = FALSE)
+  }
+  tibble::tibble(n = as.integer(n), tone = c("muted", "neutral", "info", "warning"),
+                 label = ifelse(band == "None", "brought none", paste("brought", band)), detail = NA_character_)
 }
 
 #' Where one group's credits came from, on average
@@ -516,6 +527,32 @@ past_degree_graduates_brought <- function(payload) {
   g <- payload$graduates_brought
   g[g$n > 0L, , drop = FALSE] %>%
     mutate(past_share = ifelse(n >= payload$meta$min_n, n_past / n, NA_real_))
+}
+
+#' The recent graduates on each side of `meta$graduates_past`, by credit brought
+#'
+#' The same graduates as [past_degree_graduates_brought()], read the other
+#' way: each side is one whole divided by the credit its graduates brought,
+#' so a side's parts add to it.
+#'
+#' @param payload A `build_credits_past_degree()` result.
+#' @return A list: `n` (the recent graduates with their credit brought on
+#'   record), then `past` (those who finished at `meta$graduates_past`
+#'   credits or more) and `fewer` (those who finished with fewer), each a
+#'   list of `n` and `parts` (as [past_degree_enrolled_parts()], a row a
+#'   band; NULL under `meta$min_n` graduates on that side).
+past_degree_graduates_brought_split <- function(payload) {
+  g <- payload$graduates_brought
+  min_n <- payload$meta$min_n
+  required <- c("band", "n", "n_past")
+  if (!is.data.frame(g) || !all(required %in% names(g))) {
+    stop("[credits-past-degree.R] graduates_brought needs ", paste(required, collapse = ", "), ".", call. = FALSE)
+  }
+  if (is.null(min_n) || is.na(min_n)) stop("[credits-past-degree.R] the payload has no meta$min_n.", call. = FALSE)
+  side <- function(k) {
+    list(n = sum(k), parts = if (sum(k) >= min_n) .past_degree_brought_part_rows(g$band, k))
+  }
+  list(n = sum(g$n), past = side(g$n_past), fewer = side(g$n - g$n_past))
 }
 
 #' The programs What They Took can be narrowed to

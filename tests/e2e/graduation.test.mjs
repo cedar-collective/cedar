@@ -482,9 +482,38 @@ try {
     const gradParts = await page.evaluate(plotTraces, `${P}graduates_plot`);
     ok(gradParts?.length === 4 && /^150 or more credits/.test(gradParts[3]),
        `each spring's graduates are drawn by credits at the degree (${gradParts})`);
-    const byBrought = await page.$$eval(`#${P}graduates_brought .meter-list dt`, (els) => els.map((el) => el.textContent.trim()));
-    ok(byBrought.length >= 2 && byBrought[0] === 'Brought none',
-       `the recent graduates are sorted by the credit they brought, those who brought none first (${byBrought})`);
+    // By the credit they brought: two wholes, the graduates who finished at
+    // 135 or more and those who finished with fewer, each divided by the
+    // credit brought, so a side's parts add to it and its shares to 100%.
+    const byBrought = await page.$$eval(`#${P}graduates_brought .finding-card`, (cards) => cards.map((c) => ({
+      title: c.querySelector('.finding-card-title span')?.textContent.trim() || '',
+      scope: c.querySelector('.finding-card-title .text-note')?.textContent.trim() || '',
+      labels: [...c.querySelectorAll('.segment-legend-label')].map((el) => el.textContent.trim()),
+      counts: [...c.querySelectorAll('.segment-legend-count')].map((el) => Number(el.textContent.replace(/,/g, ''))),
+      shares: [...c.querySelectorAll('.segment-legend-share')].map((el) => parseFloat(el.textContent)),
+      bars: c.querySelectorAll('.meter-list dt').length })));
+    const sideOf = (c) => (c.scope.match(/^([\d,]+) of the ([\d,]+) recent graduates$/) || []).slice(1).map(num);
+    const addUp = (xs) => xs.reduce((x, y) => x + y, 0);
+    ok(byBrought.length === 2 && /^Finished with \d+ credits or more$/.test(byBrought[0].title) &&
+       /^Finished with fewer than \d+$/.test(byBrought[1].title) && byBrought.every((c) => c.bars === 0),
+       `the recent graduates are two wholes, each side of the line (${byBrought.map((c) => `${c.title}: ${c.scope}`).join(' | ')})`);
+    ok(byBrought.every((c) => c.labels.length === 4 && c.labels[0] === 'brought none' && /60 or more/.test(c.labels[3])),
+       `each side is divided by the credit brought, those who brought none first (${byBrought[0].labels})`);
+    ok(byBrought.every((c) => addUp(c.counts) === sideOf(c)[0] && Math.abs(addUp(c.shares) - 100) <= 0.21),
+       `a side's parts add to it, and its shares to 100% (${byBrought.map((c) => `${c.counts} = ${sideOf(c)[0]}; ${c.shares} = ${addUp(c.shares).toFixed(1)}`).join(' | ')})`);
+    ok(sideOf(byBrought[0])[0] + sideOf(byBrought[1])[0] === sideOf(byBrought[0])[1],
+       `and the two sides are the recent graduates (${sideOf(byBrought[0])[0]} + ${sideOf(byBrought[1])[0]} = ${sideOf(byBrought[0])[1]})`);
+    await page.$eval(`#${P}graduates_brought_table`, (el) => { el.closest('details').open = true; });
+    await waitFor(page, (id) => document.querySelectorAll(`#${id} .rt-tbody .rt-tr`).length > 0,
+                  { timeout: 60000, args: [`${P}graduates_brought_table`] });
+    const broughtRows = await readReactable(page, `${P}graduates_brought_table`, { limit: 6 });
+    const bAt = (name) => colIndex(broughtRows.headers, name);
+    const broughtCol = (name) => broughtRows.rows.map((r) => num(r[bAt(name)]));
+    ok(bAt('Graduates') === 1 && bAt('Share of the row') > 1 && bAt("Middle graduate's credits") > 1 &&
+       broughtCol('Finished with 135 or more').every((k, i) => k === byBrought[0].counts[i]) &&
+       broughtCol('Finished with fewer than 135').every((k, i) => k === byBrought[1].counts[i]) &&
+       addUp(broughtCol('Graduates')) === sideOf(byBrought[0])[1],
+       `the table folded under them reads the same graduates a row an amount (${broughtRows.headers}; ${broughtCol('Graduates')})`);
     const pastMethods = await page.evaluate((p) => ['method_enrolled', 'method_programs', 'past_total-method', 'method_graduates']
       .map((id) => document.getElementById(p + id)?.textContent.trim().length || 0), P);
     ok(pastMethods.every((n) => n > 80), `every past-120 section has its method filled (${pastMethods})`);

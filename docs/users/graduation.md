@@ -193,9 +193,12 @@ asks for.
   its graduates who finished with the most credits took more often than its
   others.
 - **Credits at Graduation.** Each spring's bachelor's graduates by the total
-  credits on their degree record, and the recent graduates by how much credit
-  they had brought: the share who finished at 135 credits or more among those
-  who brought nothing is credit taken here.
+  credits on their degree record. Under it, the recent graduates who finished
+  at 135 credits or more are divided by how much credit they had brought,
+  beside those who finished with fewer: each side adds to 100%. The graduates
+  on the first side who brought nothing took every one of those credits here.
+  The table folded under the figures reads the same graduates the other way:
+  of those who brought each amount, how many finished at 135 or more.
 
 ## Finishing in the Summer
 
