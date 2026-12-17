@@ -1310,6 +1310,18 @@ about a minute over every graded attempt) and at 3.15 GiB after it: that job
 is about 0.2 GiB of the rise on that start. Why the two later starts settled
 higher was not looked into.
 
+And a third time that evening, in the end-of-day run of fourteen suites: the
+seventh again, and `dfw-rates` again, the process having stood at 3.44 to
+3.49 GiB through the six before it. **A lead:** all three kills of
+`dfw-rates` (2026-12-08 and twice on 2026-12-16) came at one step, the run
+of DFW Rates for spring after the page opened on fall
+(`tests/e2e/dfw-rates.test.mjs`, the `runAndWait` after "a term type changed
+and not run re-reads nothing"): a second term type's build of the page, which
+needs more than the 0.35 GiB then left. On a process just started (3.32 GiB
+after its build-ahead) the suite passes. Until the cause is found, a run of
+more than about five suites restarts the app between batches: that evening's
+other eight passed in batches of three, three and two.
+
 ### Reproduction
 
 Start the local app, wait for `[preload] 25 of 25`, then run the suites above
