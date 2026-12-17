@@ -75,6 +75,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished) | Defect | Resolved 2026-12-16: a page's loading overlay could stay up, counting "Working for …", over a page that had finished, until something else reached the server. Seen on the synthetic institution's Dept Trends, after a change of department with a tab other than Headcount open; whether production showed it was not established. The fault was in the overlay every page shares, from the 2026-12-14 change to how pages load. The synthetic browser suite fails on it, and was not run between that change and 2026-12-16 |
 | [I144](#i144--pages-opened-or-ran-without-the-overlay-while-their-charts-drew) | Defect | Resolved 2026-12-14: five pages drew their charts for 1–2 s on opening with no overlay over them, College and Gen Ed showed empty sections before a run, and Course Formats' and College's run buttons opened no overlay |
 | [I143](#i143--a-large-comparisons-expected-rate-was-lost-to-integer-overflow) | Defect | Resolved 2026-12-13: `standardize_rate()` multiplied two counts as integers, and in a cell of tens of thousands the product passed R's integer limit: the expected rate was NA, with only a warning |
 | [I142](#i142--holds-counted-a-summer-graduate-as-a-student-who-did-not-come-back) | Defect | Resolved 2026-12-13: Holds counted a spring student who finished a degree in the summer as one who did not come back; Retention already left them out |
@@ -173,6 +174,64 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I149 — A loading overlay could stay up over a page that had finished
+
+**Status:** resolved 2026-12-16.
+**Found:** 2026-12-16, by the synthetic browser suite, run for the first time
+since the change that caused it: its image had been deleted to free disk, and
+the 2026-12-14 deploy skipped it for that reason ([M109](#improvements)).
+**Severity:** medium. The page under the overlay had finished and could not
+be clicked; the overlay went on counting "Working for …" until something
+else reached the server (another tab, another choice).
+**Affected:** every page, through `cedar_loading_overlay()`
+(`R/modules/ui-helpers.R`), since the 2026-12-14 change to how pages load
+([I144](#i144--pages-opened-or-ran-without-the-overlay-while-their-charts-drew)).
+Seen on the synthetic institution's Dept Trends: change the department with a
+tab other than Headcount open. **Not established: whether production showed
+it.** It depends on how late the browser's frames run, and the code before
+the fix was not run against the institutional data.
+
+### What was wrong
+
+The overlay closes once the server is quiet. A chart or table that is put
+into the page during a run and is still empty is waited for, for at most five
+seconds, by a timer of its own. The close itself is set two paint frames
+after the server goes quiet. When the browser was busy drawing between the
+two (Dept Trends redraws about fifty charts and tables when the department
+changes), those frames ran late, after the five-second timer had been set,
+and cleared it; the close they then set found a chart still waited for and
+returned. Nothing was left to close the overlay. A chart that draws nothing
+by design (a department with no degrees on the Graduation tab) is waited for
+in just this way, so the overlay stayed.
+
+### Reproduce
+
+On the commit before the fix, on the synthetic app (`bash scripts/dev.sh
+up`): Departments > Dept Trends, pick History, open Course Demand, pick
+Linguistics. The overlay stays up. `node tests/e2e/demo.test.mjs` fails at
+"Dept Trends defers hidden charts and renders opened tabs" with "overlay up:
+dept_trends-dept_report-loading-overlay", three runs of three; the same run
+on an export of `b88172ab` with no other change fails the same way.
+
+### Fix
+
+The late frames leave a chart's timer alone, and a close that finds a chart
+still waited for sets that timer again instead of returning, so no path ends
+with the overlay up and nothing set to close it. After it the same steps
+close the overlay in both places it stuck, and the synthetic suite passes
+(22 of 22). On the institutional data, after it, the overlay lifts 8 to 9 s
+after a change between two departments whose reports are saved, on Course
+Demand and on Graduation; over a department whose report is not saved it
+stays up while the server builds the report (76 s and 206 s on the
+development Mac, short of memory), which is what it is for.
+
+Not changed: an overlay still waits the full five seconds for a chart that
+draws nothing by design, which is what a reader now sees in that case (a
+department change on the Graduation tab for a department with no degrees
+took about 6 s to uncover). And the daily deploy can still go out without
+the synthetic suite when its image is missing
+([M109](#improvements)).
 
 ## I147 — Course Dynamics run for a course not taught on the chosen campus shows empty sections
 
@@ -7943,6 +8002,23 @@ conversion kept every UNM group's codes exactly; the audit now reports
 program's name, a pre-major with no `leads_to`), and found none.
 
 ### Testing and pipeline safety
+
+**M109 — The synthetic app can fail without a check saying so.** Open; found
+2026-12-16 ([I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification),
+[I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished)).
+Two gaps. A start-up job that fails is written to the container's log
+(`[preload] … failed: …`) and nothing reads it: the synthetic browser suite
+passed with two failed jobs from 2026-12-12. And the daily deploy's step 4,
+the synthetic suite, needs an image (`cedar-demo-runtime`) that had been
+deleted to free disk: the step was skipped on 2026-12-14, the day the change
+behind I149 was pushed, and the suite was not run again until 2026-12-16.
+Where: `run-tests.sh` (the stage before
+the browser suites), `scripts/dev.sh`,
+[release-runbook.md](docs/developers/release-runbook.md#the-daily-deploy).
+Done when a failed start-up job fails the run on either stack, and the
+synthetic suite runs from the app's own image when its own is missing
+(`CEDAR_DEV_IMAGE=cedar-cedar-shiny:latest bash scripts/dev.sh up` starts it
+with no build, as the pull-request check does).
 
 **M88 — A page change does not name the page's own browser suites.** Open.
 `./run-tests.sh --changed` picks a browser suite only when the suite's own

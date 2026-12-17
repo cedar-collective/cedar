@@ -2293,6 +2293,10 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
     clearTimeout(finalizeTimer);
     requestAnimationFrame(function() {
       requestAnimationFrame(function() {
+        // A chart bound since this close was asked for is waited for by its
+        // own timer, set after these frames were queued. Clearing it here left
+        // the overlay up with nothing set to close it (ISSUES I149).
+        if (outputPending()) return;
         clearTimeout(finalizeTimer);
         finalizeTimer = setTimeout(finalizeMeasurement, QUIET_MS);
       });
@@ -2304,7 +2308,10 @@ cedar_loading_overlay <- function(id, run_button = NULL, ..., emoji = "\U0001f33
   // server with no announced work left.
   function finalizeMeasurement(keepOpen) {
     if (!measurementActive || !completionMsg || runStartedAt === null) return;
-    if (keepOpen !== true && (serverBusy || awaitingServer || outputPending())) return;
+    if (keepOpen !== true && (serverBusy || awaitingServer)) return;
+    // A chart is still waited for: its timer closes the overlay, and is set
+    // again here so that this return can never be the last word (I149).
+    if (keepOpen !== true && outputPending()) { scheduleFinalize(); return; }
     clearTimeout(finalizeTimer);
     var totalSec = Math.max((performance.now() - runStartedAt) / 1000, 0);
     var computeSec = Number(completionMsg.duration_sec);
