@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I150](#i150--a-sessions-start-takes-about-twice-as-long-as-it-did-in-november) | Defect | On the development machine a session's whole start (opening the app to its first settled page) took 4 to 6 s on 2026-11-26, 6 to 9 s on 2026-12-12 and 9 to 14 s on 2026-12-16. Every reader pays it on every visit. What grew is not yet found: the measure is printed by `./run-tests.sh --e2e --fresh` and held by no test, and production has not been timed. Found 2026-12-16 |
 | [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Defect | Course Dynamics run for a course with no students on the campus chosen (a branch course with Campus set to ABQ) draws its headings over empty sections, with one table in error, where it should say the course was not taught there. |
 | [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Defect | Some courses renumbered for Spring and Fall 2026 have no row in `code_history.csv` (Operations Management, `MGMT 300` to `BUSA 3001`, is one), so each is two courses to every analysis that follows a course across terms, and a degree plan that names the new number matches no student who took the old one. Of the 377 course numbers the degree plans name, 18 first appear after Fall 2025 with no confirmed rename behind them. Across the schedule, 41 renumberings (business, population health, four others) are drafted with their evidence and wait on a person's confirmation. Graduation > What They Took counts the plan numbers it could not have matched and says so. |
 | [I139](#i139--four-readers-do-not-yet-read-a-crosslisted-classs-listings-on-their-own-seats) | Defect | Enrollment > Courses and Course Topics leave a crosslisted section's fill blank on the older reading that its listings share one set of seats; Regstats' full-course screen leaves out a course that is only another class's partner code (12 to 15 a term would be listed, most with room under the class's other code, which the table cannot yet say); and the projections' history reads a class's scheduled seats under its home listing only (not measured). Each listing has its own limit (I138) |
@@ -175,6 +176,62 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I150 — A session's start takes about twice as long as it did in November
+
+**Status:** open. Not diagnosed.
+**Found:** 2026-12-16, in the figures `tests/e2e/fresh-start.test.mjs` prints
+beside its checks, run because the Course Pairs change added a job to
+`global.R`.
+**Severity:** not known until production is timed. If it is the code, every
+reader waits the extra seconds on every visit.
+**Affects:** every page: the time from opening the app to its first settled
+page.
+
+### What is known
+
+The run keeps each session's whole start on the machine it ran on
+(`tests/e2e/.fresh-start-history.jsonl`, not committed). On the development
+Mac, six sessions of a process just started, in seconds:
+
+| Run | Code | Sessions 1 to 6 |
+|---|---|---|
+| 2026-11-26 | `432ad86` | 5.6, 4.1, 4.3, 5.6, 3.6, 3.7 |
+| 2026-11-26 | `b67fa72` | 5.5, 4.8, 4.9, 5.8, 4.7, 4.8 |
+| 2026-11-30 | `b2851bb8` | 7.7, 5.0, 4.9, 7.0, 5.2, 4.9 |
+| 2026-12-12 | `9263075f` | 8.6, 9.2, 6.5, 8.4, 7.6, 5.7 |
+| 2026-12-16 | `b88172ab` with the Course Pairs change | 12.4, 11.6, 13.1, 13.7, 12.4, 13.0 |
+| 2026-12-16, the same process a few minutes on | the same | 12.4, 9.4, 11.4, 10.7, 11.3, 12.3 |
+
+The server begins as soon after the connection as it did (0.2 to 0.6 s), so
+this is not [I81](#i81--the-first-sessions-after-a-restart-wait-while-the-server-code-is-compiled)
+again, and the page itself is served no slower (2.1 to 3.1 s for the plain
+request, the same afternoon). The time is in what a session does once its
+server function is running.
+
+### What is not known
+
+- **Which change.** Four days of work lie between the last two runs (College,
+  Course Formats, Holds > At a Glance, the figure cards, the one course box,
+  the page-loading change) and Course Pairs was not timed apart from them.
+  Its server does nothing until its tab is open, by reading; that is not a
+  measurement.
+- **How much is the machine.** The Mac was using 2 to 3 GB of swap on
+  2026-12-16. The second run that day, with nothing else running, was still
+  9 to 12 s.
+- **Production.** Not timed.
+
+### Reproduce
+
+`./run-tests.sh --e2e --fresh` on the local app prints the six starts beside
+the last run on other code.
+
+### Next
+
+A line profile of one session's start
+([performance-monitoring.md](docs/developers/performance-monitoring.md#a-sessions-start)),
+on the third session of a process, read beside the same profile of
+`9263075f`; and three sessions timed on production, read-only.
 
 ## I149 — A loading overlay could stay up over a page that had finished
 
