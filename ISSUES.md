@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I151](#i151--attempted-credits-added-up-here-leave-out-courses-a-student-withdrew-from) | Defect | The attempted credits CEDAR adds up term by term leave out late withdrawals, which the registrar's attempted total includes. Graduation's Past the Aid Limit counted 705 undergraduates enrolled on Main in Fall 2026, and would count about 839 with them. Students placed by the registrar's total (those who left) are right |
 | [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Defect | Course Dynamics run for a course with no students on the campus chosen (a branch course with Campus set to ABQ) draws its headings over empty sections, with one table in error, where it should say the course was not taught there. |
 | [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Defect | Some courses renumbered for Spring and Fall 2026 have no row in `code_history.csv` (Operations Management, `MGMT 300` to `BUSA 3001`, is one), so each is two courses to every analysis that follows a course across terms, and a degree plan that names the new number matches no student who took the old one. Of the 377 course numbers the degree plans name, 18 first appear after Fall 2025 with no confirmed rename behind them. Across the schedule, 41 renumberings (business, population health, four others) are drafted with their evidence and wait on a person's confirmation. Graduation > What They Took counts the plan numbers it could not have matched and says so. |
 | [I139](#i139--four-readers-do-not-yet-read-a-crosslisted-classs-listings-on-their-own-seats) | Defect | Enrollment > Courses and Course Topics leave a crosslisted section's fill blank on the older reading that its listings share one set of seats; Regstats' full-course screen leaves out a course that is only another class's partner code (12 to 15 a term would be listed, most with room under the class's other code, which the table cannot yet say); and the projections' history reads a class's scheduled seats under its home listing only (not measured). Each listing has its own limit (I138) |
@@ -176,6 +177,58 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I151 — Attempted credits added up here leave out courses a student withdrew from
+
+**Status:** open.
+**Found:** 2026-12-17, checking the words of Graduation's "How this is
+counted" boxes against the code: three of them said a course withdrawn from
+counts as attempted.
+**Severity:** medium. One group of students on Graduation is too small by
+about a sixth, and it is the group a reader would act on.
+**Affected:** every reader of `attempted_unm_credits`, `unm_credits_entering`
+and `cumulative_attempted_unm_credits` on `cedar_student_terms`, and of
+`build_credit_timeline()`'s attempted totals. On a page: the enrolled students
+of Graduation's Past the Aid Limit (and so the other two groups, which that
+one takes students out of), the students followed after reaching 160 attempted
+and the "attempted here, not completed" part of their credits. Less visibly:
+the credit bands of Holds' similar students, Did Passing It First Help? and
+Pathways' Course Timing, where a few credits seldom move a student a band.
+**Not affected:** earned credits, and anything placed by the registrar's own
+total (students who left, graduates).
+
+### Cause
+
+`build_student_terms()` (`R/branches/student-terms.R`) sums `credits` over the
+registered rows only. Adding the late drops would not fix it by itself: Banner
+zeroes a late drop's credits on the class list (99.5% of 76,978 rows hold 0),
+which `filter_sch_rows()` already works around by reading the section's credit
+value.
+
+### Evidence
+
+Students whose whole record is in the class lists, last enrolled by Fall 2024,
+their sum against the registrar's `inst_credits_attempted` (2026-12-17):
+
+| Late withdrawals | Students | Registrar's total less CEDAR's (median) | Equal | Equal once each withdrawal counts at its course's usual credits |
+|---|---|---|---|---|
+| none | 11,109 | 0 | 78% | 78% |
+| 1 | 2,893 | 3 | 4% | 81% |
+| 2 | 1,259 | 6 | 1% | 80% |
+| 3 | 680 | 9 | 1% | 81% |
+| 4 or more | 1,290 | 15 | 0% | 79% |
+
+Undergraduates enrolled on Main with 160 or more attempted credits entering
+the term: 644 in Fall 2025 and 705 in Fall 2026 as counted, about 741 and 839
+with the withdrawals (before leaving out those who hold a degree).
+
+### To fix
+
+Count a late drop in `attempted_unm_credits` at its section's credits, as
+`filter_sch_rows()` does; bump what a stored value's change of meaning bumps
+(the derived table is rebuilt at deploy), and check whether the projections
+read the column before it goes out. Then take the sentence about withdrawals
+out of Graduation's boxes and `docs/methods/graduation.md`.
 
 ## I150 — A session's start takes about twice as long as it did in November
 
