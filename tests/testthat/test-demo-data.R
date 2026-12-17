@@ -51,6 +51,13 @@ test_that("fixture institution survives production transforms with usable proven
   expect_true(all(degrees$major_code %in% demo_codes))
   # Outcomes are classified at load (cedar_attempts), never saved.
   expect_false(file.exists(file.path(target, "cedar_grades.qs")))
+  # The institution has no applicants, and its empty table still reads: the
+  # transform keeps the columns it knows by the export's names, so a column
+  # named any other way is gone from the table the app loads, and every reader
+  # of high-school GPA stops (I137).
+  applicants <- qs2::qs_read(file.path(target, "cedar_applicants.qs"))
+  expect_equal(nrow(applicants), 0L)
+  expect_equal(nrow(applicant_hs_gpa(applicants)), 0L)
   # The saved tables carry keys, never a unit (ADR-001 step 3); the loader
   # attaches it. The demo is its own institution (ADR-002 Stage 5): PSYC-MIN
   # has a unit only in institution/demo/, so reading UNM's files instead would

@@ -44,7 +44,6 @@ fix each needs, and which of them are one piece of work, are under
 | [I140](#i140--a-section-with-no-part-of-term-does-not-join-its-class-list-in-eleven-terms) | Defect | In eleven terms (Summer 2021 to Summer 2024, Summer 2025) a section with no part of term has `NA` on the schedule and a blank on the class list, so `cedar_course_terms` holds its seats and its students on two rows: about 100 course-terms a term read as offered with no class-list match and no fill |
 | [I134](#i134--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | Defect | `cedar_sections$capacity` holds the room's size (`ROOM_CAP`), not the section's enrollment limit: the schedule export has no `SECT_CAP`, the column the transform prefers. The data model documents it as the maximum enrollment, and Cancellations shows it as Cap. Seat counts and fill read `enrolled + available` and are not affected |
 | [I128](#i128--the-local-apps-r-process-was-killed-for-memory-after-six-browser-suites) | Defect | The local app's R process was killed for memory partway through the sixth of ten browser suites run against one process; the suite then lost its page and the next met a process still preloading. After preload the app holds 2.85–2.9 GiB of the container's 3.83 GiB, on main as on the I92 branch. Cause not established |
-| [I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification) | Defect | The synthetic app's start-up fails two of its 42 jobs: the comparison of each classification with similar students reads `high_school_cum_gpa`, and the synthetic applicants table has no such column. The pull request checks do not open those columns and pass. Found 2026-12-12 |
 | [I136](#i136--a-transform-that-stops-part-way-leaves-tables-the-app-will-not-start-on) | Defect | The transform saves each table as its stage ends, and the app refuses to start on a measure table older than the class list, so a transform stopped between the two leaves files no restart accepts until someone runs the missing stages (the 2026-12-12 outage, I133). Proposed: publish a run's tables together |
 | [I124](#i124--a-compiled-card-shows-3-credits-for-a-requirement-whose-title-says-4) | Defect | Three compiled Degree Explorer cards show 3 credits under a title that asks for 4: "At least 4 credits from EDUC464" on both Secondary Education boards, and Special Education's "One additional Physical and Natural Sciences course with a lab (4 credits)". Found 2026-12-06 |
 | [I119](#i119--a-compiled-board-plans-past-eight-semesters-when-a-chain-of-upper-division-courses-starts-in-semester-5) | Defect | A compiled degree board starts every 300-level course in semester 5 or later, so a program whose requisites chain five upper-division courses (Nutrition and Dietetics B.S.: CHEM 301 → NUTR 344 → NUTR 305 → NUTR 427 → NUTR 428) is planned over 9 semesters. Found 2026-12-05 |
@@ -76,6 +75,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 | ID | Kind | Summary |
 |---|---|---|
 | [I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished) | Defect | Resolved 2026-12-16: a page's loading overlay could stay up, counting "Working for …", over a page that had finished, until something else reached the server. Seen on the synthetic institution's Dept Trends, after a change of department with a tab other than Headcount open; whether production showed it was not established. The fault was in the overlay every page shares, from the 2026-12-14 change to how pages load. The synthetic browser suite fails on it, and was not run between that change and 2026-12-16 |
+| [I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification) | Defect | Resolved 2026-12-16: the synthetic app's start-up failed two of its jobs (three with Course Pairs), because its empty applicants table named the high-school GPA column as no export does and the transform dropped it. The table now carries the export's name; all 47 jobs build |
 | [I144](#i144--pages-opened-or-ran-without-the-overlay-while-their-charts-drew) | Defect | Resolved 2026-12-14: five pages drew their charts for 1–2 s on opening with no overlay over them, College and Gen Ed showed empty sections before a run, and Course Formats' and College's run buttons opened no overlay |
 | [I143](#i143--a-large-comparisons-expected-rate-was-lost-to-integer-overflow) | Defect | Resolved 2026-12-13: `standardize_rate()` multiplied two counts as integers, and in a cell of tens of thousands the product passed R's integer limit: the expected rate was NA, with only a warning |
 | [I142](#i142--holds-counted-a-summer-graduate-as-a-student-who-did-not-come-back) | Defect | Resolved 2026-12-13: Holds counted a spring student who finished a degree in the summer as one who did not come back; Retention already left them out |
@@ -584,7 +584,7 @@ study and expects the refusal, and reads one of them alone.
 
 ## I137 — The synthetic app cannot build At a Glance's comparison by classification
 
-**Status:** open.
+**Status:** resolved 2026-12-16.
 **Found:** 2026-12-12, in the start-up log of the synthetic app while testing
 another page.
 **Severity:** low: the synthetic institution only. Production's applicants
@@ -609,12 +609,21 @@ request checks pass.
 Start the synthetic app and read its log: `docker logs <container> 2>&1 |
 grep "\[preload\].*failed"`.
 
-### Fix (proposed)
+### Fix
 
-Decide what the comparison does without high-school GPA on file, the same
-way for the page and the job: either the synthetic applicants table carries
-the column (empty), or the comparison leaves that measure out and says so.
-Then have the synthetic suite fail on a start-up job that failed.
+The cause was a name. `dev/demo-data.R` did give its empty applicants table a
+high-school GPA column, as `High School GPA`; the export's column is `High
+School Cum GPA`, and the transform keeps only the columns it knows, so the
+table the app loaded had none. The table now uses the export's name. No
+applicant is invented: the table is still empty, and a reader of it finds no
+high-school GPA for anyone, which is what the synthetic institution has. All
+47 start-up jobs build, Course Pairs among them (it reads first-term students
+by high-school GPA, and on the synthetic data reads none). `test-demo-data.R`
+reads the generated table through `applicant_hs_gpa()`; with the old name put
+back it fails (`scripts/check-test-catches.R`, 1 of 1 caught).
+
+Not done: the synthetic suite still passes when a start-up job fails
+([M109](#improvements)).
 
 ## I136 — A transform that stops part-way leaves tables the app will not start on
 

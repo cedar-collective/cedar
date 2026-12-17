@@ -78,7 +78,7 @@ changelog:
         text: "Graduation's three tabs now ask the same three questions about the students enrolled in each group this fall. Where Their Credits Came From: how much they brought from elsewhere, how many would be in the group on their credits from this university alone, and how many were gone a year later by how much they had brought. What They Took: the courses they took most and how much was in their own department and, where a degree plan is on file for their program, how much of it their own plan names. Which Programs: each program's students in the group against its students in all three groups, beside the same share across every program, so a program where the group is unusually common stands out whatever its size. Credits at Graduation also sorts recent graduates by the credit they brought, so the share who finished well past 120 having brought nothing can be read on its own."
         tab: "graduation"
       - kind: hood
-        text: "A page's loading screen could stay up over a page that had finished loading, until another choice was made. It now lifts when the page is ready."
+        text: "A page's loading screen could stay up over a page that had finished loading, until another choice was made. It now lifts when the page is ready. The sample institution that ships with CEDAR builds every page at start again."
 
   - version: "v2.5.0"
     date: "2026-12-05"

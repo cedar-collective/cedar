@@ -217,9 +217,11 @@ build_demo_sources <- function(cohorts = 5L,
     `Award Category` = award_category, `Cumulative GPA` = cumulative_gpa,
     `Cumulative Credits Earned` = cumulative_credits, `Academic Period Admitted` = admitted_term,
     as_of_date)
-  # The old fixtures do not invent applicants. Preserve that absence explicitly.
+  # The old fixtures do not invent applicants. Preserve that absence explicitly:
+  # no rows, under the export's own column names, so the table the app loads
+  # has the column its readers ask for (ISSUES I137).
   applicants <- tibble::tibble(ID = character(), `Academic Period Code` = integer(),
-    `High School GPA` = numeric(), as_of_date = as.Date(character()))
+    `High School Cum GPA` = numeric(), as_of_date = as.Date(character()))
   raw <- list(DESRs = DESRs, class_lists = class_lists, academic_studies = academic_studies,
     degrees = degree_sources, admissions_applicants = applicants)
   attr(raw, "provenance") <- list(
