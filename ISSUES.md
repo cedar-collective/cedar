@@ -76,6 +76,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 |---|---|---|
 | [I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished) | Defect | Resolved 2026-12-16: a page's loading overlay could stay up, counting "Working for …", over a page that had finished, until something else reached the server. Seen on the synthetic institution's Dept Trends, after a change of department with a tab other than Headcount open; whether production showed it was not established. The fault was in the overlay every page shares, from the 2026-12-14 change to how pages load. The synthetic browser suite fails on it, and was not run between that change and 2026-12-16 |
 | [I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification) | Defect | Resolved 2026-12-16: the synthetic app's start-up failed two of its jobs (three with Course Pairs), because its empty applicants table named the high-school GPA column as no export does and the transform dropped it. The table now carries the export's name; all 47 jobs build |
+| [I148](#i148--harder-together-counted-students-with-an-incomplete-record-as-in-a-first-term) | Defect | Resolved 2026-12-16: Harder Together's count sentence put students whose record begins before the data, and who had no entering GPA, under "in a first term" (CHEM 1215 in fall terms at ABQ read 66% first-term and 10% incomplete; it is 46% and 30%). No rate or candidate was affected |
 | [I144](#i144--pages-opened-or-ran-without-the-overlay-while-their-charts-drew) | Defect | Resolved 2026-12-14: five pages drew their charts for 1–2 s on opening with no overlay over them, College and Gen Ed showed empty sections before a run, and Course Formats' and College's run buttons opened no overlay |
 | [I143](#i143--a-large-comparisons-expected-rate-was-lost-to-integer-overflow) | Defect | Resolved 2026-12-13: `standardize_rate()` multiplied two counts as integers, and in a cell of tens of thousands the product passed R's integer limit: the expected rate was NA, with only a warning |
 | [I142](#i142--holds-counted-a-summer-graduate-as-a-student-who-did-not-come-back) | Defect | Resolved 2026-12-13: Holds counted a spring student who finished a degree in the summer as one who did not come back; Retention already left them out |
@@ -232,6 +233,45 @@ department change on the Graduation tab for a department with no degrees
 took about 6 s to uncover). And the daily deploy can still go out without
 the synthetic suite when its image is missing
 ([M109](#improvements)).
+
+## I148 — Harder Together counted students with an incomplete record as "in a first term"
+
+**Status:** resolved 2026-12-16 (the Course Pairs change).
+**Found:** 2026-12-16, extending `get_course_pair_dfw()` to read first-term
+students.
+**Severity:** low. No rate, gap or candidate was wrong: the students read
+(continuing, with a valid record) were the same. The count sentence in the
+section's "How this is counted" was wrong.
+**Affected:** Course Dynamics > Other Courses > Harder Together
+(`R/cones/course-pair-dfw.R`, shown by `R/modules/concurrent-by-major.R`).
+
+### What was wrong
+
+The cone counted a graded attempt as "in a first term" whenever the student
+had no GPA coming into the term (`n_first_term = sum(is.na(gpa_entering))`),
+and as "with an incomplete record" only when there was a GPA and the
+timeline was not valid. A student whose record begins before the data
+(`timeline_valid` not TRUE) has no entering GPA in their first term on
+record either (a fifth of such student-terms), so those attempts were said
+to be first-term students'. On the institutional data, for CHEM 1215 in
+fall terms at ABQ, the sentence gave 66% of graded attempts as first-term
+and 10% as an incomplete record; read correctly it is 46% and 30%. For
+ENGL 1110 in fall terms it gave 90% and 1%, against 75% and 16%.
+
+### Reproduce
+
+On the commit before the fix, `get_course_pair_dfw(attempts, student_terms,
+list(course = "CHEM 1215", campus = "ABQ", term_type = "fall", data_edges =
+edges))$meta$counts`, beside the same rows classified with the timeline
+first: `timeline_valid` not TRUE, then no entering GPA, then continuing.
+
+### Fix
+
+`.course_pair_bands()` sorts each attempt once, the record's validity
+first: not valid, then first term (valid, no entering GPA), then
+continuing. `n_first_term` and `n_invalid` come from that. Held by PD02 in
+`tests/testthat/test-course-pair-dfw.R` (seat M9 has no valid timeline and
+no entering GPA, and is counted as incomplete).
 
 ## I147 — Course Dynamics run for a course not taught on the chosen campus shows empty sections
 
@@ -1199,6 +1239,19 @@ day: a similar-students comparison (`build_course_similar_students()`, and
 the same comparison by classification) takes 0.7 to 0.9 GB above the loaded
 tables at its peak, about the same whichever classifications it reads, so
 most of it is work the population does not size.
+
+Seen again 2026-12-16, on `main` with the Course Pairs change, and with less
+room than before. Seven suites ran against one process (`course-pairs`,
+`page-loading` and `harness` inside `./run-tests.sh --changed`, then
+`run-buttons`, `downstream-glance` and `reports-smoke`); the process was
+killed during the seventh, `dfw-rates` (`OOMKilled=true`, "Execution context
+was destroyed"), which passed on the new process (47 checks). After its
+build-ahead the app held 3.15, 3.31 and 3.35 GiB on three starts that day,
+against 2.83 to 2.90 GiB on 2026-12-08. On the one start sampled every few
+seconds, it stood at 2.94 GiB through the jobs before Course Pairs' (28 of 30,
+about a minute over every graded attempt) and at 3.15 GiB after it: that job
+is about 0.2 GiB of the rise on that start. Why the two later starts settled
+higher was not looked into.
 
 ### Reproduction
 

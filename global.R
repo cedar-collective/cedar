@@ -646,6 +646,13 @@ cedar_preload_shared_results(c(
          applicants = data_objects[["cedar_applicants"]], student_terms = data_objects[["cedar_student_terms"]],
          dims = data_objects[["cedar_dims"]], edges = data_objects[["cedar_edges"]]),
     courses = cedar_preload_courses, campus = cedar_course_dynamics_campuses),
+  # Course Pairs offers DFW Rates' campuses. Half a minute in one piece, so
+  # it comes after the pages built in seconds.
+  course_pairs_preload_jobs(
+    list(attempts = data_objects[["cedar_attempts"]], student_terms = data_objects[["cedar_student_terms"]],
+         applicants = data_objects[["cedar_applicants"]], programs = data_objects[["cedar_programs"]],
+         edges = data_objects[["cedar_edges"]]),
+    campuses = cedar_dfw_rates_offers$campuses),
   # Last: half a minute or more in one piece, and no page waits for it.
   catalog_review_preload_jobs(cedar_catalog_scan_root)))
 

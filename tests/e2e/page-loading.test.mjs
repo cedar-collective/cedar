@@ -23,6 +23,7 @@ const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok
 const OPENS_WITH_RESULTS = {
   'DFW Rates': 'dfw_rates-dr_button',
   'Course Formats': 'course_formats-cf_button',
+  'Course Pairs': 'course_pairs-cp_button',
   'Retention': 'retention_dashboard-button',
   'Graduation': 'graduation-button',
   'Holds': null,

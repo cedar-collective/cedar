@@ -614,19 +614,29 @@ export function readBands(page, outputId) {
     const root = document.getElementById(id);
     const groupRow = root ? [...root.querySelectorAll('.rt-thead > .rt-tr-group-header > .rt-th')] : [];
     if (!groupRow.length) return null;
-    const tint = (el) => getComputedStyle(el).backgroundColor;
-    const part = [];
-    const groups = [];
-    groupRow.forEach((g) => {
-      const grouped = g.classList.contains('rt-th-group');
-      if (grouped) groups.push({ name: g.innerText.replace(/\s+/g, ' ').trim(), tint: tint(g) });
-      const span = parseInt(g.getAttribute('aria-colspan') || '1', 10) || 1;
-      for (let k = 0; k < span; k++) part.push(grouped ? groups.length - 1 : -1);
-    });
-    const headers = [...root.querySelectorAll('.rt-thead > .rt-tr-header > .rt-th')].map(tint);
-    const row = root.querySelector('.rt-tbody .rt-tr');
-    const cells = row ? [...row.querySelectorAll(':scope > .rt-td')].map(tint) : [];
-    return { groups, columns: part.map((g, i) => ({ group: g, header: headers[i] ?? null, cell: cells[i] ?? null })) };
+    // In a closed fold a heading's innerText reads empty (I127): open each
+    // closed fold around the table while reading, as readReactable() does.
+    const opened = [];
+    for (let d = root.closest('details'); d; d = d.parentElement?.closest('details')) {
+      if (!d.open) { d.open = true; opened.push(d); }
+    }
+    try {
+      const tint = (el) => getComputedStyle(el).backgroundColor;
+      const part = [];
+      const groups = [];
+      groupRow.forEach((g) => {
+        const grouped = g.classList.contains('rt-th-group');
+        if (grouped) groups.push({ name: g.innerText.replace(/\s+/g, ' ').trim(), tint: tint(g) });
+        const span = parseInt(g.getAttribute('aria-colspan') || '1', 10) || 1;
+        for (let k = 0; k < span; k++) part.push(grouped ? groups.length - 1 : -1);
+      });
+      const headers = [...root.querySelectorAll('.rt-thead > .rt-tr-header > .rt-th')].map(tint);
+      const row = root.querySelector('.rt-tbody .rt-tr');
+      const cells = row ? [...row.querySelectorAll(':scope > .rt-td')].map(tint) : [];
+      return { groups, columns: part.map((g, i) => ({ group: g, header: headers[i] ?? null, cell: cells[i] ?? null })) };
+    } finally {
+      opened.forEach((d) => { d.open = false; });
+    }
   }, outputId);
 }
 

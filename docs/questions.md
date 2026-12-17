@@ -249,6 +249,24 @@ section's format by how long it runs or by how it is delivered.
 
 **More:** [Course Formats](users/course-formats)
 
+### Are some courses harder when students take them together?
+
+**Short answer:** Some pairs stand out, most of them for who takes the second
+course. Every course is read beside every course its students took the same
+term, like students with like; the pairs beyond chance are listed on two
+sides, failed more together and failed less.
+
+**In CEDAR:** **Courses → Course Pairs**. It builds when it opens. Pick a
+listed pair to see it term by term, by group of students and with a third
+course. One course's own list is **Course Dynamics → Other Courses**.
+
+**Watch out for:**
+- A listed pair is a place to look, not a finding about the pairing.
+- A support, stretch or first-year course beside many courses marks placement.
+- Check the gap without the students who passed nothing that term.
+
+**More:** [Course Pairs](users/course-pairs)
+
 ### Which courses are roadblocks for a group of students?
 
 **Short answer:** Find courses where students in the group commonly do not pass,

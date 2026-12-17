@@ -1400,6 +1400,12 @@ nav_panel(
 ), # end course dynamics nav_panel
 
   nav_panel(
+    title = "Course Pairs",
+    icon = icon("arrows-left-right"),
+    coursePairsUI("course_pairs", campuses = cedar_dfw_rates_offers$campuses)
+  ), # end course pairs nav_panel
+
+  nav_panel(
     title = "Regstats",
     icon = icon("tachometer-alt"),
     regstatsUI("regstats", cedar_sections, cedar_regstats_thresholds, .dept_choices, cedar_default_reg_term)

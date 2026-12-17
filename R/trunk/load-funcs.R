@@ -69,6 +69,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   # make_term_sequence() — so it is safe at the front.
   source_file("trunk/utils.R")
   source_file("trunk/display-format.R")   # fmt_count(): one way to write a count
+  source_file("trunk/rates.R")            # rate_pct(): a count as a percent of its whole
   source_file("trunk/history-stats.R")
   source_file("trunk/cache.R")
   source_file("trunk/source-snapshots.R")
@@ -197,7 +198,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/holds-clearing.R")            # when do returning students register, and when did their hold end?
   source_file("cones/holds-late-outcomes.R")       # do students who register late get more D, F and W grades that term?
   source_file("cones/concurrent-courses-by-major.R")  # what else a course's students take that term, by major
-  source_file("cones/course-pair-dfw.R")  # is a course harder for students taking another course that term
+  source_file("cones/course-pair-dfw.R")  # is a course failed more, or less, by students taking another course that term
   source_file("cones/course-band-dfw.R")  # is a course harder on its lowest-GPA students than their other courses are
   source_file("cones/dfw-term-series.R")         # the DFW rate term by term, with its trend
   source_file("cones/course-format-comparison.R") # the same course in two formats, like with like
@@ -241,6 +242,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/dfw-dashboard-view.R")         # what the DFW Rates page draws
   source_file("features/course-formats.R")             # payload and text preview: Bird's Eye > Course Formats
   source_file("features/course-formats-view.R")        # what the Course Formats page draws
+  source_file("features/course-pairs.R")               # payload and text preview: Courses > Course Pairs
+  source_file("features/course-pairs-view.R")          # what the Course Pairs page draws
   source_file("features/course-format-comparison-view.R")  # Course Formats: the same course taught two ways
   source_file("features/college-page.R")                # College: one college's lines, read off Retention's, DFW Rates' and Graduation's payloads
   source_file("features/later-course.R")                # text-first preview: a course's students in a later course, by term, grade and instructor
@@ -266,6 +269,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/low-enrollment.R")  # Courses > Low Enrollment
     source_file("modules/dfw-rates.R")       # Bird's Eye > DFW Rates
     source_file("modules/course-formats.R")  # Bird's Eye > Course Formats
+    source_file("modules/course-pairs.R")    # Courses > Course Pairs
     source_file("modules/retention-dashboard.R")  # Bird's Eye > Retention
     source_file("modules/retention-entering-classes.R")  # Retention's entering-class sections (was the First Year page)
     source_file("modules/graduation-past-total.R")  # Has the Credits > What Took Them Past It (nested in graduation-past.R)

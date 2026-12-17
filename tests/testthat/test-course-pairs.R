@@ -1,0 +1,166 @@
+# The Course Pairs page's payloads and what it draws
+# (R/features/course-pairs.R, R/features/course-pairs-view.R) over
+# get_course_pair_dfw(). PD02 and PG01 are in fixtures/scenario_tables.R; the
+# cone's own figures are tested in test-course-pair-dfw.R.
+
+test_that("PD02: the page lists the pairs beyond its bar, each on its side, and says which still hold", {
+  opt <- list(campus = "ABQ", term_type = "fall", data_edges = pd01_edges, min_n = 5L, min_term_n = 3L)
+  p <- build_course_pairs(pd02$attempts, pd02$student_terms, pd02$applicants, c(opt, list(students = "all")))
+  expect_s3_class(p, "course_pairs")
+  expect_equal(p$meta$z_min, COURSE_PAIRS_Z_MIN)
+  # Ten pairs are read; three are beyond three standard errors and the rest
+  # (ENGL 220, PHYS 160, the lab's and MATH 162's own) are not listed.
+  expect_equal(p$n_pairs_read, 10L)
+  expect_equal(p$n_by_chance, stats::pnorm(-3) * 10)
+  expect_identical(paste(p$pairs$course, p$pairs$other_course),
+                   c("CHEM 121 MATH 162", "CHEM 121 STAT 145", "CHEM 121L STAT 145"))
+  expect_identical(p$pairs$side, c("more", "less", "less"))
+  expect_equal(p$summary$n_pairs, c(1L, 2L))
+  expect_equal(p$summary$n_courses, c(1L, 2L))
+  # 18 took both at 66.7% against 18.3%: 8.7 DFW grades beyond expected.
+  expect_equal(p$pairs$n_beyond[[1]], 18 * (12 / 18 - 3.3 / 18))
+  expect_identical(unique(paste(p$by_term$course, p$by_term$other_course)),
+                   c("CHEM 121 MATH 162", "CHEM 121 STAT 145", "CHEM 121L STAT 145"))
+  expect_equal(unlist(p$totals), c(n_courses = 6, n_graded = 174, n_read = 162, n_first_term = 57, n_continuing = 105,
+                                   n_invalid = 12, n_dfw = 42, n_dfw_passed_none = 18, n_pairs_small = 2))
+  expect_equal(course_pairs_passed_none_pct(p), 100 * 18 / 42)
+  # STAT 145 sits alongside two listed courses, both on the lower side.
+  expect_identical(p$recurring$other_course, "STAT 145")
+  expect_equal(c(p$recurring$n_more, p$recurring$n_less), c(0L, 2L))
+  expect_identical(c(p$recurring$courses_more, p$recurring$courses_less), c("", "CHEM 121, CHEM 121L"))
+
+  # With first-term students beside them MATH 162 holds without M1 (9 of 15
+  # against 2.7); among continuing students alone it does not (two a fall).
+  expect_identical(p$pairs$holds, c(TRUE, TRUE, TRUE))
+  continuing <- build_course_pairs(pd02$attempts, pd02$student_terms, pd02$applicants, c(opt, list(students = "continuing")))
+  math <- filter(continuing$pairs, other_course == "MATH 162")
+  expect_identical(c(math$side, as.character(math$holds)), c("more", "FALSE"))
+  expect_equal(filter(continuing$summary, side == "more")$n_hold, 0L)
+  # At the page's own sizes none of PD02's pairs has 30 students.
+  page <- build_course_pairs(pd02$attempts, pd02$student_terms, pd02$applicants,
+                             list(campus = "ABQ", term_type = "fall", data_edges = pd01_edges))
+  expect_equal(c(page$n_pairs_read, nrow(page$pairs), page$summary$n_pairs), c(0, 0, 0, 0))
+})
+
+test_that("PD02: the page's tables and picker arrange what the payload holds", {
+  p <- build_course_pairs(pd02$attempts, pd02$student_terms, pd02$applicants, list(
+    students = "all", campus = "ABQ", term_type = "fall", data_edges = pd01_edges, min_n = 5L, min_term_n = 3L))
+  more <- course_pairs_table(p, "more")
+  expect_identical(names(more), c("course", "other_course", "campus", "n_student_terms", "terms", "dfw_with_pct",
+                                  "dfw_expected_pct", "gap_pts", "n_beyond", "passed_none_pct", "gap_rest_pts", "holds"))
+  expect_identical(c(more$terms, more$holds), c("3 of 3", "Yes"))
+  expect_equal(c(more$passed_none_pct, more$gap_rest_pts), c(25, 42))
+  less <- course_pairs_table(p, "less")
+  expect_identical(less$other_course, c("STAT 145", "STAT 145"))
+  # Fewer than expected, as a count: 12 students at 75 and at 66.7 points.
+  expect_equal(less$n_beyond, c(9, 8))
+  expect_identical(names(course_pairs_recurring_table(p)),
+                   c("other_course", "campus", "n_more", "courses_more", "n_less", "courses_less"))
+
+  # A list's chart: its first pairs, in its order, each with its two rates.
+  bars <- prepare_course_pairs_range_plot_data(p, "less")
+  expect_identical(bars$row, c("CHEM 121 with STAT 145 (ABQ)", "CHEM 121L with STAT 145 (ABQ)"))
+  expect_equal(bars$dfw_with_pct, less$dfw_with_pct)
+  expect_equal(bars$dfw_expected_pct, less$dfw_expected_pct)
+  expect_identical(bars$gap, fmt_points(less$gap_pts))
+  expect_identical(bars$holds, c(TRUE, TRUE))
+  expect_identical(prepare_course_pairs_range_plot_data(p, "less", n = 1L)$row, "CHEM 121 with STAT 145 (ABQ)")
+  expect_error(prepare_course_pairs_range_plot_data(p, "both"), "side is one of")
+  expect_error(plot_course_pairs_ranges(bars[0, ], "less"), "needs a row")
+  expect_error(plot_course_pairs_ranges(bars, "both"), "side is one of")
+  expect_identical(less$terms, c("3 of 3", "3 of 3"))
+  expect_error(course_pairs_table(p, "both"), "side is one of")
+
+  choices <- course_pair_choices(p)
+  expect_identical(names(choices), unname(COURSE_PAIRS_SIDES))
+  expect_identical(names(choices[[1]]), "CHEM 121 with MATH 162 (ABQ)")
+  expect_identical(course_pair_from_key(choices[[2]][[2]]),
+                   list(campus = "ABQ", course = "CHEM 121L", other_course = "STAT 145"))
+  expect_null(course_pair_from_key("CHEM 121"))
+  # A side with no pair on it is not offered: first-term students alone list
+  # one pair, on the higher side, and the page's own sizes list none.
+  first_term <- build_course_pairs(pd02$attempts, pd02$student_terms, pd02$applicants, list(
+    students = "first_term", campus = "ABQ", term_type = "fall", data_edges = pd01_edges, min_n = 5L, min_term_n = 3L))
+  expect_identical(first_term$pairs$side, "more")
+  expect_identical(names(course_pair_choices(first_term)), unname(COURSE_PAIRS_SIDES[["more"]]))
+  none <- build_course_pairs(pd02$attempts, pd02$student_terms, pd02$applicants,
+                             list(campus = "ABQ", term_type = "fall", data_edges = pd01_edges))
+  expect_length(course_pair_choices(none), 0L)
+  expect_equal(course_pairs_findings(p)$n_hold, c(1L, 2L))
+  expect_error(course_pairs_table(list(), "more"), "not a Course Pairs payload")
+})
+
+test_that("PG01: a student-term's group is what its declarations say, where anything is on file", {
+  g <- course_pair_group_tables(pg01)
+  expect_identical(names(g), names(COURSE_PAIRS_DIMENSIONS))
+  expect_identical(g$pell$group, c("Pell eligible", "Not Pell eligible"))
+  expect_identical(c(g$first_gen$student_id, g$first_gen$group), c("PG01-S1", "Not first generation"))
+  expect_identical(c(g$gender$student_id, g$gender$group), c("PG01-S1", "Female"))
+  # S1's race is blank on its first row and on file on its second.
+  expect_identical(g$race$group, c("Hispanic", "White"))
+  expect_error(course_pair_group_tables(select(pg01, -gender)), "gender")
+})
+
+test_that("PD02: a picked pair is read term by term, by group and with a third course", {
+  opt <- list(course = "CHEM 121", other_course = "MATH 162", campus = "ABQ", students = "continuing",
+              term_type = "fall", data_edges = pd01_edges, min_n = 5L, min_term_n = 3L, group_min_n = 5L)
+  d <- build_course_pair_detail(pd02$attempts, pd02$student_terms, pd02$applicants, list(pell = pd02$groups), opt)
+  expect_s3_class(d, "course_pair_detail")
+  expect_identical(d$pair$side, "more")
+  expect_equal(c(d$pair$dfw_with_pct, d$pair$dfw_expected_pct), c(100 * 6 / 9, 20))
+
+  # The groups are read however small; one under group_min_n shows nothing.
+  expect_identical(d$groups$group, c("yes", "no"))
+  expect_equal(d$groups$n_student_terms, c(6L, 3L))
+  expect_identical(d$groups$shown, c(TRUE, FALSE))
+  expect_equal(c(d$no_group$n_no_group, d$no_group$n_read), c(3L, 33L))
+  by_group <- course_pair_group_table(d)
+  expect_identical(by_group$dimension, rep("Pell eligibility", 2))
+  expect_identical(by_group$took_both, c("6", "fewer than 5"))
+  expect_equal(by_group$gap_pts, c(50, NA))
+
+  third <- course_pair_third_table(d)
+  expect_identical(c(third$third_course, third$beyond_chance), c("PHYS 160", "No"))
+  expect_equal(c(third$n_student_terms, third$dfw_with_pct, third$dfw_expected_pct), c(6, 50, 100 * 2 / 6))
+
+  lines <- prepare_course_pair_term_plot_data(d)
+  expect_identical(levels(lines$line), c("With MATH 162", "Like students without it"))
+  expect_equal(lines$pct, c(rep(100 * 2 / 3, 3), rep(20, 3)))
+  expect_identical(lines$everyone, rep(c(FALSE, TRUE), each = 3))
+  figure <- course_pair_term_takeaway(d)
+  expect_equal(c(figure$term, figure$value), c(202280, 100 * 2 / 3 - 20))
+  expect_identical(course_pair_term_table(d)$in_line, rep("Yes", 3))
+  # Under the page's own five a term, no term of PD02's three students counts.
+  few <- build_course_pair_detail(pd02$attempts, pd02$student_terms, pd02$applicants, list(),
+                                  utils::modifyList(opt, list(min_term_n = 5L)))
+  expect_equal(nrow(prepare_course_pair_term_plot_data(few)), 0L)
+  expect_null(course_pair_term_takeaway(few))
+  expect_identical(course_pair_term_table(few)$in_line, rep("No: fewer than 5 took both", 3))
+
+  expect_error(build_course_pair_detail(pd02$attempts, pd02$student_terms, pd02$applicants, list(),
+                                        utils::modifyList(opt, list(other_course = "HIST 101"))), "is not read with HIST 101")
+  expect_error(build_course_pair_detail(pd02$attempts, pd02$student_terms, pd02$applicants, list(),
+                                        utils::modifyList(opt, list(campus = c("ABQ", "EA")))), "one teaching campus")
+  expect_error(build_course_pair_detail(pd02$attempts, pd02$student_terms, pd02$applicants, list(age = pd02$groups), opt),
+               "a way of grouping is one of")
+})
+
+test_that("PD02: the page's words", {
+  testthat::local_edition(3)
+  opt <- list(campus = "ABQ", term_type = "fall", data_edges = pd01_edges, min_n = 5L, min_term_n = 3L)
+  p <- build_course_pairs(pd02$attempts, pd02$student_terms, pd02$applicants, c(opt, list(students = "all")))
+  d <- build_course_pair_detail(pd02$attempts, pd02$student_terms, pd02$applicants, list(pell = pd02$groups),
+                                c(opt, list(course = "CHEM 121", other_course = "MATH 162", students = "continuing",
+                                            group_min_n = 5L)))
+  expect_snapshot(cat(format_course_pairs(p)))
+  expect_snapshot(cat(format_course_pair_detail(d)))
+  expect_snapshot(describe_course_pairs_scope(p))
+  for (section in c("count", "list", "recurring", "closer")) {
+    expect_snapshot(writeLines(course_pairs_method_notes(p, section)))
+  }
+  expect_snapshot(writeLines(course_pairs_caveat()))
+  expect_snapshot(writeLines(course_pairs_recurring_reading()))
+  expect_snapshot(writeLines(course_pairs_chart_reading()))
+  expect_snapshot(writeLines(gsub("<br>", "\n", unlist(
+    prepare_course_pairs_range_plot_data(p, "more")[c("hover_with", "hover_expected")]), fixed = TRUE)))
+})

@@ -512,6 +512,50 @@ concepts:
     is in each kind of section. A college whose courses are mostly online or
     mostly half-term brings its own subjects and students to that format, so
     a university-wide gap between formats is partly a gap between colleges.
+  course-pairs.count: >-
+    Some courses seem to go worse when a student takes them in the same term
+    as another particular course, and some seem to go better. This page reads
+    every course beside every other course its students took that term and
+    counts the pairs where the difference is larger than chance would give.
+    Each card is one side: the pairs where a course's students ended with
+    more D, F and withdrawal grades when they also took the other course, and
+    the pairs where they ended with fewer. The second bar on each card sets
+    aside the students who passed nothing at all that term. A student who
+    left every course failed this one whatever it was taken with, so a pair
+    that is listed only because of them says little about the pair.
+  course-pairs.more: >-
+    Each pair is a course and a second course taken in the same term. The
+    chart draws the pairs whose gap comes to the most DFW grades, and the
+    table under it holds every pair. A pair compares the course's students
+    who took both with like students who took the course without the second
+    one, in the same terms: students who came in with a similar GPA, or, in
+    their first term, a similar high-school GPA. The gap is how many points
+    higher the DFW rate was for those who took both. The table's last three
+    columns say how much of that is students who passed nothing that term,
+    and what the gap is without them. A pair is read from one course's side
+    at a time, so a pair can be listed for one of its courses and not the
+    other.
+  course-pairs.less: >-
+    The same reading, for the pairs that run the other way: the course's
+    students who also took the second course ended with fewer D, F and
+    withdrawal grades than like students who took it without. Many of these
+    are a lecture with its lab or two courses a program schedules together,
+    where taking both marks a student on the usual path.
+  course-pairs.recurring: >-
+    Some courses turn up beside many different courses. This table lists each
+    course that is the one taken alongside in two or more listed pairs, with
+    the courses it sits beside on each side. Read it before reading any one
+    pair: a course that appears beside a dozen unrelated courses is more
+    likely a sign of who takes it than something it does to each of them.
+  course-pairs.closer: >-
+    Pick one listed pair to see it three more ways. Term by term shows
+    whether the gap is there every time or comes from one or two terms. By
+    group of students makes the same comparison within Pell-eligible students
+    and those who are not, first-generation students and those who are not,
+    and by gender and by race and ethnicity, so a gap that falls on one group
+    shows. With a third course asks whether the gap grows when the students
+    also took one more particular course, which is how a group of three is
+    read here.
   college.students: >-
     These are the students whose major is in the college, wherever they take
     their courses: how many there are, and how many of those who started here

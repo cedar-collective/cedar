@@ -154,6 +154,8 @@ students take does not look harder or easier for that reason alone.
   **All students** bars mark each candidate "harder together".
 - **Every course read** lists all the pairs, largest gap first, including the
   ones that are not candidates.
+- Every course's pairs at once, on both sides and with first-term students
+  read too, are **Courses > Course Pairs** ([guide](course-pairs)).
 
 ### Before and After
 

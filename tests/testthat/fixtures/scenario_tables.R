@@ -623,6 +623,133 @@ pd01 <- local({
   list(attempts = attempts, student_terms = student_terms)
 })
 
+# PD02: PD01's CHEM 121 seats with more said about each, on ABQ in the same
+# three falls (student ids carry the term). Every seat takes the lab but M4.
+#   Passed nothing: M1 DFWs all four of its courses; L3 both of its two. M2
+#     DFWs its three ABQ courses and passes HIST 101 on EA, so it passed one;
+#     M4 takes CHEM 121 alone and DFWs it, which is not "none of two or more".
+#   First-term students F1-F8 (no entering GPA), by high-school GPA: F1-F6
+#     3.0; F7 is not among the applicants and F8's is blank. F1, F2 and F7
+#     take MATH 162.
+#   X1 has no entering GPA and no valid timeline: a record that begins before
+#     the data, left out as incomplete, never counted as a first term (I148).
+#   A third course: M1 and M3 take PHYS 160 with MATH 162; M5 takes it alone.
+#   STAT 145: M5, M6, M7, M8, who all pass CHEM 121.
+#   Pell (pd02$groups): yes M1, M2, M4, M5, L1, L3; no M3, M6, M7, M8, L2;
+#     L4 has none on file.
+# CHEM 121 with MATH 162, per fall:
+#   continuing   M1, M2, M3 (2 DFW) against M4-M8 (1 of 5): 3 x 1/5 = 0.6
+#     expected. With M1 set aside: M2, M3 (1 DFW) against M4-M8: 2 x 1/5.
+#   first-term   F1, F2 (1 DFW) against F3-F6 (1 of 4): 0.5; F7 (DFW) against
+#     F8 (pass): 0. So 2 of 3 against 0.5 expected.
+#   Pell yes     M1, M2 (2 DFW) against M4, M5 (1 of 2): 1 expected.
+#   Pell no      M3 (pass) against M6, M7, M8 (0 of 3): 0 expected.
+#   with PHYS 160 too   M1, M3 (1 DFW) against the mid band's other six (2 DFW).
+# CHEM 121 with ENGL 220: L1, L2 (1 DFW) against L3, L4 (1 of 2); with L3 set
+#   aside, against L4 alone (0 of 1): 0 expected.
+# CHEM 121 with PHYS 160: M1, M3, M5 (1 DFW) against M2, M4, M6-M8 (2 of 5).
+# CHEM 121 with STAT 145: M5-M8 (0 DFW) against M1-M4 (3 of 4): 3 expected;
+#   with M1 set aside, against M2-M4 (2 of 3): 4 x 2/3.
+# CHEM 121L with MATH 162: M1, M2, M3 (2 DFW) against M5-M8 (0 of 4).
+# MATH 162 with PHYS 160: M1, M3 (1 DFW) against M2 (DFW); every MATH 162
+#   student takes CHEM 121, so MATH 162 has no pair with it.
+pd02 <- local({
+  falls <- c(202080L, 202180L, 202280L)
+  seats <- tibble::tribble(
+    ~seat, ~gpa, ~hs,  ~valid, ~chem,  ~lab,
+    "L1",  2.0,  NA,   TRUE,   "dfw",  "pass",
+    "L2",  2.0,  NA,   TRUE,   "pass", "pass",
+    "L3",  2.0,  NA,   TRUE,   "dfw",  "dfw",
+    "L4",  2.0,  NA,   TRUE,   "pass", "pass",
+    "M1",  3.2,  NA,   TRUE,   "dfw",  "dfw",
+    "M2",  3.2,  NA,   TRUE,   "dfw",  "dfw",
+    "M3",  3.2,  NA,   TRUE,   "pass", "pass",
+    "M4",  3.2,  NA,   TRUE,   "dfw",  NA,
+    "M5",  3.2,  NA,   TRUE,   "pass", "pass",
+    "M6",  3.2,  NA,   TRUE,   "pass", "pass",
+    "M7",  3.2,  NA,   TRUE,   "pass", "pass",
+    "M8",  3.2,  NA,   TRUE,   "pass", "pass",
+    "M9",  3.2,  NA,   FALSE,  "pass", "pass",
+    "F1",  NA,   3.0,  TRUE,   "dfw",  "pass",
+    "F2",  NA,   3.0,  TRUE,   "pass", "pass",
+    "F3",  NA,   3.0,  TRUE,   "pass", "pass",
+    "F4",  NA,   3.0,  TRUE,   "pass", "pass",
+    "F5",  NA,   3.0,  TRUE,   "dfw",  "pass",
+    "F6",  NA,   3.0,  TRUE,   "pass", "pass",
+    "F7",  NA,   NA,   TRUE,   "dfw",  "pass",
+    "F8",  NA,   NA,   TRUE,   "pass", "pass",
+    "X1",  NA,   NA,   FALSE,  "pass", "pass"
+  )
+  others <- tibble::tribble(
+    ~seat, ~subject_course, ~campus, ~outcome,
+    "L1",  "ENGL 220",      "ABQ",   "pass",
+    "L2",  "ENGL 220",      "ABQ",   "pass",
+    "M1",  "MATH 162",      "ABQ",   "dfw",
+    "M2",  "MATH 162",      "ABQ",   "dfw",
+    "M3",  "MATH 162",      "ABQ",   "pass",
+    "F1",  "MATH 162",      "ABQ",   "pass",
+    "F2",  "MATH 162",      "ABQ",   "pass",
+    "F7",  "MATH 162",      "ABQ",   "pass",
+    "M2",  "HIST 101",      "EA",    "pass",
+    "M1",  "PHYS 160",      "ABQ",   "dfw",
+    "M3",  "PHYS 160",      "ABQ",   "pass",
+    "M5",  "PHYS 160",      "ABQ",   "pass",
+    "M5",  "STAT 145",      "ABQ",   "pass",
+    "M6",  "STAT 145",      "ABQ",   "pass",
+    "M7",  "STAT 145",      "ABQ",   "pass",
+    "M8",  "STAT 145",      "ABQ",   "pass"
+  )
+  pell <- tibble::tibble(
+    seat = c("M1", "M2", "M4", "M5", "L1", "L3", "M3", "M6", "M7", "M8", "L2"),
+    group = c(rep("yes", 6), rep("no", 5))
+  )
+  rows <- tidyr::crossing(term = falls, seats) %>%
+    dplyr::mutate(student_id = paste0("PD02-", seat, "-", term))
+  ids <- dplyr::select(rows, seat, term, student_id)
+  attempts <- dplyr::bind_rows(
+    dplyr::transmute(rows, student_id, term, campus = "ABQ", subject_course = "CHEM 121", outcome = chem),
+    rows %>% dplyr::filter(!is.na(lab)) %>%
+      dplyr::transmute(student_id, term, campus = "ABQ", subject_course = "CHEM 121L", outcome = lab),
+    others %>% dplyr::inner_join(ids, by = "seat", relationship = "many-to-many") %>%
+      dplyr::select(student_id, term, campus, subject_course, outcome)
+  )
+  # 30 earlier graded hours at the seat's GPA, then 12 this term; a first-term
+  # student has only this term's.
+  prior_hours <- ifelse(is.na(rows$gpa), 0, 30)
+  student_terms <- tibble::tibble(
+    student_id = rows$student_id, term = rows$term,
+    quality_points = 36, graded_hours = 12,
+    cumulative_quality_points = 36 + prior_hours * dplyr::coalesce(rows$gpa, 0),
+    cumulative_graded_hours = 12 + prior_hours,
+    timeline_valid = rows$valid
+  )
+  applicants <- rows %>%
+    dplyr::filter(is.na(gpa), seat != "F7") %>%
+    dplyr::transmute(student_id, high_school_cum_gpa = hs)
+  groups <- pell %>%
+    dplyr::inner_join(ids, by = "seat", relationship = "one-to-many") %>%
+    dplyr::select(student_id, term, group)
+  list(attempts = attempts, student_terms = student_terms, applicants = applicants, groups = groups)
+})
+
+# ── test-course-pairs.R ─────────────────────────────────────────────────────────
+
+# PG01: the declarations of three students in Fall 2022, as far as
+# course_pair_group_tables() reads them.
+#   S1 has two rows (two majors): Pell eligible on one and not on the other
+#     (yes wins), not first-generation on both, Female on both, and a race
+#     that is blank on its first row and on file on its second.
+#   S2 has one row: not Pell eligible, nothing on first generation, a blank
+#     gender.
+#   S3 has one row with nothing on file.
+pg01 <- tibble::tribble(
+  ~student_id, ~term,   ~pell_eligible, ~first_gen, ~gender,  ~ipeds_race,
+  "PG01-S1",   202280L, TRUE,           FALSE,      "Female", "",
+  "PG01-S1",   202280L, FALSE,          FALSE,      "Female", "Hispanic",
+  "PG01-S2",   202280L, FALSE,          NA,         "",       "White",
+  "PG01-S3",   202280L, NA,             NA,         NA,       NA
+)
+
 # ── test-course-band-dfw.R ──────────────────────────────────────────────────────
 
 # BD01: GATE 101 and OTHR 200 on ABQ in three falls (202080, 202180, 202280),
