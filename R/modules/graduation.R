@@ -66,6 +66,9 @@ graduationUI <- function(id, campuses, colleges) {
       ns("groups"),
       "Term by term, how many students are close to a degree, have the credits for one, or are past the aid limit?",
       concept = "graduation.three-groups"),
+    # The three groups set against each other on what each tab finds
+    # (modules/graduation-glance.R); the tabs hold the detail.
+    graduationGlanceUI(ns("differ")),
     navset_tab(
       id = ns("view"),
       group_panel("close", concept = "graduation.group-close"),
@@ -318,6 +321,7 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     graduationPastServer("past", tables, shown, active = open_tab("credits"), overlay = overlay,
                          courses = courses, course_codes = course_codes)
     graduationThreeGroupsServer("groups", groups)
+    graduationGlanceServer("differ", tables, shown, active = reactive(isTRUE(active())), overlay = overlay)
 
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Graduation",
                             values_fn = function() list(campus = input$campus, college = input$college,

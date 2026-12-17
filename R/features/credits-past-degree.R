@@ -455,6 +455,57 @@ past_degree_followed_rows <- function(payload, group) {
               degree_share = ifelse(enough(n_followed), n_degree / n_followed, NA_real_))
 }
 
+#' The three groups set against each other, for the top of Graduation
+#'
+#' What each group's tab finds about its students, one row a group, so the
+#' three can be read against each other without opening a tab: how many are
+#' in the group on the credits from this university alone, how many of the
+#' courses they took were in their own major's department, and how many of
+#' last fall's were gone a year later. It counts nothing: each figure is the
+#' payload's own (`sources`, the standing's `course_mix`).
+#'
+#' @param payload A `build_credits_past_degree()` result.
+#' @return One row a group, in `GRADUATION_GROUPS` order: `group`, `label`;
+#'   this fall's students in it `n`, their `mean_brought`, `n_here_alone` and
+#'   `here_alone_share`; the courses its students took in `meta$course_term`:
+#'   `n_course_students`, `n_courses`, `n_own_dept` and `own_dept_share`; last
+#'   fall's students of the group who were followed a year: `n_followed`,
+#'   `n_gone`, `n_degree`, `gone_share` and `degree_share`. A share is NA
+#'   under `meta$min_n` students (those in the group, those who took the
+#'   courses, those followed).
+past_degree_group_glance <- function(payload) {
+  src <- payload$sources$groups
+  if (!identical(src$group, GRADUATION_GROUPS$group)) {
+    stop("[credits-past-degree.R] past_degree_group_glance(): payload$sources$groups is not a row a group.", call. = FALSE)
+  }
+  min_n <- payload$meta$min_n
+  if (is.null(min_n) || is.na(min_n)) {
+    stop("[credits-past-degree.R] past_degree_group_glance(): payload$meta lacks min_n.", call. = FALSE)
+  }
+  mix <- payload$standing$course_mix
+  missing <- setdiff(c("group", "n_students", "n_courses", "n_own_dept"), names(mix))
+  if (length(missing)) {
+    stop("[credits-past-degree.R] past_degree_group_glance(): the standing's course_mix lacks ",
+         paste(missing, collapse = ", "), call. = FALSE)
+  }
+  followed <- payload$sources$followed %>%
+    group_by(group) %>%
+    summarize(n_followed = sum(n_followed), n_gone = sum(n_gone), n_degree = sum(n_degree), .groups = "drop")
+  share <- function(k, n, of = n) ifelse(!is.na(of) & of >= min_n & n > 0L, k / n, NA_real_)
+  tibble::tibble(group = src$group, label = GRADUATION_GROUPS$label, n = src$n, mean_brought = src$mean_brought,
+                 n_here_alone = src$n_here_alone) %>%
+    left_join(transmute(mix, group, n_course_students = n_students, n_courses, n_own_dept),
+              by = "group", relationship = "one-to-one") %>%
+    left_join(followed, by = "group", relationship = "one-to-one") %>%
+    mutate(across(c(n_course_students, n_courses, n_own_dept, n_followed, n_gone, n_degree),
+                  ~ dplyr::coalesce(as.integer(.x), 0L)),
+           here_alone_share = share(n_here_alone, n),
+           own_dept_share = share(n_own_dept, n_courses, of = n_course_students),
+           gone_share = share(n_gone, n_followed), degree_share = share(n_degree, n_followed)) %>%
+    select(group, label, n, mean_brought, n_here_alone, here_alone_share, n_course_students, n_courses, n_own_dept,
+           own_dept_share, n_followed, n_gone, n_degree, gone_share, degree_share)
+}
+
 #' The recent graduates by the credit they brought from elsewhere
 #'
 #' @param payload A `build_credits_past_degree()` result.

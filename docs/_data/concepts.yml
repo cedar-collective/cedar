@@ -103,6 +103,15 @@ concepts:
     groups and cannot be put in one: their record began before the class lists
     do, and the part that can be read already holds 90 earned credits.
     Students with fewer than 90 credits are on the Retention page.
+  graduation.groups-differ: >-
+    The three groups, set against each other on three things their tabs read
+    one group at a time. First, how many students are in the group on the
+    credits they earned at this university alone, and how many are there only
+    because of credit they brought from somewhere else. Second, how much of
+    what they took last fall was in their own major's department. Third, of
+    the students in the group a year ago, how many are no longer enrolled and
+    have no degree. Each bar is one group in one fall, so read the bars
+    against each other, not as a trend.
   graduation.group-close: >-
     These students have 90 to 119 earned credits: most of a degree, with about
     a year of courses to go. The tab shows how many leave and from which

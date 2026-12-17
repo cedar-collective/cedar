@@ -99,6 +99,61 @@ test_that("PC01: last fall's students in each group a year later, by the credit 
   expect_error(past_degree_followed_rows(p, "gone"), "no such group")
 })
 
+test_that("PC01: the three groups set against each other, a row a group, each figure its tab's own", {
+  p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
+  g <- past_degree_group_glance(p)
+  expect_equal(g$group, GRADUATION_GROUPS$group)
+  expect_equal(g$label, GRADUATION_GROUPS$label)
+  # Fall 2022's students: no one close, C-I with the credits (all 150 brought),
+  # C-B and C-K past the aid limit, one of them there on credits from here alone.
+  expect_equal(g$n, c(0L, 1L, 2L))
+  expect_equal(g$mean_brought, c(NA, 150, 50))
+  expect_equal(g$n_here_alone, c(0L, 0L, 1L))
+  expect_equal(g$here_alone_share, c(NA, 0, 0.5))
+  # The courses they took that fall: a group with no student took none and has no share.
+  expect_equal(g$n_course_students, c(0L, 1L, 2L))
+  expect_equal(g$n_courses, c(0L, 2L, 4L))
+  expect_equal(g$n_own_dept, c(0L, 2L, 2L))
+  expect_equal(g$own_dept_share, c(NA, 1, 0.5))
+  # Fall 2021's students a year later, every band of credit brought together.
+  expect_equal(g$n_followed, c(1L, 2L, 1L))
+  expect_equal(g$n_gone, c(0L, 0L, 1L))
+  expect_equal(g$n_degree, c(1L, 1L, 0L))
+  expect_equal(g$gone_share, c(0, 0, 1))
+  expect_equal(g$degree_share, c(1, 0.5, 0))
+
+  # Each figure is the one the group's own tab shows.
+  for (group in GRADUATION_GROUPS$group) {
+    row <- g[g$group == group, ]
+    expect_equal(c(row$n, row$n_here_alone), unlist(past_degree_sources(p, group)[c("n", "n_here_alone")], use.names = FALSE))
+    later <- past_degree_followed_rows(p, group)
+    expect_equal(c(row$n_followed, row$n_gone, row$n_degree), c(sum(later$n_followed), sum(later$n_gone), sum(later$n_degree)))
+    mix <- past_degree_course_view(p, NULL, group)$mix
+    expect_equal(c(row$n_courses, row$n_own_dept), c(sum(mix$n_courses), sum(mix$n_own_dept)))
+  }
+
+  # A share needs min_n of the students it is a share of: at 2, the one
+  # student with the credits has none, nor does one student followed.
+  guarded <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims,
+                                       opt = modifyList(pc01$opt, list(min_n = 2L)))
+  gg <- past_degree_group_glance(guarded)
+  expect_equal(gg$here_alone_share, c(NA, NA, 0.5))
+  expect_equal(gg$own_dept_share, c(NA, NA, 0.5))
+  expect_equal(gg$gone_share, c(NA, 0, NA))
+  expect_equal(gg$degree_share, c(NA, 0.5, NA))
+  expect_equal(gg$n_gone, g$n_gone)
+
+  broken <- p
+  broken$meta$min_n <- NULL
+  expect_error(past_degree_group_glance(broken), "lacks min_n")
+  broken <- p
+  broken$standing$course_mix$n_own_dept <- NULL
+  expect_error(past_degree_group_glance(broken), "course_mix lacks n_own_dept")
+  broken <- p
+  broken$sources$groups <- broken$sources$groups[2:1, ]
+  expect_error(past_degree_group_glance(broken), "not a row a group")
+})
+
 test_that("PC01: which programs each group's students are in, against the program's students in the three groups", {
   p <- build_credits_past_degree(pc01$student_terms, pc01$programs, pc01$degrees, pc01$attempts, test_dims, opt = pc01$opt)
   # Fall 2022: C-I has the credits, C-B and C-K are past the limit, all three

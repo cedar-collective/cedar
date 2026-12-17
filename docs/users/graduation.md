@@ -56,6 +56,22 @@ each line's rise since is records that can now be read, so a group's rise is
 read against the dotted line's fall. For that reason the page names no trend
 for these lines and gives no group as a share of a term's students.
 
+Under the chart, **How the Three Groups Differ** sets the groups against each
+other on three things each group's tab reads one group at a time, a card each
+and a bar a group:
+
+- **In the group on the credits from here alone.** Of the students enrolled in
+  the latest fall, the share who would be in the group counting only the
+  credits earned at this university (attempted here, for the group past the
+  aid limit), with the average credit each group brought from elsewhere.
+- **Courses in their own major's department.** Of the courses the group's
+  students took in the latest fall with posted grades.
+- **Not enrolled a year later, with no degree.** Of the students in the group
+  a fall earlier, with the share who had a degree.
+
+Each bar is one fall, so the bars are read against each other and no trend is
+drawn. The tabs hold the detail.
+
 Two counts, never divided by each other:
 
 - **Enrolled.** Students enrolled in a term with no degree, placed by the

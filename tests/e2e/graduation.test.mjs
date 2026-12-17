@@ -6,7 +6,9 @@
 // undergraduates, the main home campus and every college, built with no
 // click: the three groups term by term (a line a group and the students who
 // cannot be placed, the three groups' students added together on one card, falls or springs on
-// one scale); then a tab a group with
+// one scale); then the three groups set against each other on what each tab
+// finds (R/modules/graduation-glance.R: a card a finding, a bar a group, each
+// the tab's own figure); then a tab a group with
 // the same sections (R/modules/graduation-group.R): who left term by term, the college, department and major tables, the
 // students who reached the credits the group begins at, and the courses their
 // program requires, with every method slot filled. A student who left is in
@@ -79,7 +81,7 @@ try {
   await connect(page, { tab: 'graduation', expect: 'Graduation' });
   await waitOverview();
   await waitTab('close');
-  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}college`, `${NS}groups-plot`, `${NS}groups-latest`,
+  await requireIds(page, [`${NS}level`, `${NS}campus`, `${NS}college`, `${NS}groups-plot`, `${NS}groups-latest`, `${NS}differ-cards`,
                           `${NS}groups-term_type`, `${NS}groups-table`,
                           ...GROUPS.flatMap(([g]) => [`${NS}${g}-series_plot`, `${NS}${g}-college_table`,
                                                       `${NS}${g}-department_table`, `${NS}${g}-major_table`])]);
@@ -149,6 +151,46 @@ try {
   const overviewMethods = await page.evaluate((ns) => ['groups-method']
     .map((id) => document.getElementById(ns + id)?.textContent.trim().length || 0), NS);
   ok(overviewMethods.every((n) => n > 80), `the overview's method is filled (${overviewMethods})`);
+
+  // How the Three Groups Differ: above the tabs, a card a finding and a bar a
+  // group, each bar its counts divided, the first card's students the ones
+  // the chart counts in the latest fall.
+  await waitFor(page, (id) => document.querySelectorAll(`#${id} .finding-card`).length === 3,
+                { timeout: 300000, args: [`${NS}differ-cards`] });
+  const differ = await page.evaluate((ns) => {
+    const box = document.getElementById(`${ns}differ-cards`);
+    const section = box.closest('.cedar-dashboard-section');
+    const after = (id) => !!(document.getElementById(id).compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return {
+      title: section.querySelector('.cedar-dashboard-section-title')?.textContent.trim(),
+      placed: after(`${ns}groups-plot`) && !after(`${ns}view`),
+      charts: box.querySelectorAll('.js-plotly-plot').length,
+      cards: [...box.querySelectorAll('.finding-card')].map((c) => ({
+        title: c.querySelector('.finding-card-title span')?.textContent.trim() || '',
+        scope: c.querySelector('.finding-card-title .text-note')?.textContent.trim() || '',
+        bars: [...c.querySelectorAll('.meter-list dt')].map((dt) => ({
+          group: dt.textContent.trim(),
+          share: dt.nextElementSibling.querySelector('strong')?.textContent.trim() || '',
+          text: dt.nextElementSibling.querySelector('.text-note')?.textContent.trim() || '' })) })) };
+  }, NS);
+  ok(differ.title === 'How the Three Groups Differ' && differ.placed && differ.charts === 0,
+     `under the chart and above the tabs, the three groups are set against each other, with no line drawn (${differ.title})`);
+  const [hereAlone, ownDept, yearLater] = differ.cards;
+  ok(/credits from here alone/i.test(hereAlone.title) && /own major's department/i.test(ownDept.title) && /a year later/i.test(yearLater.title) &&
+     differ.cards.every((c) => /(Fall|Spring) \d{4}$/.test(c.scope)),
+     `a card a finding, each naming the fall it reads (${differ.cards.map((c) => `${c.title}: ${c.scope}`).join(' | ')})`);
+  ok(differ.cards.every((c) => c.bars.map((b) => b.group).join('|') === GROUPS.map((g) => g[1]).join('|')),
+     `each card has a bar a group, in the page's order (${hereAlone.bars.map((b) => b.group)})`);
+  const divided = (b) => { const m = b.text.match(/^([\d,]+) of ([\d,]+) /); return m ? 100 * num(m[1]) / num(m[2]) : NaN; };
+  ok(differ.cards.every((c) => c.bars.every((b) => Math.abs(divided(b) - parseFloat(b.share)) <= 0.051)),
+     `every bar is its counts divided (${differ.cards.map((c) => c.bars.map((b) => b.share).join(' ')).join(' | ')})`);
+  const differStudents = hereAlone.bars.map((b) => num((b.text.match(/ of ([\d,]+) students/) || [])[1]));
+  ok(differStudents.every((n, i) => n === enrolled[i]) && hereAlone.bars.every((b) => /brought \d+ credits on average$/.test(b.text)),
+     `the first card's students are the chart's in the latest fall, with the credit each group brought (${differStudents} / ${enrolled})`);
+  ok(yearLater.bars.every((b) => /[\d.]+% had a degree$/.test(b.text)), `a year later says how many had a degree (${yearLater.bars[0].text})`);
+  const differMethod = await page.$eval(`#${NS}differ-method`, (el) => el.textContent.trim().length);
+  ok(differMethod > 80, `its method is filled (${differMethod})`);
+  const differAlone = hereAlone.bars.map((b) => num((b.text.match(/^([\d,]+) of /) || [])[1]));
 
   // Each group's tab: the same sections, on that group's students.
   const leftByTab = [];
@@ -263,6 +305,8 @@ try {
     ok(alone.title === 'On the credits from here alone' && alone.legend.length === 2 &&
        alone.legend[0] === num(alone.headline) && alone.legend[0] + alone.legend[1] === scoped,
        `${label}: those at the line on credits from here alone, and the rest, are the group (${alone.legend} of ${scoped})`);
+    ok(num(alone.headline) === differAlone[i],
+       `${label}: How the Three Groups Differ shows the tab's own count (${differAlone[i]} / ${alone.headline})`);
     ok(!later || (/a year later/i.test(later.title) && later.meters >= 1),
        `${label}: a bar for each amount of credit brought says who was gone a year later (${later?.meters})`);
     const taken = await readReactable(page, `${W}course_table`, { limit: 5 });
