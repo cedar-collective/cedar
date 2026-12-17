@@ -1,7 +1,9 @@
 # Bird's Eye > Retention
 #
 # The first of the two student pages (Retention, then Graduation): are
-# students coming back? One term type at a time: how often enrolled students
+# students coming back? One term type at a time: At a Glance, the page's two
+# headline figures each beside its line (how many came back, and how many of
+# those who did not had shown a warning sign); how often enrolled students
 # came back the next regular term and whether that is rising or falling; who
 # is not coming back, by the warning signs known by the end of the term; each
 # classification and college; each entering class semester by semester, then
@@ -50,6 +52,30 @@ retentionDashboardUI <- function(id, campuses) {
     ),
     # Opened by the server while it reads (cedar_with_loading()).
     cedar_loading_overlay(ns("load"), run_button = ns("button"), open_on_show = TRUE, emoji = "\U0001f332", loading_label = "Reading who came back…",
+    # The page's two headline figures, each beside its line. The sections
+    # under it read each in full.
+    dashboard_section(
+      "At a Glance",
+      "Term by term: how many students came back, and of those who did not, how many had shown a warning sign?",
+      method = uiOutput(ns("method_glance")), concept = "retention.glance",
+      dashboard_subsection(
+        "Coming Back",
+        "Of every student counted, how many were enrolled again the next regular term?",
+        div(class = "trend-row trend-row--takeaway",
+            uiOutput(ns("return_latest")),
+            plotly::plotlyOutput(ns("return_plot"), height = "320px")),
+        cedar_data_panel(reactable::reactableOutput(ns("return_table")),
+                         description = "Each term's students, how many came back, and how many did not.")),
+      dashboard_subsection(
+        "How Much of the Loss Showed a Sign",
+        "Of the students who did not come back, how many had at least one warning sign by the end of the term?",
+        method = uiOutput(ns("method_sign_reach")),
+        div(class = "trend-row trend-row--takeaway",
+            uiOutput(ns("sign_reach_latest")),
+            plotly::plotlyOutput(ns("sign_reach_plot"), height = "320px")),
+        cedar_data_panel(reactable::reactableOutput(ns("sign_reach_table")),
+                         description = "Each term's students who did not come back, and how many of them had a sign."))
+    ),
     dashboard_section(
       "How Often Students Come Back",
       paste("Each line is the students at one point in their time here, such as their 3rd semester, read across the",
@@ -101,15 +127,6 @@ retentionDashboardUI <- function(id, campuses) {
             plotly::plotlyOutput(ns("sign_stage_plot"), height = "360px")),
         cedar_data_panel(reactable::reactableOutput(ns("sign_stage_table")),
                          description = "The chosen semester's students in each term by how many signs they had: how many came back, and how many did not.")),
-      dashboard_subsection(
-        "How Much of the Loss Showed a Sign",
-        "Of the students who did not come back, how many had at least one warning sign by the end of the term?",
-        method = uiOutput(ns("method_sign_reach")),
-        div(class = "trend-row trend-row--takeaway",
-            uiOutput(ns("sign_reach_latest")),
-            plotly::plotlyOutput(ns("sign_reach_plot"), height = "320px")),
-        cedar_data_panel(reactable::reactableOutput(ns("sign_reach_table")),
-                         description = "Each term's students who did not come back, and how many of them had a sign.")),
       dashboard_subsection(
         "Each Sign on Its Own",
         "How often did students with one sign come back, beside the students without it, and how many of those who did not come back had it?",
@@ -757,6 +774,38 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                        "back is of the semester's own students who did not.")),
         tags$li("A semester marked (spring start) holds the students who started in a spring."))
     })
+    # At a Glance: every student together, then (below) the students who did
+    # not come back by whether they had shown a sign.
+    output$return_latest <- renderUI({
+      p <- payload(); req(p, any(!is.na(p$series$return_pct)))
+      cedar_takeaway(retention_return_takeaway(p))
+    })
+    output$return_plot <- plotly::renderPlotly({
+      p <- payload(); req(p, any(!is.na(p$series$return_pct)))
+      plotly::layout(plot_rate_lines(prepare_return_plot_data(p), "Came back the next regular term"),
+                     yaxis = list(range = c(0, 100)))
+    })
+    output$return_table <- reactable::renderReactable({
+      p <- payload(); req(p, any(!is.na(p$series$return_pct)))
+      rows <- as.data.frame(retention_return_table(p))
+      rows$term <- vapply(rows$term, fmt_term, character(1))
+      reactable::reactable(rows, theme = cedar_tbl_theme, compact = TRUE, defaultPageSize = 20, columns = list(
+        term = reactable::colDef(name = "Term"), n = cedar_count_coldef("Students"),
+        k = cedar_count_coldef("Came back"), pct = .retention_rate_coldef("Came back, share"),
+        n_left = cedar_count_coldef("Did not come back")))
+    })
+    output$method_glance <- renderUI({
+      p <- payload(); req(p)
+      tags$ul(
+        tags$li(paste0("Coming Back is every student the page counts, whatever their semester here: each of the ",
+                       .retention_type(p), " terms' students at the chosen level and home campus, less those who ",
+                       "finished a degree, and how many were enrolled the next regular term. It is the dotted line of ",
+                       "How Often Students Come Back, which reads the same students a semester at a time.")),
+        tags$li(paste0("How Much of the Loss Showed a Sign reads the students who did not come back, in the terms ",
+                       "with posted grades. Who Isn't Coming Back reads the five signs in full.")),
+        tags$li(paste0("A term's figure needs ", p$meta$min_n, " students. Each chart's scale runs from 0 to 100%; ",
+                       "the sections below draw the same rates closer in.")))
+    })
     # The same counts from the side of the students who did not come back.
     output$sign_reach_latest <- renderUI({
       p <- payload(); req(p, NROW(p$sign_counts) > 0L)
@@ -785,7 +834,9 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
       p <- payload(); req(p)
       tags$ul(
         tags$li("The students who did not come back are those of the chart above: enrolled that term, followed into the next regular term, and not enrolled in it. A student awarded a degree is not among them."),
-        tags$li(paste0("Each is counted by how many of the five signs they had by the end of the term: at least one, ",
+        tags$li(paste0("Five signs are counted for each, each known by the end of the term: ",
+                       .retention_and(tolower(unname(RETENTION_SIGNS))), ". Who Isn't Coming Back defines each.")),
+        tags$li(paste0("Each student is counted by how many of the five they had: at least one, ",
                        "and two or more. A sign that cannot be read for a student is counted as not held, so each share is a floor.")),
         tags$li(paste0("Read in terms with posted grades, through ", fmt_term(p$meta$graded_edge), "; a term's share needs ",
                        p$meta$min_n, " students who did not come back.")),

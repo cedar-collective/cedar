@@ -80,6 +80,9 @@ changelog:
       - kind: deeper
         text: "Graduation's three tabs now ask the same three questions about the students enrolled in each group this fall. Where Their Credits Came From: how much they brought from elsewhere, how many would be in the group on their credits from this university alone, and how many were gone a year later by how much they had brought. What They Took: the courses they took most and how much was in their own department and, where a degree plan is on file for their program, how much of it their own plan names. Which Programs: each program's students in the group against its students in all three groups, beside the same share across every program, so a program where the group is unusually common stands out whatever its size. Credits at Graduation also sorts recent graduates by the credit they brought, so the share who finished well past 120 having brought nothing can be read on its own."
         tab: "graduation"
+      - kind: clearer
+        text: "Retention opens on its two headline figures. At a Glance, now the first section, gives the share of students who came back the next term and, of those who did not, the share who had already shown a warning sign, each beside its line over the terms. The sections below read each in full."
+        tab: "retention"
       - kind: new
         text: "Retention reads the warning signs by semester. Under Who Isn't Coming Back, By Semester Here draws how often students with none, one, two, or three or more signs came back, for the students in one semester of their time here: a first semester, a third, and so on, first-time and transfer students apart."
         tab: "retention"

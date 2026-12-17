@@ -101,6 +101,47 @@ test_that("RR01: passed none, a light load and a low GPA coming in are each know
   expect_equal(fall22$n_observable, c(55L, 4L, 1L))
 })
 
+test_that("RR01: At a Glance's first line is every student together, its one figure the latest term's rate", {
+  testthat::local_edition(3)
+  p <- rr01$dashboard
+  rows <- prepare_return_plot_data(p)
+  expect_equal(levels(rows$line), RETENTION_EVERYONE_LINE)
+  expect_equal(rows$term, c(202080L, 202180L, 202280L, 202380L))
+  expect_equal(rows$k, c(43L, 45L, 47L, 49L))
+  expect_equal(rows$n, rep(60L, 4))
+  expect_equal(rows$pct, 100 * c(43, 45, 47, 49) / 60)
+  # It is the line drawn, not one others are set against: it takes a colour and a card.
+  expect_false(any(rows$everyone))
+
+  took <- retention_return_takeaway(p)
+  expect_equal(c(took$term, took$value), c(202380, 100 * 49 / 60))
+  expect_identical(took$parts$series, 1L)
+
+  # The fold's terms, newest first. Those who did not come back are the
+  # students How Much of the Loss Showed a Sign is a share of, in the terms
+  # with posted grades (Fall 2023 has a return rate and no grades yet).
+  terms <- retention_return_table(p)
+  expect_equal(terms$term, c(202380L, 202280L, 202180L, 202080L))
+  expect_equal(terms$n_left, c(11L, 13L, 15L, 17L))
+  reach <- retention_sign_reach_table(p)
+  expect_equal(reach$term, c(202280L, 202180L, 202080L))
+  expect_equal(terms$n_left[match(reach$term, terms$term)], reach$n)
+
+  # A term with too few students for a rate is no point on the line.
+  thin <- p
+  thin$series$return_pct[thin$series$term == 202180L] <- NA_real_
+  expect_equal(prepare_return_plot_data(thin)$term, c(202080L, 202280L, 202380L))
+  thin$series$return_pct <- NA_real_
+  expect_error(prepare_return_plot_data(thin), "no term has a return rate")
+  expect_error(prepare_return_plot_data(list(series = p$series["term"])), "lacks n_observable, n_returned, return_pct")
+
+  expect_snapshot({
+    writeLines(gsub("<br>", "\n  ", rows$hover[rows$term == 202380L], fixed = TRUE))
+    str(took[c("figure", "unit", "reading")])
+    as.data.frame(took$parts)
+  })
+})
+
 test_that("RR01: the dashboard counts each student's signs, three or more as one group, in graded terms only", {
   counts <- rr01$dashboard$sign_counts
   # Fall 2023 is past the graded edge: two signs unknown for everyone, so no count.

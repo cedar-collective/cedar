@@ -1,3 +1,24 @@
+# RR01: At a Glance's first line is every student together, its one figure the latest term's rate
+
+    Code
+      writeLines(gsub("<br>", "\n  ", rows$hover[rows$term == 202380L], fixed = TRUE))
+    Output
+      Fall 2023
+        81.7% came back: 49 of 60
+        11 did not come back
+    Code
+      str(took[c("figure", "unit", "reading")])
+    Output
+      List of 3
+       $ figure : chr "81.7%"
+       $ unit   : NULL
+       $ reading: chr "Came back the next term"
+    Code
+      as.data.frame(took$parts)
+    Output
+        value          label series
+      1    49 of 60 students      1
+
 # RR01: each signs chart has one figure, the gap between two of its lines
 
     Code

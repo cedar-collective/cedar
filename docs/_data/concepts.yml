@@ -24,6 +24,14 @@ concepts:
     up for summer has usually already decided to stay. So read this as a
     description of who takes summer courses, not as proof that a summer course
     keeps a student.
+  retention.glance: >-
+    The two figures to check first, each beside its line over the terms. Coming
+    Back is the share of every student counted who was enrolled again the next
+    fall or spring. How Much of the Loss Showed a Sign looks at the students
+    who were not: by the end of the term, how many had already shown at least
+    one of five warning signs, such as a course withdrawn from late or no
+    course passed. The sections below read each in full: semester by semester,
+    class by class, and sign by sign.
   retention.return-rate: >-
     Of the students in a semester here, what share is enrolled again the next
     fall or spring? A student's 1st semester is the term they arrived, and
@@ -45,11 +53,11 @@ concepts:
     student had and draws a line for each count: how often students with none,
     one, two, or three or more came back. By Semester Here draws the same
     lines for the students at one point in their time here, such as their 1st
-    semester, first-time and transfer students apart. How Much of the Loss Showed a Sign
-    turns the count around: of the students who did not come back, how many
-    had at least one. Each Sign on Its Own then takes one sign at a time,
-    beside the students without it. A sign marks who to reach before the term ends, not
-    why they left.
+    semester, first-time and transfer students apart. Each Sign on Its Own
+    then takes one sign at a time, beside the students without it. At a
+    Glance, at the top of the page, turns the count around: of the students
+    who did not come back, how many had at least one. A sign marks who to
+    reach before the term ends, not why they left.
   retention.groups: >-
     The same return rate, read separately for each college, so you can see
     whether a change is everywhere or in one place. The small line in each row

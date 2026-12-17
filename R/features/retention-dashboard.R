@@ -52,6 +52,10 @@ RETENTION_SIGN_LINES <- c(with = "With the sign", without = "Without it",
 # How Much of the Loss Showed a Sign, each from that many signs up.
 RETENTION_SIGN_REACH <- c(one = "Had at least one sign", two = "Had two or more")
 
+# The line of every student the page counts, whatever their semester here: At
+# a Glance's first line, and the dotted line behind the semesters.
+RETENTION_EVERYONE_LINE <- "Every student together"
+
 #' Build the retention dashboard payload
 #'
 #' @param student_terms `cedar_student_terms`.
@@ -854,6 +858,58 @@ format_retention_dashboard <- function(payload) {
   lines
 }
 
+# ── Plot preparation: every student together (At a Glance) ───────────────────
+
+#' Every student's return rate, term by term, for plot_rate_lines()
+#'
+#' The page's own series (`payload$series`), one line: the students whose
+#' return can be read each term and how many came back, whatever their
+#' semester here.
+#'
+#' @param payload `build_retention_dashboard()` output.
+#' @return plot_rate_lines()'s rows, one line (RETENTION_EVERYONE_LINE):
+#'   `line`, `term`, `term_label`, `pct`, `k` (came back), `n` (the students
+#'   read), `everyone` (FALSE: it is the line drawn, not one others are set
+#'   against) and `hover`. A term under `meta$min_n` students has no row.
+prepare_return_plot_data <- function(payload) {
+  s <- payload$series
+  missing <- setdiff(c("term", "n_observable", "n_returned", "return_pct"), names(s))
+  if (length(missing)) {
+    stop("[retention-dashboard.R] prepare_return_plot_data(): payload$series lacks ", paste(missing, collapse = ", "),
+         call. = FALSE)
+  }
+  s <- s[!is.na(s$return_pct), , drop = FALSE]
+  if (nrow(s) == 0L) stop("[retention-dashboard.R] prepare_return_plot_data(): no term has a return rate.", call. = FALSE)
+  s %>%
+    arrange(term) %>%
+    transmute(line = factor(RETENTION_EVERYONE_LINE), term, term_label = term_axis_factor(term),
+              pct = return_pct, k = n_returned, n = n_observable, everyone = FALSE,
+              hover = paste0(vapply(term, fmt_term, character(1)), "<br>", sprintf("%.1f%%", pct), " came back: ",
+                             fmt_count(k), " of ", fmt_count(n), "<br>", fmt_count(n - k), " did not come back"))
+}
+
+#' The one figure beside it: the latest term's return rate
+#'
+#' @param payload `build_retention_dashboard()` output.
+#' @return rate_lines_takeaway()'s list (features/dfw-dashboard-view.R): the
+#'   latest term's rate with the count behind it.
+retention_return_takeaway <- function(payload) {
+  rate_lines_takeaway(prepare_return_plot_data(payload), "figure", reading = "Came back the next term",
+                      of = "students")
+}
+
+#' The terms behind Coming Back, newest first
+#'
+#' @param payload `build_retention_dashboard()` output.
+#' @return One row a term with a rate: `term`, `n` (the students read), `k`
+#'   (came back), `pct` and `n_left` (did not come back: the students How
+#'   Much of the Loss Showed a Sign is a share of).
+retention_return_table <- function(payload) {
+  prepare_return_plot_data(payload) %>%
+    transmute(term, n, k, pct, n_left = n - k) %>%
+    arrange(desc(term))
+}
+
 # ── Plot preparation: the warning signs ──────────────────────────────────────
 
 #' The return rate by how many warning signs a student had, for plot_rate_lines()
@@ -1094,8 +1150,8 @@ plot_return_stages <- function(payload, entry, started = NULL) {
   p <- plotly::plot_ly(
     x = vapply(overall$term, fmt_term, character(1)), y = overall$return_pct, type = "scatter", mode = "lines",
     line = list(color = CEDAR_SEMANTIC_COLORS[["reference"]], width = 2, dash = "dot"),
-    hovertext = hover("Every student together", overall), hoverinfo = "text",
-    name = "Every student together")
+    hovertext = hover(RETENTION_EVERYONE_LINE, overall), hoverinfo = "text",
+    name = RETENTION_EVERYONE_LINE)
   for (k in unique(st$stage)) {
     rows <- st[st$stage == k, ]
     # A term between its first and last that is not read breaks the line.

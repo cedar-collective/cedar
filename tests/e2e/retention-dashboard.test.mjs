@@ -2,7 +2,9 @@
 // (R/modules/retention-dashboard.R over build_retention_dashboard()).
 //
 // Asserts the tab opens on fall terms and undergraduates, built with no
-// click: the data scope bar saying who is counted (the level's students
+// click: At a Glance first, its two headline figures each beside its line
+// (every student who came back, and of those who did not the share who had
+// shown a warning sign); the data scope bar saying who is counted (the level's students
 // in the latest term, first-time, transfer and start-not-on-record students
 // adding to them, and the levels left out); the return rate a line a semester
 // since arrival for first-time students, every student together dotted
@@ -59,7 +61,7 @@ const waitBuilt = async () => {
 try {
   await connect(page, { tab: 'retention', expect: 'Retention' });
   await waitBuilt();
-  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}overall_plot`, `${NS}sign_count_plot`, `${NS}sign_entry`, `${NS}sign_stage`, `${NS}sign_stage_plot`, `${NS}sign_stage_latest`, `${NS}sign_reach_plot`, `${NS}sign_reach_latest`, `${NS}sign_reach_table`, `${NS}sign_plot`, `${NS}sign`, `${NS}signs_table`,
+  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}return_plot`, `${NS}return_latest`, `${NS}overall_plot`, `${NS}sign_count_plot`, `${NS}sign_entry`, `${NS}sign_stage`, `${NS}sign_stage_plot`, `${NS}sign_stage_latest`, `${NS}sign_reach_plot`, `${NS}sign_reach_latest`, `${NS}sign_reach_table`, `${NS}sign_plot`, `${NS}sign`, `${NS}signs_table`,
                           `${NS}college_table`, `${NS}courses_table`]);
   const termType = await page.$eval(`input[name="${NS}term_type"]:checked`, (el) => el.value);
   ok(termType === 'fall', `the page opens on fall terms (${termType})`);
@@ -279,6 +281,43 @@ try {
   await setInput(page, `${NS}sign_entry`, 'first_time');
   await waitForIdle(page, { timeout: 120000 });
 
+  // At a Glance: the page's first section holds its two headline figures,
+  // each beside its line. Coming Back is every student together: one line on
+  // a 0 to 100 scale, the latest term's rate on the card with its counts, and
+  // the terms in the fold.
+  const glance = await page.evaluate((ns) => {
+    const plot = document.getElementById(ns + 'return_plot');
+    const section = plot.closest('.cedar-dashboard-section');
+    const sections = [...document.querySelectorAll('.tab-pane.active .cedar-dashboard-section')];
+    const title = (el) => el?.querySelector('.cedar-dashboard-section-title')?.textContent.trim();
+    return { first: title(sections[0]), own: title(section), holdsReach: !!section?.querySelector('#' + ns + 'sign_reach_plot'),
+             aboveStages: !!(plot.compareDocumentPosition(document.getElementById(ns + 'overall_plot')) & Node.DOCUMENT_POSITION_FOLLOWING),
+             range: (plot.classList.contains('js-plotly-plot') ? plot : plot.querySelector('.js-plotly-plot'))?.layout?.yaxis?.range };
+  }, NS);
+  ok(glance.first === 'At a Glance' && glance.own === 'At a Glance' && glance.holdsReach && glance.aboveStages,
+     `the page opens on At a Glance, holding Coming Back and How Much of the Loss Showed a Sign (${glance.first}; ${glance.own})`);
+  const backLines = await page.evaluate(lineYs, `${NS}return_plot`);
+  ok(backLines.length === 1 && backLines[0].name === 'Every student together' && backLines[0].y.length >= 3 &&
+     glance.range[0] === 0 && glance.range[1] === 100,
+     `Coming Back is one line, every student together, from 0 to 100% (${backLines.map((t) => `${t.name}: ${t.y.length} terms`)}; ${glance.range})`);
+  const backCards = await readTakeaways(page, `${NS}return_latest`, `${NS}return_plot`);
+  const backCard = backCards[0];
+  const backLast = backLines[0].y[backLines[0].y.length - 1];
+  ok(backCards.length === 1 && /%$/.test(backCard.figure) && Math.abs(parseFloat(backCard.figure) - backLast) <= 0.051 &&
+     backCard.reading === 'Came back the next term',
+     `its one figure is the latest term's rate (${backCard?.figure}, ${backCard?.reading})`);
+  const backOf = (backCard.parts[0]?.label.match(/^of ([\d,]+) students$/) || [])[1];
+  ok(backCard.parts.length === 1 && backOf && /cedar-series-1\b/.test(backCard.parts[0].key) &&
+     Math.abs(100 * Number(backCard.parts[0].value.replace(/,/g, '')) / Number(backOf.replace(/,/g, '')) - parseFloat(backCard.figure)) <= 0.051,
+     `with the count behind it, keyed to its line (${backCard.parts.map((x) => `${x.value} ${x.label}`)})`);
+  ok(!TREND_WORDS.test(backCard.text) && Math.abs(backCard.height - backCard.beside) <= 4,
+     `it words no trend and fills the space beside the chart (${Math.round(backCard.height)} / ${Math.round(backCard.beside)})`);
+  await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}return_table`);
+  await waitForSelector(page, `#${NS}return_table .rt-tbody .rt-tr`, { timeout: 60000 });
+  const backTable = await readReactable(page, `${NS}return_table`, { limit: 12 });
+  ok(backTable.rows?.length === backLines[0].y.length && colIndex(backTable.headers || [], 'Did not come back') === 4,
+     `the fold lists each term's students, those who came back and those who did not (${backTable.rows?.[0]})`);
+
   // How Much of the Loss Showed a Sign: the same counts from the side of the
   // students who did not come back, a line for at least one sign and one for
   // two or more, with the first line's latest share on the card.
@@ -305,6 +344,9 @@ try {
   const reachTable = await readReactable(page, `${NS}sign_reach_table`, { limit: 3 });
   ok(reachTable.rows?.length > 0 && reachTable.rows[0].length === 6,
      `the fold lists each term's students who did not come back and the two shares (${reachTable.rows?.[0]})`);
+  const leftOf = Object.fromEntries(backTable.rows.map((r) => [r[0], r[4]]));
+  ok(reachTable.rows.every((r) => leftOf[r[0]] === r[1]),
+     `the students it is a share of are the ones Coming Back counts as not back, term for term (${reachTable.rows[0][0]}: ${reachTable.rows[0][1]} / ${leftOf[reachTable.rows[0][0]]})`);
 
   // Each Sign on Its Own: one chart, three lines, redrawn by the Sign control
   // on one scale.
@@ -379,7 +421,7 @@ try {
   ok(guide.length === 6 && guide[2].startsWith('Gap is') && guide[5].includes(harder.rows[0][0]),
      `the guide explains each column and works the first course through (${guide.length} lines; ${guide[5]?.slice(0, 40)})`);
 
-  const methods = await page.evaluate((ns) => ['method_overall', 'method_signs', 'method_sign_stage', 'method_sign', 'method_groups', 'method_courses']
+  const methods = await page.evaluate((ns) => ['method_glance', 'method_sign_reach', 'method_overall', 'method_signs', 'method_sign_stage', 'method_sign', 'method_groups', 'method_courses']
     .map((id) => document.getElementById(ns + id)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
   const who = await page.$eval(`#${NS}method_overall`, (el) => el.textContent);
@@ -591,11 +633,11 @@ try {
   const headings = await page.evaluate((id) => [...document.getElementById(id).closest('.tab-pane')
     .querySelectorAll('.cedar-dashboard-section-title')].map((h) => h.innerText.trim()), `${NS}overall_plot`);
   const at = (title) => headings.indexOf(title);
-  ok(at('How Often Students Come Back') === 0 && at('Each Entering Class, Semester by Semester') === 1 &&
-     at('By College') === 2 && at("Who Isn't Coming Back") === 3,
-     `each class followed over time sits right under the chart that is not one, then the colleges (${headings.join(' | ')})`);
+  ok(at('At a Glance') === 0 && at('How Often Students Come Back') === 1 && at('Each Entering Class, Semester by Semester') === 2 &&
+     at('By College') === 3 && at("Who Isn't Coming Back") === 4,
+     `At a Glance first, then each class followed over time right under the chart that is not one, then the colleges (${headings.join(' | ')})`);
   ok(at('Summer and Staying on Pace') === at('The Summer After the First Spring') + 1, 'the two summer sections sit together');
-  ok(new Set(headings).size === headings.length && headings.length === 9, `nine sections, each heading once (${headings.length})`);
+  ok(new Set(headings).size === headings.length && headings.length === 10, `ten sections, each heading once (${headings.length})`);
 
   await setInput(page, `${CL}entry`, 'transfer');
   const classesReread = await waitFor(page, (id, before) => {
