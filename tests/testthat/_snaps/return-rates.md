@@ -46,6 +46,11 @@
     Code
       cat(lines[grepl("semester|no start", lines)], sep = "\n")
     Output
+      First-time students, 1st semester, Fall 2022, returned by signs: no sign 78.0% (156 of 200); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      First-time students, 3rd semester, Fall 2022, returned by signs: no sign 85.0% (85 of 100); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      First-time students, 5th semester, Fall 2022, returned by signs: no sign 80.0% (80 of 100); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      First-time students, 8th semester (spring start), Fall 2022, returned by signs: no sign 83.3% (5 of 6); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      Transfer students, 1st semester, Fall 2022, returned by signs: no sign 75.0% (30 of 40); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
       First-time students, 1st semester: 82.0% in Fall 2023; rising.
       First-time students, 3rd semester: 85.0% in Fall 2023; steady.
       First-time students, 5th semester: 74.0% in Fall 2023; falling.
@@ -53,6 +58,47 @@
       Transfer students, 1st semester: 75.0% in Fall 2023; steady.
       In no semester's line: 16 with no start on record, 24 after their 8th semester, 0 in a semester reaching back before the arrival records (Spring 2016).
       First-time students, semesters not read in the latest term, left out: 1.
+
+# RT05: a semester's chart is its own students' lines, with one figure and no trend word
+
+    Code
+      writeLines(gsub("<br>", "\n  ", first$hover[first$term == 202280L], fixed = TRUE))
+    Output
+      No sign, first-time students in their 1st semester, Fall 2022
+        100.0% came back: 150 of 150
+        0 did not come back: 0.0% of those who did not
+      One sign, first-time students in their 1st semester, Fall 2022
+        20.0% came back: 6 of 30
+        24 did not come back: 54.5% of those who did not
+      Two signs, first-time students in their 1st semester, Fall 2022
+        0.0% came back: 0 of 14
+        14 did not come back: 31.8% of those who did not
+      Three or more, first-time students in their 1st semester, Fall 2022
+        0.0% came back: 0 of 6
+        6 did not come back: 13.6% of those who did not
+    Code
+      writeLines(gsub("<br>", "\n  ", transfer$hover[transfer$term == 202280L &
+        transfer$line == "Two signs"], fixed = TRUE))
+    Output
+      Two signs, transfer students in their 1st semester, Fall 2022
+        0.0% came back: 0 of 5
+        5 did not come back: 50.0% of those who did not
+    Code
+      str(gap[c("figure", "unit", "reading")])
+    Output
+      List of 3
+       $ figure : chr "−100.0"
+       $ unit   : chr "points"
+       $ reading: chr "Came back less often"
+    Code
+      cat(grep("returned by signs", format_retention_dashboard(p), value = TRUE),
+      sep = "\n")
+    Output
+      First-time students, 1st semester, Fall 2022, returned by signs: no sign 100.0% (150 of 150); one sign 20.0% (6 of 30); two signs 0.0% (0 of 14); three or more 0.0% (0 of 6).
+      First-time students, 3rd semester, Fall 2022, returned by signs: no sign 94.4% (85 of 90); one sign 0.0% (0 of 10); two signs — (0 of 0); three or more — (0 of 0).
+      First-time students, 5th semester, Fall 2022, returned by signs: no sign 80.0% (80 of 100); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      First-time students, 8th semester (spring start), Fall 2022, returned by signs: no sign 83.3% (5 of 6); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      Transfer students, 1st semester, Fall 2022, returned by signs: no sign 85.7% (30 of 35); one sign — (0 of 0); two signs 0.0% (0 of 5); three or more — (0 of 0).
 
 # RS01: the page says who it counts: the level's students by how they started, other levels left out
 

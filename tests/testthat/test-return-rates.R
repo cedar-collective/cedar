@@ -414,6 +414,109 @@ test_that("RT01: the dashboard as text carries each semester's line and who has 
   expect_snapshot(cat(lines[grepl("semester|no start", lines)], sep = "\n"))
 })
 
+test_that("RT05: the signs are counted for the students in each semester, first-time and transfer apart", {
+  s <- rt05$dashboard$sign_stages
+  # The semesters read are How Often Students Come Back's: F7 is in the first
+  # two falls only and F2 has 3 students.
+  read <- unique(s[, c("entry_type", "stage", "stage_label")])
+  expect_equal(read$entry_type, c(rep("first_time", 4), "transfer"))
+  expect_equal(read$stage, c(1L, 3L, 5L, 8L, 1L))
+  expect_equal(read$stage_label, c("1st semester", "3rd semester", "5th semester", "8th semester (spring start)", "1st semester"))
+  # Grades are posted through Fall 2022: three falls, every count a row in each.
+  expect_equal(unique(s$term), c(202080L, 202180L, 202280L))
+  expect_equal(nrow(s), 5L * 3L * length(RETENTION_SIGN_COUNTS))
+
+  f1 <- s[s$entry_type == "first_time" & s$stage == 1L, ]
+  expect_equal(f1$label, rep(RETENTION_SIGN_COUNTS, 3))
+  expect_equal(f1$n_observable, rep(c(150L, 30L, 14L, 6L), 3))
+  expect_equal(f1$n_returned, c(140L, 0L, 0L, 0L, 148L, 0L, 0L, 0L, 150L, 6L, 0L, 0L))
+  fall22 <- f1[f1$term == 202280L, ]
+  expect_equal(fall22$return_pct, c(100, 20, 0, 0))
+  expect_equal(fall22$n_left, c(0L, 24L, 14L, 6L))
+  # A share of the semester's own students who did not come back, not the term's.
+  expect_equal(fall22$left_share_pct, 100 * c(0, 24, 14, 6) / 44)
+
+  # A count with no student in a semester is a row with no rate, never a missing row.
+  f3 <- s[s$entry_type == "first_time" & s$stage == 3L & s$term == 202280L, ]
+  expect_equal(f3$n_observable, c(90L, 10L, 0L, 0L))
+  expect_equal(f3$return_pct, c(100 * 85 / 90, 0, NA, NA))
+  t1 <- s[s$entry_type == "transfer" & s$term == 202280L, ]
+  expect_equal(t1$n_observable, c(35L, 0L, 5L, 0L))
+  expect_equal(t1$return_pct, c(100 * 30 / 35, NA, 0, NA))
+  expect_equal(t1$left_share_pct, c(50, 0, 50, 0))
+
+  # Transfer students' signs are not first-time students': the two 1st
+  # semesters together are not either group's row.
+  both <- s[s$stage == 1L & s$term == 202280L & s$n_signs == 2L, ]
+  expect_equal(both$n_observable, c(14L, 5L))
+})
+
+test_that("RT05: a semester's signs are read under the rules of its line: the records' reach and min_n", {
+  # Records from Fall 2020: a fall's 1st semester holds the summer before it,
+  # so Fall 2020 reaches no semester; the 3rd is read from Fall 2022; the 5th
+  # and 8th in no graded fall.
+  later <- retention_sign_stages(rt05$by_semester, 202280L, 5L, arrivals_from = 202080L)
+  first <- later[later$entry_type == "first_time", ]
+  expect_equal(unique(first$term[first$stage == 1L]), c(202180L, 202280L))
+  expect_equal(unique(first$term[first$stage == 3L]), 202280L)
+  expect_setequal(first$stage, c(1L, 3L))
+  # A semester needs min_n students in the latest graded fall, and a count
+  # needs min_n for a rate: at 20 the 8th semester (6) is not read, and the
+  # 1st semester's two and three signs (14 and 6) have none.
+  strict <- retention_sign_stages(rt05$by_semester, 202280L, 20L, arrivals_from = 201610L)
+  expect_equal(unique(strict$stage[strict$entry_type == "first_time"]), c(1L, 3L, 5L))
+  expect_equal(strict$return_pct[strict$entry_type == "first_time" & strict$stage == 1L & strict$term == 202280L],
+               c(100, 20, NA, NA))
+  # Past the graded edge nothing is counted.
+  expect_equal(unique(retention_sign_stages(rt05$by_semester, 202180L, 5L, 201610L)$term), c(202080L, 202180L))
+
+  expect_error(retention_sign_stages(dplyr::select(rt05$by_semester, -semester_here), 202280L, 5L, 201610L),
+               "rates lacks semester_here")
+  expect_error(retention_sign_stages(rt05$by_semester, 202280L, 5L, arrivals_from = Inf), "one term code")
+  expect_error(retention_sign_stages(dplyr::mutate(rt05$by_semester, term = dplyr::if_else(term == 202080L, 202110L, term)),
+                                     202280L, 5L, 201610L), "one term type")
+  expect_error(retention_sign_counts(rt05$by_semester, 202280L, 5L, by = "college"), "combos lacks college")
+})
+
+test_that("RT05: a semester's chart is its own students' lines, with one figure and no trend word", {
+  testthat::local_edition(3)
+  p <- rt05$dashboard
+  expect_equal(retention_sign_stage_choices(p, "first_time"),
+               c("1st semester" = 1L, "3rd semester" = 3L, "5th semester" = 5L, "8th semester (spring start)" = 8L))
+  expect_equal(retention_sign_stage_choices(p, "transfer"), c("1st semester" = 1L))
+  # Without the declarations no semester is read, and none is offered.
+  expect_length(retention_sign_stage_choices(rr01$dashboard, "first_time"), 0L)
+
+  first <- prepare_sign_count_plot_data(p, "first_time", 1L)
+  expect_equal(levels(first$line), RETENTION_SIGN_COUNTS)
+  expect_equal(first$pct[first$term == 202280L], c(100, 20, 0, 0))
+  expect_equal(c(first$k[first$term == 202280L][[2]], first$n[first$term == 202280L][[2]]), c(6L, 30L))
+  expect_true(all(is.na(first$direction)))
+  # Every student together is unchanged by the semesters beside it.
+  expect_identical(prepare_sign_count_plot_data(p), prepare_sign_count_plot_data(p, NULL, NULL))
+  expect_equal(nrow(prepare_sign_count_plot_data(p)), nrow(p$sign_counts))
+
+  # The figure: three or more signs against none, in the latest fall both have
+  # a rate. The 5th semester has no student with a sign, so no figure.
+  gap <- retention_sign_count_takeaway(p, "first_time", 1L)
+  expect_equal(c(gap$term, gap$value), c(202280, 0 - 100))
+  expect_identical(gap$parts$label, c("Three or more", "No sign"))
+  expect_null(retention_sign_count_takeaway(p, "first_time", 5L))
+
+  expect_error(retention_sign_stage_rows(p, "first_time", 2L), "not read for first-time students in their 2nd semester")
+  expect_error(retention_sign_stage_rows(p, "freshman", 1L), "entry is one of")
+  expect_error(retention_sign_stage_rows(p, "first_time", "soon"), "one semester since arrival")
+  expect_error(retention_sign_stage_rows(rr01$dashboard, "first_time", 1L), "built without the declarations")
+
+  transfer <- prepare_sign_count_plot_data(p, "transfer", 1L)
+  expect_snapshot({
+    writeLines(gsub("<br>", "\n  ", first$hover[first$term == 202280L], fixed = TRUE))
+    writeLines(gsub("<br>", "\n  ", transfer$hover[transfer$term == 202280L & transfer$line == "Two signs"], fixed = TRUE))
+    str(gap[c("figure", "unit", "reading")])
+    cat(grep("returned by signs", format_retention_dashboard(p), value = TRUE), sep = "\n")
+  })
+})
+
 test_that("RR01: a scope with no student to read is an empty payload, not an error", {
   p <- build_retention_dashboard(rr01$student_terms, rr01$attempts, NULL, list(
     term_type = "fall", student_level = "UG", campus = "LA", data_edges = rr01_edges, min_n = 5L))

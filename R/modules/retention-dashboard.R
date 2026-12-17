@@ -86,6 +86,22 @@ retentionDashboardUI <- function(id, campuses) {
       cedar_data_panel(reactable::reactableOutput(ns("sign_count_table")),
                        description = "Each term's students by how many signs they had: how many came back, and how many did not."),
       dashboard_subsection(
+        "By Semester Here",
+        "For the students at one point in their time here, such as their 1st semester, how often did those with none, one, two or more warning signs come back?",
+        method = uiOutput(ns("method_sign_stage")),
+        fluidRow(
+          column(6, radioButtons(ns("sign_entry"), "Students who started as",
+                                 choices = stats::setNames(names(RETENTION_STAGE_ENTRIES), unname(RETENTION_STAGE_ENTRIES)),
+                                 selected = "first_time", inline = TRUE)),
+          # Filled by the server with the semesters the scope reads.
+          column(6, selectInput(ns("sign_stage"), "In their", choices = character(0)))),
+        uiOutput(ns("sign_stage_status")),
+        div(class = "trend-row trend-row--takeaway",
+            uiOutput(ns("sign_stage_latest")),
+            plotly::plotlyOutput(ns("sign_stage_plot"), height = "360px")),
+        cedar_data_panel(reactable::reactableOutput(ns("sign_stage_table")),
+                         description = "The chosen semester's students in each term by how many signs they had: how many came back, and how many did not.")),
+      dashboard_subsection(
         "How Much of the Loss Showed a Sign",
         "Of the students who did not come back, how many had at least one warning sign by the end of the term?",
         method = uiOutput(ns("method_sign_reach")),
@@ -209,6 +225,22 @@ RETENTION_BAND_CHOICES <- c("Continuing students, by GPA entering the term" = "e
 .retention_rate_coldef <- function(name, ...) {
   reactable::colDef(name = name, align = "right", na = "—",
                     format = reactable::colFormat(digits = 1, suffix = "%"), ...)
+}
+
+# Students by how many warning signs they had, term by term, newest first:
+# retention_sign_counts()'s rows, of every student or of one semester's.
+.retention_sign_count_table <- function(rows, left_of) {
+  rows <- rows[order(-rows$term, rows$n_signs), , drop = FALSE]
+  shown <- data.frame(
+    term = vapply(rows$term, fmt_term, character(1)), signs = rows$label, n = rows$n_observable,
+    back = rows$n_returned, back_pct = rows$return_pct, left = rows$n_left, left_share = rows$left_share_pct,
+    stringsAsFactors = FALSE)
+  reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, defaultPageSize = 20, columns = list(
+    term = reactable::colDef(name = "Term"), signs = reactable::colDef(name = "Warning signs", minWidth = 120),
+    n = cedar_count_coldef("Students"), back = cedar_count_coldef("Came back"),
+    back_pct = .retention_rate_coldef("Came back, share"),
+    left = cedar_count_coldef("Did not come back"),
+    left_share = .retention_rate_coldef(left_of)))
 }
 
 .retention_group_table <- function(g, labels = NULL) {
@@ -657,17 +689,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$sign_count_table <- reactable::renderReactable({
       p <- payload(); req(p, NROW(p$sign_counts) > 0L)
-      rows <- p$sign_counts[order(-p$sign_counts$term, p$sign_counts$n_signs), , drop = FALSE]
-      shown <- data.frame(
-        term = vapply(rows$term, fmt_term, character(1)), signs = rows$label, n = rows$n_observable,
-        back = rows$n_returned, back_pct = rows$return_pct, left = rows$n_left, left_share = rows$left_share_pct,
-        stringsAsFactors = FALSE)
-      reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, defaultPageSize = 20, columns = list(
-        term = reactable::colDef(name = "Term"), signs = reactable::colDef(name = "Warning signs", minWidth = 120),
-        n = cedar_count_coldef("Students"), back = cedar_count_coldef("Came back"),
-        back_pct = .retention_rate_coldef("Came back, share"),
-        left = cedar_count_coldef("Did not come back"),
-        left_share = .retention_rate_coldef("Of everyone who did not come back")))
+      .retention_sign_count_table(p$sign_counts, "Of everyone who did not come back")
     })
     output$method_signs <- renderUI({
       p <- payload(); req(p)
@@ -682,6 +704,58 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
         tags$li(paste0("Read in terms with posted grades, through ", fmt_term(p$meta$graded_edge),
                        "; a line's rate needs ", p$meta$min_n, " students that term.")),
         tags$li("A sign marks who to reach before the term ends. It does not say why a student left."))
+    })
+    # The same lines for the students in one semester since they arrived. The
+    # semesters offered are the ones the scope reads for that kind of student.
+    sign_stage_choices <- reactive({
+      p <- payload(); req(p, input$sign_entry)
+      retention_sign_stage_choices(p, input$sign_entry)
+    })
+    observeEvent(sign_stage_choices(), {
+      choices <- sign_stage_choices()
+      held <- isolate(input$sign_stage)
+      updateSelectInput(session, "sign_stage", choices = choices,
+                        selected = if (length(held) == 1L && held %in% choices) held else utils::head(choices, 1L))
+    })
+    sign_stage_pick <- reactive({
+      choices <- sign_stage_choices()
+      req(length(choices) > 0L, input$sign_stage, input$sign_stage %in% choices)
+      list(entry = input$sign_entry, stage = as.integer(input$sign_stage))
+    })
+    output$sign_stage_status <- renderUI({
+      p <- payload(); req(p, input$sign_entry)
+      if (length(sign_stage_choices()) > 0L) return(NULL)
+      tags$p(class = "text-note", paste0("No semester has ", p$meta$min_n, " ", RETENTION_STAGE_WORDS[[input$sign_entry]],
+                                         " to read in the latest term with posted grades."))
+    })
+    output$sign_stage_latest <- renderUI({
+      p <- payload(); pick <- sign_stage_pick()
+      cedar_takeaway(retention_sign_count_takeaway(p, pick$entry, pick$stage),
+                     absent = "No term has a rate for both the students with no sign and those with three or more.")
+    })
+    output$sign_stage_plot <- plotly::renderPlotly({
+      p <- payload(); pick <- sign_stage_pick()
+      plotly::layout(plot_rate_lines(prepare_sign_count_plot_data(p, pick$entry, pick$stage), "Came back the next regular term"),
+                     yaxis = list(range = c(0, 100)))
+    })
+    output$sign_stage_table <- reactable::renderReactable({
+      p <- payload(); pick <- sign_stage_pick()
+      .retention_sign_count_table(retention_sign_stage_rows(p, pick$entry, pick$stage),
+                                  "Of the semester's students who did not come back")
+    })
+    output$method_sign_stage <- renderUI({
+      p <- payload(); req(p)
+      tags$ul(
+        tags$li(paste0("The same five signs, counted the same way, for the students in one semester since they arrived: ",
+                       "the semesters of How Often Students Come Back, first-time and transfer students apart.")),
+        tags$li(paste0("A semester is offered, through the ", .retention_ordinal(RETENTION_SEMESTER_LAST), ", when it has ",
+                       p$meta$min_n, " students in the latest term with posted grades. A term is read only when the ",
+                       "arrival records reach back to the earliest start the semester can hold.")),
+        tags$li(paste0("A student with no start on record (readmitted, moved from another level, or here before the ",
+                       "records begin) is in no semester, so the semesters together hold fewer students than the chart above.")),
+        tags$li(paste0("A line's rate needs ", p$meta$min_n, " students that term. The share of those who did not come ",
+                       "back is of the semester's own students who did not.")),
+        tags$li("A semester marked (spring start) holds the students who started in a spring."))
     })
     # The same counts from the side of the students who did not come back.
     output$sign_reach_latest <- renderUI({

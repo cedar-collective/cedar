@@ -28,7 +28,7 @@
 //   node tests/e2e/retention-dashboard.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, waitForSelector,
-         readReactable, outputsInError, runAndWait, readTakeaways, TREND_WORDS, LEGEND_TREND_WORD } from './lib.mjs';
+         readReactable, outputsInError, runAndWait, readTakeaways, colIndex, TREND_WORDS, LEGEND_TREND_WORD } from './lib.mjs';
 
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
@@ -59,7 +59,7 @@ const waitBuilt = async () => {
 try {
   await connect(page, { tab: 'retention', expect: 'Retention' });
   await waitBuilt();
-  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}overall_plot`, `${NS}sign_count_plot`, `${NS}sign_reach_plot`, `${NS}sign_reach_latest`, `${NS}sign_reach_table`, `${NS}sign_plot`, `${NS}sign`, `${NS}signs_table`,
+  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}overall_plot`, `${NS}sign_count_plot`, `${NS}sign_entry`, `${NS}sign_stage`, `${NS}sign_stage_plot`, `${NS}sign_stage_latest`, `${NS}sign_reach_plot`, `${NS}sign_reach_latest`, `${NS}sign_reach_table`, `${NS}sign_plot`, `${NS}sign`, `${NS}signs_table`,
                           `${NS}college_table`, `${NS}courses_table`]);
   const termType = await page.$eval(`input[name="${NS}term_type"]:checked`, (el) => el.value);
   ok(termType === 'fall', `the page opens on fall terms (${termType})`);
@@ -224,6 +224,61 @@ try {
   const countCard = await gapCard(`${NS}sign_count_latest`, `${NS}sign_count_plot`, signLines, 3, 0, [4, 1]);
   ok(countCard.parts.map((x) => x.label).join('|') === 'Three or more|No sign', `three or more signs against none (${countCard.parts.map((x) => x.label)})`);
 
+  // By Semester Here: the same lines for the students in one semester since
+  // they arrived. The box offers the semesters the scope reads, the 1st first
+  // and chosen; the chart's lines are the chart above's, of fewer students;
+  // its figure is the same gap; and transfer students refill the box.
+  const semesterBox = () => page.$eval(`#${NS}sign_stage`, (el) => {
+    const z = el.selectize;
+    const options = z ? Object.values(z.options).sort((a, b) => a.$order - b.$order).map((o) => o.label)
+                      : [...el.options].map((o) => o.textContent.trim());
+    return { options, value: z ? z.getValue() : el.value };
+  });
+  const stagePoints = (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return p?.data?.length ? p.data.map((t) => ({ name: t.name, hover: (t.hovertext || [])[t.hovertext.length - 1] || '' })) : null;
+  };
+  const readOf = (hover) => Number(((hover.match(/: [\d,]+ of ([\d,]+)/) || [])[1] || '').replace(/,/g, ''));
+  await waitFor(page, (id) => { const el = document.getElementById(id); return el && (el.selectize ? Object.keys(el.selectize.options).length : el.options.length) > 0; },
+                { timeout: 120000, args: [`${NS}sign_stage`] });
+  const firstBox = await semesterBox();
+  ok(firstBox.options.length >= 2 && firstBox.options[0] === '1st semester' && firstBox.value === '1' &&
+     firstBox.options.every((t) => /^\d+(st|nd|rd|th) semester( \(spring start\))?$/.test(t)),
+     `the semester box lists the semesters read and opens on the 1st (${firstBox.options.join(', ')}; ${firstBox.value})`);
+  await waitFor(page, lineYs, { timeout: 120000, args: [`${NS}sign_stage_plot`] });
+  const stageLines = await page.evaluate(lineYs, `${NS}sign_stage_plot`);
+  ok(stageLines.map((t) => t.name).join('|') === 'No sign|One sign|Two signs|Three or more',
+     `a semester's chart draws the same four lines, named with no trend word (${stageLines.map((t) => t.name)})`);
+  const stageHover = await page.evaluate(stagePoints, `${NS}sign_stage_plot`);
+  const everyHover = await page.evaluate(stagePoints, `${NS}sign_count_plot`);
+  ok(/, first-time students in their 1st semester, /.test(stageHover[0].hover) &&
+     readOf(stageHover[0].hover) > 0 && readOf(stageHover[0].hover) < readOf(everyHover[0].hover),
+     `its points are the semester's own students, fewer than every student (${readOf(stageHover[0].hover)} of ${readOf(everyHover[0].hover)} with no sign)`);
+  await gapCard(`${NS}sign_stage_latest`, `${NS}sign_stage_plot`, stageLines, 3, 0, [4, 1]);
+  await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}sign_stage_table`);
+  await waitForSelector(page, `#${NS}sign_stage_table .rt-tbody .rt-tr`, { timeout: 60000 });
+  const stageTable = await readReactable(page, `${NS}sign_stage_table`, { limit: 4 });
+  ok(stageTable.rows?.length === 4 && colIndex(stageTable.headers || [], "Of the semester's students who did not come back") === 6 &&
+     stageTable.rows.map((r) => r[1]).join('|') === 'No sign|One sign|Two signs|Three or more',
+     `the fold lists the semester's latest term, a row a count (${stageTable.rows?.map((r) => r[1])}; ${stageTable.headers?.[6]})`);
+  await setInput(page, `${NS}sign_entry`, 'transfer');
+  await waitFor(page, (id) => { const r = document.getElementById(id); const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+                                return /, transfer students in their /.test(p?.data?.[0]?.hovertext?.[0] || ''); },
+                { timeout: 120000, args: [`${NS}sign_stage_plot`] });
+  const transferBox = await semesterBox();
+  const transferStage = await page.evaluate((id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return { lines: p.data.map((t) => t.name), range: p.layout.yaxis.range };
+  }, `${NS}sign_stage_plot`);
+  ok(transferBox.options.length >= 1 && transferBox.options[0] === '1st semester' && transferBox.value === '1' &&
+     transferBox.options.every((t) => /^\d+(st|nd|rd|th) semester( \(spring start\))?$/.test(t)) && transferStage.lines.length === 4,
+     `transfer students refill the box and redraw the chart (${transferBox.options.join(', ')}; chosen ${transferBox.value})`);
+  ok(transferStage.range[0] === 0 && transferStage.range[1] === 100, `the chart keeps its 0 to 100 scale across the choice (${transferStage.range})`);
+  await setInput(page, `${NS}sign_entry`, 'first_time');
+  await waitForIdle(page, { timeout: 120000 });
+
   // How Much of the Loss Showed a Sign: the same counts from the side of the
   // students who did not come back, a line for at least one sign and one for
   // two or more, with the first line's latest share on the card.
@@ -324,7 +379,7 @@ try {
   ok(guide.length === 6 && guide[2].startsWith('Gap is') && guide[5].includes(harder.rows[0][0]),
      `the guide explains each column and works the first course through (${guide.length} lines; ${guide[5]?.slice(0, 40)})`);
 
-  const methods = await page.evaluate((ns) => ['method_overall', 'method_signs', 'method_sign', 'method_groups', 'method_courses']
+  const methods = await page.evaluate((ns) => ['method_overall', 'method_signs', 'method_sign_stage', 'method_sign', 'method_groups', 'method_courses']
     .map((id) => document.getElementById(ns + id)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
   const who = await page.$eval(`#${NS}method_overall`, (el) => el.textContent);

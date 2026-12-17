@@ -3935,6 +3935,48 @@ rt03 <- local({
          courses = FALSE, milestones = FALSE), programs = rt01$programs))
 })
 
+# RT05: RT01's students with warning signs on some of them, by where they sit
+# in their block (test-return-rates.R): the signs counted for each semester
+# since arrival. A block's highest-numbered students are the ones who did not
+# come back, and the signs go to them:
+#   RT01-F1  first-time, 1st semester, 200 a fall: 151 to 180 a light load
+#            (one sign); 181 to 194 a light load and a DFW grade (two); 195 to
+#            200 those and a late withdrawal (three). No sign: 150.
+#   RT01-F3  3rd semester, 100: 91 to 100 a light load (one). No sign: 90.
+#   RT01-T1  transfer, 1st semester, 40: 36 to 40 a light load and a DFW
+#            grade (two). No sign: 35.
+#   Every other block: no sign on anyone.
+# Grades are posted through Fall 2022 (rr01_edges), so the signs are counted
+# in three falls (k = 1..3). Back among F1's: 140, 148, 150 of the 150 with no
+# sign; 0, 0, 6 of the 30 with one; 0 of the 14 with two; 0 of the 6 with
+# three. F3's: 85 of 90 with none, 0 of 10 with one. T1's: 30 of 35 with none,
+# 0 of 5 with two. F5 (100) and F8 (6) have no sign on anyone and are read; F7
+# is in the first two falls only and F2 has 3 students, so neither is.
+# `by_semester` is the rates table the counts read, for a test that sets the
+# records' start later.
+rt05 <- local({
+  id <- rt01$student_terms$student_id
+  tag <- sub("^RT01-(.*)[0-9]{3}-[0-9]{6}$", "\\1", id)
+  i <- as.integer(sub("^RT01-.*([0-9]{3})-[0-9]{6}$", "\\1", id))
+  light <- (tag == "F1" & i > 150L) | (tag == "F3" & i > 90L) | (tag == "T1" & i > 35L)
+  dfw <- (tag == "F1" & i > 180L) | (tag == "T1" & i > 35L)
+  late <- tag == "F1" & i > 194L
+  student_terms <- rt01$student_terms %>%
+    dplyr::mutate(attempted_unm_credits = ifelse(light, 9, attempted_unm_credits),
+                  completed_unm_credits = ifelse(dfw, 6, ifelse(light, 9, completed_unm_credits)),
+                  dfw_grades = ifelse(dfw, 1L, dfw_grades),
+                  late_withdrawals = ifelse(late, 1L, late_withdrawals))
+  scope <- list(term_type = "fall", student_level = "UG", data_edges = rr01_edges, min_n = 5L)
+  dashboard <- build_retention_dashboard(student_terms, NULL, NULL, c(scope, list(courses = FALSE, milestones = FALSE)),
+                                         programs = rt01$programs)
+  semesters <- student_term_semesters(student_terms, rt01$programs) %>%
+    dplyr::select(student_id, term, entry_type, semester_here)
+  by_semester <- get_return_rates(
+    student_terms %>% dplyr::left_join(semesters, by = c("student_id", "term")),
+    c(scope, list(group_cols = c("entry_type", "semester_here", names(RETENTION_SIGNS)))), NULL)$rates
+  list(student_terms = student_terms, dashboard = dashboard, by_semester = by_semester)
+})
+
 # RT04: three springs (202110, 202210, 202310, k = 1..3), every undergraduate
 # at home campus ABQ with a major in college AS, every return observable, read
 # with min_n 5 (test-college-page.R). Each row is its own student:

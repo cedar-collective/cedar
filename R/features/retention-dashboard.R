@@ -77,7 +77,10 @@ RETENTION_SIGN_REACH <- c(one = "Had at least one sign", two = "Had two or more"
 #'   `n_observable`, `n_returned`, `return_pct`, `n_left` and
 #'   `left_share_pct`, its share of the term's students who did not come
 #'   back; every count a row in every term) and `sign_count_trend`
-#'   (compute_rate_trend() of each count's line); `stages` (retention_stage_series(): each semester
+#'   (compute_rate_trend() of each count's line); `sign_stages` (the same
+#'   counts for the students in each semester since they arrived, first-time
+#'   and transfer apart: retention_sign_stages(); NULL without `programs`);
+#'   `stages` (retention_stage_series(): each semester
 #'   since arrival's series and trend, first-time and transfer students apart,
 #'   and who is in no semester's line; NULL without `programs`);
 #'   `college_stages` (the same lines for each college's students, by their
@@ -115,7 +118,7 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
   # this level, say) is an answer, not an error: an empty payload says so.
   if (nrow(series) == 0L) {
     return(structure(list(meta = meta, who = NULL, series = series, trend = NULL, signs = NULL, signs_latest = NULL,
-                          sign_counts = NULL, sign_count_trend = NULL,
+                          sign_counts = NULL, sign_count_trend = NULL, sign_stages = NULL,
                           stages = NULL, college_stages = NULL, groups = NULL,
                           courses = list(terms = integer(0), by_course = NULL, listed = NULL),
                           milestones = NULL),
@@ -160,6 +163,7 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
   # declarations there is none to read.
   stages <- NULL
   college_stages <- NULL
+  sign_stages <- NULL
   if (!is.null(programs)) {
     semesters <- student_term_semesters(student_terms %>% filter(enrolled), programs) %>%
       select(student_id, term, entry_type, semester_here)
@@ -173,6 +177,8 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
     stages <- retention_stage_series(by_semester(character(0)), min_n, latest, arrivals_from = min(recorded))
     college_stages <- retention_college_stages(by_semester("primary_college_code"), min_n, latest,
                                                arrivals_from = min(recorded))
+    sign_stages <- retention_sign_stages(by_semester(names(RETENTION_SIGNS)), overall$meta$graded_edge, min_n,
+                                         arrivals_from = min(recorded))
   }
 
   # Each college: its series (rates and their counts) and trend, over the
@@ -201,7 +207,7 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
     who = if (is.null(programs)) NULL else retention_scope_facts(student_terms, programs, opt, latest),
     series = series, trend = trend, signs = signs,
     signs_latest = signs %>% group_by(sign) %>% filter(term == max(term)) %>% ungroup(),
-    sign_counts = sign_counts, sign_count_trend = sign_count_trend,
+    sign_counts = sign_counts, sign_count_trend = sign_count_trend, sign_stages = sign_stages,
     stages = stages, college_stages = college_stages, groups = groups, courses = courses,
     milestones = if (isFALSE(opt$milestones)) NULL else retention_dashboard_milestones(student_terms, degrees, opt, programs)
   ), class = "retention_dashboard")
@@ -217,27 +223,130 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
 #' @param combos get_return_rates()'s rows grouped by every sign.
 #' @param graded_edge The last term with posted grades.
 #' @param min_n Students whose return can be read that a rate needs.
-#' @return One row per term and count (every count in every term): `term`,
-#'   `n_signs`, `label`, `n_observable`, `n_returned`, `return_pct`, `n_left`,
-#'   `left_share_pct`.
-retention_sign_counts <- function(combos, graded_edge, min_n) {
+#' @param by Columns of `combos` that set groups of students apart (a
+#'   semester since arrival, say); none counts every student together.
+#' @return One row per group, term and count (every count in every term a
+#'   group has students in): the `by` columns, `term`, `n_signs`, `label`,
+#'   `n_observable`, `n_returned`, `return_pct`, `n_left`, `left_share_pct`
+#'   (of the group's students who did not come back that term).
+retention_sign_counts <- function(combos, graded_edge, min_n, by = character(0)) {
+  missing <- setdiff(by, names(combos))
+  if (length(missing) > 0L) {
+    stop("[retention-dashboard.R] retention_sign_counts(): combos lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
   top <- length(RETENTION_SIGN_COUNTS) - 1L
   counted <- combos %>%
     filter(term <= graded_edge) %>%
     mutate(n_signs = pmin(as.integer(rowSums(across(all_of(names(RETENTION_SIGNS)), ~ .x %in% TRUE))), top)) %>%
-    group_by(term, n_signs) %>%
+    group_by(across(all_of(c(by, "term", "n_signs")))) %>%
     summarize(n_observable = sum(n_observable), n_returned = sum(n_returned), .groups = "drop")
-  terms <- sort(unique(counted$term))
-  tibble::tibble(term = rep(terms, each = top + 1L), n_signs = rep(0:top, times = length(terms))) %>%
-    left_join(counted, by = c("term", "n_signs"), relationship = "one-to-one") %>%
+  read <- counted %>% distinct(across(all_of(c(by, "term")))) %>% arrange(across(all_of(c(by, "term"))))
+  grid <- read[rep(seq_len(nrow(read)), each = top + 1L), , drop = FALSE]
+  grid$n_signs <- rep(0:top, times = nrow(read))
+  grid %>%
+    left_join(counted, by = c(by, "term", "n_signs"), relationship = "one-to-one") %>%
     mutate(across(c(n_observable, n_returned), ~ dplyr::coalesce(.x, 0L)),
            label = RETENTION_SIGN_COUNTS[n_signs + 1L],
            return_pct = if_else(n_observable >= min_n, 100 * n_returned / n_observable, NA_real_),
            n_left = n_observable - n_returned) %>%
-    group_by(term) %>%
+    group_by(across(all_of(c(by, "term")))) %>%
     mutate(left_share_pct = if (sum(n_left) > 0L) 100 * n_left / sum(n_left) else NA_real_) %>%
     ungroup() %>%
-    select(term, n_signs, label, n_observable, n_returned, return_pct, n_left, left_share_pct)
+    select(all_of(by), term, n_signs, label, n_observable, n_returned, return_pct, n_left, left_share_pct)
+}
+
+#' The signs counted for the students in each semester since they arrived
+#'
+#' retention_sign_counts() for one kind of student at one point in their time
+#' here: first-time and transfer students apart, a semester a group, as How
+#' Often Students Come Back draws them (retention_stage_series()). A
+#' semester's term is read only when the arrival records reach back to the
+#' earliest start it can hold, and a semester is kept when it has `min_n`
+#' students whose return can be read in the latest term with posted grades.
+#' A student with no start on record, or past the `last` semester, is in none.
+#'
+#' @param rates get_return_rates()'s `rates`, grouped by `entry_type`,
+#'   `semester_here` and every sign, over fall or spring terms.
+#' @param graded_edge,min_n As retention_sign_counts().
+#' @param arrivals_from The first term whose arrivals are recorded.
+#' @param last The last semester read.
+#' @return retention_sign_counts()'s rows with `entry_type`, `stage` and
+#'   `stage_label` first; no row when no semester is read.
+retention_sign_stages <- function(rates, graded_edge, min_n, arrivals_from, last = RETENTION_SEMESTER_LAST) {
+  missing <- setdiff(c("term", "entry_type", "semester_here", names(RETENTION_SIGNS), "n_observable", "n_returned"),
+                     names(rates))
+  if (length(missing) > 0L) stop("[retention-dashboard.R] retention_sign_stages(): rates lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  if (length(arrivals_from) != 1L || !is.finite(arrivals_from)) {
+    stop("[retention-dashboard.R] arrivals_from must be one term code.", call. = FALSE)
+  }
+  placed <- rates %>% filter(n_observable > 0L, !is.na(entry_type))
+  if (length(unique(as.integer(placed$term) %% 100L)) > 1L) {
+    stop("[retention-dashboard.R] rates must be of one term type: a semester's starters differ between falls and springs.", call. = FALSE)
+  }
+  if (anyNA(placed$semester_here)) {
+    stop("[retention-dashboard.R] a fall or spring student-term with an arrival has no semester.", call. = FALSE)
+  }
+  placed <- placed %>%
+    mutate(stage = as.integer(semester_here)) %>%
+    filter(stage <= last, semester_earliest_arrival(term, stage) >= arrivals_from)
+  counts <- retention_sign_counts(placed, graded_edge, min_n, by = c("entry_type", "stage"))
+  if (nrow(counts) > 0L) {
+    latest <- .retention_signs_latest_term(counts)
+    counts <- counts %>%
+      group_by(entry_type, stage) %>%
+      filter(sum(n_observable[term == latest]) >= min_n) %>%
+      ungroup()
+  }
+  counts %>%
+    mutate(stage_label = retention_semester_label(stage, term), .after = stage) %>%
+    arrange(entry_type, stage, term, n_signs)
+}
+
+# The latest term a set of sign counts is read in: the rows are already
+# bounded by the graded edge, so this is their own latest term, not an edge.
+.retention_signs_latest_term <- function(counts) {
+  # MAX-TERM-OK: the counts' own latest term, read within the graded edge
+  max(counts$term)
+}
+
+#' One semester's sign counts, for one kind of student
+#'
+#' @param payload `build_retention_dashboard()` output.
+#' @param entry "first_time" or "transfer".
+#' @param stage The semester since arrival.
+#' @return The rows of `payload$sign_stages` for that semester; an error when
+#'   it is not read.
+retention_sign_stage_rows <- function(payload, entry, stage) {
+  if (length(entry) != 1L || !entry %in% names(RETENTION_STAGE_ENTRIES)) {
+    stop("[retention-dashboard.R] retention_sign_stage_rows(): entry is one of ",
+         paste(names(RETENTION_STAGE_ENTRIES), collapse = ", "), call. = FALSE)
+  }
+  stage <- suppressWarnings(as.integer(stage))
+  if (length(stage) != 1L || is.na(stage)) {
+    stop("[retention-dashboard.R] retention_sign_stage_rows(): stage is one semester since arrival.", call. = FALSE)
+  }
+  if (is.null(payload$sign_stages)) {
+    stop("[retention-dashboard.R] no semester's signs are counted: the payload was built without the declarations.", call. = FALSE)
+  }
+  rows <- payload$sign_stages[payload$sign_stages$entry_type == entry & payload$sign_stages$stage == stage, , drop = FALSE]
+  if (nrow(rows) == 0L) {
+    stop("[retention-dashboard.R] the signs are not read for ", RETENTION_STAGE_WORDS[[entry]], " in their ",
+         .retention_ordinal(stage), " semester.", call. = FALSE)
+  }
+  rows
+}
+
+#' The semesters whose signs are counted, for one kind of student
+#'
+#' @param payload `build_retention_dashboard()` output.
+#' @param entry "first_time" or "transfer".
+#' @return The semesters read, in order, named by their labels; none when the
+#'   payload has no semester for them.
+retention_sign_stage_choices <- function(payload, entry) {
+  s <- payload$sign_stages
+  if (is.null(s)) return(stats::setNames(integer(0), character(0)))
+  read <- distinct(s[s$entry_type == entry, c("stage", "stage_label"), drop = FALSE]) %>% arrange(stage)
+  stats::setNames(read$stage, read$stage_label)
 }
 
 # The last semester drawn as a line. Later semesters are not pooled into it:
@@ -695,6 +804,17 @@ format_retention_dashboard <- function(payload) {
                              n(reach$one_k), " had at least one sign, ", pct(reach$one_pct), "; ",
                              n(reach$two_k), " had two or more, ", pct(reach$two_pct), "."))
   }
+  staged <- payload$sign_stages
+  if (NROW(staged) > 0L) {
+    staged <- staged[staged$term == .retention_signs_latest_term(staged), , drop = FALSE]
+    for (key in unique(paste(staged$entry_type, staged$stage))) {
+      g <- staged[paste(staged$entry_type, staged$stage) == key, , drop = FALSE]
+      lines <- c(lines, paste0(RETENTION_STAGE_ENTRIES[[g$entry_type[[1]]]], ", ", g$stage_label[[1]], ", ",
+                               fmt_term(g$term[[1]]), ", returned by signs: ",
+                               paste0(tolower(g$label), " ", pct(g$return_pct), " (", n(g$n_returned), " of ",
+                                      n(g$n_observable), ")", collapse = "; "), "."))
+    }
+  }
   st <- payload$stages
   for (i in seq_len(NROW(st$trend))) {
     g <- st$trend[i, ]
@@ -739,22 +859,27 @@ format_retention_dashboard <- function(payload) {
 #' The return rate by how many warning signs a student had, for plot_rate_lines()
 #'
 #' @param payload `build_retention_dashboard()` output.
+#' @param entry,stage NULL for every student in the scope, or one kind of
+#'   student ("first_time", "transfer") in one semester since they arrived
+#'   (retention_sign_stage_rows()).
 #' @return plot_rate_lines()'s rows, a line a count of RETENTION_SIGN_COUNTS:
 #'   `line`, `direction`, `term`, `term_label`, `pct`, `k`, `n`, `everyone`
 #'   (FALSE) and `hover` (with the students of the count who did not come
 #'   back, and their share of everyone who did not).
-prepare_sign_count_plot_data <- function(payload) {
-  s <- payload$sign_counts
+prepare_sign_count_plot_data <- function(payload, entry = NULL, stage = NULL) {
+  staged <- !is.null(entry) || !is.null(stage)
+  s <- if (staged) retention_sign_stage_rows(payload, entry, stage) else payload$sign_counts
   if (NROW(s) == 0L) stop("[retention-dashboard.R] prepare_sign_count_plot_data(): no term has its signs counted.", call. = FALSE)
   trend <- payload$sign_count_trend
+  who <- if (staged) paste0(", ", RETENTION_STAGE_WORDS[[entry]], " in their ", s$stage_label) else ""
   left <- paste0(fmt_count(s$n_left), " did not come back: ",
                  ifelse(is.na(s$left_share_pct), "—", sprintf("%.1f%%", s$left_share_pct)), " of those who did not")
   rows <- tibble::tibble(
     line = factor(s$label, levels = RETENTION_SIGN_COUNTS),
-    direction = trend$direction[match(s$n_signs, trend$n_signs)],
+    direction = if (staged) NA_character_ else trend$direction[match(s$n_signs, trend$n_signs)],
     term = s$term, term_label = term_axis_factor(s$term), pct = s$return_pct, k = s$n_returned, n = s$n_observable,
     everyone = FALSE,
-    hover = paste0(s$label, ", ", vapply(s$term, fmt_term, character(1)), "<br>",
+    hover = paste0(s$label, who, ", ", vapply(s$term, fmt_term, character(1)), "<br>",
                    ifelse(is.na(s$return_pct), "too few students for a rate", sprintf("%.1f%% came back", s$return_pct)),
                    ": ", fmt_count(s$n_returned), " of ", fmt_count(s$n_observable), "<br>", left))
   rows[order(rows$line, rows$term), , drop = FALSE]
@@ -866,10 +991,11 @@ retention_sign_reach_table <- function(payload) {
 #' latest term both have a rate.
 #'
 #' @param payload `build_retention_dashboard()` output.
+#' @param entry,stage As prepare_sign_count_plot_data().
 #' @return rate_lines_takeaway()'s list (features/dfw-dashboard-view.R), or
 #'   NULL when no term has both rates.
-retention_sign_count_takeaway <- function(payload) {
-  rate_lines_takeaway(prepare_sign_count_plot_data(payload), "gap", reading = "came back",
+retention_sign_count_takeaway <- function(payload, entry = NULL, stage = NULL) {
+  rate_lines_takeaway(prepare_sign_count_plot_data(payload, entry, stage), "gap", reading = "came back",
                       lines = RETENTION_SIGN_COUNTS[c(length(RETENTION_SIGN_COUNTS), 1L)])
 }
 
