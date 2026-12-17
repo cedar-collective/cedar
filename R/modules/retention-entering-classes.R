@@ -62,16 +62,16 @@ RETENTION_ENTRY_OPTIONS <- list(
 .retention_entry_note <- function(entry, type, n_summer_starts) {
   switch(entry,
     first_time = paste0(
-      "An entering class is the students the registrar's record calls first-time in that ", type,
-      " term and who were enrolled in it, by home campus that term. A student who took college courses in high school ",
-      "enters when the record calls them first-time, not at their first course. A first-time student who started in the ",
-      "summer and was enrolled that fall is in the fall class, as federal reporting counts them (",
-      fmt_count(n_summer_starts), " over these classes). The full-time choice keeps those full-time in their entering term."),
-    transfer = paste0("An entering class is the students the registrar's record calls a new transfer in that ", type,
-                      " term and who were enrolled in it, by home campus that term."),
-    all = paste0("An entering class is every student whose first enrolled term at this level was that ", type,
-                 " term, by home campus that term. It includes transfer students and, among undergraduates, students ",
-                 "taking college courses while in high school."))
+      "We start with the students the registrar recorded as first-time in each ", type, " term who were enrolled in it. ",
+      "Students who took college courses in high school join the class of the term the registrar first calls them ",
+      "first-time, which may be later than their first course here. Students who started in the summer and were enrolled ",
+      "that fall are in the fall class, as federal reporting counts them (", fmt_count(n_summer_starts),
+      " across these classes). The full-time choice keeps only those who were full-time in their first term."),
+    transfer = paste0("We start with the students the registrar recorded as new transfers in each ", type,
+                      " term who were enrolled in it."),
+    all = paste0("We start with every student whose first term here at this level was a ", type,
+                 " term. That includes transfer students and, among undergraduates, high-school students taking ",
+                 "college courses."))
 }
 
 # ── Shared results, as jobs ──────────────────────────────────────────────────
@@ -135,18 +135,21 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
     output$method_summer <- renderUI({
       s <- summer(); req(s)
       m <- s$meta
-      tags$ul(
-        tags$li(paste0("The students of each entering class who were enrolled in its first spring: the 2nd semester ",
-                       "of a fall class, the entering term of a spring one. ", fmt_count(m$n_students), " students over ",
-                       "these classes; ", fmt_count(m$n_took), " took a course here in the summer after.")),
-        tags$li(paste0("Back in the fall means enrolled then at this university, on any campus, or awarded a degree by ",
-                       "then. A class is read once that fall has settled (enrollment is settled through ",
-                       fmt_term(m$edge), "), and a line needs 30 students for a point.")),
-        tags$li(if (length(m$course_terms) == 0L) "No summer in this scope has posted grades, so no course is listed."
-                else paste0("Courses are graded attempts in ", paste(vapply(m$course_terms, fmt_term, character(1)), collapse = ", "),
-                            ", by the campus that taught them, as a share of the ", fmt_count(m$n_course_students),
-                            " students who took a course in those summers. A course taken by fewer than ", m$min_n,
-                            " of them is not listed.")))
+      cedar_method_notes(
+        start = paste0("We start with each entering class and keep the students who were enrolled in their first spring. That is ",
+                       fmt_count(m$n_students), " students across these classes."),
+        count = c(
+          paste0("We split them by whether they took a course here in the summer that followed. ", fmt_count(m$n_took), " did."),
+          "For each half we work out the share who were enrolled that fall, on any campus, or had finished a degree by then."),
+        left_out = "A point is drawn only when at least 30 students stand behind it.",
+        caution = "Students who sign up for summer courses have often already decided to stay. Expect them to come back more often, whether or not the summer course made any difference.",
+        current = c(
+          paste0("A class appears once we have complete records for the fall after its first summer. Registration records are complete through ", fmt_term(m$edge), "."),
+          if (length(m$course_terms) == 0L) "No summer in this view has grades yet, so no courses are listed."
+          else paste0("The course list covers ", .retention_and(vapply(m$course_terms, fmt_term, character(1))),
+                      ". Each share is out of the ", fmt_count(m$n_course_students), " students who took a summer course. ",
+                      "Courses taken by fewer than ", m$min_n, " of them are not listed.")),
+        statistics = "retention#first-summer")
     })
 
     # The entering classes are read on their own, so choosing who a class
@@ -164,19 +167,19 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
     })
     output$method_milestones <- renderUI({
       ms <- milestones(); req(ms)
-      tags$ul(
-        tags$li(.retention_entry_note(attr(ms, "entry"), tolower(names(RETENTION_TERM_TYPES)[RETENTION_TERM_TYPES == scope()$term_type]), attr(ms, "n_summer_starts"))),
-        tags$li("Still enrolled means enrolled in that later term on any campus, or awarded a degree by then. A student away one term and back the next is missing from the first and counted in the second."),
-        tags$li(paste0("Each line is one semester of the class's time here: the entering term is the 1st, so a year on is ",
-                       "the 3rd, the one retention is usually quoted at. A semester is a fall or a spring; summer is not ",
-                       "counted. The gap between two lines is the share lost between them.")),
-        tags$li(paste0("A line stops at the last class whose later term has settled (enrollment settled through ",
-                       fmt_term(attr(ms, "edge")), "). ",
-                       if (identical(attr(ms, "entry"), "all")) paste0(
-                         fmt_term(attr(ms, "first_term")), " is the first term on record, so no one can be called new in it: ",
-                         fmt_count(attr(ms, "n_first_term")), " students first seen then are in no class. "),
-                       "A class needs ",
-                       attr(ms, "min_n"), " students for a rate.")))
+      cedar_method_notes(
+        start = .retention_entry_note(attr(ms, "entry"), tolower(names(RETENTION_TERM_TYPES)[RETENTION_TERM_TYPES == scope()$term_type]), attr(ms, "n_summer_starts")),
+        count = c(
+          "We follow each class and, one to four semesters later, count how many of its students were enrolled that term, on any campus, or had finished a degree by then. The share is out of everyone who started in the class.",
+          "The entering term is the 1st semester, so the 3rd semester is one year later. That is the figure most people mean by retention. We skip summer.",
+          "A student who misses a term and then returns is not counted in the term they missed, and is counted again in the term they came back."),
+        left_out = c(
+          if (identical(attr(ms, "entry"), "all")) paste0(
+            "Our records begin in ", fmt_term(attr(ms, "first_term")), ", so we cannot tell which of the ",
+            fmt_count(attr(ms, "n_first_term")), " students enrolled that term were new. They are in no class."),
+          paste0("A class needs at least ", attr(ms, "min_n"), " students.")),
+        current = paste0("Registration records are complete through ", fmt_term(attr(ms, "edge")), ". A line stops at the last class whose later semester falls within that."),
+        statistics = "retention#entering-classes")
     })
   })
 }

@@ -11,85 +11,61 @@
 schema_version: 1
 concepts:
   retention.entering-classes: >-
-    Take everyone who started in the same term and follow them as one class.
-    Each line asks the same question a semester later: how much of the class is
-    still here? A student who has graduated counts as still here, because
-    finishing is not leaving. The space between two lines is the part of the
-    class lost between those two semesters, so a widening gap shows when
-    students are going.
+    Take everyone who started here in the same term and follow them as one
+    class. Each line shows the share of a class that was still here one, two,
+    three or four semesters later. Students who finished a degree count as
+    still here. The space between two lines is the part of the class lost
+    between those two semesters.
   retention.first-spring-summer: >-
-    Some students take a course in the summer after their first spring, and
-    most do not. This compares how often each group is enrolled again in the
-    fall. Expect the summer students to return more often: a student who signs
-    up for summer has usually already decided to stay. So read this as a
-    description of who takes summer courses, not as proof that a summer course
-    keeps a student.
+    Some students take a summer course after their first spring, and most do
+    not. This compares how often the two groups were enrolled again in the
+    fall.
   retention.glance: >-
-    The two figures to check first, each beside its line over the terms. Coming
-    Back is the share of every student counted who was enrolled again the next
-    fall or spring. How Much of the Loss Showed a Sign looks at the students
-    who were not: by the end of the term, how many had already shown at least
-    one of five warning signs, such as a course withdrawn from late or no
-    course passed. The sections below read each in full: semester by semester,
-    class by class, and sign by sign.
+    The two numbers to check first. Coming Back is the share of students who
+    were enrolled again the next fall or spring. How Much of the Loss Showed a
+    Sign looks at the students who were not, and shows how many of them had
+    already had at least one of five warning signs, such as a failed course or
+    a late withdrawal, by the end of the term.
   retention.return-rate: >-
-    Of the students in a semester here, what share is enrolled again the next
-    fall or spring? A student's 1st semester is the term they arrived, and
-    every fall and spring after it counts whether they enrolled or not, so the
-    3rd semester is a year on. First-time and transfer students are read
-    apart, and so are students who started in a fall and in a spring: in one
-    term type they are different semesters, and a semester whose students
-    started in a spring says so.
-    Students who finished their degree are taken out first, since they did not
-    leave. Each line is one semester over the terms; the dotted line is every
-    student together, which hides how far apart the semesters are. Each
-    Entering Class follows one class from its start; this asks, of everyone
-    in a given semester, how many come back for the next.
+    Of the students in each semester of their time here, what share were
+    enrolled again the next fall or spring? A student's first semester is the
+    term they started. Follow one line from left to right to see whether
+    students at that point are coming back more or less often than they used
+    to. Each line is made up of different students every year. The next
+    section, Each Entering Class, follows the same students over time.
   retention.warning-signs: >-
-    By the end of a term five things are already known about a student: a
-    course withdrawn from late, a D, F or other non-passing grade, no course
-    passed at all, a term finished in fewer credits than a full-time load, and
-    a GPA under 2.0 coming in. The chart counts how many of the five each
-    student had and draws a line for each count: how often students with none,
-    one, two, or three or more came back. By Semester Here draws the same
-    lines for the students at one point in their time here, such as their 1st
-    semester, first-time and transfer students apart. Each Sign on Its Own
-    then takes one sign at a time, beside the students without it. At a
-    Glance, at the top of the page, turns the count around: of the students
-    who did not come back, how many had at least one. A sign marks who to
-    reach before the term ends, not why they left.
+    By the end of a term we know five things about each student that tend to go
+    with leaving: a course they withdrew from late, a failing grade, no courses
+    passed at all, a light course load, and a low GPA coming in. This chart
+    groups students by how many of the five they had, and shows how often each
+    group came back.
   retention.groups: >-
-    The same return rate, read separately for each college, so you can see
-    whether a change is everywhere or in one place. The small line in each row
-    is that college's own history.
+    The same return rate, worked out separately for each college. Use it to see
+    whether a change is happening everywhere or in one place. The small line in
+    each row is that college's own history.
   retention.class-pace: >-
-    Staying is not the same as finishing on time. This follows each fall's new
-    students and, as each year begins, puts every one of them in a single
-    place: graduated, enrolled and earning credits fast enough to finish in
-    four years, enrolled and on a six-year pace, enrolled but slower, or not
-    enrolled. If more of a class stays but the on-pace share does not grow,
-    students are being kept without moving forward.
+    Some students stay enrolled but do not earn credits fast enough to finish
+    on time. This chart takes each fall's new students and, at the start of
+    each year, shows how many have graduated, how many are on track to finish
+    in four or six years, how many are enrolled but earning credits more
+    slowly, and how many are not enrolled.
   retention.pace-summer: >-
-    A student who finishes the spring short of 15 credits a term can make up
-    the difference in the summer. This counts, after each spring, the students
-    who were short, how many of them took summer courses, and how many of
-    those ended the summer back on a four-year pace. It reads one year of
-    study at a time, so each bar is one entering class and can be compared
-    with the bar beside it. It shows how much of the gap summer is closing
-    now, and what those students are taking.
+    A student who has completed fewer than 15 credits a term by the end of
+    spring can make up the difference in the summer. This chart shows how many
+    students were behind after each spring, how many of them took summer
+    courses, and how many had caught up by the end of the summer.
   retention.dfw-courses: >-
     In most courses, students who do not pass come back a little less often
-    than students who do. This lists the courses where that difference is
-    largest and affects the most students. It points to where a failed course
-    goes together with leaving; it does not show the course caused it, since
-    students who fail one course are often struggling in several.
+    than students who do. This table lists the courses where that difference is
+    largest and involves the most students.
   retention.gpa-band-courses: >-
-    Students with lower GPAs fail more often everywhere, so a high failure rate
-    alone says little about a course. This compares how those students do in a
-    course with how the same students do in their other courses that term, and
-    sets that beside the same comparison for the course's other students. A
-    course on the first list is harder on lower-GPA students than their own
-    term predicts; a course on the second is one where they hold their own.
+    Students with lower GPAs tend to fail more often in every course, so a high
+    failure rate does not tell us much by itself. Here we compare how these
+    students did in one course with how the same students did in their other
+    courses that term, and then check whether the course's other students show
+    the same difference. Courses on the first list are harder than usual for
+    students with lower GPAs. In courses on the second list, those students do
+    about as well as they do elsewhere.
   graduation.three-groups: >-
     This page follows three groups of students who are far along and have no
     degree. Close to a degree: 90 to 119 earned credits, about a year of

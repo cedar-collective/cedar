@@ -129,3 +129,21 @@ test_that("every section concept is used by a page, and every page's concept exi
   expect_error(cedar_section_concept("no.such-section"), "Unknown section concept")
   expect_error(read_section_concepts(tempfile()), "not found")
 })
+
+test_that("every dialog's link to the statistics reaches a section of docs/methods", {
+  pages <- c(list.files(file.path(cedar_base_dir, "R", "modules"), pattern = "\\.R$", full.names = TRUE),
+             file.path(cedar_base_dir, c("ui.R", "server.R")))
+  links <- unique(unlist(lapply(pages, function(path) {
+    code <- paste(readLines(path, warn = FALSE), collapse = "\n")
+    found <- regmatches(code, gregexpr('statistics = "[^"]+"', code))[[1]]
+    sub('"$', "", sub('^statistics = "', "", found))
+  })))
+  expect_gt(length(links), 0L)
+  sections <- unlist(lapply(list.files(file.path(cedar_base_dir, "docs", "methods"), "[.]md$", full.names = TRUE), function(path) {
+    text <- readLines(path, warn = FALSE)
+    anchors <- sub("^#+ .*\\{#([a-z0-9-]+)\\}\\s*$", "\\1", grep("^#+ .*\\{#[a-z0-9-]+\\}\\s*$", text, value = TRUE))
+    paste0(sub("[.]md$", "", basename(path)), "#", anchors)
+  }))
+  expect_identical(anyDuplicated(sections), 0L)
+  expect_identical(setdiff(links, sections), character())
+})

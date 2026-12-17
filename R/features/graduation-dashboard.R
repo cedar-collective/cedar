@@ -837,14 +837,14 @@ graduation_later_return_note <- function(meta) {
 graduation_transfer_record_note <- function(pace) {
   unknown <- attr(pace, "n_arrival_unknown")
   held <- attr(pace, "arrival_withheld")
-  base <- paste0("A transfer student is grouped by the credit from elsewhere on their record. A new student's first ",
-                 "record has none, a later one fills it in, and a student who has left gets no later one.")
-  if (is.null(unknown) || nrow(unknown) == 0L) return(paste(base, "Every student in these classes has it on record."))
+  base <- paste0("We group transfer students by the credits from elsewhere on their record. Those credits are usually added ",
+                 "after a student's first term, so a student who leaves early may never have them.")
+  if (is.null(unknown) || nrow(unknown) == 0L) return(paste(base, "Every student in these classes has them."))
   classes <- paste0(vapply(unknown$term, fmt_term, character(1)), " (", fmt_count(unknown$n), " of ",
                     fmt_count(unknown$n_class), ")", collapse = ", ")
-  paste0(base, " Students without it are in no group: ", classes, ".",
-         if (length(held) > 0L) paste0(" Where that is more than a few, the students left in the groups are mostly ",
-                                       "the ones who stayed, so the class is not shown by group: ",
+  paste0(base, " Students without them are in no group: ", classes, ".",
+         if (length(held) > 0L) paste0(" When more than a few are missing, the students left in the groups are mostly ",
+                                       "the ones who stayed, so we do not show that class: ",
                                        paste(vapply(held, fmt_term, character(1)), collapse = ", "), ".") else "")
 }
 

@@ -172,15 +172,15 @@
     Code
       cat(retention_who_note(who))
     Output
-      A transfer student is counted like any other, from their first term here. A student at another level is not counted: choose that level above to read them. Of the 7 counted in Fall 2022, 3 are new that term (2 first-time students and 1 transfer, counting any who started the summer before); 2 started before it (1 first-time student and 1 transfer); and the other 2 the record never calls new in the terms on record (readmitted after time away, moved from another campus or level, or here before the records begin). A student who arrived more than once is read by the latest.
+      Transfer students are counted from their first term here, like everyone else. Students at another level are not counted. To see them, choose that level above. In Fall 2022 we counted 7 students. 3 were new that term (2 first-time students and 1 transfer, including any who started the summer before), and 2 had started earlier (1 first-time student and 1 transfer). For the other 2, our records do not show when they started. Most of these were readmitted, moved from another campus or level, or were here before our records begin. If a student started more than once, we use the latest start.
     Code
       cat(retention_who_note(graduate))
     Output
-      A transfer student is counted like any other, from their first term here. A student at another level is not counted: choose that level above to read them. None of the 2 counted in Fall 2022 has a start on record at this level: the record never calls them first-time students or new transfers here, so which of them are new that term cannot be told.
+      Transfer students are counted from their first term here, like everyone else. Students at another level are not counted. To see them, choose that level above. We cannot tell which of the 2 students in Fall 2022 were new, because the registrar's records never call any of them first-time or a new transfer at this level.
     Code
       cat(retention_who_note(NULL))
     Output
-      A transfer student is counted like any other, from their first term here. A student at another level is not counted: choose that level above to read them.
+      Transfer students are counted from their first term here, like everyone else. Students at another level are not counted. To see them, choose that level above.
 
 # RR01: the dashboard as text
 
@@ -188,8 +188,8 @@
       cat(format_retention_dashboard(rr01$dashboard), sep = "\n")
     Output
       Return to the next regular term, fall terms, level UG; settled through Fall 2024, grades through Fall 2022.
-      Left out: 8 awarded a degree that term or before the next regular term (0 in between, 0 applied for one not yet posted). Not read yet: 10 in Fall 2024, whose next term, Spring 2025, has not settled.
-      Overall: 71.7% for Fall 2020, 81.7% for Fall 2023. Across the 4 terms the fitted line moves +3.3 points a year, where chance and the terms' own scatter give about 4.9: steady.
+      Left out: 8 awarded a degree that term or before the next regular term (0 in between, 0 applied for one not yet posted). Not shown yet: 10 in Fall 2024, whose next term, Spring 2025, is not complete.
+      Overall: 71.7% for Fall 2020, 81.7% for Fall 2023; over 4 terms the line changes by +3.3 points a year. Chance and ordinary ups and downs could account for a change of about 4.9, so we call it steady.
         Fall 2020: 43 of 60 returned, 71.7%.
         Fall 2021: 45 of 60 returned, 75.0%.
         Fall 2022: 47 of 60 returned, 78.3%.
@@ -217,5 +217,5 @@
     Code
       cat(retention_trend_arithmetic(t), sep = "\n")
     Output
-      Across the 4 terms the fitted line moves +3.3 points a year, where chance and the terms' own scatter give about 4.9: steady.
+      over 4 terms the line changes by +3.3 points a year. Chance and ordinary ups and downs could account for a change of about 4.9, so we call it steady.
 

@@ -42,6 +42,11 @@ RETENTION_SIGNS <- c(late_withdrawal = "A late withdrawal", dfw = "A DFW grade",
                      passed_none = "Passed none of their courses",
                      light_load = paste0("Fewer than ", FULL_TIME_TERM_CREDITS, " credits"),
                      low_gpa = paste0("GPA under ", formatC(EXIT_GPA_FLOOR, format = "f", digits = 1), " coming in"))
+# The same signs inside a sentence.
+RETENTION_SIGN_WORDS <- c(late_withdrawal = "a late withdrawal", dfw = "a D, an F or another grade that does not count as passing",
+                          passed_none = "no courses passed at all",
+                          light_load = paste0("fewer than ", FULL_TIME_TERM_CREDITS, " credits"),
+                          low_gpa = paste0("a GPA under ", formatC(EXIT_GPA_FLOOR, format = "f", digits = 1), " coming into the term"))
 # How many of them a student had, the last group every count from it up.
 RETENTION_SIGN_COUNTS <- c("No sign", "One sign", "Two signs", "Three or more")
 # One sign's three lines: its students, the students without it, and how much
@@ -55,6 +60,9 @@ RETENTION_SIGN_REACH <- c(one = "Had at least one sign", two = "Had two or more"
 # The line of every student the page counts, whatever their semester here: At
 # a Glance's first line, and the dotted line behind the semesters.
 RETENTION_EVERYONE_LINE <- "Every student together"
+
+# The level of the chi-squared test a course's gap must pass to be listed.
+RETENTION_COURSE_ALPHA <- 0.05
 
 #' Build the retention dashboard payload
 #'
@@ -621,26 +629,25 @@ describe_retention_scope <- function(who) {
 #' @return One sentence group: how a transfer student and a student at another
 #'   level are treated, with the latest term's counts when they are known.
 retention_who_note <- function(who) {
-  rule <- paste0("A transfer student is counted like any other, from their first term here. A student at another ",
-                 "level is not counted: choose that level above to read them.")
+  rule <- paste0("Transfer students are counted from their first term here, like everyone else. Students at another ",
+                 "level are not counted. To see them, choose that level above.")
   if (is.null(who)) return(rule)
   a <- who$arrivals
   new <- who$new_arrivals
   term <- fmt_term(who$term)
   before <- a[c("first_time", "transfer")] - new
   if (sum(a[c("first_time", "transfer")]) == 0L) {
-    return(paste0(rule, " None of the ", fmt_count(who$n_counted), " counted in ", term, " has a start on record at ",
-                  "this level: the record never calls them first-time students or new transfers here, so which ",
-                  "of them are new that term cannot be told."))
+    return(paste0(rule, " We cannot tell which of the ", fmt_count(who$n_counted), " students in ", term,
+                  " were new, because the registrar's records never call any of them first-time or a new transfer at this level."))
   }
-  paste0(rule, " Of the ", fmt_count(who$n_counted), " counted in ", term, ", ", fmt_count(sum(new)),
-         if (sum(new) == 1L) " is" else " are", " new that term (",
+  paste0(rule, " In ", term, " we counted ", fmt_count(who$n_counted), " students. ", fmt_count(sum(new)),
+         if (sum(new) == 1L) " was" else " were", " new that term (",
          .retention_starts(new[["first_time"]], new[["transfer"]], " and "),
-         if (who$term %% 100L == 80L) ", counting any who started the summer before" else "", "); ",
-         fmt_count(sum(before)), " started before it (", .retention_starts(before[["first_time"]], before[["transfer"]], " and "),
-         "); and the other ", fmt_count(a[["not_recorded"]]),
-         " the record never calls new in the terms on record (readmitted after time away, moved from another campus or ",
-         "level, or here before the records begin). A student who arrived more than once is read by the latest.")
+         if (who$term %% 100L == 80L) ", including any who started the summer before" else "", "), and ",
+         fmt_count(sum(before)), " had started earlier (", .retention_starts(before[["first_time"]], before[["transfer"]], " and "),
+         "). For the other ", fmt_count(a[["not_recorded"]]), ", our records do not show when they started. Most of these were ",
+         "readmitted, moved from another campus or level, or were here before our records begin. If a student started ",
+         "more than once, we use the latest start.")
 }
 
 #' The terms whose students are not read yet, in words
@@ -653,15 +660,17 @@ retention_unsettled_words <- function(unsettled) {
   waiting <- add_next_term_col(unsettled, "term")
   each <- paste0(vapply(waiting$n_unobservable, fmt_count, character(1)), " in ",
                  vapply(waiting$term, fmt_term, character(1)), ", whose next term, ",
-                 vapply(waiting$next_term, fmt_term, character(1)), ", has not settled")
-  paste0("Not read yet: ", .retention_and(each), ".")
+                 vapply(waiting$next_term, fmt_term, character(1)), ", is not complete")
+  paste0("Not shown yet: ", .retention_and(each), ".")
 }
 
 #' The courses where a DFW goes with not coming back, and the 25 listed
 #'
 #' @param series The dashboard's `series` (its terms set which are read).
 #' @param opt The dashboard's scope.
-#' @return retention_dashboard_courses()'s list with `listed`: a gap beyond
+#' @return retention_dashboard_courses()'s list with `n_tested` (courses with a
+#'   p-value), `n_by_chance` (how many of them chance alone would list) and
+#'   `listed`: a gap beyond
 #'   chance (unadjusted across courses), ranked by the students it stands
 #'   for, the DFW students who did not come back beyond the passers' rate
 #'   (Roadblocks' impact with no baseline): a large course with a moderate
@@ -670,8 +679,12 @@ retention_dashboard_course_list <- function(student_terms, attempts, degrees, se
   courses <- retention_dashboard_courses(student_terms, attempts, degrees, series, opt)
   # Nothing to list when no term is graded (NULL) or the scope's students hold
   # no graded attempt in the terms (get_stopout()'s table with no columns).
+  # How many courses were tested, and how many of those chance alone would
+  # list: half of the 5% level, since only a gap in one direction is listed.
+  courses$n_tested <- if (NROW(courses$by_course) == 0L) 0L else sum(!is.na(courses$by_course$pop_p_value))
+  courses$n_by_chance <- courses$n_tested * RETENTION_COURSE_ALPHA / 2
   courses$listed <- if (NROW(courses$by_course) == 0L) NULL else courses$by_course %>%
-    filter(!is.na(pop_p_value), pop_p_value < 0.05, pop_stopout_gap > 0) %>%
+    filter(!is.na(pop_p_value), pop_p_value < RETENTION_COURSE_ALPHA, pop_stopout_gap > 0) %>%
     mutate(excess_not_back = pop_n_dfw * pop_stopout_gap) %>%
     arrange(desc(excess_not_back)) %>%
     utils::head(25L)
@@ -726,21 +739,24 @@ RETENTION_DIRECTION_WORDS <- c(rising = "rising (better)", falling = "falling (w
 retention_trend_sentence <- function(t) {
   pct <- function(x) ifelse(is.na(x), "\u2014", sprintf("%.1f%%", x))
   if (t$direction == "too_few_terms") {
-    return(paste0("A trend is read from 3 or more terms; ", t$n_terms, " can be read."))
+    return(paste0("We need at least 3 terms to judge a trend, and there ", if (t$n_terms == 1L) "is 1." else paste0("are ", t$n_terms, ".")))
   }
   paste0(pct(t$first_pct), " for ", fmt_term(t$first_term), ", ", pct(t$last_pct), " for ",
-         fmt_term(t$last_term), ". ", retention_trend_arithmetic(t))
+         fmt_term(t$last_term), "; ", retention_trend_arithmetic(t))
 }
 
 #' How a return trend's verdict was reached: the slope beside what chance gives
 #' @param t One row of compute_rate_trend() output.
 retention_trend_arithmetic <- function(t) {
   if (t$direction == "too_few_terms") {
-    return(paste0("A trend is read from 3 or more terms; ", t$n_terms, " can be read."))
+    return(paste0("we need at least 3 terms to judge a trend, and there ", if (t$n_terms == 1L) "is 1." else paste0("are ", t$n_terms, ".")))
   }
-  paste0("Across the ", t$n_terms, " terms the fitted line moves ",
-         sprintf("%+.1f", t$slope), " points a year, where chance and the terms' own scatter give about ",
-         sprintf("%.1f", 2 * t$slope_se), ": ", RETENTION_DIRECTION_WORDS[[t$direction]], ".")
+  # One decimal, or two where one would print a slope and its bar the same.
+  digits <- if (isTRUE(round(abs(t$slope), 1) == round(2 * t$slope_se, 1))) 2L else 1L
+  slope <- round(t$slope, digits)
+  paste0("over ", t$n_terms, " terms the line changes by ", formatC(if (slope == 0) 0 else slope, format = "f", digits = digits, flag = "+"),
+         " points a year. Chance and ordinary ups and downs could account for a change of about ",
+         formatC(2 * t$slope_se, format = "f", digits = digits), ", so we call it ", RETENTION_DIRECTION_WORDS[[t$direction]], ".")
 }
 
 #' How a step after an entering term is named: the semester it is, and its season
@@ -1293,31 +1309,31 @@ retention_band_guide <- function(result) {
   m <- result$meta
   low <- paste0("students with a GPA ", m$low_band)
   lines <- c(
-    paste0("DFW here is the share of the group's graded attempts at this course that ended in a D, F or W. ",
-           "DFW in their other courses is the same share over the other courses those students took that term."),
-    paste0("More here is the first less the second, in points: how much harder this course was for the group ",
-           "than the rest of their own term."),
-    paste0("Gap is More here for ", low, " less More here for the course's other students. Above zero, the ",
-           "course is a bigger step up for them than for everyone else; a course that is hard on everyone has ",
-           "no gap. Each table opens with the widest gap first."),
-    paste0("Chance alone, up to: a gap no wider than this could be chance (two standard errors). Every gap ",
-           "listed is wider."),
-    paste0("DFW grades the gap stands for is the gap times the attempts by ", low, ": about how many more D, F ",
-           "and W grades they got here than they would have at the other students' step up. Click that ",
-           "heading to put the courses that stand for the most grades first."))
+    paste0("DFW here: of the grades this group got in this course, the share that were a D, an F or a withdrawal."),
+    paste0("DFW in their other courses: the same share, for all the other courses those students took that term."),
+    paste0("More here: the first minus the second, in percentage points. It shows how much harder this course was for ",
+           "the group than the rest of their own term."),
+    paste0("Gap: More here for ", low, ", minus More here for the course's other students. Above zero, the course is ",
+           "a bigger step up for them than for everyone else. A course that is equally hard for everyone has a Gap of ",
+           "zero. Each table starts with the widest Gap."),
+    paste0("Chance alone, up to: a Gap this size or smaller could easily be chance (two standard errors). Every ",
+           "course listed has a wider one."),
+    paste0("DFW grades the gap stands for: the Gap times the number of grades earned by ", low, ". It estimates how ",
+           "many more D, F and W grades they got here than they would have with the other students' step up. Click ",
+           "the heading to sort by it."))
   first <- if (NROW(result$harder) > 0L) result$harder[1, ] else if (NROW(result$easier) > 0L) result$easier[1, ] else NULL
   if (is.null(first)) return(lines)
   pct <- function(x) sprintf("%.1f%%", x)
   pts <- function(x) sprintf("%+.1f", x)
   c(lines, paste0(
-    "For example, ", first$subject_course, " (", first$campus, "): ", low, " got a D, F or W in ",
-    pct(first$low_dfw_pct), " of ", fmt_count(first$low_attempts), " attempts here and in ",
-    pct(first$low_other_dfw_pct), " of their other courses (", pts(first$low_excess_pts), " points). The course's ",
-    "other students: ", pct(first$rest_dfw_pct), " here and ", pct(first$rest_other_dfw_pct), " (",
-    pts(first$rest_excess_pts), " points). The gap is ", pts(first$low_excess_pts), " less ",
-    pts(first$rest_excess_pts), ": ", pts(first$gap_pts), " points, which over those ",
-    fmt_count(first$low_attempts), " attempts is about ", sprintf("%.0f", abs(first$excess_dfw)),
-    if (first$excess_dfw >= 0) " more" else " fewer", " DFW grades."))
+    "An example, ", first$subject_course, " (", first$campus, "). ", toupper(substr(low, 1, 1)), substring(low, 2),
+    " got a D, F or W in ", pct(first$low_dfw_pct), " of their ", fmt_count(first$low_attempts), " grades here, and in ",
+    pct(first$low_other_dfw_pct), " of their other courses. The difference is ", pts(first$low_excess_pts),
+    " points. For the course's other students the two rates are ", pct(first$rest_dfw_pct), " and ",
+    pct(first$rest_other_dfw_pct), ", a difference of ", pts(first$rest_excess_pts), " points. The Gap is ",
+    pts(first$low_excess_pts), " minus ", pts(first$rest_excess_pts), ", or ", pts(first$gap_pts), " points. Over those ",
+    fmt_count(first$low_attempts), " grades, that is about ", sprintf("%.0f", abs(first$excess_dfw)),
+    if (first$excess_dfw >= 0) " more" else " fewer", " D, F and W grades."))
 }
 
 #' The by-band course result in a sentence
@@ -1329,14 +1345,13 @@ retention_band_sentence <- function(result) {
   m <- result$meta
   who <- paste0(RETENTION_BAND_WORDS[[m$band_by]], " ", m$low_band)
   if (m$n_courses == 0L) {
-    return(paste0("No course had ", m$min_n, " graded attempts by ", who, " and ", m$min_n,
-                  " by its other students over these terms."))
+    return(paste0("No course had at least ", m$min_n, " grades from ", who, " and ", m$min_n,
+                  " from its other students over these terms."))
   }
   n <- fmt_count
-  paste0("Of the ", n(m$n_courses), if (m$n_courses == 1L) " course" else " courses", " read, ", n(m$n_harder),
-         if (m$n_harder == 1L) " was" else " were", " harder on ", who,
-         " than the rest of their own term was, by more than for the course's other students, and ",
-         n(m$n_easier), " easier. Chance alone would put ",
+  paste0("We checked ", n(m$n_courses), if (m$n_courses == 1L) " course" else " courses", " for ", who, ". ",
+         n(m$n_harder), if (m$n_harder == 1L) " was" else " were", " harder on them than on the course's other students, and ",
+         n(m$n_easier), if (m$n_easier == 1L) " was" else " were", " easier. Chance alone would put ",
          if (m$n_by_chance < 0.5) "fewer than 1" else paste0("about ", sprintf("%.0f", m$n_by_chance)),
-         " on each list, so a course here is a place to look, not a finding.")
+         " on each list.")
 }

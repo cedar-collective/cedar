@@ -3526,6 +3526,16 @@ details.cedar-method-panel .cedar-method-label {
 }
 details.cedar-method-panel[open] > .panel-body ul { margin: 4px 0 8px; padding-left: 20px; }
 details.cedar-method-panel[open] > .panel-body li { margin-bottom: 8px; }
+/* The dialog's notes under their labels (cedar_method_notes()): each part is
+   its label and its paragraphs. The notes carry their own labels, so the
+   "In this view" label above them is not shown. */
+details.cedar-method-panel .cedar-method-notes { margin-top: 18px; }
+details.cedar-method-panel .cedar-method-part { margin-bottom: 14px; }
+details.cedar-method-panel .cedar-method-part > p { margin: 0 0 6px; }
+details.cedar-method-panel .cedar-method-part > ul { margin: 0 0 6px; }
+details.cedar-method-panel .cedar-method-statistics { margin: 4px 0 0; font-size: 0.9rem; }
+details.cedar-method-panel .cedar-method-label:has(+ .cedar-method-notes),
+details.cedar-method-panel .cedar-method-label:has(+ .shiny-html-output > .cedar-method-notes) { display: none; }
 
 /* A scope bar inside a method panel is part of the panel's text, not a band
    of its own. */

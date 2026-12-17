@@ -153,8 +153,8 @@ try {
   ok(Math.max(...lasts) - Math.min(...lasts) > 1,
      `the semesters differ where the overall rate does not show it (${lasts.map((v) => v.toFixed(1)).join(', ')})`);
   const stageMethod = await page.$eval(`#${NS}method_overall`, (el) => el.textContent);
-  ok(/with no start on record/.test(stageMethod) && /after their 8th semester/.test(stageMethod) &&
-     /before the arrival records begin in (Fall|Spring) \d{4}/.test(stageMethod),
+  ok(/whose start here is not in the records/.test(stageMethod) && /past their 8th semester/.test(stageMethod) &&
+     /records of new students begin, in (Fall|Spring) \d{4}/.test(stageMethod),
      'the method note counts the students in no line');
 
   // Transfer students: their own semesters, the dotted line as it was.
@@ -398,7 +398,7 @@ try {
   // would list, and each list sets the lowest band beside the other students.
   await waitFor(page, () => !!document.querySelector(`#${NS}bands_harder .rt-tbody`), { timeout: 240000 });
   const bandLead = await page.$eval(`#${NS}bands_finding`, (el) => el.innerText);
-  ok(/Of the \d[\d,]* courses? read/.test(bandLead) && /Chance alone would put/.test(bandLead),
+  ok(/We checked \d[\d,]* courses? for/.test(bandLead) && /Chance alone would put/.test(bandLead),
      `the by-band sentence counts the courses read and chance (${bandLead.slice(0, 60)})`);
   const harder = await readReactable(page, `${NS}bands_harder`, { limit: 15 });
   ok(harder.rows?.every((r) => r.length === 12), `the harder list has its twelve columns (${harder.rows?.length} rows)`);
@@ -418,14 +418,14 @@ try {
   ok(easierGaps.every((g, i) => g < 0 && (i === 0 || g >= easierGaps[i - 1])),
      `where they hold their own opens with the widest gap in their favour (${easierGaps.slice(0, 5)})`);
   const guide = await page.$eval(`#${NS}bands_guide`, (el) => [...el.querySelectorAll('li')].map((li) => li.textContent.trim()));
-  ok(guide.length === 6 && guide[2].startsWith('Gap is') && guide[5].includes(harder.rows[0][0]),
-     `the guide explains each column and works the first course through (${guide.length} lines; ${guide[5]?.slice(0, 40)})`);
+  ok(guide.length === 7 && guide[3].startsWith('Gap: ') && guide[6].includes(harder.rows[0][0]),
+     `the guide explains each column and works the first course through (${guide.length} lines; ${guide[6]?.slice(0, 40)})`);
 
   const methods = await page.evaluate((ns) => ['method_glance', 'method_sign_reach', 'method_overall', 'method_signs', 'method_sign_stage', 'method_sign', 'method_groups', 'method_courses']
     .map((id) => document.getElementById(ns + id)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
   const who = await page.$eval(`#${NS}method_overall`, (el) => el.textContent);
-  ok(/transfer student is counted/i.test(who) && /another level is not counted/i.test(who),
+  ok(/transfer students are counted/i.test(who) && /another level are not counted/i.test(who),
      'the first method note says transfer students are counted and other levels are not');
 
   await page.screenshot({ path: '/tmp/cedar-retention.png', fullPage: true });

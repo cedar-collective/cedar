@@ -468,25 +468,33 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     output$method_bands <- renderUI({
       b <- bands(); req(b)
       m <- b$meta
-      tags$ul(
-        tags$li(paste0("Graded attempts in ", paste(vapply(m$terms, fmt_term, character(1)), collapse = ", "),
-                       " by students at the chosen level and home campus that term, transfer students included. ",
-                       "Each course is read by the campus that taught it, and a student's other courses count ",
-                       "wherever they were taught. The GPA band is ",
-                       if (m$band_by == "entering") "the GPA a continuing student brought into the term, counted from their own earlier terms here; first-term students have none"
-                       else "the high-school GPA on file for a student in their first graded term here",
-                       ". A student is read once for each term: ", fmt_count(m$n_banded), " in all. ",
-                       fmt_count(m$n_no_band), " more have no such GPA, and ", fmt_count(m$n_invalid),
-                       " started before the data does, so their GPA cannot be added up; both are left out.")),
-        tags$li(paste0("For each group, the DFW rate in the course is set beside the same students' DFW rate in the other ",
-                       "courses they took that term. A student who is struggling everywhere shows it in both, so the ",
-                       "difference is what this course adds. The gap is that difference for students with a GPA ",
-                       m$low_band, " less the same difference for the course's other students: a course hard on everyone has no gap.")),
-        tags$li(paste0("A course is read when both groups have ", m$min_n, " attempts, and listed when its gap is beyond ",
-                       "chance alone (two standard errors). ", fmt_count(m$n_courses), " courses were read; with that ",
-                       "many, chance alone lists some. Every such course is listed, the widest gap first. DFW grades the gap ",
-                       "stands for is the gap times the attempts by students with a GPA ", m$low_band, ".")),
-        tags$li("A place to look, not a finding. The other courses are each student's own choice of a term, and a course usually taken beside lighter ones shows a larger gap for that reason."))
+      entering <- m$band_by == "entering"
+      low <- paste0("a GPA ", m$low_band)
+      cedar_method_notes(
+        start = c(
+          paste0("We start with the students on this page and every course they got a grade in, or withdrew from late, in ",
+                 .retention_and(vapply(m$terms, fmt_term, character(1))), "."),
+          if (entering) "We group the students by the GPA they had when the term began, worked out from their earlier grades here."
+          else "We group the students by their high-school GPA. Only students in their first graded term here are counted."),
+        count = c(
+          paste0("For each course we work out four DFW rates, the share of grades that were a D, an F or a withdrawal. ",
+                 "Two are for the students with ", low, ": their rate in this course, and their rate in all the other ",
+                 "courses they took the same term. The other two are the same pair of rates for everyone else in the course."),
+          "For each group we subtract the second rate from the first. That tells us how much harder this course was for those students than the rest of their own term."),
+        compare = c(
+          paste0("The Gap is that difference for the students with ", low, ", minus the same difference for everyone ",
+                 "else. If a course is equally hard for everyone, the Gap is zero."),
+          paste0("We list a course only when its Gap is larger than we would expect from chance alone (more than two ",
+                 "standard errors from zero). We checked ", fmt_count(m$n_courses), " courses. With that many, chance ",
+                 "alone would still put a few on each list, and the line above the tables says about how many.")),
+        left_out = c(
+          paste0("A course is checked only when both groups have at least ", m$min_n, " grades in it."),
+          paste0("We counted each student once for each term, ", fmt_count(m$n_banded), " in all. We left out ",
+                 fmt_count(m$n_no_band), if (entering) " who had no GPA here yet" else " with no high-school GPA in the records",
+                 ", and ", fmt_count(m$n_invalid), " whose studies here began before our records do, because we cannot ",
+                 "work out their GPA.")),
+        caution = "Students choose which courses to take together. If a course is usually taken alongside easier ones, its Gap will look larger for that reason. A course on this list deserves a closer look before anyone draws a conclusion about it.",
+        statistics = "retention#courses-by-gpa")
     })
 
     # The chosen kind of student's semesters (display only: the payload holds both).
@@ -522,52 +530,51 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
       p <- payload(); req(p, input$stage_entry)
       m <- p$meta
       sel <- stage_rows()
-      tags$ul(
-        tags$li(paste0("Every student enrolled in each of the ", .retention_type(p), " terms (registered, or withdrawn ",
-                       "after census) at the student level chosen above, counted once for each term, by the student's home campus. Came back means enrolled the next regular term, ",
-                       "at UNM on any campus: summer is not a step, and moving campus is not leaving.")),
-        tags$li(retention_who_note(p$who)),
-        tags$li(paste0("Left out: ", fmt_count(m$n_graduated), " who finished rather than left. Finished means awarded a ",
-                       "degree that term",
-                       if (m$term_type == "spring") paste0(
-                         " or in the summer after it (", fmt_count(m$n_finished_between), " students; ",
-                         fmt_count(m$n_applied_between), " more have applied to graduate in a summer whose ",
-                         "degrees are not posted yet, and are counted as finishing)") else "",
-                       ". A degree on hold is not a degree.")),
-        if (!is.null(retention_unsettled_words(m$unsettled))) tags$li(retention_unsettled_words(m$unsettled)),
-        if (NROW(sel$series) > 0L) {
-          st <- p$stages
-          tagList(
-            tags$li(paste0("Each line is a semester since the student arrived, as a first-time or a transfer student: ",
-                           "the term they arrived is their 1st semester (the fall after, for a summer start), and ",
-                           "every fall and spring after it counts, enrolled or not, so a student away for a year comes back in ",
-                           "a later semester. A student who left and came back as a new transfer starts again. ",
-                           if (m$term_type == "fall") "In a fall, the odd semesters are students who started in a fall or the summer before it, the even ones students who started in a spring. "
-                           else "In a spring, the odd semesters are students who started in a spring, the even ones students who started in a fall or the summer before it. ",
-                           "The switch over the chart draws one of the two at a time. ",
-                           "Not by classification: a student's first semester here has none of its own, and the semester since they arrived counts every student who arrived. The dotted line is every student together.")),
-            tags$li(paste0("In the dotted line only, counted over the terms: ", fmt_count(st$unplaced$n_no_start),
-                           " with no start on record (readmitted, moved from another level, or here before the records begin); ",
-                           fmt_count(st$unplaced$n_beyond), " after their ", .retention_ordinal(st$last), " semester; and ",
-                           fmt_count(st$unplaced$n_before_records), " in a semester whose earliest starters came before the ",
-                           "arrival records begin in ", fmt_term(st$arrivals_from), ", so that the semester's students could ",
-                           "not all be placed.")),
-            tags$li(paste0("A semester's line is rising or falling when its fitted slope is beyond both chance and the ",
-                           "ordinary term-to-term swings. ",
-                           paste0(sel$trend$stage_label, ": ", vapply(seq_len(nrow(sel$trend)), function(i)
-                             retention_trend_arithmetic(sel$trend[i, , drop = FALSE]), character(1)), collapse = " "),
-                           " Every student together: ", retention_trend_arithmetic(p$trend[1, , drop = FALSE]))),
-            tags$li(paste0("Enrollment settled through ", fmt_term(m$edge), "; a semester's term is drawn when it has ",
-                           m$min_n, " students whose return can be read",
-                           if (sel$n_past > 0L) paste0(", and a semester with none in the latest term is left out (",
-                                                       fmt_count(sel$n_past), ")") else "",
-                           ". Hover a point for its counts.")))
-        } else tagList(
-          tags$li(paste0("The dashed line is the trend, fitted through the terms; it is rising or falling when its ",
-                         "slope is beyond both chance and the ordinary term-to-term swings. ",
-                         retention_trend_arithmetic(p$trend[1, , drop = FALSE]))),
-          tags$li(paste0("Enrollment settled through ", fmt_term(m$edge), "; a term's rate needs ", m$min_n,
-                         " students whose return can be read. Hover a term for its counts."))))
+      staged <- NROW(sel$series) > 0L
+      st <- p$stages
+      type <- .retention_type(p)
+      cedar_method_notes(
+        start = c(
+          paste0("We start with the registration records. For each ", type, " term we take every student at the level ",
+                 "and home campus chosen above who was enrolled after the drop deadline, including students who later ",
+                 "withdrew. Each student counts once a term."),
+          retention_who_note(p$who)),
+        count = c(
+          "For each student we look at the next fall or spring term and check whether they were enrolled at UNM, on any campus. If they were, we say they came back. We skip summer.",
+          if (staged) paste0(
+            "We then group the students by how long it has been since they started here. The term a student starts is ",
+            "their 1st semester, and every fall and spring after it adds one, whether or not they enrolled. ",
+            if (m$term_type == "fall") "In a fall term, students in an odd-numbered semester started in a fall or the summer before it. Students in an even-numbered semester started in a spring. "
+            else "In a spring term, students in an odd-numbered semester started in a spring. Students in an even-numbered semester started in a fall or the summer before it. ",
+            "Each line is one semester. The dotted line is all the students together.")),
+        compare = tagList(
+          tags$p("To decide whether a line is rising or falling, we fit a straight line through its terms. We call it rising or falling only when the yearly change is larger than both chance and the line's usual ups and downs would explain (more than two standard errors)."),
+          tags$ul(
+            if (staged) lapply(seq_len(nrow(sel$trend)), function(i) {
+              tags$li(paste0(sel$trend$stage_label[[i]], ": ", retention_trend_arithmetic(sel$trend[i, , drop = FALSE])))
+            }),
+            tags$li(paste0("All students together: ", retention_trend_arithmetic(p$trend[1, , drop = FALSE]))))),
+        left_out = c(
+          paste0("We leave out students in the term they finished a degree",
+                 if (m$term_type == "spring") paste0(
+                   " or in the summer after it") else "",
+                 ": ", fmt_count(m$n_graduated), " over the terms shown.",
+                 if (m$term_type == "spring") paste0(
+                   " Of these, ", fmt_count(m$n_finished_between), " finished in the summer, and ", fmt_count(m$n_applied_between),
+                   " have applied to graduate in a summer whose degrees are not recorded yet.") else ""),
+          if (staged) paste0(
+            "Some students are in the dotted line but in no semester's line. Counting each student once a term, they are ", fmt_count(st$unplaced$n_no_start),
+            " whose start here is not in the records (for example, students who were readmitted or moved from another ",
+            "level); ", fmt_count(st$unplaced$n_beyond), " who are past their ", .retention_ordinal(st$last),
+            " semester; and ", fmt_count(st$unplaced$n_before_records), " in a semester that reaches back before our ",
+            "records of new students begin, in ", fmt_term(st$arrivals_from), "."),
+          paste0("A point is drawn only when at least ", m$min_n, " students stand behind it.",
+                 if (staged && sel$n_past > 0L) paste0(" We leave out ", fmt_count(sel$n_past),
+                                                      " semesters that had too few students in the latest term.") else "")),
+        current = c(
+          paste0("Registration records are complete through ", fmt_term(m$edge), ", so the latest term shown is the last one whose following term we can see in full."),
+          retention_unsettled_words(m$unsettled)),
+        statistics = "retention#coming-back")
     })
 
     # Each fall's entering classes, year by year: read on their own, the
@@ -593,37 +600,35 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     output$method_pace <- renderUI({
       p <- class_pace(); req(p)
       rates <- attr(p$pace, "pace")
-      tags$ul(
-        tags$li(paste0("An entering class is the students the record calls first-time that fall, at this level and ",
-                       "home campus; a first-time student who started in the summer and enrolled that fall is in ",
-                       "the fall class (", fmt_count(attr(p$pace, "n_summer_starts")), " students). ",
-                       "A class of fewer than ", attr(p$pace, "min_n"), " is not drawn.")),
-        tags$li(paste0("Transfer students are read apart, because they start part-way: each fall's students the record ",
-                       "calls a new transfer, grouped by the credits they brought from elsewhere. For them the split is ",
-                       "by the credits a term they earn here (", rates[["four_year"]], " or more, ", rates[["six_year"]],
-                       " to ", rates[["four_year"]] - 1, ", fewer), not by a four-year pace: a student who brought 60 ",
-                       "credits and earns ", rates[["four_year"]], " a term finishes in two years. Students who transfer ",
-                       "in a spring are not in these classes.")),
-        tags$li(graduation_transfer_record_note(p$transfer[[1]])),
-        tags$li(paste0("A student the record never calls first-time or a new transfer (readmitted after time away, moved ",
-                       "from another campus or level, or here before the records begin) is in no class here, though the ",
-                       "return rates above count them.")),
-        tags$li(paste0("Each student is in one part as the year begins: awarded a degree by then; enrolled that term; ",
-                       "or not enrolled, which includes a student away for the term who later comes back.")),
-        tags$li(paste0("An enrolled student is on pace for four years with ", rates[["four_year"]],
-                       " credits completed here for each regular term since entering, counted before the term ",
-                       "begins and with summer credits, and on pace for six with ", rates[["six_year"]],
-                       ". Credit brought from elsewhere (test, dual or transfer credit) is not counted, so a ",
-                       "student who arrived with credit is further along than shown.")),
-        tags$li(paste0("A student whose first term here is the first term of the class lists may have earlier credits ",
-                       "that cannot be seen, and is shown as enrolled with earlier credits not on record. The first ",
-                       "first-time class is the exception: the record calls its ", fmt_count(attr(p$pace, "n_label_trusted")),
-                       " students new that term, so their credits are counted from it. A few had earned credit here ",
-                       "before entering (dual credit), and are a little further along than shown.")),
-        tags$li(paste0("Degrees are posted through ", fmt_term(edges[["last_degree"]]), ". For a term after that, a student ",
-                       "who has applied to graduate counts as having the degree from the following term.")),
-        tags$li(paste0("Enrollment is settled through ", fmt_term(attr(p$pace, "edge")), " and credits are read through ",
-                       fmt_term(attr(p$pace, "pace_edge")), ".")))
+      cedar_method_notes(
+        start = c(
+          paste0("We start with each fall's new students. A class of first-time students is everyone the registrar ",
+                 "recorded as first-time that fall, plus ", fmt_count(attr(p$pace, "n_summer_starts")),
+                 " who started in the summer and enrolled that fall."),
+          "Transfer students are shown separately, grouped by how many credits they brought with them."),
+        count = c(
+          "At the start of each year we put every student in the class in one group: they have a degree, they are enrolled, or they are not enrolled. A student who is away that term and returns later counts as not enrolled.",
+          paste0("We split the enrolled students by the credits they have completed here, including in summer, divided by ",
+                 "the number of falls and springs since they started. First-time students who complete ",
+                 rates[["four_year"]], " credits a term are on track for four years, and those who complete ",
+                 rates[["six_year"]], " are on track for six."),
+          paste0("For transfer students the same split shows how fast they are earning credits here: ", rates[["four_year"]],
+                 " or more a term, ", rates[["six_year"]], " to ", rates[["four_year"]] - 1, ", or fewer. It does not say when ",
+                 "they will finish, because they arrived with credits already.")),
+        left_out = c(
+          "Credits from elsewhere (test scores, dual credit or transfer) are not counted toward the pace, so a student who arrived with credit is further along than this chart shows.",
+          "Students whom the registrar never recorded as first-time or as a new transfer are in no class here. Neither are students who transferred in a spring.",
+          graduation_transfer_record_note(p$transfer[[1]]),
+          paste0("Some students started here before our records begin, so we cannot see all their credits. They appear as ",
+                 "\"enrolled, earlier credits not on record\". The exception is the first class of first-time students (",
+                 fmt_count(attr(p$pace, "n_label_trusted")), " students): the registrar recorded them as new that term, ",
+                 "so we count their credits from there."),
+          paste0("A class with fewer than ", attr(p$pace, "min_n"), " students is not drawn.")),
+        current = paste0(
+          "Registration records are complete through ", fmt_term(attr(p$pace, "edge")), ", and credits can be counted through ",
+          fmt_term(attr(p$pace, "pace_edge")), ". Degrees are recorded through ", fmt_term(edges[["last_degree"]]),
+          ". After that, a student who has applied to graduate counts as having the degree from the following term."),
+        statistics = "retention#pace")
     })
 
 
@@ -667,31 +672,26 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
       s <- pace_summer(); req(s)
       m <- s$meta
       rows <- pace_summer_rows()
-      tags$ul(
-        tags$li(paste0("First-time students who entered in a fall, read at the spring that ends their ", m$year,
-                       " here, if enrolled that spring, so each bar is one entering class. Transfer students are ",
-                       "not read here: they start part-way, so a four-year pace does not fit them. A student ",
-                       "awarded a degree that spring is left out (", fmt_count(sum(rows$n_finished)),
-                       " over these springs).")),
-        tags$li(paste0("One year here is read at a time. A spring's students in all four years are four entering ",
-                       "classes, and the first springs on record hold fewer of them, so every year added together ",
-                       "would rise from spring to spring with no more students behind in any class.")),
-        tags$li(paste0("Under each bar: the students behind, of those read that spring, and their share. In each ",
-                       "part: its students, and their share of those behind.")),
-        tags$li(paste0("Behind means fewer than ", m$pace_credits, " credits completed here for each fall and spring ",
-                       "since entering, the pace that finishes in four years. Credit brought from elsewhere (test, ",
-                       "dual or transfer credit) is not counted, so a student who arrived with credit is further ",
-                       "along than shown and some counted as behind are not.")),
-        tags$li(paste0("Caught up means the credits completed here that summer bring the total to that pace. A course ",
-                       "attempted and not passed adds nothing. A spring is read once its summer's grades are posted ",
-                       "(grades are posted through ", fmt_term(m$graded_edge), ").")),
-        tags$li(paste0(fmt_count(sum(rows$n_unknown)), " students over these springs have a record that began before ",
-                       "the class lists, so their total cannot be added up; they are in no bar.")),
-        tags$li(if (length(m$course_terms) == 0L) "No summer in this scope has posted grades, so no course is listed."
-                else paste0("Courses are graded attempts in ", paste(vapply(m$course_terms, fmt_term, character(1)), collapse = ", "),
-                            ", by the campus that taught them, as a share of the ", fmt_count(m$n_course_students),
-                            " students behind who took a course in those summers. A course taken by fewer than ",
-                            m$min_n, " of them is not listed.")))
+      cedar_method_notes(
+        start = paste0("We start with first-time students who entered in a fall and were enrolled in the spring at the end ",
+                       "of their ", m$year, " here. Each bar is one entering class. Transfer students are not included, ",
+                       "because a four-year pace does not fit a student who arrived with credits."),
+        count = c(
+          paste0("We add up the credits each student has completed here. A student is behind when the total is less than ",
+                 m$pace_credits, " credits for each fall and spring since they entered, the rate needed to finish in four years."),
+          "For the students who were behind, we then look at the summer that followed. We count how many took no summer course, how many took one and were still behind afterwards, and how many completed enough credits to catch up. A summer course they did not pass adds no credits."),
+        left_out = c(
+          paste0("We leave out ", fmt_count(sum(rows$n_finished)), " students who were awarded a degree that spring, and ",
+                 fmt_count(sum(rows$n_unknown)), " who started here before our records begin, because we cannot add up all their credits."),
+          "Credits from elsewhere (test scores, dual credit or transfer) are not counted, so some of the students shown as behind are not."),
+        caution = "We show one year of study at a time. If all four years were added together, the bars would grow over time simply because our records hold more entering classes in recent years.",
+        current = c(
+          paste0("A spring appears once the grades for the following summer are in. Grades are in through ", fmt_term(m$graded_edge), "."),
+          if (length(m$course_terms) == 0L) "No summer in this view has grades yet, so no courses are listed."
+          else paste0("The course list covers ", .retention_and(vapply(m$course_terms, fmt_term, character(1))),
+                      ". Each share is out of the ", fmt_count(m$n_course_students), " students who were behind and took a ",
+                      "summer course. Courses taken by fewer than ", m$min_n, " of them are not listed.")),
+        statistics = "retention#summer-pace")
     })
 
     # ── Who Isn't Coming Back: the signs counted, then each on its own ──────
@@ -710,17 +710,21 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$method_signs <- renderUI({
       p <- payload(); req(p)
-      tags$ul(
-        tags$li("The same students as the first section: everyone enrolled that term at the chosen level and home campus, transfer students included."),
-        tags$li(paste0("Five signs are counted for each student, each known by the end of the term: ",
-                       .retention_and(tolower(unname(RETENTION_SIGNS))), ". Each is defined under Each Sign on Its Own.")),
-        tags$li(paste0("The signs overlap: a student who withdraws from a course can fall under ", FULL_TIME_TERM_CREDITS,
-                       " credits by that alone, and one who passed none usually holds a DFW grade too. The count says ",
-                       "how much is going wrong at once, not five separate things.")),
-        tags$li("A sign that cannot be read for a student (no grade posted, or no GPA on record yet) is counted as not held, so a count is a floor."),
-        tags$li(paste0("Read in terms with posted grades, through ", fmt_term(p$meta$graded_edge),
-                       "; a line's rate needs ", p$meta$min_n, " students that term.")),
-        tags$li("A sign marks who to reach before the term ends. It does not say why a student left."))
+      cedar_method_notes(
+        start = "We start with the same students as the sections above: everyone at the chosen level and home campus who was enrolled that term, including transfer students.",
+        count = c(
+          paste0("For each student we check five things that are known by the end of the term: ",
+                 .retention_and(unname(RETENTION_SIGN_WORDS)), ". Each Sign on Its Own, below, says exactly what each one means."),
+          "We count how many of the five each student had, and put the students in four groups: none, one, two, and three or more. For each group we work out the share who were enrolled the next fall or spring."),
+        left_out = paste0("We leave out students who finished a degree. A group needs at least ", p$meta$min_n,
+                          " students in a term to have a point on the chart."),
+        caution = c(
+          paste0("The signs overlap. A student who withdraws from a course may drop below ", FULL_TIME_TERM_CREDITS,
+                 " credits for that reason alone, and a student who passed nothing usually has a failing grade as well."),
+          "When we cannot tell whether a student had a sign, for example because a grade is missing, we count it as not present. The true number of signs may be higher.",
+          "Students with more signs come back less often, but this does not tell us why any one of them left."),
+        current = paste0("Only terms with grades are shown. Grades are in through ", fmt_term(p$meta$graded_edge), "."),
+        statistics = "retention#warning-signs")
     })
     # The same lines for the students in one semester since they arrived. The
     # semesters offered are the ones the scope reads for that kind of student.
@@ -762,17 +766,16 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$method_sign_stage <- renderUI({
       p <- payload(); req(p)
-      tags$ul(
-        tags$li(paste0("The same five signs, counted the same way, for the students in one semester since they arrived: ",
-                       "the semesters of How Often Students Come Back, first-time and transfer students apart.")),
-        tags$li(paste0("A semester is offered, through the ", .retention_ordinal(RETENTION_SEMESTER_LAST), ", when it has ",
-                       p$meta$min_n, " students in the latest term with posted grades. A term is read only when the ",
-                       "arrival records reach back to the earliest start the semester can hold.")),
-        tags$li(paste0("A student with no start on record (readmitted, moved from another level, or here before the ",
-                       "records begin) is in no semester, so the semesters together hold fewer students than the chart above.")),
-        tags$li(paste0("A line's rate needs ", p$meta$min_n, " students that term. The share of those who did not come ",
-                       "back is of the semester's own students who did not.")),
-        tags$li("A semester marked (spring start) holds the students who started in a spring."))
+      cedar_method_notes(
+        start = "We take the students from the chart above and keep those in one semester, counted from when they started here. First-time and transfer students are shown separately.",
+        count = "We count the same five signs in the same way. The share of those who did not come back is out of this semester's students only.",
+        left_out = c(
+          paste0("You can choose any semester through the ", .retention_ordinal(RETENTION_SEMESTER_LAST), " that had at least ",
+                 p$meta$min_n, " students in the latest term with grades. A group needs the same number to have a point on the chart."),
+          "Students whose start here is not in the records (for example, those who were readmitted or moved from another level) are in no semester. The semesters therefore add up to fewer students than the chart above.",
+          "We skip a term when our records of new students do not go back far enough to find everyone who would be in that semester."),
+        caution = "A semester marked \"(spring start)\" holds the students who started here in a spring.",
+        statistics = "retention#warning-signs")
     })
     # At a Glance: every student together, then (below) the students who did
     # not come back by whether they had shown a sign.
@@ -796,15 +799,16 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$method_glance <- renderUI({
       p <- payload(); req(p)
-      tags$ul(
-        tags$li(paste0("Coming Back is every student the page counts, whatever their semester here: each of the ",
-                       .retention_type(p), " terms' students at the chosen level and home campus, less those who ",
-                       "finished a degree, and how many were enrolled the next regular term. It is the dotted line of ",
-                       "How Often Students Come Back, which reads the same students a semester at a time.")),
-        tags$li(paste0("How Much of the Loss Showed a Sign reads the students who did not come back, in the terms ",
-                       "with posted grades. Who Isn't Coming Back reads the five signs in full.")),
-        tags$li(paste0("A term's figure needs ", p$meta$min_n, " students. Each chart's scale runs from 0 to 100%; ",
-                       "the sections below draw the same rates closer in.")))
+      cedar_method_notes(
+        start = paste0("We start with the registration records: every student at the chosen level and home campus who was enrolled in each ",
+                       .retention_type(p), " term."),
+        count = c(
+          "For Coming Back, we check whether each student was enrolled in the next fall or spring. The line is the share who were.",
+          "For How Much of the Loss Showed a Sign, we take the students who were not, and count how many had at least one warning sign."),
+        left_out = paste0("We leave out students who finished a degree. A term needs at least ", p$meta$min_n, " students to have a point on the chart."),
+        caution = "Both charts run from 0 to 100%, so small changes look small. The sections below show the same numbers in more detail.",
+        current = paste0("Registration records are complete through ", fmt_term(p$meta$edge), "."),
+        statistics = "retention#coming-back")
     })
     # The same counts from the side of the students who did not come back.
     output$sign_reach_latest <- renderUI({
@@ -832,15 +836,18 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$method_sign_reach <- renderUI({
       p <- payload(); req(p)
-      tags$ul(
-        tags$li("The students who did not come back are those of the chart above: enrolled that term, followed into the next regular term, and not enrolled in it. A student awarded a degree is not among them."),
-        tags$li(paste0("Five signs are counted for each, each known by the end of the term: ",
-                       .retention_and(tolower(unname(RETENTION_SIGNS))), ". Who Isn't Coming Back defines each.")),
-        tags$li(paste0("Each student is counted by how many of the five they had: at least one, ",
-                       "and two or more. A sign that cannot be read for a student is counted as not held, so each share is a floor.")),
-        tags$li(paste0("Read in terms with posted grades, through ", fmt_term(p$meta$graded_edge), "; a term's share needs ",
-                       p$meta$min_n, " students who did not come back.")),
-        tags$li("A sign is not a reason. It says how much of the loss could have been reached before the term ended."))
+      cedar_method_notes(
+        start = "We start with the students who were enrolled in a term, did not finish a degree, and were not enrolled in the next fall or spring.",
+        count = c(
+          paste0("For each of them we check five things that were known by the end of the term: ",
+                 .retention_and(unname(RETENTION_SIGN_WORDS)), ". Who Isn't Coming Back, below, says exactly what each one means."),
+          "One line is the share who had at least one of the five. The other is the share who had two or more."),
+        left_out = paste0("A term needs at least ", p$meta$min_n, " students who did not come back to have a point on the chart."),
+        caution = c(
+          "When we cannot tell whether a student had a sign, we count it as not present, so the true shares may be higher.",
+          "Many students with a sign do come back. Who Isn't Coming Back shows how many."),
+        current = paste0("Only terms with grades are shown. Grades are in through ", fmt_term(p$meta$graded_edge), "."),
+        statistics = "retention#warning-signs")
     })
     one_sign <- reactive({ p <- payload(); req(p, NROW(p$signs) > 0L, input$sign); prepare_sign_plot_data(p, input$sign) })
     output$sign_latest <- renderUI({
@@ -871,23 +878,25 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$method_sign <- renderUI({
       p <- payload(); req(p)
-      tags$ul(
-        tags$li("A late withdrawal: at least one course dropped after census that term."),
-        tags$li(paste0("A DFW grade: at least one D, F or other non-passing grade posted that term (a late ",
-                       "withdrawal is counted apart).")),
-        tags$li(paste0("Passed none of their courses: no credit completed that term, whether every grade posted was ",
-                       "a non-passing one or every course was withdrawn from.")),
-        tags$li(paste0("Fewer than ", FULL_TIME_TERM_CREDITS, " credits: the courses the student was still registered ",
-                       "in at the end of the term add up to fewer, the load most aid counts as full time for an ",
-                       "undergraduate. A course withdrawn from is not carried.")),
-        tags$li(paste0("GPA under ", formatC(EXIT_GPA_FLOOR, format = "f", digits = 1), " coming in: the grades earned ",
-                       "here before the term average under it. Not read in a student's first graded term, or where ",
-                       "their record began before the class lists.")),
-        tags$li(paste0("A student whose sign cannot be read is in neither line: with no grade posted, for the two ",
-                       "signs that read a grade; with no GPA on record, for the last. The grade signs are read ",
-                       "through ", fmt_term(p$meta$graded_edge), ".")),
-        tags$li("Each sign is read apart: a student may carry several, so the shares of those who did not come back add to more than 100%."),
-        tags$li(paste0("A line's rate needs ", p$meta$min_n, " students that term.")))
+      cedar_method_notes(
+        start = "We take the same students as the chart at the top of this section, and look at one sign at a time.",
+        count = tagList(
+          tags$p("What each sign means:"),
+          tags$ul(
+            tags$li(tags$strong("A late withdrawal. "), "The student withdrew from at least one course after the drop deadline."),
+            tags$li(tags$strong("A DFW grade. "), "At least one course ended in a D, an F or another grade that does not count as passing. Late withdrawals are counted separately, above."),
+            tags$li(tags$strong("Passed none of their courses. "), "The student completed no credits that term, because they failed or withdrew from everything."),
+            tags$li(tags$strong(paste0("Fewer than ", FULL_TIME_TERM_CREDITS, " credits. ")),
+                    "The courses the student was still in at the end of the term add up to less than a full-time load. Courses they withdrew from are not included."),
+            tags$li(tags$strong(paste0("GPA under ", formatC(EXIT_GPA_FLOOR, format = "f", digits = 1), " coming in. ")),
+                    "The student's grades here before this term average below that."))),
+        compare = "For each sign we show three lines: how often students with the sign came back, how often students without it came back, and, of the students who did not come back, the share who had it.",
+        left_out = c(
+          "A student is left out of a sign's lines when we cannot tell whether they had it. That happens when no grade was recorded, or, for GPA, in a student's first graded term or when they started here before our records begin.",
+          paste0("A group needs at least ", p$meta$min_n, " students in a term to have a point on the chart.")),
+        caution = "A student can have several signs at once, so the shares for the five signs add up to more than 100%.",
+        current = paste0("The signs that depend on grades are shown through ", fmt_term(p$meta$graded_edge), "."),
+        statistics = "retention#warning-signs")
     })
 
     output$college_table <- reactable::renderReactable({
@@ -896,12 +905,17 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$method_groups <- renderUI({
       p <- payload(); req(p)
-      tags$ul(
-        tags$li("The same students as the first section: everyone enrolled that term at the chosen level and home campus, transfer students included."),
-        tags$li("College is the college of the student's primary major that term."),
-        tags$li(paste0("A group's rate is read in each term it had ", p$meta$min_n, " or more students whose return ",
-                       "could be read; a group not read in the latest term is left out (",
-                       fmt_count(p$meta$n_groups_past), " here). Sorted with the lowest latest rate first.")))
+      cedar_method_notes(
+        start = "We start with the same students as the sections above: everyone at the chosen level and home campus who was enrolled that term, including transfer students.",
+        count = "We group them by the college of their main major that term, and work out the share of each group who were enrolled the next fall or spring. The table starts with the lowest share.",
+        left_out = paste0("A college needs at least ", p$meta$min_n, " students in a term to have a rate. ",
+                          if (p$meta$n_groups_past == 0L) "Every college that had one in the past has one in the latest term."
+                          else paste0(fmt_count(p$meta$n_groups_past), if (p$meta$n_groups_past == 1L) " college that" else " colleges that",
+                                      " had a rate in the past did not have enough students in the latest term and ",
+                                      if (p$meta$n_groups_past == 1L) "is" else "are", " not shown.")),
+        caution = "Colleges admit different students into their majors, so a lower rate does not mean a college serves its students less well.",
+        current = paste0("Registration records are complete through ", fmt_term(p$meta$edge), "."),
+        statistics = "retention#by-college")
     })
 
     output$courses_table <- reactable::renderReactable({
@@ -925,20 +939,19 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     output$method_courses <- renderUI({
       p <- payload(); crs <- courses(); req(p, crs)
       terms <- crs$terms
-      tags$ul(
-        tags$li(paste0("The students of the latest ", length(terms), " ", .retention_type(p), " terms with posted grades (",
-                       paste(vapply(terms, fmt_term, character(1)), collapse = ", "), ") at the chosen level and home ",
-                       "campus, transfer students included; each course is read by the campus that taught it. ",
-                       "A degree that term counts as finishing, not leaving.")),
-        tags$li(paste0("A course is listed when 100 or more of these students took it, 20 or more got a DFW, and the ",
-                       "students who did not pass came back less often than those who passed by more than chance ",
-                       "alone would explain. Each course is tested on its own, so among this many courses chance ",
-                       "still lists a few (a chi-squared test at the 5% level, not adjusted across courses).")),
-        tags$li(paste0("Chosen by the students a gap stands for: the students with a DFW times the gap, how many ",
-                       "more did not come back than would have at the passers' rate, so a large course with a ",
-                       "moderate gap is chosen before a small one with a wide gap. The top 25 are listed, shown ",
-                       "with the widest gap first; a column's heading sorts by it.")),
-        tags$li("The gap describes who fails the course as much as the course itself; Course Dynamics > Downstream > Coming Back reads one course in depth."))
+      cedar_method_notes(
+        start = paste0("We start with the students on this page who took a course in the latest ", length(terms), " ",
+                       .retention_type(p), " terms with grades (", .retention_and(vapply(terms, fmt_term, character(1))),
+                       "). If a student took a course more than once in those terms, we use the first time."),
+        count = "For each course we split the students into those who passed and those who got a D, an F or a withdrawal (DFW). For each half we work out the share who were enrolled the next fall or spring. A student who was awarded a degree that term counts as having come back.",
+        compare = c(
+          "The gap is the first share minus the second. We list a course only when the gap is larger than we would expect from chance alone (a chi-squared test at the 5% level).",
+          paste0("We run that test on each course separately, and we tested ", fmt_count(crs$n_tested %||% 0L),
+                 " of them. Chance alone would put about ", sprintf("%.0f", crs$n_by_chance %||% 0), " on the list."),
+          "To choose which courses to show, we multiply the gap by the number of students with a DFW. That estimates how many more of them would have come back if they had come back as often as the students who passed. We list the 25 courses with the highest number, and sort the table by the gap."),
+        left_out = "A course needs at least 100 of these students, and at least 20 with a DFW. Courses taught on two campuses are counted separately for each.",
+        caution = "Students who fail one course are often struggling in others too, so the gap is partly about who those students are. It does not show that the course caused them to leave. Course Dynamics > Downstream > Coming Back looks at one course in detail.",
+        statistics = "retention#courses-and-leaving")
     })
   })
 }

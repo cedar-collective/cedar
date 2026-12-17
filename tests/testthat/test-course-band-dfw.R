@@ -147,7 +147,7 @@ test_that("BD02: the page's lists, their count by chance and the sentence", {
   expect_equal(c(r$meta$n_harder, r$meta$n_easier), c(1L, 1L))
   # How to read the tables: the columns, then GATE 101 worked through.
   expect_snapshot(cat(retention_band_guide(r), sep = "\n"))
-  expect_length(retention_band_guide(two), 5L)
+  expect_length(retention_band_guide(two), 6L)
   expect_error(retention_dashboard_band_courses(bd02$attempts, bd02$student_terms, NULL,
                                                 list(term_type = "spring", data_edges = bd02$edges)), "no graded spring")
 })

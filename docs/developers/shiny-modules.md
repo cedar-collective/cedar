@@ -529,6 +529,47 @@ Rules:
   Dept Trends (Headcount, Credit Hours, Courses Taken) after the 2026-11-14
   pilot.
 
+#### The words in a method dialog
+
+A "How this is counted" dialog is written for a chair who has never seen the data, and checked by an
+analyst who has. Both have to be satisfied by it, so it has two layers: the dialog in everyday words,
+and a section of [Methods](../methods/) with the formula, the test and its limits. Each dialog links to
+its section.
+
+**Build it with `cedar_method_notes()`** (`R/modules/ui-helpers.R`). It gives every dialog the same
+parts in the same order, and leaves out a part that has nothing in it:
+
+| Argument | Label | Says |
+|---|---|---|
+| `start` | The records | which records we take, and whose |
+| `count` | What we count | each step from the records to the number, and what a rate is out of |
+| `compare` | How we compare | what makes a difference large enough to list or name |
+| `left_out` | What is left out | who or what is not counted, with this view's counts, and why |
+| `caution` | Keep in mind | what the numbers cannot show |
+| `current` | How current this is | the terms the data runs through |
+| `statistics` | (a link) | `"<page>#<anchor>"` under `docs/methods` |
+
+**How to write it**
+
+- Say what we do: "We take every student who...", "We count...", "We leave out...". One idea to a
+  sentence.
+- Start from what the data is (registration records, grades, degrees, the schedule). Name the thing,
+  and leave out the table.
+- Explain a term where it is first used: DFW is "a D, an F or a withdrawal".
+- Give the plain statement first and the statistical term after it: "larger than we would expect from
+  chance alone (more than two standard errors)".
+- When a page checks many courses, say how many, and how many chance alone would list.
+- Leave out the words we use among ourselves: settled, edge, anchor, cohort, band, floor, proxy,
+  snapshot, scope, "read" for counted, "carry" for have.
+- Leave out slogans ("a place to look, not a finding"). Say the limit itself.
+
+**The methods section** gives the unit of analysis, who is included, the formula, the comparison with its
+standard error or test, the minimums, whether anything adjusts for the number of comparisons, what the
+method assumes that is not quite true, and the function that does it. A change to a calculation changes
+its methods section in the same commit. A rule several pages share is on
+[Comparisons and Significance](../methods/statistics) and is linked, never repeated.
+`test-definitions.R` fails on a `statistics =` link whose section does not exist.
+
 ### Below a chart
 
 Readers look at the chart and almost never at what is under it, so under a

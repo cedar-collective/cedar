@@ -96,6 +96,9 @@ changelog:
         text: "CEDAR opens sooner. Since the course box change on December 14, every visit spent about five seconds listing every course for its course boxes before the first page could respond. That now takes a fraction of a second, and a page is ready in about half the time."
       - kind: hood
         text: "A page's loading screen could stay up over a page that had finished loading, until another choice was made. It now lifts when the page is ready. The sample institution that ships with CEDAR builds every page at start again."
+      - kind: clearer
+        text: "Retention explains every number in plain words. Each How this is counted box now starts from the records (which students, in which terms), says what was counted, how it was compared, who was left out, and what to be careful about. A statistical term comes only after the plain statement of it. Each box links to a new page for analysts, Methods on cedarplatform.org, which gives the formulas, the tests, the minimum group sizes and the limits of each comparison in full."
+        tab: "retention"
 
   - version: "v2.5.0"
     date: "2026-12-05"

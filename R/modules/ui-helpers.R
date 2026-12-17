@@ -144,6 +144,56 @@ cedar_method_panel <- function(method, title = "How this is counted", concept = 
   )
 }
 
+# The notes of a "How this is counted" dialog: the same parts, in the same
+# order and under the same labels, on every page
+# (docs/developers/shiny-modules.md#the-words-in-a-method-dialog). They are
+# written for a reader who has not seen the data, in full sentences, working
+# from what the data holds to the number on the page:
+#   start       who or what the section starts with, and the record it is in
+#   count       what is counted from them, a step at a time, and what each
+#               rate is out of
+#   compare     how two numbers are compared and what puts a row on a list or
+#               a word on a line: the plain statement first, the statistical
+#               term after it in parentheses
+#   left_out    who or what is left out, with this view's counts, and why
+#   caution     what the numbers cannot show
+#   current     the terms the data runs through
+#   statistics  the page and anchor under docs/methods that gives the same
+#               counting in full for an analyst ("retention#courses-and-leaving")
+# A part is text, a paragraph for each element, or tags; NULL, NA and empty
+# text leave a part out, so a caller passes what this view has.
+cedar_method_notes <- function(start = NULL, count = NULL, compare = NULL, left_out = NULL,
+                               caution = NULL, current = NULL, statistics = NULL) {
+  labels <- c(start = "The records", count = "What we count", compare = "How we compare",
+              left_out = "What is left out", caution = "Keep in mind", current = "How current this is")
+  parts <- list(start = start, count = count, compare = compare, left_out = left_out,
+                caution = caution, current = current)
+  body <- function(part) {
+    if (is.null(part)) return(NULL)
+    if (!is.character(part)) return(part)
+    part <- part[!is.na(part) & nzchar(trimws(part))]
+    if (length(part) == 0L) return(NULL)
+    lapply(part, tags$p)
+  }
+  blocks <- lapply(names(parts), function(name) {
+    shown <- body(parts[[name]])
+    if (is.null(shown)) return(NULL)
+    tags$div(class = "cedar-method-part", tags$p(class = "cedar-method-label", labels[[name]]), shown)
+  })
+  blocks <- Filter(Negate(is.null), blocks)
+  if (!is.null(statistics)) {
+    if (!is.character(statistics) || length(statistics) != 1L || !grepl("^[a-z0-9-]+#[a-z0-9-]+$", statistics)) {
+      stop("cedar_method_notes(): statistics is \"<page>#<anchor>\" under docs/methods.", call. = FALSE)
+    }
+    page <- strsplit(statistics, "#", fixed = TRUE)[[1]]
+    blocks <- c(blocks, list(tags$p(
+      class = "cedar-method-statistics",
+      cedar_docs_link(paste0("methods/", page[[1]], "#", page[[2]]), "For analysts: the statistics in full \u2192"))))
+  }
+  if (length(blocks) == 0L) return(NULL)
+  tags$div(class = "cedar-method-notes", blocks)
+}
+
 # A section's sentence with its method link after it, on one line of text.
 cedar_section_lede <- function(description_tag, method_panel, class = NULL) {
   if (is.null(description_tag) && is.null(method_panel)) return(NULL)
