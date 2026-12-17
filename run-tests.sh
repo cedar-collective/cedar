@@ -149,14 +149,24 @@ REPORT_SCOPE=smoke
 # know that a cone change altered a rendered number, so widen it by hand when
 # the blast radius is larger than the paths suggest.
 plan_from_changes() {
-  local base="" ref candidate files f
+  local base="" ref candidate files f head work
   # Where this branch left main. The local main of a clone that works in
   # branches and worktrees is rarely pulled, and against a main weeks old the
   # diff is everyone's work since (ISSUES M78). So ask origin/main as well,
   # as it stood at the last fetch, and take the later of the two.
+  #
+  # On main itself the local main is HEAD. With an issue in hand that is the
+  # point to compare with: what is not committed is the issue, and the day's
+  # earlier commits were each checked before they were made. With nothing in
+  # hand it made the day's commits no change at all, and the end-of-day run
+  # selected no browser suite (ISSUES M110): there the diff is the one with
+  # origin/main, which is what the push will deploy.
+  head="$(git rev-parse HEAD 2>/dev/null || true)"
+  work="$({ git diff --name-only HEAD 2>/dev/null; git ls-files --others --exclude-standard; } | sed '/^$/d')"
   for ref in origin/main main; do
     candidate="$(git merge-base HEAD "$ref" 2>/dev/null || true)"
     [ -n "$candidate" ] || continue
+    [ "$ref" = main ] && [ "$candidate" = "$head" ] && [ -z "$work" ] && continue
     if [ -z "$base" ] || git merge-base --is-ancestor "$base" "$candidate" 2>/dev/null; then
       base="$candidate"
     fi

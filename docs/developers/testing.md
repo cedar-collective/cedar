@@ -303,7 +303,11 @@ source; never call focused or synthetic success a full institutional pass.
 
 The diff is this branch's since it left `origin/main` (as of the last fetch)
 or the local `main`, whichever is the later: a local `main` left weeks behind
-would put everyone's work since into it. The pull-request checks say the same
+would put everyone's work since into it. On `main` itself, where the local
+`main` is the commit being worked on, the diff is what is not committed yet
+(the issue in hand); with nothing uncommitted it is the day's commits, the
+diff with `origin/main`, which is how the end-of-day run selects the browser
+suites of every page the day changed. The pull-request checks say the same
 about model source where a merger sees it, as a check named `Deploy: rebuilds
 both projection bundles (about 45 minutes)` or `Deploy: no projection rebuild`.
 
@@ -336,9 +340,10 @@ Main is pushed once a day, so the diff since `origin/main` is every issue of
 the day, each one checked before its commit; asked about all of them, the
 first issue that touched shared code would make every later run that day the
 whole suite. With nothing uncommitted (a pull request's check, a run after
-the commit) the question is the whole diff. The stages other than the R tests
-still read the whole diff. So an issue is checked before it is committed: a
-commit made without its check is not seen again until the end-of-day run.
+the commit) the question is the whole diff. On a branch the stages other than
+the R tests still read the whole diff; on `main` they read what is not
+committed, as above. So an issue is checked before it is committed: a commit
+made without its check is not seen again until the end-of-day run.
 
 How reach is read (the script's header has every rule):
 

@@ -79,6 +79,8 @@ test_that("the change analysis says when a diff touches projection model source"
             'case "${0##*/} $*" in',
             '  "git merge-base HEAD origin/main") echo 1111111 ;;',
             '  "git merge-base HEAD main") echo 0000000 ;;',
+            '  "git rev-parse HEAD") echo "$CEDAR_FAKE_HEAD" ;;',
+            '  "git diff --name-only HEAD") printf "%s\\n" $CEDAR_FAKE_IN_HAND ;;',
             '  "git merge-base --is-ancestor 1111111 0000000") [ "$CEDAR_FAKE_LATER" = main ] || exit 1 ;;',
             '  "git diff --name-only 1111111 HEAD") printf "%s\\n" $CEDAR_FAKE_SINCE_ORIGIN ;;',
             '  "git diff --name-only 0000000 HEAD") printf "%s\\n" $CEDAR_FAKE_SINCE_MAIN ;;',
@@ -94,10 +96,12 @@ test_that("the change analysis says when a diff touches projection model source"
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
                       CEDAR_MIN_FREE_GB = "0"))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
-  analysis <- function(since_origin, since_main = since_origin, later = "origin") {
+  analysis <- function(since_origin, since_main = since_origin, later = "origin", head = "2222222",
+                       in_hand = character(0)) {
     withr::local_envvar(c(CEDAR_FAKE_SINCE_ORIGIN = paste(since_origin, collapse = " "),
                           CEDAR_FAKE_SINCE_MAIN = paste(since_main, collapse = " "),
-                          CEDAR_FAKE_LATER = later))
+                          CEDAR_FAKE_LATER = later, CEDAR_FAKE_HEAD = head,
+                          CEDAR_FAKE_IN_HAND = paste(in_hand, collapse = " ")))
     said <- system2("bash", c(shQuote(runner), "--changed"), stdout = TRUE, stderr = FALSE)
     expect_null(attr(said, "status"))
     from <- match("change analysis:", said)
@@ -119,6 +123,15 @@ test_that("the change analysis says when a diff touches projection model source"
   # compared with.
   expect_identical(analysis(helper, since_main = with_model_source), analysis(helper))
   expect_identical(analysis(with_model_source, since_main = helper, later = "main"), analysis(helper))
+  # ISSUES M110. On main itself the local main is HEAD and has no diff with
+  # it: with nothing in hand, the day's commits are the diff with origin/main,
+  # not no change at all. With an issue in hand, the issue is what is read:
+  # the day's earlier commits, a model file among them, are not.
+  expect_identical(analysis(with_model_source, since_main = character(0), later = "main", head = "0000000"),
+                   analysis(with_model_source))
+  expect_identical(analysis(with_model_source, since_main = helper, later = "main", head = "0000000",
+                            in_hand = helper),
+                   analysis(helper, in_hand = helper))
 })
 
 test_that("the pull-request checks name a merge that will rebuild the projection bundles", {

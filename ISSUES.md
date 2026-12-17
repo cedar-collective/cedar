@@ -8122,6 +8122,21 @@ program's name, a pre-major with no `leads_to`), and found none.
 
 ### Testing and pipeline safety
 
+**M110 — On `main`, `./run-tests.sh --changed` read the day's commits as no
+change.** Resolved 2026-12-16. The change analysis compares a branch with the
+later of the two points where it left `origin/main` and the local `main`
+([M78](#improvements)). Since work moved onto `main` itself (2026-12-13) the
+local `main` is the commit being worked on: with an issue in hand the diff
+was that issue alone, which is what a check before a commit wants, but with
+everything committed it was empty, and the end-of-day run the runbook sends
+through `--changed` to pick "the browser suites of every page the day
+changed" printed "no changes detected — defaulting to the R gate" and ran no
+browser suite (2026-12-16, ten commits ahead of `origin/main`). The suites
+run on 2026-12-14 and 2026-12-15 were picked by hand. Now, on `main` with
+nothing uncommitted, the diff is the one with `origin/main`; with an issue in
+hand it is still the issue. `test-ci.R` holds both against a stand-in `git`
+(`scripts/check-test-catches.R`: 2 of 2 caught).
+
 **M109 — The synthetic app can fail without a check saying so.** Open; found
 2026-12-16 ([I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification),
 [I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished)).
