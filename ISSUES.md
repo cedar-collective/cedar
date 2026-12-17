@@ -38,7 +38,6 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I150](#i150--a-sessions-start-takes-about-twice-as-long-as-it-did-in-november) | Defect | On the development machine a session's whole start (opening the app to its first settled page) took 4 to 6 s on 2026-11-26, 6 to 9 s on 2026-12-12 and 9 to 14 s on 2026-12-16. Every reader pays it on every visit. What grew is not yet found: the measure is printed by `./run-tests.sh --e2e --fresh` and held by no test, and production has not been timed. Found 2026-12-16 |
 | [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Defect | Course Dynamics run for a course with no students on the campus chosen (a branch course with Campus set to ABQ) draws its headings over empty sections, with one table in error, where it should say the course was not taught there. |
 | [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Defect | Some courses renumbered for Spring and Fall 2026 have no row in `code_history.csv` (Operations Management, `MGMT 300` to `BUSA 3001`, is one), so each is two courses to every analysis that follows a course across terms, and a degree plan that names the new number matches no student who took the old one. Of the 377 course numbers the degree plans name, 18 first appear after Fall 2025 with no confirmed rename behind them. Across the schedule, 41 renumberings (business, population health, four others) are drafted with their evidence and wait on a person's confirmation. Graduation > What They Took counts the plan numbers it could not have matched and says so. |
 | [I139](#i139--four-readers-do-not-yet-read-a-crosslisted-classs-listings-on-their-own-seats) | Defect | Enrollment > Courses and Course Topics leave a crosslisted section's fill blank on the older reading that its listings share one set of seats; Regstats' full-course screen leaves out a course that is only another class's partner code (12 to 15 a term would be listed, most with room under the class's other code, which the table cannot yet say); and the projections' history reads a class's scheduled seats under its home listing only (not measured). Each listing has its own limit (I138) |
@@ -75,6 +74,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I150](#i150--a-sessions-start-takes-about-twice-as-long-as-it-did-in-november) | Defect | Resolved 2026-12-16: every session spent about four seconds listing every course for its course boxes before its first page could respond (`course_picker_choices()` removed duplicates from a data frame of the whole class list, the slow way), from the 2026-12-14 course-box change. On production a home page took 14 to 18 s to settle; locally a start fell from 12 to 16 s to 6 to 8 s with the fix. Production is timed again after the deploy |
 | [I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished) | Defect | Resolved 2026-12-16: a page's loading overlay could stay up, counting "Working for …", over a page that had finished, until something else reached the server. Seen on the synthetic institution's Dept Trends, after a change of department with a tab other than Headcount open; whether production showed it was not established. The fault was in the overlay every page shares, from the 2026-12-14 change to how pages load. The synthetic browser suite fails on it, and was not run between that change and 2026-12-16 |
 | [I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification) | Defect | Resolved 2026-12-16: the synthetic app's start-up failed two of its jobs (three with Course Pairs), because its empty applicants table named the high-school GPA column as no export does and the transform dropped it. The table now carries the export's name; all 47 jobs build |
 | [I148](#i148--harder-together-counted-students-with-an-incomplete-record-as-in-a-first-term) | Defect | Resolved 2026-12-16: Harder Together's count sentence put students whose record begins before the data, and who had no entering GPA, under "in a first term" (CHEM 1215 in fall terms at ABQ read 66% first-term and 10% incomplete; it is 46% and 30%). No rate or candidate was affected |
@@ -179,18 +179,19 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 ## I150 — A session's start takes about twice as long as it did in November
 
-**Status:** open. Not diagnosed.
+**Status:** resolved 2026-12-16, the part a profile found. Production is timed
+again after the deploy; what is left of the growth since November is below.
 **Found:** 2026-12-16, in the figures `tests/e2e/fresh-start.test.mjs` prints
 beside its checks, run because the Course Pairs change added a job to
 `global.R`.
-**Severity:** not known until production is timed. If it is the code, every
-reader waits the extra seconds on every visit.
-**Affects:** every page: the time from opening the app to its first settled
+**Severity:** high for how it felt: every reader, on every visit, waited
+about five seconds longer for the first page, from the 2026-12-14 deploy.
+**Affected:** every page: the time from opening the app to its first settled
 page.
 
-### What is known
+### What was seen
 
-The run keeps each session's whole start on the machine it ran on
+The fresh-start run keeps each session's whole start on the machine it ran on
 (`tests/e2e/.fresh-start-history.jsonl`, not committed). On the development
 Mac, six sessions of a process just started, in seconds:
 
@@ -203,35 +204,57 @@ Mac, six sessions of a process just started, in seconds:
 | 2026-12-16 | `b88172ab` with the Course Pairs change | 12.4, 11.6, 13.1, 13.7, 12.4, 13.0 |
 | 2026-12-16, the same process a few minutes on | the same | 12.4, 9.4, 11.4, 10.7, 11.3, 12.3 |
 
-The server begins as soon after the connection as it did (0.2 to 0.6 s), so
-this is not [I81](#i81--the-first-sessions-after-a-restart-wait-while-the-server-code-is-compiled)
-again, and the page itself is served no slower (2.1 to 3.1 s for the plain
-request, the same afternoon). The time is in what a session does once its
-server function is running.
+**Production showed it too**, on the code deployed 2026-12-15 (`2cdaf574`),
+so it was not that day's work: six visits to the home page through an ssh
+tunnel settled after 14.4, 14.9, 16.3, 17.7, 16.1 and 16.0 s, of which 5.2 to
+6.3 s was the page arriving and 8.5 to 10.8 s the session's set-up. The same
+six visits to the local app that hour: 14.4, 12.4, 13.8, 14.4, 13.7, 15.7 s.
 
-### What is not known
+### Cause
 
-- **Which change.** Four days of work lie between the last two runs (College,
-  Course Formats, Holds > At a Glance, the figure cards, the one course box,
-  the page-loading change) and Course Pairs was not timed apart from them.
-  Its server does nothing until its tab is open, by reading; that is not a
-  measurement.
-- **How much is the machine.** The Mac was using 2 to 3 GB of swap on
-  2026-12-16. The second run that day, with nothing else running, was still
-  9 to 12 s.
-- **Production.** Not timed.
+A line profile of a session's start
+([performance-monitoring.md](docs/developers/performance-monitoring.md#a-sessions-start)),
+on the second and third sessions of a process: 10.6 and 8.7 s of R time, of
+which 4.9 and 3.8 s were one line, `R/branches/courses.R` line 383,
+
+```r
+pairs <- unique(data.frame(course_id = tbl$course_id, code = listed, stringsAsFactors = FALSE))
+```
+
+and about 2 s more were garbage collections, most of them its doing.
+`course_picker_choices()` lists every course for a course box
+(`201b77fb`, 2026-12-14, M104). A session fills four boxes as it starts
+(Enrollment's twice, Course Dynamics', and Waitlist's from the class list),
+each from a whole table, and `unique()` on a data frame compares its rows one
+by one: 2.7 to 3.8 s for the class list's 1.85 million rows alone. The lists
+are the same for every session.
 
 ### Reproduce
 
-`./run-tests.sh --e2e --fresh` on the local app prints the six starts beside
-the last run on other code.
+On the commit before the fix: `./run-tests.sh --e2e --fresh` on the local app
+prints the six starts beside the last run on other code.
 
-### Next
+### Fix
 
-A line profile of one session's start
-([performance-monitoring.md](docs/developers/performance-monitoring.md#a-sessions-start)),
-on the third session of a process, read beside the same profile of
-`9263075f`; and three sessions timed on production, read-only.
+`distinct()` in place of `unique()`: the same rows in the same order
+(`test-courses.R`, 115 checks, unchanged), in a fraction of a second. After
+it, on the local app, three runs of six sessions: 6.9, 6.4, 6.5, 6.2, 6.4,
+7.7; 6.3, 6.4, 7.7, 6.2, 6.2, 8.1; 6.8, 7.4, 8.2, 6.4, 6.8, 7.8 s. A
+session's R time fell to 3.4 s in the profile, with 0.2 s of collection.
+
+### Left
+
+- **Production after the deploy**: the same six visits, to set beside the
+  14 to 18 s above.
+- **A start is still 6 to 8 s where November's was 4 to 6.** The profile
+  after the fix has no one line to blame: the server function's own body is
+  1.9 s, and the rest is spread over the pages' set-up, which every session
+  runs for every page (M75). Not diagnosed further.
+- **Nothing held it.** The run that prints a start is asked for when
+  `global.R` or another start file changes; this came in a branch file and
+  the body of `server.R`, and went out on 2026-12-14 with no start timed.
+  The four boxes' lists could be made once per process, which would take a
+  session's start out of reach of the next slow line in them.
 
 ## I149 — A loading overlay could stay up over a page that had finished
 
@@ -1321,6 +1344,15 @@ needs more than the 0.35 GiB then left. On a process just started (3.32 GiB
 after its build-ahead) the suite passes. Until the cause is found, a run of
 more than about five suites restarts the app between batches: that evening's
 other eight passed in batches of three, three and two.
+
+Later that night, with the [I150](#i150--a-sessions-start-takes-about-twice-as-long-as-it-did-in-november)
+fix in (each session no longer builds and throws away a copy of the class
+list's courses), a new process stood at 2.91 GiB after its build-ahead and
+2.95 GiB after eighteen sessions, where the evening's others stood at 3.15 to
+3.35 and climbed to 3.49. One start, so a sign and not a finding: read it
+again over a run of suites. `docker stats` was within 0.1 GiB of the R
+process's own memory when both were read (2.95 against 2.82 GiB resident,
+2.89 GiB in the container's count of memory that is not file cache).
 
 ### Reproduction
 

@@ -380,7 +380,10 @@ course_code_lookup <- function(tbl, caller = "course_code_lookup") {
 course_picker_choices <- function(tbl, courses) {
   listed <- .listed_codes(tbl, "course_picker_choices")
   .courses_need(courses, c("course_id", "course_title"), "course_picker_choices(): courses")
-  pairs <- unique(data.frame(course_id = tbl$course_id, code = listed, stringsAsFactors = FALSE))
+  # distinct(), not unique(): every session fills its course boxes from whole
+  # tables as it starts, and unique() on a data frame of the class list's rows
+  # took 2.7 seconds of each session's start (ISSUES I150).
+  pairs <- distinct(data.frame(course_id = tbl$course_id, code = listed, stringsAsFactors = FALSE))
   pairs <- pairs[!is.na(pairs$course_id), , drop = FALSE]
   ids <- unique(pairs$course_id)
   unknown <- setdiff(ids, courses$course_id)
