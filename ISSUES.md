@@ -1345,14 +1345,15 @@ after its build-ahead) the suite passes. Until the cause is found, a run of
 more than about five suites restarts the app between batches: that evening's
 other eight passed in batches of three, three and two.
 
-Later that night, with the [I150](#i150--a-sessions-start-takes-about-twice-as-long-as-it-did-in-november)
-fix in (each session no longer builds and throws away a copy of the class
-list's courses), a new process stood at 2.91 GiB after its build-ahead and
-2.95 GiB after eighteen sessions, where the evening's others stood at 3.15 to
-3.35 and climbed to 3.49. One start, so a sign and not a finding: read it
-again over a run of suites. `docker stats` was within 0.1 GiB of the R
-process's own memory when both were read (2.95 against 2.82 GiB resident,
-2.89 GiB in the container's count of memory that is not file cache).
+**Starts differ by more than anything else measured here.** That night,
+the same code and data: a process stood at 2.91 GiB after its build-ahead
+(and 2.95 after eighteen sessions), and the next at 3.39. The evening's
+others were 3.15 to 3.35. So the 0.2 GiB given to Course Pairs' job above is
+one start's reading, and no figure here separates a change from a start.
+`docker stats` was within 0.1 GiB of the R process's own memory when both
+were read (2.95 against 2.82 GiB resident, 2.89 GiB in the container's count
+of memory that is not file cache). Next: read the R process's memory at each
+`[preload]` line over three starts, and across the spring run of DFW Rates.
 
 ### Reproduction
 
