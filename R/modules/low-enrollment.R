@@ -172,7 +172,7 @@ lowEnrollmentServer <- function(id, sections, current_term, min_days_after_start
     output$le_method <- renderUI({
       page <- le_page()
       req(page, page$mode != "mixed")
-      lapply(low_enrollment_method_notes(page), tags$p)
+      do.call(cedar_method_notes, low_enrollment_method_notes(page))
     })
 
     for (level in names(LOW_ENROLLMENT_LEVELS)) {

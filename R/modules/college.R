@@ -295,8 +295,7 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       })
       output[[paste0("method_", part)]] <- renderUI({
         p <- page(); req(p)
-        tags$ul(lapply(college_page_method_notes(p, part), tags$li),
-                if (part == "dfw") tags$li(cedar_definition_note("dfw")))
+        do.call(cedar_method_notes, college_page_method_notes(p, part))
       })
     })
 

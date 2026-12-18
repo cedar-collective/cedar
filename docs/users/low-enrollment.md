@@ -26,7 +26,7 @@ It is a list to look into, not a verdict. A small class can be a required course
 
 The scope bar says which list ran, and for which campuses, departments and terms: it describes the list on screen, whatever the filters above it now say. Terms of both kinds cannot be listed together, because the two lists do not share columns: the page says which term gets which and asks for one kind.
 
-A note above the list says so when the counts were pulled before registration settled. Those sections can still gain or lose students.
+A note above the list says so when the counts were downloaded before registration closed. Those sections can still gain or lose students.
 
 ---
 

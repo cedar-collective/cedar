@@ -57,9 +57,9 @@ LOW_ENROLLMENT_HISTORY_LIMIT <- 500L
 LOW_ENROLLMENT_JUDGED_COLUMN <- c(alerts = "XL Total", concerns = "Hist Avg")
 
 LOW_ENROLLMENT_SPLIT_NOTE <- paste0(
-  "Crosslisted courses that span the undergraduate and graduate levels: at least one ",
-  "section numbered 499 or lower and one numbered 500 or higher. Split Partners names ",
-  "every course in the group, and XL Total is the group's combined class.")
+  "Classes listed under both an undergraduate and a graduate number: at least one code is 499 ",
+  "or lower and one is 500 or higher. Split Partners names every course the class is listed ",
+  "under, and XL Total is everyone in the class.")
 
 #' The Low Enrollment page's payload for one run
 #'
@@ -447,7 +447,7 @@ low_enrollment_view_notes <- function(page) {
       text = paste0(
         "Each scheduled course is compared with its own enrollment in its last ",
         LOW_ENROLLMENT_HISTORY_TERMS, " ", season, " terms on the same campus. ",
-        "Courses in the green band have met the threshold but sit near it. A course with no ",
+        "Courses in green are above the threshold but close to it. A course with no ",
         season, " history there lists where else it has run.")
     )))
   }
@@ -457,10 +457,10 @@ low_enrollment_view_notes <- function(page) {
                               page$term_views$registration_open %in% TRUE, ]
   if (nrow(moving) > 0) {
     notes <- c(notes, list(list(
-      lead = "Registration had not settled when these counts were pulled. ",
+      lead = "Registration was still open when these counts were downloaded. ",
       text = paste0(
         "Counts for ", paste(.low_enrollment_pull_labels(moving), collapse = " and "),
-        " come from a pull made before registration settled, so sections can still ",
+        " were downloaded before registration closed, so sections can still ",
         "gain or lose students. Compare each section with its history before acting.")
     )))
   }
@@ -496,10 +496,10 @@ low_enrollment_mixed_terms_note <- function(page) {
 low_enrollment_empty_note <- function(page) {
   if (identical(page$mode, "concerns")) {
     return(paste0(
-      "Nothing to review. No course scheduled in this scope has averaged under its threshold, ",
+      "Nothing to review. No scheduled course in these filters has averaged under its threshold, ",
       "or within five students of it, and none is without same-season history."))
   }
-  paste0("Nothing to review. No active section in this scope is at its threshold, under it, ",
+  paste0("Nothing to review. No active section in these filters is at its threshold, under it, ",
          "or within a quarter above it.")
 }
 
@@ -521,48 +521,51 @@ low_enrollment_section_words <- function(mode) {
   }
 }
 
-#' How the list on screen is counted, one paragraph an item
+#' How the list on screen is counted
 #'
 #' @param page A `build_low_enrollment_page()` payload (not mixed).
-#' @return A character vector of paragraphs for the section's method slot.
+#' @return The parts of the dialog, for cedar_method_notes().
 low_enrollment_method_notes <- function(page) {
   thresholds <- paste(tolower(LOW_ENROLLMENT_LEVELS[names(page$thresholds)]), page$thresholds,
                       collapse = ", ")
+  concerns <- identical(page$mode, "concerns")
   bands <- paste0(
-    "The bands are shares of the row's own threshold: red under 50%, yellow 50% to 75%, ",
-    if (identical(page$mode, "concerns")) "blue 75% up to it, green at or over it."
-    else "blue 75% up to and at it, green over it.")
-  if (identical(page$mode, "concerns")) {
-    return(c(
-      paste0("One row per scheduled course and campus, from active sections on the schedule ",
-             "after the excluded-course list. Thresholds for this run: ", thresholds, "."),
-      paste0("Hist Avg is the course's average combined enrollment over its last ",
-             LOW_ENROLLMENT_HISTORY_TERMS, " terms of the same season on the same campus, and ",
-             "is the number judged. A course is listed when that average is under its ",
-             "threshold or within five students of it, or when it has no such history."),
-      paste0(bands, " A course with no same-season history has no average: it is gray, ",
-             "counted on its own card, and its Prior History lists its latest offerings in ",
-             "other seasons, on other campuses or as other topics, which never set the average."),
-      paste0("Sects is the number of scheduled home sections. Trend is the direction of a ",
-             "straight line through the earlier terms. # Terms is how many of them there were.")
-    ))
+    "The colors show how close each row is to its own minimum: red is under half of it, yellow is 50% to 75%, ",
+    if (concerns) "blue is 75% or more but still under, and green is at or over it."
+    else "blue is 75% up to and including it, and green is over it.")
+  if (concerns) {
+    return(list(
+      start = "No one has registered for this term yet, so we start with the class schedule: every course with an active section, on each campus. We look up how many students the course has had before.",
+      count = c(
+        paste0("Hist Avg is the course's average enrollment over its last ", LOW_ENROLLMENT_HISTORY_TERMS,
+               " terms of the same season, on the same campus. A crosslisted class counts all its students together."),
+        "Sects is the number of sections scheduled. # Terms is how many earlier terms we used. Trend is the direction of a straight line through them, with no test of whether it is more than chance."),
+      compare = c(
+        paste0("We compare that average with the minimum for the course's level: ", thresholds, ". We list a course if its average is ",
+               "under the minimum or within five students of it."),
+        bands),
+      left_out = c(
+        "Courses on the excluded list, such as independent study.",
+        "A course with no history in this season has no average. It is listed, shown in gray and counted on its own card. Prior History shows its latest offerings in other seasons, on other campuses or under other topics. We do not use those to judge it."),
+      statistics = "low-enrollment#schedule-check"))
   }
-  c(
-    paste0("One row per active section, after the excluded-course list. Thresholds for this ",
-           "run: ", thresholds, ". ",
-           if (page$min_enrl <= 0) "Sections with no students are listed too."
-           else if (page$min_enrl == 1) "Sections with no students are left out."
-           else paste0("Sections with fewer than ", format(page$min_enrl, trim = TRUE),
-                       " students are left out.")),
-    paste0("XL Total is the number judged: the section's own students, or for a crosslisted ",
-           "section the combined class across its partners. A section is listed when that is ",
-           "at or under its threshold, or within a quarter above it."),
-    bands,
-    paste0("Enrolled is the section's own students, and the cards' Total Students and Avg ",
-           "Enrollment add those up. Sects is the number of active home sections of the course ",
-           "that term, and Course Total their combined classes."),
-    paste0("Prior History is the course's enrollment in its last ", LOW_ENROLLMENT_HISTORY_TERMS,
-           " earlier terms. A run that lists more than ", page$history_limit,
-           " sections leaves it out.")
-  )
+  list(
+    start = "We start with the class schedule: every active section this term and the students enrolled in it.",
+    count = c(
+      "XL Total is the number we compare with the minimum. It is the section's own students or, for a crosslisted class, everyone in the class under all its codes.",
+      "Enrolled is the section's own students. The cards for Total Students and Avg Enrollment use that number.",
+      paste0("Sects is how many sections the course has this term, and Course Total is everyone in them. Prior History is the course's enrollment in its last ",
+             LOW_ENROLLMENT_HISTORY_TERMS, " earlier terms.")),
+    compare = c(
+      paste0("We compare each class with the minimum for its level: ", thresholds, ". We list a section if its class is at or under the ",
+             "minimum, or up to a quarter above it."),
+      bands),
+    left_out = c(
+      "Courses on the excluded list, such as independent study.",
+      if (page$min_enrl <= 0) "Sections with no students are included."
+      else if (page$min_enrl == 1) "Sections with no students."
+      else paste0("Sections with fewer than ", format(page$min_enrl, trim = TRUE), " students."),
+      paste0("Prior History is not shown when more than ", page$history_limit, " sections are listed.")),
+    caution = "A small class may be a required course, a capstone, or a section added on purpose. We cannot tell that from the schedule.",
+    statistics = "low-enrollment#sections")
 }

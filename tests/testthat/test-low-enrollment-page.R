@@ -331,12 +331,12 @@ test_that("each view's section says what it lists and how it is counted", {
   page <- build_low_enrollment_page(test_sections, list(term = "202010"),
                                     current_term = 202080L, min_days_after_start = 14L)
   expect_snapshot(str(low_enrollment_section_words("alerts")))
-  expect_snapshot(cat(low_enrollment_method_notes(page), sep = "\n\n"))
+  expect_snapshot(cat(unlist(low_enrollment_method_notes(page)), sep = "\n\n"))
 
   schedule <- build_low_enrollment_page(test_sections_schedule, list(term = "202110"),
                                         current_term = 202080L, min_days_after_start = 14L)
   expect_snapshot(str(low_enrollment_section_words("concerns")))
-  expect_snapshot(cat(low_enrollment_method_notes(schedule), sep = "\n\n"))
+  expect_snapshot(cat(unlist(low_enrollment_method_notes(schedule)), sep = "\n\n"))
   expect_snapshot(cat(LOW_ENROLLMENT_SPLIT_NOTE))
   expect_error(low_enrollment_section_words("mixed"), "no section for mode")
 })

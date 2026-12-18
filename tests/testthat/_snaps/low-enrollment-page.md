@@ -10,14 +10,14 @@
     Code
       cat(low_enrollment_empty_note(none))
     Output
-      Nothing to review. No active section in this scope is at its threshold, under it, or within a quarter above it.
+      Nothing to review. No active section in these filters is at its threshold, under it, or within a quarter above it.
 
 ---
 
     Code
       cat(low_enrollment_empty_note(list(mode = "concerns")))
     Output
-      Nothing to review. No course scheduled in this scope has averaged under its threshold, or within five students of it, and none is without same-season history.
+      Nothing to review. No scheduled course in these filters has averaged under its threshold, or within five students of it, and none is without same-season history.
 
 # the cards say what each band is, in each view's own words
 
@@ -67,10 +67,10 @@
     Output
       [[1]]
       [[1]]$lead
-      [1] "Registration had not settled when these counts were pulled. "
+      [1] "Registration was still open when these counts were downloaded. "
       
       [[1]]$text
-      [1] "Counts for Fall 2020 (pulled Aug 17, 2020) come from a pull made before registration settled, so sections can still gain or lose students. Compare each section with its history before acting."
+      [1] "Counts for Fall 2020 (pulled Aug 17, 2020) were downloaded before registration closed, so sections can still gain or lose students. Compare each section with its history before acting."
       
       
 
@@ -84,7 +84,7 @@
       [1] "Schedule check: Spring 2021 has no registrations yet. "
       
       [[1]]$text
-      [1] "Each scheduled course is compared with its own enrollment in its last 4 spring terms on the same campus. Courses in the green band have met the threshold but sit near it. A course with no spring history there lists where else it has run."
+      [1] "Each scheduled course is compared with its own enrollment in its last 4 spring terms on the same campus. Courses in green are above the threshold but close to it. A course with no spring history there lists where else it has run."
       
       
 
@@ -159,17 +159,29 @@
 ---
 
     Code
-      cat(low_enrollment_method_notes(page), sep = "\n\n")
+      cat(unlist(low_enrollment_method_notes(page)), sep = "\n\n")
     Output
-      One row per active section, after the excluded-course list. Thresholds for this run: lower 12, upper 12, split 10, graduate 5. Sections with no students are left out.
+      We start with the class schedule: every active section this term and the students enrolled in it.
       
-      XL Total is the number judged: the section's own students, or for a crosslisted section the combined class across its partners. A section is listed when that is at or under its threshold, or within a quarter above it.
+      XL Total is the number we compare with the minimum. It is the section's own students or, for a crosslisted class, everyone in the class under all its codes.
       
-      The bands are shares of the row's own threshold: red under 50%, yellow 50% to 75%, blue 75% up to and at it, green over it.
+      Enrolled is the section's own students. The cards for Total Students and Avg Enrollment use that number.
       
-      Enrolled is the section's own students, and the cards' Total Students and Avg Enrollment add those up. Sects is the number of active home sections of the course that term, and Course Total their combined classes.
+      Sects is how many sections the course has this term, and Course Total is everyone in them. Prior History is the course's enrollment in its last 4 earlier terms.
       
-      Prior History is the course's enrollment in its last 4 earlier terms. A run that lists more than 500 sections leaves it out.
+      We compare each class with the minimum for its level: lower 12, upper 12, split 10, graduate 5. We list a section if its class is at or under the minimum, or up to a quarter above it.
+      
+      The colors show how close each row is to its own minimum: red is under half of it, yellow is 50% to 75%, blue is 75% up to and including it, and green is over it.
+      
+      Courses on the excluded list, such as independent study.
+      
+      Sections with no students.
+      
+      Prior History is not shown when more than 500 sections are listed.
+      
+      A small class may be a required course, a capstone, or a section added on purpose. We cannot tell that from the schedule.
+      
+      low-enrollment#sections
 
 ---
 
@@ -183,20 +195,28 @@
 ---
 
     Code
-      cat(low_enrollment_method_notes(schedule), sep = "\n\n")
+      cat(unlist(low_enrollment_method_notes(schedule)), sep = "\n\n")
     Output
-      One row per scheduled course and campus, from active sections on the schedule after the excluded-course list. Thresholds for this run: lower 12, upper 12, split 10, graduate 5.
+      No one has registered for this term yet, so we start with the class schedule: every course with an active section, on each campus. We look up how many students the course has had before.
       
-      Hist Avg is the course's average combined enrollment over its last 4 terms of the same season on the same campus, and is the number judged. A course is listed when that average is under its threshold or within five students of it, or when it has no such history.
+      Hist Avg is the course's average enrollment over its last 4 terms of the same season, on the same campus. A crosslisted class counts all its students together.
       
-      The bands are shares of the row's own threshold: red under 50%, yellow 50% to 75%, blue 75% up to it, green at or over it. A course with no same-season history has no average: it is gray, counted on its own card, and its Prior History lists its latest offerings in other seasons, on other campuses or as other topics, which never set the average.
+      Sects is the number of sections scheduled. # Terms is how many earlier terms we used. Trend is the direction of a straight line through them, with no test of whether it is more than chance.
       
-      Sects is the number of scheduled home sections. Trend is the direction of a straight line through the earlier terms. # Terms is how many of them there were.
+      We compare that average with the minimum for the course's level: lower 12, upper 12, split 10, graduate 5. We list a course if its average is under the minimum or within five students of it.
+      
+      The colors show how close each row is to its own minimum: red is under half of it, yellow is 50% to 75%, blue is 75% or more but still under, and green is at or over it.
+      
+      Courses on the excluded list, such as independent study.
+      
+      A course with no history in this season has no average. It is listed, shown in gray and counted on its own card. Prior History shows its latest offerings in other seasons, on other campuses or under other topics. We do not use those to judge it.
+      
+      low-enrollment#schedule-check
 
 ---
 
     Code
       cat(LOW_ENROLLMENT_SPLIT_NOTE)
     Output
-      Crosslisted courses that span the undergraduate and graduate levels: at least one section numbered 499 or lower and one numbered 500 or higher. Split Partners names every course in the group, and XL Total is the group's combined class.
+      Classes listed under both an undergraduate and a graduate number: at least one code is 499 or lower and one is 500 or higher. Split Partners names every course the class is listed under, and XL Total is everyone in the class.
 

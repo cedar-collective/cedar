@@ -1,0 +1,62 @@
+---
+title: Low Enrollment
+parent: Methods
+nav_order: 17
+---
+
+# Low Enrollment: Methods
+
+How the two lists on the Low Enrollment page are made. Nothing on this page is a statistical test. A
+section or course is listed by comparing one number with a minimum you can change.
+
+1. TOC
+{:toc}
+
+## Sections at or near the minimum {#sections}
+
+**Data.** The class schedule: every active section in the chosen term, except courses on the excluded
+list (`excluded_courses.csv`, such as independent study).
+
+**The number compared.** The size of the class: the section's own enrollment or, for a crosslisted
+class, the total over all the codes it is listed under. Enrollment is the count on the latest schedule
+download, so it falls as students drop.
+
+**The minimum** depends on the level of the course: lower division, upper division, a class listed as
+both undergraduate and graduate, or graduate.
+
+A section is listed when its class is at most 1.25 times its minimum:
+
+| Class size, as a share of the minimum | Color |
+|---|---|
+| under 50% | red |
+| 50% to under 75% | yellow |
+| 75% to 100% | blue |
+| over 100%, up to 125% | green |
+
+**Earlier terms** are the course's last four terms on the same campus. They are shown for context and do
+not affect the list.
+
+In code: `get_low_enrollment_courses()` in `R/branches/enrl.R`, `R/features/low-enrollment.R`.
+
+## Before registration opens {#schedule-check}
+
+When a term has a schedule and no registrations, the list is based on history. For each scheduled
+course on each campus, the page averages its enrollment in up to four earlier terms of the same
+season. A course is listed when the average is less than its minimum plus 5 students, or when it has no
+history in that season.
+
+| Average, as a share of the minimum | Color |
+|---|---|
+| under 50% | red |
+| 50% to under 75% | yellow |
+| 75% to under 100% | blue |
+| 100% or more | green |
+| no history | gray |
+
+**Trend** is the direction of a least-squares line through those terms. With at most four terms it is a
+description, and it is not tested against chance.
+
+**Limits.** An average of one or two earlier terms is weak evidence. *# Terms* gives the number used. A
+renumbered course keeps its history only when the change is on record in `code_history.csv`.
+
+In code: `get_enrollment_concerns()` in `R/branches/enrl.R`.

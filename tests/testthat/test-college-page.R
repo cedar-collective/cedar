@@ -196,5 +196,5 @@ test_that("the College page's words", {
                              cp01$formats, cp01_opt)
   expect_snapshot(format_college_page(page))
   expect_snapshot(lapply(c("majors", "returning", "enrollment", "gen_ed", "dfw", "online"),
-                         function(part) college_page_method_notes(page, part)))
+                         function(part) unlist(college_page_method_notes(page, part))))
 })
