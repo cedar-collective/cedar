@@ -3,9 +3,11 @@
 # How many students drop courses, and in which courses? Term by term, one term
 # type at a time: early drops, of every registration, and late withdrawals, of
 # the students at census (At a Glance), then the same two read by the course's
-# college, level, section length or campus (Where). A term that has not ended
-# is drawn as a point of its own, "so far". For deciding which courses and
-# sections to plan for, never for reaching individual students.
+# college, level, section length or campus (Where), then course by course in
+# the latest complete term, and the courses above their usual (Which Courses).
+# A term that has not ended is drawn as a point of its own, "so far". For
+# deciding which courses and sections to plan for, never for reaching
+# individual students.
 #
 # The page opens with its answer: it reads the opening scope as soon as the
 # tab is open, and that scope is built in the background when the app starts
@@ -14,7 +16,7 @@
 # R/features/drops-view.R shapes what is drawn.
 #
 # Exported functions:
-#   dropsUI(id, campuses, terms), dropsServer(id, course_terms, dims, edges, formats, active)
+#   dropsUI(id, campuses, terms), dropsServer(id, course_terms, dims, edges, formats, thresholds, active)
 #   drops_payload_job(tables, term_type, campus, from_term, to_term)
 #   drops_preload_jobs(tables, campuses, terms)
 
@@ -80,6 +82,20 @@ dropsUI <- function(id, campuses, terms) {
           "Each group's share of its students at census who withdrew late, beside every course.",
           row("where_late_card", "where_late_chart")),
         uiOutput(ns("where_table_panel"))
+      ),
+      dashboard_section(
+        "Which Courses",
+        "Which courses lost the most students in the latest term with grades, and which lost more than they usually do?",
+        method = uiOutput(ns("method_courses")), concept = "drops.courses",
+        # Each sentence names the term, so the server writes it.
+        dashboard_subsection(
+          "Most Students Lost",
+          uiOutput(ns("courses_lede"), container = tags$p, class = "cedar-dashboard-subsection-description"),
+          uiOutput(ns("courses_panel"))),
+        dashboard_subsection(
+          "More Than Their Usual",
+          uiOutput(ns("usual_lede"), container = tags$p, class = "cedar-dashboard-subsection-description"),
+          uiOutput(ns("usual_panel")))
       )
     )
   )
@@ -92,9 +108,10 @@ dropsUI <- function(id, campuses, terms) {
 # preload make their jobs here, so the result built ahead is the one the page
 # asks for.
 #
-# tables   named list: course_terms, dims, edges, formats (as dropsServer() takes them).
+# tables   named list: course_terms, dims, edges, formats, thresholds (as
+#          dropsServer() takes them).
 
-DROPS_TABLES <- c("course_terms", "dims", "edges", "formats")
+DROPS_TABLES <- c("course_terms", "dims", "edges", "formats", "thresholds")
 
 # The payload for one term type, teaching campuses and term range.
 drops_payload_job <- function(tables, term_type, campus, from_term, to_term) {
@@ -103,9 +120,9 @@ drops_payload_job <- function(tables, term_type, campus, from_term, to_term) {
     stop("[drops.R] The Drops page needs: ", paste(missing, collapse = ", "), call. = FALSE)
   }
   scope <- drops_page_scope(term_type, campus, from_term, to_term)
-  list(key = list("drops", scope$term_type, scope$campus, scope$from_term, scope$to_term),
-       build = function() build_drops(tables$course_terms, tables$dims, tables$formats,
-                                      drops_page_opt(scope, tables$edges)))
+  opt <- drops_page_opt(scope, tables$edges, tables$thresholds)
+  list(key = list("drops", scope$term_type, scope$campus, scope$from_term, scope$to_term, opt$thresholds),
+       build = function() build_drops(tables$course_terms, tables$dims, tables$formats, opt))
 }
 
 # What the preload builds: the scope the page opens on.
@@ -120,10 +137,13 @@ drops_preload_jobs <- function(tables, campuses, terms) {
 #                and students at census.
 # dims, edges    cedar_dims and the data edges.
 # formats        CEDAR_SECTION_FORMATS: how long each part of term runs.
+# thresholds     the screen's limits (cedar_regstats_thresholds: Regstats'
+#                standard ones), for the courses above their usual.
 # active         reactive: TRUE while Drops is the open tab.
-dropsServer <- function(id, course_terms, dims, edges, formats, active) {
+dropsServer <- function(id, course_terms, dims, edges, formats, thresholds, active) {
   moduleServer(id, function(input, output, session) {
-    tables <- list(course_terms = course_terms, dims = dims, edges = edges, formats = formats)
+    tables <- list(course_terms = course_terms, dims = dims, edges = edges, formats = formats,
+                   thresholds = thresholds)
 
     cedar_copy_url_observer(input, session, "dp_copy_url", spec_title = "Drops",
                             values_fn = function() list(term_type = input$dp_term_type, campus = input$dp_campus,
@@ -247,6 +267,68 @@ dropsServer <- function(id, course_terms, dims, edges, formats, active) {
         reactable::colGroup(name = "Withdrew late", columns = c("at_census", "late_withdrawals", "late_share", "late_trend"))))
     })
     output$method_where <- renderUI({ p <- payload(); req(p); notes(p, "where", by()) })
+
+    # ── Which Courses: the latest complete term, course by course ──
+    course_cols <- function() list(
+      course = reactable::colDef(name = "Course", minWidth = 110),
+      campus = reactable::colDef(name = "Campus", minWidth = 80),
+      college = reactable::colDef(name = "College", minWidth = 170),
+      length = reactable::colDef(name = "Section length", minWidth = 120))
+    courses <- reactive({ p <- payload(); req(p); drops_courses_table(p) })
+    usual <- reactive({ p <- payload(); req(p); drops_usual_table(p) })
+    output$courses_lede <- renderText({
+      t <- courses()
+      if (is.null(t)) return("No term in this scope has ended yet.")
+      paste0("Every course that lost a student in ", fmt_term(t$term), ", the most withdrawals first.")
+    })
+    output$courses_panel <- renderUI({
+      t <- courses(); req(t)
+      if (nrow(t$rows) == 0L) return(empty_state(paste0("No course lost a student in ", fmt_term(t$term), ".")))
+      reactable::reactableOutput(session$ns("courses_table"))
+    })
+    output$courses_table <- reactable::renderReactable({
+      t <- courses(); req(t, nrow(t$rows) > 0L)
+      .dfw_rates_table(t$rows, c(course_cols(), list(
+        registrations = cedar_count_coldef("Registrations"),
+        early_drops = cedar_count_coldef("Early drops"),
+        early_share = cedar_percent_coldef("Share"),
+        early_usual_share = cedar_percent_coldef("Usual share"),
+        at_census = cedar_count_coldef("At census"),
+        late_withdrawals = cedar_count_coldef("Late withdrawals"),
+        late_share = cedar_percent_coldef("Share"),
+        late_usual_share = cedar_percent_coldef("Usual share"))),
+        page_size = 15L, searchable = TRUE, columnGroups = list(
+          reactable::colGroup(name = "Dropped early",
+                              columns = c("registrations", "early_drops", "early_share", "early_usual_share")),
+          reactable::colGroup(name = "Withdrew late",
+                              columns = c("at_census", "late_withdrawals", "late_share", "late_usual_share"))))
+    })
+    output$usual_lede <- renderText({
+      t <- usual()
+      if (is.null(t)) return("No term in this scope has ended yet.")
+      paste0("The courses that lost more students in ", fmt_term(t$term),
+             " than in their earlier terms, by more than those terms varied.")
+    })
+    output$usual_panel <- renderUI({
+      t <- usual(); req(t)
+      if (nrow(t$rows) == 0L) return(empty_state(paste0("No course lost more students than its usual in ",
+                                                        fmt_term(t$term), ".")))
+      reactable::reactableOutput(session$ns("usual_table"))
+    })
+    output$usual_table <- reactable::renderReactable({
+      t <- usual(); req(t, nrow(t$rows) > 0L)
+      .dfw_rates_table(t$rows, c(course_cols(), list(
+        what = reactable::colDef(name = "Students who", minWidth = 120),
+        count = cedar_count_coldef("This term"),
+        # Both at one decimal, as Regstats shows the same two numbers.
+        usual = reactable::colDef(name = "Usual", align = "right", format = reactable::colFormat(digits = 1)),
+        earlier_terms = cedar_count_coldef("Earlier terms"),
+        past = reactable::colDef(name = "Above its usual range by", align = "right", minWidth = 130,
+                                 format = reactable::colFormat(digits = 1)),
+        share = cedar_percent_coldef("Share"),
+        usual_share = cedar_percent_coldef("Usual share"))), page_size = 15L)
+    })
+    output$method_courses <- renderUI({ p <- payload(); req(p, p$courses); notes(p, "courses") })
 
     payload
   })

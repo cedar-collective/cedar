@@ -51,3 +51,40 @@ add_prior_history_stats <- function(df, values, groups, order_by) {
     dplyr::group_modify(~ append_stats(.x)) %>%
     dplyr::ungroup()
 }
+
+# The same statistics at one point of each group's history: the observations
+# strictly before `at`, summarized once per group. For a reader asking about
+# one term, where add_prior_history_stats() would walk every row's history
+# (seconds over a whole season's courses). Returns the rows at `at`, each with
+# the columns add_prior_history_stats() gives it: equal to that function's
+# rows at `at` (test-history-stats.R holds it).
+prior_history_at <- function(df, values, groups, order_by, at) {
+  required <- unique(c(values, groups, order_by))
+  if (!all(required %in% names(df))) stop("Missing history columns: ",
+    paste(setdiff(required, names(df)), collapse = ", "))
+  if (length(at) != 1L || is.na(at)) stop("prior_history_at() reads one point: `at` must be one value.")
+  keys <- c(groups, order_by)
+  if (anyNA(df[[order_by]]) || anyDuplicated(as.data.frame(df[keys]))) {
+    stop("Prior history requires a unique, non-missing ordering value within each group.")
+  }
+  df <- dplyr::ungroup(df)
+  point <- df[df[[order_by]] == at, , drop = FALSE]
+  before <- df[df[[order_by]] < at, , drop = FALSE]
+  for (value in values) {
+    x <- before[[value]]
+    finite <- is.finite(x)
+    seen <- before[finite, groups, drop = FALSE]
+    seen$.x <- x[finite]
+    stats <- seen %>%
+      dplyr::group_by(dplyr::across(dplyr::all_of(groups))) %>%
+      dplyr::summarize(.n = dplyr::n(), .mean = mean(.x),
+                       .sd = if (dplyr::n() >= 2L) sqrt(max(0, mean((.x - mean(.x))^2))) else NA_real_,
+                       .sum = sum(.x), .groups = "drop")
+    at_point <- dplyr::left_join(point[groups], stats, by = groups, relationship = "one-to-one")
+    point[[paste0(value, "_hist_n")]] <- dplyr::coalesce(at_point$.n, 0L)
+    point[[paste0(value, "_hist_mean")]] <- at_point$.mean
+    point[[paste0(value, "_hist_sd")]] <- at_point$.sd
+    point[[paste0(value, "_hist_sum")]] <- dplyr::coalesce(at_point$.sum, 0)
+  }
+  point
+}

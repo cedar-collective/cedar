@@ -1,11 +1,12 @@
 # Courses > Drops: how many students drop courses, and where?
 #
-# One payload for the page, from one cone over cedar_course_terms
-# (get_drop_term_series()), one term type at a time: the courses in scope as a
-# whole, and the same series read apart by college, course level, part of the
-# term and teaching campus. format_drops() is the one text rendering of it
-# (text-first preview). The payload is typed and unrounded; the page rounds
-# once, in its display.
+# One payload for the page, from two cones over cedar_course_terms, one term
+# type at a time: get_drop_term_series() for the courses in scope as a whole
+# and the same series read apart by college, course level, part of the term
+# and teaching campus; get_drop_courses() for each course in the latest
+# complete term of the series, against its earlier offerings. format_drops()
+# is the one text rendering of it (text-first preview). The payload is typed
+# and unrounded; the page rounds once, in its display.
 #
 # Exported functions:
 #   build_drops(course_terms, dims, formats, opt)
@@ -16,6 +17,7 @@
 #   format_drops(payload)
 #
 # Depends on: get_drop_term_series() (cones/drop-term-series.R),
+#             get_drop_courses() (cones/drop-courses.R),
 #             college_code_names() (branches/dims.R), section_format_name()
 #             (branches/section-formats.R), fmt_term() (trunk/utils.R)
 
@@ -38,20 +40,37 @@ DROPS_LEVEL_NAMES <- c(lower = "Lower division", upper = "Upper division", grad 
 #'   course-term with no part of term recorded is read as blank, as
 #'   attach_section_format() reads the class list's.
 #' @param opt get_drop_term_series()'s options (`term_type` and `data_edges`
-#'   required).
+#'   required), and `thresholds` (required: get_drop_courses()'s
+#'   `min_impacted` and `pct_sd`, Regstats' standard ones on the page).
 #' @return A list: `overall` (get_drop_term_series() with no grouping), `by`
-#'   (the same, one a `DROPS_BY` value), `college_names` (code to name, for
-#'   the colleges read) and `meta` (the overall series' meta).
+#'   (the same, one a `DROPS_BY` value), `courses` (get_drop_courses() for the
+#'   series' latest complete term, each row with its `length_format`; NULL
+#'   when no term in the series is complete), `college_names` (code to name,
+#'   for the colleges read) and `meta` (the overall series' meta).
 build_drops <- function(course_terms, dims, formats, opt = list()) {
   if (is.null(dims)) stop("[drops.R] build_drops() needs cedar_dims, for the colleges' names.", call. = FALSE)
   if (!"part_term" %in% names(course_terms)) stop("[drops.R] course_terms lacks part_term.", call. = FALSE)
   course_terms$length_format <- section_format_name("length", dplyr::coalesce(course_terms$part_term, ""), formats)
+  if (is.null(opt$thresholds)) {
+    stop("[drops.R] build_drops() needs opt$thresholds, for the courses above their usual.", call. = FALSE)
+  }
   overall <- get_drop_term_series(course_terms, opt)
   by <- lapply(stats::setNames(unname(DROPS_BY), unname(DROPS_BY)),
                function(col) get_drop_term_series(course_terms, opt, group_cols = col))
+  complete <- overall$terms$term[!overall$terms$in_progress]
+  courses <- if (length(complete) > 0L) {
+    one <- get_drop_courses(course_terms, list(
+      term = max(complete),  # MAX-TERM-OK: the series' own latest complete term, the one Where's table reads
+      data_edges = opt$data_edges, thresholds = opt$thresholds,
+      campus = opt$campus, college = opt$college, level = opt$level))
+    one$courses$length_format <- as.character(
+      section_format_name("length", dplyr::coalesce(one$courses$part_term, ""), formats))
+    one
+  }
   names <- college_code_names(dims)
-  read <- unique(by$college$terms$college)
-  list(overall = overall, by = by,
+  read <- unique(c(by$college$terms$college, courses$courses$college))
+  read <- read[!is.na(read)]
+  list(overall = overall, by = by, courses = courses,
        college_names = stats::setNames(dplyr::coalesce(unname(names[read]), read), read),
        meta = overall$meta)
 }
@@ -104,10 +123,11 @@ drops_page_scope <- function(term_type, campus = NULL, from_term, to_term) {
 #'
 #' @param scope [drops_page_scope()].
 #' @param edges The data edges.
+#' @param thresholds The screen's `min_impacted` and `pct_sd`.
 #' @return The `opt` [build_drops()] takes.
-drops_page_opt <- function(scope, edges) {
+drops_page_opt <- function(scope, edges, thresholds) {
   list(term_type = scope$term_type, campus = scope$campus, from_term = scope$from_term,
-       to_term = scope$to_term, data_edges = edges)
+       to_term = scope$to_term, data_edges = edges, thresholds = thresholds[c("min_impacted", "pct_sd")])
 }
 
 #' A group's name as the page shows it
@@ -163,6 +183,26 @@ format_drops <- function(payload) {
                sprintf("  %-28s %8d late (%s of %d at census), %d early drops",
                        drops_group_label(payload, by, latest[[by]]), as.integer(latest$late_withdrawals),
                        pct(latest$late_pct), as.integer(latest$at_census), as.integer(latest$early_drops)))
+  }
+  if (!is.null(payload$courses)) {
+    cm <- payload$courses$meta
+    c <- payload$courses$courses
+    course <- function(rows) paste0(rows$subject_course, " ", rows$campus, " (", rows$length_format, ")")
+    top <- utils::head(c[c$late_withdrawals > 0, , drop = FALSE], 10L)
+    lines <- c(lines, "", paste0("Courses, ", fmt_term(cm$term), ": the most late withdrawals"),
+               sprintf("  %-32s %5d of %5d at census, usual %s", course(top), as.integer(top$late_withdrawals),
+                       as.integer(top$at_census), ifelse(is.na(top$late_usual), "-", sprintf("%.1f", top$late_usual))))
+    for (measure in c("early", "late")) {
+      hit <- c[c[[paste0(measure, "_above")]], , drop = FALSE]
+      hit <- hit[order(-hit[[paste0(measure, "_past")]]), , drop = FALSE]
+      k <- if (measure == "early") hit$early_drops else hit$late_withdrawals
+      lines <- c(lines, "", paste0(if (measure == "early") "Early drops" else "Late withdrawals",
+                                   " above the usual range (more than ", cm$thresholds$min_impacted,
+                                   " students past it): ", nrow(hit)),
+                 if (nrow(hit)) sprintf("  %-32s %5d, usual %.1f over %d earlier terms, %.1f past", course(hit),
+                                        as.integer(k), hit[[paste0(measure, "_usual")]], as.integer(hit$earlier_terms),
+                                        hit[[paste0(measure, "_past")]]))
+    }
   }
   paste(lines, collapse = "\n")
 }

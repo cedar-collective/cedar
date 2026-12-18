@@ -25,3 +25,20 @@ test_that("grouped histories reject ambiguous observation order", {
   frame$time <- c(1L, NA_integer_)
   expect_error(add_prior_history_stats(frame, "value", "group", "time"), "unique, non-missing")
 })
+
+test_that("the statistics at one term are the running statistics' row at that term", {
+  keys <- c("campus", "college", "subject_course", "term_type", "part_term")
+  ct <- test_course_terms_regstats[!is.na(test_course_terms_regstats$cl_total), , drop = FALSE]
+  ct$late_share <- ifelse(ct$census_enrl > 0, ct$dr_late / ct$census_enrl, NA_real_)
+  at <- prior_history_at(ct, c("dr_late", "late_share"), keys, "term", 202080L)
+  running <- add_prior_history_stats(ct, c("dr_late", "late_share"), keys, "term")
+  running <- running[running$term == 202080L, , drop = FALSE]
+  key <- function(df) do.call(paste, df[keys])
+  running <- running[match(key(at), key(running)), , drop = FALSE]
+  expect_equal(nrow(at), nrow(running))
+  for (col in c("dr_late_hist_n", "dr_late_hist_mean", "dr_late_hist_sd", "dr_late_hist_sum",
+                "late_share_hist_n", "late_share_hist_mean", "late_share_hist_sd")) {
+    expect_equal(at[[col]], running[[col]], info = col)
+  }
+  expect_error(prior_history_at(ct, "dr_late", keys, "term", c(202080L, 202180L)), "one point")
+})

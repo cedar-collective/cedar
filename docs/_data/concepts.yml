@@ -407,6 +407,14 @@ concepts:
     together. A higher line is a place to look, not a cause: the groups hold
     different courses and different students. Only terms that have ended are
     drawn.
+  drops.courses: >-
+    Course by course, the latest term that has ended: every course that lost
+    a student to an early drop or a late withdrawal, the most withdrawals
+    first, beside its usual share in its earlier terms of the same season. A
+    course's second-half sections are a row of their own. Then the courses
+    that lost more students than they usually do, by more than their earlier
+    terms varied. A course on that list is unusual for itself; the list does
+    not say why.
   college.students: >-
     These are the students whose major is in this college, wherever they take
     their courses: how many there are, and how many of those who started here

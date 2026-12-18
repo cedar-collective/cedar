@@ -28,6 +28,15 @@
       By Campus, Fall 2020:
         ABQ                                20 late (6.2% of 320 at census), 18 early drops
         EA                                  0 late (0.0% of 60 at census), 0 early drops
+      
+      Courses, Fall 2020: the most late withdrawals
+        SOCI 100 ABQ (Full term)            20 of   100 at census, usual 6.0
+      
+      Early drops above the usual range (more than 1 students past it): 1
+        SOCI 100 ABQ (Full term)            18, usual 4.0 over 2 earlier terms, 12.0 past
+      
+      Late withdrawals above the usual range (more than 1 students past it): 1
+        SOCI 100 ABQ (Full term)            20, usual 6.0 over 2 earlier terms, 12.0 past
 
 ---
 
@@ -89,5 +98,38 @@
       
       $statistics
       [1] "drops#where"
+      
+
+---
+
+    Code
+      drops_method_notes(p, "courses")
+    Output
+      $start
+      [1] "We take each course taught at every campus in Fall 2020, the latest fall term with grades, from the class list. A course is listed once for each campus that taught it and each part of the term its sections ran in, so a course's second-half sections are a row of their own."
+      [2] "Thesis, dissertation, independent study and like courses are left out of these lists, as they are of every list of courses: their counts are real, but their many small rows would crowd it."                                                                                    
+      
+      $count
+      [1] "An early drop is a course dropped before the drop deadline. It leaves no grade on the record. The share is a term's early drops divided by all its registrations, the early drops included."                                                                                    
+      [2] "A late withdrawal is a course withdrawn from after the drop deadline. It leaves a W, counts as a DFW, and its credits count as attempted. The share is a term's late withdrawals divided by its students at census."                                                            
+      [3] "A course's usual is the average of its earlier fall terms on the same campus and in the same part of the term, every one this data holds, not only those the page reads. The usual share is the average of those terms' shares, given when the course has at least two of them."
+      
+      $compare
+      [1] "More Than Their Usual lists a course when its drops, or its withdrawals, are more than 1 student above its usual range. The usual range is its usual, give or take the size of its usual ups and downs (one standard deviation). These are the limits Regstats uses."
+      [2] "Most Students Lost is sorted by late withdrawals, then early drops; More Than Their Usual by how many students are above the usual range."                                                                                                                           
+      
+      $left_out
+      [1] "A course with fewer than two earlier terms, or whose earlier terms never differed, has no usual range and is not judged: 6 courses for withdrawals and 6 for early drops this term."
+      [2] "A course with fewer than 30 students at census is listed with its counts, and no share."                                                                                            
+      [3] "A course with no drop and no withdrawal this term is not listed."                                                                                                                   
+      
+      $caution
+      [1] "The class list records that a student dropped a course, not why they did. A course on the list is unusual for itself; with many courses, some will be above their usual range by chance."
+      
+      $current
+      [1] "Drops and withdrawals are complete through Fall 2020, the latest term with grades, since a term with grades has ended."
+      
+      $statistics
+      [1] "drops#courses"
       
 

@@ -48,5 +48,6 @@ The link button's **Copy link** copies a shareable URL for the current choices.
 | **Dropped Early** | Each term's early drops as a share of its registrations, with the latest complete term's figure beside the line. |
 | **Withdrew Late** | Each term's late withdrawals as a share of its students at census. |
 | **Where They Drop** | The same two shares by college, course level, section length or campus (the **Read by** switch), each group beside every course. The figure beside each chart is the group furthest above every course in the latest complete term. The table under the charts has every group, including those too small to draw. |
+| **Which Courses** | Course by course, in the latest complete term. **Most Students Lost** lists every course that lost a student, the most late withdrawals first, with each share beside the course's usual share in its earlier terms of the same season; search it for a course or a subject. **More Than Their Usual** lists the courses that lost more students than they usually do, by more than their earlier terms varied, the most first. A course's second-half sections are a row of their own. |
 
 How each number is counted is on [Drops: Methods](../methods/drops).

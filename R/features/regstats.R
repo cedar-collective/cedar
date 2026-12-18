@@ -1055,27 +1055,17 @@ get_reg_stats <- function(students, courses, opt, course_terms) {
     drop_rate_mean = early_drop_rate_mean,
     rate_hist_terms = early_drop_rate_hist_n
   )
-  drops <- drops %>% mutate(
-    # Calculate deviation in SD units
-    sd_deviation = (drop_early - dr_early_mean) / pop_sd,
-    
-    # Students outside the SD band (either direction): |raw diff| minus the noise
-    # band. Direction is carried by concern_tier; this is the magnitude.
-    impacted = abs(drop_early - dr_early_mean) - thresholds[["pct_sd"]] * pop_sd,
-
-    # Count screens answer operational volume; rate context separates a larger
-    # course from a higher probability of early withdrawal.
-    drop_rate_change_pp = 100 * (drop_rate - drop_rate_mean),
-
-    # Concern tier assignment
-    concern_tier = assign_concern_tier(drop_early, dr_early_mean, pop_sd, "both")
-  )
-
-  # One test: students outside the SD band must exceed min_impacted. Because
-  # impacted > min_impacted >= 0 forces |deviation| past pct_sd, this subsumes
-  # the old SD gate.
-  drops <- drops %>% filter(is.finite(sd_deviation), pop_sd > 0,
-                             impacted > thresholds[["min_impacted"]])
+  # One test (screen_against_history(), the screen Courses > Drops shares):
+  # students outside the SD band, either direction, must exceed min_impacted.
+  # `impacted` is the magnitude; concern_tier carries the direction.
+  drops <- drops %>%
+    screen_against_history("drop_early", "dr_early_mean", "pop_sd", thresholds, "both") %>%
+    mutate(
+      # Count screens answer operational volume; rate context separates a larger
+      # course from a higher probability of early withdrawal.
+      drop_rate_change_pp = 100 * (drop_rate - drop_rate_mean),
+      concern_tier = assign_concern_tier(drop_early, dr_early_mean, pop_sd, "both")
+    )
 
   drops <- drops %>% arrange(across(all_of(std_arrange_cols)))
   flagged[["early_drops"]] <- drops
@@ -1090,23 +1080,15 @@ late_drops <- regstats %>% select(
   drop_rate_mean = late_drop_rate_mean,
   rate_hist_terms = late_drop_rate_hist_n
 )
-late_drops <- late_drops %>% mutate(
-  # Calculate deviation in SD units
-  sd_deviation = (drop_late - dr_late_mean) / pop_sd,
-  
-  # Students outside the SD band (either direction); direction is in concern_tier.
-  impacted = abs(drop_late - dr_late_mean) - thresholds[["pct_sd"]] * pop_sd,
-
-  # The late-drop rate uses the population that reached census. It is context
-  # for the count-selected alert, not a second significance test.
-  drop_rate_change_pp = 100 * (drop_rate - drop_rate_mean),
-
-  # Concern tier assignment for high anomalies
-  concern_tier = assign_concern_tier(drop_late, dr_late_mean, pop_sd, "both")
-)
-
-late_drops <- late_drops %>% filter(is.finite(sd_deviation), pop_sd > 0,
-                                     impacted > thresholds[["min_impacted"]])
+# Students outside the SD band, either direction; direction is in concern_tier.
+late_drops <- late_drops %>%
+  screen_against_history("drop_late", "dr_late_mean", "pop_sd", thresholds, "both") %>%
+  mutate(
+    # The late-drop rate uses the population that reached census. It is context
+    # for the count-selected alert, not a second significance test.
+    drop_rate_change_pp = 100 * (drop_rate - drop_rate_mean),
+    concern_tier = assign_concern_tier(drop_late, dr_late_mean, pop_sd, "both")
+  )
 
 flagged[["late_drops"]] <- late_drops %>% arrange(across(all_of(std_arrange_cols)))
 
@@ -1114,19 +1096,10 @@ flagged[["late_drops"]] <- late_drops %>% arrange(across(all_of(std_arrange_cols
 ##### DIPS
 cedar_debug("[regstats.R] Finding dips...")
 dips <- regstats %>% select(all_of(std_fields), census_enrl_mean, n_hist_terms, pop_sd = census_enrl_sd)
-dips <- dips %>% mutate(
-  # Calculate deviation in SD units
-  sd_deviation = (census_enrl - census_enrl_mean) / pop_sd,
-
-  # Students beyond the SD boundary: raw diff minus the expected normal variance.
-  impacted = census_enrl_mean - census_enrl - thresholds[["pct_sd"]] * pop_sd,
-
-  # Concern tier assignment for low anomalies
-  concern_tier = assign_concern_tier(census_enrl, census_enrl_mean, pop_sd, "low")
-)
-
-dips <- dips %>% filter(is.finite(sd_deviation), pop_sd > 0,
-                           impacted > thresholds[["min_impacted"]])
+# Students below the SD band, past min_impacted (screen_against_history()).
+dips <- dips %>%
+  screen_against_history("census_enrl", "census_enrl_mean", "pop_sd", thresholds, "low") %>%
+  mutate(concern_tier = assign_concern_tier(census_enrl, census_enrl_mean, pop_sd, "low"))
 
 flagged[["dips"]] <- dips %>% arrange(across(all_of(std_arrange_cols)))
 
@@ -1135,19 +1108,10 @@ flagged[["dips"]] <- dips %>% arrange(across(all_of(std_arrange_cols)))
 ##### BUMPS
 cedar_debug("[regstats.R] Finding bumps...")
 bumps <- regstats %>% select(all_of(std_fields), census_enrl_mean, n_hist_terms, pop_sd = census_enrl_sd)
-bumps <- bumps %>% mutate(
-  # Calculate deviation in SD units
-  sd_deviation = (census_enrl - census_enrl_mean) / pop_sd,
-
-  # Students beyond the SD boundary: raw diff minus the expected normal variance.
-  impacted = census_enrl - census_enrl_mean - thresholds[["pct_sd"]] * pop_sd,
-
-  # Concern tier assignment for high anomalies
-  concern_tier = assign_concern_tier(census_enrl, census_enrl_mean, pop_sd, "high")
-)
-
-bumps <- bumps %>% filter(is.finite(sd_deviation), pop_sd > 0,
-                           impacted > thresholds[["min_impacted"]])
+# Students above the SD band, past min_impacted (screen_against_history()).
+bumps <- bumps %>%
+  screen_against_history("census_enrl", "census_enrl_mean", "pop_sd", thresholds, "high") %>%
+  mutate(concern_tier = assign_concern_tier(census_enrl, census_enrl_mean, pop_sd, "high"))
 
 flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
 

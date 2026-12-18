@@ -8,7 +8,10 @@
 // fold, the term in progress first and marked so far; Where They Drop draws a
 // line a group with every course dotted, a card beside each chart, and a
 // table whose two measures are tinted blocks, every course first, each share
-// with its trend in words; every method slot filled; the switch redraws by
+// with its trend in words; Which Courses names its term, lists the courses
+// the most withdrawals first in two tinted blocks and finds a course by its
+// subject, and lists the courses above their usual (the most above first) or
+// says there are none; every method slot filled; the switch redraws by
 // course level on the same scale, reading nothing again; a term type changed
 // alone re-reads nothing and Show Drops then reads it; and a copied link
 // restores the term type, campus and grouping, and runs.
@@ -52,8 +55,10 @@ const waitBuilt = async () => {
   await openDataFolds();
   await waitForSelector(page, `#${NS}where_table .rt-tbody .rt-tr`, { timeout: 300000 });
   await waitForSelector(page, `#${NS}early_table .rt-tbody .rt-tr`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}courses_table .rt-tbody .rt-tr, #${NS}courses_panel .empty-state`, { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
 };
+const number = (text) => Number(String(text).replace(/[^0-9.]/g, ''));
 
 try {
   await connect(page, { tab: 'drops', expect: 'Drops' });
@@ -106,7 +111,50 @@ try {
   ok(table.rows?.[0]?.[0] === 'Every course' && table.rows.length >= 3, `every course is the table's first row (${table.rows?.[0]?.[0]})`);
   ok(table.rows?.every((r) => TREND.test(r[4]) && TREND.test(r[8])), `each share's trend is in words (${table.rows?.[0]})`);
 
-  const methods = await page.evaluate((ns) => ['early', 'late', 'where']
+  // Which Courses: the latest complete term, course by course.
+  const lede = await page.$eval(`#${NS}courses_lede`, (el) => el.textContent.trim());
+  const ledeTerm = (lede.match(/(Fall|Spring|Summer) \d{4}/) || [])[0];
+  const whereTerm = await page.$eval(`#${NS}where_table_panel`, (el) => (el.textContent.match(/(Fall|Spring|Summer) \d{4}/) || [])[0]);
+  ok(ledeTerm && ledeTerm === whereTerm, `Which Courses reads Where's latest complete term (${lede})`);
+  const noCourse = await page.$eval(`#${NS}courses_panel`, (el) => !!el.querySelector('.empty-state'));
+  if (noCourse) {
+    // A term in which no course lost a student (the synthetic institution's).
+    ok(true, 'Most Students Lost says when no course lost a student');
+  } else {
+    const courses = await readReactable(page, `${NS}courses_table`, { limit: 15 });
+    const late = (courses.rows || []).map((r) => number(r[9]));
+    ok(late.length >= 1 && late.every((v, i) => i === 0 || v <= late[i - 1]),
+       `the courses are listed the most withdrawals first (${late.slice(0, 5)})`);
+    ok(/^[A-Z]{2,4} \d{3,4}[A-Z]?$/.test(courses.rows?.[0]?.[0] || ''), `each row is a course (${courses.rows?.[0]?.slice(0, 4)})`);
+    const courseBands = await readBands(page, `${NS}courses_table`);
+    ok(bandsFault(courseBands) === '' && courseBands?.groups.some((g) => g.name === 'Withdrew late'),
+       `its two measures are tinted blocks (${bandsFault(courseBands)})`);
+    const subject = (courses.rows?.[0]?.[0] || '').split(' ')[0];
+    await page.evaluate(([ns, text]) => {
+      const box = document.querySelector(`#${ns}courses_table input.rt-search`);
+      const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      set.call(box, text);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    }, [NS, subject]);
+    const found = await waitFor(page, ([ns, subj]) => {
+      const rows = [...document.querySelectorAll(`#${ns}courses_table .rt-tbody .rt-tr:not(.rt-tr-pad)`)];
+      return rows.length > 0 && rows.every((r) => r.textContent.includes(subj));
+    }, { timeout: 30000, args: [[NS, subject]] });
+    ok(found, `searching for ${subject} keeps its courses alone`);
+  }
+  const usualRows = await page.$$eval(`#${NS}usual_table .rt-tbody .rt-tr`, (rs) => rs.length);
+  const usualNone = await page.$eval(`#${NS}usual_panel`, (el) => !!el.querySelector('.empty-state'));
+  if (usualRows > 0) {
+    const usual = await readReactable(page, `${NS}usual_table`, { limit: 15 });
+    const past = usual.rows.map((r) => number(r[8]));
+    ok(usual.rows.every((r) => /^(Withdrew late|Dropped early)$/.test(r[4])) &&
+       past.every((v, i) => i === 0 || v <= past[i - 1]),
+       `More Than Their Usual lists the courses the most above first (${usual.rows[0]?.slice(0, 5)})`);
+  } else {
+    ok(usualNone, 'More Than Their Usual says when no course is above its usual');
+  }
+
+  const methods = await page.evaluate((ns) => ['early', 'late', 'where', 'courses']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
 

@@ -653,7 +653,8 @@ cedar_preload_shared_results(c(
     courses = cedar_preload_courses, campus = cedar_course_dynamics_campuses),
   drops_preload_jobs(
     list(course_terms = data_objects[["cedar_course_terms"]], dims = data_objects[["cedar_dims"]],
-         edges = data_objects[["cedar_edges"]], formats = CEDAR_SECTION_FORMATS),
+         edges = data_objects[["cedar_edges"]], formats = CEDAR_SECTION_FORMATS,
+         thresholds = cedar_regstats_thresholds),
     campuses = cedar_drops_offers$campuses, terms = cedar_drops_offers$terms),
   # Course Pairs offers DFW Rates' campuses. Half a minute in one piece, so
   # it comes after the pages built in seconds.

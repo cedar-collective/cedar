@@ -13,6 +13,9 @@
 # point of its own, "so far", so its partial count is never read as a fall.
 # Where draws the same rate a line per group (college, course level, section
 # length, campus) beside every course in scope, the term in progress left out.
+# Which Courses lists each course in the latest complete term (get_drop_courses()):
+# every course that lost a student, the most first, and the courses that lost
+# more than their usual, by Regstats' screen read one way.
 #
 # Exported functions:
 #   DROPS_MEASURES, DROPS_EVERY_COURSE
@@ -21,6 +24,7 @@
 #   drops_glance_table(payload, measure), drops_in_progress_labels(payload)
 #   prepare_drops_where_plot_data(payload, by, measure), drops_where_takeaway(payload, by, measure),
 #   drops_where_table(payload, by), drops_where_range(payload, measure)
+#   drops_courses_table(payload), drops_usual_table(payload)
 #   drops_method_notes(payload, section, by)
 #
 # Depends on: rate_lines_takeaway() (features/dfw-dashboard-view.R),
@@ -250,6 +254,60 @@ drops_where_table <- function(payload, by) {
     "at_census", "late_withdrawals", "late_share", "late_trend")])
 }
 
+#' Every course that lost a student in the latest complete term, the most first
+#'
+#' @param payload build_drops() output.
+#' @return NULL when no term is complete; else a list: `term`, and `rows`, one
+#'   per course, teaching campus and section length with an early drop or a
+#'   late withdrawal, the most late withdrawals first: `course`, `campus`,
+#'   `college` (its name), `length` (its section length), `registrations`,
+#'   `early_drops`, `early_share`, `early_usual_share`, `at_census`,
+#'   `late_withdrawals`, `late_share`, `late_usual_share` (shares 0 to 1; a
+#'   share NA under the page's floor of students at census, a usual share NA
+#'   with fewer than two earlier offerings, as the screen asks).
+drops_courses_table <- function(payload) {
+  .drops_check(payload)
+  if (is.null(payload$courses)) return(NULL)
+  c <- payload$courses$courses
+  c <- c[c$early_drops + c$late_withdrawals > 0, , drop = FALSE]
+  floor <- c$at_census >= payload$meta$min_term_n
+  usual <- c$earlier_terms >= 2L
+  rows <- tibble::tibble(
+    course = c$subject_course, campus = c$campus, college = drops_group_label(payload, "college", c$college),
+    length = c$length_format, registrations = c$registrations, early_drops = c$early_drops,
+    early_share = ifelse(floor, c$early_share, NA_real_), early_usual_share = ifelse(usual, c$early_usual_share, NA_real_),
+    at_census = c$at_census, late_withdrawals = c$late_withdrawals,
+    late_share = ifelse(floor, c$late_share, NA_real_), late_usual_share = ifelse(usual, c$late_usual_share, NA_real_))
+  list(term = payload$courses$meta$term, rows = rows)
+}
+
+#' The courses that lost more students than usual in the latest complete term
+#'
+#' @param payload build_drops() output.
+#' @return NULL when no term is complete; else a list: `term`, and `rows`, one
+#'   per course, campus, section length and measure the screen raised, the most
+#'   students past the usual range first: `course`, `campus`, `college`,
+#'   `length`, `what` (the measure's line name), `count` (this term), `usual`
+#'   (the mean of its earlier offerings), `earlier_terms`, `past` (students
+#'   past the usual range), `share`, `usual_share` (0 to 1).
+drops_usual_table <- function(payload) {
+  .drops_check(payload)
+  if (is.null(payload$courses)) return(NULL)
+  c <- payload$courses$courses
+  one <- function(measure) {
+    m <- DROPS_MEASURES[[measure]]
+    hit <- c[c[[paste0(measure, "_above")]], , drop = FALSE]
+    tibble::tibble(
+      course = hit$subject_course, campus = hit$campus, college = drops_group_label(payload, "college", hit$college),
+      length = hit$length_format, what = rep(m$line, nrow(hit)), count = hit[[m$k]],
+      usual = hit[[paste0(measure, "_usual")]], earlier_terms = hit$earlier_terms,
+      past = hit[[paste0(measure, "_past")]], share = hit[[paste0(measure, "_share")]],
+      usual_share = hit[[paste0(measure, "_usual_share")]])
+  }
+  rows <- dplyr::bind_rows(one("late"), one("early"))
+  list(term = payload$courses$meta$term, rows = rows[order(-rows$past, rows$course), , drop = FALSE])
+}
+
 #' One scale for a measure's Where chart, across every grouping its switch offers
 #'
 #' @param payload build_drops() output.
@@ -263,7 +321,7 @@ drops_where_range <- function(payload, measure) {
 #' What a section's "How this is counted" says, for this view
 #'
 #' @param payload build_drops() output.
-#' @param section "early", "late" or "where".
+#' @param section "early", "late", "where" or "courses" (NULL when no term is complete).
 #' @param by Where's grouping (a `DROPS_BY` value); read by "where" only.
 #' @return cedar_method_notes()'s arguments, as a list.
 drops_method_notes <- function(payload, section, by = NULL) {
@@ -297,7 +355,44 @@ drops_method_notes <- function(payload, section, by = NULL) {
                         "of the table under Where They Drop.")
   current <- paste0("Drops and withdrawals are complete through ", fmt_term(m$complete_edge),
                     ", the latest term with grades, since a term with grades has ended.")
+  courses_notes <- function() {
+    cm <- payload$courses$meta
+    th <- cm$thresholds
+    excluded <- paste(
+      "Thesis, dissertation, independent study and like courses are left out of these lists, as they are of every",
+      "list of courses: their counts are real, but their many small rows would crowd it.")
+    list(
+      start = c(paste0(
+        "We take each course taught at ", campus, " in ", fmt_term(cm$term), ", the latest ", m$term_type,
+        " term with grades, from the class list. A course is listed once for each campus that taught it and each ",
+        "part of the term its sections ran in, so a course's second-half sections are a row of their own."),
+        excluded),
+      count = c(early, late, paste0(
+        "A course's usual is the average of its earlier ", m$term_type, " terms on the same campus and in the same ",
+        "part of the term, every one this data holds, not only those the page reads. The usual share is the average ",
+        "of those terms' shares, given when the course has at least two of them.")),
+      compare = c(
+        paste0("More Than Their Usual lists a course when its drops, or its withdrawals, are more than ",
+               th$min_impacted, if (isTRUE(as.numeric(th$min_impacted) == 1)) " student" else " students",
+               " above its usual range. The usual range is its usual, give or take ",
+               if (isTRUE(as.numeric(th$pct_sd) == 1)) "the size of its usual ups and downs (one standard deviation)"
+               else paste(th$pct_sd, "times the size of its usual ups and downs (standard deviations)"),
+               ". These are the limits Regstats uses."),
+        paste("Most Students Lost is sorted by late withdrawals, then early drops; More Than Their Usual by how many",
+              "students are above the usual range.")),
+      left_out = c(
+        paste0("A course with fewer than two earlier terms, or whose earlier terms never differed, has no usual ",
+               "range and is not judged: ", fmt_count(cm$unscreened[["late"]]), " courses for withdrawals and ",
+               fmt_count(cm$unscreened[["early"]]), " for early drops this term."),
+        paste0("A course with fewer than ", m$min_term_n, " students at census is listed with its counts, and no share."),
+        "A course with no drop and no withdrawal this term is not listed."),
+      caution = paste(
+        caution, "A course on the list is unusual for itself; with many courses, some will be above their usual",
+        "range by chance."),
+      current = current, statistics = "drops#courses")
+  }
   switch(section,
+    courses = if (is.null(payload$courses)) NULL else courses_notes(),
     early = list(start = registrations, count = early, compare = glance_trend,
                  left_out = c(so_far, schedule), caution = caution, current = current,
                  statistics = "drops#early-drops"),
@@ -327,5 +422,5 @@ drops_method_notes <- function(payload, section, by = NULL) {
                         schedule),
            caution = caution, current = current, statistics = "drops#where")
     },
-    stop("[drops-view.R] drops_method_notes(): section is early, late or where.", call. = FALSE))
+    stop("[drops-view.R] drops_method_notes(): section is early, late, where or courses.", call. = FALSE))
 }

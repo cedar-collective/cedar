@@ -65,3 +65,27 @@ A group is drawn when it holds at least 5% of the latest complete term's denomin
 six largest; the table holds every group. The figure beside each chart is the drawn group with the
 highest share in that term, less every course's share, in points. No test is made: the gap
 describes where a share is higher, and the groups hold different courses and students.
+
+## Which courses {#courses}
+
+`get_drop_courses()` reads each course in the latest complete term of the series, one row per
+course, teaching campus and part of term (the grain Regstats screens), from `cedar_course_terms`.
+The institution's excluded-course list applies (`uel`): thesis, independent study and like
+enrollments, whose rows would crowd a list of courses. They stay in every total above.
+
+A course's **usual** is the mean of its strictly earlier offerings of the same season, campus,
+college and part of term: every one the data holds, not only the terms the page reads
+(`prior_history_at()`, the statistics `add_prior_history_stats()` gives that term). The usual share
+is the mean of those offerings' shares, shown when there are at least two.
+
+**More than usual** is Regstats' screen (`screen_against_history()`, shared), read one way. Let `x`
+be this term's count (early drops, or late withdrawals), and `m` and `s` the mean and population
+standard deviation of the earlier offerings. A course is listed when
+
+`x − m − k·s > d`
+
+with `k` (`pct_sd`) and `d` (`min_impacted`) Regstats' standard thresholds. The left side is the
+number of students above the usual range, and the list is sorted by it. A course with fewer than two
+earlier offerings, or offerings that never differed (`s = 0`), has no usual range and is not judged;
+how many is in the method note. Regstats lists either direction; Drops lists only courses above
+their usual. No test is made: with many courses, some will be above their usual range by chance.
