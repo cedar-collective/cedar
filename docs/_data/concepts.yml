@@ -67,504 +67,334 @@ concepts:
     students with lower GPAs. In courses on the second list, those students do
     about as well as they do elsewhere.
   graduation.three-groups: >-
-    This page follows three groups of students who are far along and have no
-    degree. Close to a degree: 90 to 119 earned credits, about a year of
-    courses short. Has the credits: 120 earned credits or more, the number a
-    bachelor's degree asks for. Past the aid limit: 160 attempted credits or
-    more, whatever they earned, which is where financial aid generally stops
-    paying. A student is in one group only: anyone past 160 attempted is in
-    the third and not in the first two. The chart draws how many students were
-    enrolled in each group, term by term, with each group's latest count
-    beside it. A fourth, dotted line is the students who are in one of the
-    groups and cannot be put in one: their record began before the class lists
-    do, and the part that can be read already holds 90 earned credits.
-    Students with fewer than 90 credits are on the Retention page.
+    This page is about students who are far along and have no degree. We put
+    them in three groups. Close to a Degree: 90 to 119 earned credits, about a
+    year of courses from finishing. Has the Credits: 120 earned credits or
+    more, which is what most bachelor's degrees ask for. Past the Aid Limit:
+    160 attempted credits or more, a common limit for financial aid.
+    A student is in one group only. The chart shows how many students were
+    enrolled in each group every term. A fourth, dotted line counts students
+    who belong in one of the groups, but whose early credits we cannot see well
+    enough to say which.
   graduation.groups-differ: >-
-    The three groups, set against each other on three things their tabs read
-    one group at a time. First, how many students are in the group on the
-    credits they earned at this university alone, and how many are there only
-    because of credit they brought from somewhere else. Second, how much of
-    what they took last fall was in their own major's department. Third, of
-    the students in the group a year ago, how many are no longer enrolled and
-    have no degree. Each bar is one group in one fall, so read the bars
-    against each other, not as a trend.
+    The three groups side by side, on three questions. How many students would
+    be in the group on the credits they earned here alone? How much of what
+    they took last fall was in their own major's department? And of the
+    students in the group a year ago, how many are no longer enrolled and have
+    no degree?
   graduation.group-close: >-
-    These students have 90 to 119 earned credits: most of a degree, with about
-    a year of courses to go. The tab shows how many leave and from which
+    These students have 90 to 119 earned credits, so they are about a year of
+    courses from a degree. This tab shows how many leave and from which
     programs, what happens to everyone who reaches 90 credits, and which
-    required courses the ones who left had tried and not passed.
+    required courses the students who left had tried and not passed.
   graduation.group-credits: >-
-    These students have earned the 120 credits a bachelor's degree asks for and
-    do not have a degree. Some are a term from finishing. Others have credits
-    that do not add up to their degree: credit from elsewhere that did not
-    count toward it, a change of major, or a second major. The tab shows who
-    leaves, which programs they are in, what they are taking, and how many
-    credits graduates finish with.
+    These students have earned the 120 credits most bachelor's degrees ask for,
+    and do not have a degree. Some are a term from finishing. Others have
+    credits that do not all count toward their degree, because they transferred
+    them in, changed majors or added a second major. This tab shows who leaves,
+    which programs they are in, what they are taking, and how many credits
+    graduates finish with.
   graduation.group-limit: >-
-    These students have attempted 160 credits or more. That counts courses
-    failed, withdrawn from and repeated, and credit from elsewhere, so many of
-    them have earned fewer. 160 attempted credits is where financial aid
-    generally stops paying. The data does not hold anyone's aid, so this is
-    who would no longer meet the standard, not who lost aid.
+    These students have attempted 160 credits or more. Attempted credits
+    include courses they failed or repeated and credit from elsewhere, so many
+    of them have earned fewer. 160 attempted credits is a common limit for
+    financial aid. We do not have anyone's aid records, so we can show who is
+    past the limit but not who lost aid.
   graduation.group-credit-sources: >-
-    These are the students enrolled this fall in this group, with no degree.
-    The first card splits the credits the average one of them has attempted
-    into three parts: what they brought from other institutions, what they
-    earned here, and what they attempted and did not earn, and sorts the
-    students by how much they brought. The second card asks whether they
-    would be in the group anyway: how many would be at the group's line
-    counting only their credits from this university. A student who would
-    not is here because of credit brought from elsewhere. The third card
-    follows last fall's students in the group for a year, by how much they
-    had brought: the bar is the share who were gone a year later with no
-    degree.
+    Where did this group's credits come from? The first card divides the
+    average student's attempted credits into what they brought from other
+    institutions, what they earned here, and what they attempted without
+    earning. The second asks how many students would be in the group on their
+    credits from this university alone. The third follows last fall's students
+    for a year and shows, by how much credit they had brought, the share who
+    were gone with no degree.
   graduation.group-courses: >-
-    These are the courses this group's students took most in the latest fall
-    with grades. The bars above the list say how much of what they took was
-    in their own major's department and how much was numbered 300 or above,
-    with the page's other two groups beside each for comparison. Where a
-    degree plan is on file for a student's program, two more bars say how
-    much of what they took their own plan names or their own department
-    teaches, and how many took no such course that fall. General education
-    and free electives count toward a degree too, and no plan names their
-    courses, so a course outside those bars may still have been needed.
-    The list under the bars counts each course's students as majors in the
-    course's own department first, then the other majors whose degree plan
-    names it. Choose a program to see its students alone.
+    The courses this group's students took most often in the latest fall with
+    grades. The bars above the list show how much of it was in their own
+    major's department and how much was numbered 300 or above, with the other
+    two groups beside each for comparison. Where we have a student's degree
+    plan, two more bars show how much of what they took the plan names. Choose
+    a program to see only its students.
   graduation.group-programs: >-
-    Each row is a program with students in this group this fall. The share
-    sets them against the program's students in any of the page's three
-    groups: of a program's students who are far along, how many are in this
-    one. Beside it is the same share across every program, and the
-    difference between the two in points, so a program where this group is
-    more common than usual stands out whatever its size. The last columns
-    follow the program's students who were in the group a fall ago: how many
-    had a degree a year later, were still enrolled, or were gone.
+    Which programs have the most of their far-along students in this group?
+    Each row takes a program's students in any of the three groups and shows
+    the share who are in this one, next to the share across all programs. The
+    last columns follow the program's students who were in the group a year
+    ago, and show how many had a degree, were still enrolled, or were gone a
+    year later.
   graduation.term-by-term: >-
-    The students who left in this group, by the last term they were enrolled. A
-    student counts as gone once two fall or spring terms pass without them.
-    Some of those students do come back later, so the newest bars are marked
-    not final and will shrink a little.
+    How many of this group's students left, counted by the last term they were
+    enrolled. A student counts as having left after two falls or springs in a
+    row without enrolling. Some come back after that, so the newest bars are
+    marked not final and will shrink a little.
   graduation.college-major: >-
-    Which colleges, departments and majors this group's students were in when
-    they stopped. Larger programs will have more of them, so each is set against
-    the students who stopped there holding a degree: of the two, what share
-    left. The columns to the right show how many of those who left had a low
-    GPA and how many had ever been eligible for a Pell grant.
+    Which colleges, departments and majors these students were in when they
+    stopped. Large programs lose more students simply because they are large,
+    so each row also shows how many students finished a degree there, and what
+    share left. The columns on the right show how many of those who left had a
+    low GPA and how many had ever been eligible for a Pell grant.
   graduation.reaching-the-line: >-
-    This starts from every student who reached the credits this group begins
-    at with no degree yet, not only those who left, and follows them: in the
-    terms after, how many graduated, how many are still enrolled, and how many
-    are gone. It also shows where their credits came from (brought from
-    elsewhere, earned here and, for attempted credits, attempted here without
-    earning).
+    This starts with every student who reached this group's credits with no
+    degree yet, whether or not they later left. It shows where their credits
+    came from, and then what happened to them in the terms that followed: how
+    many graduated, how many were still enrolled, and how many were gone.
   graduation.summer-finishers: >-
-    Some spring students do not graduate in May but finish over the summer.
-    This counts them each year, shows how much they took that summer, what
-    they took, and which majors they were in. A major whose summer finishers
-    mostly carried a full load is a program built to end in summer. Finishers
-    who took one course, or none, were completing a last requirement.
+    Some spring students do not graduate in May and finish over the summer.
+    This counts them each year, and shows how much they took that summer, which
+    courses, and which majors they were in. In some majors most summer
+    finishers carry a full load, because the program is built to end in summer.
+    In others they take one last course, or none.
   graduation.past-120-enrolled: >-
-    These are the students enrolled this fall in this group: they had earned
-    120 credits or more when it began, hold no degree, and are under 160
-    attempted. The figure shows how far past 120 they are. Where their
-    credits came from is in the section of that name above.
+    The students enrolled this fall who had already earned 120 credits or more
+    when it began, have no degree, and have attempted fewer than 160. The
+    figure shows how far past 120 they are.
   graduation.past-120-programs: >-
-    Each row is a program, and the table opens with the one whose graduates
-    finished with the most credits. Beside the middle graduate's credits is
-    how much of that they brought from other institutions, then what the
-    program's degree asks for, where its degree plan is on file, and the
-    difference between the two. A program whose graduates brought much of
-    their credit with them arrived far along. A large difference means graduates
-    carry many credits the degree did not ask for: credit from elsewhere
-    that did not count toward it, a second major or a minor, or a change of
-    major. Beside them are the program's graduates who brought nothing: every
-    credit they hold was taken here, so how far past the total they finished
-    is credit taken here. A program whose middle graduate brought half a
-    degree is marked degree completion. Where its graduates started says how
-    many began in another department, and which one most of them left. The
-    program's students enrolled past 120 credits now are in Which Programs
-    above.
+    How many credits do a program's graduates finish with, and how does that
+    compare with what the degree asks for? Each row shows the program's middle
+    graduate, how many of their credits came from other institutions, and how
+    many the degree asks for where we have its plan. A large difference can
+    come from transfer credit that did not count, a second major, a minor, or a
+    change of major. To set transfer credit aside, look at the column for
+    graduates who brought nothing: all their credits were taken here.
   graduation.past-total-courses: >-
-    Every graduate of a program had the same total to reach, so the quarter
-    who finished with the most credits went furthest past it. Choose a
-    program to set them beside its other graduates. The first card says how
-    many more credits the middle of them finished with; the second, how many
-    of them also finished a second major, which is extra credit by design.
-    The list is the courses those furthest past took more often than the
-    program's other graduates, the largest difference first, with how many
-    of them took it before the program was their major and whether it is the
-    program's own department's. Only
-    graduates whose whole record is in the class lists and who brought little
-    credit from elsewhere are read, so what they took here is nearly all
-    they took.
+    Some graduates finish with many more credits than their classmates in the
+    same program. This takes the quarter of a program's graduates who finished
+    with the most, and compares the courses they took with the courses the
+    program's other graduates took. The list starts with the course where the
+    difference is largest.
   graduation.credits-at-graduation: >-
-    This counts each spring's bachelor's graduates by how many credits they
-    had earned in total when they finished, transfer credit included. The
-    blue part finished close to 120; the parts above it finished 15 or 30
-    credits past it. The numbers come from the degree record, so every
-    graduate is in them. Under the chart, the recent graduates who finished
-    well past 120 are divided by how much credit they had brought from
-    elsewhere, beside the graduates who did not finish that far past it, so
-    each side adds to 100%. A graduate who brought nothing took every credit
-    here, so that part of the first side cannot be put down to transfer
-    credit.
+    How many credits had each spring's bachelor's graduates earned when they
+    finished, counting transfer credit? The first part of each bar finished
+    close to 120, and the others finished 15 or 30 credits past it. Below the
+    chart, recent graduates who finished well past 120 are divided by how much
+    credit they had brought from other institutions, next to graduates who did
+    not. Each side adds to 100%.
   dept-trends.three-groups: >-
     These are the department's undergraduate majors who are far along and have
-    no degree, in the three groups the Graduation page follows. Close to a
-    degree: 90 to 119 earned credits, about a year of courses short. Has the
-    credits: 120 earned credits or more, the number a bachelor's degree asks
-    for. Past the aid limit: 160 attempted credits or more, whatever they
-    earned, which is where financial aid generally stops paying. A student is
-    in one group only. The chart draws how many of the department's majors
-    were enrolled in each group, term by term, with each group's latest count
-    beside it. A fourth, dotted line is the majors who are in one of the
-    groups and cannot be put in one: their record began before the class lists
-    do, and the part that can be read already holds 90 earned credits. A small
-    department has few students in each group, so a line may move by a
-    handful of students.
+    no degree, in three groups. Close to a Degree: 90 to 119 earned credits,
+    about a year of courses from finishing. Has the Credits: 120 earned credits
+    or more, which is what most bachelor's degrees ask for. Past the Aid Limit:
+    160 attempted credits or more, a common limit for financial aid.
+    A student is in one group only. The chart shows how many majors were
+    enrolled in each group every term. The dotted line counts majors who belong
+    in one of the groups, but whose early credits we cannot see well enough to
+    say which. In a small department, a line can move because of a handful of
+    students.
   dept-trends.courses-not-passed: >-
-    These are the department's own courses that its majors in the three groups
-    have tried and not yet passed: they took the course, got a grade below C or
-    withdrew after the drop deadline, and have not passed it since. The first
-    card says how many of the majors in the groups this fall carry at least one
-    such course. The second takes the majors in the groups a year earlier and
-    compares how often those carrying one, and those carrying none, were no
-    longer enrolled the next fall: it shows how far apart the two were, not
-    what a course does to a student. The table lists each course with how many
-    majors carry it now, what share of the majors who took it that is, and how
-    many of the majors who left without a degree were carrying it when they
-    stopped. Courses taken before the class lists begin are not on record, so
-    every count here is the least it could be.
+    Which of the department's own courses have its far-along majors tried and
+    not yet passed? The first card shows how many of them have at least one
+    such course now. The second looks back a year and compares majors who had
+    one with majors who had none: how many of each were no longer enrolled the
+    next fall. The table lists each course, with how many majors have not
+    passed it now and how many had not passed it when they left.
   dept-trends.required-courses: >-
-    For the department's majors who left in the three groups, this looks at
-    each course their degree plan names and asks, of those who took it here,
-    how many failed it: some never passed it, others passed it later. Beside
-    them are the program's majors who finished a degree, and how many of those
-    failed the same course at least once on the way. A course both often fail
-    is hard for everyone; one the majors who left failed far more often is a
-    place where students who were close got stuck. It does not show the course
-    is why they left.
+    For the department's far-along majors who left without a degree, this takes
+    each course their degree plan requires and shows how many of those who took
+    it here failed it. Next to them are the program's students who finished,
+    and how many of those failed the same course at least once. If both groups
+    often failed a course, it is hard for everyone. If the students who left
+    failed it far more often, it may be where they got stuck.
   dept-trends.leaving-without-a-degree: >-
-    These are the department's majors in the three groups who stopped
-    enrolling and have no degree. The first chart shows how many stopped after
-    each term. Their Last Term shows how many of them passed no course in the
-    last term they were enrolled, so the ones who stopped partway through a
-    term stand apart from the ones who finished a term and did not come back.
-    Then comes what a major that far along still has ahead: of the
-    majors who reached 90 earned credits and went on to a degree within two
-    years, the courses they still passed here, sorted into the major's own, a
-    minor's or second major's department, the Gen Ed list and anything else,
-    with the courses most of them took. It describes the students who
-    finished, so it is what finishing took, not what those who left were
-    missing, and it is the courses they passed, not a check of each one's
-    requirements. The next chart starts from every major who reached 120
-    earned credits, what a bachelor's degree asks for, with no degree yet,
-    whether or not they left, and follows them: how many graduated, how many
-    are still enrolled and how many are gone. The last table lists the majors
-    the students who left were in. A student counts under the major they held
-    at the time, so one who changed majors can appear in another department.
-    Nothing here can say whether a student finished somewhere else.
+    These are the department's majors in the three groups who stopped enrolling
+    and have no degree. The charts and tables show how many left after each
+    term, how their last term went, and which majors they were in. Two parts
+    look at other students for comparison. One shows which courses majors who
+    finished still passed after reaching 90 credits. The other follows everyone
+    who reached 120 credits, and shows how many graduated, stayed or left.
   low-enrollment.sections: >-
-    Each row is a section meeting this term with few students in it, set
-    against the size your college expects of a class at its level. A
-    crosslisted section is judged by the whole class that meets together, not
-    by its own share of it. The colours say how far under the line a class is;
-    the green rows are over it, but close enough to slip under if a few
-    students drop. Read it as a list to look into, not a verdict: a small class
-    may be a required course, a capstone or a section added on purpose, and
-    none of that shows here.
+    Each row is a class this term with few students, compared with the minimum
+    size your college expects at its level. A crosslisted class is judged by
+    everyone in the room, under all its codes. The color shows how far under
+    the minimum it is. Green rows are over it, but close enough to fall under
+    if a few students drop.
   low-enrollment.schedule-check: >-
-    Nobody has registered for this term yet, so there are no students to
-    count. Each course on the schedule is set instead against how it filled in
-    the same season before: a course that has run small is likely to run small
-    again unless something has changed. A course never offered in that season
-    is listed too, because there is nothing to judge it by. This cannot see why
-    a course ran small, or a change in when, where or by whom it is taught.
+    No one has registered for this term yet. So we look at each course on the
+    schedule and ask how many students it had in the same season in past years.
+    A course that has been small before is likely to be small again, unless
+    something has changed. Courses never offered in that season are listed too,
+    because we have nothing to compare them with.
   pathways.course-grid: >-
-    What do these students take, term by term? Each row is a kind of course,
-    named by what it is to them: their own department's courses, the courses
-    their degree plan names, Gen Ed, and everything else. Each cell says what
-    share of the students in that term took a course of that kind, and which
-    courses they took most, so reading down a column shows where a term's work
-    goes and reading along a row shows when. First-time and transfer students
-    are read apart, because a transfer student's first term here is not their
-    first in college. It shows what students took, not what they passed or
-    needed.
+    What do these students take, term by term? Each row is a kind of course:
+    their own department's, courses named in their degree plan, Gen Ed, and
+    everything else. Each cell shows the share of that term's students who took
+    one, and which courses they took most. First-time and transfer students are
+    shown separately, because a transfer student's first term here is not their
+    first term in college.
   pathways.course-table: >-
-    Every course behind the grid, with the share of these students taking it
-    in each term. Use it to find a course the grid only counts, or to see when
-    a course is taken: one taken mostly in the first terms is part of how
-    students start, one taken late is part of how they finish. It shows
-    taking, not passing.
+    Every course counted in the grid above, with the share of these students
+    who took it in each term. Use it to look up one course, or to see whether
+    students take it early or late.
   course-dynamics.sequence-closeness: >-
-    The two groups differ before either reaches the later course: students who
-    passed this course first often arrive with other grades, scores and credits
-    than those who did not. Each row matches them on one thing more and asks
-    the question again among students alike on everything matched so far. Read
-    down the rows: a gap that holds as the groups grow alike says more than the
-    first row does, and one that shrinks was partly who took each path. Each
-    row also keeps fewer students, because some have no one like them on the
-    other path, so the closest reading is the last row that still speaks for
-    most of them. Matching reaches only what is recorded: it cannot make the
-    groups alike in motivation, advising or anything else unmeasured.
+    Students who passed this course first often differ from those who did not,
+    even before either takes the later course. They may have higher grades or
+    more credits. Each row makes the two groups more alike in one more way and
+    then compares them again. If the difference stays about the same as you
+    read down, it is less likely to come from who took each path. Each row also
+    has fewer students, because some have no one like them in the other group.
+    The last row that still includes most of them is the closest comparison we
+    can make.
   course-dynamics.coming-back-groups: >-
-    The same question as the chart above, asked group by group. Compare by
-    picks the groups: where a student stood when the term began (in their
-    first term here, or a freshman, sophomore, junior or senior by the
-    credits they had earned); whether it was their first term here or a
-    later one; or how they first arrived, as a first-time student or a
-    transfer. For each group the green bar is how often its students who
-    passed the course came back, and the red bar how often its students who
-    did not pass came back; each bar says how many students it is out of.
-    The table under the chart has every group's counts, the difference
-    between the two rates, and the groups too small to draw.
+    This asks the same question as the chart above, one group of students at a
+    time. You can group them by where they were when the term began, by whether
+    it was their first term here, or by how they first arrived. For each group,
+    the green bar shows how often students who passed the course came back, and
+    the red bar how often those who did not pass came back.
   course-dynamics.glance-by-classification: >-
-    The course's students divided by where each stood when their term in the
-    course began: in their first term here, or a freshman, sophomore, junior
-    or senior by the credits they had earned. Each row says how many of the
-    course's students the group is, drawn as a bar, then how often its
-    students who passed the course came back the next semester and how often
-    those who did not pass did, each out of how many, and the difference
-    between the two. The last three columns ask the same question another
-    way: how often the group's students who took the course came back, how
-    often students of the same group who did not take it but were otherwise
-    similar came back, and the difference, marked when it is larger than
-    chance alone would produce. Those columns have their own students, named
-    over them: by home campus, in the terms Against Non-Takers is set to.
+    This divides the course's students by where they were when the term began:
+    in their first term here, or a freshman, sophomore, junior or senior. Each
+    row shows how large the group is, and how often its students came back the
+    next semester if they passed the course and if they did not. The last three
+    columns compare the group's students with similar students who did not take
+    the course.
   course-dynamics.section-spread: >-
-    Each row is a term and each dot one section of the course, placed at the
-    share of its students who got a D or an F or withdrew. The upright mark is
-    the course's rate that term, its sections together. Sections never match
-    exactly: a small section can land well to either side of the course's rate
-    by chance alone, so a dot is coloured only when it sits further out than
-    chance would put a section of its size. A course whose dots crowd the mark
-    term after term grades much the same whichever section a student lands in.
-    One whose dots sit far apart, several of them coloured, does not. The
-    figure above the chart says how far apart they sit on average, and whether
-    that is growing or shrinking. It cannot say why: sections meet at
-    different times, are taught in different ways and draw different students,
-    and none of that is in the grades.
+    Each row is a term and each dot is one section of the course, placed by the
+    share of its students who got a D, an F or a withdrawal. The upright mark
+    is the course's own rate. Small sections can land far from it by chance, so
+    we color a dot only when it is farther away than chance would explain for a
+    section of its size. The figure above the chart shows how far apart the
+    sections are on average, and whether that is growing or shrinking.
   course-dynamics.instructor-gap: >-
-    Each instructor's students in a term are read together, at the share who
-    got a D or an F or withdrew. Instructors never match exactly, and some of
-    the difference between them is chance: a class of thirty can land well
-    above or below the course's rate in a term when nothing about the teaching
-    changed. The dashed line is how far apart chance alone would put classes
-    of their sizes. The solid line is the gap left once chance is taken out.
-    Where the solid line runs above the dashed one, the instructors differ by
-    more than chance, and closing that gap means bringing the solid line down.
-    Each dot below is one instructor in one term, coloured only when it sits
-    further from the course's rate than chance would put a class its size.
-    The gap cannot say why instructors differ: they teach at different times
-    and in different ways and draw different students, and none of that is in
-    the grades.
+    How much does a student's chance of a D, an F or a withdrawal depend on who
+    teaches the course? Instructors' rates always differ somewhat by chance.
+    The dashed line shows how far apart chance alone would put classes of their
+    size. The solid line shows how much difference is left after taking chance
+    out. Each dot is one instructor in one term, colored only when it is
+    farther from the course's rate than chance would explain.
   holds.glance: >-
-    Three figures to watch, each counted one term at a time so a change
-    shows when it happens. How many of the students who could come back had
-    a hold in front of them on the day the next term's registration opened.
-    How much more often those students then registered late than students
-    with no hold. And how much less often they came back the next term than
-    students with no hold who entered the term with the same GPA and
-    credits. Each row gives one figure beside its lines, the latest term's
-    share or gap, with the two rates behind a gap under it; the lines show
-    how it has moved, and hovering over one gives its counts. The other tabs
-    read every term together and break each figure down.
+    Three numbers to check each term. How many students who could come back had
+    a hold that would stop them registering on the day registration opened? How
+    much more often did those students register late than students with no
+    hold? And how much less often did they come back the next term than similar
+    students with no hold? The other tabs explain each one in more detail.
   holds.codes: >-
-    The holds themselves, behind the other two tabs: what each download of
-    the holds report held, every kind of hold students have had and whether
-    it stops a student registering, and the offices that place them. The
-    answer for each kind comes from the institution's own list, which anyone
-    can read, and each answer says where it came from. A kind nobody has
-    decided yet is listed first, as undecided, so the list can be finished;
-    it is never treated as harmless.
+    This tab is about the holds themselves: how large each download of the
+    holds report was, every kind of hold students have had and whether it stops
+    them registering, and the offices that place them. The university's report
+    does not say what a hold stops, so we keep our own list, and each answer on
+    it says where it came from. Kinds of hold that no one has looked up yet
+    come first.
   holds.registration: >-
-    Each fall and spring, the students who could come back the next term,
-    and what stood between them and registering on the day the next term's
-    registration opened. A student with several holds is counted once, under
-    the first that applies: a hold that stops registering, then one nobody
-    has decided, then a step such as advising, then holds that stop nothing.
+    Each fall and spring, we take the students who could come back the next
+    term and ask what stood between them and registering on the day
+    registration opened. Students with several holds are counted once, under
+    the most restrictive one.
   holds.opening-day: >-
-    Each bar is one term's students who could come back, split by what was in
-    force on the opening day. A taller red part means more students had to
-    clear a hold before they could register at all. It counts holds in force,
-    not students turned away: a student may have cleared the hold the same
-    day.
+    Each bar is one term's students who could come back, divided by the kind of
+    hold they had on the day registration opened. The larger the red part, the
+    more students had to clear a hold before they could register at all.
   holds.when-registered: >-
-    For the students who came back, when they first registered: in the week
-    registration opened, later, in the last 30 days before their first class,
-    or after it had begun. Each card is one group, by what was on their
-    record the day registration opened, so students with a hold can be set
-    beside students with none. Below, when the hold ended, and whether the
-    students who registered late did so right after it ended. Registering
-    late within days of a hold ending may have been waiting on the hold;
-    registering late a month after it ended was not.
+    When did the students who came back register? Each card is one group, by
+    the kind of hold they had on the day registration opened, so you can
+    compare students with a hold and students with none. Below the cards, we
+    look at when each hold ended and how soon afterwards the student
+    registered.
   holds.late-grades: >-
-    For the same students, the share of their graded courses that ended in a
-    D, an F or a withdrawal in the term they registered for, by when they
-    first registered. Students who register late come in with lower GPAs, so
-    the switch reads the same chart among students who came in with a similar
-    GPA. It shows what goes with registering late, not what registering late
-    causes.
+    Do students who register late do worse in the courses they register for?
+    Each bar is the share of their courses that ended in a D, an F or a
+    withdrawal, by when they first registered. Students who register late tend
+    to come in with lower GPAs, so you can switch the chart to compare only
+    students who came in with a similar one.
   holds.offices: >-
-    The offices whose holds were in force on the day registration opened,
-    with how many students each office's holds stood in front of and how many
-    of them came back the next term, group by group. A student with holds
-    from two offices is under both. It says where holds come from, not which
-    office's holds matter most.
+    Which offices placed the holds that students had on the day registration
+    opened? For each office, the table shows how many students had one of its
+    holds and how many of those students came back the next term.
   holds.leaving: >-
-    Whether the students who had a hold that stops registering, on the day
-    the next term's registration opened, came back less often than students
-    with none. Came back means enrolled in the very next fall or spring: a
-    student who sat that term out and returned later counts as not coming
-    back. Students who withdrew from every course that term are kept out of
-    all of these numbers and counted only in the last section, Who Withdrew
-    From Every Course, which says why.
+    Did students who had a hold that stops registration come back less often
+    than students who had none? This tab compares them in several ways: among
+    similar students, one term at a time, and by the code of the hold. Students
+    who withdrew from every course that term are counted only in the last
+    section.
   holds.withdrew-all: >-
-    Students who withdrew from every course that term are counted here and
-    nowhere else on this tab or At Registration: not in a return rate, a
-    comparison, a chart, or the tables by code and by office. (Hold Codes,
-    on Codes and Offices, counts holds, whoever has them.) They left during the term, for reasons
-    the records do not give, and a hold on them can be a result of
-    withdrawing, such as money owed back, as well as something that was there
-    first. The table says which: for each student with a hold, whether it
-    began before they withdrew, as they withdrew, or after. A hold that began
-    after cannot have caused the withdrawal; one that began before can have
-    had a part in it, or can simply have been there. Put with everyone else,
-    they would add students who left for other reasons to both sides of every
-    comparison, so how often they came back is shown here instead, by the
-    same groups.
+    Some students withdrew from every course in a term. Some of them had a hold
+    because they withdrew, for example because they owed money back, and others
+    had the hold first. This table shows which came first and how often these
+    students came back. They are not counted anywhere else on the page, because
+    mixing them in would blur every other comparison.
   holds.alike: >-
-    Students with a hold are compared with students with no hold who entered
-    the term with about the same GPA and credits. The gap left is how far
-    apart they are among students alike in those two ways. It is not what a
-    hold does: a student who owes money, or has not met an advisor, differs
-    in ways GPA and credits do not show. Students whose only holds stop
-    nothing are compared the same way, so owing money can be told apart from
-    being stopped.
+    Students with a hold may differ from other students to begin with. So we
+    compare them with students with no hold who began the term with about the
+    same GPA and number of credits. The gap that remains is the difference
+    between similar students. We also compare students whose holds do not stop
+    registration, to help tell owing money apart from being stopped.
   holds.band-by-band: >-
-    The comparison above, one kind of student at a time. Each row is the
-    students who entered the term with about the same GPA and credits, and
-    shows how often they came back with no hold and with a hold. It tells
-    whether the gap is much the same for everyone or sits mostly with some
-    students, such as those with a low GPA or few credits. A row with few
-    held students can swing by chance, and the pale band behind its mark
-    shows how far.
+    Is the gap about the same for everyone, or larger for some students? Each
+    row takes students with about the same GPA and number of credits, and shows
+    how often they came back with a hold and without one. In a row with few
+    students, chance can move a mark a long way. The pale band around it shows
+    how far.
   holds.term-by-term: >-
-    Each group's return rate, one term at a time, read one term type at a
-    time, because a fall's students come back in the spring and a spring's
-    come back after the summer. A line is rising or falling only when its
-    slope is beyond the ordinary ups and downs from term to term. A line that
-    is neither is called steady when its terms stay close to it, and up and
-    down when they do not. The table behind the chart says which.
+    How often each group came back, one term at a time. Fall and spring terms
+    are shown separately, because students enrolled in a fall would come back
+    in the spring, and students enrolled in a spring would come back after the
+    summer.
   course-formats.share: >-
-    Every section has a format: how long it runs (the whole term, a half of it,
-    an intersession) and how it is delivered (in person, online, or part of
-    each). Each bar is one term's course attempts, split by format, so a band
-    that grows from bar to bar is a format taking a larger part of the
-    teaching. It counts students in seats, not sections, so one large lecture
-    weighs more than several small seminars. How a section is delivered is
-    read from the schedule, which says how the section was listed and not
-    always how it met.
+    Every section has a length (the whole term, half of it, or an intersession)
+    and a way it is taught (in person, online, or some of each). Each bar is
+    one term's course attempts, divided by format, so you can see which formats
+    are growing. How a section is taught comes from the schedule, which says
+    how it was listed. That is not always how it met.
   course-formats.rate: >-
-    Of the students who attempted a course in each kind of section, what share
-    ended with a D, an F or a withdrawal? Each line is one format, term after
-    term, beside the line for every student. A line that sits above another
-    says the students in that kind of section finished with more DFW grades.
-    It does not say the format caused it: each format holds different courses
-    and different students, and who chooses a late-starting or an online
-    section is not known to be like who chooses the other kind.
+    In each kind of section, what share of attempts ended in a D, an F or a
+    withdrawal? Each line is one format, and the dotted line is all of them
+    together. A higher line does not mean the format caused it, because the
+    formats hold different courses and different students.
   course-formats.same-course: >-
-    The formats hold different courses and different students, so this
-    section compares like with like. It takes each course taught two ways in
-    the same term, such as an online and an in-person section of the same
-    class, or a half-term and a full-term one, and asks whether the students
-    in one ended with a D, an F or a withdrawal more often than those in the
-    other. Then it narrows the comparison to students who stood in the same
-    place when the term began and brought the same GPA, and says how many
-    attempts each step keeps. The sections a university teaches through its
-    online campus are read with its main campus, since there the same course
-    online and in person is on two campuses. What is left after matching is
-    a difference between students alike in what is measured. It is still not
-    what the format does: students choose their sections for reasons no
-    record shows.
+    To compare formats fairly, this takes courses that were taught both ways in
+    the same term, such as online and in person, and asks whether students in
+    one kind of section got a D, an F or a withdrawal more often. Then it
+    compares only students who were at the same point in college and came in
+    with a similar GPA. Each step shows how many attempts are left to compare.
   course-formats.together: >-
-    A section has both a length and a delivery, and the two travel together:
-    most half-term sections are online, and most in-person sections run the
-    whole term. This table sets each combination side by side for the latest
-    term, so a gap seen by length can be checked against delivery and the
-    other way round. A combination few students took shows how many, and no
-    rate.
+    A section has a length and a way it is taught, and the two often go
+    together: most half-term sections are online, and most in-person sections
+    run the whole term. This table shows each combination, so you can tell
+    whether a difference goes with the length or with the delivery.
   course-formats.who: >-
-    The students in one kind of section are not the students in another. This
-    table shows, for each format, where its students stood when the term
-    began: in their first term here, or as sophomores, juniors or seniors.
-    Read down a column to see who fills that kind of section, and compare it
-    with the first column, which is every section together. A format that
-    draws more students further along is a different group, which is one
-    reason its results differ.
+    Different students take different formats. For each format, this table
+    shows where its students were when the term began: in their first term
+    here, or sophomores, juniors or seniors. Compare each column with the first
+    one, which is all sections together.
   course-formats.where: >-
-    Formats are not spread evenly across the university. For each college
-    that offers courses at this level, the row shows how much of its teaching
-    is in each kind of section. A college whose courses are mostly online or
-    mostly half-term brings its own subjects and students to that format, so
-    a university-wide gap between formats is partly a gap between colleges.
+    Some colleges teach much more online, or in half-terms, than others. For
+    each college that offers courses at this level, this shows how its teaching
+    is divided among the formats. Part of any difference between formats across
+    the university is really a difference between colleges.
   course-pairs.count: >-
-    Some courses seem to go worse when a student takes them in the same term
-    as another particular course, and some seem to go better. This page reads
-    every course beside every other course its students took that term and
-    counts the pairs where the difference is larger than chance would give.
-    Each card is one side: the pairs where a course's students ended with
-    more D, F and withdrawal grades when they also took the other course, and
-    the pairs where they ended with fewer. The second bar on each card sets
-    aside the students who passed nothing at all that term. A student who
-    left every course failed this one whatever it was taken with, so a pair
-    that is listed only because of them says little about the pair.
+    Some courses seem to go worse when a student takes them in the same term as
+    another particular course, and some seem to go better. We check every pair
+    of courses that enough students took together, and count the pairs where
+    the difference is larger than chance would explain. The second bar on each
+    card leaves out students who passed nothing at all that term, because they
+    would have failed the course whatever they took with it.
   course-pairs.more: >-
-    Each pair is a course and a second course taken in the same term. The
-    chart draws the pairs whose gap comes to the most DFW grades, and the
-    table under it holds every pair. A pair compares the course's students
-    who took both with like students who took the course without the second
-    one, in the same terms: students who came in with a similar GPA, or, in
-    their first term, a similar high-school GPA. The gap is how many points
-    higher the DFW rate was for those who took both. The table's last three
-    columns say how much of that is students who passed nothing that term,
-    and what the gap is without them. A pair is read from one course's side
-    at a time, so a pair can be listed for one of its courses and not the
-    other.
+    In these pairs, students got more D, F and withdrawal grades in a course
+    when they also took the second one, compared with similar students who took
+    the course without it. The chart shows the pairs where the difference adds
+    up to the most DFW grades, and the table lists every pair. The last three
+    columns show what is left without the students who passed nothing that
+    term.
   course-pairs.less: >-
-    The same reading, for the pairs that run the other way: the course's
-    students who also took the second course ended with fewer D, F and
-    withdrawal grades than like students who took it without. Many of these
-    are a lecture with its lab or two courses a program schedules together,
-    where taking both marks a student on the usual path.
+    In these pairs, students got fewer D, F and withdrawal grades in a course
+    when they also took the second one. Many are a lecture with its lab, or two
+    courses a program schedules together. Students who take both may be the
+    ones following the usual plan.
   course-pairs.recurring: >-
-    Some courses turn up beside many different courses. This table lists each
-    course that is the one taken alongside in two or more listed pairs, with
-    the courses it sits beside on each side. Read it before reading any one
-    pair: a course that appears beside a dozen unrelated courses is more
-    likely a sign of who takes it than something it does to each of them.
+    Some courses turn up next to many others. This table lists each course that
+    is the one taken alongside in two or more of the pairs above. Look here
+    before drawing a conclusion from any single pair.
   course-pairs.closer: >-
-    Pick one listed pair to see it three more ways. Term by term shows
-    whether the gap is there every time or comes from one or two terms. By
-    group of students makes the same comparison within Pell-eligible students
-    and those who are not, first-generation students and those who are not,
-    and by gender and by race and ethnicity, so a gap that falls on one group
-    shows. With a third course asks whether the gap grows when the students
-    also took one more particular course, which is how a group of three is
-    read here.
+    Choose one pair to look at it more closely. Does the difference show up
+    every term, or only in one or two? Is it about the same for Pell-eligible
+    and first-generation students, and by gender and by race and ethnicity?
+    Does it grow when students also take one particular third course?
   college.students: >-
-    These are the students whose major is in the college, wherever they take
+    These are the students whose major is in this college, wherever they take
     their courses: how many there are, and how many of those who started here
-    came back after each of their first semesters. Each line is the
-    college's own from the page it comes from, set against its own past:
-    read it for which way it is going, and open the page it links to for
-    the students behind it.
+    came back after each of their first semesters. Each line shows the college
+    over time. Open the linked page to see more.
   college.courses: >-
-    These are the students in the courses the college teaches, whatever their
-    major. A college's introductory courses often hold more students from
-    other colleges than from its own, so this part can tell a different story
-    from the one above: how many students its courses hold at census, its
-    Gen Ed courses among them, how many of its lower-division attempts end in
-    a D, F or W, and how its
-    lower-division sections are delivered.
+    These are the students in the courses this college teaches, whatever their
+    major. Introductory courses often have more students from other colleges
+    than from this one. The charts show how many students take its courses and
+    its Gen Ed courses, how often its lower-division attempts end in a D, an F
+    or a withdrawal, and how those sections are taught.

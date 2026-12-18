@@ -22,9 +22,10 @@ implementation satisfies its claims.
 - `cedar_definition("dfw")` returns the current record shipped with this checkout.
 - `cedar_definition("dfw", "1.0.0")` selects an exact version; unknown IDs and
   versions fail explicitly rather than falling back.
-- `cedar_definition_summary("course-timing")` supplies a page description.
-- `cedar_definition_note("dfw")` renders the short explanation, exclusions,
-  limitations, and links inside an existing blue box.
+- `cedar_definition_plain("dfw")` returns the paragraphs the app shows: what is
+  counted, in a chair's words. `cedar_definition_summary("dfw")` is the first.
+- `cedar_definition_note("dfw")` renders those paragraphs and the links to the
+  full record inside an existing dialog or blue box.
 - `cedar_definition_panel(c("registered", "census-enrollment"))` creates a
   standard collapsed blue box. Avoid repeating it if the same explanation is
   already on the visible page.
@@ -48,17 +49,21 @@ Comments should explain implementation choices and may name the definition ID.
 
 1. Give each concept a stable kebab-case ID. Every version must have all the
    required fields and at least one implementation reference and limitation.
-2. Once published, preserve the old record verbatim. Append a new version and
+2. `plain` sits beside `current_version`, outside the versions. It describes the
+   current version and is edited in place, by the rules for
+   [the words in a method dialog](shiny-modules.md#the-words-in-a-method-dialog).
+   The fields of a version are for analysts and are never shown in the app.
+3. Once published, preserve the old record verbatim. Append a new version and
    advance `current_version`. Use a major version for a changed population,
    grain, formula, or interpretation; a minor version for added explanatory
    scope; a patch version for a wording correction. Do not reuse a version.
-3. Update calculation tests and the record in the same change when behavior
+4. Update calculation tests and the record in the same change when behavior
    changes. If behavior still contradicts intended policy, document the actual
    discrepancy under limitations instead of implying that it is resolved.
-4. Run the R suite and build the docs. Definition tests check schema, historical
+5. Run the R suite and build the docs. Definition tests check schema, historical
    lookup, current implementation references, guide/include targets, and rendered app
    links. Analytical tests remain responsible for numerical agreement.
-5. Publish the docs before deploying an app that links to a new version. The
+6. Publish the docs before deploying an app that links to a new version. The
    normal docs workflow already watches `docs/**`, including the registry and
    templates. The app workflow explicitly includes the registry despite ignoring
    other docs changes. Deployments are separate; committing a record does not

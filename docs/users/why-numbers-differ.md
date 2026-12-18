@@ -10,7 +10,7 @@ nav_order: 21
 CEDAR shows several views of the same institutional records. Those views do not
 always match because they are often answering different questions. A difference
 is not automatically an error; it is usually a difference in source, timing,
-cohort, or denominator.
+which students are counted, or what the count is divided by.
 
 {: .note }
 Use CEDAR to inspect patterns and understand definitions. Use official
@@ -37,7 +37,7 @@ When two numbers differ, ask:
 | Unit counted | Rows, courses, CRNs, students, and credit hours are different units. | A combined lecture/lab course can have multiple CRNs but one course identity. |
 | Campus grouping | CEDAR separates main, online, and branch delivery where course-level numbers are shown. | A course taught on ABQ and EA can appear as separate campus rows. |
 | Crosslists/topics | Crosslisted and topics courses may be compressed or kept separate depending on the question. | Two rows with the same course number may differ by title or campus. |
-| Data edge | Grade-based views stop at the last graded term; enrollment views can include newer settled registration. | A newest term may appear in enrollment tabs but not in DFW-rate trends. |
+| Data edge | Grade-based views stop at the last graded term; enrollment views can include a newer term whose registration is complete. | A newest term may appear in enrollment tabs but not in DFW-rate trends. |
 | Cohort definition | Pathways, Headcount, Dept Trends, and Course Dynamics start from different populations. | Program headcount counts declared students; Course Dynamics starts from students in one course. |
 
 ## Enrollment Is Not One Number

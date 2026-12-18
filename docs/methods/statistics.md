@@ -127,6 +127,15 @@ other. Pages that screen this way state that expected number beside the list:
 | Retention: Courses Where a DFW Costs the Most | chi-squared, p < 0.05, gap in one direction | `0.025 m` |
 | Retention: Courses Harder on Students with Lower GPAs | z ≥ 2 | `0.023 m` on each list |
 | Course Pairs | z ≥ 3 | `0.0013 m` on each side |
+| Course Dynamics: Against Similar Students, by instructor | more than 2 standard errors from the average | `0.046 m` |
+
+Two pages list courses without a test, and say so in their dialogs:
+
+- **Regstats** compares each course with its own earlier terms and lists it when it is more than a
+  set number of students and standard deviations away. The rule is a screen. It has no stated
+  false-alarm rate ([Unusual Enrollment](regstats#not-a-test)).
+- **Pathways: Roadblocks** sorts courses by the size of a difference of two gaps, with no test of
+  that difference ([Pathways](pathways#roadblocks)).
 
 ## Comparing similar students {#matching}
 

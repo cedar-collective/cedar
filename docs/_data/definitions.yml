@@ -1,10 +1,20 @@
 # Canonical explanatory records for both Shiny and the docs site.
 # Append versions; do not rewrite a published version. See developers/definitions.
+# `plain` is what the app's dialogs say, in a chair's words: it describes the
+# current version and is edited in place. The versioned record is for analysts.
 # These records describe scope and known limitations, not executable formulas.
 schema_version: 1
 definitions:
   - id: registered
     current_version: "1.0.0"
+    plain:
+      - >-
+        We count the students still registered in the course when the class list
+        was downloaded. Students on the waitlist and students who dropped are
+        not counted.
+      - >-
+        For a term that has ended, this is how many finished the term in the
+        course. For a term in progress, it is how many are in it so far.
     versions:
       - version: "1.0.0"
         title: Class-list registered enrollment
@@ -25,6 +35,15 @@ definitions:
 
   - id: desr-enrollment
     current_version: "1.0.0"
+    plain:
+      - >-
+        Enrollment and available seats come from the class schedule, as of the
+        day it was downloaded. Each section's count is the number of students in
+        it that day.
+      - >-
+        For a past term, that day was after the term ended, so students who
+        withdrew are not included. For a coming term, it is registration so far.
+        Do not compare the two.
     versions:
       - version: "1.0.0"
         title: DESR enrollment and available seats
@@ -45,6 +64,15 @@ definitions:
 
   - id: census-enrollment
     current_version: "1.0.0"
+    plain:
+      - >-
+        We count the students who were still in the course at census, the 15th
+        day of class. That is everyone still registered, plus everyone who
+        withdrew after the drop deadline.
+      - >-
+        Students who dropped early, and students on the waitlist, are not
+        counted. The university does not keep a list from census day, so we work
+        this out from each registration's final status.
     versions:
       - version: "1.0.0"
         title: Reconstructed census enrollment
@@ -65,6 +93,14 @@ definitions:
 
   - id: first-day-enrollment
     current_version: "1.0.0"
+    plain:
+      - >-
+        We count the students who were in the course on its first day of class.
+        That is everyone who had registered by that day and is still in the
+        course, plus everyone who dropped after it.
+      - >-
+        We work this out from the date on each registration. Some terms were
+        downloaded without dates, and we show no first-day number for them.
     versions:
       - version: "1.0.0"
         title: Reconstructed first-day enrollment
@@ -87,6 +123,15 @@ definitions:
 
   - id: seat-fill
     current_version: "1.0.0"
+    plain:
+      - >-
+        Fill is the number of students divided by the number of seats. We use
+        the students enrolled on the first day of class unless a page says
+        otherwise.
+      - >-
+        A course is near full when 90% of its seats are taken, and full at 98%.
+        We use 98% because a course with many sections almost always has a few
+        seats left somewhere.
     versions:
       - version: "1.0.0"
         title: Seat fill, near full and full
@@ -111,6 +156,19 @@ definitions:
 
   - id: dfw
     current_version: "3.1.0"
+    plain:
+      - >-
+        A DFW is a D, an F or a withdrawal after the drop deadline. It also
+        includes a C- and any other grade that does not count as passing, such
+        as an incomplete. A through C and CR are passing.
+      - >-
+        The DFW rate is the share of a course's attempts that ended that way. An
+        attempt is one student in the course in one term.
+      - >-
+        Courses dropped early, audits, and courses with no grade yet are not
+        counted.
+      - >-
+        Some pages have a switch that lets C- and D count as passing.
     versions:
       - version: "1.0.0"
         title: Course DFW / nonpassing rate
@@ -198,6 +256,19 @@ definitions:
 
   - id: program-headcount
     current_version: "2.0.0"
+    plain:
+      - >-
+        We count the students with a major, minor or other program on record
+        each term. Each student counts once in a group.
+      - >-
+        A student with two majors can be in two groups, so the groups can add up
+        to more than the total.
+      - >-
+        When you choose more than one kind of program, such as a major and a
+        minor, a student counts only when they held both in the same term.
+      - >-
+        This is a count of program records. It is not the university's official
+        headcount.
     versions:
       - version: "1.0.0"
         title: Program headcount
@@ -237,6 +308,13 @@ definitions:
 
   - id: dashboard-headcount
     current_version: "1.0.0"
+    plain:
+      - >-
+        We count the students who have this department's program as their first
+        or second major that term.
+      - >-
+        Students who only take the department's courses are not counted here.
+        They are in the course counts.
     versions:
       - version: "1.0.0"
         title: Dashboard program headcount
@@ -257,6 +335,14 @@ definitions:
 
   - id: pathways-population
     current_version: "1.0.0"
+    plain:
+      - >-
+        This is the group of students you chose, by their program, level and
+        other details, from the program records.
+      - >-
+        A student's start is the first term we see them here. That may be later
+        than when they really started, if they were here before our records
+        begin.
     versions:
       - version: "1.0.0"
         title: Pathways population
@@ -279,6 +365,17 @@ definitions:
 
   - id: course-timing
     current_version: "1.0.0"
+    plain:
+      - >-
+        For each course, we look at when these students took it. You can measure
+        that by classification, by the credits they had attempted, or by how
+        many terms they had been enrolled.
+      - >-
+        If we cannot tell where a student was when the term began, we leave that
+        term out and say how many.
+      - >-
+        Classification and total credits include credit brought from elsewhere.
+        UNM credits and number of terms count only what was done here.
     versions:
       - version: "1.0.0"
         title: Course timing
@@ -300,6 +397,13 @@ definitions:
 
   - id: credit-position
     current_version: "1.0.0"
+    plain:
+      - >-
+        We add up the credits a student had attempted before each term, from the
+        courses in our records, and add the credit they brought from elsewhere.
+      - >-
+        If a student was here before our records begin, we cannot add up all
+        their credits, so we leave them out and say how many.
     versions:
       - version: "1.0.0"
         title: Historical credit position
@@ -323,6 +427,22 @@ definitions:
 
   - id: roadblocks
     current_version: "2.2.0"
+    plain:
+      - >-
+        For each course we take every student's first graded try. We compare how
+        often students who got a D, an F or a withdrawal (DFW) were gone the
+        next fall or spring with how often students who passed were gone. The
+        gap between the two is how much more often students left after a DFW.
+      - >-
+        Then we work out the same gap for other students and subtract it. What
+        is left shows whether a DFW in the course goes with leaving more for
+        these students than for others.
+      - >-
+        Courses are listed by that difference times the number of these students
+        who got a DFW.
+      - >-
+        Students who finished a degree that term are not counted as gone. The
+        comparison does not show that the course is why anyone left.
     versions:
       - version: "2.2.0"
         title: Roadblocks stop-out comparison
@@ -408,6 +528,21 @@ definitions:
 
   - id: course-retention
     current_version: "2.2.0"
+    plain:
+      - >-
+        We take every student registered in the course, and check whether they
+        were enrolled anywhere at the university in a later fall or spring, or
+        had finished a degree by then. Summer does not count.
+      - >-
+        The other lines are every student registered in the department's, the
+        college's and all of the university's courses at the same level, on the
+        same campus. They include this course's own students.
+      - >-
+        Students too recent to follow are left out and are not counted as gone.
+      - >-
+        Some courses have many high-school students taking college courses. They
+        often skip a term, so the rate for the next semester can be lower than
+        the rate for the one after.
     versions:
       - version: "2.2.0"
         title: Course retention and persistence, one to three semesters on
@@ -527,6 +662,22 @@ definitions:
 
   - id: course-cohort-effect
     current_version: "2.2.0"
+    plain:
+      - >-
+        We compare students who took the course with similar students who did
+        not. Similar means the same term, home campus, high-school GPA range,
+        full-time or part-time status, Pell eligibility, first-generation status
+        and credits already earned here.
+      - >-
+        For both groups we look at whether they came back, how they did in their
+        other courses that semester, and their GPA the next semester.
+      - >-
+        Students who dropped early, or have no grade, are in neither group.
+        Students with too few others like them are left out and counted.
+      - >-
+        Students who take a course may differ from others in ways we cannot
+        match, such as placement, advising or motivation. A gap does not show
+        what the course does.
     versions:
       - version: "2.2.0"
         title: Takers against non-takers
@@ -639,6 +790,22 @@ definitions:
 
   - id: course-sequence
     current_version: "3.1.0"
+    plain:
+      - >-
+        We take the students in a later course and compare two groups. The first
+        had already passed this course in an earlier term. The second had not.
+        You can also choose to compare the first group with students taking the
+        later course a second time.
+      - >-
+        For each group we work out how often they did not pass the later course.
+      - >-
+        Students who skipped this course may have been placed past it, or
+        brought it as transfer credit. They are often stronger students to begin
+        with, so a higher rate for the first group does not mean the course
+        failed them.
+      - >-
+        The table below the result shows how alike the two groups were
+        beforehand.
     versions:
       - version: "3.1.0"
         title: Prepared for the later course
@@ -728,6 +895,18 @@ definitions:
 
   - id: downstream-outcomes
     current_version: "1.1.0"
+    plain:
+      - >-
+        We take the students who took this course and count how many took the
+        later course within a set number of falls and springs. Of those with a
+        grade in it, we count how many passed.
+      - >-
+        Students too recent to have had that much time are left out. So are
+        students who had already passed the later course.
+      - >-
+        The grade a student earned in this course matters more than anything
+        else on the page. Groups that earned higher grades will look better
+        later for that reason alone.
     versions:
       - version: "1.1.0"
         title: Going on to a later course
@@ -785,6 +964,17 @@ definitions:
 
   - id: waitlist
     current_version: "3.0.0"
+    plain:
+      - >-
+        We count the students on the waitlist who are not already registered in
+        another section of the same course that term, on the same campus.
+      - >-
+        The university may keep only the students still waiting when the term
+        closed. A small number for a past term does not mean few students wanted
+        the course.
+      - >-
+        A student on the waitlist is interested in the course. That does not
+        mean they would take a new section at another time.
     versions:
       - version: "1.0.0"
         title: Class-list waitlist demand
@@ -856,6 +1046,17 @@ definitions:
 
   - id: regstats
     current_version: "5.0.0"
+    plain:
+      - >-
+        For each course we compare this term with earlier terms of the same
+        season, on the same campus. A course is flagged when its number is far
+        from what is usual for it.
+      - >-
+        A course needs at least two earlier terms that differ from each other
+        before we can say what is usual. If it was renumbered, we count its
+        earlier numbers too.
+      - >-
+        A flag means the number is unusual. It does not tell you why.
     versions:
       - version: "1.0.0"
         title: Registration anomaly screens
@@ -970,6 +1171,21 @@ definitions:
 
   - id: enrollment-projection
     current_version: "1.10.0"
+    plain:
+      - >-
+        For each course we estimate how many students will register at any
+        point, on the Albuquerque and online campuses together. We start from
+        the same season a year ago, add students who were still waiting if the
+        course was full, and adjust for changes in the term just finished when
+        that has made past forecasts closer.
+      - >-
+        Then we turn the estimate into a number of sections. The plan can also
+        add seats for a course that is nearly full every term, or whose feeder
+        courses have grown. Those additions change the plan and never the
+        forecast.
+      - >-
+        We test the method by using it on past terms and comparing its forecasts
+        with what happened. Those results are beside each course.
     versions:
       - version: "1.10.0"
         title: Saved enrollment projections
@@ -1245,6 +1461,17 @@ definitions:
 
   - id: credit-hours
     current_version: "3.0.0"
+    plain:
+      - >-
+        We add up the credit hours of every student in a course at census, the
+        15th day of class. That includes students who withdrew later, and it is
+        how the university's official enrollment report counts.
+      - >-
+        Students who dropped early, waitlisted students and audits are not
+        counted.
+      - >-
+        The end-of-term line leaves out students who withdrew, so it is a little
+        lower.
     versions:
       - version: "3.0.0"
         title: Attempted student credit hours at census
@@ -1300,6 +1527,16 @@ definitions:
 
   - id: grouped-student-paths
     current_version: "1.0.0"
+    plain:
+      - >-
+        We take the students enrolled in each term and work out what share of
+        them took at least one course of each kind.
+      - >-
+        A student usually takes several kinds in a term, so the shares add to
+        more than 100%.
+      - >-
+        This shows what students took. It does not show what they were required
+        to take.
     versions:
       - version: "1.0.0"
         title: Observed course-group participation

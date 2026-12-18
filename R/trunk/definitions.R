@@ -20,6 +20,8 @@ validate_definition_registry <- function(registry) {
         !grepl("^[a-z][a-z0-9-]*$", definition$id)) fail("invalid id")
     ids <- c(ids, definition$id)
     if (!scalar_text(definition$current_version)) fail("missing current_version")
+    if (!is.character(definition$plain) || !length(definition$plain) ||
+        !all(vapply(definition$plain, scalar_text, logical(1)))) fail(paste(definition$id, "has no plain text"))
     if (!is.list(definition$versions) || !length(definition$versions)) fail("missing versions")
     versions <- character()
     for (record in definition$versions) {
@@ -93,6 +95,54 @@ cedar_definition <- function(id, version = NULL, registry = CEDAR_DEFINITIONS) {
   record
 }
 
-cedar_definition_summary <- function(id, version = NULL) {
-  cedar_definition(id, version)$summary
+#' What a metric is, in a chair's words: the paragraphs a dialog shows
+#'
+#' They describe the current version. The record's own fields (summary,
+#' population, numerator, limitations) are the analyst's account, on the docs
+#' site; a page never shows them.
+#' @param id A definition id.
+#' @return A character vector, one item a paragraph.
+cedar_definition_plain <- function(id, registry = CEDAR_DEFINITIONS) {
+  cedar_definition(id, registry = registry)
+  ids <- vapply(registry$definitions, `[[`, character(1), "id")
+  registry$definitions[[match(id, ids)]]$plain
 }
+
+#' The first of those paragraphs: a page's or a section's visible sentence
+cedar_definition_summary <- function(id) cedar_definition_plain(id)[[1]]
+
+# ── Sentences the method dialogs share ────────────────────────────────────────
+# The same thing said the same way on every page
+# (docs/developers/shiny-modules.md#the-words-in-a-method-dialog).
+
+# What a DFW is. A page with the switch that lets C- and D pass says so itself.
+METHOD_DFW_WORDS <- paste(
+  "A DFW is a D, an F or a withdrawal after the drop deadline. It also includes C- and any other grade that does not count",
+  "as passing, such as an incomplete. Courses dropped early, audits, and courses with no grade yet are not counted.")
+
+#' How a page decides that a line is rising or falling (compute_rate_trend())
+#'
+#' @param min_terms The terms a line needs.
+#' @param line What is judged, as the sentence names it.
+#' @return One paragraph.
+method_trend_words <- function(min_terms = 3L, line = "a line") {
+  paste0("To decide whether ", line, " is rising or falling, we fit a straight line through its terms. We call it rising or ",
+         "falling only when the yearly change is larger than both chance and the line's usual ups and downs would explain ",
+         "(more than two standard errors). This takes at least ", min_terms, " terms.")
+}
+
+# What a classification group is, for a method note: the one statement, for
+# every page that sets students in the group they began a term in
+# (student_term_group(by = "classification")). Full sentences.
+cedar_classification_note <- function() {
+  paste("The group is where the student stood when the term began: the registrar's classification at the end of their",
+        "previous term, which goes by credits earned and includes transfer credit.",
+        "First term here is a student's first term at their level, whether they came straight from high school or transferred.",
+        "Not known means we have no record of the previous term.")
+}
+
+# How far the records go, for the "How current this is" part of a dialog.
+method_records_through <- function(edges) {
+  paste0("Registration records are complete through ", fmt_term(edges[["last_enrolled_complete"]]), ".")
+}
+method_grades_through <- function(edges) paste0("Grades are in through ", fmt_term(edges[["last_graded"]]), ".")

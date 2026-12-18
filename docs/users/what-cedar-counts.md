@@ -47,8 +47,8 @@ these categories. Early drops describe registration churn, not DFW outcomes.
 {% include definition-summary.html id="course-retention" %}
 
 Pathways Roadblocks uses a different return rule and record grain; see its
-[definition](definitions#roadblocks). Do not assume the two views have identical
-cohorts or denominators.
+[definition](definitions#roadblocks). Do not assume the two views count the same
+students or divide by the same total.
 
 ## Waitlists
 

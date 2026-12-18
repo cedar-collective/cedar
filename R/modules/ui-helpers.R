@@ -52,16 +52,6 @@ info_panel <- function(title, ..., description = NULL, class = NULL,
   )
 }
 
-# What a classification group is, for a method note: the one statement, for
-# every page that sets students in the group they began a term in
-# (student_term_group(by = "classification")).
-cedar_classification_note <- function() {
-  paste("the group the student began that term in: the registrar's classification at the end of their previous term,",
-        "which goes by credits earned, transfer credit included.",
-        "First term here is a student's first term at their level, whether they arrived first-time or as a transfer.",
-        "Not known is a term whose previous term has no graded report on file, or a record that begins before the data.")
-}
-
 # The numbers behind a chart, in a brown data fold under it.
 #   ...          the table (a reactableOutput(), or a table built in renderUI).
 #   description  what one row is, in a few words ("each term's counts").
@@ -82,32 +72,32 @@ cedar_docs_link <- function(path, label = "Full methodology \u2192") {
   htmltools::tags$a(label, href = cedar_docs_url(path), target = "_blank", rel = "noopener")
 }
 
-# The short explanation and the full docs record share one source. Scope and
-# run-specific diagnostics still belong beside the result, outside this helper.
-cedar_definition_note <- function(id, version = NULL) {
-  record <- cedar_definition(id, version)
+# What a metric is, in plain words, with a link to the full record in the docs.
+# Both come from docs/_data/definitions.yml. Scope and run-specific counts
+# still belong beside the result, outside this helper.
+cedar_definition_note <- function(id) {
+  record <- cedar_definition(id)
   htmltools::tags$div(
     class = "cedar-definition-note",
     `data-definition-id` = record$id,
     `data-definition-version` = record$version,
-    htmltools::tags$p(htmltools::tags$strong(paste0(record$title, ". ")), record$summary),
-    htmltools::tags$p(htmltools::tags$strong("Exclusions. "), record$exclusions),
-    htmltools::tags$ul(lapply(record$limitations, htmltools::tags$li)),
-    cedar_definition_links(id, version, attributes = FALSE)
+    lapply(cedar_definition_plain(id), htmltools::tags$p),
+    cedar_definition_links(id, attributes = FALSE)
   )
 }
 
 # The definition's version and user-guide links alone, for a page that
 # explains the metric in its own words and leaves the full record to the docs.
-cedar_definition_links <- function(id, version = NULL, attributes = TRUE) {
+# `named` is for a list of several: each link says which metric it is.
+cedar_definition_links <- function(id, version = NULL, attributes = TRUE, named = FALSE) {
   record <- cedar_definition(id, version)
   htmltools::tags$p(
     class = "cedar-definition-links",
     `data-definition-id` = if (attributes) record$id,
     `data-definition-version` = if (attributes) record$version,
     cedar_docs_link(paste0("users/definitions#", record$anchor),
-                    paste0("Definition v", record$version, " \u2192")),
-    " · ", cedar_docs_link(record$guide, "User guide \u2192")
+                    if (named) paste0(record$title, ": the full definition \u2192") else "The full definition \u2192"),
+    if (!named) tagList(" · ", cedar_docs_link(record$guide, "User guide \u2192"))
   )
 }
 
@@ -160,10 +150,13 @@ cedar_method_panel <- function(method, title = "How this is counted", concept = 
 #   current     the terms the data runs through
 #   statistics  the page and anchor under docs/methods that gives the same
 #               counting in full for an analyst ("retention#courses-and-leaving")
+#   definition  the registered metrics the section shows (ids in
+#               docs/_data/definitions.yml): a link to the dated version each
+#               is counted by
 # A part is text, a paragraph for each element, or tags; NULL, NA and empty
 # text leave a part out, so a caller passes what this view has.
 cedar_method_notes <- function(start = NULL, count = NULL, compare = NULL, left_out = NULL,
-                               caution = NULL, current = NULL, statistics = NULL) {
+                               caution = NULL, current = NULL, statistics = NULL, definition = NULL) {
   labels <- c(start = "The records", count = "What we count", compare = "How we compare",
               left_out = "What is left out", caution = "Keep in mind", current = "How current this is")
   parts <- list(start = start, count = count, compare = compare, left_out = left_out,
@@ -190,6 +183,7 @@ cedar_method_notes <- function(start = NULL, count = NULL, compare = NULL, left_
       class = "cedar-method-statistics",
       cedar_docs_link(paste0("methods/", page[[1]], "#", page[[2]]), "For analysts: the statistics in full \u2192"))))
   }
+  blocks <- c(blocks, lapply(definition, cedar_definition_links, named = length(definition) > 1L))
   if (length(blocks) == 0L) return(NULL)
   tags$div(class = "cedar-method-notes", blocks)
 }
@@ -1640,15 +1634,15 @@ cedar_balance_verdict <- function(balance) {
   switch(
     balance$overall_balance %||% "unavailable",
     substantial = paste0(
-      "At least one measured characteristic differs substantially between the groups (a standardized difference above 0.25), ",
-      "so a gap between them partly reflects who entered each group."),
+      "The two groups were quite different beforehand in at least one way (more than 0.25 standard deviations apart), ",
+      "so part of any gap between them comes from who was in each group."),
     review = paste0(
-      "At least one measured characteristic differs by 0.10 to 0.25 standard deviations and none by more: ",
-      "close, but not close enough to call the groups alike."),
+      "The two groups were somewhat different beforehand in at least one way (0.10 to 0.25 standard deviations apart), and not by more in any. ",
+      "They are close, but we would not call them alike."),
     small = paste0(
-      "Every measured characteristic differs by less than 0.10 standard deviations. ",
-      "That says nothing about what was not measured."),
-    "No measured characteristic could be compared between the groups."
+      "The two groups were alike beforehand in everything we could check (less than 0.10 standard deviations apart). ",
+      "They may still differ in things the records do not hold."),
+    "We have nothing recorded for both groups that we could compare."
   )
 }
 
@@ -1737,21 +1731,27 @@ cedar_balance_rows <- function(balance, group_labels, described = NULL, held_out
 #' @param group_labels The two groups' names, treatment first.
 #' @param question One sentence: which two groups, measured when.
 #' @param described See [cedar_balance_rows()].
-#' @param method Extra method text for this comparison, beside the bands.
+#' @param compare,caution What is particular to this comparison: paragraphs
+#'   added to those parts of the general account.
 #' @param title The block's heading.
-cedar_alike_block <- function(balance, group_labels, question, described = NULL, method = NULL,
-                              title = "How Alike the Groups Were", held_out = NULL) {
+cedar_alike_block <- function(balance, group_labels, question, described = NULL, compare = NULL,
+                              caution = NULL, title = "How Alike the Groups Were", held_out = NULL) {
   n_held <- if (is.null(held_out)) 0L else nrow(held_out)
   smd <- balance$smd_table
   div(
     class = "cedar-alike-block",
     section_heading(title, level = "h6"),
     tags$p(class = "text-hint", question),
-    cedar_method_panel(tagList(
-      tags$p("Each characteristic's difference is standardized: the gap between the two groups' values in units of their pooled standard deviation, so it reads the same for a GPA, a credit count or a share. Under 0.10 is a small difference, 0.10 to 0.25 one to review (\u25b3), above 0.25 a substantial one (\u26a0). For a yes-or-no characteristic the value is each group's share with it; for the rest, the group's average."),
-      tags$p("The bands describe what was measured. They adjust nothing, and a small difference on every row does not show the groups were alike in what was not measured."),
-      method
-    )),
+    cedar_method_panel(
+      cedar_method_notes(
+        compare = c(
+          compare,
+          "We show each group's average, or its share for a yes-or-no question. Then we show how far apart the two groups are, compared with the usual spread between students (a standardized mean difference). This lets a GPA be compared with a credit count or a share.",
+          "Under 0.10 is a small difference. From 0.10 to 0.25 is worth checking (\u25b3). Above 0.25 is large (\u26a0)."),
+        caution = c(
+          "This only describes the two groups. It does not adjust for anything. Two groups that are alike in every row may still differ in ways we have no record of.",
+          caution),
+        statistics = "statistics#alike")),
     if (is.null(balance) || is.null(smd) || nrow(smd) == 0L) {
       tags$p(class = "text-note", "No characteristic could be measured for both groups.")
     } else tagList(
@@ -1866,7 +1866,7 @@ downstream_trust_section <- function(description, who_counted = NULL, ..., metho
     "How Far to Trust It", description, method = method,
     if (!is.null(who_counted)) info_panel(
       "Who is counted", who_counted,
-      description = "The groups, their sizes, the data window and who was left out."),
+      description = "The groups, how large they are, the terms used and who was left out."),
     ...
   )
 }
