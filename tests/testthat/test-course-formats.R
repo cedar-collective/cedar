@@ -279,11 +279,11 @@ test_that("the page's words", {
   expect_snapshot(cat(format_course_formats(p)))
   expect_snapshot(describe_course_formats_scope(p))
   for (section in c("share", "rate", "crossed", "who", "where")) {
-    expect_snapshot(writeLines(course_format_method_notes(p, section)))
+    expect_snapshot(writeLines(unlist(course_format_method_notes(p, section))))
   }
   for (axis in c("delivery", "length")) {
     cmp <- df_format_compare(axis)
-    expect_snapshot(writeLines(course_format_method_notes(p, "compare", cmp)))
+    expect_snapshot(writeLines(unlist(course_format_method_notes(p, "compare", cmp))))
     expect_snapshot(writeLines(format_course_format_comparison(cmp)))
   }
 })

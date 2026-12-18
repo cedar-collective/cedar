@@ -188,33 +188,39 @@ course_format_compare_course_table <- function(cmp) {
 #' How The Same Course, Taught Two Ways is counted
 #'
 #' @param cmp get_course_format_comparison() output.
-#' @return The method note's lines, in order, after the page's scope and
-#'   attempt lines (course_format_method_notes()).
+#' @return The parts of the dialog for this section, after the records
+#'   (course_format_method_notes()), for cedar_method_notes().
 course_format_compare_method_notes <- function(cmp) {
   cmp <- .course_format_compare(cmp)
   axis <- cmp$axis
   m <- cmp$meta
   ref <- COURSE_FORMAT_REFERENCE_WORDS[[axis]]
-  other <- if (axis == "delivery") "the section's length" else "the section's delivery"
-  c(paste0("Each format is set against ", ref, " of the same course in the same term. The rate expected of its ",
-           "students is each course's rate in ", ref, ", weighted by how many of the format's attempts are in it."),
-    paste0("Step by step the students are matched on more: where each stood when the term began (in their first ",
-           "term here, or their classification), then the GPA they brought into the term (in bands, with one for ",
-           "no GPA yet), then ", other, ". A group of the format's attempts with fewer than ", m$min_band_n,
-           " like attempts in ", ref, " is left out, and each step says how many it keeps. A card reads the ",
-           "closest match: the last step that keeps at least half the format's attempts. When none does, it reads ",
-           "the same course and term for the attempts that step keeps, and says it speaks for those courses only."),
-    if (!is.na(cmp$campus_pair)) {
-      paste0("A course's sections on the online campus are read with its main campus's (", cmp$campus_pair, "): ",
-             "a course taught online here is taught by the online campus, so the same course online and in ",
-             "person is on two campuses. Every other campus is its own.")
-    },
-    paste0("Term by Term is the same-course gap, not matched on the students. A term with fewer than ",
-           m$min_term_n, " attempts in courses taught both ways is left out of the line."),
-    paste0("Course by Course is over the terms a course was taught both ways. A course with fewer than ",
-           m$min_course_n, " attempts on either side shows its counts and no rate. Beyond chance means a gap that ",
-           "large would come by chance alone less than one time in twenty (a two-proportion test): among many ",
-           "courses, a few pass by chance alone."))
+  other <- if (axis == "delivery") "the section's length" else "how the section is delivered"
+  list(
+    count = c(
+      paste0("We keep only courses taught both ways in the same term, so each format is compared with ", ref, " of the same course."),
+      METHOD_DFW_WORDS),
+    compare = c(
+      paste0("For each course we take the DFW rate of its ", ref, ". We average those rates, giving each course the weight it has in the ",
+             "other format. That is the rate we would expect if the format made no difference. The gap is the actual rate minus the expected one."),
+      paste0("Then we make the two groups of students more alike, one step at a time. First we compare students who were at the same point when ",
+             "the term began (first term here, sophomore and so on). Then we also match them on the GPA they came in with. Then we also ",
+             "match on ", other, "."),
+      "Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.",
+      "Term by Term compares the same courses but does not match the students.",
+      paste0("Course by Course adds together the terms when a course was taught both ways. \"Beyond chance\" means a gap that large would come up ",
+             "by chance less than one time in twenty (a two-proportion test at the 5% level). We check every course this way, so about one ",
+             "in twenty will pass by chance alone.")),
+    left_out = c(
+      paste0("A group of similar students needs at least ", m$min_band_n, " attempts from ", ref, ". A term needs at least ", m$min_term_n,
+             " attempts in courses taught both ways to be in the line."),
+      paste0("A course with fewer than ", m$min_course_n, " attempts in either format shows its counts and no rate.")),
+    caution = c(
+      if (!is.na(cmp$campus_pair)) paste0(
+        "Online courses here are taught by a separate online campus. To compare the same course online and in person, we put the two campuses ",
+        "together (", cmp$campus_pair, "). Every other campus is kept apart."),
+      "Students choose their sections, often for reasons we cannot see. A gap that remains after matching is a difference between similar students. It does not show what the format does."),
+    statistics = "course-formats#same-course")
 }
 
 #' Why matched students are still not the same students, in one paragraph

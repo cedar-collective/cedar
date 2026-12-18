@@ -278,10 +278,9 @@ course_format_delivery_notes <- function(payload) {
 
 #' Why a gap between formats is not the format's doing, in one paragraph
 course_format_caveat <- function() {
-  paste("A gap between two formats is the difference between the students and courses in each, not what",
-        "the format does. The formats hold different courses, and who signs up for an online or a",
-        "late-starting section is not known to be like who signs up for the other kind.",
-        "This page describes; it does not explain.")
+  paste("The formats hold different courses and different students. A gap between two formats may come from either, and it does",
+        "not show what the format does. We do not know whether students who choose an online or late-starting section are like",
+        "the students who choose the other kind.")
 }
 
 #' How a section of the page is counted
@@ -289,40 +288,51 @@ course_format_caveat <- function() {
 #' @param payload build_course_formats() output.
 #' @param section "share", "rate", "crossed", "who", "where" or "compare".
 #' @param compare For "compare", get_course_format_comparison() output.
-#' @return The method note's lines, in order.
+#' @return The parts of the dialog, for cedar_method_notes().
 course_format_method_notes <- function(payload, section, compare = NULL) {
   .course_formats_check(payload)
   m <- payload$meta
   facts <- describe_course_formats_scope(payload)
-  scope <- paste0("Scope: ", facts[["Courses"]], " courses taught at ", facts[["Campus"]], ", ",
-                  facts[["Terms read"]], ". One course level and one term type at a time: ",
-                  "a level's courses, and a term type's students, differ too much for one rate to cover two.")
-  attempt <- paste("An attempt is one student in one course in one term with a grade or a late withdrawal;",
-                   "an early drop is not an attempt. A student in two courses is two attempts.")
-  format <- paste("A section's length is its part of term and its delivery is the schedule's delivery method,",
-                  "each read through the institution's list of codes (under Which Codes Are Which Format).",
-                  "A code the list does not hold is Not classified, counted and shown.")
-  latest <- paste0("The latest term is ", fmt_term(.course_formats_latest_term(payload)),
-                   ", the last graded term in scope.")
-  floor_n <- paste0("fewer than ", m$min_term_n, " attempts")
+  start <- paste0(
+    "We start with the grades and late withdrawals in ", facts[["Courses"]], " courses taught at ", facts[["Campus"]], ", ",
+    facts[["Terms read"]], ". Each one is an attempt: one student in one course in one term.")
+  format <- paste(
+    "We put each attempt in a format using the class schedule. Length comes from the part of the term the section is listed in,",
+    "and delivery from its delivery code. The list of codes is at the bottom of the page. A code that is not on the list is counted as Not classified.")
+  latest <- paste0("These figures are for ", fmt_term(.course_formats_latest_term(payload)), ", the latest term with grades.")
+  few <- paste0("fewer than ", m$min_term_n, " attempts")
   switch(section,
-    share = c(scope, attempt, format, "A format's share is its attempts out of every attempt in scope that term."),
-    rate = c(scope, attempt, format,
-             paste0("A format's term with ", floor_n, " is left out of its line. A format is drawn when two or more ",
-                    "of its terms are left, and its line needs ", m$min_trend_terms,
-                    " to have a trend. The dotted line is every student's in scope."),
-             paste0(latest, " In its table the formats with ", floor_n,
-                    " that term are one row together: their attempts, and no DFW figure."),
-             "Share of attempts and share of DFW grades are of the latest term's in scope."),
-    crossed = c(scope, attempt, format, latest,
-                paste0("A cell with ", floor_n, " shows its attempts and no rate.")),
-    who = c(scope, attempt, format, latest,
-            "Each column adds to 100%: a group's share of that format's attempts. All sections is the group's share of every attempt in scope.",
-            paste0("A format with ", floor_n, " that term has no column. The groups with under ",
-                   sprintf("%.0f%%", 100 * COURSE_FORMAT_WHO_MIN_SHARE), " of the term's attempts are one row together.")),
-    where = c(scope, attempt, format, latest,
-              "College is the college that offers the course, not the student's. Each row adds to 100%: a format's share of the college's attempts in scope."),
-    compare = c(scope, attempt, format, course_format_compare_method_notes(compare)),
+    share = list(
+      start = start, count = c(format, "Each format's share is its attempts divided by all the attempts that term."),
+      caution = "We count students and not sections, so one large lecture counts for more than several small seminars.",
+      statistics = "course-formats#share"),
+    rate = list(
+      start = start,
+      count = c(format, "For each format we work out the DFW rate: the share of attempts that ended in a DFW.", METHOD_DFW_WORDS,
+                "The dotted line is all the formats together.",
+                "The table shows each format's share of the latest term's attempts next to its share of the DFW grades."),
+      compare = method_trend_words(m$min_trend_terms, "a format's rate"),
+      left_out = c(
+        paste0("A term with ", few, " is left out of a format's line. A format needs two terms to be drawn."),
+        paste0("In the latest term's table, formats with ", few, " are added together, and we show no rate for them.")),
+      caution = "The formats hold different courses and different students, so a higher rate does not mean the format caused it. The next section compares like with like.",
+      current = latest, statistics = "course-formats#rate"),
+    crossed = list(
+      start = start, count = c(format, "Each cell is one combination of length and delivery, with its DFW rate.", METHOD_DFW_WORDS),
+      left_out = paste0("A combination with ", few, " shows its attempts and no rate."),
+      current = latest, statistics = "course-formats#rate"),
+    who = list(
+      start = start, count = c(format, "Each column is one format and adds to 100%. It shows what share of the format's attempts came from each group of students. The first column is all sections together.",
+                cedar_classification_note()),
+      left_out = c(
+        paste0("A format with ", few, " that term has no column."),
+        paste0("Groups with less than ", sprintf("%.0f%%", 100 * COURSE_FORMAT_WHO_MIN_SHARE), " of the term's attempts are added together in one row.")),
+      current = latest, statistics = "course-formats#share"),
+    where = list(
+      start = start, count = c(format, "Each row is the college that offers the courses, and adds to 100%. It shows what share of the college's attempts are in each format."),
+      caution = "The college is the one that teaches the course, which may not be the student's own.",
+      current = latest, statistics = "course-formats#share"),
+    compare = c(list(start = start), course_format_compare_method_notes(compare)),
     stop("[course-formats-view.R] no method note for section ", section, call. = FALSE))
 }
 

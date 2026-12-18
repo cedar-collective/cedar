@@ -156,7 +156,7 @@ test_that("PD02: the page's words", {
   expect_snapshot(cat(format_course_pair_detail(d)))
   expect_snapshot(describe_course_pairs_scope(p))
   for (section in c("count", "list", "recurring", "closer")) {
-    expect_snapshot(writeLines(course_pairs_method_notes(p, section)))
+    expect_snapshot(writeLines(unlist(course_pairs_method_notes(p, section))))
   }
   expect_snapshot(writeLines(course_pairs_caveat()))
   expect_snapshot(writeLines(course_pairs_recurring_reading()))

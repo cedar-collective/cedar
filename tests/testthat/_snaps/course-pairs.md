@@ -44,61 +44,85 @@
 ---
 
     Code
-      writeLines(course_pairs_method_notes(p, section))
+      writeLines(unlist(course_pairs_method_notes(p, section)))
     Output
-      A pair is a course and another course that 5 or more of its students took in the same term on the same teaching campus. Each pair is read twice, once from each course's side: a course's grades with the other course alongside, not the other way round.
-      A pair is listed when the gap is beyond what chance gives (3 standard errors or more), runs the same way in at least 3 terms that each have 3 or more students who took both, and in most such terms.
-      With 10 pairs read, chance alone would list about 0 on each side.
-      A student who passed nothing is one with two or more graded courses that term, on any campus, and no passing grade in any. Across every course read, 42.9% of DFW grades are theirs. With them set aside, on both sides of the comparison, a pair is still listed only if it meets the same three tests again.
-      Left out: a course's own lab or other half (codes that differ only in a final letter); 12 of 174 graded course attempts by students whose earlier grades are not on record, so they have no GPA to be matched on; early drops and courses with no grade yet.
+      We start with the courses each student was graded in, or withdrew from late, in the same term on the same campus. Two courses are a pair when at least one student took both.
+      We look at a pair only when at least 5 students took both. We look at it twice, once for each course: the grades in the first course when the second is taken with it, and the other way round.
+      A DFW is a D, an F or a withdrawal after the drop deadline. It also includes C- and any other grade that does not count as passing, such as an incomplete. Courses dropped early, audits, and courses with no grade yet are not counted.
+      Some students passed nothing at all that term. They had two or more graded courses, on any campus, and passed none. They account for 42.9% of the DFW grades here. They would have failed this course whatever they took with it, so we also make each comparison without them. A pair is still listed then only if it passes the same tests again.
+      For each pair we compare two groups of the course's students: those who took the other course in the same term, and similar students who did not. Similar students are in the same course and the same term. They are continuing students who came into the term with a similar GPA (in these ranges: below 2.5, 2.5 to 2.99, 3.0 to 3.49, 3.5 or higher), or first-term students with a similar high-school GPA (2.75 or lower, 2.76 to 3.25, 3.26 to 3.75, above 3.75, not on file). A first-term student is one with no GPA from earlier terms here.
+      We take the DFW rate of the students who did not take the other course, and adjust it to the same mix of GPAs as those who did. That is the rate we would expect. The gap is the actual rate minus the expected one.
+      We list a pair when the gap is larger than we would expect from chance alone (3 or more standard errors). It must also go the same way in at least 3 terms with 3 or more students who took both, and in most such terms.
+      We made 10 of these comparisons. With that many, chance alone would put about 0 past the first test on each side.
+      A course and its own lab or other half, when their numbers differ only in the last letter.
+      12 of 174 attempts, because the student's earlier grades are not on record and we cannot tell what GPA they came in with.
+      Courses dropped early, and courses with no grade yet.
+      Students who take two courses together may differ from those who do not in ways a GPA does not show. A gap does not show that one course makes the other harder.
+      course-pairs#the-comparison
 
 ---
 
     Code
-      writeLines(course_pairs_method_notes(p, section))
+      writeLines(unlist(course_pairs_method_notes(p, section)))
     Output
-      The rate expected is the course's DFW rate among like students who took it without the other course that term, weighted to the students who took both. Like students: a continuing student with the course's other continuing students of the same term and the same band of GPA coming into the term (below 2.5, 2.5 to 2.99, 3.0 to 3.49, 3.5 or higher); a first-term student with the course's other first-term students of the same term and the same band of high-school GPA (2.75 or lower, 2.76 to 3.25, 3.26 to 3.75, above 3.75, not on file). A first-term student is one with no GPA from earlier terms here.
-      A pair is listed when the gap is beyond what chance gives (3 standard errors or more), runs the same way in at least 3 terms that each have 3 or more students who took both, and in most such terms.
-      DFW grades beyond expected (or fewer than expected) is the count the gap comes to: the students who took both, times the gap. The list is in that order, largest first.
-      A student who passed nothing is one with two or more graded courses that term, on any campus, and no passing grade in any. Across every course read, 42.9% of DFW grades are theirs. With them set aside, on both sides of the comparison, a pair is still listed only if it meets the same three tests again.
+      We take every pair that passed the tests described in the first section.
+      A DFW is a D, an F or a withdrawal after the drop deadline. It also includes C- and any other grade that does not count as passing, such as an incomplete. Courses dropped early, audits, and courses with no grade yet are not counted.
+      The pairs are listed by how many DFW grades the gap adds up to: the number of students who took both, times the gap. The largest comes first.
+      Some students passed nothing at all that term. They had two or more graded courses, on any campus, and passed none. They account for 42.9% of the DFW grades here. They would have failed this course whatever they took with it, so we also make each comparison without them. A pair is still listed then only if it passes the same tests again.
+      For each pair we compare two groups of the course's students: those who took the other course in the same term, and similar students who did not. Similar students are in the same course and the same term. They are continuing students who came into the term with a similar GPA (in these ranges: below 2.5, 2.5 to 2.99, 3.0 to 3.49, 3.5 or higher), or first-term students with a similar high-school GPA (2.75 or lower, 2.76 to 3.25, 3.26 to 3.75, above 3.75, not on file). A first-term student is one with no GPA from earlier terms here.
+      We take the DFW rate of the students who did not take the other course, and adjust it to the same mix of GPAs as those who did. That is the rate we would expect. The gap is the actual rate minus the expected one.
+      We list a pair when the gap is larger than we would expect from chance alone (3 or more standard errors). It must also go the same way in at least 3 terms with 3 or more students who took both, and in most such terms.
+      We made 10 of these comparisons. With that many, chance alone would put about 0 past the first test on each side.
+      Students who take two courses together may differ from those who do not in ways a GPA does not show. A gap does not show that one course makes the other harder.
+      course-pairs#the-comparison
 
 ---
 
     Code
-      writeLines(course_pairs_method_notes(p, section))
+      writeLines(unlist(course_pairs_method_notes(p, section)))
     Output
-      A course is shown when it is the course taken alongside in 2 or more listed pairs on one teaching campus.
-      Each listed pair counts once, on the side it is listed on.
+      We start with the pairs listed above, and look at the course taken alongside in each one.
+      A course is shown when it is the one taken alongside in at least 2 listed pairs on the same campus. Each pair counts once, on the side where it is listed.
+      A course that turns up next to many unrelated courses probably tells you more about the students who take it than about its effect on the others.
+      course-pairs#the-comparison
 
 ---
 
     Code
-      writeLines(course_pairs_method_notes(p, section))
+      writeLines(unlist(course_pairs_method_notes(p, section)))
     Output
-      The rate expected is the course's DFW rate among like students who took it without the other course that term, weighted to the students who took both. Like students: a continuing student with the course's other continuing students of the same term and the same band of GPA coming into the term (below 2.5, 2.5 to 2.99, 3.0 to 3.49, 3.5 or higher); a first-term student with the course's other first-term students of the same term and the same band of high-school GPA (2.75 or lower, 2.76 to 3.25, 3.26 to 3.75, above 3.75, not on file). A first-term student is one with no GPA from earlier terms here.
-      By group: a group's students who took both are compared with like students of the same group who took the course without the other. A group with fewer than 20 students who took both shows no rate.
-      With a third course: the course's students who took both other courses, compared with like students of the course who did not take both. A third course is listed when 5 or more took all three.
+      We take one pair and repeat the comparison in three ways.
+      A DFW is a D, an F or a withdrawal after the drop deadline. It also includes C- and any other grade that does not count as passing, such as an incomplete. Courses dropped early, audits, and courses with no grade yet are not counted.
+      For each pair we compare two groups of the course's students: those who took the other course in the same term, and similar students who did not. Similar students are in the same course and the same term. They are continuing students who came into the term with a similar GPA (in these ranges: below 2.5, 2.5 to 2.99, 3.0 to 3.49, 3.5 or higher), or first-term students with a similar high-school GPA (2.75 or lower, 2.76 to 3.25, 3.26 to 3.75, above 3.75, not on file). A first-term student is one with no GPA from earlier terms here.
+      We take the DFW rate of the students who did not take the other course, and adjust it to the same mix of GPAs as those who did. That is the rate we would expect. The gap is the actual rate minus the expected one.
+      By group: we compare a group's students who took both courses with similar students from the same group who did not.
+      With a third course: we compare the students who took both of the other courses with similar students who did not take both.
+      A group with fewer than 20 students who took both shows no rate.
+      A third course is listed when at least 5 students took all three.
+      Each way divides the students into smaller groups, so more of the differences will be chance.
+      Students who take two courses together may differ from those who do not in ways a GPA does not show. A gap does not show that one course makes the other harder.
+      course-pairs#one-pair
 
 ---
 
     Code
       writeLines(course_pairs_caveat())
     Output
-      A pair on this list is a place to look, not a finding that one course makes the other harder or easier. The students are matched on GPA only. A course taken alongside can mark who the student is: a support or stretch course marks a lower placement, a course usually taken earlier marks a student out of sequence, and a lecture taken with its lab marks one on the usual path.
+      A pair on this list is a place to look more closely. It does not show that one course makes the other harder or easier. We compare students by GPA only, and students who take the second course may differ in other ways. Support and stretch courses are for students with a lower placement. A course most students take earlier may be taken late by students who are off the usual path. A lecture and its lab are usually taken together by students who are on it.
 
 ---
 
     Code
       writeLines(course_pairs_recurring_reading())
     Output
-      A course that sits alongside many different courses on one list more likely marks who takes it than what taking it does to any one of them. A first-year seminar, a support course or a stretch course is taken by students placed into it, and placement is not something this page can match on.
+      If a course is next to many different courses on one list, the likely reason is who takes it. Students are placed into first-year seminars, support courses and stretch courses, and we cannot compare students by placement here.
 
 ---
 
     Code
       writeLines(course_pairs_chart_reading())
     Output
-      Each row is a pair, the course whose grades are read first. One dot is that course's DFW rate among like students who took it without the other course; the other dot is its rate among the students who took both, and the number at the end of the row is the gap between them. A hollow dot marks a pair that is no longer listed once the students who passed nothing that term are set aside. Each chart draws the first 12 pairs of its list, those whose gap comes to the most DFW grades; the table under it holds every pair.
+      Each row is a pair. The course named first is the one whose grades we look at. One dot is its DFW rate among similar students who took it without the other course. The other dot is its rate among the students who took both. The number at the end of the row is the gap between them. A hollow dot means the pair drops off the list when we leave out the students who passed nothing that term. The chart shows the first 12 pairs, the ones whose gaps add up to the most DFW grades. The table under it has every pair.
 
 ---
 

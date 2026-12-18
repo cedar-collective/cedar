@@ -202,12 +202,11 @@ plot_course_pairs_ranges <- function(plot_data, side) {
 #'
 #' @return One paragraph, for the fold under the first chart.
 course_pairs_chart_reading <- function() {
-  paste0("Each row is a pair, the course whose grades are read first. One dot is that course's DFW rate among like ",
-         "students who took it without the other course; the other dot is its rate among the students who took both, ",
-         "and the number at the end of the row is the gap between them. A hollow dot marks a pair that is no longer ",
-         "listed once the students who passed nothing that term are set aside. Each chart draws the first ",
-         COURSE_PAIRS_CHART_N, " pairs of its list, those whose gap comes to the most DFW grades; the table under it ",
-         "holds every pair.")
+  paste0("Each row is a pair. The course named first is the one whose grades we look at. One dot is its DFW rate among similar ",
+         "students who took it without the other course. The other dot is its rate among the students who took both. The ",
+         "number at the end of the row is the gap between them. A hollow dot means the pair drops off the list when we leave ",
+         "out the students who passed nothing that term. The chart shows the first ", COURSE_PAIRS_CHART_N,
+         " pairs, the ones whose gaps add up to the most DFW grades. The table under it has every pair.")
 }
 
 #' The height of a list's chart, by its rows
@@ -361,16 +360,13 @@ course_pair_third_table <- function(detail) {
 
 # Who is compared with whom, for the students the page read.
 .course_pairs_like_note <- function(m) {
-  continuing <- paste0("a continuing student with the course's other continuing students of the same term and the same",
-                       " band of GPA coming into the term (", paste(m$gpa_bands, collapse = ", "), ")")
-  first <- paste0("a first-term student with the course's other first-term students of the same term and the same",
-                  " band of high-school GPA (", paste(m$hs_gpa_bands, collapse = ", "), ")")
+  continuing <- paste0("continuing students who came into the term with a similar GPA (in these ranges: ", paste(m$gpa_bands, collapse = ", "), ")")
+  first <- paste0("first-term students with a similar high-school GPA (", paste(m$hs_gpa_bands, collapse = ", "), ")")
   # A first-term student is one with no GPA here yet: nearly all are in their
   # first term, a few in a later one with no letter grade before it.
-  who <- " A first-term student is one with no GPA from earlier terms here."
-  paste0("Like students: ", switch(m$students, continuing = continuing, first_term = first,
-                                   all = paste0(continuing, "; ", first)), ".",
-         if (m$students != "continuing") who)
+  paste0("Similar students are in the same course and the same term. They are ",
+         switch(m$students, continuing = continuing, first_term = first, all = paste0(continuing, ", or ", first)), ".",
+         if (m$students != "continuing") " A first-term student is one with no GPA from earlier terms here." else "")
 }
 
 #' A section's "How this is counted" lines
@@ -378,53 +374,65 @@ course_pair_third_table <- function(detail) {
 #' @param payload build_course_pairs() output.
 #' @param which "count" (How Many Pairs Stand Out), "list" (either list),
 #'   "recurring" (Courses That Keep Appearing) or "closer" (One Pair, Closer).
-#' @return A character vector, one line a point.
+#' @return The parts of the dialog, for cedar_method_notes().
 course_pairs_method_notes <- function(payload, which) {
   .course_pairs_check(payload)
   m <- payload$meta
   t <- payload$totals
-  pair <- paste0("A pair is a course and another course that ", m$min_n, " or more of its students took in the same term",
-                 " on the same teaching campus. Each pair is read twice, once from each course's side: a course's",
-                 " grades with the other course alongside, not the other way round.")
-  expected <- paste0("The rate expected is the course's DFW rate among like students who took it without the other course",
-                     " that term, weighted to the students who took both. ", .course_pairs_like_note(m))
-  listed <- paste0("A pair is listed when the gap is beyond what chance gives (", m$z_min, " standard errors or more),",
-                   " runs the same way in at least ", m$min_terms, " terms that each have ", m$min_term_n,
-                   " or more students who took both, and in most such terms.")
-  left_out <- paste0("Left out: a course's own lab or other half (codes that differ only in a final letter); ",
-                     fmt_count(t$n_invalid), " of ", fmt_count(t$n_graded),
-                     " graded course attempts by students whose earlier grades are not on record, so they have no GPA to be",
-                     " matched on",
-                     switch(m$students,
-                            continuing = paste0("; ", fmt_count(t$n_first_term), " by first-term students"),
-                            first_term = paste0("; ", fmt_count(t$n_continuing), " by continuing students"),
-                            all = ""),
-                     "; early drops and courses with no grade yet.")
-  nothing <- paste0("A student who passed nothing is one with two or more graded courses that term, on any campus, and no",
-                    " passing grade in any. Across every course read, ",
-                    sprintf("%.1f%%", course_pairs_passed_none_pct(payload)),
-                    " of DFW grades are theirs. With them set aside, on both sides of the comparison, a pair is still",
-                    " listed only if it meets the same three tests again.")
+  start <- "We start with the courses each student was graded in, or withdrew from late, in the same term on the same campus. Two courses are a pair when at least one student took both."
+  pair <- paste0("We look at a pair only when at least ", m$min_n, " students took both. We look at it twice, once for each course: the grades in ",
+                 "the first course when the second is taken with it, and the other way round.")
+  expected <- c(
+    paste0("For each pair we compare two groups of the course's students: those who took the other course in the same term, and ",
+           "similar students who did not. ", .course_pairs_like_note(m)),
+    paste0("We take the DFW rate of the students who did not take the other course, and adjust it to the same mix of GPAs as those who ",
+           "did. That is the rate we would expect. The gap is the actual rate minus the expected one."))
+  listed <- paste0("We list a pair when the gap is larger than we would expect from chance alone (", m$z_min, " or more standard errors). It must also go ",
+                   "the same way in at least ", m$min_terms, " terms with ", m$min_term_n, " or more students who took both, and in most such terms.")
+  many <- paste0("We made ", fmt_count(payload$n_pairs_read), " of these comparisons. With that many, chance alone would put about ", fmt_count(payload$n_by_chance),
+                 " past the first test on each side.")
+  left_out <- c(
+    "A course and its own lab or other half, when their numbers differ only in the last letter.",
+    paste0(fmt_count(t$n_invalid), " of ", fmt_count(t$n_graded), " attempts, because the student's earlier grades are not on record and we cannot ",
+           "tell what GPA they came in with.",
+           switch(m$students,
+                  continuing = paste0(" Another ", fmt_count(t$n_first_term), " were by first-term students, whom you have chosen to leave out."),
+                  first_term = paste0(" Another ", fmt_count(t$n_continuing), " were by continuing students, whom you have chosen to leave out."),
+                  all = "")),
+    "Courses dropped early, and courses with no grade yet.")
+  nothing <- paste0(
+    "Some students passed nothing at all that term. They had two or more graded courses, on any campus, and passed none. They account for ",
+    sprintf("%.1f%%", course_pairs_passed_none_pct(payload)), " of the DFW grades here. They would have failed this course whatever they took with it, so ",
+    "we also make each comparison without them. A pair is still listed then only if it passes the same tests again.")
+  not_cause <- "Students who take two courses together may differ from those who do not in ways a GPA does not show. A gap does not show that one course makes the other harder."
   switch(
     which,
-    count = c(pair, listed,
-              paste0("With ", fmt_count(payload$n_pairs_read), " pairs read, chance alone would list about ",
-                     fmt_count(payload$n_by_chance), " on each side."),
-              nothing, left_out),
-    list = c(expected, listed,
-             paste("DFW grades beyond expected (or fewer than expected) is the count the gap comes to: the students who",
-                   "took both, times the gap. The list is in that order, largest first."),
-             nothing),
-    recurring = c(paste0("A course is shown when it is the course taken alongside in ", COURSE_PAIRS_RECURRING_MIN,
-                         " or more listed pairs on one teaching campus."),
-                  "Each listed pair counts once, on the side it is listed on."),
-    closer = c(expected,
-               paste0("By group: a group's students who took both are compared with like students of the same group who took",
-                      " the course without the other. A group with fewer than ", COURSE_PAIRS_GROUP_MIN_N,
-                      " students who took both shows no rate."),
-               paste0("With a third course: the course's students who took both other courses, compared with like students",
-                      " of the course who did not take both. A third course is listed when ", m$min_n,
-                      " or more took all three.")),
+    count = list(start = start, count = c(pair, METHOD_DFW_WORDS, nothing), compare = c(expected, listed, many), left_out = left_out,
+                 caution = not_cause, statistics = "course-pairs#the-comparison"),
+    list = list(
+      start = "We take every pair that passed the tests described in the first section.",
+      count = c(METHOD_DFW_WORDS,
+                "The pairs are listed by how many DFW grades the gap adds up to: the number of students who took both, times the gap. The largest comes first.",
+                nothing),
+      compare = c(expected, listed, many), caution = not_cause, statistics = "course-pairs#the-comparison"),
+    recurring = list(
+      start = "We start with the pairs listed above, and look at the course taken alongside in each one.",
+      count = paste0("A course is shown when it is the one taken alongside in at least ", COURSE_PAIRS_RECURRING_MIN, " listed pairs on the same campus. ",
+                     "Each pair counts once, on the side where it is listed."),
+      caution = "A course that turns up next to many unrelated courses probably tells you more about the students who take it than about its effect on the others.",
+      statistics = "course-pairs#the-comparison"),
+    closer = list(
+      start = "We take one pair and repeat the comparison in three ways.",
+      count = METHOD_DFW_WORDS,
+      compare = c(
+        expected,
+        paste0("By group: we compare a group's students who took both courses with similar students from the same group who did not."),
+        "With a third course: we compare the students who took both of the other courses with similar students who did not take both."),
+      left_out = c(
+        paste0("A group with fewer than ", COURSE_PAIRS_GROUP_MIN_N, " students who took both shows no rate."),
+        paste0("A third course is listed when at least ", m$min_n, " students took all three.")),
+      caution = c("Each way divides the students into smaller groups, so more of the differences will be chance.", not_cause),
+      statistics = "course-pairs#one-pair"),
     stop("[course-pairs-view.R] no method notes for '", which, "'.", call. = FALSE)
   )
 }
@@ -433,17 +441,16 @@ course_pairs_method_notes <- function(payload, which) {
 #'
 #' @return One paragraph.
 course_pairs_recurring_reading <- function() {
-  paste("A course that sits alongside many different courses on one list more likely marks who takes it than what",
-        "taking it does to any one of them. A first-year seminar, a support course or a stretch course is taken by",
-        "students placed into it, and placement is not something this page can match on.")
+  paste("If a course is next to many different courses on one list, the likely reason is who takes it. Students are placed",
+        "into first-year seminars, support courses and stretch courses, and we cannot compare students by placement here.")
 }
 
 #' Why a listed pair is not a finding about the pairing
 #'
 #' @return One paragraph.
 course_pairs_caveat <- function() {
-  paste("A pair on this list is a place to look, not a finding that one course makes the other harder or easier.",
-        "The students are matched on GPA only. A course taken alongside can mark who the student is:",
-        "a support or stretch course marks a lower placement, a course usually taken earlier marks a student out of",
-        "sequence, and a lecture taken with its lab marks one on the usual path.")
+  paste("A pair on this list is a place to look more closely. It does not show that one course makes the other harder or",
+        "easier. We compare students by GPA only, and students who take the second course may differ in other ways. Support and",
+        "stretch courses are for students with a lower placement. A course most students take earlier may be taken late by",
+        "students who are off the usual path. A lecture and its lab are usually taken together by students who are on it.")
 }

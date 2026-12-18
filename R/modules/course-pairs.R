@@ -92,8 +92,6 @@ coursePairsUI <- function(id, campuses) {
   )
 }
 
-.course_pairs_notes <- function(lines, ...) tags$ul(lapply(lines, tags$li), ...)
-
 # What the fold under a list's chart holds.
 .course_pairs_list_fold <- paste(
   "Each pair's students, terms, rates and the DFW grades its gap comes to, with how much of it is students who",
@@ -248,7 +246,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
     })
     output$method_count <- renderUI({
       p <- payload(); req(p)
-      .course_pairs_notes(course_pairs_method_notes(p, "count"), tags$li(cedar_definition_note("dfw")))
+      do.call(cedar_method_notes, course_pairs_method_notes(p, "count"))
     })
 
     # A list's chart: its first pairs, or a line saying the list is empty.
@@ -281,7 +279,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
     })
     list_method <- function() {
       p <- payload(); req(p)
-      .course_pairs_notes(course_pairs_method_notes(p, "list"), tags$li(cedar_definition_note("dfw")))
+      do.call(cedar_method_notes, course_pairs_method_notes(p, "list"))
     }
     output$method_more <- renderUI(list_method())
     output$method_less <- renderUI(list_method())
@@ -301,7 +299,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
     })
     output$method_recurring <- renderUI({
       p <- payload(); req(p)
-      .course_pairs_notes(course_pairs_method_notes(p, "recurring"))
+      do.call(cedar_method_notes, course_pairs_method_notes(p, "recurring"))
     })
 
     # ── One Pair, Closer ──
@@ -409,7 +407,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
     })
     output$method_closer <- renderUI({
       p <- payload(); req(p)
-      .course_pairs_notes(course_pairs_method_notes(p, "closer"), tags$li(cedar_definition_note("dfw")))
+      do.call(cedar_method_notes, course_pairs_method_notes(p, "closer"))
     })
   })
 }

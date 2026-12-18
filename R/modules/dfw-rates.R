@@ -144,11 +144,10 @@ dfwRatesUI <- function(id, campuses, terms) {
 .dfw_rates_scope <- function(p) {
   m <- p$meta
   range <- if (!is.null(m$from_term) || !is.null(m$to_term)) {
-    paste0(" from ", fmt_term(m$from_term %||% min(p$overall$terms$term)),
-           " to ", fmt_term(m$to_term %||% m$graded_edge))
+    paste0(" from ", fmt_term(min(p$overall$terms$term)), " to ", fmt_term(max(p$overall$terms$term))) # MAX-TERM-OK: the last term drawn
   } else ""
-  paste0(m$level, "-division courses, ", .dfw_rates_type(p), " terms", range, ", ",
-         if (is.null(m$campus)) "every campus" else paste(m$campus, collapse = " and "))
+  paste0(m$level, "-division courses at ", if (is.null(m$campus)) "every campus" else paste(m$campus, collapse = " and "),
+         ", in ", .dfw_rates_type(p), " terms", range)
 }
 
 .dfw_rates_table <- function(d, columns, page_size = 15L, ...) {
@@ -338,86 +337,103 @@ dfwRatesUI <- function(id, campuses, terms) {
   ), page_size = 25L)
 }
 
+.dfw_rates_start <- function(p) paste0(
+  "We start with the grades and late withdrawals in ", .dfw_rates_scope(p), ". Each one is an attempt: one student in one course in ",
+  "one term. A student in three courses has three attempts.")
+
 .dfw_rates_method_overall <- function(p, edges) {
   m <- p$overall$meta
-  tags$ul(
-    tags$li(paste0("Scope: ", .dfw_rates_scope(p), ". One term type at a time: a fall's students are not a spring's.")),
-    tags$li("DFW is every grade but A+ to C and CR, plus every late withdrawal; an early drop counts nowhere. Each bar splits the rate into what the DFW grades were: withdrawals, F, D or C-, and other nonpassing grades (NC, I, NR and the rest)."),
-    tags$li(paste0("The trend reads every term with ", m$min_term_n, " or more attempts, and needs ", m$min_trend_terms,
-                   " such terms. Its slope, in points a year, is set against the slope chance and the terms' own scatter would give with no trend; beyond twice that it is rising or falling.")),
-    tags$li(cedar_edge_note(edges, "graded")),
-    tags$li(cedar_definition_links("dfw"))
-  )
+  cedar_method_notes(
+    start = .dfw_rates_start(p),
+    count = c(
+      "The DFW rate is the share of attempts that ended in a DFW.", METHOD_DFW_WORDS,
+      "Each bar divides the rate by what happened: withdrawals, F, D or C-, and other grades that do not pass.",
+      "Fall, spring and summer are shown separately, because different students are enrolled in each."),
+    compare = method_trend_words(m$min_trend_terms, "the rate"),
+    left_out = paste0("A term with fewer than ", m$min_term_n, " attempts is not used to judge the trend."),
+    current = method_grades_through(edges),
+    statistics = "dfw-rates#rate", definition = "dfw")
 }
 
 .dfw_rates_method_courses <- function(p) {
   m <- p$courses$meta
-  tags$ul(
-    tags$li(paste0("The last ", length(m$window_terms), " ", .dfw_rates_type(p), " terms: ", .dfw_rates_terms(m$window_terms), ".")),
-    tags$li("A course taught on two campuses is two rows: each campus's attempts are its own."),
-    tags$li(paste0("A course is listed with ", m$min_window_n, " or more attempts over those terms; every course counts in the totals and shares.")),
-    tags$li("Ranked by DFW grades, the list shows where the most students get one; ranked by DFW rate, where the largest share of a course's own students do. A small course can have a high rate and few grades, which is why the rate ranks only the listed courses. Each bar names both: its DFW grades of its attempts, and the rate."),
-    tags$li("Share is of every DFW grade in scope. Cumulative share adds the courses above, and is shown when the courses are ranked by DFW grades."),
-    tags$li("The small line is the course's rate in every term of the type, as in How UNM Is Doing; hover over it for the trend's verdict.")
-  )
+  cedar_method_notes(
+    start = paste0("We start with the attempts in each course over the last ", length(m$window_terms), " ", .dfw_rates_type(p), " terms: ",
+                   .dfw_rates_terms(m$window_terms), ". A course taught on two campuses has two rows."),
+    count = c(
+      "For each course we count the DFW grades and work out the rate. Each bar shows both.",
+      "Share is the course's part of all the DFW grades here. Cumulative share adds up the courses above it. We show it only when courses are listed by the number of DFW grades.",
+      "The small line is the course's rate in every term we have."),
+    compare = "Listed by number, the courses at the top are where a change would reach the most students. Listed by rate, they are where the largest share of a course's own students got a DFW. A small course can have a high rate and only a few DFW grades.",
+    left_out = paste0("A course is listed if it had at least ", m$min_window_n, " attempts in those terms. Smaller courses are not listed, but they count in the totals and shares."),
+    statistics = "dfw-rates#courses")
 }
 
 .dfw_rates_method_changing <- function(p) {
   m <- p$courses$meta
-  tags$ul(
-    tags$li("Rising and falling: each listed course's trend over every term of the type, judged as UNM's is. The chart shows the ten of each with the most DFW grades."),
-    tags$li(paste0("Every course's rate moves from term to term by more than chance: a new instructor, another cohort. The typical course here moves ",
-                   sprintf("%.1f", m$typical_extra_sd), " points a term beyond chance (the median, over the courses with a trend).")),
-    tags$li(paste0("A course swings when its terms scatter around its line by more than chance plus that typical amount. ",
-                   fmt_count(m$n_swing_tests), " courses are tested at once, so the bar is shared across them: about a 1-in-20 chance that even one is called a swinger by luck.")),
-    tags$li("A swing is a question to ask, not a verdict: a course that changed format or text in one term will swing.")
-  )
+  cedar_method_notes(
+    start = "We take the courses listed in the section above, and each one's DFW rate in every term we have.",
+    count = "The chart of rising and falling courses shows ten of each, the ones with the most DFW grades.",
+    compare = c(
+      method_trend_words(m$min_trend_terms, "a course's rate"),
+      paste0("Swinging is different. Every course goes up and down, with new instructors and new students. A typical course here moves ",
+             sprintf("%.1f", m$typical_extra_sd), " points from term to term beyond what chance would explain. We say a course swings ",
+             "when it moves clearly more than that."),
+      paste0("We check ", fmt_count(m$n_swing_tests), " courses for this. So that chance does not put many on the list, we set the bar high: ",
+             "there is about a 1 in 20 chance that even one course is listed by luck (a Bonferroni correction).")),
+    caution = "A course may swing for a good reason, such as a new format, textbook or placement rule in one term.",
+    statistics = "dfw-rates#changing")
 }
 
 .dfw_rates_method_sections <- function(p) {
   m <- p$sections$meta
-  tags$ul(
-    tags$li(paste0("Scope: ", .dfw_rates_scope(p), ". Each course-term with ", m$min_sections, " or more sections of ",
-                   m$min_section_n, "+ attempts is read, in every term of the scope; smaller sections are left out.")),
-    tags$li("Points apart is about how far a section's DFW rate sits from its course's rate that term, after taking out the difference chance alone gives sections of their sizes. Sections that differ only as chance would make them read 0."),
-    tags$li("The lowest and highest section are each term's, averaged over the course's terms. They are shown beside the points and do not rank the courses: the gap between them grows with the number of sections, and with how small they are, by chance alone."),
-    tags$li(paste0("A course's figure pools its terms, a larger term counting for more. A course is listed, and given a direction, when it is read in ",
-                   m$min_trend_terms, " or more terms; the first card's figure pools every course-term read.")),
-    tags$li("Direction is judged as the page's other trends are: the line through a course's terms has to clear both chance and the terms' own scatter to be called spreading or consolidating. The bar is strict, so most courses read no clear change."),
-    tags$li("The small line in How far apart is every course read each term, pooled, so it also moves with which courses had enough sections; hover over it for each term's points. In the table, the small line is the course's own spread each term."),
-    if (m$n_without_spread > 0L) {
-      tags$li(paste0("Left out: ", fmt_count(m$n_without_spread), if (m$n_without_spread == 1L) " course-term" else " course-terms",
-                     " in which no student, or every student, got a DFW grade."))
-    },
-    tags$li("Sections differ for reasons the grades do not record (time of day, delivery, which students chose it). A section is its CRN; no instructor is shown.")
-  )
+  cedar_method_notes(
+    start = paste0("We start with courses that had at least ", m$min_sections, " sections in a term with at least ", m$min_section_n,
+                   " attempts each, in ", .dfw_rates_scope(p), ". Smaller sections are left out."),
+    count = c(
+      "For each course and term we look at how far the sections' DFW rates are from the course's own rate. Small sections differ by chance, so we subtract the amount chance would give sections of their sizes. What is left is Points apart: roughly how far a typical section is from its course. Zero means the sections differ no more than chance would explain.",
+      "A course's figure is the average over its terms, with more weight on larger terms.",
+      "The lowest and highest section are averages over the terms. We show them but do not use them to sort, because the distance between them grows with the number of sections."),
+    compare = paste0("We judge whether sections are moving apart or drawing together the same way as the other trends on this page. It ",
+                     "takes at least ", m$min_trend_terms, " terms, and most courses show no clear change."),
+    left_out = c(
+      paste0("A course is listed if we could do this in at least ", m$min_trend_terms, " terms. The figure at the top uses every course."),
+      if (m$n_without_spread > 0L) paste0(
+      fmt_count(m$n_without_spread), if (m$n_without_spread == 1L) " time, a course had" else " times, a course had",
+      " a term in which no student, or every student, got a DFW. There is no difference between sections to measure then.")),
+    caution = c(
+      "Sections differ for reasons we cannot see here: the time of day, how they are taught, and which students choose them. We do not show instructors.",
+      "The small line at the top combines every course we could use each term, so it can also move because different courses had enough sections."),
+    statistics = "dfw-rates#sections")
 }
 
 .dfw_rates_method_groups <- function(p) {
   m <- p$by_campus$meta
-  tags$ul(
-    tags$li("Each row reads its own rate term by term and judges its line as How UNM Is Doing does; the small line is its rates, and hovering gives the verdict."),
-    tags$li("The campus table sets every campus beside the others, whichever campuses the filter picks; the college table reads the campuses picked."),
-    tags$li(paste0("A row with fewer than ", m$min_trend_terms, " terms of ", m$min_term_n,
-                   "+ attempts has no trend. A course's college is the one that offers it; College not decided marks courses the mapping files do not yet place."))
-  )
+  cedar_method_notes(
+    start = "We start with the same attempts as the first section, and group them by the campus that taught the course, or by the college that offers it.",
+    count = "Each row has its own DFW rate. The small line is the rate in each term. The campus table always shows every campus. The college table uses only the campuses you chose.",
+    compare = method_trend_words(m$min_trend_terms, "each row's rate"),
+    left_out = c(
+      paste0("A term with fewer than ", m$min_term_n, " attempts is not used to judge a trend."),
+      "\"College not decided\" holds courses that no one has assigned to a college yet."),
+    statistics = "dfw-rates#rate")
 }
 
 .dfw_rates_method_standing <- function(p) {
   m <- p$by_standing$meta
-  tags$ul(
-    tags$li(paste0("Scope: ", .dfw_rates_scope(p), ". Each attempt is counted once, in the group its student began that term in.")),
-    tags$li(tags$strong("Classification: "), cedar_classification_note()),
-    tags$li("DFW is counted as in How UNM Is Doing, and each group's line is judged as UNM's is. The dotted line is every student's."),
-    tags$li(paste0("The chart draws each group with ", sprintf("%.0f%%", 100 * DFW_STANDING_CHART_MIN_SHARE),
-                   " or more of the latest term's attempts, the ", DFW_STANDING_CHART_MAX_LINES,
-                   " largest when more do. A smaller group, and Not known, are in the tables.")),
-    tags$li(paste0("A group's term with fewer than ", m$min_term_n, " attempts is left out of its line, and a line needs ",
-                   m$min_trend_terms, " terms to have a trend. A group with no term of ", m$min_term_n, " attempts has no line and is not in the table under the chart.")),
-    tags$li(paste0("In the latest term's table, the groups with fewer than ", m$min_term_n,
-                   " attempts that term are one row together: their attempts, and no DFW figure.")),
-    tags$li("Share of attempts and share of DFW grades are of the latest term's in scope, every group counted.")
-  )
+  cedar_method_notes(
+    start = .dfw_rates_start(p),
+    count = c(
+      paste("We put each attempt in one group.", cedar_classification_note()),
+      "Then we work out the DFW rate for each group, as in the first section. The dotted line is all students together.",
+      "In the latest term's table, share of attempts and share of DFW grades add to 100% over all the groups. If a group's share of DFW grades is larger than its share of attempts, its students get DFW grades more often than average."),
+    compare = method_trend_words(m$min_trend_terms, "each group's rate"),
+    left_out = c(
+      paste0("The chart shows groups with at least ", sprintf("%.0f%%", 100 * DFW_STANDING_CHART_MIN_SHARE), " of the latest term's attempts, and no more than ",
+             DFW_STANDING_CHART_MAX_LINES, " of them. Smaller groups, and Not known, are in the tables."),
+      paste0("A term with fewer than ", m$min_term_n, " attempts is left out of a group's line. In the latest term's table, groups that small are added together, and we show no rate for them.")),
+    caution = "Groups take different courses. First-term students take more large introductory courses, for example, so part of any difference between groups is a difference in courses.",
+    statistics = "dfw-rates#by-group")
 }
 
 # ── Shared results ───────────────────────────────────────────────────────────

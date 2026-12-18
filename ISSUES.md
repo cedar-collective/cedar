@@ -8064,7 +8064,7 @@ this table says which entries are one piece of work, and of what kind.
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88, M111 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6, M89, M90, M92, M97, M102, M103 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90, M92, M97, M102, M103, M112 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -8217,6 +8217,25 @@ against `programs.csv` (a pre-major code is refused: it joins through
 conversion kept every UNM group's codes exactly; the audit now reports
 `unheld_codes` and the codes a list leaves out (a variant under a group
 program's name, a pre-major with no `leads_to`), and found none.
+
+**M112 — Two "similar students" comparisons give a standard error that
+leaves out the comparison group's own error.** Open; found 2026-12-17, writing
+the statistics pages under `docs/methods`. Course Pairs and Harder Together
+(`R/cones/course-pair-dfw.R`, `.course_pair_verdict()`) test a pair's gap
+with `se = sqrt(e (1 - e) / n)`, where `e` is the expected DFW rate built from
+the students who took the first course without the second. That treats `e` as
+known. A cell is used when one such student exists (`filter(n_without > 0L)`),
+so `e` can rest on a handful of students and the z of 3 the list needs is
+reached more easily than the page's chance count assumes. Course Dynamics >
+Against Non-Takers (`get_course_similar_students()`) has the same form, with a
+floor of 5 non-takers a cell. Both are stated as lower bounds in
+[statistics.md](docs/methods/statistics.md#matching). Reproduce: in
+`.course_pair_verdict()`, compare `se` with the two-sample form
+`sqrt(e (1 - e) / n + Σ n_c² r_c (1 - r_c) / m_c / n²)` for a listed pair with
+small comparison cells. *Done when:* both use a standard error that counts
+the comparison group's error (or a cell floor that makes it negligible), the
+lists and their chance counts are rechecked on real data, and the methods page
+says which.
 
 ### Testing and pipeline safety
 

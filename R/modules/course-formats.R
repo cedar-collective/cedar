@@ -139,7 +139,7 @@ courseFormatsUI <- function(id, campuses, terms) {
   )
 }
 
-.course_formats_notes <- function(lines, ...) tags$ul(lapply(lines, tags$li), ...)
+.course_formats_notes <- function(...) do.call(cedar_method_notes, course_format_method_notes(...))
 
 # A wide table's format columns (f1, f2, ...) as shares under one heading.
 .course_formats_wide_reactable <- function(t, first, heading, page_size = 20L) {
@@ -276,7 +276,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
       info_panel("In some of these terms a delivery code is how a section was listed, not how it met",
                  tone = "warning", lapply(notes, tags$p))
     })
-    output$method_share <- renderUI({ p <- payload(); req(p); .course_formats_notes(course_format_method_notes(p, "share")) })
+    output$method_share <- renderUI({ p <- payload(); req(p); .course_formats_notes(p, "share") })
 
     output$rate_plot <- plotly::renderPlotly({
       p <- payload(); req(p)
@@ -308,7 +308,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
     })
     output$method_rate <- renderUI({
       p <- payload(); req(p)
-      .course_formats_notes(course_format_method_notes(p, "rate"), tags$li(cedar_definition_note("dfw")))
+      .course_formats_notes(p, "rate")
     })
 
     # ── The Same Course, Taught Two Ways ──
@@ -413,7 +413,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
     })
     output$method_compare <- renderUI({
       p <- payload(); cmp <- compare(); req(p, cmp)
-      .course_formats_notes(course_format_method_notes(p, "compare", cmp), tags$li(cedar_definition_note("dfw")))
+      .course_formats_notes(p, "compare", cmp)
     })
 
     output$crossed_table <- reactable::renderReactable({
@@ -428,7 +428,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
         reactable::colGroup(name = t$deliveries[[k]], columns = paste0(c("n_", "pct_"), k))
       }))
     })
-    output$method_crossed <- renderUI({ p <- payload(); req(p); .course_formats_notes(course_format_method_notes(p, "crossed")) })
+    output$method_crossed <- renderUI({ p <- payload(); req(p); .course_formats_notes(p, "crossed") })
 
     output$who_table <- reactable::renderReactable({
       p <- payload(); req(p)
@@ -440,8 +440,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
     })
     output$method_who <- renderUI({
       p <- payload(); req(p)
-      .course_formats_notes(course_format_method_notes(p, "who"),
-                            tags$li(tags$strong("Classification: "), cedar_classification_note()))
+      .course_formats_notes(p, "who")
     })
 
     output$where_table <- reactable::renderReactable({
@@ -452,7 +451,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
         n_attempts = cedar_count_coldef("Attempts")
       ), paste0(fmt_term(t$term), ": share of the college's attempts"))
     })
-    output$method_where <- renderUI({ p <- payload(); req(p); .course_formats_notes(course_format_method_notes(p, "where")) })
+    output$method_where <- renderUI({ p <- payload(); req(p); .course_formats_notes(p, "where") })
 
     output$code_table <- reactable::renderReactable({
       p <- payload(); req(p)
@@ -465,11 +464,13 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
       ), page_size = 30L)
     })
     output$method_codes <- renderUI({
-      tags$ul(
-        tags$li("The list is the institution's file section_formats.csv: one row a code, read when the app starts. A change to it is an edit to the file."),
-        tags$li("A code in the data with no row is Not classified. It is listed here with the attempts in scope it holds, and counted on the page under that name."),
-        tags$li("The blank code is a section with nothing recorded on that part of its format.")
-      )
+      cedar_method_notes(
+        start = "The class schedule gives each section a code for its part of the term and a code for its delivery. We keep a list that says which format each code means, in a file called section_formats.csv.",
+        count = c(
+          "Each row is one code, with the attempts it covers in the courses and terms chosen.",
+          "A code that is not on our list is counted as Not classified, here and on the rest of the page. The blank code is for sections with nothing recorded."),
+        current = "A change to the list appears the next time CEDAR starts.",
+        statistics = "course-formats#share")
     })
   })
 }

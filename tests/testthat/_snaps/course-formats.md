@@ -43,7 +43,7 @@
           Full term           36.0% (50)     — (0)   40.0% (40)
           First half            — (0)     — (10)     — (0)
           Second half           — (0)   25.0% (40)     — (0)
-      A gap between two formats is the difference between the students and courses in each, not what the format does. The formats hold different courses, and who signs up for an online or a late-starting section is not known to be like who signs up for the other kind. This page describes; it does not explain.
+      The formats hold different courses and different students. A gap between two formats may come from either, and it does not show what the format does. We do not know whether students who choose an online or late-starting section are like the students who choose the other kind.
 
 ---
 
@@ -60,72 +60,89 @@
 ---
 
     Code
-      writeLines(course_format_method_notes(p, section))
+      writeLines(unlist(course_format_method_notes(p, section)))
     Output
-      Scope: lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). One course level and one term type at a time: a level's courses, and a term type's students, differ too much for one rate to cover two.
-      An attempt is one student in one course in one term with a grade or a late withdrawal; an early drop is not an attempt. A student in two courses is two attempts.
-      A section's length is its part of term and its delivery is the schedule's delivery method, each read through the institution's list of codes (under Which Codes Are Which Format). A code the list does not hold is Not classified, counted and shown.
-      A format's share is its attempts out of every attempt in scope that term.
+      We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
+      We put each attempt in a format using the class schedule. Length comes from the part of the term the section is listed in, and delivery from its delivery code. The list of codes is at the bottom of the page. A code that is not on the list is counted as Not classified.
+      Each format's share is its attempts divided by all the attempts that term.
+      We count students and not sections, so one large lecture counts for more than several small seminars.
+      course-formats#share
 
 ---
 
     Code
-      writeLines(course_format_method_notes(p, section))
+      writeLines(unlist(course_format_method_notes(p, section)))
     Output
-      Scope: lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). One course level and one term type at a time: a level's courses, and a term type's students, differ too much for one rate to cover two.
-      An attempt is one student in one course in one term with a grade or a late withdrawal; an early drop is not an attempt. A student in two courses is two attempts.
-      A section's length is its part of term and its delivery is the schedule's delivery method, each read through the institution's list of codes (under Which Codes Are Which Format). A code the list does not hold is Not classified, counted and shown.
-      A format's term with fewer than 30 attempts is left out of its line. A format is drawn when two or more of its terms are left, and its line needs 4 to have a trend. The dotted line is every student's in scope.
-      The latest term is Fall 2022, the last graded term in scope. In its table the formats with fewer than 30 attempts that term are one row together: their attempts, and no DFW figure.
-      Share of attempts and share of DFW grades are of the latest term's in scope.
+      We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
+      We put each attempt in a format using the class schedule. Length comes from the part of the term the section is listed in, and delivery from its delivery code. The list of codes is at the bottom of the page. A code that is not on the list is counted as Not classified.
+      For each format we work out the DFW rate: the share of attempts that ended in a DFW.
+      A DFW is a D, an F or a withdrawal after the drop deadline. It also includes C- and any other grade that does not count as passing, such as an incomplete. Courses dropped early, audits, and courses with no grade yet are not counted.
+      The dotted line is all the formats together.
+      The table shows each format's share of the latest term's attempts next to its share of the DFW grades.
+      To decide whether a format's rate is rising or falling, we fit a straight line through its terms. We call it rising or falling only when the yearly change is larger than both chance and the line's usual ups and downs would explain (more than two standard errors). This takes at least 4 terms.
+      A term with fewer than 30 attempts is left out of a format's line. A format needs two terms to be drawn.
+      In the latest term's table, formats with fewer than 30 attempts are added together, and we show no rate for them.
+      The formats hold different courses and different students, so a higher rate does not mean the format caused it. The next section compares like with like.
+      These figures are for Fall 2022, the latest term with grades.
+      course-formats#rate
 
 ---
 
     Code
-      writeLines(course_format_method_notes(p, section))
+      writeLines(unlist(course_format_method_notes(p, section)))
     Output
-      Scope: lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). One course level and one term type at a time: a level's courses, and a term type's students, differ too much for one rate to cover two.
-      An attempt is one student in one course in one term with a grade or a late withdrawal; an early drop is not an attempt. A student in two courses is two attempts.
-      A section's length is its part of term and its delivery is the schedule's delivery method, each read through the institution's list of codes (under Which Codes Are Which Format). A code the list does not hold is Not classified, counted and shown.
-      The latest term is Fall 2022, the last graded term in scope.
-      A cell with fewer than 30 attempts shows its attempts and no rate.
+      We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
+      We put each attempt in a format using the class schedule. Length comes from the part of the term the section is listed in, and delivery from its delivery code. The list of codes is at the bottom of the page. A code that is not on the list is counted as Not classified.
+      Each cell is one combination of length and delivery, with its DFW rate.
+      A DFW is a D, an F or a withdrawal after the drop deadline. It also includes C- and any other grade that does not count as passing, such as an incomplete. Courses dropped early, audits, and courses with no grade yet are not counted.
+      A combination with fewer than 30 attempts shows its attempts and no rate.
+      These figures are for Fall 2022, the latest term with grades.
+      course-formats#rate
 
 ---
 
     Code
-      writeLines(course_format_method_notes(p, section))
+      writeLines(unlist(course_format_method_notes(p, section)))
     Output
-      Scope: lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). One course level and one term type at a time: a level's courses, and a term type's students, differ too much for one rate to cover two.
-      An attempt is one student in one course in one term with a grade or a late withdrawal; an early drop is not an attempt. A student in two courses is two attempts.
-      A section's length is its part of term and its delivery is the schedule's delivery method, each read through the institution's list of codes (under Which Codes Are Which Format). A code the list does not hold is Not classified, counted and shown.
-      The latest term is Fall 2022, the last graded term in scope.
-      Each column adds to 100%: a group's share of that format's attempts. All sections is the group's share of every attempt in scope.
-      A format with fewer than 30 attempts that term has no column. The groups with under 1% of the term's attempts are one row together.
+      We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
+      We put each attempt in a format using the class schedule. Length comes from the part of the term the section is listed in, and delivery from its delivery code. The list of codes is at the bottom of the page. A code that is not on the list is counted as Not classified.
+      Each column is one format and adds to 100%. It shows what share of the format's attempts came from each group of students. The first column is all sections together.
+      The group is where the student stood when the term began: the registrar's classification at the end of their previous term, which goes by credits earned and includes transfer credit. First term here is a student's first term at their level, whether they came straight from high school or transferred. Not known means we have no record of the previous term.
+      A format with fewer than 30 attempts that term has no column.
+      Groups with less than 1% of the term's attempts are added together in one row.
+      These figures are for Fall 2022, the latest term with grades.
+      course-formats#share
 
 ---
 
     Code
-      writeLines(course_format_method_notes(p, section))
+      writeLines(unlist(course_format_method_notes(p, section)))
     Output
-      Scope: lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). One course level and one term type at a time: a level's courses, and a term type's students, differ too much for one rate to cover two.
-      An attempt is one student in one course in one term with a grade or a late withdrawal; an early drop is not an attempt. A student in two courses is two attempts.
-      A section's length is its part of term and its delivery is the schedule's delivery method, each read through the institution's list of codes (under Which Codes Are Which Format). A code the list does not hold is Not classified, counted and shown.
-      The latest term is Fall 2022, the last graded term in scope.
-      College is the college that offers the course, not the student's. Each row adds to 100%: a format's share of the college's attempts in scope.
+      We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
+      We put each attempt in a format using the class schedule. Length comes from the part of the term the section is listed in, and delivery from its delivery code. The list of codes is at the bottom of the page. A code that is not on the list is counted as Not classified.
+      Each row is the college that offers the courses, and adds to 100%. It shows what share of the college's attempts are in each format.
+      The college is the one that teaches the course, which may not be the student's own.
+      These figures are for Fall 2022, the latest term with grades.
+      course-formats#share
 
 ---
 
     Code
-      writeLines(course_format_method_notes(p, "compare", cmp))
+      writeLines(unlist(course_format_method_notes(p, "compare", cmp)))
     Output
-      Scope: lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). One course level and one term type at a time: a level's courses, and a term type's students, differ too much for one rate to cover two.
-      An attempt is one student in one course in one term with a grade or a late withdrawal; an early drop is not an attempt. A student in two courses is two attempts.
-      A section's length is its part of term and its delivery is the schedule's delivery method, each read through the institution's list of codes (under Which Codes Are Which Format). A code the list does not hold is Not classified, counted and shown.
-      Each format is set against in-person sections of the same course in the same term. The rate expected of its students is each course's rate in in-person sections, weighted by how many of the format's attempts are in it.
-      Step by step the students are matched on more: where each stood when the term began (in their first term here, or their classification), then the GPA they brought into the term (in bands, with one for no GPA yet), then the section's length. A group of the format's attempts with fewer than 10 like attempts in in-person sections is left out, and each step says how many it keeps. A card reads the closest match: the last step that keeps at least half the format's attempts. When none does, it reads the same course and term for the attempts that step keeps, and says it speaks for those courses only.
-      A course's sections on the online campus are read with its main campus's (ABQ + EA): a course taught online here is taught by the online campus, so the same course online and in person is on two campuses. Every other campus is its own.
-      Term by Term is the same-course gap, not matched on the students. A term with fewer than 30 attempts in courses taught both ways is left out of the line.
-      Course by Course is over the terms a course was taught both ways. A course with fewer than 20 attempts on either side shows its counts and no rate. Beyond chance means a gap that large would come by chance alone less than one time in twenty (a two-proportion test): among many courses, a few pass by chance alone.
+      We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
+      We keep only courses taught both ways in the same term, so each format is compared with in-person sections of the same course.
+      A DFW is a D, an F or a withdrawal after the drop deadline. It also includes C- and any other grade that does not count as passing, such as an incomplete. Courses dropped early, audits, and courses with no grade yet are not counted.
+      For each course we take the DFW rate of its in-person sections. We average those rates, giving each course the weight it has in the other format. That is the rate we would expect if the format made no difference. The gap is the actual rate minus the expected one.
+      Then we make the two groups of students more alike, one step at a time. First we compare students who were at the same point when the term began (first term here, sophomore and so on). Then we also match them on the GPA they came in with. Then we also match on the section's length.
+      Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.
+      Term by Term compares the same courses but does not match the students.
+      Course by Course adds together the terms when a course was taught both ways. "Beyond chance" means a gap that large would come up by chance less than one time in twenty (a two-proportion test at the 5% level). We check every course this way, so about one in twenty will pass by chance alone.
+      A group of similar students needs at least 10 attempts from in-person sections. A term needs at least 30 attempts in courses taught both ways to be in the line.
+      A course with fewer than 20 attempts in either format shows its counts and no rate.
+      Online courses here are taught by a separate online campus. To compare the same course online and in person, we put the two campuses together (ABQ + EA). Every other campus is kept apart.
+      Students choose their sections, often for reasons we cannot see. A gap that remains after matching is a difference between similar students. It does not show what the format does.
+      course-formats#same-course
 
 ---
 
@@ -155,15 +172,20 @@
 ---
 
     Code
-      writeLines(course_format_method_notes(p, "compare", cmp))
+      writeLines(unlist(course_format_method_notes(p, "compare", cmp)))
     Output
-      Scope: lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). One course level and one term type at a time: a level's courses, and a term type's students, differ too much for one rate to cover two.
-      An attempt is one student in one course in one term with a grade or a late withdrawal; an early drop is not an attempt. A student in two courses is two attempts.
-      A section's length is its part of term and its delivery is the schedule's delivery method, each read through the institution's list of codes (under Which Codes Are Which Format). A code the list does not hold is Not classified, counted and shown.
-      Each format is set against full-term sections of the same course in the same term. The rate expected of its students is each course's rate in full-term sections, weighted by how many of the format's attempts are in it.
-      Step by step the students are matched on more: where each stood when the term began (in their first term here, or their classification), then the GPA they brought into the term (in bands, with one for no GPA yet), then the section's delivery. A group of the format's attempts with fewer than 10 like attempts in full-term sections is left out, and each step says how many it keeps. A card reads the closest match: the last step that keeps at least half the format's attempts. When none does, it reads the same course and term for the attempts that step keeps, and says it speaks for those courses only.
-      Term by Term is the same-course gap, not matched on the students. A term with fewer than 30 attempts in courses taught both ways is left out of the line.
-      Course by Course is over the terms a course was taught both ways. A course with fewer than 20 attempts on either side shows its counts and no rate. Beyond chance means a gap that large would come by chance alone less than one time in twenty (a two-proportion test): among many courses, a few pass by chance alone.
+      We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
+      We keep only courses taught both ways in the same term, so each format is compared with full-term sections of the same course.
+      A DFW is a D, an F or a withdrawal after the drop deadline. It also includes C- and any other grade that does not count as passing, such as an incomplete. Courses dropped early, audits, and courses with no grade yet are not counted.
+      For each course we take the DFW rate of its full-term sections. We average those rates, giving each course the weight it has in the other format. That is the rate we would expect if the format made no difference. The gap is the actual rate minus the expected one.
+      Then we make the two groups of students more alike, one step at a time. First we compare students who were at the same point when the term began (first term here, sophomore and so on). Then we also match them on the GPA they came in with. Then we also match on how the section is delivered.
+      Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.
+      Term by Term compares the same courses but does not match the students.
+      Course by Course adds together the terms when a course was taught both ways. "Beyond chance" means a gap that large would come up by chance less than one time in twenty (a two-proportion test at the 5% level). We check every course this way, so about one in twenty will pass by chance alone.
+      A group of similar students needs at least 10 attempts from full-term sections. A term needs at least 30 attempts in courses taught both ways to be in the line.
+      A course with fewer than 20 attempts in either format shows its counts and no rate.
+      Students choose their sections, often for reasons we cannot see. A gap that remains after matching is a difference between similar students. It does not show what the format does.
+      course-formats#same-course
 
 ---
 
