@@ -128,9 +128,8 @@ test_that("no, single-term, and flat histories do not generate SD flags", {
   expect_equal(result$baseline_info$n_hist_terms, 2L)
   expect_equal(result$baseline_info$unscored,
                c(enrollment = 3, early_drops = 6, late_drops = 6, fill = 3))
-  expect_match(result$baseline_info$coverage_note, "enrollment 3, early drops 6, late drops 6, fill 3")
-  expect_match(result$baseline_info$coverage_note,
-               "Saturation source coverage: .* matched class-list census to DESR capacity")
+  testthat::local_edition(3)
+  expect_snapshot(cat(result$baseline_info$coverage_note))
 })
 
 test_that("Regstats saturation uses class-list census rather than DESR snapshot enrollment", {
@@ -270,7 +269,6 @@ test_that("Regstats follows a course across its codes (ADR-001 step 4)", {
   expect_false(any(c("HIST 320", "SOC 250", "SOCI 250") %in% result$all_flagged_courses))
   expect_equal(result$course_key_info$n_renamed_courses, 2L)
   expect_equal(result$course_key_info$renamed_courses, c("HIST 3201", "SOCI 2315"))
-  expect_match(result$course_key_info$note, "2 flagged courses also ran under another code", fixed = TRUE)
   expect_identical(result$code_renames, course_code_renames(rn$cedar_registrations))
   # Every flagged table carries the column, flagged or empty.
   for (nm in c("bumps", "dips", "early_drops", "late_drops", "waits", "sat")) {
@@ -281,7 +279,8 @@ test_that("Regstats follows a course across its codes (ADR-001 step 4)", {
   fall <- get_reg_stats(rn$cedar_registrations, rn$cedar_sections, regstats_history_opt(term = 202080L),
                         course_terms = rn_terms)
   expect_equal(fall$course_key_info$n_renamed_courses, 0L)
-  expect_match(fall$course_key_info$note, "no flagged course ran under another code", fixed = TRUE)
+  testthat::local_edition(3)
+  expect_snapshot(cat(result$course_key_info$note, fall$course_key_info$note, sep = "\n"))
 
   # A former code asked for is its course.
   former_opt <- opt
@@ -355,7 +354,6 @@ test_that("the schedule's old code joins the class list's new one in Regstats sa
   coverage <- result$baseline_info$saturation_coverage
   expect_equal(coverage$matched, 5L)
   expect_equal(coverage$unmatched, 0L)
-  expect_match(result$baseline_info$coverage_note, "5 target groups matched", fixed = TRUE)
 })
 
 test_that("title enrichment cannot duplicate a Regstats reporting group", {

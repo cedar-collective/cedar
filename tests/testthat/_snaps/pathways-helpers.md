@@ -74,11 +74,17 @@
        $ Through                         : chr "Spring 2021"
        $ Degree plans                    : chr "Spanish B.A."
     Code
-      cat(course_paths_method_notes(payload, first), sep = "\n")
+      cat(unlist(course_paths_method_notes(payload, first)), sep = "\n")
     Output
-      Their department's courses are those in SPAN.
-      The degree plans read are Spanish B.A. A plan compiled from the catalog is a draft until a reviewer signs it off.
-      1 of the population's students with courses has no undergraduate start on record: they were here before the records begin, were readmitted, or started at another level, as a non-degree student for one. They are left out.
-      A term needs 2 students on a campus to be shown, and a cell, a course or a subject 3 students; 4 cells are withheld.
-      Through Spring 2021, the last term whose enrollment is settled.
+      We start with the students you chose. Term 1 is the term the registrar recorded them as starting here at this level, as a first-time or a transfer student. Term 2 is the next term they enrolled in, and so on. Summers count.
+      We take every course they were registered in or withdrew from late. Waitlisted courses and early drops do not count.
+      Each row is a kind of course: their own department's, named in their degree plan, Gen Ed, or everything else. A course goes in the first row it fits.
+      Each cell is the share of the campus's students in that term who took at least one course of that kind, followed by the three they took most. Students take several kinds in a term, so a column adds to more than 100%.
+      Their department's courses are the ones in SPAN.
+      Courses named in their degree plan come from Spanish B.A. A plan taken from the catalog is a draft until someone has reviewed it.
+      1 student has no undergraduate start on record. They were here before our records begin, were readmitted, or started at another level, for example as a non-degree student.
+      A term needs at least 2 students on a campus to be shown. A cell, course or subject needs 3. 4 cells are blank for that reason.
+      This shows what students took. It does not show whether they passed, or what they needed. If a plan lets students choose without listing the choices, the course counts under everything else.
+      Registration records are complete through Spring 2021.
+      pathways#courses-by-term
 

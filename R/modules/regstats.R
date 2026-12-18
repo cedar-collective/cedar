@@ -416,21 +416,17 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
 
     # The thresholds a run used, in words, for its method panel.
     threshold_sentences <- function(th) {
-      tagList(
-        tags$p(sprintf(paste0(
-          "A course is a bump or a dip when more than %s students sit beyond %s ",
-          "%s of its own history for the same season and part of ",
-          "term; early and late drops are flagged the same way."),
-          th$min_impacted, th$pct_sd,
-          if (isTRUE(as.numeric(th$pct_sd) == 1)) "standard deviation" else "standard deviations")),
-        tags$p(sprintf(paste0(
-          "High waitlists: at least %s students still waiting, after removing anyone ",
-          "registered in the same course. Saturation: full at %s%% fill, and ",
-          "chronically full after %s earlier same-season terms at that fill, for ",
-          "a course with at least %s students at census."),
-          th$min_wait, round(as.numeric(th$chronic_fill_rate) * 100), th$min_sat_terms,
-          th$min_impacted))
-      )
+      c(
+        sprintf(paste0(
+          "Enrollment and drops: we list a course when it is more than %s students outside its usual range. The usual range is its ",
+          "average in earlier terms, give or take %s of %s usual ups and downs (%s)."),
+          th$min_impacted, if (isTRUE(as.numeric(th$pct_sd) == 1)) "the size" else paste(th$pct_sd, "times the size"), "its",
+          if (isTRUE(as.numeric(th$pct_sd) == 1)) "one standard deviation" else paste(th$pct_sd, "standard deviations")),
+        sprintf("Waitlists: at least %s students are still waiting, not counting anyone already registered in the course.", th$min_wait),
+        sprintf(paste0(
+          "Full classes: at least %s%% of the seats are taken. A course is always full when that was true in at least %s earlier ",
+          "terms of the same season. It also needs at least %s students at census."),
+          round(as.numeric(th$chronic_fill_rate) * 100), th$min_sat_terms, th$min_impacted))
     }
 
     # ── Scope stripe ───────────────────────────────────────────────────────────
@@ -473,15 +469,15 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       }
       baseline <- flagged$baseline_info
       hist_label <- if (!is.null(baseline$n_hist_terms)) {
-        paste0(baseline$n_hist_terms, " distinct prior comparison term",
+        paste0(baseline$n_hist_terms, " earlier term",
                if (baseline$n_hist_terms != 1) "s" else "")
       } else {
-        "historical baseline available in tables"
+        "listed in the tables"
       }
       baseline_label <- if (!is.null(baseline$scope)) {
         baseline$scope
       } else {
-        "strictly earlier same-season/part-of-term means and population SD"
+        "only terms before the one shown, from the same season and part of term"
       }
 
       div(class = "scope-bar scope-bar--stacked",
@@ -505,16 +501,20 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
           tags$span(class = "rs-stripe-label", "Counts:"),
           tags$span(class = "rs-stripe-val", regstats_count_point_fact(flagged$count_point))
         ),
-        cedar_method_panel(tagList(
-          threshold_sentences(thresholds),
-          tags$p("Each count is the class list at its pull: registered students plus late drops. ",
-                 "Once a part of term has begun and its census date has passed, that is its census; ",
-                 "before then, the students registered so far, set against its earlier terms' census."),
-          tags$p(paste0("Baseline: ", hist_label, "; ", baseline_label, ".")),
-          if (!is.null(baseline$coverage_note)) tags$p(baseline$coverage_note),
-          if (!is.null(flagged$course_key_info$note)) tags$p(flagged$course_key_info$note),
-          tags$p(paste0("This run: ", cache_label, "."))
-        ), title = "How courses are flagged")
+        cedar_method_panel(cedar_method_notes(
+          start = "We take every course in the filters, on each campus, and count its students and its drops from the class lists.",
+          count = c(
+            "The count is the number of students at census, the 15th day of class: everyone still registered, plus everyone who withdrew after the drop deadline.",
+            "Before census, it is the number registered so far. We still compare it with the census count in earlier terms, so early in a term more courses look low."),
+          compare = c(
+            "We compare each course with its own earlier terms of the same season and the same part of term.",
+            threshold_sentences(thresholds),
+            paste0("The earlier terms used: ", hist_label, ", ", baseline_label, "."),
+            if (!is.null(baseline$coverage_note)) baseline$coverage_note,
+            if (!is.null(flagged$course_key_info$note)) flagged$course_key_info$note),
+          caution = "A course on a list is unusual for itself. The list does not say why, and it is not a statistical test. With many courses, some will be outside their usual range by chance.",
+          current = paste0("This run: ", cache_label, "."),
+          statistics = "regstats#unusual-terms"), title = "How courses are flagged")
       )
     })
 
@@ -624,7 +624,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               ),
 
               tabPanel("High Waitlists",
-                tags$p("Class-list true demand at or above Min Waiting. The linked Waitlists view uses the same student exclusion and reporting grain."),
+                tags$p("Courses with at least Min Waiting students still waiting, not counting anyone already registered in the course. The Waitlists page counts the same way."),
                 cedar_definition_panel(c("waitlist"), "About high waitlists"),
                 if (waits_count > 0) reactable::reactableOutput(ns("rs_waits_table"))
                 else div(class = "alert alert-info mt-2",
@@ -634,7 +634,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               tabPanel("Saturation",
                 info_panel("About saturation",
                   tags$p(sprintf(
-                    "Fill uses the class-list census proxy (registered plus late drops) over DESR scheduled capacity. Full now uses the selected %s%% threshold. Chronically full requires %s comparison terms at that threshold, even if the course is not full now. Running hot marks fill above its comparison pattern.",
+                    "We divide the students at census by the seats on the schedule. Full now means at least %s%% of the seats are taken. Chronically full means that was true in at least %s earlier terms, even if the course is not full now. Running hot means it is fuller than it usually is.",
                     chronic_fill_pct, min_cap_terms
                   )),
                   cedar_definition_note("regstats"),
@@ -646,7 +646,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               ),
 
               tabPanel("Early Drops",
-                tags$p("Early-drop counts (DR/DD) decide which rows appear. Drop Rate divides that count by the class-list first-day proxy so enrollment growth can be interpreted separately; these are not DFW outcomes."),
+                tags$p("Courses with many more early drops than usual, or many fewer. Drop Rate divides the drops by everyone who ever registered for the course that term, so you can tell whether more students dropped only because more enrolled. An early drop leaves no grade and is not a DFW."),
                 cedar_definition_panel(c("regstats"), "About early drops"),
                 if (early_drops_count > 0) reactable::reactableOutput(ns("rs_early_drops_table"))
                 else div(class = "alert alert-info mt-2",
@@ -654,7 +654,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               ),
 
               tabPanel("Late Drops",
-                tags$p("Late-drop counts (DG/DW) decide which rows appear. Drop Rate divides that count by reconstructed census enrollment so enrollment growth can be interpreted separately."),
+                tags$p("Courses with many more late drops (withdrawals) than usual, or many fewer. Drop Rate divides the drops by the students in the course at census, so you can tell whether more students withdrew only because more enrolled."),
                 cedar_definition_panel(c("regstats"), "About late drops"),
                 if (late_drops_count > 0) reactable::reactableOutput(ns("rs_late_drops_table"))
                 else div(class = "alert alert-info mt-2",
@@ -663,12 +663,10 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
 
               tabPanel("Downstream Concerns",
                 info_panel("About downstream concerns",
-                  tags$ul(
-                    tags$li("Courses expected to see extra demand next term, based on historical enrollment flow patterns."),
-                    tags$li(tags$strong("Bump"), " — destination course commonly taken after a bump course. ",
-                            tags$strong("Drop"), " — course has unusually high drops, suggesting students may re-enroll."),
-                    tags$li("Most meaningful without a department filter. With one selected, only destination courses within that department are shown.")
-                  ),
+                  tags$p("These courses may have more students than usual next term, going by which courses students took one after another in earlier terms."),
+                  tags$p(tags$strong("Bump"), ": students often take this course after one that has more students than usual now. ",
+                         tags$strong("Drop"), ": more students than usual dropped this course now, and some may take it again."),
+                  tags$p("This works best with no department chosen. With one chosen, you see only the courses that department teaches."),
                   cedar_docs_link("users/regstats#downstream-concerns")
                 ),
                 if (is.null(signals)) {
@@ -682,13 +680,12 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
                   tagList(
                     tags$p(class = "text-muted-sm", downstream_scope_note),
                     tags$p(class = "text-muted-sm", paste0(
-                      "Flow history runs through ", fmt_term(signals$enrolled_edge),
-                      ", the most recent term with complete enrollment: a term still ",
-                      "registering is not counted as anyone's next term.")),
+                      "This uses terms through ", fmt_term(signals$enrolled_edge),
+                      ", the latest one with complete enrollment.")),
                     reactable::reactableOutput(ns("rs_signals_downstream_table"))
                   )
                 } else {
-                  empty_state("No downstream concerns found for the current scope.")
+                  empty_state("No course in these filters points to a change in another course next term.")
                 }
               )
             )
@@ -737,40 +734,35 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       w <- rs_watch()
       req(w)
       near_full <- format(100 * .registration_watch_near_full(w$meta))
-      tagList(
-        tags$p("Regstats runs several screens, each against the course's own earlier terms of the ",
-               "same type and part of term. This view reads them together, each campus apart: a ",
-               "course takes the first of these patterns its flags make, and each pattern belongs ",
-               "to one of the three groups."),
-        tags$ul(lapply(seq_len(nrow(REGISTRATION_WATCH_PATTERNS)), function(i)
-          tags$li(tags$strong(REGISTRATION_WATCH_PATTERNS$label[i]), ": ",
-                  REGISTRATION_WATCH_PATTERNS$sentence[i], "."))),
-        tags$p(sprintf("Near full means at least %s%% of seats filled (the Chronic Fill Rate). ", near_full),
-               sprintf("%d %s only usually near full %s counted, not listed.", w$meta$n_usually_full,
-                       if (w$meta$n_usually_full == 1) "course" else "courses",
-                       if (w$meta$n_usually_full == 1) "is" else "are")),
-        tags$p("A course's count is its census enrollment; before its part of term has begun and ",
-               "passed its census date, the students registered so far. Its usual is the average ",
-               "census of its earlier matching terms."),
-        tags$p(registration_watch_plot_note(rs_watch_plot_data()))
-      )
+      cedar_method_notes(
+        start = "The other tabs each look for one thing: more or fewer students than usual, waitlists, full classes, or drops. This tab takes every course on any of those lists and shows it once, for each campus.",
+        count = tagList(
+          tags$p("We describe each course by the first of these that fits:"),
+          tags$ul(lapply(seq_len(nrow(REGISTRATION_WATCH_PATTERNS)), function(i)
+            tags$li(tags$strong(REGISTRATION_WATCH_PATTERNS$label[i]), ": ",
+                    REGISTRATION_WATCH_PATTERNS$sentence[i], "."))),
+          tags$p("The number of students is the count at census, or the number registered so far if census has not come. The usual number is the average at census in earlier terms of the same season.")),
+        compare = sprintf("Near full means at least %s%% of the seats are taken.", near_full),
+        left_out = c(
+          sprintf("%d %s near full most terms, with nothing else unusual. We count %s here and do not list %s.", w$meta$n_usually_full,
+                  if (w$meta$n_usually_full == 1) "course is" else "courses are",
+                  if (w$meta$n_usually_full == 1) "it" else "them", if (w$meta$n_usually_full == 1) "it" else "them"),
+          registration_watch_plot_note(rs_watch_plot_data())),
+        statistics = "regstats#unusual-terms")
     })
 
     output$rs_watch_guide <- renderUI({
       pd <- rs_watch_plot_data()
       tagList(
-        tags$p("Across: each course's count as a multiple of its usual, on a log scale, so half ",
-               "and twice its usual sit the same distance from usual. Up: that count as a share of ",
-               "its scheduled seats, with the near-full line dashed. The three charts share the ",
-               "across axis; each one's up axis starts just under its own lowest course, so read ",
-               "its percentages off its own scale."),
-        tags$p("Colour: the group (short of seats in rust, demand moving in blue, other flags in gray). ",
-               "Shape: the pattern, pointing down for fewer students than usual and up for more. ",
-               "Size: the students behind the flag (beyond the usual range, waiting, or dropping); a ",
-               "fill flag has no count and is drawn smallest."),
+        tags$p("Left to right: how the course's number of students compares with its usual number. A course at 1 has its usual ",
+               "number. Half as many and twice as many are the same distance from the middle."),
+        tags$p("Bottom to top: how much of its seats are taken. The dashed line marks near full. The three charts share the same ",
+               "left-to-right scale, but each has its own bottom-to-top scale, so read the percentages on each chart's own axis."),
+        tags$p("Color shows the kind of list: short of seats in rust, demand changing in blue, and anything else in gray. The shape ",
+               "points down for fewer students than usual and up for more. A larger mark means more students are behind it: ",
+               "outside the usual range, waiting, or dropping. A course listed only for being full has the smallest mark."),
         if (pd$wording$point != "census")
-          tags$p("Counts taken before their census date are the students registered so far; ",
-                 "the hover says which each course is.")
+          tags$p("Before census, the number is the students registered so far. Point to a mark to see which it is.")
       )
     })
 
@@ -1005,14 +997,14 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               paste0("DESR snapshot fill ", round(snapshot * 100), "%; extract timing can differ")
             else "No DESR snapshot fill"
             htmltools::div(
-              title = paste0(if (sat_point[index] == "at census") "Class-list census proxy"
+              title = paste0(if (sat_point[index] == "at census") "Students at census"
                              else "Students registered so far",
-                             " over DESR capacity. ", snapshot_txt),
+                             " divided by the scheduled seats. ", snapshot_txt),
               style = "display:flex;align-items:center;gap:6px",
               fill_bar(value),
               if (!is.na(late) && late >= 5)
                 cedar_tone_pill(paste0("▾", late), "warning", compact = TRUE,
-                                title = paste0(late, " late drops included in the class-list census proxy"))
+                                title = paste0(late, " of them withdrew later"))
               else NULL
             )
           }),

@@ -711,12 +711,11 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       await page.waitForFunction(() => {
         const note = document.querySelector('[data-definition-id="regstats"][data-definition-version="5.0.0"]');
         const text = document.body.innerText;
-        return !!note && text.includes('strictly earlier same-season/part-of-term means and population SD') &&
-          text.includes('followed across the codes it has carried') &&
-          text.includes('Unscored SD comparisons: enrollment') &&
-          text.includes('Saturation source coverage:') &&
-          text.includes('distinct prior comparison term') &&
-          text.includes('class-list census proxy');
+        return !!note && text.includes('We compare each course with its own earlier terms of the same season') &&
+          text.includes('When a course has changed its number') &&
+          text.includes('For full classes we matched') &&
+          text.includes('The earlier terms used:') &&
+          text.includes('plus everyone who withdrew after the drop deadline');
       }, { timeout: STEP_TIMEOUT, polling: 500 });
       // The summary bar says where the counts sat against census (ISSUES I121).
       assert.match(await page.$eval('#regstats-rs_filter_summary', el => el.innerText),
@@ -797,8 +796,8 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       await click(page, 'regstats-rs_load_signals');
       await page.waitForFunction(() => {
         const text = document.body.innerText;
-        return text.includes('Flow history runs through') ||
-          text.includes('No downstream concerns found for the current scope.');
+        return text.includes('This uses terms through') ||
+          text.includes('No course in these filters points to a change in another course next term.');
       }, { timeout: STEP_TIMEOUT, polling: 500 });
       const notices = await page.$$eval('.shiny-notification', els => els.map(el => el.innerText).join(' | '));
       assert.doesNotMatch(notices, /error|build_course_flows/i);
@@ -870,8 +869,8 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         const note = document.querySelector('[data-definition-id="roadblocks"][data-definition-version="2.2.0"]');
         const scope = document.getElementById('pathways-so_meta')?.innerText || '';
         const table = document.getElementById('pathways-so_table')?.innerText || '';
-        return !!note && scope.includes('first eligible student-course-campus observations') &&
-          scope.includes('conflicting first-term outcomes') && /excess gap \(pp\)/i.test(table) &&
+        return !!note && scope.includes('first tries at a course on a campus') &&
+          scope.includes('two different results in one term') && /excess gap \(points\)/i.test(table) &&
           /\d+\.\d%/.test(table);
       }, { timeout: STEP_TIMEOUT, polling: 500 });
     });

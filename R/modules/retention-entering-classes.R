@@ -121,7 +121,7 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
     output$summer_status <- renderUI({
       s <- summer()
       if (is.null(s)) return(empty_state("The summer figures could not be built; the notification says why."))
-      if (!any(!is.na(summer_rows()$back_took_pct))) empty_state("No entering class in this scope has a settled fall after its first spring.")
+      if (!any(!is.na(summer_rows()$back_took_pct))) empty_state("No entering class in these filters has a complete fall after its first spring yet.")
     })
     output$summer_plot <- plotly::renderPlotly({
       rows <- summer_rows(); req(any(!is.na(rows$back_took_pct)))
@@ -159,7 +159,7 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
     output$milestones_status <- renderUI({
       ms <- milestones()
       if (is.null(ms)) return(empty_state("The entering classes could not be read; the notification says why."))
-      if (!any(!is.na(ms$here_pct))) empty_state("No entering class in this scope has a settled later term to read.")
+      if (!any(!is.na(ms$here_pct))) empty_state("No entering class in these filters has a later term that is complete yet.")
     })
     output$milestones_plot <- plotly::renderPlotly({
       ms <- milestones(); req(ms, any(!is.na(ms$here_pct)))

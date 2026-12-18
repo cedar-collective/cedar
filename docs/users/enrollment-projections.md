@@ -233,7 +233,7 @@ Three things to know before quoting a number from it:
   growth on a course that is 13% health-professions students is a 1.3% change in
   that course, not 10%.
 
-A course whose population cohort is too small to scale is listed underneath with
+A course whose group of students is too small to scale is listed underneath with
 the reason rather than dropped, so a thin population reads as thin evidence and
 not as an absence of demand.
 

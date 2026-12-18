@@ -133,7 +133,7 @@ only the current status date, so late additions later dropped can overstate the
 reconstruction. It is not a frozen first-day roster. Missing source matches,
 implausible capacity and counts below 10 are unscored; small counts are suppressed.
 The popup's methodology explains the limits. Frequency uses only source-covered
-terms in the last three seasonal cycles through settled enrollment. History does
+terms in the last three seasonal cycles through the last term whose enrollment is complete. History does
 not guarantee future offerings or seats. New course identifiers are not equated
 with older numbers. Enumerated alternatives appear as separate course histories;
 their seats are not combined. Other course groups need a specific selection.
@@ -198,7 +198,7 @@ level and Gen Ed narrow the list.
 
 Term one is first observed undergraduate enrollment, anchored before campus
 filtering. Summer is included; gaps do not advance this enrolled-term clock.
-The report stops at settled enrollment and respects the population's leaving
+The report stops at the last term whose enrollment is complete and respects the population's leaving
 window. Earlier coursework can appear before major declaration. The scope note
 reports left-boundary history, unmapped coursework and suppressed cells.
 

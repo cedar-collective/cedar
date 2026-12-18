@@ -1,3 +1,18 @@
+# no, single-term, and flat histories do not generate SD flags
+
+    Code
+      cat(result$baseline_info$coverage_note)
+    Output
+      Some courses have no usual range, because they ran in fewer than two earlier terms or had the same number every time. We could not judge them: 3 for enrollment, 6 for early drops, 6 for late drops, and 3 for full classes. For full classes we matched 7 courses to their seats on the schedule.
+
+# Regstats follows a course across its codes (ADR-001 step 4)
+
+    Code
+      cat(result$course_key_info$note, fall$course_key_info$note, sep = "\n")
+    Output
+      When a course has changed its number, we count its terms under the old number too. 2 listed courses have an earlier number, shown in the Course column.
+      When a course has changed its number, we count its terms under the old number too. No course listed here has changed its number.
+
 # the page names a count by where it sat against census (I121)
 
     Code

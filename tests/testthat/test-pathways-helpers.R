@@ -270,7 +270,7 @@ test_that("the course grid's cells read as text, one arrival at a time", {
     payload <- list(paths = p, plans = "Spanish B.A.", department_subjects = "SPAN",
                     description = "MC test population", level = "Undergraduate")
     str(course_paths_scope_facts(payload))
-    cat(course_paths_method_notes(payload, first), sep = "\n")
+    cat(unlist(course_paths_method_notes(payload, first)), sep = "\n")
   })
 })
 

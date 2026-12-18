@@ -101,9 +101,9 @@ try {
     ok(toasts.length === 0, `${axis} raised no error notification (${toasts.join(' | ') || 'none'})`);
 
     const creditMeta = await metaText();
-    ok(/students? excluded/i.test(creditMeta), `${axis} states truncation exclusions`);
-    ok(/record begins at the edge of the data/i.test(creditMeta), 'exclusions explain the missing history');
-    ok(/Classification axis/i.test(creditMeta), 'disclosure points to the unrestricted axis');
+    ok(/We left out [\d,]+ students?/i.test(creditMeta), `${axis} states truncation exclusions`);
+    ok(/were here before our records begin/i.test(creditMeta), 'exclusions explain the missing history');
+    ok(/Measure by classification/i.test(creditMeta), 'disclosure points to the unrestricted axis');
 
     const tbl = await readReactable(page, 'pathways-ct_table');
     const timing = colIndex(tbl.headers || [], 'Timing');

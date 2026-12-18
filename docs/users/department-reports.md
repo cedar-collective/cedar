@@ -128,8 +128,8 @@ The inverse of the Credit Hours tab's Students Served charts. Those ask whose
 majors fill this department's seats; this tab asks which units teach the
 courses this department's majors sit in.
 
-A member is an enrolled student-term whose primary major belongs to the
-department, pre-majors included. Each member's class-list registrations that
+A member is a student enrolled in a term, counted once that term, whose
+primary major belongs to the department, pre-majors included. Each member's class-list registrations that
 term (registered at the pull, or withdrawn late, which held a seat past
 census) are split by the unit that taught the course, as the mapping files
 decide it. Shares are within the term and teaching campus, over every member

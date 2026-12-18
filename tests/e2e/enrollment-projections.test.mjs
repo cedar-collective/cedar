@@ -144,7 +144,7 @@ async function closeEvidence(page) {
     return panel ? panel.textContent : '';
   });
   check('the ledger of ideas tried is on the page',
-    attempts.includes('What has been tried') && attempts.includes('Dropped'),
+    attempts.includes('What we have tried') && attempts.includes('Dropped'),
     attempts.slice(0, 200));
 
   const initialContext = await page.evaluate(() => {
@@ -718,7 +718,7 @@ async function closeEvidence(page) {
     return { text: detail ? detail.innerText : '', traces };
   });
   check('detail says aftcasts are scored against ever-registered demand',
-    detailEvidence.text.includes('against ever-registered demand') &&
+    detailEvidence.text.includes('against everyone who registered at any point') &&
       detailEvidence.text.includes('judged on the first day of classes'));
   check('detail explains all three axes separately for CHEM 1215',
     detailEvidence.text.includes('Own history:') &&

@@ -345,23 +345,25 @@ get_regstats_baseline_info <- function(enrollment, saturation, opt,
     select(campus, college, subject_course, term_type, part_term, history_term = term) %>%
     semi_join(enrl %>% select(campus, college, subject_course, term_type, part_term, target_term = term),
       by = join_by(campus, college, subject_course, term_type, part_term, history_term < target_term))
-  saturation_note <- if (is.null(saturation_coverage)) "" else paste0(
-    " Saturation source coverage: ", saturation_coverage$matched,
-    " target groups matched class-list census to DESR capacity; ",
-    saturation_coverage$unmatched, " unmatched, ",
-    saturation_coverage$invalid_capacity, " with unusable capacity, and ",
-    saturation_coverage$below_minimum, " below Min Impacted."
-  )
+  saturation_note <- if (is.null(saturation_coverage)) "" else {
+    # Only the reasons that left a course out are named.
+    missed <- c(saturation_coverage$unmatched, saturation_coverage$invalid_capacity, saturation_coverage$below_minimum)
+    reasons <- c("had no match", "had no usable number of seats", "had too few students")[missed > 0]
+    missed <- missed[missed > 0]
+    paste0(" For full classes we matched ", saturation_coverage$matched, " courses to their seats on the schedule.",
+           if (length(missed)) paste0(" We could not use ", sum(missed), ": ",
+                                      paste(missed, reasons, collapse = ", "), "."))
+  }
   list(
-    scope = "strictly earlier same-season/part-of-term means and population SD",
+    scope = "only terms before the one shown, from the same season and part of term",
     n_hist_terms = n_distinct(earlier$history_term),
     unscored = unscored,
     saturation_coverage = saturation_coverage,
     coverage_note = paste0(
-      "Unscored SD comparisons: enrollment ", unscored[["enrollment"]],
-      ", early drops ", unscored[["early_drops"]], ", late drops ", unscored[["late_drops"]],
-      ", fill ", unscored[["fill"]],
-      " course-term groups (fewer than two prior observations or no historical variation).",
+      "Some courses have no usual range, because they ran in fewer than two earlier terms or had the same number every time. ",
+      "We could not judge them: ", unscored[["enrollment"]], " for enrollment, ",
+      unscored[["early_drops"]], " for early drops, ", unscored[["late_drops"]], " for late drops, and ",
+      unscored[["fill"]], " for full classes.",
       saturation_note)
   )
 }
@@ -507,10 +509,10 @@ regstats_course_key_info <- function(flagged) {
     })))
   n <- length(renamed)
   note <- if (n == 0L) {
-    "Each course is followed across the codes it has carried; no flagged course ran under another code."
+    "When a course has changed its number, we count its terms under the old number too. No course listed here has changed its number."
   } else {
-    paste0("Each course is followed across the codes it has carried: ", n, " flagged course",
-           if (n == 1L) "" else "s", " also ran under another code, named in the Course column.")
+    paste0("When a course has changed its number, we count its terms under the old number too. ", n, " listed course",
+           if (n == 1L) " has" else "s have", " an earlier number, shown in the Course column.")
   }
   list(keyed_on = "course_id", n_renamed_courses = n, renamed_courses = sort(renamed), note = note)
 }

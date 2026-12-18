@@ -47,7 +47,7 @@ observedCoursePathsUI <- function(id, campuses) {
           selected = intersect(CEDAR_CAMPUS_DEFAULT, unname(campuses)), multiple = TRUE)),
         column(3, numericInput(ns("max_terms"), "Enrolled terms", value = 8, min = 1, max = 16)),
         column(3, cedar_requires(actionButton(ns("button"), "Show course paths", class = "btn-primary"),
-                                 ns("campus"), "Choose a delivery campus first")))),
+                                 ns("campus"), "Choose a campus first")))),
     cedar_loading_overlay(id, NS(id, "button"), report_type = "degree-paths", fresh_default = 5,
       uiOutput(ns("path_scope")),
       radioButtons(ns("entry"), "Students", inline = TRUE, selected = "first_time",
@@ -55,22 +55,18 @@ observedCoursePathsUI <- function(id, campuses) {
       dashboard_section("Courses by term",
         "In each term, what share of these students took a course of each kind, and which courses they took most.",
         concept = "pathways.course-grid",
-        method = tagList(tags$ul(
-          tags$li("A row is a kind of course, by what it is to these students: one of their department's subjects; a course their degree plan names, as a requirement or as one option of a choice; a Gen Ed course; or anything else. A course counts in the first row it fits."),
-          tags$li("A cell is the share of the campus's students that term who took at least one course of that kind, then its three most-taken courses with each one's share, or for everything else its three most-taken subjects. \"+N more\" counts the rest, those too few to show included."),
-          tags$li("Term 1 is the term a student started here at the population's level, first-time or as a transfer, as the registrar recorded it, and each later term is the next they enrolled in, summers included. Courses taken before they started are left out, and so is an earlier start at another level."),
-          tags$li("Registered students and late drops count; waitlists and early drops do not. A student takes several kinds of course in a term, so a column's shares add past 100%."),
-          tags$li("It shows what students took, not what they passed or needed: a course a plan leaves to a choice it does not list counts as everything else.")),
-          uiOutput(ns("grid_method"))),
+        method = uiOutput(ns("grid_method")),
         uiOutput(ns("path_grid"))),
       dashboard_section("Every course they take",
         "Each course behind the grid, with the share of these students taking it in each term.",
         concept = "pathways.course-table",
-        method = tags$ul(
-          tags$li("A row is a course on one delivery campus; a term column is the share of that campus's students in that term who took it, with the number of students in brackets."),
-          tags$li("Kind of course is the course's row in the grid. Degree plan names the plans that name the course, and says when it is one option of a choice."),
-          tags$li("A course needs 10 students in a term, and its campus 20 students that term, to be shown; a dash is a term below that."),
-          tags$li("Rows run by kind of course, then campus, then the course's largest share in any term.")),
+        method = cedar_method_notes(
+          start = "We take every course counted in the grid above, with the same students and the same terms.",
+          count = c(
+            "Each row is one course on the campus that taught it. Each term column is the share of that campus's students in that term who took it, with the number of students in brackets.",
+            "Kind of course is the row of the grid the course is in. Degree plan names the plans that include the course, and says when it is one option in a choice."),
+          left_out = "A course needs 10 students in a term to be shown, and its campus needs 20 students that term. A dash means there were fewer.",
+          statistics = "pathways#courses-by-term"),
         fluidRow(
           column(4, selectInput(ns("detail_group"), "Kind of course", choices = c("All kinds" = "all"))),
           column(4, checkboxGroupInput(ns("detail_level"), "Course level",
@@ -112,7 +108,7 @@ observedCoursePathsServer <- function(id, students, population, population_opt, 
     })
     output$grid_method <- renderUI({
       req(payload())
-      tags$ul(lapply(course_paths_method_notes(payload(), grid()), tags$li))
+      do.call(cedar_method_notes, course_paths_method_notes(payload(), grid()))
     })
     output$path_courses <- reactable::renderReactable({
       s <- slice(); req(input$detail_gen_ed)
@@ -146,7 +142,7 @@ observedCoursePathsServer <- function(id, students, population, population_opt, 
         return()
       }
       if (!length(input$campus)) {
-        showNotification("Select at least one delivery campus.", type = "warning")
+        showNotification("Choose at least one campus.", type = "warning")
         signal_load_complete(session, overlay_id, error = TRUE)
         return()
       }

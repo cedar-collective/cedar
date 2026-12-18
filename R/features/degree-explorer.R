@@ -113,22 +113,33 @@ course_paths_empty_note <- function(meta, entry_type) {
 #'
 #' @param payload build_population_course_paths() output.
 #' @param grid degree_path_course_grid() over one arrival's slice.
-#' @return Character: one sentence each.
+#' @return The parts of the dialog, for cedar_method_notes().
 course_paths_method_notes <- function(payload, grid) {
   meta <- grid$meta
   subjects <- payload$department_subjects
-  c(if (length(subjects)) paste0("Their department's courses are those in ", paste(subjects, collapse = ", "), ".")
-    else "This population names no department, so no course is counted as theirs.",
-    if (length(payload$plans)) paste0(sub("([^.])$", "\\1.", paste0("The degree plans read are ", paste(payload$plans, collapse = "; "))),
-      " A plan compiled from the catalog is a draft until a reviewer signs it off.")
-    else "No degree plan has been compiled for these majors, so no course is counted as named by one.",
-    paste0(fmt_count(meta$n_no_arrival), " of the population's students with courses ",
-           if (identical(as.integer(meta$n_no_arrival), 1L)) "has" else "have", " no ", tolower(payload$level),
-           " start on record: they were here before the records begin, were readmitted, or started at another level, ",
-           "as a non-degree student for one. They are left out."),
-    paste0("A term needs ", meta$min_band_n, " students on a campus to be shown, and a cell, a course or a subject ",
-           meta$min_n, " students; ", fmt_count(sum(grid$cells$suppressed)), " cells are withheld."),
-    paste0("Through ", fmt_term(meta$analysis_through), ", the last term whose enrollment is settled."))
+  list(
+    start = c(
+      paste0("We start with the students you chose. Term 1 is the term the registrar recorded them as starting here at this level, as a first-time ",
+             "or a transfer student. Term 2 is the next term they enrolled in, and so on. Summers count."),
+      "We take every course they were registered in or withdrew from late. Waitlisted courses and early drops do not count."),
+    count = c(
+      "Each row is a kind of course: their own department's, named in their degree plan, Gen Ed, or everything else. A course goes in the first row it fits.",
+      "Each cell is the share of the campus's students in that term who took at least one course of that kind, followed by the three they took most. Students take several kinds in a term, so a column adds to more than 100%.",
+      if (length(subjects)) paste0("Their department's courses are the ones in ", paste(subjects, collapse = ", "), ".")
+      else "These students have no single department, so no course is counted as their own department's.",
+      if (length(payload$plans)) paste0(
+        sub("([^.])$", "\\1.", paste0("Courses named in their degree plan come from ", paste(payload$plans, collapse = "; "))),
+        " A plan taken from the catalog is a draft until someone has reviewed it.")
+      else "We have no degree plan on file for these majors, so no course is counted as named in one."),
+    left_out = c(
+      paste0(fmt_count(meta$n_no_arrival), if (identical(as.integer(meta$n_no_arrival), 1L)) " student has" else " students have",
+             " no ", tolower(payload$level), " start on record. They were here before our records begin, were readmitted, or started at ",
+             "another level, for example as a non-degree student."),
+      paste0("A term needs at least ", meta$min_band_n, " students on a campus to be shown. A cell, course or subject needs ", meta$min_n, ". ",
+             fmt_count(sum(grid$cells$suppressed)), " cells are blank for that reason.")),
+    caution = "This shows what students took. It does not show whether they passed, or what they needed. If a plan lets students choose without listing the choices, the course counts under everything else.",
+    current = paste0("Registration records are complete through ", fmt_term(meta$analysis_through), "."),
+    statistics = "pathways#courses-by-term")
 }
 
 # The course grid's shading steps, by a cell's share of the term's students,

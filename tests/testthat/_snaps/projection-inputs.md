@@ -8,7 +8,7 @@
     Code
       cat(guide$selection_process, "\n")
     Output
-      Last year's registrations is the default for every course. Another forecast replaces it only after beating it by a margin on earlier past forecasts the two share, and the rule is replayed at every past term with only the evidence available then, so the reliability shown is what that rule would actually have delivered. 
+      We use last year's registrations unless the other forecast has been closer in past terms. To test that fairly, we go back to each past term and choose using only what we would have known then. The reliability we show is how close those choices came. 
 
 # movement diagnostics attach upstream, capacity, and canonical DFW context
 

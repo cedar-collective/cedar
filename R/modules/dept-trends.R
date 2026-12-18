@@ -15,7 +15,7 @@ deptTrendsUI <- function(id, sections, dept_choices, current_term = NULL) {
   tagList(
     dept_selector_bar(
       title = "Dept Trends",
-      subtitle = "Longitudinal department patterns in students, enrollment, degrees, credit hours, Gen Ed, and course outcomes.",
+      subtitle = "How a department's students, enrollment, degrees, credit hours, Gen Ed and course outcomes have changed over time.",
       campus_input = selectizeInput(
         inputId = ns("campus"),
         label = "Campus",
@@ -509,32 +509,33 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         lapply(note, lead_text),
         info_panel(
           "Who is being counted",
-          description = "Members, registrations, teaching units and the guard.",
-          tags$p(tags$strong("Data window: "),
-                 cedar_longitudinal_edge_note(data_objects[["cedar_edges"]], grade_dependent = FALSE)),
-          tags$ul(class = "mb-0",
-            tags$li("A member is an enrolled student-term whose primary major ",
-                    if (is.null(meta$program_code)) paste0("belongs to ", meta$dept_name, " (pre-majors included)")
-                    else paste0("is ", meta$member_name, ", a program of ", meta$dept_name),
-                    ": ", n(meta$n_members), " students over ",
-                    n(meta$n_member_student_terms), " student-terms."),
-            tags$li("A registration is a member's class-list row registered at the pull or withdrawn late; early drops and waitlist rows are not course-taking. Each student and course counts once per term and teaching campus."),
-            tags$li("The teaching unit is the subject's unit in the mapping files; ", n(meta$n_unmapped),
-                    " registrations are in subjects no mapping row has decided and are shown as their own row, never given a unit."),
-            tags$li("Shares are within the term and teaching campus over every member registration there. A college that taught fewer than ",
-                    meta$min_n, " of these majors in a term is pooled with the others like it; a unit that taught fewer than ",
-                    meta$min_n, " is pooled with the other small units of its college; and a campus with fewer than ",
-                    meta$min_n, " of them is in the tables, not the charts."),
-            if (isTRUE(meta$latest_in_progress)) tags$li("The latest term is in progress: its grades have not posted, and its registrations are current and will change until the term closes.")
-          )
+          description = "Which students, which of their courses, and who teaches them.",
+          cedar_method_notes(
+            start = paste0("We take the students enrolled each term whose main major ",
+                           if (is.null(meta$program_code)) paste0("belongs to ", meta$dept_name, ", including pre-majors")
+                           else paste0("is ", meta$member_name, ", a program of ", meta$dept_name),
+                           ". There are ", n(meta$n_members), " of them. Counting each once a term, that makes ", n(meta$n_member_student_terms), "."),
+            count = c(
+              "We count every course they were registered in or withdrew from late. Each student counts once for a course in a term on a campus. Waitlisted courses and early drops do not count.",
+              "A course belongs to the department that teaches its subject. Each share is out of all of these majors' course registrations that term on that campus."),
+            left_out = c(
+              paste0(n(meta$n_unmapped), " registrations are in subjects that no one has assigned to a department yet. They are shown in a row of their own."),
+              paste0("Small numbers are added together. A college or department that taught fewer than ", meta$min_n,
+                     " of these majors in a term is grouped with the others like it. A campus with fewer than ", meta$min_n, " of them is in the tables and not in the charts.")),
+            current = c(method_records_through(data_objects[["cedar_edges"]]),
+                        if (isTRUE(meta$latest_in_progress)) "The latest term is still in progress, so its numbers will change."),
+            statistics = "enrollment#majors-courses")
         ),
         dashboard_subsection(
           "Own-Unit Share Over Time",
           "The share of these majors' registrations that are in the department's own courses, one line per teaching campus.",
-          method = tagList(
-            tags$p(paste0("Drawn for the term types ticked above; the table gives the counts behind each point. Summer starts unticked: few majors enrol then, and they take a different mix. A term with fewer than ",
-                          meta$min_n, " of these majors on a campus has no point. A shaded term is in progress."))
-          ),
+          method = cedar_method_notes(
+            count = "For each term we take all the courses these majors were in, and work out the share taught by their own department.",
+            left_out = paste0("A term with fewer than ", meta$min_n, " of these majors on a campus has no point."),
+            caution = c(
+              "Majors are also required to take other departments' courses, so a low share is not a sign of a problem.",
+              "Summer is off when the page opens. Few majors take summer classes, and they take different ones. A shaded term is still in progress."),
+            statistics = "enrollment#majors-courses"),
           if (length(meta$chart_campuses) == 0L) {
             empty_state(paste0(too_few, " in any term."))
           } else {
@@ -546,9 +547,12 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         dashboard_subsection(
           paste0("Teaching Units, ", latest_label),
           "Who taught these majors in the latest term, one chart per teaching campus.",
-          method = tags$p(paste0("The department's own courses come first, then the ",
-                 meta$n_top, " outside units with the most of their registrations, then each college's remaining units as one paler bar. A bar is the colour of its teaching college, so the bars of one colour add up to that college's segment for the term in Teaching Colleges Over Time below. The table gives a row to every unit that taught ",
-                 meta$min_n, " or more of these majors and one row per college to the smaller units, and its College column adds up to the same segments.")),
+          method = cedar_method_notes(
+            count = c(
+              paste0("Each bar is a department, and shows how many of these majors' course registrations it taught. Their own department comes first, then the ", meta$n_top, " others that taught the most. The rest of each college's departments are together in one paler bar."),
+              "Bars of one color are one college. Together they make up that college's part of the term in Teaching Colleges Over Time, below."),
+            left_out = paste0("The table lists every department that taught at least ", meta$min_n, " of these majors. Smaller ones are added together by college."),
+            statistics = "enrollment#majors-courses"),
           if (nrow(top_campuses) == 0L) empty_state(paste0(too_few, " in ", fmt_term(meta$latest_term), ".")),
           lapply(seq_len(nrow(top_campuses)), function(i) tagList(
             section_heading(paste0(top_campuses$campus[[i]], ": ", n(top_campuses$term_students[[i]]), " majors, ",
@@ -563,8 +567,10 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         dashboard_subsection(
           "Teaching Colleges Over Time",
           "Each term's registrations by these majors, split by the college that taught the course, one chart per teaching campus.",
-          method = tags$p(paste0("Drawn for the term types ticked above. A college that taught fewer than ",
-                 meta$min_n, " of these majors in a term is in that term's grey segment. A shaded term is in progress.")),
+          method = cedar_method_notes(
+            count = "Each bar is one term. We take all the courses these majors were in and divide them by the college that taught them, so each bar adds to 100%.",
+            left_out = paste0("A college that taught fewer than ", meta$min_n, " of these majors in a term is in the grey part. A shaded term is still in progress."),
+            statistics = "enrollment#majors-courses"),
           if (length(meta$chart_campuses) == 0L) empty_state(paste0(too_few, " in any term.")),
           lapply(meta$chart_campuses, function(cmp) tagList(
             section_heading(cmp, level = "h6"),
@@ -574,10 +580,10 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         dashboard_subsection(
           "Top Outside Courses Over Time",
           "Other departments' courses these majors take most, term by term: the seats another schedule supplies, and where two curricula overlap.",
-          method = tags$p(paste0("Drawn for the term types ticked above, one grid per teaching campus, a row for each of the ",
-                 meta$n_outside, " courses most taken over the terms drawn; a cell gives the majors in the course that term and is shaded by their share of that term's majors on the campus. A blank cell is a term with fewer than ",
-                 meta$min_n, " of them in the course, which is not shown. The table lists every outside course that reached ",
-                 meta$min_n, " in a term drawn.")),
+          method = cedar_method_notes(
+            count = paste0("Each row is one of the ", meta$n_outside, " courses from other departments that these majors took most. The number in a cell is how many of them were in the course that term. A darker cell is a larger share of that term's majors."),
+            left_out = paste0("A blank cell is a term with fewer than ", meta$min_n, " of them in the course. The table lists every course that had at least ", meta$min_n, " in any term."),
+            statistics = "enrollment#majors-courses"),
           if (nrow(data$tables$outside_courses) == 0L) {
             empty_state(paste0("No outside course has ", meta$min_n, " or more of these majors in any term."))
           } else {
@@ -591,12 +597,14 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         dashboard_subsection(
           "Every Course These Majors Take",
           "The full list, the department's own courses included: how many of these majors were in each course, term by term.",
-          method = tags$p(paste0("Every course with ", meta$min_n, " or more of these majors in it in a term, over the term types ticked above; a blank cell is a term under ",
-                 meta$min_n, ", which is not shown. Share is the majors counted in the course over the campus's majors in the terms shown, so a course most of them take once in four years reads as a small share of any one term. ",
-                 "Level is the course number's; Gen Ed is the area the institution lists the course under. A course is counted under the code it has now. ",
-                 if (length(meta$plans) > 0L) paste0("Degree plan marks a course that a plan names as required (", paste(meta$plans, collapse = ", "),
-                                                      "); a choice among courses, an elective or a Gen Ed slot names no course and marks none. A plan compiled from the catalog is a draft until a reviewer signs it off.")
-                 else "No degree plan has been compiled for these majors yet, so no course is marked as required.")),
+          method = cedar_method_notes(
+            count = c(
+              "Share is the majors in the course out of all the majors on that campus, for the terms shown. If most majors take a course once in four years, its share in any one term is small.",
+              "Level comes from the course number. Gen Ed is the area the course is listed under. A renumbered course is under the number it has now.",
+              if (length(meta$plans) > 0L) paste0("Degree plan marks a course that a plan requires by name (", paste(meta$plans, collapse = ", "), "). It does not mark choices, electives or Gen Ed. A plan made from the catalog is a draft until a person has checked it.")
+              else "We have no degree plan on file for these majors, so no course is marked as required."),
+            left_out = paste0("A course is listed if at least ", meta$min_n, " of these majors were in it in some term. A blank cell is a term with fewer."),
+            statistics = "enrollment#majors-courses"),
           if (nrow(data$tables$all_courses) == 0L) {
             empty_state(paste0("No course has ", meta$min_n, " or more of these majors in any term."))
           } else {
@@ -772,7 +780,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
               dashboard_section(
                 "Majors and Minors",
                 "How many students hold this department's majors and minors each term?",
-                method = cedar_definition_note("program-headcount"),
+                method = cedar_method_notes(count = cedar_definition_plain("program-headcount"), statistics = "enrollment#majors", definition = "program-headcount"),
                 fluidRow(
                   column(6,
                     dashboard_subsection(
@@ -819,7 +827,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
             column(12,
               dashboard_section(
                 "Enrollment Over Time",
-                "Longitudinal view of how much teaching the department carries, how many sections it runs, and how section size has changed across the report window.",
+                "How many students the department teaches, how many sections it runs, and how section size has changed over the terms in the report.",
                 fluidRow(
                   column(6,
                     dashboard_subsection(
@@ -847,7 +855,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Section Size Distribution",
-                      "Distribution of typical course size across the report window.",
+                      "How large the department's courses usually are, over the terms in the report.",
                       plotlyOutput(ns("highest_mean_histo_plot"), height = "320px")
                     )
                   )
@@ -896,7 +904,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Highest Total Enrollment",
-                      "Courses carrying the largest cumulative enrollment over the report window.",
+                      "The courses with the most students, over the terms in the report.",
                       plotlyOutput(ns("highest_total_enrl_plot"), height = "340px")
                     )
                   ),
@@ -911,20 +919,24 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
               ),
               dashboard_section(
                 "Course Trajectories",
-                "Which courses have grown or shrunk most across the report window.",
-                method = tags$p("Each course's recent average is compared with its early report-window average. A topics course is matched on its exact title, so unrelated rotating topics under one number are not merged."),
+                "Which courses have grown or shrunk most over the terms in the report.",
+                method = cedar_method_notes(
+                  count = "For each course we average its enrollment over its first two terms in the report and over its latest two, and subtract.",
+                  left_out = c("A course needs at least four terms.", "Each title of a topics course is compared only with itself, so different topics under one number are not mixed."),
+                  caution = "We do not test whether a change is larger than chance. A course's line over all the terms shows whether it is a steady change or one unusual year.",
+                  statistics = "enrollment#growing-or-shrinking"),
                 fluidRow(
                   column(6,
                     dashboard_subsection(
                       "Largest Enrollment Increases",
-                      "Courses with the largest gain from the early report-window average to the recent average.",
+                      "Courses that gained the most students, from their first two terms in the report to their latest two.",
                       reactable::reactableOutput(ns("enrl_largest_increase_table"))
                     )
                   ),
                   column(6,
                     dashboard_subsection(
                       "Largest Enrollment Decreases",
-                      "Courses with the largest decline from the early report-window average to the recent average.",
+                      "Courses that lost the most students, from their first two terms in the report to their latest two.",
                       reactable::reactableOutput(ns("enrl_largest_decrease_table"))
                     )
                   )
@@ -1002,7 +1014,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Repeated Low Enrollment",
-                      "Courses that repeatedly run at or below the low-enrollment threshold.",
+                      "Courses that often have few students.",
                       reactable::reactableOutput(ns("enrl_perennial_low_table"))
                     )
                   ),
@@ -1042,7 +1054,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
               # of terms.
               dashboard_section(
                 "Degree Completion",
-                "Degrees awarded through department programs across the report window.",
+                "Degrees awarded in the department's programs, over the terms in the report.",
                 dashboard_subsection(
                   "By Major",
                   "Degree counts separated by major program, one small chart per major.",
@@ -1502,7 +1514,7 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
     subtab_header(
       "Credit Hours",
       "Credit hours taught in this department's courses each term, whoever takes them.",
-      method = cedar_definition_note("credit-hours")
+      method = cedar_method_notes(count = cedar_definition_plain("credit-hours"), statistics = "enrollment#credit-hours", definition = "credit-hours")
     ),
     fluidRow(
       column(12,
@@ -1512,7 +1524,10 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
         dashboard_subsection(
           "At Census and End of Term",
           "Credit hours at census (solid) and still registered at the end of term (dashed); the gap is students who withdrew after census.",
-          method = tags$p("Census is the count every other chart on this tab uses. For a term in progress, both lines show registration so far."),
+          method = cedar_method_notes(
+            count = "Census is the 15th day of class. Every other chart on this tab counts credit hours then. The end-of-term line leaves out students who withdrew after it.",
+            caution = "In a term still in progress, both lines are the number so far.",
+            statistics = "enrollment#credit-hours"),
           plotlyOutput(ns("sch_census_final_plot"))
         ),
         dashboard_subsection(
@@ -1541,23 +1556,23 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
       dashboard_section(
         "Students Served",
         "How much of the department's teaching goes to its own majors, and how much to everyone else.",
-        method = tags$p(
-          "Home majors match this department's program codes (",
-          tags$code(home_major_code_label),
-          "). Outside majors are everyone else: students in other programs, pre-majors, undeclared students and other colleges."
-        ),
+        method = cedar_method_notes(
+          count = tagList(tags$p(
+            "Home majors are students whose major is one of this department's programs (", tags$code(home_major_code_label),
+            "). Outside majors are everyone else, including students in other programs, pre-majors and students with no major.")),
+          statistics = "enrollment#credit-hours"),
         fluidRow(
           column(6,
             dashboard_subsection(
               "Outside Majors: Lower Division",
-              "Outside-major share of lower-division SCH across the report window.",
+              "The share of lower-division credit hours taken by students majoring elsewhere, over the terms in the report.",
               plotlyOutput(ns("sch_outside_pct_lower_plot"))
             )
           ),
           column(6,
             dashboard_subsection(
               "Outside Majors: Upper Division",
-              "Outside-major share of upper-division SCH across the report window.",
+              "The share of upper-division credit hours taken by students majoring elsewhere, over the terms in the report.",
               plotlyOutput(ns("sch_outside_pct_upper_plot"))
             )
           )

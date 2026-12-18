@@ -61,7 +61,7 @@ try {
   if (/graduates counted/i.test(meta)) {
     ok(/of [\d,]+ undergraduate degrees awarded/i.test(meta),
        'counted total is shown against the awarded total, not alone');
-    ok(/graduates not readable/i.test(meta),
+    ok(/graduates left out/i.test(meta),
        'cohort strip states how many graduates are excluded');
     // The all-Gen-Ed averages deliberately live in the all-Gen-Ed section now,
     // not beside the cohort definition — two differently-scoped student counts
@@ -75,7 +75,7 @@ try {
     // Who is left out is in the section's How this is counted dialog: closed, so its text, not innerText.
     const exclusions = await page.evaluate(() =>
       (document.getElementById('dept_trends-gen_ed-grad_ge_exclusions') || {}).textContent || '');
-    ok(/Data window/i.test(exclusions) && /Excluded:/.test(exclusions), 'data window and exclusions are stated in the method');
+    ok(/Our records run from/i.test(exclusions) && /We left out/.test(exclusions), 'data window and exclusions are stated in the method');
   }
 
   // ── Heatmap ───────────────────────────────────────────────────────────────
@@ -179,7 +179,7 @@ try {
     (document.querySelector('input[name="dept_trends-gen_ed-grad_ge_axis"]:checked') || {}).value);
   ok(defaultAxis === 'relative_term',
      `default axis is terms enrolled (saw: ${defaultAxis})`);
-  ok(/Terms enrolled/i.test(await axisNote()),
+  ok(/Term 1 is a student's first term here/i.test(await axisNote()),
      'axis note describes the terms-enrolled axis');
 
   await page.click('input[name="dept_trends-gen_ed-grad_ge_axis"][value="unm_credit_band"]');
@@ -187,7 +187,7 @@ try {
 
   const creditNote = await axisNote();
   // Each axis's caveat is a yellow fold; closed, its title states the caveat.
-  ok(/UNM credits/i.test(creditNote) && /leave out transfer/i.test(creditNote),
+  ok(/credits leave out transfer/i.test(creditNote) && !/first term here/i.test(creditNote),
      'switching axes swaps the caveat to the credit-band one');
 
   ok(await slotFilled('dept_trends-gen_ed-grad_ge_plot_ui'),
@@ -202,7 +202,7 @@ try {
 
   await page.click('input[name="dept_trends-gen_ed-grad_ge_axis"][value="relative_term"]');
   await waitForIdle(page);
-  ok(/Terms enrolled/i.test(await axisNote()), 'axis switches back');
+  ok(/Term 1 is a student's first term here/i.test(await axisNote()), 'axis switches back');
 
   // The heatmap lives far down the page; scroll it into view before shooting.
   await page.evaluate(() => {

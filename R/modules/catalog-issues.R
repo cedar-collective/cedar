@@ -11,13 +11,18 @@ catalog_issues_method <- function() {
   statuses <- function(table) tags$dl(class = "catalog-issue-facts",
     lapply(seq_len(nrow(table)), function(i) tagList(
       tags$dt(catalog_issue_status_badge(table$code[i], table$label[i])), tags$dd(table$meaning[i]))))
-  tagList(
-    p("CEDAR reads each program's page in the catalog into the rules its maps are drawn from, quoting the catalog for every rule. Whatever the page leaves unclear is written down as an issue instead of guessed: two numbers that disagree, courses it never names, wording that reads two ways, a rule it states elsewhere or not at all. Every program CEDAR has read is listed, with or without a map. CEDAR's catalog scan also flags every program whose page gives its degree total two ways, read or not; those are listed too."),
-    p("Each issue stands two ways. For CEDAR:"),
-    statuses(CATALOG_ISSUE_CEDAR_STATUSES),
-    p("In the catalog:"),
-    statuses(CATALOG_ISSUE_CATALOG_STATUSES),
-    p("An issue CEDAR has resolved stays on the list, so the catalog's own wording can still be put right. Each issue is a person's reading of the catalog, written up by Claude in a CEDAR development session and kept with the reading; its status is a row of the status table beside the readings, changed through a pull request and shown after the next restart (catalog-normalization.md, \"Where each issue stands\")."))
+  cedar_method_notes(
+    start = "We read each program's page in the catalog and write down its rules, with the catalog's own words beside each one. Degree Explorer's maps are drawn from those rules.",
+    count = tagList(
+      tags$p("When the page is unclear we do not guess. We write it down as an issue. Two numbers may disagree, a required course may never be named, a sentence may have two meanings, or a rule may be missing."),
+      tags$p("Each issue has two statuses. The first says what CEDAR has done about it:"),
+      statuses(CATALOG_ISSUE_CEDAR_STATUSES),
+      tags$p("The second says whether the catalog has been fixed:"),
+      statuses(CATALOG_ISSUE_CATALOG_STATUSES),
+      tags$p("Every program we have read is listed, with or without a map. Our scan of the catalog also lists any program whose page gives the total for its degree in two different ways, even if we have not read it yet.")),
+    caution = c(
+      "An issue stays on the list after CEDAR has decided it, so that the catalog's wording can still be fixed.",
+      "The issues were written with the help of an AI model (Claude). Each one quotes the catalog, so you can check it."))
 }
 
 # A status, as a badge: its label, coloured by its code.
@@ -103,9 +108,10 @@ catalogIssuesUI <- function(id, drafts, issues) {
     dashboard_section("Maps drawn from a reading",
       "Each Degree Explorer map compiled from a reading, whether its reading is signed off, and what the map leaves out.",
       reactable::reactableOutput(ns("boards")),
-      method = tagList(
-        p("A map compiled from a reading takes the place of the hand-built map for the same degree, or joins the degree list when there is none. It is labelled a draft until a person signs off the exact reading it was compiled from."),
-        p("What the map leaves out is its catalog row's note, also shown under \"Rules behind this plan\" in Degree Explorer. The status is read when the app starts, so a sign-off shows after the next restart."))))
+      method = cedar_method_notes(
+        start = "Some Degree Explorer maps are made from the rules CEDAR read in the catalog. Such a map replaces the one made by hand for the same degree, or is added if there was none.",
+        count = "It is marked as a draft until a person has checked the reading it was made from and signed it off. A new sign-off shows after the app restarts.",
+        left_out = "What the map leaves out is also shown in Degree Explorer, under \"Rules behind this plan\".")))
 }
 
 catalogIssuesServer <- function(id, drafts, issues, boards) {

@@ -428,9 +428,9 @@ select_stopout_observations <- function(graded) {
     n_duplicates = nrow(unambiguous) - nrow(selected)
   )
   info$note <- sprintf(paste0(
-    "Across scoped population and other students, before size thresholds: %s first eligible student-course-campus observations; ",
-    "%s later outcome records omitted, %s agreeing first-term records collapsed, ",
-    "%s comparisons excluded for conflicting first-term outcomes, and %s invalid records excluded."),
+    "These students and the others together, before the minimums: %s first tries at a course on a campus. ",
+    "Left out: %s later tries, %s repeated records of the same first try, ",
+    "%s first tries with two different results in one term, and %s records we could not use."),
     format(info$n_selected, big.mark = ","), format(info$n_later, big.mark = ","),
     format(info$n_duplicates, big.mark = ","), format(info$n_ambiguous, big.mark = ","),
     format(info$n_invalid, big.mark = ","))

@@ -385,28 +385,27 @@ degree_course_history_ui <- function(history, table_id) {
     section_heading("Offering history & first-day seats"),
     tags$p(class = "text-hint", history$note),
     if (history$state == "empty") {
-      tags$p("No active offering history under this exact course code in this window. Renamed courses are not automatically combined.")
+      tags$p("This course code has not been offered in the terms we looked at. If the course was renamed, its earlier terms are under the old code.")
     },
     if (history$state == "ready") tagList(
       tags$p(class = "text-hint", paste("Seats offered → filled at first class day → fill %. Filter Course or",
-        "Campus to compare the same offering over time. Season frequency counts source-covered terms only.")),
+        "Campus to follow one class over time. How often it is offered counts only terms we have records for.")),
       reactable::reactableOutput(table_id),
       if (length(history$missing_courses)) {
         tags$p("No history for: ", paste(history$missing_courses, collapse = ", "), ". Components are checked separately.")
       },
       tags$p(class = "text-hint", paste("Near full = at least", scales::percent(CEDAR_NEAR_FULL_FILL),
-        "filled at first day. Missing dates are unavailable; counts below 10 are suppressed. History does",
-        "not guarantee future seats.")),
+        "filled on the first day. A term without registration dates has no count, and counts below 10 are hidden.",
+        "Past terms do not promise future seats.")),
       info_panel("How first-day enrollment is measured",
-        tags$p(paste("Source: scheduled seats from DESR and first-day enrollment reconstructed from class-list",
-          "status dates against each section’s start date. This uses CEDAR’s shared first-day helper; it does",
-          "not substitute census or ever-registered counts.")),
-        tags$p(paste("Banner retains only the current status date. A student who added after day one and later",
-          "dropped can be counted as present, so this is a reconstruction, not a frozen first-day roster.",
-          "Scheduled capacity is the retained snapshot.")),
-        tags$p(paste("Lecture/lab, teaching campuses, colleges and parts of term stay separate. Incomplete",
-          "source matches, missing dates, cells below 10 and implausible fill above 125% are unscored. Not",
-          "offered means source-covered absence; Source unavailable means the campus has no retained source term.")))))
+        tags$p(paste("Seats come from the class schedule. First-day students are counted from the class list: everyone",
+          "registered by the section's first class day who had not dropped by then.")),
+        tags$p(paste("The university keeps only the latest status of each registration. A student who added after the first",
+          "day and later dropped may be counted as present. Seats are those on the schedule when it was downloaded.")),
+        tags$p(paste("Lectures and labs, campuses, colleges and parts of term are counted separately. There is no fill when",
+          "we cannot match the class list to the schedule, when dates are missing, when there are fewer than 10 students,",
+          "or when the fill would be over 125%. Not offered means we have that term's schedule and the course is not in it.",
+          "Source unavailable means we have no schedule for that campus and term.")))))
 }
 
 degree_allowance_history_ui <- function(history, table_id) {
@@ -415,25 +414,25 @@ degree_allowance_history_ui <- function(history, table_id) {
     section_heading(paste(tools::toTitleCase(history$season %||% ""), "course options")),
     tags$p(class = "text-hint", history$note),
     tags$p(class = "text-hint", history$credit_note),
-    tags$p(class = "text-hint", paste("Historical examples, not major-specific recommendations or audited",
-      "requirements. Check prerequisites and current Gen Ed approval.")),
+    tags$p(class = "text-hint", paste("These are courses offered in the past. They are not recommendations for a major, and we have not checked",
+      "that they meet a requirement. Check prerequisites and current Gen Ed approval.")),
     if (history$state %in% c("empty", "unavailable")) {
-      tags$p("No matching-season options with usable course metadata were found. Open language/studio choices and separate lecture/lab pairings need individual catalog review.")
+      tags$p("We found no courses offered in this season that fit. Language and studio choices, and separate lectures and labs, have to be looked up in the catalog.")
     },
     if (history$state == "ready") tagList(
-      tags$p(class = "text-hint", paste("Latest matching-season offering per course/campus/college/session.",
+      tags$p(class = "text-hint", paste("The latest time each course was offered in this season, by campus, college and part of term.",
         "Seats offered → filled at first class day → fill %. Filter Gen Ed area, Course or Campus.")),
       reactable::reactableOutput(table_id),
-      tags$p(class = "text-hint", paste("First-day counts are reconstructed; missing dates remain unavailable",
-        "and counts below 10 are suppressed. Near full means at least", scales::percent(CEDAR_NEAR_FULL_FILL),
-        "filled. Historical offerings do not guarantee future seats.")),
+      tags$p(class = "text-hint", paste("First-day counts are worked out from registration dates. A term without dates has no count,",
+        "and counts below 10 are hidden. Near full means at least", scales::percent(CEDAR_NEAR_FULL_FILL),
+        "filled. Past terms do not promise future seats.")),
       info_panel("How suggestions are chosen",
-        tags$p(paste("An identified Gen Ed slot uses its annual catalog area list. Elective/minor slots use lower- and upper-level undergraduate offerings; Gen Ed approval is optional.",
-          "Course-sized credit ranges and usable historical metadata are required. Courses already represented by entry routes, requirements and enumerated choice pools are excluded.",
-          "No prerequisite-free status, student eligibility or unlisted language/studio approval is inferred.")),
-        tags$p(paste("The history window ends at settled enrollment. Rows show the latest matching-season",
-          "offering at each course/campus/college/session; frequent offerings sort first, followed by",
-          "first-day enrollment. Season frequency counts source-covered terms, not missing terms.")),
+        tags$p(paste("For a Gen Ed requirement, we list the courses the year's catalog gives for that area. For an elective or a minor, we list",
+          "undergraduate courses of any kind. We leave out courses already in the plan, courses with an unusual number of credits,",
+          "and courses with no records we can use.",
+          "We do not check prerequisites, whether a student may take the course, or whether a language or studio course would be accepted.")),
+        tags$p(paste("We use complete terms only. Each row is the latest time the course was offered in this season, on one campus. Courses offered",
+          "most often come first, and then those with the most students on the first day. How often counts only terms we have records for.")),
         tags$p(paste("Scheduled seats come from DESR; first-day enrollment uses the shared class-list",
           "reconstruction. Missing matches and dates stay unknown. Banner retains only the current status",
           "date, so late additions later dropped may be counted at first day. Census counts are not substituted.")))))

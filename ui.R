@@ -273,7 +273,7 @@ cedar_home_ui <- function() {
         class = "cedar-home-grid cedar-home-grid--dept",
         cedar_home_card(
           "Dept Dashboard",
-          "A current snapshot of a department's enrollment, course activity, and student mix.",
+          "A department's enrollment, courses and students this term.",
           "?tab=dept-dashboard",
           "compass",
           "Start here for a quick departmental read."
@@ -886,9 +886,11 @@ nav_panel(
       "Students",
       "How many students hold the department's majors this term, against the same term 1, 3 and 6 years earlier. Majors are counted on every campus; the Campus filter applies to the courses below.",
       method = tagList(
-        cedar_definition_note("dashboard-headcount"),
-        uiOutput("dashboard_headcount_scope")
-      ),
+        cedar_method_notes(
+          count = cedar_definition_plain("dashboard-headcount"),
+          compare = "We compare this term with the same term one, three and six years ago. Fall is compared with fall, and spring with spring.",
+          statistics = "enrollment#majors", definition = "dashboard-headcount"),
+        uiOutput("dashboard_headcount_scope")),
       uiOutput("dashboard_headcount_cards"),
       plotly::plotlyOutput("dashboard_headcount_sparkline", height = "220px")
     ),
@@ -896,10 +898,15 @@ nav_panel(
     dashboard_section(
       "Enrollment Signals",
       "Courses this term running well above or below their recent enrollment, and courses losing more students than usual.",
-      method = tagList(
-        tags$p("Above and below average compare a course's enrollment with its average in the same term over the last three years; a course needs at least two earlier offerings in that season to be compared."),
-        tags$p("The drop watches list courses whose drops this term are unusually high against the course's own history. Early drops come before census and carry no grade; late drops come after it and are withdrawals. The rate beside each count shows whether drops rose with enrollment or faster than it.")
-      ),
+      method = cedar_method_notes(
+        count = c(
+          "For each of the department's courses we count the students this term, and average the same term over the last three years.",
+          "We count two kinds of drops. An early drop comes before the drop deadline and leaves no grade. A late drop comes after it and is a withdrawal."),
+        compare = c(
+          "A course is above or below average when this term is well away from that average.",
+          "The drop lists show courses that lost more students than they usually do. The rate beside each count shows whether drops grew faster than enrollment."),
+        left_out = "A course needs at least two earlier terms of the same season to be compared.",
+        statistics = "regstats#unusual-terms"),
       fluidRow(
         column(6,
           dashboard_subsection(
@@ -939,7 +946,11 @@ nav_panel(
       dashboard_subsection(
         "Credit Hour Shifts",
         "Credit hours by course level this term, against the recent norm for the season.",
-        method = tags$p("A level is listed when it has at least 25 credit hours and is 10% or more away from the average of the prior three same-season terms. Full trendlines are in Dept Trends > Course Demand."),
+        method = cedar_method_notes(
+          count = "We add up the credit hours of every student in the department's courses, for each course level, at census (the 15th day of class).",
+          compare = "We compare that with the average of the last three terms of the same season. A level is listed when it is at least 25 credit hours, and at least 10%, above or below that average.",
+          caution = "The trend over more terms is in Dept Trends, under Course Demand.",
+          statistics = "enrollment#credit-hours"),
         uiOutput("dashboard_credit_hour_shifts")
       )
     ),
@@ -947,10 +958,13 @@ nav_panel(
     dashboard_section(
       "Low Enrollment Review",
       "Sections this term small enough for a chair or associate dean to review.",
-      method = tagList(
-        tags$p("Each section's enrollment is compared with the target for its course level (the Target column). Critical, Warning and Watch are bands below that target, the same bands as Bird's Eye > Enrollment > Low Enrollment; sections just above the target are left out here."),
-        tags$p("Rpt is Y when the course has run low in most of its earlier offerings. Recent History gives its last offerings, with C for a term in which it had no active section.")
-      ),
+      method = cedar_method_notes(
+        start = "We take every section the department is teaching this term.",
+        compare = c(
+          "We compare the number of students with the target for that course level, shown in the Target column. Critical, Warning and Watch show how far below the target the section is. They mean the same on the Low Enrollment page.",
+          "Rpt is Y when most of the course's earlier terms were also low. Recent History shows its last few terms. C means no section ran that term."),
+        left_out = "Sections just above the target are not listed here. The Low Enrollment page has them.",
+        statistics = "low-enrollment#sections"),
       uiOutput("dashboard_low_enrollment_review_summary"),
       reactable::reactableOutput("dashboard_low_enrollment_review_table")
     ),
@@ -970,7 +984,9 @@ nav_panel(
           dashboard_subsection(
             "New This Term",
             "Courses whose number and title have not run before.",
-            method = tags$p("A topics course counts each distinct title separately, so a new topic under an old number is new. The slot average is the course number's mean enrollment over its earlier topics on the same campus."),
+            method = cedar_method_notes(
+              count = "A course is new when its number and title together have not run before. For a topics course, each title counts separately, so a new topic under an old number is new.",
+              compare = "The slot average is how many students the earlier topics under that number had, on the same campus."),
             uiOutput("dashboard_new_courses"),
             tone = "text-success"
           )
@@ -994,7 +1010,11 @@ nav_panel(
     dashboard_section(
       "Audience Shifts",
       "Changes this term in who takes the department's courses and which programs its majors pair with.",
-      method = tags$p("A share is listed when it is at least 10 percentage points away from its average over the prior three same-season terms, with enough students present. Full audience detail is in Dept Trends > Course Demand."),
+      method = cedar_method_notes(
+        count = "We work out what share of the department's students are in each group this term, such as a classification, a major or a second program.",
+        compare = "We compare each share with its average over the last three terms of the same season. A share is listed when it is at least 10 percentage points away.",
+        left_out = "Groups with too few students are not listed, because their shares move a lot by chance.",
+        caution = "We do not test these changes. The full detail is in Dept Trends, under Course Demand."),
       uiOutput("dashboard_composition_shifts")
     )
 
@@ -1085,15 +1105,17 @@ nav_panel(
         subtab_header(
           "Course Overview",
           "How many students this course draws each term, how many it loses to drops, how many sections it runs, and whether those sections grade alike.",
-          method = tagList(
-            lapply(c("first-day-enrollment", "census-enrollment", "registered"), cedar_definition_note),
-            tags$p(
-              tags$strong("This page's scope. "),
-              "Final is the registered definition, which is current registration while a term is in progress. ",
-              "A crosslisted offering counts every listing together and each student once, deduplicated within delivery campus and term; the snapshot also gives the count under each code. ",
-              "Campuses stay separate, so Main, Online and branch offerings can be told apart."
-            )
-          )
+          method = cedar_method_notes(
+            start = "We count the same students at three points in the term.",
+            count = tags$ul(
+              tags$li(tags$strong("First day: "), "the students in the course on its first day of class. We work this out from the date on each registration. Some terms were downloaded without dates and have no first-day number."),
+              tags$li(tags$strong("Census: "), "the students still in the course on the 15th day of class. That is everyone still registered, plus everyone who withdrew after the drop deadline."),
+              tags$li(tags$strong("Final: "), "the students still registered when the records were downloaded. For a term in progress, that is the number so far.")),
+            left_out = "Students on the waitlist are never counted.",
+            caution = c(
+              "A class listed under two codes counts its students once, with the students from both codes together. The table also shows the count under each code.",
+              "Each campus is counted on its own."),
+            statistics = "enrollment#three-counts")
         ),
         div(
           class = "course-overview-controls",
@@ -1116,23 +1138,33 @@ nav_panel(
         dashboard_subsection(
           "Latest-Term Snapshot",
           "The latest term beside the same term in the three years before it, one table per campus.",
-          method = tags$p("A crosslisted term also shows each code's own count; hover an earlier year for its split. The charts below show the full history."),
+          method = cedar_method_notes(
+            count = "Each column counts the same things: the first day, census, the end of the term, drops and sections.",
+            caution = "If the class is listed under more than one code, the table also shows the students under each. Point at an earlier year to see its split.",
+            statistics = "enrollment#three-counts"),
           uiOutput("cr_overview_metrics")
         ),
         dashboard_subsection(
           "Enrollment History",
           "First class day (dotted), census (solid) and final enrollment (dashed) in each term.",
-          method = tagList(
-            tags$p("First day is reconstructed from class-list status dates and is left blank for terms whose class list has none. Census minus final is the late-drop count; first day minus census is mostly early drops after classes began, offset by students who added late. Neither is a frozen roster."),
-            tags$p("A shaded term is still in progress, so its final point is current registration. For a crosslisted offering, every line combines students across all active listings."),
-            tags$p(cedar_docs_link("users/course-reports#overview", "How enrollment is counted \u2192"))
-          ),
+          method = cedar_method_notes(
+            count = c(
+              "The space between census and final is the students who withdrew late.",
+              "The space between first day and census is mostly students who dropped early, less any who added the course after it began."),
+            caution = c(
+              "A shaded term is still in progress, so its last point will change.",
+              "The university does not keep a list from census day. We work each number out from the final status of every registration."),
+            statistics = "enrollment#three-counts"),
           plotlyOutput("cr_overview_enrollment_plot", height = "340px")
         ),
         dashboard_subsection(
           "Early and Late Drops",
           "Students who dropped before the grade deadline, and those who withdrew after it, each term.",
-          method = tags$p("Early drops (DR, DD) carry no grade and are never DFW; late drops (DG, DW) are withdrawals. Early drops dated after the first class day are in the first-day count but not census; late drops are the difference between census and final."),
+          method = cedar_method_notes(
+            count = c(
+              "An early drop leaves no grade, and is never counted as a DFW. A late drop is a withdrawal, and counts as a DFW.",
+              "A student who dropped early but after the first day of class is in the first-day count and not in the census count. Late drops are the difference between census and final."),
+            statistics = "enrollment#three-counts"),
           plotlyOutput("cr_enrollment_drop_plot", height = "300px")
         ),
         fluidRow(
@@ -1141,7 +1173,8 @@ nav_panel(
             dashboard_subsection(
               "Active Sections",
               "Active home sections in each term.",
-              method = tags$p("A crosslist family is counted once, not once per partner code."),
+              method = cedar_method_notes(
+                count = "We count the sections that ran. A class listed under two codes counts as one section."),
               plotlyOutput("cr_overview_sections_plot", height = "300px")
             )
           ),
@@ -1150,7 +1183,8 @@ nav_panel(
             dashboard_subsection(
               "Average Section Size",
               "Students per active section in each term.",
-              method = tags$p("Crosslist-aware total enrollment divided by active home sections."),
+              method = cedar_method_notes(
+                count = "We divide the students by the sections that ran. For a class listed under two codes, we add the students from both and count one section."),
               plotlyOutput("cr_overview_avg_size_plot", height = "300px")
             )
           )
@@ -1178,8 +1212,11 @@ nav_panel(
         subtab_header(
           "Section Plan",
           "How many sections to schedule for this course in each projected term, and the registrations they are sized for. ",
-          "It is the course's row of Courses > Projections, read from the same saved projection.",
-          method = tags$p("Each plan opens to the steps that built the number and how close past forecasts came. A course outside the monitored groups, or screened out of a term, says so.")
+          "It is the same forecast as on Courses > Projections.",
+          method = cedar_method_notes(
+            count = "Each plan opens to show the steps that led to the number, and how close past forecasts came.",
+            left_out = "Only some courses are forecast. If this one is not, the page says why.",
+            statistics = "projections#the-forecast")
         ),
         # The model pools ABQ and EA as one market (enrollment-projections.md,
         # Grain and Scope), so the page's campus filter cannot apply here.
@@ -1195,39 +1232,17 @@ nav_panel(
           "Other Courses",
           "What do students take alongside this course, and in the terms just before and after it? ",
           cedar_docs_link("users/course-reports#other-courses"),
-          method = tagList(
-            tags$p(
-              tags$strong("What you are looking at. "),
-              "The treemap and cards show what students took alongside this course the same term: ",
-              "all of them together, then one card for each of its largest majors. ",
-              "The flow diagrams trace what they took the term before (left) and ",
-              "the term after (right). Band thickness represents the ",
-              tags$em("average number of students per term"),
-              " who followed a path — so a thick band is a well-worn route, not a ",
-              "single unusual term. There is one diagram per term type, because fall ",
-              "and spring pathways often differ."
-            ),
-            tags$p(
-              tags$strong("What it cannot tell you. "),
-              "These are observed patterns, not requirements and not causes. A heavy ",
-              "band may be a prerequisite, a scheduling convenience, or coincidence, ",
-              "and the diagram cannot distinguish them. It also is not one group of ",
-              "students followed all the way through — each band is counted ",
-              "separately, so you cannot read a single cohort across the whole ",
-              "picture. Paths below your minimum are hidden, so this shows the main ",
-              "routes rather than every route."
-            ),
-            tags$p(
-              tags$strong("When it is useful. "),
-              "Seeing which courses reliably feed yours, or which yours feeds, helps ",
-              "with timetabling and seat planning — if forty students a term move from ",
-              "your course to the next one, that is next term's demand. It also shows ",
-              "whether a catalog prerequisite matches what students actually do, and ",
-              "surfaces informal pathways students have built that the curriculum does ",
-              "not name. If your course is a broad elective with no sequence, expect a ",
-              "diffuse picture — that is a finding too."
-            )
-          )
+          method = cedar_method_notes(
+            start = "We take the students registered in this course each term, and look at what else they were registered in that term, the fall or spring before, and the fall or spring after.",
+            count = c(
+              "The first chart and the cards show what students took in the same term: everyone together, then one card for each of the largest majors.",
+              "The flow diagrams show the term before on the left and the term after on the right. A thicker band means more students. Its width is the average number of students a term who took both courses. Fall and spring have their own diagrams."),
+            left_out = "Pairs of courses with fewer students a term than your minimum are not drawn.",
+            caution = c(
+              "This shows what students did. A wide band may be a prerequisite, a convenient schedule or a coincidence.",
+              "Each band is counted on its own. The diagram does not follow the same students from left to right.",
+              "If many students go from this course to another each term, that other course will need seats for them."),
+            statistics = "course-dynamics#before-and-after")
         ),
         uiOutput("cr_flow_scope_note"),
         fluidRow(
@@ -1275,7 +1290,9 @@ nav_panel(
           "Rollcall",
           "Who takes this course, by class standing and major, term by term?",
           method = tagList(
-            tags$p("Counts are distinct registered class-list students, split by term type."),
+            cedar_method_notes(
+              count = "We count the students registered in the course each term. Fall, spring and summer are kept apart.",
+              statistics = "enrollment#three-counts"),
             uiOutput("cr_rollcall_scope_note"))
         ),
 
@@ -1284,8 +1301,8 @@ nav_panel(
         dashboard_subsection(
           "By Student Classification",
           "Which class standings make up this course, fall and spring?",
-          method = tags$p("The five largest classifications plus Other, so each donut sums to 100%. Shares are of ",
-                          "average total enrollment for that term type."),
+          method = cedar_method_notes(
+            count = "Each share is out of the average number of students in the course in fall, or in spring. We show the five largest groups and put the rest in Other, so each ring adds to 100%."),
           fluidRow(
             column(6,
               section_heading("Fall terms", level = "h6"),
@@ -1299,7 +1316,8 @@ nav_panel(
         dashboard_subsection(
           "By Major",
           "Which majors take this course, fall and spring?",
-          method = tags$p("The five largest majors plus Other; every major is in the data under Major Trends Over Time."),
+          method = cedar_method_notes(
+            count = "We show the five largest majors and put the rest in Other. Every major is in the table under Major Trends Over Time."),
           fluidRow(
             column(6,
               section_heading("Fall terms", level = "h6"),
@@ -1313,10 +1331,9 @@ nav_panel(
         dashboard_subsection(
           "Classification Trends Over Time",
           "How has the course's mix of class standings changed from one term to the next?",
-          method = tags$p("Each line is a class standing's share of the course's registered students each term, for the five ",
-                          "largest standings in the terms shown. A fall class and a spring class are different students, so ",
-                          "the chart shows one term type at a time; it opens on the term type most of the course's students ",
-                          "take it in. All terms puts every term on one line."),
+          method = cedar_method_notes(
+            count = "Each line is the share of the course's students in one classification, term by term. We draw the five largest.",
+            caution = "Different students take the course in fall and in spring, so the chart shows one of them at a time. It opens on the one most of the course's students take it in. All terms puts every term on one line."),
           radioButtons("cr_rollcall_class_term_type", "Term type",
                        choices = c("Fall" = "fall", "Spring" = "spring", "Summer" = "summer", "All terms" = "all"),
                        selected = "fall", inline = TRUE),
@@ -1328,10 +1345,9 @@ nav_panel(
         dashboard_subsection(
           "Major Trends Over Time",
           "How has the course's mix of majors changed from one term to the next?",
-          method = tags$p("Each line is a major's share of the course's registered students each term, for the five largest ",
-                          "majors in the terms shown. A fall class and a spring class are different students, so the chart ",
-                          "shows one term type at a time; it opens on the term type most of the course's students take it ",
-                          "in. All terms puts every term on one line."),
+          method = cedar_method_notes(
+            count = "Each line is the share of the course's students in one major, term by term. We draw the five largest.",
+            caution = "Different students take the course in fall and in spring, so the chart shows one of them at a time. It opens on the one most of the course's students take it in. All terms puts every term on one line."),
           radioButtons("cr_rollcall_major_term_type", "Term type",
                        choices = c("Fall" = "fall", "Spring" = "spring", "Summer" = "summer", "All terms" = "all"),
                        selected = "fall", inline = TRUE),
@@ -1622,45 +1638,24 @@ nav_panel(
         subtab_header(
           "Courses",
           "Each course's seats and its students through the term: on the first day, at census, and at the end.",
-          method = tagList(
-            tags$p(
-              "Rows are the sections your filters choose, grouped by Group by (no grouping ",
-              "gives one row per section; grouping by course keeps campus in the key). It opens ",
-              "with the title in the grouping, so a course number offered under several titles ",
-              "(a topics course) has a row for each; remove course_title to see the number as one row. The ",
-              "student counts come from the class list, section by section, so they follow ",
-              "every filter and add up to any grouping."
-            ),
-            tags$ul(
-              tags$li(tags$strong("First Day"), " is reconstructed from status dates; a row ",
-                      "whose sections are not all known has none."),
-              tags$li(tags$strong("Census"), " is students still registered plus late drops; ",
-                      tags$strong("Final"), " is students still registered. For a term in ",
-                      "progress both are the count so far."),
-              tags$li(tags$strong("First-Day Fill"), " is the first day over seats: near full ",
-                      "at ", paste0(round(100 * CEDAR_NEAR_FULL_FILL), "%"), ", full at ",
-                      paste0(round(100 * CEDAR_FULL_FILL), "%"), ". It is left blank where ",
-                      "seats are unknown, the fill is implausible (over 125%), or a section ",
-                      "is crosslisted, since crosslisted listings share their seats."),
-              tags$li("A course crosslisted with another department is one class under several ",
-                      "codes. Home, Crosslisted and Split-level show it once, on its ",
-                      "home row, counting the students under every code, each student once. ",
-                      "Away and All show each code's own students."),
-              tags$li(tags$strong("Census Min/Max"), " filters on census after grouping. A ",
-                      "row with no registrations has no census, so it is kept, marked, and ",
-                      "counted in the bar above."),
-              tags$li("A grouped row names its course's title, with how many more titles its ",
-                      "sections had (a topics course). Sections notes how many are on the class ",
-                      "list when not all are."),
-              tags$li("The download adds the schedule's own count (DESR Enrl, near the peak for ",
-                      "a current term and after drops for a past one, so it is not compared ",
-                      "with census) and its crosslist-combined total."),
-              tags$li("Sections with neither seats nor students are placeholders and are left ",
-                      "out. Waitlist demand is on the Waitlists report.")
-            ),
-            lapply(c("first-day-enrollment", "census-enrollment", "registered",
-                     "seat-fill", "desr-enrollment"), cedar_definition_note)
-          )
+          method = cedar_method_notes(
+            start = "We take every section that matches your filters, and add them up by whatever you choose under Group by. With nothing chosen, each section has its own row.",
+            count = tagList(
+              tags$p("We count the students from the class list at three points in the term:"),
+              tags$ul(
+                tags$li(tags$strong("First Day: "), "the students in the section on its first day of class, from the date on each registration. If we do not have dates for every section in a row, it is blank."),
+                tags$li(tags$strong("Census: "), "the students still in it on the 15th day of class, including those who withdrew later."),
+                tags$li(tags$strong("Final: "), "the students still registered. In a term in progress, census and final are the number so far.")),
+              tags$p(paste0("First-Day Fill is the first-day count divided by the seats. A course is near full at ", round(100 * CEDAR_NEAR_FULL_FILL), "% and full at ", round(100 * CEDAR_FULL_FILL), "%."))),
+            left_out = c(
+              "Sections with no seats and no students are left out.",
+              "Fill is blank when the seats are not known, when it comes to more than 125%, or when the class is listed under more than one code."),
+            caution = c(
+              "A class listed under two departments' codes is one class. Home, Crosslisted and Split-level show it once, with the students from every code. Away and All show each code's own students.",
+              "The table opens with titles in the grouping, so a topics course has a row for each title. Take course_title out of Group by to see the number as one row.",
+              "Census Min/Max is applied after grouping. Rows with no registrations are kept, marked and counted above the table.",
+              "The download adds the enrollment from the class schedule. For a past term it leaves out students who withdrew, so do not compare it with census."),
+            statistics = "enrollment#three-counts", definition = c("first-day-enrollment", "census-enrollment", "registered", "seat-fill", "desr-enrollment"))
         ),
         # Crosslist view selector: each tab reads its own slice of the same
         # Gather result, with a one-line note on what it scopes to.
@@ -1719,10 +1714,13 @@ nav_panel(
         subtab_header(
           "Trend Explorer",
           "Which courses in your current filters are growing or shrinking?",
-          method = tags$p("Trends fit a straight line through each course's last six offerings, so a course needs at ",
-                          "least two offerings to appear and a single unusual term can tilt a short series. Treat the ",
-                          "lists as a shortlist to look into, not a ranking. For curated chair-facing patterns, use ",
-                          "Dept Trends > Course Demand.")
+          method = cedar_method_notes(
+            count = "We draw a straight line through each course's last six terms. Its slope is how many students the course gains or loses each term. A course is listed when that is more than one student a term.",
+            left_out = "A course needs at least two terms.",
+            caution = c(
+              "We do not test whether a change is larger than chance. One unusual term can tilt the line of a course with only a few.",
+              "Use the lists to choose courses to look at more closely. Dept Trends, under Course Demand, has more detail."),
+            statistics = "enrollment#growing-or-shrinking")
         ),
 
         section_heading("Enrollment by Campus and Level"),

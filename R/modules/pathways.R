@@ -403,10 +403,9 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
         nav_panel("Population",
           subtab_header(
             "Population",
-            "Audits the student group you defined \u2014 how many students it includes, how they ",
-            "entered (first-time, transfer, pre-major), and how the focal / pre-major split ",
-            "breaks down. Read the coverage panel first: it says how much of each student's ",
-            "record this data can see, which bounds every timing view on the other subtabs. ",
+            "Who is in the group you chose: how many students, how they arrived (first-time, transfer or pre-major), ",
+            "and what became of them. Some students were here before our records begin, and some are still enrolled. ",
+            "The coverage panel says how many. ",
             pathways_guide_link("build-a-population")
           ),
           cedar_definition_panel("pathways-population"),
@@ -419,7 +418,7 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
         nav_panel("Roadblocks",
           subtab_header(
             "Roadblocks",
-            cedar_definition_summary("roadblocks"), " ",
+            "Courses where a D, an F or a withdrawal goes with leaving the university more often for these students than for others. ",
             pathways_guide_link("roadblocks")
           ),
           cedar_definition_panel("roadblocks"),
@@ -461,9 +460,9 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
             # Shared definition above; keep only reading guidance here.
             div(class = "pathways-explainer",
               tags$p(class = "cedar-body",
-                "Read the counts and stop-out rates together. Pop gap is DFW stop-out minus pass stop-out; ",
-                "Excess gap subtracts the same comparison for other students. Gaps are percentage points (pp). ",
-                "Impact ranks the positive excess gap times the population DFW count; it is not an estimate of students lost because of a course."),
+                "Gap, these students is how much more often these students were gone the next fall or spring after a DFW than after passing, in percentage points. ",
+                "Excess gap subtracts the same figure for other students in the course. ",
+                "Impact is the excess gap times the number of these students who got a DFW, and the table is sorted by it. It does not say how many students left because of a course."),
               pathways_guide_link("roadblocks")
             ),
             uiOutput(ns("so_recent_term_warn")),
@@ -477,8 +476,7 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
             "Course Timing",
             "When in their time here do these students take each course? ",
             pathways_guide_link("course-timing"),
-            method = tagList(cedar_definition_note("course-timing"), cedar_definition_note("credit-position"),
-                             uiOutput(ns("ct_explanation")))
+            method = uiOutput(ns("ct_explanation"))
           ),
           div(class = "filters-compact mt-filters",
             fluidRow(
@@ -554,12 +552,10 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
         nav_panel("Course Pairs",
           subtab_header(
             "Course Pairs",
-            "Surfaces common A\u2192B course sequences: of students who took course A, what share ",
-            "later took course B? Useful for spotting de-facto prerequisites and popular ",
-            "follow-ons. Pairs more than the max term gap apart are excluded, and non-ongoing ",
-            "students count only through their last focal term. Course A enrollments are counted ",
-            "only where the data holds the full follow-up window, so recent terms don't deflate ",
-            "the rates. ",
+            "Of the students who took one course (A), what share later took another (B)? ",
+            "Use it to see which courses usually follow which. ",
+            "We count B only within the number of terms you set, and only while the student was still in the program. ",
+            "A student is counted in A only if that many terms have passed since. ",
             pathways_guide_link("course-pairs")
           ),
           div(class = "filters-compact mt-filters",
@@ -670,34 +666,31 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
           pathways_section_heading("Course + Instructor Signals"),
           p(
             class = "text-hint",
-            "The population defines the focal department and subject prefixes; this table then scans ",
-            tags$strong("all enrolled students"),
-            " in those focal-subject courses — it is ", tags$em("not"),
-            " limited by the Population scope dropdown. A student counts as entering only when their first ",
-            tags$strong("major or pre-major"),
-            " record in this department appears after the course term. Same-term department records are excluded because the course did not clearly precede entry. By default the ",
-            tags$strong("To term"),
-            " ends one regular term before the newest complete term — students enrolled more recently have had no time to enter the department, so including them deflates Entry %. The ",
+            "This table uses every student who took one of the department's courses, and not only the group you chose above. ",
+            "A student counts as entering when their first record as a ", tags$strong("major or pre-major"),
+            " in the department is in a later term than the course. If both were in the same term, we cannot tell which came first, so we leave the student out. ",
+            "When the page opens, ", tags$strong("To term"),
+            " is one fall or spring before the latest complete term, so that every student has had time to enter. The ",
             tags$em("Courses Before Major Entry"),
-            " heatmaps use a different scope: selected-population students only."
+            " charts are different. They use only the group you chose."
           ),
           info_panel("Column guide",
             tags$ul(style = "margin: 0; padding-left: 18px;",
-              tags$li(HTML("<strong>Campus</strong> — the campus that delivered the course.")),
-              tags$li(HTML("<strong>Course</strong> — the course code.")),
-              tags$li(HTML("<strong>Instructor</strong> — primary instructor of record for that section.")),
-              tags$li(HTML("<strong>Eligible</strong> — registered students in that course + instructor group who did <em>not</em> already have a department major or pre-major before or during the course term.")),
-              tags$li(HTML("<strong>Later entered</strong> — eligible students whose first department major or pre-major record appears after the course term.")),
-              tags$li(HTML("<strong>Later major / pre-major</strong> — whether that first later department record was a full major or a pre-major.")),
-              tags$li(HTML("<strong>Median terms</strong> — typical number of regular terms between the course and first later department record.")),
-              tags$li(HTML("<strong>Entry %</strong> — Later entered ÷ Eligible.")),
-              tags$li(HTML("<strong>% of Pool</strong> — this group’s Eligible count as a share of all distinct eligible students across all groups. It can sum to more than 100% because one student can take multiple courses.")),
-              tags$li(HTML("<strong>Terms</strong> — how many distinct terms this instructor taught this course (indicates sample breadth)."))
+              tags$li(HTML("<strong>Campus</strong>: the campus that taught the course.")),
+              tags$li(HTML("<strong>Course</strong>: the course's number.")),
+              tags$li(HTML("<strong>Instructor</strong>: the section's main instructor.")),
+              tags$li(HTML("<strong>Eligible</strong>: students in that instructor's sections who were not already a major or pre-major in the department, before or during that term.")),
+              tags$li(HTML("<strong>Later entered</strong>: how many of them became a major or pre-major in the department in a later term.")),
+              tags$li(HTML("<strong>Later major / pre-major</strong>: whether they came in as a major or as a pre-major.")),
+              tags$li(HTML("<strong>Median terms</strong>: how many falls and springs that took, for the student in the middle.")),
+              tags$li(HTML("<strong>Entry %</strong>: Later entered divided by Eligible.")),
+              tags$li(HTML("<strong>% of Pool</strong>: this group's Eligible students as a share of all the eligible students in the table. The column can add to more than 100% because a student can take several courses.")),
+              tags$li(HTML("<strong>Terms</strong>: how many terms this instructor taught this course."))
             )
           ),
           div(class = "pathways-table-caption",
             tags$strong("Table: Course + Instructor Signals"),
-            " — all enrolled students in focal-subject courses, grouped by campus, course title, and instructor."
+            ": every student in the department's courses, by campus, course and instructor."
           ),
           instructorGateUI(ns("instructor_gate")),
           reactable::reactableOutput(ns("ge_instructor_table")),
@@ -712,9 +705,9 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
               tags$span(class = "pathways-inline-summary-action", "Show heatmaps")
             ),
             p(
-              "For students who entered the selected population, this shows courses taken before their first focal program record.",
-              " T−1 is the prior regular term; summer is skipped by default. Empty cells did not meet the minimum-student threshold.",
-              " Campus, level, Gen Ed, and date-range association filters do not apply to these heatmaps.",
+              "For students who entered the program, this shows the courses they took before their first term in it.",
+              " T−1 is the fall or spring just before. Summer is skipped unless you include it. An empty cell had too few students.",
+              " The filters above for campus, level, Gen Ed and dates do not change these charts.",
               class = "text-hint"
             ),
             uiOutput(ns("ge_heatmap_meta")),
@@ -736,11 +729,11 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
             "When students enter the selected majors, how long they stay, when they leave ",
             "for another major, and where they go. ",
             pathways_guide_link("major-changes"),
-            method = tags$p(
-              "Whether a student transferred in comes from the record's Student Population label, not ",
-              "from a credit count. Separately, a student first seen in the selected majors with more ",
-              "than 30 attempted UNM credits is left out of the entry cards, because when they entered ",
-              "cannot be seen; those credits are added up term by term from class lists.")
+            method = cedar_method_notes(
+              start = "We take the students whose main major was ever one of the majors you chose, and follow their major from term to term.",
+              count = "Whether a student transferred in comes from the registrar's record for the term they arrived.",
+              left_out = "The cards about entering leave out students who already had more than 30 attempted credits here when we first see them in the major. They were probably in it before our records begin, so we cannot tell when they entered.",
+              statistics = "pathways#major-changes")
           ),
           filter_scope_stripe(div(class = "subtab-scope", uiOutput(ns("mc_meta")))),
 
@@ -748,20 +741,18 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
           dashboard_section(
             "Semester by Semester After Entering",
             "Of the students who entered, how many are still in it each semester after, and where are the rest?",
-            method = tagList(
-              tags$p("A student enters in the first term with a record in the selected majors, a pre-major's ",
-                     "included. Each bar is the start of a regular semester after that (Summer is not a step) and ",
-                     "counts every entrant whose semester that far on is complete in the data, so recent entrants ",
-                     "are in the early bars only. A bar with too few students to show safely is not drawn."),
-              tags$p("A student is placed by their primary major that semester. One who holds a degree by then is ",
-                     "counted as awarded a degree whatever they enrolled in. Not enrolled that semester includes ",
-                     "students who came back later. Students already in the major when the data begin have no ",
-                     "entry to count from and are left out; the sentence above the chart says how many."),
-              tags$p("How a student entered is what their record says in the term they entered: new to UNM as a ",
-                     "first-time student, new as a transfer student, or neither (continuing, readmitted or ",
-                     "changing level), which means they were already at UNM. The groups stay enrolled at ",
-                     "different rates, so all students together is a blend of them.")
-            ),
+            method = cedar_method_notes(
+              start = "We start each student in the first term we see them in one of the majors you chose. A pre-major counts as the major it leads to.",
+              count = c(
+                "Each bar is one semester later. We count falls and springs only. We put each student where their main major was that semester: still in the major, in another major, or not enrolled. A student who has a degree by then is counted as graduated.",
+                "Students are also grouped by how they entered: new here as a first-time student, new here as a transfer, or already here."),
+              left_out = c(
+                "Each bar counts the students for whom that semester is complete in our records. Students who entered recently are in the first few bars only. A bar with too few students is not drawn.",
+                "Students who were already in the major when our records begin are left out, because we cannot see when they entered. The sentence above the chart says how many."),
+              caution = c(
+                "Not enrolled includes students who came back later.",
+                "The groups stay at different rates, so all the students together is a mix of them."),
+              statistics = "pathways#major-changes"),
             radioButtons(ns("mc_tenure_arrival"), "Students who entered as",
                          choices = stats::setNames(names(MAJOR_TENURE_ARRIVALS), unname(MAJOR_TENURE_ARRIVALS)),
                          selected = "all", inline = TRUE),
@@ -814,10 +805,10 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
           section_block(
             "Common Pathways (from → to)",
             description = tags$p(class = "text-hint",
-            "Each row is a specific from→to switch. Switches involving only a few students are ",
-            "hidden so individuals can't be identified. ",
-            tags$strong("Median completed / attempted UNM credits"), " come from class-list-derived ",
-            "observed credits through the term before the switch posted."
+            "Each row is a change from one major to another. Changes made by only a few students are ",
+            "hidden, so that no one can be identified. ",
+            tags$strong("Median completed and attempted UNM credits"), " are added up from the class lists, ",
+            "through the term before the change was recorded."
             ),
             level = "h3",
             div(class = "mt-2", reactable::reactableOutput(ns("mc_pathways_table")))
@@ -875,20 +866,20 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
           section_block(
             "Reference Tables",
             description = tags$p(class = "text-hint",
-              "Use these when you need to audit the summaries above. The movement table is aggregated; ",
-              "the change-events table is student-level."
+              "The rows behind the figures above. The first table has totals. The second has one row for each ",
+              "student who changed."
             ),
             level = "h3",
             info_panel(
-              "Movement detail (aggregated)",
+              "Majors gained and lost, in totals",
               uiOutput(ns("mc_movement_detail_table")),
-              description = "Rows behind the Enter / Convert / Leave movement cards, including rows excluded from headline cards.",
+              description = "Every row behind the Enter, Convert and Leave cards, including those the cards leave out.",
               tone = "data"
             ),
             info_panel(
-              "Change events (student-level switches)",
+              "Every change of major, one row each",
               div(class = "mt-2", reactable::reactableOutput(ns("mc_changes_table"))),
-              description = "Every individual primary-major switch behind the switch charts and tables.",
+              description = "Each time a student changed their main major.",
               tone = "data"
             )
           )
@@ -913,29 +904,26 @@ pathways_coverage_panel <- function(coverage) {
   n_tr <- coverage$n_truncated; n_ce <- coverage$n_censored
 
   info_panel(
-    sprintf("%s of %s students have their whole record inside CEDAR's data window",
+    sprintf("We can see the whole time at UNM of %s of these %s students",
             fmt(coverage$n_complete %||% NA), fmt(coverage$n)),
     tagList(
       tags$p(class = "cedar-body", sprintf(
-        "CEDAR's enrollment records run %s to %s. Of the %s students in this population, %s (%s%%) have a complete record inside that window — both their arrival at UNM and their outcome are visible.",
+        "Our enrollment records run from %s to %s. Of the %s students in this group, we can see both the start and the end of their time here for %s (%s%%).",
         fmt_term(coverage$min_data_term), fmt_term(coverage$max_data_term),
         fmt(coverage$n), fmt(coverage$n_complete %||% NA), coverage$pct_complete %||% NA)),
       tags$ul(class = "cedar-body",
         tags$li(HTML(sprintf(
-          "<strong>%s students (%s%%) were already enrolled when the records begin.</strong> Their earlier coursework is not in the data. On any timing view they look like first-semester students, and credit or term counts for them start mid-career at zero.",
+          "<strong>%s students (%s%%) were already here when our records begin.</strong> We cannot see the courses they took before then. In any view that counts terms or credits, they look newer than they are.",
           fmt(n_tr), coverage$pct_truncated))),
         tags$li(HTML(sprintf(
-          "<strong>%s students (%s%%) are still enrolled in the most recent term.</strong> Their outcome has not happened yet, so they cannot be counted as graduating, switching, or stopping out — only as ongoing.",
+          "<strong>%s students (%s%%) are still enrolled.</strong> We do not know yet whether they will graduate, change majors or leave, so we count them as still here.",
           fmt(n_ce), coverage$pct_censored)))
       ),
       tags$p(class = "cedar-body",
-        "Outcome counts on this page use every student. Timing views are the ones these
-         limits bind, and each says which restriction it applies."),
+        "The counts of what happened to students use all of them. The views about when students did something leave some out, and each one says which."),
       tags$p(class = "cedar-body",
-        tags$em("Not knowable from this data at all:"),
-        " anything before the window opens — a student's full transfer history, coursework
-         at a prior institution, or how far along they were when they arrived; and the
-         reason behind any transition CEDAR records.")
+        tags$em("The records do not say:"),
+        " what a student did before our records begin or at another school, or why a student changed majors or left.")
     ),
     description = "The rest started before the records begin or are still enrolled.",
     tone = "warning"
@@ -1396,12 +1384,12 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         left_undeclared = "Stopped before declaring"
       )
       outcome_desc <- c(
-        ongoing        = "Still declared in the focal major in the most recent data term.",
-        graduated      = "Received a degree in the focal major near their last focal term.",
-        switched_out    = "Declared majors only. Left the focal major but remained at UNM — either declared another major or was enrolled (registered, or withdrawn after census) in a later term.",
-        stopped_out     = "Declared majors only. Not enrolled at UNM and no major record of any kind after their last focal term. A waitlist or an early drop alone does not count as enrolled.",
-        chose_elsewhere = "Pre-major only. Never declared this program, but did declare a different program afterward.",
-        left_undeclared = "Pre-major only. Never declared any program and has no later major record in the available data."
+        ongoing        = "In the major in the newest term.",
+        graduated      = "Awarded a degree in the major within about a year of their last term in it.",
+        switched_out    = "Declared majors only. They left the major but not the university: they declared another major, or were enrolled in a later term.",
+        stopped_out     = "Declared majors only. After their last term in the major they were not enrolled and have no major on record. A waitlist or an early drop does not count as enrolled.",
+        chose_elsewhere = "Pre-majors only. They never declared this program, and later declared another.",
+        left_undeclared = "Pre-majors only. They never declared any program in our records."
       )
 
       # Count stopped-out students who last appeared in the term immediately
@@ -1646,12 +1634,12 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       pre_major_continued_no_major <- pre_major_left_undeclared - pre_major_stopped
       college_pre_major_continued_no_major <- college_left_undeclared - college_pre_major_stopped
       pre_major_stopped_desc <- tagList(
-        "Pre-major-status students with no UNM enrollment after their last focal pre-major term."
+        "Pre-majors who were not enrolled after their last term as a pre-major."
       )
       current_premajor_card <- make_count_card(
         n_current_premajor,
         "Still pre-major",
-        "Pre-major-only students whose focal pre-major record is in the most recent data term.",
+        "Students who are pre-majors in the newest term and have never declared.",
         "#2e7d32",
         denominator = pre_major_denominator,
         benchmark_n = college_n_current_premajor,
@@ -1661,7 +1649,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         make_count_card(
           n_converted,
           "Became majors",
-          "Students whose first focal-unit status was pre-major and who later held declared major status in this unit.",
+          "Students who were first a pre-major here and later declared the major.",
           "#1565c0",
           denominator = pre_major_denominator,
           benchmark_n = college_n_converted,
@@ -1685,7 +1673,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         make_count_card(
           pre_major_continued_no_major,
           "Enrolled later, no major found",
-          "Pre-major-status students with later UNM enrollment after their last focal pre-major term, but no later major or pre-major record in the available program data.",
+          "Pre-majors who stayed enrolled after their last term as a pre-major, with no major or pre-major on record since.",
           "#6f8b78",
           denominator = pre_major_denominator,
           benchmark_n = college_pre_major_continued_no_major,
@@ -1727,17 +1715,13 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
 
         h4("Major-Status Outcomes", class = "mt-3 mb-1"),
         p(class = "text-hint",
-          "These cards describe students who held declared major status in the focal unit. A
-           stopped-out student here left after a declared major term."
+          "These cards count students who had declared the major. \"Stopped out\" means they left after a term as a declared major."
         ),
         div(class = "pathways-outcome-grid", tagList(declared_outcome_cards)),
 
         h4("Pre-Major Pipeline", class = "mt-4 mb-1"),
         p(class = "text-hint",
-          "These cards track students who appeared as focal pre-majors: still pre-major,
-           became majors, chose another major, or stopped out before declaring. The
-           stop-out card counts only students with no UNM enrollment after their last
-           focal pre-major term."
+          "These cards count students who were pre-majors here: still a pre-major, became majors, chose another major, or stopped out before declaring. \"Stopped out\" counts only students who were not enrolled again after their last term as a pre-major."
         ),
         if (has_pre_major_display) {
           div(
@@ -1746,36 +1730,36 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           )
         } else {
           div(class = "alert alert-light", style = "font-size: 0.85em;",
-            "No pre-major-only outcomes are included in the current population scope.")
+            "This group has no students who were only ever pre-majors.")
         },
 
         info_panel(
           "Student Detail",
           p(
-            HTML("<code>origin</code>: unm / transfer / unknown. &nbsp;
-                  <code>entry_method</code>: first_program (no prior program anywhere) /
-                  switched_in (had prior program before this unit) / unclear (data boundary). &nbsp;
-                  <code>entry_status</code>: pre_major / major (how they first appeared in this unit). &nbsp;
-                  <code>first_unm_term</code> = first UNM enrollment (any program). &nbsp;
-                  <code>first_unit_term</code> = first record in this unit. &nbsp;
-                  <code>last_unit_term</code> = last record in this unit. &nbsp;
-                  <code>last_record_term</code> = last UNM enrollment of any kind.")
+            HTML("<code>origin</code>: whether the student started here or transferred in. &nbsp;
+                  <code>entry_method</code>: first_program means this was their first program here, switched_in means
+                  they had another program first, and unclear means our records begin too late to tell. &nbsp;
+                  <code>entry_status</code>: whether they came in as a pre-major or a major. &nbsp;
+                  <code>first_unm_term</code>: their first term at UNM. &nbsp;
+                  <code>first_unit_term</code> and <code>last_unit_term</code>: their first and last terms in this
+                  department or program. &nbsp;
+                  <code>last_record_term</code>: their last term at UNM.")
           ),
           reactable::reactableOutput(ns("pop_detail_table")),
-          description = "Expandable spot-check table with the student-level population classifications behind the cards.",
+          description = "One row for each student, showing how we counted them.",
           tone = "data"
         ),
 
         if (has_stopped_out && has_degrees_data) {
           info_panel(
-            "Degree Check: Stopped-Out Students",
+            "Students who left, checked against degrees",
             p(
-              HTML("<strong>within_window</strong> = a degree record was found within one academic year
-                    of <code>last_declared_term</code>. These students may be graduates whose degree was
-                    processed after their last program record — a known data lag of 1–2 terms.")
+              HTML("<strong>within_window</strong> means we found a degree within a year of the student's last term
+                    in a program. These students may have graduated. Degrees can take a term or two to appear in
+                    our records.")
             ),
             reactable::reactableOutput(ns("pop_degree_check_table")),
-            description = "Expandable audit table for checking whether stopped-out students also have nearby degree records.",
+            description = "Whether any student we counted as leaving has a degree on record.",
             tone = "data"
           )
         }
@@ -1912,15 +1896,14 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       next_term <- tryCatch(add_term(so_boundary), error = function(e) NULL)
       div(
         class = "alert alert-info alert-compact",
-        tags$strong("Observation window: "),
-        "outcomes through ", fmt_term(so_boundary), ". ",
+        tags$strong("Terms counted: "),
+        "through ", fmt_term(so_boundary), ". ",
         if (!is.null(next_term)) {
-          sprintf(paste("That is the latest course term with both a classified grade and",
-                        "a complete following regular term. %s and later will appear here",
-                        "when both conditions are met; no configuration change is needed."),
+          sprintf(paste("That is the latest term with both its grades and a complete next fall or spring.",
+                        "%s will be added when it has both."),
                   fmt_term(next_term))
         } else {
-          "Later anchors are excluded until both their grades and following term are complete."
+          "A later term is added when it has its grades and a complete next fall or spring."
         }
       )
     })
@@ -1932,18 +1915,18 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       n_course_groups <- nrow(so_data()$by_course)
       div(
         class = "text-hint",
-        tags$strong("Campus-course groups shown: "),
+        tags$strong("Courses shown: "),
         n_course_groups,
-        sprintf(" (≥%d population students, ≥%d population DFW). ",
+        sprintf(" (at least %d of these students, and %d with a DFW, on one campus). ",
                 as.integer(input$so_min_n),
                 as.integer(input$so_min_dfw_n)),
         if (length(input$so_subject) > 0) {
-          sprintf("Scoped to %s courses — clear the Subject codes filter to see where these students are blocked elsewhere. ",
+          sprintf("Only %s courses. Clear Subject codes to see every course. ",
                   paste(input$so_subject, collapse = ", "))
         } else {
           "All subjects. "
         },
-        "Rows are courses taken by the selected population; baseline columns compare other students in those same courses. ",
+        "Each row is a course these students took. Columns that name other students count everyone else in the same course. ",
         so_data()$observation_info$note
       )
     })
@@ -1975,16 +1958,16 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         cell = function(value) htmltools::span(class = "fw-semibold", value))
       rate_defs$impact_score <- reactable::colDef(name = "Impact", align = "right",
         format = reactable::colFormat(digits = 1))
-      rate_defs$excess_gap <- reactable::colDef(name = "Excess gap (pp)", align = "right",
+      rate_defs$excess_gap <- reactable::colDef(name = "Excess gap (points)", align = "right",
         format = reactable::colFormat(digits = 1))
       rate_defs$baseline_stopout_gap <- reactable::colDef(
-        name = "Baseline gap (pp)", align = "right",
+        name = "Gap, other students (points)", align = "right",
         format = reactable::colFormat(digits = 1)
       )
-      rate_defs$pop_n_dfw <- reactable::colDef(name = "Pop DFW", align = "right")
-      rate_defs$pop_n_pass <- reactable::colDef(name = "Pop pass", align = "right")
+      rate_defs$pop_n_dfw <- reactable::colDef(name = "These students with a DFW", align = "right")
+      rate_defs$pop_n_pass <- reactable::colDef(name = "These students who passed", align = "right")
       rate_defs$pop_dfw_stopout_rate <- reactable::colDef(
-        name = "DFW stop-out",
+        name = "Gone after a DFW",
         align = "right",
         format = reactable::colFormat(percent = TRUE, digits = 1),
         style = function(value) {
@@ -1993,7 +1976,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         }
       )
       rate_defs$pop_stopout_gap <- reactable::colDef(
-        name = "Pop gap (pp)",
+        name = "Gap, these students (points)",
         align = "right",
         format = reactable::colFormat(digits = 1),
         style = function(value) {
@@ -2002,18 +1985,18 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         }
       )
       rate_defs$pop_pass_stopout_rate <- reactable::colDef(
-        name = "Pass stop-out", align = "right",
+        name = "Gone after passing", align = "right",
         format = reactable::colFormat(percent = TRUE, digits = 1)
       )
       # Context columns. Deliberately uncoloured: a high DFW rate is not itself
       # the finding on this subtab, and tinting it would pull the eye away from
       # the departure columns that are.
       rate_defs$pop_dfw_rate <- reactable::colDef(
-        name = "Pop DFW rate", align = "right",
+        name = "DFW rate, these students", align = "right",
         format = reactable::colFormat(percent = TRUE, digits = 1)
       )
       rate_defs$baseline_dfw_rate <- reactable::colDef(
-        name = "Baseline DFW rate", align = "right",
+        name = "DFW rate, other students", align = "right",
         format = reactable::colFormat(percent = TRUE, digits = 1)
       )
 
@@ -2024,40 +2007,22 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
 
     output$ct_explanation <- renderUI({
       axis <- input$ct_x_axis %||% "classification"
-      axis_note <- switch(axis,
-        overall_credit_band = tagList(
-          tags$strong("X-axis: total-credit bands. "),
-          "Students are grouped by overall credits earned at the time they took the course, including transfer credit."
-        ),
-        inst_credit_band = tagList(
-          tags$strong("X-axis: UNM-credit bands. "),
-          "Students are grouped by institutional credits attempted at the time they took the course."
-        ),
-        relative_term = tagList(
-          tags$strong("X-axis: relative enrolled term. "),
-          "Term 1 is each student's first observed registered term in CEDAR; gaps are not counted as empty terms."
-        ),
-        classification = tagList(
-          tags$strong("X-axis: student classification. "),
-          "Students are grouped by where they stood when the term they took the course began: their first term here, or Freshman, Sophomore, Junior or Senior."
-        ),
-        tagList(
-          tags$strong("X-axis: selected stage. "),
-          "Students are grouped by the selected stage at the time they took the course."
-        )
-      )
-      denominator_note <- switch(axis,
-        relative_term =
-          "Each cell is the share of students who reached that observed term and took the course there.",
-        overall_credit_band =
-          "Each cell is the share of students observed in that total-credit band who took the course there.",
-        inst_credit_band =
-          "Each cell is the share of students observed in that UNM-credit band who took the course there.",
-        classification =
-          "Each cell is the share of students observed at that classification who took the course there.",
-        "Each cell is the share of students observed at that stage who took the course there."
-      )
-      tags$p(axis_note, " Y-axis = course, sorted by median x-axis position. ", denominator_note)
+      place <- switch(axis,
+        overall_credit_band = "Each column is a range of credits. We add up the credits the student had attempted before the term they took the course, here and elsewhere.",
+        inst_credit_band = "Each column is a range of credits. We add up the credits the student had attempted here before the term they took the course. Credit from elsewhere is not included.",
+        relative_term = "Each column is a term here. Term 1 is the first term we see the student enrolled. A term they were away does not count.",
+        classification = "Each column is where the student stood when the term began: their first term here, or freshman, sophomore, junior or senior.",
+        stop("[pathways.R] no account of the course timing axis ", axis, call. = FALSE))
+      reached <- switch(axis,
+        relative_term = "reached that term",
+        classification = "were ever at that classification",
+        "were ever in that range of credits")
+      cedar_method_notes(
+        start = "We take the group of students you built above and look at every course they took here.",
+        count = c(place, paste0("Each cell is the share of the students who ", reached, " and took the course then. Courses taken earliest are at the top.")),
+        left_out = "When we cannot tell where a student was in a term, we leave that term out. The note under the chart says how many.",
+        caution = "This shows when students took each course. It does not show when they were supposed to.",
+        statistics = "pathways#course-timing", definition = c("course-timing", "credit-position"))
     })
 
     ct_data <- reactive({
@@ -2177,42 +2142,35 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       body <- switch(axis,
         relative_term = tagList(
           tags$strong("Terms enrolled"),
-          " counts from each student's first term in CEDAR's records. For students who were
-           already enrolled when the records begin, term 1 is not their real first term — which
-           is why this axis restricts to students the registrar's record calls first-time in their
-           first term here.
-           It measures time at UNM, not progress through a degree: a transfer student's term 1
-           is whatever standing they arrived with."
+          " counts from each student's first term in our records. A student who was already
+           here when the records begin looks newer than they are, so this choice uses only
+           students the registrar calls first-time in their first term here.
+           It measures time here and not progress toward a degree. A transfer student's
+           term 1 may be their third year of college."
         ),
         classification = tagList(
-          tags$strong("Classification"), " is where the student stood when the term began:
-           the registrar's standing (Freshman, Sophomore, Junior, Senior) at the end of their
-           previous term, read from a report pulled after that term's grades. A student's first
-           term here has no earlier standing to read and is its own column, ",
-          tags$strong(CLASSIFICATION_FIRST_TERM), ". It is a four-step ladder rather than a
-           continuous measure, and students on professional ladders (Nursing Lvl I-V, Law, the
-           Graduate family) do not map onto it and are left out of the chart, as are terms whose
-           start is not known: a student whose record begins with CEDAR's, or whose previous term
-           had no report pulled after its grades.",
+          tags$strong("Classification"), " is where the student stood when the term began: the registrar's classification
+           (Freshman, Sophomore, Junior or Senior) at the end of their previous term. A student's
+           first term here has no previous term, so it has a column of its own, ",
+          tags$strong(CLASSIFICATION_FIRST_TERM), ". Graduate, law and nursing-level students
+           have classifications of their own and are left out of the chart. So are terms
+           where we have no report for the student's previous term.",
           {
             not_known <- attr(ct_data(), "timing_meta")$n_classification_not_known %||% 0L
             if (not_known > 0L) tags$p(sprintf(
-              "%s course enrollments are left out because where the student stood when the term began is not known.",
+              "%s course enrollments are left out because we do not know the student's classification when the term began.",
               format(not_known, big.mark = ",")))
           }
         ),
         inst_credit_band = tagList(
-          tags$strong("UNM credits"), " counts credit attempted at UNM only, rebuilt from
-           class-list records term by term. Credit a student arrived with is not counted, so
-           transfer-heavy populations place earlier here than their true standing, and the
-           upper bands hold far fewer students than the lower ones."
+          tags$strong("UNM credits"), " counts credits attempted here, added up term by term from the class lists. Credit a
+           student brought from elsewhere is not counted. So transfer students look less far along
+           than they are, and the later columns have far fewer students than the first ones."
         ),
         overall_credit_band = tagList(
-          tags$strong("Total credits"), " adds an estimated transfer block to the UNM series.
-           The block is recovered from the registrar's cumulative totals and assumed to have
-           arrived before the student's first term here — credit transferred in mid-degree is
-           attributed to the start. It is an estimate, and the only axis on this tab that
-           attempts to account for prior coursework at all."
+          tags$strong("Total credits"), " adds each student's transfer credit to the credits attempted here. We estimate the
+           transfer credit from the registrar's totals, and count all of it as brought before the
+           student's first term here, even if some came later."
         ),
         NULL
       )
@@ -2278,18 +2236,18 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         # one the chair defined. Say it on the face of the chart, not in a doc.
         if (!is.null(meta$n_truncated) && meta$n_truncated > 0) {
           sprintf(
-            " %s student%s excluded: their record begins at the edge of the data, so credits earned before the window are invisible and a credit position cannot be established. Use the Classification axis to include them.",
+            " We left out %s student%s who were here before our records begin, because we cannot see the credits they already had. Measure by classification to include them.",
             format(meta$n_truncated, big.mark = ","),
             if (meta$n_truncated == 1) "" else "s"
           )
         },
         sprintf(
-          " Bands with fewer than %s eligible students and course cells with fewer than %s students are suppressed%s.",
+          " A column needs %s students and a cell needs %s%s.",
           format(meta$min_band_n, big.mark = ","),
           format(meta$min_cell_n, big.mark = ","),
           if (!is.null(meta$n_bands_suppressed) && meta$n_bands_suppressed > 0) {
-            paste0(" (", meta$n_bands_suppressed, " band",
-                   if (meta$n_bands_suppressed == 1) "" else "s", " removed)")
+            paste0(" (", meta$n_bands_suppressed, " column",
+                   if (meta$n_bands_suppressed == 1) "" else "s", " left out)")
           } else {
             ""
           }
@@ -2462,12 +2420,12 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       meta <- attr(d, "pair_meta")
       if (is.null(meta)) return(NULL)
       boundary_note <- if (!is.null(meta$a_boundary)) {
-        sprintf(" Course A enrollments counted through %s so every A-taker has the full %d-term follow-up window in the data.",
+        sprintf(" We count students in course A through %s, so that each has had %d terms to take course B.",
                 fmt_term(meta$a_boundary), as.integer(input$cp_max_gap))
       } else ""
       tags$p(
         sprintf(
-          "%d qualifying course%s (taken by ≥%d students). Searched %s A-side × %s B-side enrollment records. %d pair%s found (taken by ≥%d students each).%s",
+          "We compared %d course%s taken by at least %d students (%s registrations in a first course and %s in a later one), and found %d pair%s with at least %d students.%s",
           meta$n_qualifying, if (meta$n_qualifying == 1) "" else "s",
           meta$min_n,
           format(meta$n_a_rows, big.mark = ","),
@@ -2875,8 +2833,8 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
               path_label = "Pre-major pathway",
               student_id,
               event_term = first_pre_term,
-              term_basis = "from first observed class-list enrollment",
-              credit_basis = "observed completed UNM credits through event term",
+              term_basis = "from first term enrolled here",
+              credit_basis = "UNM credits completed through that term",
               terms = term_diff(first_unm_term, first_pre_term),
               unm_credits = pre_observed_completed_unm_credits,
               attempted_unm_credits = pre_observed_attempted_unm_credits,
@@ -2894,8 +2852,8 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
               path_label = "No pre-major record here first",
               student_id,
               event_term = first_full_term,
-              term_basis = "from first observed class-list enrollment",
-              credit_basis = "observed completed UNM credits through event term",
+              term_basis = "from first term enrolled here",
+              credit_basis = "UNM credits completed through that term",
               terms = term_diff(first_unm_term, first_full_term),
               unm_credits = full_observed_completed_unm_credits,
               attempted_unm_credits = full_observed_attempted_unm_credits,
@@ -2914,7 +2872,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
               student_id,
               event_term = first_full_term,
               term_basis = "from first pre-major record here",
-              credit_basis = "observed completed UNM credits through full-major term",
+              credit_basis = "UNM credits completed through the first term in the major",
               terms = term_diff(first_pre_term, first_full_term),
               unm_credits = full_observed_completed_unm_credits,
               attempted_unm_credits = full_observed_attempted_unm_credits,
@@ -2935,7 +2893,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
               student_id,
               event_term = first_change_term,
               term_basis = "from first record here",
-              credit_basis = "observed completed UNM credits through prior term",
+              credit_basis = "UNM credits completed through the term before",
               terms = term_diff(first_unit_term, first_change_term),
               unm_credits = departure_observed_completed_unm_credits,
               attempted_unm_credits = departure_observed_attempted_unm_credits,
@@ -2946,11 +2904,11 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         ) %>%
           mutate(
             observability = case_when(
-              event_term <= data_start_term ~ "Already present at data start",
+              event_term <= data_start_term ~ "Here before our records begin",
               event_group == "Entry" &
                 !is.na(first_unit_observed_attempted_unm_credits) &
                 first_unit_observed_attempted_unm_credits > prior_unm_credit_threshold ~
-                  "First observed with prior UNM credits",
+                  "First seen here with more than 30 UNM credits",
               TRUE ~ "Observed during period"
             ),
             event_group = factor(event_group, levels = c("Entry", "Conversion", "Departure")),
@@ -3124,8 +3082,8 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       exclusion_bits <- character(0)
       if (is.data.frame(scope$entry_exclusion) && nrow(scope$entry_exclusion) > 0) {
         label_map <- c(
-          "Already present at data start" = "already present at data start",
-          "First observed with prior UNM credits" = "first seen here with more than 30 attempted UNM credits"
+          "Here before our records begin" = "here before our records begin",
+          "First seen here with more than 30 UNM credits" = "first seen in the major with more than 30 attempted UNM credits"
         )
         exclusion_bits <- scope$entry_exclusion %>%
           mutate(
@@ -3136,26 +3094,25 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       }
 
       tags$p(
-        tags$strong("Major Changes scope: "),
-        count_or_zero(scope$n_population), " students in the selected population. ",
-        "Entry headline cards include ",
+        tags$strong("Who is counted: "),
+        count_or_zero(scope$n_population), " students in the group. ",
+        "The cards about entering use ",
         tags$strong(count_or_zero(scope$n_entry_included)),
-        " students with reliable observed starts",
+        " students whose start we can see",
         if (excluded > 0) {
           tagList(
             "; ",
             tags$strong(count_or_zero(excluded)),
-            " are excluded from those entry headlines because starts are uncertain",
+            " are left out of them because we cannot see when they entered",
             if (length(exclusion_bits) > 0) {
               paste0(" (", paste(exclusion_bits, collapse = "; "), ")")
             },
-            ". Excluded rows remain in Reference Tables."
+            ". They are still in the Reference Tables."
           )
         } else {
           "."
         },
-        " Transfer vs Always UNM is assigned from the Academic Studies Student Population ",
-        "label; the 30-credit entry rule does not classify transfer origin."
+        " Whether a student transferred in is the registrar's record of how they first arrived."
       )
     })
 
@@ -3176,7 +3133,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       req(!is.null(mc_data()))
       result <- mc_data()$pathways
       if (is.null(result) || nrow(result) == 0)
-        return(message_table("No pathways met the minimum threshold."))
+        return(message_table("No change of major was made by enough students to show."))
       make_pathways_table(result, columns = numeric_col_defs(result, digits = 1, extra = list(
         from_major        = reactable::colDef(name = "From major"),
         to_major          = reactable::colDef(name = "To major"),
@@ -3460,38 +3417,13 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       read_note <- div(class = "alert-box alert-box--info mt-2",
         tags$strong("How to read these counts"),
         tags$ul(class = "mt-1 mb-0",
-          tags$li(HTML("All counts are limited to the selected population. Entry and conversion
-                        cards describe milestones inside the selected majors; departure
-                        cards and switch charts describe moves into or out of them.")),
-          tags$li("A switch is any pair of back-to-back primary-major records where the student's declared program is different."),
-          tags$li("Only switches into or out of the selected majors are shown."),
-          tags$li("Moving from a pre-major to the full major in the same program does ", tags$em("not"), " count as a switch; switching to a different pre-major or major is counted."),
-          tags$li("Undergraduate-to-graduate transitions are excluded."),
-          tags$li(HTML("<strong>Median terms</strong> counts Spring/Fall steps only:
-                        Spring → Fall = 1, Fall → Spring = 1, and summer is not
-                        counted as an additional term.")),
-          tags$li(HTML("The starting point depends on the event: entry rows count
-                        from first observed class-list enrollment; pre-major → full-major
-                        rows count from the first pre-major record here;
-                        departure rows count from the first record here.")),
-          tags$li(HTML("<strong>Transfer origin is not inferred from credits.</strong> Transfer
-                        vs Always UNM comes from the earliest available Academic Studies
-                        <code>student_population</code> label for the student. The separate
-                        >30 attempted-UNM-credit rule controls entry-card eligibility only.")),
-          tags$li(HTML("Movement-card credits are <strong>observed completed UNM credits</strong>
-                        from Class Lists through the event term. Completed credits use the
-                        standard credit-earning grade set and exclude W/F/non-credit outcomes.")),
-          tags$li(HTML("The movement detail table also shows observed attempted UNM credits and
-                        transfer-inclusive Academic Studies attempted credits. The latter are
-                        kept as context, not as the source for movement-card UNM timing.")),
-          tags$li(HTML("Entry and conversion rows count observed UNM credits through the event
-                        term. Departure rows count observed UNM credits through the term before
-                        the departure posts. Observed Class List credits do not include transfer
-                        credits or UNM credits before the available CEDAR window.")),
-          tags$li(HTML("Major changes typically post to Banner the term <em>after</em> the
-                        student actually switches. Departure figures are
-                        <strong>lag-adjusted</strong>: they use the observed credits through
-                        the term <em>before</em> the change posted."))
+          tags$li("All counts are of the group you chose. The cards about entering describe what happened inside the selected majors. The cards about leaving and the charts of changes describe moves into or out of them."),
+          tags$li("A change is two terms in a row with different declared programs as the student's main major. Only changes into or out of the selected majors are shown."),
+          tags$li("Moving from a pre-major to the same program's major is not a change. Moving to a different major or pre-major is. Moving from undergraduate to graduate study is left out."),
+          tags$li(HTML("<strong>Median terms</strong> counts falls and springs. Summer is not counted. Entering is counted from the student's first term enrolled here, becoming a major from their first term as a pre-major, and leaving from their first term in the major or pre-major.")),
+          tags$li(HTML("<strong>Transferred in</strong> is the registrar's record of how the student first arrived. We do not guess it from credits.")),
+          tags$li(HTML("<strong>Credits</strong> on the cards are UNM credits the student completed, added up from the class lists. A course with an F or a withdrawal adds none. Transfer credit, and credit from before our records begin, is not included. The detail table also shows attempted credits, with and without transfer credit.")),
+          tags$li("A change of major usually appears in the records the term after the student made it. So for leaving, we count credits through the term before the change was recorded.")
         )
       )
 
@@ -3744,7 +3676,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       req(!is.null(mc_data()))
       d <- mc_data()$decl_context$courses_other
       if (is.null(d) || nrow(d) == 0)
-        return(message_table("No out-of-unit courses met the threshold."))
+        return(message_table("No course outside the department was taken by enough students to show."))
       make_pathways_table(
         d,
         page_size = 25,
@@ -3783,7 +3715,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
 
       if (length(focal_subjects) == 0) {
         showNotification(
-          "Could not determine focal subject codes. Use a dept or major population.",
+          "We could not tell which subjects belong to this group. Choose a department or a major.",
           type = "warning", duration = 6)
         return(NULL)
       }
@@ -3860,7 +3792,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
     })
 
     .make_entry_heatmap <- function(d, title, n_majors,
-                                    empty_msg = "No courses met the minimum threshold.") {
+                                    empty_msg = "No course had enough students to show.") {
       empty_plot <- function(msg)
         plot_ly(type = "scatter", mode = "text") %>%
           layout(
@@ -4007,7 +3939,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       d <- ge_instructor_data()
       if (is.null(d) || nrow(d) == 0) {
         if (isTruthy(input$ge_conv_run) && input$ge_conv_run > 0)
-          return(p("No course + instructor groups met the minimum threshold.",
+          return(p("No course and instructor had enough students to show.",
                    class = "text-hint"))
         return(tags$span(class = "scope-bar-placeholder", "Define a population, then Run to see scope."))
       }
@@ -4022,7 +3954,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         NA_real_
       }
       p(sprintf(
-        "%d campus + course + instructor groups met the threshold. Distinct eligible pool: %s students; %s later entered the department (%s%%). Visible group memberships sum to %s eligible / %s later entered because students can appear in more than one campus + course + instructor group.",
+        "%d rows have enough students. They hold %s different students who could have entered the department, and %s did (%s%%). The rows add to %s students and %s who entered, because a student can be in more than one row.",
         nrow(d),
         format(distinct_eligible, big.mark = ","),
         format(distinct_later, big.mark = ","),

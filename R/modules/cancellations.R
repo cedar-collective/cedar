@@ -232,11 +232,11 @@ cancellationsServer <- function(id, sections, error_handler = NULL) {
       data <- cn_data()
       req(data)
       rate <- data$timing_summary$parse_rate
-      tags$p(paste0(
-        "Days before start compare the cancellation date written in the section comments with the ",
-        "section's start date, or its census date when the start date is missing. ",
-        if (length(rate) == 1 && !is.na(rate)) paste0(round(rate * 100, 1), "% of cancelled rows in this run had a parseable date. ") else "",
-        "Only cancellations 0 to 100 days before start are drawn; the scope bar counts the rest."))
+      cedar_method_notes(
+        count = "We read the date of the cancellation from the section's comments, and count the days from then to the section's first day. If the first day is missing we use its census date.",
+        left_out = c(
+          if (length(rate) == 1 && !is.na(rate)) paste0(round(rate * 100, 1), "% of the cancelled sections had a date we could read."),
+          "The chart shows sections cancelled up to 100 days before they began. The bar above counts the others."))
     })
 
     cn_dept_plot_data <- reactive({
@@ -405,19 +405,17 @@ cancellationsServer <- function(id, sections, error_handler = NULL) {
           tabPanel("Cancelled Sections",
             subtab_header("Cancelled Sections",
               "Every cancelled section in the filters' scope.",
-              method = tags$p(paste(
-                "One row per cancelled (status C) section row. Removed (R) and suspended (S) sections",
-                "are not listed; the scope bar counts them."))),
+              method = cedar_method_notes(
+                start = "We take the class schedule and list every section marked as cancelled (status C). Each section has one row.",
+                left_out = "Sections that were removed (R) or suspended (S) are not listed. The bar above counts them.")),
             reactable::reactableOutput(session$ns("cn_cancelled_sections"))),
           tabPanel("By Department",
             subtab_header("By Department",
               "Which departments had the most sections cancelled in the selected terms.",
-              method = tags$p(paste(
-                "Counts cancelled (status C) section rows in the filters' scope; removed (R) and",
-                "suspended (S) sections are not counted. Every department is on one scale, ordered by",
-                "its total across the selected terms, which stack oldest to newest. Departments with no",
-                "cancelled sections are not listed. A count is not a rate: a department that schedules",
-                "more sections has more to cancel."))),
+              method = cedar_method_notes(
+                count = "We count each department's cancelled sections in the terms you chose. Each bar is divided by term, oldest first.",
+                left_out = "Departments with no cancelled sections are not listed. Sections that were removed or suspended are not counted.",
+                caution = "A department that offers more sections has more to cancel. This is a count, and does not show how often a department cancels.")),
             uiOutput(session$ns("cn_dept_term_ui"))),
           tabPanel("Timing",
             subtab_header("Timing", "How long before the start of term each department cancelled.",
@@ -425,16 +423,15 @@ cancellationsServer <- function(id, sections, error_handler = NULL) {
             plotOutput(session$ns("cn_timing_plot"))),
           tabPanel("Common Courses",
             subtab_header("Common Courses", "Which courses are cancelled term after term.",
-              method = tags$p(paste(
-                "Courses ranked by cancelled sections across the selected terms, then by the number",
-                "of terms with a cancellation, grouped by campus and college."))),
+              method = cedar_method_notes(
+                count = "We count each course's cancelled sections over the terms you chose, separately for each campus and college. Courses with the most cancelled sections come first. When two are equal, the one cancelled in more terms comes first.")),
             reactable::reactableOutput(session$ns("cn_common_courses"))),
           tabPanel("Trends",
             subtab_header("Trends", "How many sections each department cancelled, term by term.",
-              method = tags$p(paste(
-                "Every term in the data, not only the selected terms: a Fall, Spring or Summer choice",
-                "is kept, specific terms are ignored. Departments outside the ten with the most",
-                "cancellations are grouped as Other."))),
+              method = cedar_method_notes(
+                count = "We count every term in our records, even if you chose only some above. A choice of fall, spring or summer still applies.",
+                left_out = "The ten departments with the most cancelled sections have their own color. The rest are together as Other.",
+                caution = "We do not test whether a change is larger than chance, and we do not adjust for how many sections were offered.")),
             plotly::plotlyOutput(session$ns("cn_trends_plot"), height = "480px"),
             cedar_data_panel(reactable::reactableOutput(session$ns("cn_trends_table")),
                              description = "Each department's cancelled sections, term by term.")

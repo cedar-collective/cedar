@@ -210,28 +210,20 @@ genEdExploreUI <- function(id, sections, dept_choices, current_term = NULL, defa
 
       dashboard_section(
         "Department Summary",
-        "Gen Ed teaching load by department: how many courses each offers and how much enrollment it carries.",
+        "How many Gen Ed courses each department offers, and how many students are in them.",
         uiOutput(ns("dept_table_ui"))
       ),
 
       dashboard_section(
         "DFW Rates by Course",
-        tagList(
-          tags$p(
-            class = "cedar-dashboard-section-description",
-            cedar_definition_summary("dfw")
-          ),
-          tags$p(
-            class = "cedar-dashboard-section-description",
-            tags$strong("This table's scope. "),
-            "Each row keeps delivery campus separate and requires at least ",
-            GEN_ED_MIN_N, " classified attempts. DFW % equals Non-W DFW % plus W %. ",
-            "Early Drop % uses attempts plus early drops as a different denominator. ",
-            "The overall DFW card uses all classified attempts in the selected scope, so it ",
-            "is not calculated from only the rows that clear this display threshold."
-          )
-        ),
-        cedar_definition_panel("dfw", "How DFW is counted"),
+        "The share of students in each Gen Ed course who ended with a D, an F or a withdrawal.",
+        method = cedar_method_notes(
+          start = "We take every grade and every late withdrawal in the Gen Ed courses chosen above. Each campus has its own row.",
+          count = c(
+            "DFW % is the share of those students who ended with a D, an F or a withdrawal. It is the sum of the two columns beside it: withdrawals, and everything else that did not pass.",
+            "Early Drop % is different. It is the early drops as a share of all the students who started, including those who dropped early."),
+          left_out = paste0("A course needs at least ", GEN_ED_MIN_N, " students with a result to have a row. The DFW figure at the top of the page includes every course, so it is not an average of these rows."),
+          statistics = "dfw-rates#rate", definition = "dfw"),
         uiOutput(ns("dfw_table_ui"))
       ),
 
@@ -275,7 +267,7 @@ deptProfileGenEdUI <- function(id, sections = NULL, current_term = NULL) {
     ),
     dashboard_section(
       "Gen Ed Enrollment",
-      "Department-scoped Gen Ed enrollment across available terms.",
+      "Students in this department's Gen Ed courses, term by term.",
       fluidRow(
         column(6,
           dashboard_subsection(
@@ -312,39 +304,40 @@ deptProfileGenEdUI <- function(id, sections = NULL, current_term = NULL) {
       "This Unit's Own Gen Ed, Taken by Its Graduates",
       "Which of this department's own Gen Ed courses did its graduates take, and when?",
       method = tagList(
-        tags$p("Every graduate whose entire UNM record falls inside the available data is counted: those who ",
-               "first enrolled after the data begins and earned an awarded degree before it ends. Graduates ",
-               "already enrolled when the data starts are left out because their early coursework is missing, ",
-               "and including them would understate every rate here."),
+        cedar_method_notes(
+          start = "We take the department's graduates whose whole time here is in our records: they first enrolled after our records begin, and were awarded a degree before our records end.",
+          count = "For each graduate we look up every Gen Ed course they took here.",
+          left_out = "Graduates who were already here when our records begin are left out. We cannot see their first courses, which is when most students take Gen Ed, so including them would make every share too low.",
+          statistics = "pathways#gen-ed"),
         uiOutput(ns("grad_ge_exclusions"))),
       uiOutput(ns("grad_ge_meta")),
       info_panel(
-        "This counts the Gen Ed courses graduates took, not the requirements those courses met", tone = "warning",
-        tags$p("CEDAR sees that a graduate took a course; it does not see the degree audit that decided what the ",
-               "course counted for. A History major's History course from the Gen Ed list may have met a Gen Ed ",
-               "area, a major requirement, both or neither. So the counts run below the requirement where a ",
-               "student arrived with AP, IB, dual-credit or transfer work CEDAR cannot see, and above it where a ",
-               "Gen Ed course also served a major or elective slot. Read this section as how much of its own Gen ",
-               "Ed teaching the department supplies to its own majors, not as how they met Gen Ed.")),
+        "This counts the Gen Ed courses graduates took. It does not show which requirements they met", tone = "warning",
+        tags$p("We can see that a graduate took a course. We cannot see which requirement it was used for. A History ",
+               "major's History course from the Gen Ed list may have met a Gen Ed requirement, a major requirement, ",
+               "both or neither. The number can be lower than the requirement when a student arrived with AP, IB, ",
+               "dual-credit or transfer courses, which we cannot see. It can be higher when a Gen Ed course was also ",
+               "used for the major or as an elective. So this section shows how much of its own Gen Ed teaching the ",
+               "department does for its own majors.")),
       dashboard_subsection(
         "Who These Graduates Are",
         "How much of each graduate's degree happened here, which decides how much of their Gen Ed CEDAR can see.",
-        method = tags$p("A graduate who transferred in as a junior met most of Gen Ed somewhere CEDAR cannot see, ",
-                        "and shows up here with very few courses: not because they skipped Gen Ed, but because it ",
-                        "is not in this data. Read the averages above against this table. This department's own ",
-                        "Gen Ed courses are counted apart from everyone else's, so the two never blend into one figure."),
+        method = cedar_method_notes(
+          count = "We group the graduates by how far along they were when they first enrolled here. The department's own Gen Ed courses are counted separately from other departments'.",
+          caution = "A graduate who transferred in as a junior took most of their Gen Ed somewhere else, and we cannot see it. They show few courses here for that reason. Look at the averages above with this table in mind.",
+          statistics = "pathways#gen-ed"),
         reactable::reactableOutput(ns("grad_ge_entry_table"))
       ),
       uiOutput(ns("grad_ge_own_meta")),
       dashboard_subsection(
         "When Graduates Take This Unit's Gen Ed",
         "At what point in their time here did graduates take each of this department's Gen Ed courses?",
-        method = tags$p("Each cell is the share of every graduate counted here who took that course at that ",
-                        "point, not a share of the students who happened to reach that point. Every cell is ",
-                        "therefore on one scale: a position only a handful of graduates reached shows a small ",
-                        "percentage, rather than a large one resting on a handful of transcripts. Read across a ",
-                        "row and the cells sum to that course's % of Grads in the table below. The control sets ",
-                        "what \"that point\" means, and governs both heatmaps on this tab."),
+        method = cedar_method_notes(
+          count = c(
+            "Each cell is the share of all the graduates counted here who took that course at that point. Add the cells across a row and you get the course's % of Grads in the table below.",
+            "You can choose how to measure the point: by classification, credits or terms here. The choice changes both charts on this tab."),
+          caution = "Every cell is out of all the graduates. A point that few graduates reached has small shares for that reason.",
+          statistics = "pathways#gen-ed"),
         div(class = "explore-filter-row",
           radioButtons(ns("grad_ge_axis"), "Position courses by",
             choices  = GRAD_GEN_ED_AXES,
@@ -358,9 +351,10 @@ deptProfileGenEdUI <- function(id, sections = NULL, current_term = NULL) {
       dashboard_subsection(
         "Which of This Unit's Gen Ed Courses Graduates Take",
         "How many of these graduates took each of this department's Gen Ed courses?",
-        method = tags$p("% of Grads is the share of the graduates counted here who took the course at least once ",
-                        "before graduating. Retakes count once. Percentages do not sum to 100: a graduate takes ",
-                        "many Gen Ed courses, and the same student appears in every row they took."),
+        method = cedar_method_notes(
+          count = "% of Grads is the share of these graduates who took the course at least once before they graduated. Taking it twice counts once.",
+          caution = "A graduate takes several Gen Ed courses, so the shares add to more than 100%.",
+          statistics = "pathways#gen-ed"),
         uiOutput(ns("grad_ge_own_table_ui"))
       )
     ),
@@ -370,45 +364,45 @@ deptProfileGenEdUI <- function(id, sections = NULL, current_term = NULL) {
     dashboard_section(
       "All Gen Ed Taken by This Department's Graduates",
       "Which Gen Ed courses, from any department, did the same graduates take?",
-      method = tagList(
-        tags$p("The same graduates as above, now counting every Gen Ed course they took anywhere at UNM rather ",
-               "than only this department's. Read it against the section above: that one is the part the ",
-               "department supplied to its own majors, this one is the whole of what they took."),
-        tags$p("The graduates counted are few in the early years of the data window and grow as the window ",
-               "lengthens. Read these as patterns, not as departmental statistics.")),
+      method = cedar_method_notes(
+        start = "We take the same graduates as above, and count every Gen Ed course they took here, from any department. The section above counts only this department's.",
+        caution = "Few graduates from the early years of our records can be counted, and more can be each year. A small department may have only a handful.",
+        statistics = "pathways#gen-ed"),
       uiOutput(ns("grad_ge_all_meta")),
       dashboard_subsection(
         "When Graduates Take Gen Ed",
         "At what point did these graduates take each Gen Ed course, whichever department taught it?",
-        method = tags$p("Same axis, same graduates and same denominator as the heatmap above: the share is out of ",
-                        "every graduate counted here, whichever department taught the course, so the two maps ",
-                        "compare cell for cell. The control in the section above changes the axis."),
+        method = cedar_method_notes(
+          count = "Each cell is the share of all the graduates counted here who took that course at that point, the same as the chart above. You can compare the two cell by cell. The choice in the section above changes this chart too.",
+          statistics = "pathways#gen-ed"),
         uiOutput(ns("grad_ge_plot_ui"))
       ),
       dashboard_subsection(
         "Which Gen Ed Courses Graduates Take",
         "How many of these graduates took each Gen Ed course?",
-        method = tags$p("% of Grads is the share of the graduates who took the course at least once before ",
-                        "graduating: the same rows and numbers as the table above, with the rest of UNM's Gen Ed ",
-                        "added back in. The Own Unit column marks the rows that also appear above."),
+        method = cedar_method_notes(
+          count = "% of Grads is the share of these graduates who took the course at least once before they graduated. The courses in the table above are here too, with every other department's. The Own Unit column marks them.",
+          statistics = "pathways#gen-ed"),
         uiOutput(ns("grad_ge_table_ui"))
       )
     ),
     dashboard_section(
       "Course Outcomes",
       "How often do students not pass this department's Gen Ed courses?",
-      method = tagList(
-        cedar_definition_note("dfw"),
-        tags$p("Course and instructor rows keep delivery campuses separate and require at least ",
-               GEN_ED_MIN_N, " classified attempts. Instructor rows are descriptive associations, ",
-               "not causal evidence, and are not a basis for evaluating teaching.")),
+      method = cedar_method_notes(
+        count = cedar_definition_plain("dfw"),
+        left_out = paste0("A row needs at least ", GEN_ED_MIN_N, " attempts. Each campus has its own rows."),
+        caution = "Instructors teach different students at different times. These rates do not measure teaching.",
+        statistics = "dfw-rates#rate", definition = "dfw"),
       dashboard_subsection(
         "DFW Rates by Course",
         "Each course's DFW rate on each campus.",
-        method = tags$p("One row per course per campus, so face-to-face and online sections are not blended into ",
-                        "a single rate. DFW % equals Non-W DFW % + W %, each computed from its own counts. Early ",
-                        "drops are excluded from DFW: Early Drop % uses attempts plus early drops as its base, so ",
-                        "it does not add into the other columns."),
+        method = cedar_method_notes(
+          count = c(
+            "Each row is one course on one campus, so in-person and online classes are not mixed.",
+            "DFW % is made of two parts: withdrawals (W %) and grades that did not pass (Non-W DFW %). The two add up to it.",
+            "Early Drop % is the share of everyone who signed up, including those who dropped early. It is not part of DFW %, and does not add to the other columns."),
+          statistics = "dfw-rates#rate"),
         uiOutput(ns("dfw_table_ui"))
       ),
       uiOutput(ns("instructor_dfw_access"))
@@ -726,9 +720,8 @@ gen_ed_module_server <- function(input, output, session, students, attempts, sec
     gen_ed_table_output_or_note(
       d$dfw_by_course,
       session$ns("dfw_table"),
-      paste0("No DFW table rows met the current filters and fixed ", GEN_ED_MIN_N,
-             "-attempt display threshold. Section enrollment can still appear above when ",
-             "class-list outcomes are unavailable or below the threshold."),
+      paste0("No course in these filters has ", GEN_ED_MIN_N,
+             " students with a grade. A course can still appear in the enrollment tables above."),
       "DFW"
     )
   })
@@ -815,7 +808,7 @@ gen_ed_module_server <- function(input, output, session, students, attempts, sec
     instructor_header <- tagList(
       h5("Restricted Instructor DFW", class = "cedar-section-heading"),
       tags$p(
-        "Instructor DFW rates by campus for the same courses, each shown against the course rate on that campus and the gap between them. Attempts is the denominator; read a gap on a small number of attempts as noise.",
+        "Each instructor's DFW rate in these courses, beside the course's rate on the same campus, and the gap between them. Attempts is the number of students with a grade or a late withdrawal. With few attempts, a gap is often chance.",
         class = "text-hint"
       )
     )
@@ -955,9 +948,8 @@ gen_ed_module_server <- function(input, output, session, students, attempts, sec
     gen_ed_table_output_or_note(
       d$instructor_dfw,
       session$ns("instructor_dfw_table"),
-      paste0("No instructor DFW rows met the current filters and fixed ", GEN_ED_MIN_N,
-             "-attempt display threshold. This can happen when course-level rows exist but ",
-             "each instructor group is below the threshold."),
+      paste0("No instructor in these filters has ", GEN_ED_MIN_N,
+             " students with a grade in one course on one campus."),
       "instructor DFW"
     )
   })
@@ -1057,10 +1049,8 @@ gen_ed_module_server <- function(input, output, session, students, attempts, sec
     gen_ed_table_output_or_note(
       d$associations,
       session$ns("assoc_table"),
-      paste0("No course association rows met the current filters and fixed ", GEN_ED_MIN_N,
-             "-student display threshold. This means no qualifying course groups had ",
-             "enough eligible students after excluding students with prior majors or ",
-             "pre-majors in the course department."),
+      paste0("No course in these filters has ", GEN_ED_MIN_N,
+             " students who could still have entered the department. Students who were already a major or pre-major there are not counted."),
       "course association"
     )
   })
@@ -1336,15 +1326,15 @@ deptProfileGenEdServer <- function(id, students, attempts, sections, programs, d
             )),
             column(4, div(class = "stat-card",
               p(format(excluded, big.mark = ","), class = "stat-num"),
-              p("graduates not readable", class = "stat-lbl"),
-              p(class = "stat-compare", "their record starts or ends outside the data")
+              p("graduates left out", class = "stat-lbl"),
+              p(class = "stat-compare", "we cannot see their whole time here")
             )),
             column(4, div(class = "stat-card",
               # Calendar years, not fmt_term()'s season labels — stripping the
               # season off "Fall 2019" leaves "Fall", which is what this showed.
               p(sprintf("%d\u2013%d", m$min_data_term %/% 100L, m$max_data_term %/% 100L),
                 class = "stat-num"),
-              p("enrollment data window", class = "stat-lbl"),
+              p("enrollment records", class = "stat-lbl"),
               p(class = "stat-compare",
                 sprintf("%s to %s", fmt_term(m$min_data_term), fmt_term(m$max_data_term)))
             ))
@@ -1360,11 +1350,9 @@ deptProfileGenEdServer <- function(id, students, attempts, sections, programs, d
       if (is.null(d)) return(NULL)
       m <- d$cohort_meta
       tags$p(sprintf(
-        paste("Data window %s to %s. Excluded: %s graduates enrolled before the window",
-              "opened, %s with no enrollment records, %s whose only enrollment postdates",
-              "their degree, %s graduate-level degrees (Gen Ed is an undergraduate",
-              "requirement). Averages count every graduate counted here, including those",
-              "with no Gen Ed on record."),
+        paste("Our records run from %s to %s. We left out %s graduates who were here before they begin,",
+              "%s with no enrollment records, %s who only enrolled after their degree, and %s graduate",
+              "degrees. The averages include graduates who took no Gen Ed here."),
         fmt_term(m$min_data_term), fmt_term(m$max_data_term),
         format(m$n_left_truncated, big.mark = ","),
         format(m$n_no_records, big.mark = ","),
@@ -1506,17 +1494,16 @@ deptProfileGenEdServer <- function(id, students, attempts, sections, programs, d
     output$grad_ge_axis_note <- renderUI({
       axis <- input$grad_ge_axis %||% GRAD_GEN_ED_DEFAULT_AXIS
       if (identical(axis, "relative_term")) {
-        info_panel("Terms enrolled counts time here, not progress through the degree", tone = "warning",
-          tags$p("The count starts at each graduate's first term at UNM, so term 1 really is their first ",
-                 "semester: these graduates all started inside the data window. Summer does not advance ",
-                 "the count. A student who transferred in arrives with standing this axis cannot see, so ",
-                 "their term 1 may be junior-level work."))
+        info_panel("Term 1 is a student's first term here, even for a transfer student", tone = "warning",
+          tags$p("We count terms from each graduate's first term at UNM. Summer does not count as a term. A student ",
+                 "who transferred in as a junior also starts at term 1, so some courses that look early were ",
+                 "taken late in the degree."))
       } else {
-        info_panel("UNM credits leave out transfer, AP, dual-credit and CLEP hours", tone = "warning",
-          tags$p("Credits completed here entering the term, in 30-credit bands, so a course in the 0-30 band ",
-                 "was taken in the first year of coursework. A student who arrived with credit places earlier ",
-                 "here than their true standing, and the upper bands hold far fewer graduates than the lower ",
-                 "ones, sharply so in departments where transfer credit is common."))
+        info_panel("These credits leave out transfer, AP, dual-credit and CLEP credit", tone = "warning",
+          tags$p("Each column is 30 credits earned here before the term began, so the first column is about a ",
+                 "full-time student's first year. A student who arrived with credit is further along than the ",
+                 "column says. Fewer graduates reach the later columns, especially in departments with many ",
+                 "transfer students."))
       }
     })
 
@@ -1543,13 +1530,12 @@ deptProfileGenEdServer <- function(id, students, attempts, sections, programs, d
                 if (nrow(dropped) == 1L) "position is" else "positions are", if (nrow(dropped) == 1L) "it" else "them"),
         tone = "warning",
         sprintf(
-          paste("Positions not shown, with the number of graduates who ever",
-                "reached them: %s. A position needs %d graduates to be drawn and a cell",
-                "needs %d, so one transcript is never rendered as a percentage.%s"),
+          paste("Not shown, with the number of graduates who got that far: %s. We draw a column when at least",
+                "%d graduates reached it, and a cell when it has at least %d.%s"),
           phrase, g$min_band_n, g$min_n,
           if (identical(g$x_axis, "unm_credit_band"))
-            paste(" Few graduates reach the highest credit bands because these are UNM",
-                  "credits only — most of this cohort earned part of their degree elsewhere.")
+            paste(" Few graduates have that many credits from here, because most earned part of",
+                  "their degree somewhere else.")
           else "")
       )
     })

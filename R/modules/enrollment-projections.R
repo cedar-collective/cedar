@@ -200,8 +200,7 @@ projection_plan_steps_ui <- function(steps) {
   section_block(
     "How this plan was built",
     description = paste(
-      "Every number below comes from the saved projection; nothing is",
-      "estimated when this window opens."
+      "Each number below, and where it came from."
     ),
     tags$table(
       class = "enrollment-projection-steps",
@@ -247,60 +246,48 @@ projection_columns_explainer <- function() {
   info_panel(
     "Reading the table: what each column means",
     tags$ul(
-      item("Course", "with its academic department beneath."),
-      item("Sections", "to plan, with the registrations they are planned for",
-           "beneath: the projection plus what the plan adds, divided by the",
-           "section size (the target schedule's average, otherwise the recent",
-           "median), rounded up. \"Plan at least\" in a course's detail when the",
-           "same term last year filled its seats, so it may have turned students",
-           "away."),
-      item("Plan adds", "are the registrations the plan adds to the",
-           "projection: the change in the course's feeder courses in the term",
-           "just finished, up or down, and a pressure bump for a course that is",
-           "always near full, with the sections they add beneath. A dash means",
-           "neither; the course's detail says why."),
-      item("Registrations", "is the projection: everyone expected to sign up,",
-           "including students who drop. Beneath it, the range past forecasts",
-           "usually landed in, which assumes seats like last year's; a course's",
-           "detail says when the draft schedule moves them."),
-      item("Students (day 1)", "is the students expected in a seat when classes",
-           "begin, fewer than registrations because early drops free seats. It",
-           "is context, not the planning number."),
-      item("Day-1 fill", "is the share of seats filled on the first day of the",
-           "same term last year, the term the plan starts from: full at",
-           paste0(projection_percent(CEDAR_FULL_FILL), ","), "near full at",
-           paste0(projection_percent(CEDAR_NEAR_FULL_FILL), ","),
-           "with the students left waiting beneath. Unknown says why."),
-      item("First day / sections", "shows the last four same-season terms. A",
-           "dash means the course was not offered or its first day cannot be",
-           "reconstructed."),
-      item("Flags", "say what no column does: one campus full while the other",
-           "had room, students left waiting in the term just finished (enough",
-           "to fill", projection_percent(defaults$preceding_waiting_flag_sections),
-           "of a section or more; context, never added to the plan), a sharp",
-           "change in that term, a forecast far off while the course had seats",
-           "to spare, a volatile course with no track record, or forecasts that",
-           "disagree. Most rows have none."),
-      item("Reliability", "is how far past forecasts for the course landed from",
-           "what happened, on average, each made with only the evidence",
-           "available at the time. Its colour is the rating: High within", close,
-           paste0(", Moderate ", close, " to ", fair, ", Low more than ", fair, "."),
-           "Beneath it, in how many of those terms the course's seats moved",
+      item("Course", "has its department underneath."),
+      item("Sections", "is how many sections to plan. The number underneath is the",
+           "registrations they are planned for. We divide those registrations by the",
+           "section size on the schedule (or the usual size in recent terms) and round up.",
+           "A course's own page says \"Plan at least\" when its seats were full in",
+           "the same term last year, because it may have turned students away."),
+      item("Plan adds", "is what we add to the projection. It can go up or down. Part of it",
+           "follows the courses students usually take just before this one. The rest is an",
+           "extra for courses that are always near full. The sections it adds are underneath.",
+           "A dash means we add nothing, and the course's own page says why."),
+      item("Registrations", "is the projection: everyone we expect to sign up, including",
+           "students who later drop. Underneath is the range where past forecasts",
+           "usually landed. It assumes about as many seats as last year."),
+      item("Students (day 1)", "is how many we expect in class on the first day. It is",
+           "lower than registrations because some students drop before then."),
+      item("Day-1 fill", "is the share of seats taken on the first day of the same term",
+           "last year. Full means at least", paste0(projection_percent(CEDAR_FULL_FILL), ","),
+           "and near full means at least", paste0(projection_percent(CEDAR_NEAR_FULL_FILL), "."),
+           "Underneath is how many students were still waiting."),
+      item("First day / sections", "shows the last four terms of the same season. A dash means",
+           "the course was not offered, or we cannot tell who was there on the first day."),
+      item("Flags", "point out things the other columns do not show: one campus was full while",
+           "the other had room, many students were still waiting in the term just finished (enough",
+           "for", projection_percent(defaults$preceding_waiting_flag_sections),
+           "of a section or more), enrollment changed sharply in that term, a past forecast",
+           "was far off when the course had empty seats, enrollment goes up and down a lot and we",
+           "have few past forecasts, or the two forecasts disagree. Most courses have no flags."),
+      item("Reliability", "is how far off our past forecasts for the course were, on average.",
+           "High means within", paste0(close, ", Moderate means ", close, " to ", fair,
+                                       ", and Low means more than ", fair, "."),
+           "Underneath is how many of those terms had a change in seats of",
            projection_percent(defaults$seat_consistency_change), "or more."),
-      item("Own history and evidence", "are in each course's detail: how much",
-           "its enrollment swings from year to year, using no model, and how",
-           "many past forecasts stand behind its reliability.")
+      item("Own history and evidence", "are on each course's own page. They say how much its",
+           "enrollment changes from year to year, and how many past forecasts we have for it.")
     ),
     tags$p(
-      "Most of a far-off forecast's miss follows the seats. A course near full on",
-      "the first day registers about as many students as it has seats, so when",
-      "its seats moved the way of the miss, or held, the schedule set the number",
-      "and the projection holds if the seats do. A course with seats to spare",
-      "could have drawn more or fewer students whatever its seats did, and seats",
-      "that moved against the miss cannot explain it, so a miss there is the",
-      "forecast's own, and is flagged."
+      "When a forecast was far off, it was usually because the number of seats changed. A course",
+      "that is near full registers about as many students as it has seats. If it gets more",
+      "seats or fewer, its registrations change with them. A course with empty seats is",
+      "different. If a forecast was far off there, the forecast itself was wrong, and we flag it."
     ),
-    description = "Every column, and when a miss is the schedule's rather than the forecast's.",
+    description = "Every column, and how to tell whether a forecast was off because the seats changed.",
     class = "enrollment-projection-guide"
   )
 }
@@ -313,83 +300,67 @@ projection_build_explainer <- function(shown = NULL, track_record = NULL) {
   info_panel(
     "How a course's plan is built, step by step",
     tags$ol(
-      tags$li(tags$strong("Last year's registrations."),
-              " The start is the same season last year: everyone who registered,",
+      tags$li(tags$strong("Start with last year."),
+              " We count everyone who registered for the course in the same season last year,",
               " including students who dropped. ", track_record),
-      tags$li(tags$strong("Waiting students for near-full courses."), paste0(
-        " When the same term last year was near full (",
+      tags$li(tags$strong("Add the students who could not get in."), paste0(
+        " If the course was near full last year (",
         projection_percent(CEDAR_NEAR_FULL_FILL),
-        " or more of the seats taken on the first day), the students still",
-        " waiting, who registered nowhere in the market, are added to it in",
-        " the adjusted forecast."
+        " or more of its seats taken on the first day), the adjusted forecast adds the",
+        " students who were still waiting and did not get into the course anywhere in",
+        " Albuquerque or online."
       )),
-      tags$li(tags$strong("Changes in the term just finished."),
-              " The adjusted forecast also adds the change in the course's own",
-              " and its feeder courses' enrollment in the term just finished, times",
-              " the share that historically carried over. A feeder is a course",
-              " whose students go on to this one at least three times as often as",
-              " the market's students do, shown with that multiple; most are the",
-              " large first-year courses, which is where the change comes from. A course",
-              " listed as the one taken just before (Composition I before II, say)",
-              " carries its change at its own rate. The change can take a near-full course",
-              " below last year's count: a count that stopped at its seats says demand",
-              " was higher last year, not that it cannot fall. Two terms ahead,",
-              " that term has not happened yet, so the change is left out and the",
-              " course's detail says so."),
-      tags$li(tags$strong("Choosing a forecast."), paste0(
-        " Last year's number is used unless the adjusted forecast beat it by ",
-        defaults$selection_challenger_margin * 100, " points of error on at least ",
-        defaults$selection_min_backtests, " earlier past forecasts, judged at",
-        " each past term with only the evidence available then."
+      tags$li(tags$strong("Look at the term just finished."),
+              " The adjusted forecast also looks at whether this course, and the courses students",
+              " usually take just before it, grew or shrank in the term just finished. We add",
+              " the share of that change that carried over in past years. A course counts as",
+              " coming before this one when its students are at least three times as likely as",
+              " others to take this one next. Most of these are large first-year courses. For a",
+              " forecast two terms ahead, that term has not happened yet, so we leave this step",
+              " out and the course's own page says so."),
+      tags$li(tags$strong("Choose between the two."), paste0(
+        " We use last year's number unless the adjusted forecast has done better. It has to have",
+        " been closer by ", defaults$selection_challenger_margin * 100, " percentage points or more, over at least ",
+        defaults$selection_min_backtests, " past terms. For each past term we use only what we",
+        " would have known at the time."
       )),
-      tags$li(tags$strong("The feeder adjustment."), paste0(
-        " When last year's number is the forecast, a Spring plan still follows",
-        " the Fall just finished: the listed predecessor's change always counts,",
-        " and the other feeder courses' change counts when they moved ",
+      tags$li(tags$strong("Follow the courses before it (Spring only)."), paste0(
+        " When we use last year's number, a Spring plan still follows the Fall that just",
+        " finished. If a course is listed as the one students take right before this one, we",
+        " add its change every time. For the other courses we add their change only when it is ",
         projection_percent(defaults$plan_feeder_change),
-        " or more, either way, each times the share that historically carried",
-        " over. Smaller moves are noise against a course's own year. When the",
-        " adjusted forecast is published it already holds these changes, and",
-        " the plan adds nothing. A Fall plan does not follow its feeders:",
-        " following them made past Spring forecasts closer and past Fall",
-        " forecasts no closer, because a Spring feeder's change pointed the way",
-        " the Fall course moved no more often than chance."
+        " or more. We do not do this for Fall plans, because in past years it did not make",
+        " them any closer."
       )),
-      tags$li(tags$strong("A pressure bump for courses always near full."), paste0(
-        " A course near full on the first day in every recent same-season term",
-        " with a first-day count gets ",
-        projection_percent(defaults$pressure_bump_share),
-        " of last year's registrations on top of its forecast, or the students",
-        " left waiting if that is more. A near-full",
-        " course's registrations follow its seats, so last year's count",
-        " understates what it would draw, and that backlog stays whatever its",
-        " feeders do. It changes the plan, never the forecast or its",
-        " reliability."
+      tags$li(tags$strong("Add a little for courses that are always near full."), paste0(
+        " If a course was near full on the first day in every recent term of the same season, we",
+        " add ", projection_percent(defaults$pressure_bump_share),
+        " to last year's registrations, or the number of students still waiting if that is",
+        " more. We call this the pressure bump. A full course can only register as many students",
+        " as it has seats, so last year's number is probably too low. This changes the plan. It",
+        " does not change the forecast or how we score it."
       )),
-      tags$li(tags$strong("Sections."),
-              " Registrations plus what the plan adds, divided by the section size",
-              " and rounded up. Registrations run about 8% above the students in a",
-              " seat on day one, and that margin is deliberate: running short of",
-              " seats costs more than an empty one.")
+      tags$li(tags$strong("Turn students into sections."),
+              " We divide the planned registrations by the section size and round up.",
+              " Registrations are usually about 8% above the number in class on the first day.",
+              " We plan for registrations on purpose, because too few seats is a bigger problem",
+              " than a few empty ones.")
     ),
     if (!is.null(shown)) tagList(
       tags$p(tags$strong("For the courses shown"), class = "mb-1"),
       shown
     ),
     tags$p(paste0(
-      "Whether seats were full is judged on the first day of classes, from",
-      " each student's registration and drop dates: near full at ",
-      projection_percent(CEDAR_NEAR_FULL_FILL), ", full at ",
-      projection_percent(CEDAR_FULL_FILL), ". Census, three weeks later, follows",
-      " the drops, so a course full on day one can read below capacity there.",
-      " A term whose class lists carry no status dates is shown as unknown,",
-      " never filled in from census. So is a term pulled before one of its",
-      " later sessions began, unless the sessions that had begun already fill ",
-      projection_percent(CEDAR_NEAR_FULL_FILL), " of all its seats."
+      "We decide whether a course was full by counting who was registered on the first day of",
+      " class, from the dates students registered and dropped. Near full is ",
+      projection_percent(CEDAR_NEAR_FULL_FILL), " of the seats and full is ",
+      projection_percent(CEDAR_FULL_FILL), ". By census, three weeks later, some students have",
+      " dropped, so a course that started full can look as if it had room. If a term's records",
+      " have no dates, or were downloaded before some of its sessions began, we show it as",
+      " unknown."
     )),
-    # The full definition, its exclusions and limits are in the docs.
-    cedar_definition_links("enrollment-projection"),
-    description = "From last year's registrations to sections: every step, and why it is there.",
+    tags$p(cedar_docs_link("methods/projections#the-forecast", "The full account, with how we test it →")),
+    description = "From last year's registrations to the number of sections, and why each step is there.",
     class = "enrollment-projection-build"
   )
 }
@@ -418,24 +389,20 @@ projection_error_explainer <- function(error_sources, range_coverage) {
     tags$p(range_coverage$sentence),
     tags$p(tags$strong("What the projection does not account for"), class = "mb-1"),
     tags$ul(
-      tags$li("The target term's draft schedule. The forecast assumes seats",
-              " like last year's; the Draft schedule tab sets the draft",
-              " beside the plan."),
-      tags$li("Policy changes, such as new placement cutoffs or requirements."),
-      tags$li("How many students a full course turned away. The pressure bump",
-              " stands in for it until waitlists can measure it."),
-      tags$li("Terms whose class lists carry no status dates, or were pulled",
-              " before a later session began.")
+      tags$li("The draft schedule. The forecast assumes about as many seats as last year.",
+              " The Draft schedule tab shows the draft beside the plan."),
+      tags$li("Changes in policy, such as new placement scores or requirements."),
+      tags$li("How many students a full course turned away. The pressure bump is our best guess",
+              " until we have enough waitlist records to measure it."),
+      tags$li("Terms whose records have no dates, or were downloaded before some sessions began.")
     ),
     tags$p(
-      "To judge one course, open it: its detail says whether its past misses",
-      " came when it was near full and its seats moved the way of the miss or",
-      " held (the schedule's), or when it had seats to spare or its seats moved",
-      " against the miss (the forecast's)."
+      "To check one course, open it. It says whether its past forecasts were off because the",
+      " number of seats changed, or because the forecast was wrong."
     ),
     description = paste0(
-      "Past misses by cause, from ", format(error_sources$n_folds, big.mark = ","),
-      " past forecasts: most came when a near-full course's seats set the number."
+      "Why past forecasts were off, from ", format(error_sources$n_folds, big.mark = ","),
+      " of them. Most were for near-full courses whose number of seats changed."
     ),
     class = "enrollment-projection-error-sources"
   )
@@ -452,27 +419,24 @@ projection_in_brief_ui <- function(record) {
     class = "enrollment-projection-brief",
     tags$ul(
       class = "enrollment-projection-brief-list",
-      line("Start.", "The course's registrations in the same season last year,",
-           " everyone who signed up, including students who later dropped."),
-      line("Adjust only with evidence.", "The students still waiting when last",
-           " year was near full, and the enrollment changes in the term just",
-           " finished, are added only where that forecast beat last year's",
-           " number on earlier terms."),
+      line("Start.", "We count everyone who registered for the course in the same season last",
+           " year, including students who later dropped."),
+      line("Adjust only with evidence.", "A second forecast adds students who were still waiting",
+           " and changes in the term just finished. We use it only for courses where it has been",
+           " closer in past terms."),
       line("Plan.", paste0(
-        "A course near full every recent year is planned for ",
+        "If a course has been near full every recent year, we plan for ",
         projection_percent(defaults$pressure_bump_share),
-        " more; registrations are divided by the section size and rounded up."
+        " more. Then we divide by the section size and round up."
       )),
-      line("Check.", "Every past term is re-forecast with only what was known",
-           " then. ", record),
+      line("Check.", "We forecast every past term again, using only what we would have known at",
+           " the time. ", record),
       # The draft schedule is in the data once it is posted, and the page
       # sets it beside the plan; what the forecast lacks is not the sight of
       # it but any use of it, since seats are never a predictor.
-      line("Limit.", "The forecast assumes seats like last year's and is not",
-           " changed by the draft schedule. A full course registers as many",
-           " students as it has seats, so where the draft moves a full",
-           " course's seats, registrations follow the seats; the Draft",
-           " schedule tab shows where.")
+      line("Limit.", "The forecast assumes about as many seats as last year. A full course can",
+           " register only as many students as it has seats, so if the draft schedule changes the",
+           " seats, the registrations will change too. The Draft schedule tab shows where.")
     )
   )
 }
@@ -484,7 +448,7 @@ projection_in_brief_ui <- function(record) {
 projection_attempts_explainer <- function() {
   ledger <- enrollment_projection_attempts_ledger()
   info_panel(
-    "What has been tried, and what it changed",
+    "What we have tried, and whether it helped",
     tags$table(
       class = "table table-sm enrollment-projection-attempts",
       tags$thead(tags$tr(tags$th("Idea"), tags$th("Result"), tags$th("Status"))),
@@ -497,13 +461,12 @@ projection_attempts_explainer <- function() {
       }))
     ),
     tags$p(
-      "Each idea was judged the same way: forecast every past term with only",
-      " the evidence available then, and compare with last year's number on",
-      " the same terms. The measurements are in the developer notes."
+      "We test every idea the same way. We forecast each past term using only what we would have",
+      " known at the time, and see whether the idea comes closer than last year's number."
     ),
     description = paste0(
-      nrow(ledger), " ideas, each judged on past terms: what is in the model, ",
-      "what was dropped, and what is next."
+      nrow(ledger), " ideas, each tested on past terms: what we use, ",
+      "what we dropped, and what is next."
     ),
     class = "enrollment-projection-attempts-guide"
   )
@@ -574,33 +537,31 @@ projection_draft_explainer <- function() {
     "How the draft comparison works",
     tags$ul(
       tags$li(tags$strong("The draft"),
-              " is the target term's schedule as MyReports had it on the date",
-              " shown. Departments edit it until registration settles; the",
-              " comparison follows at the next refresh."),
+              " is the schedule for the coming term, as it was on the date shown.",
+              " Departments keep changing it until registration is over, and we update this",
+              " page each time we download it."),
       tags$li(tags$strong("Planned registrations"),
-              " are the projection plus any pressure bump. They run above the",
-              " students expected in a seat on day one, on purpose."),
+              " are the projection plus anything the plan adds. They are higher than the number",
+              " of students we expect in class on the first day, on purpose."),
       tags$li(tags$strong("If seats fill as last year"),
-              " is shown for a course that was near full last year: the",
-              " draft's seats times last year's registrations per seat. A",
-              " near-full course's registrations follow its seats, so this is",
-              " what the draft itself would produce; it never replaces the",
-              " forecast or counts toward its reliability."),
+              " is for courses that were near full last year. We multiply the seats in the draft",
+              " by last year's registrations for each seat. A near-full course registers as many",
+              " students as it has seats, so this is about what the draft would give you. It",
+              " does not change the forecast."),
       tags$li(tags$strong("Short of day-one seats:"),
-              " the draft has fewer seats than the students expected in the room",
-              " when classes begin. This is the one to fix first."),
+              " the draft has fewer seats than the students we expect on the first day.",
+              " Look at these first."),
       tags$li(tags$strong("Covers day one, short of the plan:"),
-              " only the planning margin or the pressure bump is missing."),
+              " there are enough seats for the first day, but not the extra that the plan adds."),
       tags$li(tags$strong("Covers the plan"), " or ", tags$strong("seats beyond the plan"),
-              ": the draft meets the plan, or exceeds it by more than a section.",
-              " In a course that is always near full, spare seats are likely to fill:",
-              " when such courses were given more seats, the new seats filled."),
+              ": the draft has enough seats, or more than one section too many. In a course that",
+              " is always near full, extra seats have usually filled."),
       tags$li(tags$strong("Not in the draft:"),
-              " a monitored course with a projection and no sections yet.")
+              " a course we project that has no sections yet.")
     ),
-    tags$p("The campus split under the draft sections comes from the schedule;",
-           " the plan itself pools Albuquerque and online seats."),
-    description = "What the draft is, what \"short\" means, and why a spare seat in a full course is not waste.",
+    tags$p("The split by campus comes from the schedule. The plan itself counts Albuquerque",
+           " and online seats together."),
+    description = "What the draft is, what \"short\" means, and why extra seats in a full course usually fill.",
     class = "enrollment-projection-draft-guide"
   )
 }
@@ -716,36 +677,31 @@ projection_detail_ui <- function(data, ns) {
         tags$dt("Capacity check"), tags$dd(current$capacity_limit_note)
       ),
       description = paste(
-        "Why this method and this course were selected, the feeder and",
-        "pressure-bump arithmetic, whether last year was near full, the",
-        "changes in the term just finished, and the sharp-change and",
-        "capacity checks behind the number above."
+        "Why we chose this forecast for this course, what the plan adds, and",
+        "what we checked."
       ),
       class = "enrollment-projection-evidence"
     ),
     info_panel(
-      "Analyst detail: methods, movement diagnostic, and candidates",
+      "For analysts: each forecast against past terms",
       tags$div(
       class = "alert-box alert-box--info",
       tags$strong("What is being compared"),
-      "The lines recreate each forecasting method for prior ",
+      "The lines repeat each way of forecasting for earlier ",
       switch(
         current$term_type[[1]],
         spring = "Spring", summer = "Summer", fall = "Fall",
         "same-term-type"
       ),
-      " terms only. Method choice is rolling: at every past ",
-      "term the rule saw only its forecasts of earlier terms, and the accuracy shown is ",
-      "the error of the method it would have published then, measured ",
-      "against ",
-      tags$strong("ever-registered demand"),
+      " terms. For each past term we chose a forecast using only what we knew before it, ",
+      "and the error shown is the error of that choice. It is measured against ",
+      tags$strong("everyone who registered at any point"),
       paste(
-        ": unique non-waitlisted students found in the class-list extract,",
-        "including those who dropped. Whether the seats were full is judged",
-        "on the first day of classes, reconstructed from registration and",
-        "drop dates; it has gaps where the class lists carry no dates.",
-        "Census (registered plus late drops) and final/last day (still",
-        "registered) are shown for lifecycle context."
+        ", including those who dropped. Students who only waited are not counted.",
+        "Whether a course was full is judged on the first day of classes, worked out",
+        "from registration and drop dates. A term whose class lists have no dates",
+        "has no first-day count. Census (still registered plus late withdrawals) and",
+        "final (still registered) are shown beside it."
       )
     ),
     plotly::plotlyOutput(
@@ -1972,8 +1928,8 @@ enrollmentProjectionsServer <- function(id, bundles, load_bundle) {
           })
         ),
         description = paste(
-          "A course is listed here rather than dropped, so a thin population",
-          "reads as thin evidence instead of as an absence of demand."
+          "These courses have too few of these students for us to work out a",
+          "scenario. They may still need seats."
         ),
         tone = "warning"
       )

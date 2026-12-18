@@ -276,7 +276,7 @@ Courses expected to see extra demand next term, based on enrollment flow pattern
 
 **Top feeders** shows up to 3 upstream bump courses by historical flow volume (for Bump signals), or the drop signal types (for Drop signals).
 
-A bump's destinations are ranked by their average flow over the two most recent regular terms in the flow history. That history stops at the most recent term with complete enrollment, so a term whose registration is still open never counts as anyone's next term and never pulls the average down.
+A bump's destinations are ranked by their average flow over the two most recent fall and spring terms in the flow history. That history stops at the most recent term with complete enrollment, so a term whose registration is still open never counts as anyone's next term and never pulls the average down.
 
 This tab requires scanning the full enrollment history and takes longer to generate. Click **Load Downstream Concerns** when you are ready.
 

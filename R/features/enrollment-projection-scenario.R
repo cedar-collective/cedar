@@ -121,7 +121,7 @@ build_enrollment_projection_scenario <- function(bundle, opt = list()) {
         is.finite(projected_classlist_total),
       ineligible_reason = dplyr::case_when(
         is.na(population_cohort) ~
-          "No saved baseline roster for this course",
+          "No saved list of this course's students to start from",
         !is.finite(projected_classlist_total) ~
           "No published projection to grow from",
         population_cohort < config$min_population_cohort ~ paste0(

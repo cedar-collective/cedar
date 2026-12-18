@@ -59,7 +59,7 @@ The two course sections read the courses of the students counted, on each campus
 
 | Section | What it shows |
 |---|---|
-| **At a Glance** | The page's two headline figures, each beside its line over the terms. **Coming Back**: of every student counted, the share enrolled again the next regular term, with the latest term's share and its counts on the card. **How Much of the Loss Showed a Sign**: of the students who did not come back, the share who had at least one of the five warning signs by the end of the term, and two or more. Both charts run from 0 to 100%; the sections below draw the same rates closer in. |
+| **At a Glance** | The page's two headline figures, each beside its line over the terms. **Coming Back**: of every student counted, the share enrolled again the next fall or spring, with the latest term's share and its counts on the card. **How Much of the Loss Showed a Sign**: of the students who did not come back, the share who had at least one of the five warning signs by the end of the term, and two or more. Both charts run from 0 to 100%; the sections below draw the same rates closer in. |
 | **How Often Students Come Back** | Choose first-time or transfer students. One sentence naming the semester after which they came back least often over the terms and the semesters whose share is rising or falling, then one line for each semester from the 1st to the 8th, with every student together as a dotted line behind. Hover a point for its counts. A student's semester is counted from the term they arrived, not from their classification, whose meaning changed in Summer 2025; one whose students started in a spring is marked "(spring start)". "How this is counted" gives each semester's trend arithmetic and counts the students in no line: no start on record, past their 8th semester, or in a semester reaching back before the arrival records begin. With no start on record for the chosen students, one line for every student, with its trend. |
 | **Who Isn't Coming Back** | Five warning signs known by the end of a term: a late withdrawal, a DFW grade, no course passed, a term finished in fewer than 12 credits, and a GPA under 2.0 coming in. The chart draws a line for students with none, one, two, and three or more of them: how often each came back, term by term. The one figure beside it is how much less often the students with three or more signs came back than the students with none. **By Semester Here** draws the same lines for the students in one semester of their time here: choose first-time or transfer students and a semester, from those with enough students to read. A student with no start on record is in no semester. **Each Sign on Its Own** takes one sign at a time: its students, the students without it, and the share of those who did not come back who had it. |
 | **By College** | Each primary-major college: its latest rate, its rate over the terms and its terms as a small line with the trend. |
@@ -75,7 +75,7 @@ Each section's **How this is counted** gives its thresholds and the edge it read
 
 ## Reading it
 
-- **Coming back means enrolled the next regular term,** registered or withdrawn after census, at UNM on any campus. Summer is not a step: a spring's next term is the fall.
+- **Coming back means enrolled the next fall or spring,** registered or withdrawn after census, at UNM on any campus. Summer is not a step: a spring's next term is the fall.
 - **A degree that term is finishing, not leaving,** and so is a degree in the summer after a spring. Those students are left out of the rate and counted in the method note. Where a summer's degrees are not posted yet, students who have applied to graduate then are counted as finishing, and the note says how many. A degree on hold is not a degree.
 - **The latest terms wait for their next term to settle.** A term whose next term is still registering has no rate yet.
 - **A sign that reads a grade needs posted grades.** A DFW grade and passing no course are read only in terms with posted grades; a student with no grade posted is in neither group, and the count of signs is not drawn for a term past the last graded one.
@@ -97,7 +97,7 @@ lines is the share lost between them.
 - **Still enrolled means enrolled in that later term on any campus, or awarded a degree by then.** A student away one term and back the next is missing from the first and counted in the second.
 - **A first-time student is one the registrar's record calls first-time.** A student who took college courses in high school enters when the record says so, not at their first course. A first-time student who started in the summer and enrolled that fall is in the fall class, as federal reporting counts them.
 - **A semester is a fall or a spring.** Summer is not counted as a step.
-- **A line stops at the last class whose later term has settled.**
+- **A line stops at the last class whose later term is complete in our records.**
 
 This is a different number from the page's first chart. That one asks, of
 everyone enrolled in a term, who was enrolled the next; this one follows the
@@ -115,7 +115,7 @@ begins (the second, third, fourth or fifth), and split into:
 
 - **awarded a degree** by then;
 - **enrolled, on pace for four years**: 15 credits completed here for each
-  regular term since entering, summer credits included;
+  fall and spring since entering, summer credits included;
 - **enrolled, on pace for six years**: 10 credits a term;
 - **enrolled, slower than that**;
 - **enrolled, earlier credits not on record**: students whose first term here
@@ -153,7 +153,7 @@ at UNM in the target future term. The measure is institution-level retention,
 not retention in the same major, department, college, or course sequence.
 
 Summer terms are skipped when counting forward. A "+1 sem" value means the next
-regular term, not necessarily the next calendar term.
+fall or spring, not necessarily the next calendar term.
 
 Rows are suppressed when they do not meet the selected **Min students per row**
 threshold. This protects privacy and avoids presenting unstable rates as if
@@ -168,7 +168,7 @@ For shared definitions, see [What CEDAR Counts](what-cedar-counts).
 | Control | What it does |
 |---|---|
 | **Semesters to track** | How many regular future terms to check, from +1 to +8. |
-| **Min students per row** | Minimum cohort size needed for a course/term/instructor row to appear. |
+| **Min students per row** | The fewest students a course, term or instructor row needs to be shown. |
 
 Changing these controls affects both retention views.
 
@@ -220,12 +220,12 @@ Retention rates are most useful as prompts for better questions:
 
 - Did the course enroll many first-year, transfer, or near-graduation students?
 - Did it enroll concurrent-enrollment (dual-credit) high-school students? They
-  are in every cohort and return on the high-school calendar, so a course they
+  are in every term's group and return on the high-school calendar, so a course they
   fill can show a low +1 rate and a high +2 rate. Gallup's Fall 2023 FYEX 1110
-  cohort was 35 such students: 37% at +1, 97% at +2.
+  had 35 of them: 37% came back at +1, 97% at +2.
 - Is the course a gateway, elective, prerequisite, or high-DFW course?
 - Did the term have unusual enrollment disruption?
-- Are small cohorts making the rate unstable?
+- Are small groups of students making the rate unstable?
 - Does [Course Dynamics](course-reports) show related DFW, rollcall, or sequence
   patterns for the same course?
 

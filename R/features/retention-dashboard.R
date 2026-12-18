@@ -782,15 +782,15 @@ format_retention_dashboard <- function(payload) {
   pct <- function(x) ifelse(is.na(x), "—", paste0(formatC(x, format = "f", digits = 1), "%"))
   t <- payload$trend
   lines <- c(
-    paste0("Return to the next regular term, ", m$term_type, " terms",
+    paste0("Came back the next fall or spring, ", m$term_type, " terms",
            if (!is.null(m$student_level)) paste0(", level ", paste(m$student_level, collapse = "/")) else "",
            if (!is.null(m$campus)) paste0(", home campus ", paste(m$campus, collapse = "/")) else "",
            "; settled through ", fmt_term(m$edge), ", grades through ", fmt_term(m$graded_edge), "."),
-    paste0("Left out: ", n(m$n_graduated), " awarded a degree that term or before the next regular term (",
+    paste0("Left out: ", n(m$n_graduated), " awarded a degree that term or before the next fall or spring (",
            n(m$n_finished_between), " in between, ", n(m$n_applied_between), " applied for one not yet posted).",
            if (!is.null(retention_unsettled_words(m$unsettled))) paste0(" ", retention_unsettled_words(m$unsettled)) else ""),
     if (nrow(payload$series) > 0L) paste0("Overall: ", retention_trend_sentence(t))
-    else "Overall: no student in this scope has a settled next term."
+    else "Overall: no student in these filters has a next term that is complete yet."
   )
   if (nrow(payload$series) == 0L) return(lines)
   if (!is.null(payload$who)) {
@@ -1131,7 +1131,7 @@ plot_return_series <- function(payload) {
   }
   plotly::layout(p,
     xaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = labels),
-    yaxis = list(title = "Came back the next regular term", ticksuffix = "%",
+    yaxis = list(title = "Came back the next fall or spring", ticksuffix = "%",
                  range = c(max(0, min(s$return_pct, na.rm = TRUE) - 8), 100)),
     annotations = trend_label,
     margin = list(r = if (is.null(trend_label)) 20 else 150))
@@ -1188,7 +1188,7 @@ plot_return_stages <- function(payload, entry, started = NULL) {
   low <- min(c(st$return_pct, overall$return_pct), na.rm = TRUE)
   plotly::layout(p,
     xaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = labels),
-    yaxis = list(title = "Came back the next regular term", ticksuffix = "%", range = c(max(0, low - 4), 100)),
+    yaxis = list(title = "Came back the next fall or spring", ticksuffix = "%", range = c(max(0, low - 4), 100)),
     legend = list(orientation = "h", x = 0, y = -0.15, traceorder = "normal"),
     margin = list(r = 20))
 }
@@ -1318,7 +1318,7 @@ retention_band_guide <- function(result) {
            "zero. Each table starts with the widest Gap."),
     paste0("Chance alone, up to: a Gap this size or smaller could easily be chance (two standard errors). Every ",
            "course listed has a wider one."),
-    paste0("DFW grades the gap stands for: the Gap times the number of grades earned by ", low, ". It estimates how ",
+    paste0("Extra DFW grades: the Gap times the number of grades earned by ", low, ". It estimates how ",
            "many more D, F and W grades they got here than they would have with the other students' step up. Click ",
            "the heading to sort by it."))
   first <- if (NROW(result$harder) > 0L) result$harder[1, ] else if (NROW(result$easier) > 0L) result$easier[1, ] else NULL

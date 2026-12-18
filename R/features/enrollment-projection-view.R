@@ -1385,7 +1385,7 @@ enrollment_projection_attempts_ledger <- function() {
   tibble::tribble(
     ~idea, ~result, ~status,
     "Repeat last year's registrations, same season",
-    "The hardest baseline to beat: within 4% where seats held. Every other idea is judged against it, on earlier terms only.",
+    "The hardest number to beat: within 4% where seats held. Every other idea is judged against it, on earlier terms only.",
     "In the model",
     "Add the students still waiting when last year was near full",
     "Adds a measured number, not a guess; the waitlists that measure it exist from Summer 2026.",
@@ -1905,15 +1905,13 @@ build_enrollment_projection_method_guide <- function(
       paste(guide$method_label, collapse = ", and ")
     ),
     overview = paste(
-      "Every course has one published forecast. Each candidate below is",
-      "computed for every course and every past term."
+      "We make both forecasts below for every course, and publish one of them."
     ),
     selection_process = paste(
-      "Last year's registrations is the default for every course. Another",
-      "forecast replaces it only after beating it by a margin on earlier past",
-      "forecasts the two share, and the rule is replayed at every past term",
-      "with only the evidence available then, so the reliability shown is what",
-      "that rule would actually have delivered."
+      "We use last year's registrations unless the other forecast has been closer",
+      "in past terms. To test that fairly, we go back to each past term and",
+      "choose using only what we would have known then. The reliability we show is",
+      "how close those choices came."
     ),
     families = families
   )

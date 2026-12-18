@@ -392,7 +392,7 @@ const checkDegreeExplorer = async () => {
     lastOffered >= 0 && suggestions.rows.every(row => row[lastOffered].toLowerCase().includes(allowanceSeason)),
     'allowance popup lists matching-season Gen Ed choices with credits, seats, first-day enrollments and campus/session context');
   check(await page.$$eval('.cedar-roadmap-dialog .cedar-roadmap-detail', els => els.length === 0) &&
-    await page.$eval('.cedar-roadmap-history', el => el.innerText.includes('not major-specific recommendations') && !el.innerText.includes('student_id')),
+    await page.$eval('.cedar-roadmap-history', el => el.innerText.includes('They are not recommendations for a major') && !el.innerText.includes('student_id')),
     'suggestions have no borrowed catalog quote and clearly disclose their historical, unreviewed status');
   await (await page.$(MODAL)).screenshot({ path: '/tmp/cedar-degree-gened-suggestions.png' });
   await page.setViewport({ width: 390, height: 844 });
@@ -434,7 +434,7 @@ const checkDegreeExplorer = async () => {
   const discreteTable = discreteState === 'ready' ? await readReactable(page, 'degree_explorer-course_history_table') : null;
   const discreteCourse = discreteTable ? colIndex(discreteTable.headers, 'Course') : -1;
   check(discreteState === 'empty'
-    ? await page.$eval('[data-history-node="csci_2310"]', el => el.innerText.includes('Renamed courses'))
+    ? await page.$eval('[data-history-node="csci_2310"]', el => el.innerText.includes('If the course was renamed'))
     : discreteCourse >= 0 && discreteTable.rows.length > 0 && discreteTable.rows.every(row => row[discreteCourse] === 'CSCI 2310'),
     'course history uses the exact current identifier without inferring an older equivalent');
   await closePopup();
@@ -865,7 +865,7 @@ try {
   await setInput(page, 'pathways-course_paths-campus', []);
   await runAndWait(page, 'pathways-course_paths-button');
   check(await overlayClosed() && await page.$$eval('.shiny-notification', els =>
-    els.some(el => el.innerText.includes('Select at least one delivery campus'))),
+    els.some(el => el.innerText.includes('Choose at least one campus'))),
     'an invalid course-paths request closes its loading dialog and shows the reason');
   await setInput(page, 'pathways-course_paths-campus', selectedCampuses);
   await runAndWait(page, 'pathways-course_paths-button', { timeout: 180000 });

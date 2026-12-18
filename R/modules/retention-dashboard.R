@@ -60,7 +60,7 @@ retentionDashboardUI <- function(id, campuses) {
       method = uiOutput(ns("method_glance")), concept = "retention.glance",
       dashboard_subsection(
         "Coming Back",
-        "Of every student counted, how many were enrolled again the next regular term?",
+        "Of every student counted, how many were enrolled again the next fall or spring?",
         div(class = "trend-row trend-row--takeaway",
             uiOutput(ns("return_latest")),
             plotly::plotlyOutput(ns("return_plot"), height = "320px")),
@@ -227,7 +227,7 @@ RETENTION_BAND_CHOICES <- c("Continuing students, by GPA entering the term" = "e
     gap = cedar_points_coldef("Gap (points)", minWidth = 80),
     chance = reactable::colDef(name = "Chance alone, up to", align = "right", minWidth = 85,
                                format = reactable::colFormat(digits = 1)),
-    grades = reactable::colDef(name = "DFW grades the gap stands for", align = "right", minWidth = 105,
+    grades = reactable::colDef(name = "Extra DFW grades", align = "right", minWidth = 105,
                                cell = function(v) sprintf("%+.0f", v))),
     columnGroups = list(
       reactable::colGroup(name = paste0("GPA ", low_band), columns = c("low_n", "low_dfw", "low_other", "low_more")),
@@ -510,7 +510,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     output$overall_status <- renderUI({
       p <- payload()
       if (is.null(p)) return(empty_state("The retention figures could not be built; the notification says why."))
-      if (nrow(p$series) == 0L) return(empty_state("No student in this scope has a settled next term to read."))
+      if (nrow(p$series) == 0L) return(empty_state("No student in these filters has a next term that is complete yet."))
       req(input$stage_entry, input$stage_started)
       if (NROW(stage_rows()$series) > 0L) return(NULL)
       who <- RETENTION_STAGE_WORDS[[input$stage_entry]]
@@ -548,7 +548,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
             else "In a spring term, students in an odd-numbered semester started in a spring. Students in an even-numbered semester started in a fall or the summer before it. ",
             "Each line is one semester. The dotted line is all the students together.")),
         compare = tagList(
-          tags$p("To decide whether a line is rising or falling, we fit a straight line through its terms. We call it rising or falling only when the yearly change is larger than both chance and the line's usual ups and downs would explain (more than two standard errors)."),
+          tags$p(method_trend_words(3L)),
           tags$ul(
             if (staged) lapply(seq_len(nrow(sel$trend)), function(i) {
               tags$li(paste0(sel$trend$stage_label[[i]], ": ", retention_trend_arithmetic(sel$trend[i, , drop = FALSE])))
@@ -702,7 +702,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                      absent = "No term has a rate for both the students with no sign and those with three or more.")
     })
     output$sign_count_plot <- plotly::renderPlotly({
-      plotly::layout(plot_rate_lines(sign_counted(), "Came back the next regular term"), yaxis = list(range = c(0, 100)))
+      plotly::layout(plot_rate_lines(sign_counted(), "Came back the next fall or spring"), yaxis = list(range = c(0, 100)))
     })
     output$sign_count_table <- reactable::renderReactable({
       p <- payload(); req(p, NROW(p$sign_counts) > 0L)
@@ -756,7 +756,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$sign_stage_plot <- plotly::renderPlotly({
       p <- payload(); pick <- sign_stage_pick()
-      plotly::layout(plot_rate_lines(prepare_sign_count_plot_data(p, pick$entry, pick$stage), "Came back the next regular term"),
+      plotly::layout(plot_rate_lines(prepare_sign_count_plot_data(p, pick$entry, pick$stage), "Came back the next fall or spring"),
                      yaxis = list(range = c(0, 100)))
     })
     output$sign_stage_table <- reactable::renderReactable({
@@ -785,7 +785,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     })
     output$return_plot <- plotly::renderPlotly({
       p <- payload(); req(p, any(!is.na(p$series$return_pct)))
-      plotly::layout(plot_rate_lines(prepare_return_plot_data(p), "Came back the next regular term"),
+      plotly::layout(plot_rate_lines(prepare_return_plot_data(p), "Came back the next fall or spring"),
                      yaxis = list(range = c(0, 100)))
     })
     output$return_table <- reactable::renderReactable({
