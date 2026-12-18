@@ -304,7 +304,7 @@ try {
   ok(alike.every((c) => /^came back (less often than|more often than|as often as) students with no hold alike in GPA and credits$/.test(c.reading)),
      `each gap says what it is a gap in (${alike[0]?.reading})`);
 
-  // Band by Band: the cells behind the first card, a row each. Its held
+  // By GPA and Credits: the cells behind the first card, a row each. Its held
   // students add to the card's (compared and not), each gap is the two rates
   // beside it, and the chart writes one gap for each row that has both.
   const bands = await readReactable(page, `${L}band_table`);
@@ -314,7 +314,7 @@ try {
   const [noneBack, heldBack] = [nthCol('came back', 0), nthCol('came back', 1)];
   const heldGap = nthCol('gap, points', 0);
   ok(bands.rows?.length > 0 && colIndex(bands.headers, 'GPA entering the term') === 0 && heldGap > 0,
-     `Band by Band lists the cells (${bands.rows?.length})`);
+     `By GPA and Credits lists the cells (${bands.rows?.length})`);
   const cardText = await page.$eval(`#${L}alike_cards .finding-card`, (c) => c.innerText);
   const compared = num(cardText.match(/([0-9,]+) students? in [0-9,]+ cells?/)?.[1] ?? 0);
   const notCompared = num(cardText.match(/([0-9,]+) more (?:was|were) in cells/)?.[1] ?? 0);
@@ -371,11 +371,11 @@ try {
   const boxes = await page.evaluate((ids) => Object.fromEntries(ids.map((id) =>
     [id, document.getElementById(id)?.textContent.replace(/\s+/g, ' ') || ''])),
     ['method_leaving', 'method_alike', 'method_terms', 'method_codes_back', 'method_withdrew'].map((m) => `${L}${m}`));
-  const noMeaning = Object.keys(boxes).filter((id) => !/Came back means enrolled in the very next regular term/.test(boxes[id]));
+  const noMeaning = Object.keys(boxes).filter((id) => !/A student came back if they were enrolled in the very next fall or spring/.test(boxes[id]));
   ok(noMeaning.length === 0, `every box that gives a return rate says what coming back means (${noMeaning.join(', ') || 'all five'})`);
-  ok(/Kept out means they are in no rate, comparison, chart or table/.test(boxes[`${L}method_leaving`]) &&
-     /A hold that began after the student withdrew cannot have caused the withdrawal/.test(boxes[`${L}method_withdrew`]) &&
-     /The withdrawals carry a date in [0-9,]+ of these [0-9,]+ student-terms/.test(boxes[`${L}method_withdrew`]),
+  ok(/We keep them out of every number on this page except the last section/.test(boxes[`${L}method_leaving`]) &&
+     /A hold that began after a student withdrew cannot be why they withdrew/.test(boxes[`${L}method_withdrew`]) &&
+     /Withdrawals have a date for [0-9,]+ of [0-9,]+ students/.test(boxes[`${L}method_withdrew`]),
      'the boxes say what kept out means, what the order of hold and withdrawal can show, and how many withdrawals are dated');
 
   // Each term's return counts are out of the At Registration counts.
@@ -481,9 +481,9 @@ try {
   ok(order.every((y, i) => y >= 0 && (i === 0 || y > order[i - 1])), `the pulls first, then the codes, then the offices (${order.map(Math.round)})`);
 
   const method = await page.$eval(`#${NS}method_codes`, (el) => el.textContent.trim());
-  ok(method.length > 100 && /hold-code file/.test(method), 'the method slot says where the answers come from');
+  ok(method.length > 100 && /We keep a separate list/.test(method), 'the method slot says where the answers come from');
   const pullsMethod = await page.$eval(`#${NS}method_pulls`, (el) => el.textContent.trim());
-  ok(/not a count of that term's holds/.test(pullsMethod), 'the pulls method says a bar is a pull, not a trend');
+  ok(/It does not show how many holds were placed that term/.test(pullsMethod), 'the pulls method says a bar is a pull, not a trend');
 
   const offices = await readReactable(page, `${L}office_table`);
   ok(offices.rows?.length > 0 && colIndex(offices.headers, 'Office') === 0, `By Office lists the offices (${offices.rows?.length})`);
@@ -491,7 +491,7 @@ try {
   ok(officeCells.length > 0 && officeCells.every((c) => /^[0-9,]+ of [0-9,]+ · [0-9.]+%$/.test(c)),
      `each office cell gives who came back, of how many (${officeCells.slice(0, 2)})`);
   const officeMethod = await page.$eval(`#${L}method_office`, (el) => el.textContent.replace(/\s+/g, ' '));
-  ok(/Came back means enrolled in the very next regular term/.test(officeMethod), 'By Office says what coming back means');
+  ok(/A student came back if they were enrolled in the very next fall or spring/.test(officeMethod), 'By Office says what coming back means');
 
 
 

@@ -152,7 +152,7 @@ build_holds_glance <- function(ret, clearing) {
 #' so five terms with one cause read as one cause, not five.
 #'
 #' @param terms_not_read holds_next_term_population()'s `terms_not_read`.
-#' @return "Fall 2023, Fall 2024 (the term after has no registration dates);
+#' @return "Fall 2023, Fall 2024 (the next term's records have no registration dates);
 #'   Fall 2026 (...)", the reasons in the order of their first term.
 holds_terms_not_read_text <- function(terms_not_read) {
   unknown <- setdiff(terms_not_read$reason, names(CEDAR_HOLDS_TERM_NOT_READ))

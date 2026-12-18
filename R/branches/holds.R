@@ -152,21 +152,21 @@ holds_coverage <- function(holds) {
 # The reasons a student-term at the level is not counted, in the order they
 # are applied; each row is counted under the first that applies.
 CEDAR_HOLDS_LEFT_OUT <- c(
-  degree = "Awarded a degree that term",
-  finished = "Finished a degree in the summer after that term, or applied to where degrees are not yet posted",
-  not_observable = "Next term not yet settled, or has no class list",
-  no_opening = "The day the next term's registration opened is unknown: its class list has no registration dates",
-  not_pulled = "No holds pull for the term dated on or after that opening day")
+  degree = "were awarded a degree that term",
+  finished = "finished a degree the next summer, or had applied to in a summer whose degrees are not recorded yet",
+  not_observable = "were enrolled in a term whose next term is not complete in our records yet",
+  no_opening = "were enrolled in a term whose next term's records have no registration dates, so we do not know the day registration opened",
+  not_pulled = "were enrolled in a term whose holds report was downloaded before registration opened")
 
 # Why a whole term is not read, in a few words: the reason that left out most
 # of its students (holds_next_term_population()'s `terms_not_read`), as a
 # scope bar and a method note give it after the terms it applies to.
 CEDAR_HOLDS_TERM_NOT_READ <- c(
   degree = "every student was awarded a degree",
-  finished = "every student finished a degree before the term after",
-  not_observable = "the term after is not yet settled, or has no class list",
-  no_opening = "the term after has no registration dates",
-  not_pulled = "no holds pull on or after the opening day")
+  finished = "every student finished a degree before the next term",
+  not_observable = "the next term is not complete in our records yet",
+  no_opening = "the next term's records have no registration dates",
+  not_pulled = "the holds report was downloaded before registration opened")
 
 #' Each hold's own group: the first of CEDAR_HOLD_GROUPS (other than none)
 #' it meets

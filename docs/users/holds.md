@@ -65,7 +65,7 @@ two tabs read every term together and break each figure down.
 Each fall and spring, the undergraduates who could come back the next term:
 enrolled that term, not awarded a degree in it or in the summer after it (a
 student who has applied for one not yet posted counts as finished too), with
-a next term already settled. Each is placed in one group by what was in force on the day the next
+a next term that is already complete in our records. Each is placed in one group by what was in force on the day the next
 term's registration opened, the first that applies:
 
 1. **A hold that stops registering**, as the hold-code file says.
@@ -102,7 +102,7 @@ view's "What this view counts" says why.
 ## Holds and Leaving
 
 Did students with a hold that stops registering come back the next term less
-often? Came back means enrolled the next regular term, on any campus; summer
+often? Came back means enrolled the next fall or spring, on any campus; summer
 is not a step.
 
 - **Among Students Alike in GPA and Credits** compares the students with a
@@ -143,8 +143,8 @@ counted, each with its reason. A term's students are read against the day the
 next term's registration opened, which CEDAR finds from the dates on that
 term's class list. A class list downloaded without those dates gives no
 opening day, so the term before it is not read until that class list is
-downloaded again. The newest term is not read until the term after it has
-settled.
+downloaded again. The newest term is not read until the term after it is
+complete in our records.
 
 ## Codes and Offices
 

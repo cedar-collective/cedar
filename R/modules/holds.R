@@ -213,43 +213,41 @@ holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
 
     output$method_pulls <- renderUI({
       p <- page(); req(p)
-      if (!p$has_holds) return(tags$ul(tags$li("No Student Holds report has been loaded, so no pull is listed.")))
+      if (!p$has_holds) return(cedar_method_notes(start = "The holds report has not been loaded, so there is nothing to show."))
       cv <- p$coverage
-      tags$ul(
-        tags$li(paste0(
-          "A pull is the Student Holds report as downloaded for one term. It lists every hold its students have ",
-          "had, ended or not, that began in the ten years before the pull; the earliest began on ",
-          format(cv$earliest_start, "%Y-%m-%d"), ".")),
-        tags$li(paste0(
-          "So a bar is the size of the pull, not a count of that term's holds, and the bars are not a trend. A ",
-          "summer pull is smaller because fewer students are enrolled in summer: a bar far short of the same ",
-          "season's other bars is a pull worth downloading again.")),
-        tags$li(paste0(
-          "A student in two pulls is in both bars. Every other count on this tab reads each student's holds as ",
-          "their latest pull lists them.")))
+      cedar_method_notes(
+        start = paste0("Once a term we download the university's holds report. Each download lists every hold its students have had in ",
+                       "the ten years before that day, including holds that have ended. The earliest began on ",
+                       format(cv$earliest_start, "%Y-%m-%d"), "."),
+        count = c(
+          "Each bar is the number of holds in one download.",
+          "A student in two downloads is in both bars. Everywhere else on this tab, a student's holds are counted once, from the latest download they are in."),
+        caution = c(
+          "A bar shows how large the download was. It does not show how many holds were placed that term, so do not look for a trend.",
+          "Summer downloads are smaller because fewer students are enrolled. If a bar is much shorter than others for the same season, the download may be incomplete."),
+        statistics = "holds#the-report")
     })
 
     output$method_codes <- renderUI({
       p <- page(); req(p)
       t <- p$totals
       cv <- p$coverage
-      tags$ul(
-        tags$li(paste0("What a code stops is what this institution's hold-code file says. The report gives each ",
-                       "hold's code and name, never what it stops. A code the file leaves blank, or does not list, ",
-                       "is not decided: it is counted as such, never taken to stop nothing.")),
-        tags$li(paste0("Every answer in the file names its source: a web page, or who said so and when. ",
-                       "A change to the file is a pull request, read when the app next starts. "),
-                cedar_docs_link("users/holds#deciding-a-code", label = "Deciding a code →")),
-        if (p$has_holds) tags$li(paste0(
-          "A student and a hold are counted as the student's latest pull lists them. A hold the report lists ",
-          "twice, with two end dates, counts twice. ", n(cv$n_not_latest), " holds an earlier pull listed are ",
-          "no longer listed and are not counted.")),
-        if (p$has_holds) tags$li(paste0(
-          "Started is the year the code's first and last holds began; ", n(cv$n_after_pull), " holds are dated ",
-          "to begin after the day they were pulled and are left out of it.")),
-        if (p$has_holds && t$n_file_only > 0L) tags$li(paste0(
-          n(t$n_file_only), if (t$n_file_only == 1L) " code in the file has" else " codes in the file have",
-          " no hold in the data as last seen, and show no students.")))
+      cedar_method_notes(
+        start = c(
+          "The holds report gives each hold's code and name. It does not say what the hold stops. We keep a separate list that says whether each code stops registration, and where that answer came from: a web page, or a person and a date.",
+          "If a code is not on the list, or no one has decided it yet, we show it as undecided. We never assume it is harmless."),
+        count = if (p$has_holds) c(
+          "For each code we count the students who have had it and the number of holds. Each student's holds come from the latest download they are in. A hold the report lists twice, with two end dates, counts twice.",
+          "Started shows the years in which the code's first and last holds began."),
+        left_out = if (p$has_holds) c(
+          paste0(n(cv$n_not_latest), " holds that were in an earlier download and are no longer listed."),
+          paste0(n(cv$n_after_pull), " holds dated to begin after the day we downloaded them are left out of Started."),
+          if (t$n_file_only > 0L) paste0(
+            n(t$n_file_only), if (t$n_file_only == 1L) " code on our list has" else " codes on our list have",
+            " no hold in the latest data, and show no students.")),
+        current = tagList(tags$p("To change an answer on the list, see ",
+                                 cedar_docs_link("users/holds#deciding-a-code", label = "Deciding a code"), ". Changes appear the next time CEDAR starts.")),
+        statistics = "holds#the-report")
     })
   })
 }

@@ -716,7 +716,7 @@ plot_holds_return <- function(rows, y_range) {
       hoverinfo = "text")
   }
   plotly::layout(p, xaxis = .holds_term_axis(rows),
-                 yaxis = list(title = "Came back the next regular term", ticksuffix = "%", range = y_range),
+                 yaxis = list(title = "Came back the next fall or spring", ticksuffix = "%", range = y_range),
                  legend = list(orientation = "h", y = -0.15))
 }
 
@@ -771,7 +771,7 @@ plot_holds_bands <- function(rows) {
                        showarrow = FALSE, text = "Gap, points"))
   low <- min(c(rows$none_lo, rows$blocking_lo), na.rm = TRUE)
   plotly::layout(p,
-                 xaxis = list(title = "Came back the next regular term", ticksuffix = "%",
+                 xaxis = list(title = "Came back the next fall or spring", ticksuffix = "%",
                               range = c(max(0, low - 3), 101)),
                  yaxis = list(title = "", categoryorder = "array", categoryarray = rev(rows$cell), automargin = TRUE),
                  annotations = c(heading, gaps), margin = list(r = 90, t = 30),
