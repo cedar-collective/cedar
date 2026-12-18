@@ -170,8 +170,8 @@ try {
      `All draws every term type (${all.rows.length} rows)`);
 
   const method = await page.$eval(`#${NS}method`, (el) => el.textContent.replace(/\s+/g, ' '));
-  ok(/terms are drawn/.test(method) && /95% range/.test(method) && /A dot names no one/.test(method) &&
-     /behind the instructor password/.test(method),
+  ok(/The chart draws \d+ of the course's \d+ terms/.test(method) && /95% range/.test(method) && /No dot is named/.test(method) &&
+     /With the instructor password/.test(method),
      'the method note says which terms are drawn, what the colour means and that a name needs the instructor password');
   const errors = await outputsInError(page, NS);
   ok(errors.length === 0, `no output is in error (${errors.join('; ')})`);
@@ -263,7 +263,7 @@ try {
   }
 
   const gapMethod = await page.$eval(`#${GAP}method`, (el) => el.textContent.replace(/\s+/g, ' '));
-  ok(/combine as squares/.test(gapMethod) && /rule chosen at the top of this tab/.test(gapMethod) &&
+  ok(/combine as squares/.test(gapMethod) && /The choice at the top of this tab sets which grades count as passing/.test(gapMethod) &&
      /behind the instructor password/.test(gapMethod),
      'the method note says how the two figures combine, that the grade rule applies, and where the names are');
 

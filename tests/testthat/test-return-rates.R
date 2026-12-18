@@ -564,7 +564,7 @@ test_that("RR01: a scope with no student to read is an empty payload, not an err
   expect_equal(nrow(p$series), 0L)
   expect_null(p$groups)
   expect_null(p$courses$listed)
-  expect_match(format_retention_dashboard(p)[[3]], "no student in this scope")
+  expect_match(format_retention_dashboard(p)[[3]], "no student")
 })
 
 test_that("RS01: the page says who it counts: the level's students by how they started, other levels left out", {

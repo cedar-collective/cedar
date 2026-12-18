@@ -5,8 +5,8 @@
     Output
       100.0% of the 1 students who took HIST 499 came back the next semester, against 0.0% of similar students who did not take it. Too few similar students to tell this difference from chance.
       100.0% of their 1 attempt in other courses that semester was DFW (a grade below C, a late withdrawal or another grade that does not pass), against 25.0% for similar students. About the same as similar students: the difference is within what chance alone produces.
-      The similar students are those who took a Gen Ed course that semester and not HIST 499: 3 of the 4 student-terms in this population (75%).
-      Taking almost any course goes with coming back, so read HIST 499 against the other courses these students take, not against zero: its gap of +100.0 points is larger than 100% of the 1 other courses' gaps, where the typical course's is -100.0.
+      The similar students here are those who took a Gen Ed course that semester, and not HIST 499. That is 3 of the 4 students chosen (75%), counting each once a term.
+      Students who take almost any course come back more often than those who do not. So compare HIST 499 with the other courses these students take, and not with zero. Its gap of +100.0 points is larger than 100% of the gaps for the 1 other courses. The typical course's gap is -100.0.
 
 # the payload carries the focal row, the benchmark and the instructors; the text preview reads it
 
@@ -14,14 +14,14 @@
       cat(format_course_similar_students(payload), sep = "\n")
     Output
       HIST 101 against similar students who did not take it: Freshman
-      Population: 11 student-terms; cells of term, home campus, high-school GPA band and full- or part-time status with at least 1 non-takers; rows with at least 1 covered takers.
+      Population: 11 student-terms; cells of term, home campus, range of high-school GPA and full- or part-time status with at least 1 non-takers; rows with at least 1 covered takers.
       
       60.0% of the 5 students who took HIST 101 came back the next semester, against 10.0% of similar students who did not take it. Better than similar students, by more than chance alone produces.
       0.0% of the 2 students who took HIST 101 were enrolled 2 regular semesters later, against 25.0% of similar students who did not take it. About the same as similar students: the difference is within what chance alone produces.
       20.0% of their 5 attempts in other courses that semester were DFW (a grade below C, a late withdrawal or another grade that does not pass), against 0.0% for similar students. Too few similar students to tell this difference from chance.
       The 2 who came back earned a 2.50 GPA the next semester, against 4.00 for similar students. Too few similar students to tell this difference from chance.
-      Taking almost any course goes with coming back, so read HIST 101 against the other courses these students take, not against zero: its gap of +50.0 points is larger than 50% of the 2 other courses' gaps, where the typical course's is +0.0.
-      Across its 2 instructors with 1 or more students, the return gap varies by 22.1 points (standard deviation), against about 27.1 from chance alone; 0 instructors stand apart from the rest by more than chance.
+      Students who take almost any course come back more often than those who do not. So compare HIST 101 with the other courses these students take, and not with zero. Its gap of +50.0 points is larger than 50% of the gaps for the 2 other courses. The typical course's gap is +0.0.
+      We have 2 instructors with at least 1 students. Their gaps usually differ from the average by about 22.1 points (one standard deviation). Chance alone would give about 27.1. No instructor differs from the rest by more than chance usually would (two standard errors).
       
       Every course (3), by return gap:
         HIST 499                     n     1  return 100.0 vs 0.0 (100.0)  other DFW 100.0 vs 20.0 (80.0)  next GPA — vs —

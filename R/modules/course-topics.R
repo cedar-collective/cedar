@@ -212,20 +212,22 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
         subtab_header(
           "Topics",
           "How does each topic taught under this course number compare with the others?",
-          method = tags$p(
-            "This course number's sections carry more than one title, and each title is its own course. ",
-            "Every section is counted under its topic, its title read without the section label (\"Sem:\", \"T:\"), ",
-            "case or punctuation, and with the reviewed merges in topic_titles.csv; the last table lists every title. ",
-            "Topics are compared only with each other, within this course and campus. ",
-            "Only this course number's own registrations count: a crosslisted partner code's students are that code's.")
+          method = cedar_method_notes(
+            start = "We take every section taught under this course number, and group the sections by their title. Each title is a topic.",
+            count = c(
+              "Titles that differ only in a label (\"Sem:\" or \"T:\"), capital letters or punctuation are one topic. So are a few that were reviewed and joined by hand. The last table lists every title and the topic it is in.",
+              "We count only students who registered under this course number. If a class is also listed under another code, that code's students are not included."),
+            compare = "Topics are compared only with each other, on the same campus.",
+            statistics = "course-dynamics#topics")
         ),
         tags$p(class = "text-note", course_topics_scope_note(p)),
         dashboard_subsection(
           "Topics by Term",
           "How has each chosen topic done, term by term?",
-          method = tags$p("One measure at a time for the topics chosen, by term, a line per topic and term type; for a ",
-                          "rate, the grey line is every topic together. Read one term type at a time: a Fall cohort and ",
-                          "a Spring one are different students. The term types chosen here govern every table on this tab."),
+          method = cedar_method_notes(
+            count = "The chart shows one measure at a time. Each line is one topic. For a rate, the grey line is all the topics together.",
+            caution = "Different students take the course in fall and in spring, so look at one of them at a time. The term types you choose here change every table on this tab.",
+            statistics = "course-dynamics#topics"),
           fluidRow(
             column(3, checkboxGroupInput(ns("term_type"), "Term types",
                                          choices = stats::setNames(types, tools::toTitleCase(types)),
@@ -243,11 +245,16 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
         uiOutput(ns("gate")),
         dashboard_subsection(
           "Topics Side by Side",
-          "Each topic over the settled terms, beside every topic together.",
-          method = tags$p("Each topic pooled over the settled terms of the chosen types, every topic together first. ",
-                          "Students are counted at census (still registered plus late drops); fill is census over seats, ",
-                          "and is left blank where a section's seats are shared with a crosslisted code. DFW is over ",
-                          "graded students, return over those whose next regular term has settled."),
+          "Each topic over its complete terms, beside all the topics together.",
+          method = cedar_method_notes(
+            start = "We add together each topic's terms, for the term types you chose. The first row is all the topics together.",
+            count = tags$ul(
+              tags$li("Students are those still in the course at census, the 15th day of class."),
+              tags$li("Fill is students at census divided by seats. It is blank when the class is listed under another code too."),
+              tags$li("DFW is the share of students with a grade or a late withdrawal who got a D, an F or a withdrawal."),
+              tags$li("Return is the share who were enrolled the next fall or spring.")),
+            left_out = "Terms that are not over, or whose next fall or spring is not complete in our records, are left out.",
+            statistics = "course-dynamics#topics"),
           reactable::reactableOutput(ns("summary")),
           uiOutput(ns("summary_note"))
         ),
@@ -297,7 +304,7 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
       p <- payload()
       req(p)
       d <- course_topics_summary(p, term_types(), unlocked(), min_n())
-      shiny::validate(shiny::need(nrow(d) > 0, "No settled term of the ticked types."))
+      shiny::validate(shiny::need(nrow(d) > 0, "No complete term of the types you ticked."))
       .course_topics_summary_reactable(
         d %>% select(campus, topic, terms, first_term, last_term, sections, census_enrl, avg_section,
                      fill_pct, n_instructors, attempts, dfw, dfw_pct, n_return_observable, n_returned,
@@ -311,11 +318,11 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
       req(p)
       d <- course_topics_summary(p, term_types(), unlocked(), min_n())
       notes <- c(
-        if (any(d$partial)) "* Pooled over only the topic's terms whose rates are not withheld.",
+        if (any(d$partial)) "* Uses only the topic's terms whose rates are shown.",
         if (p$unmatched$students > 0L || p$unmatched$attempts > 0L) paste0(
-          format(p$unmatched$students, big.mark = ","), " class-list rows and ",
+          format(p$unmatched$students, big.mark = ","), " registrations and ",
           format(p$unmatched$attempts, big.mark = ","),
-          " graded attempts carry a CRN no section of this course has, and are in no topic.")
+          " grades are in sections we could not match to a title, and are in no topic.")
       )
       if (length(notes) == 0L) return(NULL)
       tags$p(class = "text-note", paste(notes, collapse = " "))

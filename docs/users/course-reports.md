@@ -48,8 +48,8 @@ The report tabs appear once **Analyze Course** has finished; changing the course
 
 Some course numbers carry many courses: FYEX 1110's seminars, a department's special-topics slot. Each section's title names its topic, and the **Topics** tab counts each topic separately so they can be compared within that one course number. The tab appears only for a course that offered two or more topics in the same term on a campus picked.
 
-- **Topics by Term** — one line per topic and campus for the measure chosen: students at census, sections, fill, DFW or return to the next regular term. On a rate, a grey line shows every topic together. Choose the term types and which topics to draw; the five with the most students are drawn first.
-- **Topics Side by Side** — each topic pooled over its settled terms beside every topic together, one table per campus.
+- **Topics by Term** — one line per topic and campus for the measure chosen: students at census, sections, fill, DFW or return the next fall or spring. On a rate, a grey line shows every topic together. Choose the term types and which topics to draw; the five with the most students are drawn first.
+- **Topics Side by Side** — each topic pooled over its complete terms beside every topic together, one table per campus.
 - **Topic by Term** — the topics drawn, term by term, with each term's total.
 - **Titles Behind Each Topic** — every title the schedule printed and the topic it was counted under.
 
@@ -58,7 +58,7 @@ How the tab reads a title:
 - A leading section label such as *Sem:* or *T:* is dropped, and case, punctuation and *&* against *and* are ignored, so *Sem: Success Starts Here* and *Success Starts Here* are one topic.
 - A misspelling or a title cut short at the schedule's length limit is merged only when someone has reviewed it into the institution's topic-titles file; until then it is a topic of its own, and the last table shows it.
 - Only students registered under this course number count. Students registered under a crosslisted partner code belong to that code's report, and fill is left blank for a crosslisted section, whose seats are shared.
-- A term still in progress is shaded and counts current registration; DFW is read through the last graded term, and return once the next regular term has settled. A rate is shown only when enough students stand behind it (the minimum is a control on the page).
+- A term still in progress is shaded and counts current registration; DFW is read through the last graded term, and return once the next fall or spring is complete. A rate is shown only when enough students stand behind it (the minimum is a control on the page).
 
 {: .warning }
 A topic taught by one instructor in a term is that instructor's course, so its DFW and return rates are withheld without the instructor password, the same password as the DFW tab's instructor results. So is the next smallest topic in a term where exactly one topic was withheld, since the term's total would otherwise give the withheld rate back. Pooled rates then cover only the terms shown, and the table says so. Student, section and seat counts are never withheld, nor are the rates for every topic together.
@@ -115,12 +115,12 @@ other majors**.
 
 - Choose **Fall**, **Spring** or **Summer**: the view reads the course's last
   three terms of that type on each campus, up to the last term whose
-  enrollment has settled.
+  enrollment is complete.
 - Each card names the major (a pre-major is its own card, as in *Nursing
   (pre-major)* beside *Nursing*), the program codes behind it, and how many
-  student-terms it holds. A student who took the course in two terms counts
-  twice. A major needs 20 student-terms for its own card.
-- Each bar is the share of that card's student-terms that were registered in
+  students it holds, counted once a term. A student who took the course in two
+  terms counts twice. A major needs 20 for its own card.
+- Each bar is the share of that card's students who were registered in
   the course the same term on the same campus. Up to five courses are listed,
   each taken by at least five of the group. Every bar is on the same 0–100%
   scale, so cards can be compared side by side.
@@ -244,7 +244,7 @@ Downstream opens on **At a Glance**: four cards about the semesters after the co
 
 Each card is a small figure with a caption saying what its bars measure, names the campus it reads (the one with the most students, so a number is never a blend of campuses), and opens the subtab behind it, where the same number comes with its change over time, its breakdowns and how far to trust it. Against Non-Takers covers the students its own page is set to, so its card names them instead: the classification, the home campus and the terms. Opening At a Glance runs the views it reads on their defaults, so its cards fill in one by one.
 
-Under the cards, **By Classification** sets the course's students side by side by where each stood when their term in the course began: in a first term here, or a freshman, sophomore, junior or senior by credits earned. Each row says how many of the course's students the group is, with a bar for its share, then how often its students who passed came back the next semester, how often those who did not pass did, and the difference in points. It reads the same campus as the Coming Back card and counts students as that card does: those who passed or did not pass, in terms whose next semester has settled. A group needs 10 students to be a row, and a rate needs 10; smaller groups are counted together in the last row. Coming Back > Group by Group has the same groups as a chart, two and three semesters on, and two other ways to group.
+Under the cards, **By Classification** sets the course's students side by side by where each stood when their term in the course began: in a first term here, or a freshman, sophomore, junior or senior by credits earned. Each row says how many of the course's students the group is, with a bar for its share, then how often its students who passed came back the next semester, how often those who did not pass did, and the difference in points. It reads the same campus as the Coming Back card and counts students as that card does: those who passed or did not pass, in terms whose next semester is complete in our records. A group needs 10 students to be a row, and a rate needs 10; smaller groups are counted together in the last row. Coming Back > Group by Group has the same groups as a chart, two and three semesters on, and two other ways to group.
 
 Once the Against Non-Takers card has its answer, the table gains three columns that make that card's comparison for every group at once: how often the group's students who took the course came back the next semester (**Took it**, out of how many), how often **similar students** of the same group who did not take it came back, and the difference in points, marked Better, Worse or About the same against what chance alone would produce. These columns have their own students, and the heading over them says which: students by home campus, in the terms Against Non-Takers is set to, everyone graded in the course or withdrawn late, less anyone with too few similar students to compare with. So the count beside Took it is not the row's Students. A group needs 30 such students for a rate; a group with fewer, or with none in those terms, shows dashes. Change Against Non-Takers' campus, terms or comparison and the columns follow. The card's own figures are the row of the classification it names, where that classification is a row by itself (the nursing levels, say, are one row together).
 
@@ -263,11 +263,11 @@ Every view is laid out in the same order, so a reader who has learned one can re
 
 Summer terms are skipped when counting forward.
 
-**Passed Against Did Not Pass** shows how often the course's students were enrolled one, two and three semesters later, by their result in the course; **Came back** chooses which. Each is enrollment in that fall or spring semester, whether or not in the ones between. Two and three semesters on read only the students whose later semester has settled, so they cover fewer, earlier terms.
+**Passed Against Did Not Pass** shows how often the course's students were enrolled one, two and three semesters later, by their result in the course; **Came back** chooses which. Each is enrollment in that fall or spring semester, whether or not in the ones between. Two and three semesters on read only the students whose later semester is complete in our records, so they cover fewer, earlier terms.
 
 **Over Time, Against the Department, College and UNM** sets the course's line beside three others: every student registered in a course at the same level (lower-division, upper-division or graduate), on the same campus, in the course's department, in its college, and anywhere at UNM. Each of those lines includes the course's own students. The department is the unit CEDAR's mapping files credit the course to (its subject's unit, or where the files say so the unit of the section's college and level), the one most of the course's rows carry; the college is that unit's college. A line of facts under the heading names all three. A course a college teaches directly is credited to a college-wide unit rather than a department, and a yellow fold under the chart says so; one does too when the course's students are half or more of its department line's, because that line is then mostly the course itself.
 
-Under Settings you can choose what counts as failing, how many semesters to track and the minimum cohort size per row, and, behind the instructor-data password, break the results out by instructor.
+Under Settings you can choose what counts as failing, how many semesters to track and the fewest students a row needs, and, behind the instructor-data password, break the results out by instructor.
 
 ### Against Non-Takers
 {: #takers-vs-non-takers}
@@ -278,7 +278,7 @@ Coming Back follows the students who took the course. This view adds the
 students who did not: for every enrolled student of a classification in a
 term (first-semester freshmen, say), by home campus, it sets the course's
 takers beside the students who never took it that term, on return the next
-regular term, the DFW share of their next-term attempts and next-term GPA.
+fall or spring, the DFW share of their next-term attempts and next-term GPA.
 The split of the course's own students by grade is Coming Back's, and is
 not repeated here.
 
@@ -296,7 +296,7 @@ each naming the sections it changes:
 - **Which students** changes every section: the classification, the home
   campus and the terms. **Terms** offers every term of one type (Every Fall
   term) above the single terms, and opens on the type most of the course's
-  students took it in. A Fall cohort and a Spring one are different students,
+  students took it in. A fall's students and a spring's are different students,
   so read one term type at a time; choose single terms to read fewer.
 - **Which non-takers count as similar** changes the sections that compare
   with similar students: every student who did not take the course, or only
@@ -373,7 +373,7 @@ their trends side by side.
 
 ### Next Courses
 
-The subtab reads one later course, chosen in the picker at its top, from two sides: its own sections, then **Did Passing It First Help?** under them (a subtab of its own, Prepared for It, until November 2026). It opens on the first course the list offers, the later course of this course's own department that most of its students took (or the most-taken one when the department has none), so neither opens empty. The list shows, beside each course, how many of this course's students took it within the window (three regular terms unless you change it under Next Courses' Settings). Choose several codes to read them as one course.
+The subtab reads one later course, chosen in the picker at its top, from two sides: its own sections, then **Did Passing It First Help?** under them (a subtab of its own, Prepared for It, until November 2026). It opens on the first course the list offers, the later course of this course's own department that most of its students took (or the most-taken one when the department has none), so neither opens empty. The list shows, beside each course, how many of this course's students took it within the window (three semesters, falls and springs, unless you change it under Next Courses' Settings). Choose several codes to read them as one course.
 
 They start from different students:
 
@@ -382,7 +382,7 @@ They start from different students:
 | Starts from | everyone who took this course | everyone in the later course |
 | Asks | how many went on to the later course, and how they did in it | did students who passed this course first do better there than those who did not? |
 | Compares | this course's students with each other: by term, by the grade they earned, by instructor | two groups of later-course students: passed this course first, or not |
-| Time limit | a window of regular terms (three unless you change it) | any earlier term |
+| Time limit | a window of semesters, falls and springs (three unless you change it) | any earlier term |
 
 Use the first for where a course's students go and how its grades carry forward; use the second for whether this course prepares students for the later one as well as the other routes into it do.
 
@@ -401,12 +401,12 @@ The view gives, for each campus that taught the course:
   it; then how many did, and what became of them (passed, DFW, withdrew, not
   yet graded).
 - **Over Time.** The same two rates by the term students took the course, as a
-  chart and a table. Read one term type at a time with **Term types**: a Fall
-  cohort and a Spring one are different students.
+  chart and a table. Read one term type at a time with **Term types**: a fall's
+  students and a spring's are different students.
 - **By grade in the course.** The grade a student earned separates their later
   results more than anything else on the page. Read every other comparison
   with that in mind.
-- **When they took it**, in regular terms after the course, and how many of
+- **When they took it**, in semesters (falls and springs) after the course, and how many of
   each group passed it. Students chose when to take it, so a group that waited
   may have differed beforehand (a lower grade, a heavier load, a change of
   major); a gap between the rows describes who took it when, not what waiting
@@ -453,7 +453,7 @@ The result opens with both groups' DFW rates in the later course, as a
 sentence and a pair of bars, then charts them term by term under **Over
 Time**. **Who Is in the Comparison Group** splits the students without a
 prior pass into those who tried this course and did not pass and those who
-never sat it, and **Within High-School GPA and Credit Bands** reads the
+never sat it, and **By High-School GPA and Credits** reads the
 same outcome among students with similar preparation who were equally far
 along: the same high-school GPA band and the same band of total credits
 taken (under 30, 30 to 59, 60 to 89, 90 or more). Students on the two paths

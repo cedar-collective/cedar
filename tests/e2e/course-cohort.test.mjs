@@ -81,7 +81,7 @@ try {
   // textContent, not innerText: the "Who is being counted" panel is a collapsed
   // <details>, and innerText leaves collapsed content out.
   const body = await page.evaluate(() => document.getElementById('cr_cohort-results').textContent);
-  ok(/describes who takes and passes the course before it describes the course/.test(body),
+  ok(/shows who takes the course and how they do\. It does not show what the course causes/.test(body),
      'the page says the gaps are descriptive');
   for (const id of ['cr_cohort-population_table',
                     'cr_cohort-benchmark_table', 'cr_cohort-courses_table']) {

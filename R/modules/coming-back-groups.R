@@ -22,17 +22,20 @@ comingBackGroupsUI <- function(id, course) {
   dashboard_subsection(
     "Group by Group",
     paste0("Did some groups of ", course, "'s students come back more often than others?"),
-    method = tags$ul(
-      tags$li("Compare by sets each student's term in the course in one group."),
-      tags$li(tags$strong("Classification: "), cedar_classification_note()),
-      tags$li(tags$strong("First term here or continuing: "), "a student's first term at their level is First term here, apart for students the registrar records as arriving first-time and as transfers. Any term after it is Continuing. Not known is a student with no earlier term on file whose record shows no arrival that term: they were here before the data begins, were readmitted, or changed level."),
-      tags$li(tags$strong("How they arrived: "), "how the registrar's record says the student first arrived at their level, first-time or as a transfer, carried to every later term of theirs. Arrival not on record is a student whose first term in the data shows no arrival: they were here before the data begins, were readmitted, or changed level."),
-      tags$li("Passed and did not pass follow the failing rule in Settings. Did not pass is a failing grade or a late withdrawal; a student who dropped early is in neither and is counted in the table."),
-      tags$li("Came back is as in Passed Against Did Not Pass, read at the semester chosen there: enrolled that fall or spring semester, or graduated first."),
-      tags$li(paste0("A rate needs ", COURSE_PERSISTENCE_GROUP_MIN_N, " students, and the difference needs both rates. A group with fewer has no bar, and the table shows how many students it has and not how many came back.")),
-      tags$li("A student who took the course in two terms counts once a term, in the group that term falls in. Students are counted by the campus that taught the course."),
-      tags$li("It describes who came back, not why.")
-    ),
+    method = cedar_method_notes(
+      start = "We take the same students as Passed Against Did Not Pass. A student who took the course in two terms counts once for each. Students are counted by the campus that taught the course.",
+      count = tagList(
+        tags$p("Compare by puts each student in one group:"),
+        tags$ul(
+          tags$li(tags$strong("Classification. "), cedar_classification_note()),
+          tags$li(tags$strong("First term here or continuing. "), "First term here is a student's first term at their level, shown separately for first-time and transfer students. Any later term is Continuing. Not known is a student who was here before our records begin, was readmitted, or changed level."),
+          tags$li(tags$strong("How they arrived. "), "Whether the registrar recorded them as first-time or as a transfer when they first came. Arrival not on record is a student who was here before our records begin, was readmitted, or changed level.")),
+        tags$p("For each group we work out how often the students who passed came back, and how often those who did not pass came back. What counts as passing is set in Settings. A late withdrawal counts as not passing. Came back means enrolled in the semester chosen above, or graduated before it.")),
+      left_out = c(
+        paste0("A rate needs at least ", COURSE_PERSISTENCE_GROUP_MIN_N, " students, and a difference needs both rates. Smaller groups have no bar. The table shows how many students they have."),
+        "Students who dropped the course early are in neither rate. The table counts them."),
+      caution = "We do not test these differences, and some groups are small. They show who came back and do not show why.",
+      statistics = "course-dynamics#coming-back"),
     concept = "course-dynamics.coming-back-groups",
     radioButtons(ns("by"), "Compare by",
                  choices = stats::setNames(names(splits), vapply(splits, function(x) x$label, character(1))),

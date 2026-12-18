@@ -187,8 +187,8 @@
     Code
       cat(format_retention_dashboard(rr01$dashboard), sep = "\n")
     Output
-      Return to the next regular term, fall terms, level UG; settled through Fall 2024, grades through Fall 2022.
-      Left out: 8 awarded a degree that term or before the next regular term (0 in between, 0 applied for one not yet posted). Not shown yet: 10 in Fall 2024, whose next term, Spring 2025, is not complete.
+      Came back the next fall or spring, fall terms, level UG; settled through Fall 2024, grades through Fall 2022.
+      Left out: 8 awarded a degree that term or before the next fall or spring (0 in between, 0 applied for one not yet posted). Not shown yet: 10 in Fall 2024, whose next term, Spring 2025, is not complete.
       Overall: 71.7% for Fall 2020, 81.7% for Fall 2023; over 4 terms the line changes by +3.3 points a year. Chance and ordinary ups and downs could account for a change of about 4.9, so we call it steady.
         Fall 2020: 43 of 60 returned, 71.7%.
         Fall 2021: 45 of 60 returned, 75.0%.

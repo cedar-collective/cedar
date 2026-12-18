@@ -55,7 +55,7 @@ COURSE_TOPICS_MEASURES <- list(
   sections    = list(label = "Sections", rate = FALSE),
   fill_pct    = list(label = "Census fill", rate = TRUE),
   dfw_pct     = list(label = "DFW rate", rate = TRUE),
-  return_pct  = list(label = "Returned next regular term", rate = TRUE)
+  return_pct  = list(label = "Came back the next fall or spring", rate = TRUE)
 )
 
 .course_topics_check <- function(payload) {
@@ -413,9 +413,9 @@ course_topics_scope_note <- function(payload) {
   .course_topics_check(payload)
   paste0(
     "Terms run through ", fmt_term(payload$last_enrolled), ". A term after ", fmt_term(payload$settled_edge),
-    ", the most recent whose registration has settled, is in progress and counts current registration. ",
-    "Grades are read through ", fmt_term(payload$graded_edge),
-    ", and return to the next regular term once that term has settled."
+    " is still in progress, and shows the students registered so far. ",
+    "Grades are in through ", fmt_term(payload$graded_edge),
+    ". We count who came back once the next fall or spring is complete."
   )
 }
 

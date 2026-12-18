@@ -143,28 +143,31 @@ courseSectionSpreadServer <- function(id, course, campus, term_type, active, att
     output$method <- renderUI({
       p <- payload(); req(p)
       m <- p$meta
-      li <- function(...) tags$li(paste0(...))
-      tagList(cedar_definition_note("dfw"), tags$ul(
-        li("A term is drawn when the course had ", m$min_sections, " or more sections of ", m$min_section_n,
-           " or more graded students on a campus; a smaller section is left out. ", fmt_count(nrow(p$terms)), " of ",
-           fmt_count(m$n_course_terms), " terms are drawn, a campus at a time, every term type together."),
-        li("A dot is one section's DFW rate, under the standard definition above (this section has no control ",
-           "for it). A larger dot is a larger section, and dots at one rate show as a darker dot. The upright ",
-           "mark is the course's rate that term, the sections drawn read together."),
-        li("A dot is coloured when its rate is outside what chance alone gives a section of its size around the ",
-           "course's rate (a 95% range). In a course of twenty sections, about one is outside by chance."),
-        li("Points apart is about how far a section's rate sits from the course's, after taking out the ",
-           "difference chance alone gives sections of their sizes; sections that differ only as chance would ",
-           "make them read 0. The figure pools the terms of one term type, a larger term counting for more. The ",
-           "lowest and highest section are each term's, averaged over the terms."),
-        li("A direction needs ", m$min_trend_terms, " terms of one term type and is judged as on Bird's Eye > DFW ",
-           "Rates: the line through the terms has to clear both chance and the terms' own scatter to be called ",
-           "spreading or consolidating. The bar is strict, so most courses read no clear change."),
-        if (!is.null(m$graded_edge)) li("Grades are read through ", fmt_term(m$graded_edge), "."),
-        li("Sections differ for reasons the grades do not record: the time of day, how it was taught, which ",
-           "students chose it. A dot names no one. Who taught each section is behind the instructor password: ",
-           "once it is entered in the panel under the chart, pointing at a dot names the instructor, and the ",
-           "panel lists every section drawn with its instructor.")))
+      cedar_method_notes(
+        start = paste0("We take each section of the course in a term and work out its DFW rate: the share of its students with a ",
+                       "grade or a late withdrawal who got a D, an F or a withdrawal. A through C and CR are passing here, ",
+                       "whatever the page's other settings."),
+        count = c(
+          "Each dot is one section. A larger dot is a larger section. The upright mark is the rate of the term's sections together.",
+          paste0("Points apart is about how far a typical section's rate is from the course's. Small sections differ by chance ",
+                 "even when they are graded the same way, so we take that part out first. If only chance separates the sections, ",
+                 "it is 0. It combines the terms of one term type, and a larger term counts for more."),
+          "The lowest and highest section are averages over the terms."),
+        compare = c(
+          paste0("A dot is colored when its rate is further from the course's than chance usually puts a section of its size ",
+                 "(outside a 95% range). Out of twenty sections, about one will be colored by chance."),
+          paste0("To decide whether sections are growing more or less alike, we fit a straight line through the terms. We say so ",
+                 "only when the change is larger than chance and the usual ups and downs would explain. Most courses show no clear change.")),
+        left_out = c(
+          paste0("A term is drawn when the course had at least ", m$min_sections, " sections of at least ", m$min_section_n,
+                 " students with a grade, on one campus. Smaller sections are left out. ", "The chart draws ", fmt_count(nrow(p$terms)), " of the course's ",
+                 fmt_count(m$n_course_terms), " terms."),
+          paste0("A direction needs at least ", m$min_trend_terms, " terms of one term type.")),
+        caution = c(
+          "Sections can differ because of the time of day, how the class is taught, or which students chose it. The chart does not show which.",
+          "No dot is named. With the instructor password, pointing at a dot shows who taught it, and the panel under the chart lists every section."),
+        current = if (!is.null(m$graded_edge)) paste0("Grades are in through ", fmt_term(m$graded_edge), "."),
+        statistics = "dfw-rates#sections")
     })
   })
 }

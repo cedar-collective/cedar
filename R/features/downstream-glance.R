@@ -267,7 +267,7 @@ downstream_glance_campus <- function(persistence) {
   .glance_row(
     "next_courses", "ready",
     measure = paste0(if (n == 1L) "The later course" else paste("The", n, "later courses"),
-                     " taken by the most students, within ", window_terms, " regular term",
+                     " taken by the most students, within ", window_terms, " semester",
                      if (window_terms == 1L) "" else "s"),
     panels = Map(panel, later_courses, heads),
     scope = main
@@ -420,7 +420,7 @@ downstream_glance_by_classification <- function(persistence_groups, campus,
     dplyr::mutate(n_students = n_passed + n_not_passed, group = as.character(group)) %>%
     dplyr::filter(n_students > 0L)
   if (nrow(groups) == 0L) {
-    return(none(paste0("No student on ", campus, " has a next semester that has settled yet.")))
+    return(none(paste0("No student on ", campus, " has a next semester that is complete in our records yet.")))
   }
   total <- sum(groups$n_students)
   shown <- groups %>%

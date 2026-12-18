@@ -73,7 +73,7 @@ concurrentByMajorUI <- function(id) {
   cedar_finding_card(
     g$group, scope = scope,
     headline = n(g$n_student_terms),
-    caption = paste0("student-terms, ", n(g$n_students), " students"),
+    caption = paste0("students, counted once a term (", n(g$n_students), " different students)"),
     body
   )
 }
@@ -88,7 +88,7 @@ concurrentByMajorUI <- function(id) {
   top <- utils::head(rows, 10)
   cedar_finding_card(
     "All students", scope = paste("the", nrow(top), "most taken"),
-    headline = n(total), caption = "student-terms",
+    headline = n(total), caption = "students, counted once a term",
     cedar_meter_list(data.frame(
       label = ifelse(top$subject_course %in% harder, paste0(top$subject_course, " \u00b7 harder together"),
                      top$subject_course),
@@ -106,7 +106,7 @@ concurrentByMajorUI <- function(id) {
   every <- p$all_courses[p$all_courses$campus == campus, , drop = FALSE]
   total <- sum(g$n_student_terms)
   tagList(
-    section_heading(paste0(campus, ": ", n(total), " student-terms in ", p$meta$course,
+    section_heading(paste0(campus, ": ", n(total), " students in ", p$meta$course, ", counted once a term",
                            " (", .concurrent_by_major_terms(p$meta, campus), ")"), level = "h4"),
     if (nrow(every) > 0L) {
       fluidRow(
@@ -137,25 +137,24 @@ concurrentByMajorUI <- function(id) {
 .concurrent_by_major_method <- function(p) {
   m <- p$meta
   type <- tolower(names(CONCURRENT_BY_MAJOR_TERM_TYPES)[CONCURRENT_BY_MAJOR_TERM_TYPES == m$term_type])
-  tags$ul(
-    tags$li(paste0("A student-term is a student registered in ", m$course, " in one term (RE, RS or RR at the pull); ",
-                   "one who took it in two terms counts twice.")),
-    tags$li(paste0("The terms are ", m$course, "'s last ", m$n_terms, " ", type, " terms on each campus, through ",
-                   fmt_term(m$edge), ", the last term whose enrollment has settled.")),
-    tags$li(paste0("The major is the student's primary major that term; a pre-major is its own group. The ",
-                   m$n_majors, " largest majors with at least ", m$min_n, " student-terms get a card each, and every ",
-                   "other student-term is in All other majors. The codes under a name are the programs behind it.")),
-    tags$li(paste0("A course counts when the student was registered in it the same term on the same campus; waitlists ",
-                   "and drops are not counted, and neither is a course on another campus. A course is listed when at ",
-                   "least ", m$min_course_n, " of the group took it, up to ", m$n_courses, " a card, and its share ",
-                   "is of the group's student-terms.")),
-    tags$li(paste0("All students: the ", m$n_all, " courses taken by the most student-terms, each grouped under the ",
-                   "college that taught it on that campus. A block's area is how many took the course; since each ",
-                   "student takes several, the areas understate the shares, so each block carries its share of ",
-                   "students. The bars beside it are the ten largest of the same courses.")),
-    tags$li(paste0("The course's own lab (", m$course, "L) is taken by most of its students whatever their major, ",
-                   "so it is shown once per campus and left out of the treemap and the cards."))
-  )
+  cedar_method_notes(
+    start = paste0("We take the students registered in ", m$course, " in its last ", m$n_terms, " ", type,
+                   " terms on each campus. A student who took it in two terms counts twice."),
+    count = c(
+      "We look up every other course each of them was registered in that term, on the same campus.",
+      paste0("The first chart shows the ", m$n_all, " courses taken by the most of them, grouped by the college that ",
+             "taught each one. A larger block means more students. The percentage on it is the share of all the students ",
+             "who took that course. Most students take several, so the shares add to more than 100%."),
+      paste0("Below it, the ", m$n_majors, " largest majors have a card each. The major is the student's main major that ",
+             "term. Everyone else is in All other majors. The codes under a name are the programs in it.")),
+    left_out = c(
+      "Waitlisted and dropped courses are not counted, and neither are courses on another campus.",
+      paste0("A major needs at least ", m$min_n, " students for a card. A course needs at least ", m$min_course_n,
+             " of a card's students to be listed, and a card lists up to ", m$n_courses, "."),
+      paste0("The course's own lab (", m$course, "L) is shown once for each campus and left out of the rest, because ",
+             "almost everyone takes it.")),
+    current = paste0("Registration records are complete through ", fmt_term(m$edge), "."),
+    statistics = "course-dynamics#alongside")
 }
 
 # Harder Together on one campus: the lead sentence, the candidates, and every
@@ -183,22 +182,22 @@ concurrentByMajorUI <- function(id) {
   counts <- m$counts[m$counts$campus == campus, , drop = FALSE]
   lead <- if (nrow(rows) == 0L) {
     paste0("No course taken alongside ", m$course, " on ", campus, " had ", m$min_n,
-           " or more of these students, so none is read.")
+           " or more of these students, so none is checked.")
   } else if (nrow(cand) == 0L) {
     paste0("No course taken alongside ", m$course, " on ", campus, " goes with failing it more often in ",
-           m$min_terms, " or more terms, of ", n(nrow(rows)), " read.")
+           m$min_terms, " or more terms. We checked ", n(nrow(rows)), ".")
   } else {
-    paste0(n(nrow(cand)), " of the ", n(nrow(rows)), " courses read go with failing ", m$course, " on ", campus,
-           " more often, in ", m$min_terms, " or more terms: candidates to look into, not causes.")
+    paste0(n(nrow(cand)), " of the ", n(nrow(rows)), " courses we checked go with failing ", m$course, " on ", campus,
+           " more often, in ", m$min_terms, " or more terms. They are worth a closer look, and may not be the cause.")
   }
   tagList(
-    section_heading(paste0(campus, ": ", n(counts$n_continuing), " continuing student-terms in ", m$course,
+    section_heading(paste0(campus, ": ", n(counts$n_continuing), " grades in ", m$course, " from students past their first term",
                            " (", fmt_term(min(m$terms)), " to ", fmt_term(max(m$terms)), ")"),
                     level = "h5"),
     tags$p(lead),
     if (nrow(cand) > 0L) .concurrent_pairs_table(cand),
     if (nrow(rows) > 0L) info_panel(
-      "Every course read",
+      "Every course checked",
       description = paste0("Each course at least ", m$min_n, " of these students took alongside it, largest gap first."),
       .concurrent_pairs_table(rows), tone = "data")
   )
@@ -209,25 +208,27 @@ concurrentByMajorUI <- function(id) {
   n <- fmt_count
   per_campus <- vapply(seq_len(nrow(m$counts)), function(i) {
     k <- m$counts[i, ]
-    paste0(k$campus, ": ", n(k$n_continuing), " of ", n(k$n_graded), " graded student-terms; ",
-           n(k$n_first_term), " in a first term and ", n(k$n_invalid), " with an incomplete record left out; ",
-           n(k$n_pairs_small), " courses taken alongside by fewer than ", m$min_n, " not read")
+    paste0("On ", k$campus, " we counted ", n(k$n_continuing), " of ", n(k$n_graded), " students with a grade. We left out ",
+           n(k$n_first_term), " in their first term and ", n(k$n_invalid), " whose record is incomplete. ",
+           n(k$n_pairs_small), " courses were taken alongside by fewer than ", m$min_n, " students and were not checked.")
   }, character(1))
-  tags$ul(
-    tags$li(paste0("Continuing students only: a student needs a GPA entering the term, from earlier UNM grades. ",
-                   "A first-term student has none, and courses placed by test scores would top the list for who ",
-                   "takes them rather than for the pairing.")),
-    tags$li(paste0("For each course taken the same term on the same campus, ", m$course, "'s DFW rate among its ",
-                   "takers is set against the rate expected from ", m$course, "'s students of the same term and ",
-                   "entering-GPA band (", paste(m$gpa_bands, collapse = ", "), ") who did not take it.")),
-    tags$li(paste0("A course is a candidate when its gap is beyond chance (at least ", m$z_min, " standard errors), ",
-                   "worse in at least ", m$min_terms, " terms with ", m$min_term_n, " or more students taking both, ",
-                   "and worse in most such terms. ", m$course, "'s own lab and the other half of a stretch course ",
-                   "are left out.")),
-    tags$li(paste0("A candidate says the two go together, not that one causes the other: a heavy term, a program's ",
-                   "sequence or a schedule can do the same. Graded terms through ", fmt_term(m$edge), ".")),
-    tags$li(paste(per_campus, collapse = ". "), ".")
-  )
+  cedar_method_notes(
+    start = paste0("We take the students who got a grade or withdrew late in ", m$course, ", and who already had a UNM GPA ",
+                   "when the term began. Then we look at the other courses they took that term on the same campus."),
+    count = paste0("For each of those courses we work out the DFW rate in ", m$course, " of the students who took both."),
+    compare = c(
+      paste0("We compare it with similar students who took ", m$course, " that same term without the other course. Similar ",
+             "means the same range of GPA when the term began (", paste(m$gpa_bands, collapse = ", "), ")."),
+      paste0("We list a course when its students did worse than that by more than chance would explain (at least ", m$z_min,
+             " standard errors). They also have to have done worse in at least ", m$min_terms, " terms, and in most of ",
+             "the terms with ", m$min_term_n, " or more students taking both.")),
+    left_out = c(
+      "Students in their first term have no GPA here yet, so we have no similar students to compare them with.",
+      paste0(m$course, "'s own lab, and the other half of a stretch course, are not checked."),
+      per_campus),
+    caution = "A course on this list goes with a higher DFW rate. It may not be the cause. A heavy term, the order a program takes its courses in, or the schedule could do the same.",
+    current = paste0("Grades are in through ", fmt_term(m$edge), "."),
+    statistics = "course-pairs#the-comparison")
 }
 
 # ── Server ───────────────────────────────────────────────────────────────────
@@ -281,7 +282,7 @@ concurrentByMajorServer <- function(id, course, campus, active, registrations, s
       r <- pairs()
       req(r)
       if (nrow(r$meta$counts) == 0L) {
-        return(empty_state(paste0("No graded student-term in ", r$meta$course, " in a ", r$meta$term_type,
+        return(empty_state(paste0("No student with a grade in ", r$meta$course, " in a ", r$meta$term_type,
                                   " term through ", fmt_term(r$meta$edge), ".")))
       }
       tagList(lapply(r$meta$counts$campus, function(cp) .concurrent_pairs_campus(r, cp)))

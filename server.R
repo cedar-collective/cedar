@@ -1109,12 +1109,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   output$cr_rollcall_scope_note <- renderUI({
     campus_filter <- get_campus_filter()
     scope_label <- if (is.null(campus_filter)) {
-      "all delivery campuses"
+      "all campuses"
     } else {
       paste(campus_filter$values, collapse = ", ")
     }
-    tags$p("Donuts and trend lines combine ", scope_label,
-           " into one course composition; the detailed major table keeps campus rows.")
+    tags$p("The rings and lines add the campuses together (", scope_label,
+           "). The table of majors has a row for each campus.")
   })
 
 
@@ -1376,7 +1376,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         " section plus the students registered under ",
         paste(partners, collapse = " or "),
         " in the sections they share, each student once. ",
-        "The snapshot splits the latest term by code. A partner code's report can show a different total."
+        "The table splits the latest term by code. The report for the other code can show a different total."
       )
     } else {
       NULL
@@ -1483,15 +1483,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
     tags$p(
       class = "cedar-body text-hint",
-      tags$strong("Current scope: "),
-      paste0(
-        "campus = ", campus_text,
-        ". Counts use registered class-list rows (RE/RS/RR); waitlists and drops are excluded."
-      ),
-      tags$br(),
-      cedar_longitudinal_edge_note(
-        data_objects[["cedar_edges"]], grade_dependent = FALSE
-      )
+      tags$strong("Campus: "), campus_text, ". ",
+      "We count students who were registered, and leave out waitlists and drops. ",
+      method_records_through(data_objects[["cedar_edges"]])
     )
   })
 
@@ -1514,7 +1508,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             paste(stringr::str_to_title(term_type), "Terms"),
             paste0("What do students take before, after and alongside this course in ", term_type, " terms?"),
             plotlyOutput(output_name, height = "500px"),
-            method = tags$p("Band thickness is average students per term.")
+            method = cedar_method_notes(
+              count = "The width of each band is the average number of students a term who took both courses.",
+              caution = "Each band is counted on its own. The diagram does not follow the same students from left to right.",
+              statistics = "course-dynamics#before-and-after")
           )
         }
         
@@ -1639,8 +1636,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       pct_dropped = "% Late Drops",
       pct_dfw = "DFW %",
       selected_course = "Selected Course",
-      coenrolled_student_terms = "Co-enrolled Student-Terms",
-      target_student_terms = "Selected-Course Student-Terms",
+      coenrolled_student_terms = "Students in Both, Each Term Counted",
+      target_student_terms = "Students in the Selected Course, Each Term Counted",
       target_terms = "Selected-Course Terms",
       avg_students_per_target_term = "Average Students per Term",
       pct_selected_student_terms = "% Taking Both"
@@ -2087,34 +2084,30 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     }
 
     {
-      dfw_edge_note <- cedar_longitudinal_edge_note(
-        data_objects[["cedar_edges"]], grade_dependent = TRUE
-      )
-
       threshold <- input$cr_dfw_threshold %||% "below_c"
       tagList(
         subtab_header(
           "DFW",
           "How often do students not pass this course, and is that failing or leaving?",
-          method = tagList(
-            cedar_definition_note("dfw"),
-            tags$p("The term chart plots DFW, late-withdrawal and early-drop rates as connected lines: read them ",
-                   "together to see whether a high DFW rate is students failing or students leaving. The box below ",
-                   "sets what counts as non-passing."))
+          method = cedar_method_notes(
+            count = cedar_definition_plain("dfw"),
+            compare = "The chart shows three rates for each term: DFW, withdrawals and early drops. Together they show whether students are failing the course or leaving it.",
+            caution = "The box below sets which grades count as passing. It changes every chart and table on this tab.",
+            statistics = "dfw-rates#rate", definition = "dfw")
         ),
         # Kept as an always-open box rather than folded away: it holds the
         # threshold control that drives every chart on the tab, not just prose.
         div(class = "alert alert-info", style = "font-size: 0.85em;",
           icon("circle-info"), " ",
-          tags$strong("Data window: "), dfw_edge_note,
+          method_grades_through(data_objects[["cedar_edges"]]),
           tags$br(), tags$br(),
-          tags$strong("What counts as non-passing?"),
+          tags$strong("Which grades count as passing?"),
           tags$span(style = "font-size: 0.85em; color: var(--text-secondary); margin-left: 8px;",
-            "Affects all course-level charts and tables below."),
+            "This changes every chart and table below."),
           radioButtons("cr_dfw_threshold", label = NULL,
             choices = c(
-              "Standard: only A+ through C and CR pass; all other recorded outcomes count as DFW" = "below_c",
-              "Opt in: also treat C−, D+, D, and D− as passing" = "f_only"
+              "Standard: A+ through C and CR pass, and everything else is a DFW" = "below_c",
+              "Also count C−, D+, D and D− as passing" = "f_only"
             ),
             selected = threshold,
             inline = FALSE
@@ -2123,10 +2116,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         dashboard_subsection(
           "DFW and Drop Rates by Term",
           "Has this course's DFW rate risen or fallen, term by term?",
-          method = tags$p("DFW, late-withdrawal and early-drop rates as separate term lines, for the term types ticked. ",
-                          "Late withdrawals count in DFW; early drops are shown separately because they are registration ",
-                          "churn, not final course outcomes. Summer starts unticked: its students and its compressed ",
-                          "courses differ, so a summer point is not a change in the course."),
+          method = cedar_method_notes(
+            count = "Each line is one rate, for the term types you tick. Late withdrawals are part of the DFW rate. Early drops are shown on their own, because a student who drops early gets no grade.",
+            caution = "Summer is off when the page opens. Summer classes are shorter and draw different students, so a summer point does not show a change in the course.",
+            statistics = "dfw-rates#rate"),
           # Kept across a redraw of the tab (the grade rule above redraws it).
           checkboxGroupInput("cr_dfw_term_type", "Term types",
                              choices = c("Fall" = "fall", "Spring" = "spring", "Summer" = "summer"),
@@ -2177,12 +2170,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     graded <- sum(status_exclusions$nonblank_grade_rows, na.rm = TRUE)
     info_panel(
       if (graded > 0) {
-        paste0(fmt_count(graded), " rows left out of DFW carry a final grade: review them before reading this history")
+        paste0(fmt_count(graded), " records left out of DFW have a final grade. Check them before you use these rates")
       } else {
         paste0(fmt_count(sum(status_exclusions$rows, na.rm = TRUE)),
-               " class-list rows are left out of DFW: a waitlist or another status, none with a grade")
+               " records are left out of DFW. They are waitlisted or have another status, and none has a grade")
       },
-      tags$p("DFW counts registered rows and official drops. These rows have another status code, so they are not attempts."),
+      tags$p("We count a DFW only for students who were registered or officially dropped. These records have another status, so we do not count them as attempts."),
       reactable::reactableOutput("cr_dfw_status_exclusions"),
       tone = "warning"
     )
@@ -2199,16 +2192,16 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         info_panel(
           "Explain Columns",
           tags$ul(
-            tags$li(tags$b("Campus / College / Term / Course"), ": the course offering represented by the row."),
-            tags$li(tags$b("Attempts"), ": passed records, non-passing grade records, and late withdrawals; early drops are excluded."),
-            tags$li(tags$b("Passed"), ": records counted as passing under the selected grade rule."),
-            tags$li(tags$b("Non-Passing Grades"), ": grade outcomes counted as unsuccessful under the selected grade rule."),
-            tags$li(tags$b("Late Withdrawals"), ": W outcomes after the add/drop period; these count in DFW."),
+            tags$li(tags$b("Campus, College, Term, Course"), ": which course, where and when."),
+            tags$li(tags$b("Attempts"), ": students who passed, did not pass, or withdrew late. Early drops are not in this number."),
+            tags$li(tags$b("Passed"), ": students with a passing grade, under the choice made above."),
+            tags$li(tags$b("Non-Passing Grades"), ": students with any other grade."),
+            tags$li(tags$b("Late Withdrawals"), ": students who withdrew after the drop deadline. They count as a DFW."),
             tags$li(tags$b("DFW Count"), ": Non-Passing Grades plus Late Withdrawals."),
             tags$li(tags$b("DFW %"), ": DFW Count divided by Attempts."),
-            tags$li(tags$b("Early Drops"), ": DR/DD drops before the grade-consequence deadline; shown separately and excluded from DFW.")
+            tags$li(tags$b("Early Drops"), ": students who dropped before the deadline. They leave no grade and are not a DFW.")
           ),
-          description = "How to read the DFW by term table."
+          description = "What each column of the table by term means."
         ),
         reactable::reactableOutput("cr_outcomes_dfw_trend")
       )
@@ -2227,15 +2220,15 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       info_panel(
         "Explain columns",
         tags$ul(
-          tags$li(tags$b(group_label), ": the student group represented by the row."),
-          tags$li(tags$b("Attempts"), ": passed records, non-passing grade records, and late withdrawals. Early drops are not included."),
-          tags$li(tags$b("DFW Count"), ": non-passing grades plus late withdrawals for the group."),
-          tags$li(tags$b("DFW %"), ": DFW Count divided by Attempts; this is the group's own rate."),
-          tags$li(tags$b("Share of DFW"), ": the group's DFW Count divided by all DFW outcomes in the selected course."),
-          tags$li(tags$b("Late Withdrawals"), ": late drop/withdrawal outcomes counted in DFW."),
-          tags$li(tags$b("Early Drops"), ": DR/DD early drops, shown separately and excluded from DFW.")
+          tags$li(tags$b(group_label), ": the group of students."),
+          tags$li(tags$b("Attempts"), ": students in the group who passed, did not pass, or withdrew late. Early drops are not in this number."),
+          tags$li(tags$b("DFW Count"), ": how many of them did not pass or withdrew late."),
+          tags$li(tags$b("DFW %"), ": DFW Count divided by Attempts. This is the group's own rate."),
+          tags$li(tags$b("Share of DFW"), ": the group's DFW Count divided by all the DFWs in this course."),
+          tags$li(tags$b("Late Withdrawals"), ": students who withdrew after the drop deadline. They are in the DFW Count."),
+          tags$li(tags$b("Early Drops"), ": students who dropped before the deadline. They are not a DFW.")
         ),
-        description = paste("How to read the", tolower(group_label), "DFW table.")
+        description = paste("What each column of the table by", tolower(group_label), "means.")
       )
     }
 
@@ -2244,9 +2237,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       dashboard_subsection(
         "Who Is DFWing?",
         "Which students, by class standing and major, make up this course's DFW?",
-        method = tags$p("DFW % is the group's own rate; Share of DFW is the group's part of every DFW in the course. ",
-                        "Each student's classification and primary major are the ones recorded for the term they ",
-                        "took the course.")
+        method = cedar_method_notes(
+          start = "We group the course's students by their classification and by their major, as recorded in the term they took the course.",
+          count = tags$ul(
+            tags$li("DFW % is the share of that group who got a DFW."),
+            tags$li("Share of DFW is that group's part of all the DFWs in the course.")),
+          caution = "A large group can have a low rate and still make up most of the DFWs. Look at both numbers.",
+          statistics = "dfw-rates#by-group")
       ),
       if (has_class) {
         div(class = "mb-4",
@@ -2274,12 +2271,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         hr(),
         dashboard_subsection(
           "DFW Term Context",
-          "Shows whether DFW in this course appears isolated or part of broader same-term difficulty.",
+          "Was this course a student's only DFW that term, or one of several?",
           div(
             class = "alert alert-info alert-compact",
             icon("circle-info"), " ",
             ctx$suppression_reason %||%
-              "DFW context is hidden because there are too few DFW student-terms."
+              "Not shown: too few students got a DFW in this course."
           )
         )
       ))
@@ -2293,22 +2290,24 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       dashboard_subsection(
         "DFW Term Context",
         "Was this course a student's only DFW that term, or one of several?",
-        method = if (isTRUE(ctx$merged_buckets)) tags$p(sprintf(
-          paste0("Categories holding fewer than %d student-terms are combined with their nearest neighbour, so a ",
-                 "thin category does not hide the rest of the breakdown. Combined categories are named for their parts."),
-          as.integer(ctx$min_cell %||% 5L))),
+        method = cedar_method_notes(
+          start = "We take each student who got a DFW in this course, and look at their other courses that same term.",
+          count = "We count a student once for each term they got a DFW here.",
+          left_out = if (isTRUE(ctx$merged_buckets)) sprintf("A group with fewer than %d is added to the one next to it. The combined group's name says what is in it.",
+                                                             as.integer(ctx$min_cell %||% 5L)),
+          statistics = "dfw-rates#by-group"),
         plotlyOutput("cr_dfw_context_plot", height = "240px"),
         info_panel(
           "How to read this",
           tags$ul(
-            tags$li(tags$b("Unit counted"), ": one student in one term where they DFW the selected course. If the same student appears in multiple terms, each term is counted separately."),
-            tags$li(tags$b("DFW only in this course"), ": the student passed all other classifiable course attempts that term."),
-            tags$li(tags$b("Some broader difficulty"), ": the student had another DFW/non-pass outcome, but fewer than half of their classifiable attempts were DFW/non-pass."),
-            tags$li(tags$b("DFW/non-pass in most courses"), ": at least half of the student's classifiable attempts that term were DFW/non-pass."),
-            tags$li(tags$b("Only course attempted"), ": the selected course was the only classifiable course attempt CEDAR sees for that student that term."),
-            tags$li(tags$b("Same-term context"), ": other courses are counted across the student's loaded class-list records for that term, not just the selected course campus.")
+            tags$li("Each student counts once for each term they got a DFW in this course."),
+            tags$li(tags$b("DFW only in this course"), ": the student passed everything else they took that term."),
+            tags$li(tags$b("Some broader difficulty"), ": the student had a DFW in at least one other course, but in fewer than half of their courses."),
+            tags$li(tags$b("DFW/non-pass in most courses"), ": the student had a DFW in at least half of their courses that term."),
+            tags$li(tags$b("Only course attempted"), ": this was the only course we have a result for that term."),
+            tags$li("We look at all of the student's courses that term, on every campus.")
           ),
-          description = "Whether DFW in this course was isolated or part of the student's broader term."
+          description = "Whether the student had trouble only here or in other courses too."
         ),
         cedar_data_panel(reactable::reactableOutput("cr_dfw_context_table"),
                          description = "Each kind of term: the students who had a DFW here, and their share.")
@@ -2340,7 +2339,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       p <- plotly::add_trace(
         p,
         x = bd$pct_student_terms,
-        y = "DFW student-terms",
+        y = "DFWs",
         type = "bar",
         orientation = "h",
         name = bucket_name,
@@ -2348,7 +2347,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         text = paste0(bd$pct_student_terms, "%"),
         textposition = "auto",
         customdata = paste0(
-          "Student-terms: ", bd$n_student_terms,
+          "Students: ", bd$n_student_terms,
           "<br>Median attempted courses: ", bd$median_attempted_courses,
           "<br>Median DFW/non-pass courses: ", bd$median_dfw_courses
         ),
@@ -2362,7 +2361,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
     p %>% plotly::layout(
       barmode = "stack",
-      xaxis = list(title = "Share of DFW student-terms", range = c(0, 100), ticksuffix = "%"),
+      xaxis = list(title = "Share of DFWs", range = c(0, 100), ticksuffix = "%"),
       yaxis = list(title = "", showticklabels = FALSE),
       legend = list(orientation = "h", x = 0, y = 1.16,
                     xanchor = "left", yanchor = "bottom"),
@@ -2379,7 +2378,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     display <- d %>%
       dplyr::transmute(
         Context = as.character(bucket),
-        `Student-Terms` = n_student_terms,
+        `Students` = n_student_terms,
         `Share` = pct_student_terms,
         `Median Courses Attempted` = median_attempted_courses,
         `Median DFW/Non-Pass Courses` = median_dfw_courses
@@ -2718,18 +2717,21 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       subtab_header(
         "Coming Back",
         paste0("Did the students who passed ", course, " come back more often than those who did not?"),
-        method = tagList(
-          tags$p("Every student registered in the course, of any classification, by the campus that taught it. Came back means enrolled the next fall or spring semester, or graduated first; summer does not count."),
-          tags$p("If students who failed come back at close to the rate of those who passed, the course is not where they are leaving; a wide gap says the opposite. It describes who came back, not why."),
-          tags$p("The choice of what counts as failing, under Settings, applies to this view only.")
-        )
+        method = cedar_method_notes(
+          start = "We take every student registered in the course, of any classification. They are counted by the campus that taught it.",
+          count = "Came back means the student was enrolled the next fall or spring, or had graduated by then. We skip summer.",
+          compare = "We compare how often students who passed came back with how often students who did not pass came back. If the two are close, the course is probably not where students are leaving. If they are far apart, it may be.",
+          caution = c(
+            "This shows who came back. It does not show why.",
+            "Settings has a choice of which grades count as passing. It changes this view only."),
+          statistics = "course-dynamics#coming-back")
       ),
       info_panel(
         "Settings",
         radioButtons("cr_ret_threshold", label = "What counts as failing?",
           choices = c(
-            "Standard: only A+ through C and CR pass; all other recorded outcomes count as fail" = "below_c",
-            "Opt in: also treat C−, D+, D, and D− as passing" = "f_only"
+            "Standard: A+ through C and CR pass, and everything else does not" = "below_c",
+            "Also count C−, D+, D and D− as passing" = "f_only"
           ),
           selected = input$cr_ret_threshold %||% "below_c",
           inline = FALSE
@@ -2767,10 +2769,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       dashboard_subsection(
         "Passed Against Did Not Pass",
         paste0("How often ", course, "'s students came back one, two and three semesters later, by their result here."),
-        method = tagList(
-          tags$p("Each student's result in the course under the failing rule in Settings; a result needs 5 students at each semester to be shown."),
-          tags$p("Two and three semesters later count fall and spring semesters only, and a student counts as back if enrolled in that one semester, whether or not they were in the semesters between, or if they had graduated by then. A later semester reads only students whose course term is far enough back for it to have settled, so its groups are smaller and earlier than the next semester's.")
-        ),
+        method = cedar_method_notes(
+          start = "We put the course's students into groups by how they did: passed, did not pass, or withdrew. Settings decides which grades count as passing.",
+          count = c(
+            "For each group we work out the share who were enrolled one, two or three semesters later. We count falls and springs only.",
+            "A student counts as back if they were enrolled in that semester, whether or not they were in between. A student who had graduated by then also counts."),
+          left_out = "A group needs at least 5 students to be shown. We leave out students whose later semester is not complete in our records. So the rates for two and three semesters later come from fewer students, who took the course longer ago.",
+          statistics = "course-dynamics#coming-back"),
         radioButtons("cr_persistence_semesters", label = "Came back",
           choices = stats::setNames(COURSE_PERSISTENCE_SEMESTERS,
                                     ifelse(COURSE_PERSISTENCE_SEMESTERS == 1L, "The next semester",
@@ -2782,20 +2787,16 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       dashboard_subsection(
         "Semesters Later",
         "How many of the course's students are still enrolled one, two and more semesters on, against the department's and the college's other courses.",
-        method = tagList(
-          tags$p(tags$strong("Data window: "),
-                 cedar_longitudinal_edge_note(data_objects[["cedar_edges"]], grade_dependent = FALSE)),
-          tags$ul(
-            tags$li("The starting cohort is every student officially registered in the selected course in each term, whatever their classification: concurrent-enrollment (dual-credit) high-school students are in it, and where they are most of a cohort, as in a branch-campus first-year course, a +1 rate can sit far below the +2 rate because they return on the high-school calendar."),
-            tags$li("Primary tables pool Fall, Spring, and Summer cohorts separately across the data window, weighted by cohort size."),
-            tags$li("When instructor breakout is enabled, all terms taught by the same instructor ID are pooled before the minimum-student threshold is applied."),
-            tags$li("The +1, +2, and later columns show the share of that cohort still enrolled anywhere at UNM the given number of fall/spring semesters later."),
-            tags$li("Graduates count as retained if they graduated after taking the course; they are not treated as stop-outs."),
-            tags$li("Summer terms are skipped when counting semesters forward, so +1 means the next fall or spring term."),
-            tags$li("Blank cells mean the target term is beyond the latest available data, not that retention was 0%.")
-          ),
-          cedar_definition_note("course-retention")
-        ),
+        method = cedar_method_notes(
+          start = "We take every student registered in the course each term, of any classification.",
+          count = c(
+            "We check whether they were enrolled anywhere at the university one, two or more semesters later. We count falls and springs only. A student who had graduated by then counts as still here.",
+            "Fall, spring and summer classes are kept apart. Within each, we add the terms together, so a larger class counts for more."),
+          compare = "We do the same for every student in the department's, the college's and the university's other courses at the same level.",
+          left_out = "A blank cell means that semester has not happened yet, or is not complete in our records. It does not mean nobody came back.",
+          caution = "Some courses have many high-school students taking college courses. They often skip a term, so the rate one semester later can be lower than the rate two semesters later.",
+          current = method_records_through(data_objects[["cedar_edges"]]),
+          statistics = "course-dynamics#coming-back", definition = "course-retention"),
         uiOutput("cr_retention_results")
       )
     )
@@ -2994,27 +2995,26 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     )
     if (nrow(aggregate) == 0)
       return(div(class = "alert alert-warning",
-                 "No term-type summaries met the minimum student threshold for this course."))
+                 "This course does not have enough students in any one kind of term (fall, spring or summer) to show a rate."))
     # Downstream's order: the rates, their change over time against the
     # department and college, by instructor, then the benchmark tables.
     tagList(
       dashboard_subsection(
         "Rates by Term Type",
-        "Like terms pooled across the data window, the steadier pattern for planning than any one semester.",
-        method = tags$ul(
-          tags$li(tags$b("Campus"), ": rates are computed per campus. A course taught in Albuquerque and at a branch is two cohorts, never one blended rate."),
-          tags$li(tags$b("Term Type"), ": Fall, Spring, or Summer cohorts combined across the selected data window."),
-          tags$li(tags$b("Instructor"), ": shown only when instructor breakout is enabled; each row summarizes that instructor within one term type."),
-          tags$li(tags$b("Terms"), ": every distinct term in which this instructor taught the selected course for that campus and term type, including small terms pooled into the summary."),
-          tags$li(tags$b("Cohort Enrollments"), ": sum of the starting cohort sizes across those terms."),
-          tags$li(tags$b("+1 sem, +2 sem, ..."), ": percent of the starting cohort enrolled anywhere at UNM the given number of fall/spring semesters later, with later graduation also counted as retained."),
-          tags$li(tags$b("Weighted rates"), ": larger term cohorts contribute proportionally more than smaller cohorts. Each +N rate uses only terms whose future outcome is observable."),
-          tags$li(tags$b("Blank cells"), ": no term in that group has an observable future outcome at that horizon.")
-        ),
+        "The rates for all fall classes together, all spring classes and all summer classes. They change less from year to year than any one term.",
+        method = cedar_method_notes(
+          count = tagList(
+            tags$p("Each row adds together the fall, spring or summer classes in the terms you chose, on one campus."),
+            tags$ul(
+              tags$li("Terms: the terms in which the course was taught. With instructors shown, the terms that instructor taught it."),
+              tags$li("Students: the number of students in those classes, added up."),
+              tags$li("+1 sem, +2 sem and so on: the share of those students enrolled that many falls and springs later, or graduated by then. A larger class counts for more."))),
+          left_out = "Each rate uses only the terms whose later semester is complete in our records. A blank cell means there are none.",
+          statistics = "course-dynamics#coming-back"),
         reactable::reactableOutput("cr_retention_table"),
         info_panel(
           "Each semester",
-          tags$p(class = "text-note", "For auditing an unusual term or a change in the trend chart; these rows are not used in the summary or the instructor ranking."),
+          tags$p(class = "text-note", "Use this to look at one term on its own."),
           reactable::reactableOutput("cr_retention_term_table"),
           description = "One row per term.",
           tone = "data"
@@ -3043,10 +3043,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     dashboard_subsection(
       "Over Time, Against the Department, College and UNM",
       paste0("Whether ", course, "'s students come back the next semester more or less often than the students of its department's, its college's and all of UNM's ", level, "courses, term by term."),
-      method = tagList(
-        tags$p("One panel per campus. Each line is the share enrolled the next fall or spring semester, or graduated by then, term by term: for this course, and for every student registered in a ", level, "course of its department, of its college, and anywhere at UNM, on the same campus. Each of those lines includes this course's own students."),
-        tags$p("The department is the unit CEDAR's mapping files credit the course to: its subject's unit, or where the files say so the unit of the section's college and level (subjects.csv, units.csv). Where the course's rows carry more than one, it is the one most of them carry. The college is that unit's college. A course a college teaches directly is credited to a college-wide unit, not a department, and the page says so; so it does when the course is most of its department's students, because that line is then mostly the course itself.")
-      ),
+      method = cedar_method_notes(
+        start = paste0("Each line is a group of students, term by term, on one campus: this course's students, and everyone in a ", level, "course in its department, in its college, and anywhere at the university. The other lines include this course's own students."),
+        count = "Each point is the share of that term's students who were enrolled the next fall or spring, or had graduated by then.",
+        compare = "We put the lines side by side and do not test the gaps between them. A small course's line will jump about from term to term by chance.",
+        caution = "A course belongs to the department that CEDAR's list of subjects gives it to, and to that department's college. The line above the chart names them.",
+        statistics = "course-dynamics#coming-back"),
       if (!is.null(units)) headcount_scope_bar(list(
         Department = named(units$department_name, units$department),
         College = named(units$college_name, units$college),
@@ -3081,7 +3083,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     dashboard_subsection(
       "Instructor Patterns To Review",
       "Instructors whose students stayed the most and the least, as a list to look into, not a verdict.",
-      method = tags$p("Instructor-by-term-type summaries ranked across the available semesters-later rates, weighted by the students who can be followed at each one. Check the number of terms and students before reading anything into a row."),
+      method = cedar_method_notes(
+        count = "For each instructor and term type, we average the share of students still here one, two and more semesters later. Each rate counts for more when more students can be followed. Then we put the instructors in order.",
+        caution = c(
+          "We do not test these differences. Check how many terms and students are behind each row. A small class can be at the top or bottom by chance.",
+          "This does not measure teaching. Instructors teach different students."),
+        statistics = "course-dynamics#coming-back"),
       fluidRow(
         column(6,
           tags$strong("Highest"),
@@ -3123,7 +3130,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     if (identical(period_col, "term_type_label")) {
       display <- display %>%
         dplyr::rename(`Term Type` = term_type_label,
-                      `Cohort Enrollments` = n)
+                      `Students` = n)
     } else {
       display <- display %>% dplyr::rename(Term = term_label, Students = n)
     }
@@ -3176,7 +3183,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           Instructor = reactable::colDef(minWidth = 150),
           Terms = reactable::colDef(align = "right", maxWidth = 70),
           Students = reactable::colDef(align = "right", maxWidth = 90),
-          `Cohort Enrollments` = reactable::colDef(align = "right", minWidth = 110)
+          `Students` = reactable::colDef(align = "right", minWidth = 110)
         ),
         pct_defs
       )
@@ -3269,8 +3276,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     if (!is.null(dept_result) && nrow(dept_result) > 0) {
       items <- c(items, list(
         section_heading(paste0("Department Average — ", dept_code), level = "h6"),
-        p(paste0("Retention for all students registered in any ", level_phrase,
-                 "course of ", dept_code, ", summarized by term type across the data window."),
+        p(paste0("How often students registered in any ", level_phrase,
+                 "course of ", dept_code, " came back, with fall, spring and summer classes each added together."),
           class = "text-note"),
         reactable::reactableOutput("cr_retention_dept_table")
       ))
@@ -3279,8 +3286,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     if (!is.null(college_result) && nrow(college_result) > 0) {
       items <- c(items, list(
         section_heading(paste0("College Average — ", college_code), level = "h6"),
-        p(paste0("Retention for all students registered in any ", level_phrase,
-                 "course of ", college_code, ", summarized by term type across the data window."),
+        p(paste0("How often students registered in any ", level_phrase,
+                 "course of ", college_code, " came back, with fall, spring and summer classes each added together."),
           class = "text-note"),
         reactable::reactableOutput("cr_retention_college_table")
       ))
@@ -3289,8 +3296,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     if (!is.null(unm_result) && nrow(unm_result) > 0) {
       items <- c(items, list(
         section_heading("UNM Average", level = "h6"),
-        p(paste0("Retention for all students registered in any ", level_phrase,
-                 "course at UNM on the same campuses, summarized by term type across the data window."),
+        p(paste0("How often students registered in any ", level_phrase,
+                 "course at UNM on the same campuses came back, with fall, spring and summer classes each added together."),
           class = "text-note"),
         reactable::reactableOutput("cr_retention_unm_table")
       ))
@@ -3300,15 +3307,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     info_panel(
       "Data behind the chart",
       p(
-        paste0("These tables show retention rates for ", level_phrase,
-               "courses in the same department and college and across UNM, using cohort-size-weighted
-                Fall, Spring, and Summer summaries across the same data window.
-                Restricting to the same course level makes the comparison meaningful
-                because lower-division and graduate cohorts have very different
-                retention patterns.")
+        paste0("The share of students in ", level_phrase,
+               "courses who came back, for the department, the college and all of UNM, over the same terms. ",
+               "Larger classes count for more. We compare courses at the same level because first-year and ",
+               "graduate students come back at very different rates.")
       ),
       tagList(items),
-      description = "The department's, college's and UNM's rates over the data window.",
+      description = "The rates for the department, the college and UNM.",
       tone = "data"
     )
   })
@@ -3380,12 +3385,6 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # What the comparison can and cannot show sits in the header's method slot;
   # the result's "Who is being counted" panel stays separate because it
   # documents the groups and sample the selected comparison produced.
-  cr_impact_limits <- function() {
-    tagList(
-      tags$p("This compares two groups of students; it does not measure what the course did. Students choose their own courses and order, so the groups differ in ways CEDAR cannot see: motivation, advising, schedule, what else they carried that term."),
-      tags$p("Each student's earlier GPA and credits are counted up to the term before the course in question. The table under the results shows whether the groups started out different; if they did, the gap partly describes who took each path. Keeping both groups inside one high-school GPA range tests that: a gap that holds inside one range is more interesting, and still not proof.")
-    )
-  }
 
   output$cr_impact_sequence_ui <- renderUI({
     course <- input$cr_course
@@ -3395,7 +3394,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       "Did Passing It First Help?",
       paste0("Of the later course's students, did those who passed ", course,
              " first do better there than those who had not, or than those taking it a second time?"),
-      method = tagList(cedar_definition_note("course-sequence"), cr_impact_limits()),
+      method = cedar_method_notes(
+        start = cedar_definition_plain("course-sequence"),
+        compare = "We count each student's GPA and credits up to the term before the course that put them in their group.",
+        caution = c(
+          "Students choose their own courses, so the two groups can differ in ways we cannot see, such as motivation, advising or how heavy their term was. This comparison does not show what the course did.",
+          "You can keep both groups inside one range of high-school GPA. If the gap is still there, different preparation is less likely to explain it."),
+        statistics = "course-dynamics#passed-first", definition = "course-sequence"),
       # Who they are set against is the question, not a setting: it runs as
       # soon as it changes.
       radioButtons("cr_impact_seq_compare", paste0("Set those who passed ", course, " first against"),
@@ -3412,8 +3417,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           column(2, numericInput("cr_impact_seq_act_max", "ACT max:", value = NA, min = 1, max = 36, step = 1)),
           column(2, br(), actionButton("cr_impact_seq_update", "Update Results", icon = icon("rotate"), class = "btn-primary"))
         ),
-        tags$p(class = "text-note", "Leave the windows blank to include every student. A window keeps both groups inside one high-school GPA or ACT range and leaves out anyone with no value on file; ACT is on file for a minority of students, so an ACT window usually removes most of both groups. The results compare the groups inside high-school GPA bands either way. Change a setting, then click Update Results."),
-        description = "Minimum students per group: 15, and no GPA or ACT window, unless changed."
+        tags$p(class = "text-note", "Leave the GPA and ACT boxes empty to include every student. If you fill them in, we keep only students in that range and leave out anyone with no score on file. Most students have no ACT score, so an ACT range usually removes most of both groups. Either way, the results compare students with similar high-school GPAs. Change a setting, then click Update Results."),
+        description = "Unless you change it: at least 15 students in a group, and no GPA or ACT range."
       ),
       uiOutput("cr_impact_sequence_results")
     )
@@ -3550,23 +3555,22 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         x <- profile$mean_current_gpa[profile$group == g]
         if (length(x) == 0L || is.na(x)) "—" else sprintf("%.2f", x)
       }
-      tibble::tibble(measure = "Current UNM GPA, as of the data pull", value_treatment = v("treatment"),
-                     value_control = v("control"), note = "Description, not as evidence")
+      tibble::tibble(measure = "Current UNM GPA", value_treatment = v("treatment"),
+                     value_control = v("control"), note = "Measured after both courses, so for information only")
     }
 
     tagList(
       dashboard_subsection(
         paste0("Passed ", x, " First, Against ", if (second_try) "a Second Try" else "Not"),
         paste0("How often each group did not pass ", y_label, "."),
-        method = tags$p(paste0(
-          if (second_try) {
-            paste0("Those who passed ", x, " first count once, at their first attempt at ", y_label,
-                   "; the second group counts once, at their second attempt, after a first that did not pass, with no pass in ",
-                   x, " before the second. An attempt counts when it has a grade or a late withdrawal. ")
-          } else {
-            paste0("Each student counts once, at their first attempt at ", y_label, " that has a grade or a late withdrawal. ")
-          },
-          "Only A+ through C and CR pass; every other grade and a late withdrawal count as not passing (DFW).")),
+        method = cedar_method_notes(
+          start = if (second_try) c(
+            paste0("A student who passed ", x, " first is counted at their first try at ", y_label, "."),
+            paste0("A student in the second group is counted at their second try at ", y_label, ". They did not pass the first time, and had not passed ", x, " before the second."))
+            else paste0("Each student is counted once, at their first try at ", y_label, "."),
+          count = paste0("We work out the share of each group who did not pass ", y_label, ". A through C and CR are passing. Every other grade, and a withdrawal after the drop deadline, is not."),
+          left_out = "A try counts only if it has a grade or a late withdrawal. Courses dropped early do not count.",
+          statistics = "course-dynamics#passed-first"),
         cedar_finding_card(
           paste0("DFW rate in ", y_label),
           cedar_compare_bars(tibble::tibble(
@@ -3592,24 +3596,32 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         paste0("Matched on more of what was known about them beforehand, how alike do the two groups get, and what happens to the gap in ",
                y_label, "?"),
         concept = "course-dynamics.sequence-closeness",
-        method = tagList(
-          tags$p(paste0("Each step matches the two groups on one thing more: the same high-school GPA band; then the same band of credits already taken, here and brought in, entering the term that put each student in their group (",
-                        x, " for the first group, ", entry, " for the rest); then the same Pell and first-generation status; then the same ACT band, among the students with a score on file: ACT is on file for a minority, so this step keeps only them. Otherwise a student with no value on file is matched with others who have none.")),
-          tags$p(paste0("At each step the students who passed ", x, " first are set against students on the other path who are alike on everything matched so far, each group of alike students counted by how many of the first group are in it. A group of alike students with fewer than ",
-                        closeness$min_band_n, " on the other path gives no comparison, and the first group's students in it are left out of both sides: the count kept says how many remain.")),
-          tags$p("The closest match is the last step that keeps at least half of the first group: a match that keeps fewer speaks for a different group of students from the one the page counts."),
-          tags$p("Still apart means the two groups' values on a measure differ by a tenth or more of how widely that measure varies across both groups (0.10 standard deviations): \u25b3 up to a quarter, \u26a0 beyond. Matching is by band, so a measure matched on can still differ inside its bands. College GPA entering is shown and not matched on: most students take the first course before they have one.")
-        ),
+        method = cedar_method_notes(
+          start = "The two groups were different before they started. Here we compare only students who were alike, and add one more thing to match on at each step.",
+          compare = tagList(
+            tags$p("The steps are:"),
+            tags$ol(
+              tags$li("the same range of high-school GPA"),
+              tags$li(paste0("also the same range of credits, taken here and brought in, when they started the course that put them in their group (", x, " for the first group, ", entry, " for the other)")),
+              tags$li("also the same Pell and first-generation status"),
+              tags$li("also the same range of ACT scores. Only some students have a score, so this step uses only them.")),
+            tags$p(paste0("At each step we compare each student who passed ", x, " first with the students in the other group who match them, and average the results. The closest match is the last step that still includes at least half of the first group."))),
+          left_out = paste0("A set of matching students needs at least ", closeness$min_band_n, " in the other group. If it has fewer, the students it would be compared with are left out. The count kept shows how many remain."),
+          caution = c(
+            "Still apart means the two groups differ on something by a tenth or more of the usual spread between students (0.10 standard deviations). △ is up to a quarter and ⚠ is more than that.",
+            "College GPA is shown and not matched on, because most students take the first course before they have one."),
+          statistics = "statistics#matching"),
         cedar_closeness_block(closeness, course_sequence_closeness_verdict(result), groups, y_label)
       ),
       dashboard_subsection(
         "Over Time",
         paste0("Has either group's DFW rate in ", y_label, " risen or fallen from one term to the next?"),
-        method = tags$p(paste0("Each group's DFW rate by the term of its ", y_label,
-               " attempt", if (second_try) " (the second try, for the second group)", ". Read one term type at a time: a Fall holds mostly new students placed straight into ",
-               y_label, ", a Spring mostly students who passed ", x,
-               " the term before. A group under ", result$n_min_term,
-               " students in a term keeps its count and shows no rate.")),
+        method = cedar_method_notes(
+          start = paste0("We group the same students by the term of their try at ", y_label, if (second_try) ". For the second group, that is their second try." else "."),
+          count = "Each point is one group's DFW rate that term. Fall, spring and summer have their own lines.",
+          left_out = paste0("A group needs at least ", result$n_min_term, " students in a term for a rate. The table still shows how many there were."),
+          caution = paste0("Different students take ", y_label, " in fall and in spring. In fall, many are new students who were placed straight into it. In spring, many passed ", x, " the term before."),
+          statistics = "course-dynamics#passed-first"),
         checkboxGroupInput(
           "cr_impact_seq_term_type", "Term types",
           choices = stats::setNames(unique(result$by_term$term_type),
@@ -3623,35 +3635,38 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       if (second_try) dashboard_subsection(
         "Who Took It Again",
         paste0("What became of every first try at ", y_label, " that did not pass, with no pass in ", x, " before it."),
-        method = tags$p(paste0("Only the students who took ", y_label,
-                               " again are in the comparison, so the figure shows the whole they are drawn from. Taking it again means another attempt with a grade or a late withdrawal, on the campuses chosen, through ",
-                               fmt_term(result$analysis_end_term), "; an attempt dropped early is not one. A student whose first try was in the last term the records reach had no term left to take it again.")),
+        method = cedar_method_notes(
+          start = paste0("We take every student whose first try at ", y_label, " did not pass and who had not passed ", x, " before it."),
+          count = paste0("We look for another try, with a grade or a late withdrawal, on the campuses you chose, through ", fmt_term(result$analysis_end_term), ". A try dropped early does not count."),
+          caution = paste0("Only the students who took ", y_label, " again are in the comparison above. A student whose first try was in the last term of our records has not had time to take it again."),
+          statistics = "course-dynamics#passed-first"),
         cedar_segment_figure(course_sequence_retake_parts(result),
                              description = format_course_sequence_retakes(result)[[1]], shares = TRUE)
       ) else dashboard_subsection(
         "Who Is in the Comparison Group",
-        paste0("The students without a prior pass in ", x, ": those who tried it earlier and did not pass, and those who never sat it before ", y_label, "."),
-        method = tags$p(paste0("Those who never sat ", x, " were placed past it, brought it in as transfer credit, or skipped it. Each student's one ",
-                               y_label, " outcome; an attempt in the same term is not before.")),
+        paste0("The students who had not passed ", x, ": those who tried it earlier and did not pass, and those who had not taken it before ", y_label, "."),
+        method = cedar_method_notes(
+          count = paste0("We divide these students by whether they had tried ", x, " in an earlier term. Trying it in the same term as ", y_label, " does not count as earlier."),
+          caution = paste0("Students who never took ", x, " may have been placed past it, brought it as transfer credit, or skipped it. The records do not say which."),
+          statistics = "course-dynamics#passed-first"),
         cr_basic_reactable(
           pct_counts(result$control_split %>% dplyr::mutate(prior_x = dplyr::recode(
             prior_x,
             attempted_not_passed = paste0("Attempted ", x, " earlier, did not pass"),
-            no_prior_attempt = paste0("Never sat ", x, " before"))), "Comparison students"),
+            no_prior_attempt = paste0("Had not taken ", x, " before"))), "Students"),
           default_page_size = 5L, searchable = FALSE)
       ),
       if (!is.null(result$by_hs_gpa_credit_band)) dashboard_subsection(
-        "Within High-School GPA and Credit Bands",
+        "By High-School GPA and Credits",
         "The same outcome among students who arrived with similar high-school GPAs and had taken a similar number of credits.",
-        method = tagList(
-          tags$p(paste0("Credits are the total credits a student had taken here and brought in as transfer credit on entering the term that put them in their group: the term they took ",
-                 x, " for the first group, ", entry, " for the comparison group. They come in bands of 30, about a year of full-time study. A student with no high-school GPA on file, or whose credits cannot be rebuilt from the class lists, is in a band of their own.")),
-          tags$p(paste0("How Close Can We Get reads these cells: the comparison group's rate in each, weighted by how many of the first group are in it, using cells with at least ",
-                 closeness$min_band_n, " comparison students."))
-        ),
+        method = cedar_method_notes(
+          start = paste0("We group both sets of students by high-school GPA, and by the credits they had taken here or brought with them. We count the credits when they started the course that put them in their group: ", x, " for the first group and ", entry, " for the other."),
+          count = "Credits are in steps of 30, about a year of full-time study. Students with no high-school GPA on file, or whose credits we cannot add up, have rows of their own.",
+          compare = paste0("How Close Can We Get uses these rows. It counts each one by how many of the first group are in it, and uses the rows with at least ", closeness$min_band_n, " students in the other group."),
+          statistics = "statistics#matching"),
         cr_basic_reactable(
           result$by_hs_gpa_credit_band %>% dplyr::transmute(
-            `HS GPA band` = as.character(band),
+            `High-school GPA` = as.character(band),
             `Credits entering` = as.character(credit_band),
             Group = dplyr::if_else(group == "treatment", groups[[1]], groups[[2]]),
             Students = n, `Did not pass` = n_dfw, `DFW %` = round(dfw_pct, 1)),
@@ -3660,44 +3675,30 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       downstream_trust_section(
         paste0("Who was in each group, and whether the two groups already differed as they entered the course that put them there."),
         who_counted = tagList(
-          tags$p(class = "text-note", tags$strong("Data window: "), result$edge_note),
-          tags$ul(class = "mb-0",
-            tags$li(
-              tags$strong(groups[[1]]), ": students who registered for and passed ", x,
-              " at any point and later took ", y_label, " in a subsequent term; any gap between the two courses qualifies. ",
-              paste0(n_fmt(result$n_took_x_before_y), " students met this definition across "),
-              fmt_term(result$term_range_x[1]), "–", fmt_term(result$term_range_x[2]), ". ",
-              if (result$n_dropped_by_programs > 0)
-                paste0(n_fmt(result$n_dropped_by_programs), " were dropped for missing program records, leaving ",
-                       n_fmt(result$n_treatment), " in the comparison.")
-              else paste0("All ", n_fmt(result$n_treatment), " are in the comparison.")
-            ),
-            tags$li(
-              tags$strong(groups[[2]]), ": ",
-              if (second_try) paste0("students whose first try at ", y_label, " did not pass and who took it again, with no pass in ", x,
-                                     " before the second try. ")
-              else paste0("students who took ", y_label, " with no prior passing record in ", x, ". "),
-              paste0(n_fmt(result$n_took_y_without_x), " students across "),
-              fmt_term(result$term_range_y[1]), "–", fmt_term(result$term_range_y[2]),
-              paste0("; ", n_fmt(result$n_control), " in the comparison after program matching.")
-            ),
-            tags$li(if (second_try) "A third try cannot move a student between groups or overwrite their outcome."
-                    else "A later retake cannot move a student between groups or overwrite their outcome."),
-            if (result$n_missing_act_excluded > 0L) tags$li(
-              n_fmt(result$n_missing_act_excluded), " students with no ACT score were left out because an ACT window was active."),
-            if (result$n_missing_hs_gpa_excluded > 0L) tags$li(
-              n_fmt(result$n_missing_hs_gpa_excluded), " students with no HS GPA were left out because a GPA window was active.")
-          )
+          cedar_method_notes(
+            count = c(
+              paste0(groups[[1]], ": students who passed ", x, " and took ", y_label, " in any later term. We found ",
+                     n_fmt(result$n_took_x_before_y), ", who took ", x, " from ", fmt_term(result$term_range_x[1]), " to ", fmt_term(result$term_range_x[2]), ". ",
+                     if (result$n_dropped_by_programs > 0)
+                       paste0(n_fmt(result$n_dropped_by_programs), " of them have no program record, so ", n_fmt(result$n_treatment), " are in the comparison.")
+                     else "All of them are in the comparison."),
+              paste0(groups[[2]], ": ",
+                     if (second_try) paste0("students who did not pass ", y_label, " the first time and took it again, without having passed ", x, " first. ")
+                     else paste0("students who took ", y_label, " and had not passed ", x, " before it. "),
+                     "We found ", n_fmt(result$n_took_y_without_x), ", who took it from ", fmt_term(result$term_range_y[1]), " to ", fmt_term(result$term_range_y[2]),
+                     ". ", n_fmt(result$n_control), " are in the comparison."),
+              if (second_try) "We use one try for each student. A third try does not change anyone's group or result."
+              else "We use each student's first try. Taking the course again does not change anyone's group or result."),
+            left_out = c(
+              if (result$n_missing_act_excluded > 0L) paste0(n_fmt(result$n_missing_act_excluded), " students with no ACT score, because you set an ACT range."),
+              if (result$n_missing_hs_gpa_excluded > 0L) paste0(n_fmt(result$n_missing_hs_gpa_excluded), " students with no high-school GPA, because you set a GPA range.")),
+            current = method_grades_through(data_objects[["cedar_edges"]]))
         ),
         cedar_alike_block(
           result$balance, groups,
           paste0("Each student's record entering the term they took ", x, " (the first group) or ", entry, " (the comparison group)."),
           described = current_gpa,
-          method = tagList(
-            tags$p("GPA and credits entering exclude that term's own grade, which is the outcome being measured, and are rebuilt from the per-term class list: these are the figures matched on. High-school GPA and ACT are fixed admissions values."),
-            tags$p("The current UNM GPA is the registrar's cumulative GPA as of the data pull: where each group stands today, after the courses compared. It covers more students than the rebuilt figure, so it is shown for description, not as evidence the groups were alike, and never balanced on: it is measured after the outcome.")
-          )),
-        method = tags$p("What the comparison cannot show is in this view's header. Use the high-school GPA window in Settings to compare students within one GPA range.")
+          caution = "To compare students with similar preparation, set a range of high-school GPA under Settings.")
       )
     )
   })
@@ -4165,7 +4166,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     shifts <- d$credit_hour_shifts
     if (is.null(shifts) || nrow(shifts) == 0) {
       return(p(
-        "No credit-hour shifts clear the dashboard threshold for this term.",
+        "No course level is far from its usual credit hours this term.",
         class = "cedar-dashboard-empty-note"
       ))
     }
@@ -4222,7 +4223,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     shifts <- d$composition_shifts
     if (is.null(shifts) || nrow(shifts) == 0) {
       return(p(
-        "No audience shifts clear the dashboard threshold for this term.",
+        "No group's share of the students is far from its usual share this term.",
         class = "text-hint"
       ))
     }
@@ -4387,12 +4388,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       return(cedar_definition_panel("waitlist", "What this dashboard counts"))
     }
     info_panel(
-      "Waitlists here are the section snapshot's count and may not match the Waitlists page",
-      tags$p(paste(
-        "Class-list waitlist rows were unavailable to this dashboard calculation.",
-        "The table therefore uses the retained DESR section-snapshot count and may",
-        "not reconcile with the Waitlists page."
-      )),
+      "These waitlist numbers come from the schedule and may not match the Waitlists page",
+      tags$p("We could not count the waitlisted students one by one for this table, so it uses the waitlist total on the schedule. That total can include students who are already registered in another section."),
       tone = "warning"
     )
   })
@@ -5433,13 +5430,21 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       subtab_header(
         "At a Glance",
         paste0("What happens to ", course, "'s students in the semesters after it: coming back, against students who skipped it, in the courses they take next, and whether it prepared them."),
-        method = tagList(
-          tags$p("Each step is read off the view named on it, on that view's defaults, and opens it: there the same numbers come with their change over time, their breakdowns and how far to trust them. A step reads the one campus with the most students, named on it, so its numbers are never a blend of campuses. Against Non-Takers covers the students its own view is set to, and names them instead: their classification, their home campus and the terms."),
-          tags$p("A step that compares two groups lists what was measured about them beforehand and differed, each group's value in its own column, the largest difference first and three at most. Against Non-Takers lists ACT scores, which its matching does not use because only some students have one on file, among takers with a score; Did Passing It First Help? checks everything known about the students beforehand, read as each group entered the course it is compared from: this course for those who passed it first, the later course for the rest. Differed means a standardized difference of 0.10 or more: the gap between the two groups' values in units of their pooled standard deviation."),
-          tags$p("Coming Back and Against Non-Takers follow the course's students one, two and three fall or spring semesters on: back means enrolled in that semester, whether or not they were in the ones between. Coming Back counts a student who had graduated as back, as its subtab does; Against Non-Takers does not, as its subtab does not. A later semester reads only students whose course term is far enough back for it to have settled."),
-          tags$p("Next Courses shows the ", DOWNSTREAM_GLANCE_LATER_COURSES, " later courses taken by the most students within three regular terms, whatever their department: how many took each, of those who could have, and how many of them passed it. Did Passing It First Help? reads the one later course Next Courses opens on, its own department's sequel where there is one. Both are on that subtab."),
-          tags$p("Coming Back uses its own failing rule, set on its subtab; every other step uses the standard rule.")
-        )
+        method = cedar_method_notes(
+          start = c(
+            "Each card takes its figure from the tab it names, as that tab opens. Click through to see the same figure over time, by group, and with more about how far to trust it.",
+            paste0("Each card uses one campus, the one where the most students took the course, and names it. Against Non-Takers is different. It uses the students ",
+                   "that tab is set to, and names their classification, home campus and terms.")),
+          count = c(
+            "Coming Back and Against Non-Takers follow the students for one, two and three falls or springs. Came back means enrolled in that semester, whether or not they were in between. Coming Back also counts a student who had graduated by then, and Against Non-Takers does not.",
+            paste0("Next Courses shows the ", DOWNSTREAM_GLANCE_LATER_COURSES, " courses that the most students took within the next three falls and springs, in any department. It shows how many took each one, of those who have had the time, and how many of them passed."),
+            "Did Passing It First Help? looks at one later course, the one Next Courses opens on. If the department has a course that usually follows this one, it is that course."),
+          compare = c(
+            "When a card compares two groups, it also lists up to three things that were different about them beforehand, the largest first. We list a thing when the groups differ by a tenth or more of the usual spread between students (0.10 standard deviations).",
+            "Against Non-Takers lists ACT scores here, for the students who have one. We do not match on them, because many students have none. Did Passing It First Help? checks everything we know about the students before the course that put them in their group."),
+          left_out = "A student is counted for a later semester only if that semester is complete in our records.",
+          caution = "Coming Back uses the choice of passing grades made on its own tab. The other cards count A through C and CR as passing.",
+          statistics = "course-dynamics#similar-students")
       ),
       if (!is.null(rows)) div(class = "downstream-glance", lapply(seq_along(rows), function(i) .downstream_glance_card(i, rows[[i]])))
       else if (!is.null(failed)) empty_state(paste0("This summary could not be put together: ", failed))
@@ -5518,26 +5523,26 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       "By Classification",
       if (ready) paste0("Who takes ", course, " (", view$campus, "), and did each group come back the next semester?")
       else paste0("Who takes ", course, ", and did each group come back the next semester?"),
-      method = if (ready) tags$ul(
-        tags$li(paste0("Each row is a group of ", course, "'s students on ", view$campus,
-                       ", the campus the Coming Back step above reads: where the student stood when their term in the course began. First term here is a student's first term at their level. The other groups go by the registrar's classification at the end of the student's previous term, which goes by credits earned. Not known is a term whose previous term has no graded report on file.")),
-        tags$li("Students are those who passed the course or did not pass it (a failing grade or a late withdrawal), in terms whose next semester has settled. A student who dropped early is in neither. The share is the group's students out of all of them."),
-        tags$li("Came back is the Coming Back step's: enrolled the next fall or spring semester, or graduated first. Passed and did not pass follow the failing rule set on the Coming Back subtab."),
-        tags$li(paste0("A group needs ", view$min_n, " students to be a row. Smaller groups are counted together in the last row, which says how many groups it holds and has no rate. A rate needs ", view$min_n, " students too, and the difference needs both rates.")),
-        tags$li("A student who took the course in two terms counts once a term, in the group that term falls in."),
-        tags$li("Coming Back > Group by Group draws the same groups, two and three semesters on as well, and has two other ways to group."),
-        if (!is.null(view$similar)) tagList(
-          tags$li(paste0("Against similar students who did not take it is the Against Non-Takers step's comparison, made once for each group. Took it is how often the group's students who took ", course,
-                         " came back the next semester. Similar students is how often students of the same group who did not take it came back: those of the same ",
-                         view$similar$matched_on, ", weighted to the takers' own mix. The difference is the first less the second, in points.")),
-          tags$li(paste0("Its students are not the row's. It reads students by home campus and in the terms Against Non-Takers is set to (", view$similar$scope,
-                         "), counts everyone graded in the course or withdrawn late, on any campus, and leaves out a student with too few similar students to compare with. So the count beside Took it is not Students.")),
-          tags$li(paste0("A difference is marked Better or Worse when it is larger than chance alone would produce (two standard errors), and About the same when it is not. A group needs ",
-                         view$similar$min_n, " students with similar students for a rate; a group with fewer, or with none in those terms, shows a dash.")),
-          tags$li("Similar students are alike in what the records hold, not in everything: Against Non-Takers sets the two groups' ACT scores side by side for the classification it is set to.")
-        ),
-        tags$li("It describes who came back, not why.")
-      ),
+      method = if (ready) cedar_method_notes(
+        start = c(
+          paste0("We take ", course, "'s students on ", view$campus, ", the same campus as the Coming Back card above, and put them in groups. ", cedar_classification_note()),
+          "A student who took the course in two terms counts once for each, in the group they were in that term."),
+        count = c(
+          "Students counts those who passed the course or did not pass it. Share is the group's part of all of them.",
+          "Came back means enrolled the next fall or spring, or graduated by then. What counts as passing is set on the Coming Back tab."),
+        compare = if (!is.null(view$similar)) c(
+          paste0("The last three columns compare the group's students with similar students who did not take the course, as Against Non-Takers does. Similar means the same ",
+                 view$similar$matched_on, ". Took it is how often those who took ", course, " came back the next semester. Similar students is how often we would expect them to, going by the students who did not take it."),
+          "The last column says Better or Worse when the difference is larger than chance alone would explain (two standard errors). Otherwise it says About the same."),
+        left_out = c(
+          "Students who dropped the course early, and terms whose next semester is not complete in our records.",
+          paste0("A group needs ", view$min_n, " students to have a row or a rate. Smaller groups are added together in the last row, with no rate."),
+          if (!is.null(view$similar)) paste0("In the last three columns a group needs ", view$similar$min_n, " students who can be compared. Otherwise it has a dash.")),
+        caution = c(
+          if (!is.null(view$similar)) paste0("The last three columns count different students from the first ones. They go by home campus, use the terms set on Against Non-Takers (",
+                                             view$similar$scope, "), and leave out students with too few others like them. So the number beside Took it is not the same as Students."),
+          "This shows who came back. It does not show why."),
+        statistics = "course-dynamics#similar-students"),
       concept = "course-dynamics.glance-by-classification",
       if (is.null(view)) empty_state("The figures could not be built; the notification says why.")
       else if (!ready) empty_state(view$note)

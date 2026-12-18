@@ -4,7 +4,7 @@
       cat(format_course_topics(tp_topics()), sep = "\n")
     Output
       FYEX 1110 by topic, Fall and Spring terms
-      Terms run through Spring 2022. A term after Fall 2021, the most recent whose registration has settled, is in progress and counts current registration. Grades are read through Fall 2021, and return to the next regular term once that term has settled.
+      Terms run through Spring 2022. A term after Fall 2021 is still in progress, and shows the students registered so far. Grades are in through Fall 2021. We count who came back once the next fall or spring is complete.
       A rate is shown for 1 or more students.
       
       FYEX 1110 taught on ABQ
@@ -29,7 +29,7 @@
       cat(format_course_topics(tp_topics(), unlocked = TRUE), sep = "\n")
     Output
       FYEX 1110 by topic, Fall and Spring terms
-      Terms run through Spring 2022. A term after Fall 2021, the most recent whose registration has settled, is in progress and counts current registration. Grades are read through Fall 2021, and return to the next regular term once that term has settled.
+      Terms run through Spring 2022. A term after Fall 2021 is still in progress, and shows the students registered so far. Grades are in through Fall 2021. We count who came back once the next fall or spring is complete.
       A rate is shown for 1 or more students.
       
       FYEX 1110 taught on ABQ

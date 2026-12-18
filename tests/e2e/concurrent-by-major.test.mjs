@@ -84,8 +84,8 @@ try {
      'every course block is labelled with its share of students');
   ok(fall.every((c) => !c.all || (c.all.length >= 1 && c.all.length <= 10)), 'the All students card lists up to ten courses');
   ok(fall.length > 0, `a heading for each campus (${fall.map((c) => c.heading.split(':')[0]).join(', ')})`);
-  ok(fall.every((c) => /student-terms in .*\(Fall \d{4}/.test(c.heading)),
-     'each campus heading counts the student-terms and names fall terms');
+  ok(fall.every((c) => /students in .*, counted once a term \(Fall \d{4}/.test(c.heading)),
+     'each campus heading counts the students, once a term, and names fall terms');
   ok(fall.every((c) => c.cards.length >= 1 && c.cards.length <= 6),
      `at most six cards a campus (${fall.map((c) => c.cards.length).join(', ')})`);
   ok(fall.every((c) => c.cards.filter((k) => k.title === 'All other majors').length <= 1
@@ -108,8 +108,8 @@ try {
 
   // The method panel is collapsed, so read its text rather than what is drawn.
   const method = await page.evaluate(() => document.getElementById('cr_concurrent-method').textContent);
-  ok(/student-term/.test(method) && /another campus/.test(method) && /lab/.test(method),
-     'the method says what a student-term is, that another campus is not counted, and why the lab is apart');
+  ok(/counts twice/.test(method) && /another campus/.test(method) && /lab/.test(method),
+     'the method says a student in two terms counts twice, that another campus is not counted, and why the lab is apart');
 
   // Harder Together: per campus a lead sentence and, where any course is a
   // candidate, its table; the All students bars mark exactly the candidates.
@@ -131,15 +131,15 @@ try {
       method: document.getElementById('cr_concurrent-pairs_method').textContent,
     };
   });
-  ok(pairs.headings.length > 0 && pairs.headings.every((h) => /continuing student-terms in .*\(Fall \d{4} to Fall \d{4}\)/.test(h)),
+  ok(pairs.headings.length > 0 && pairs.headings.every((h) => /grades in .* from students past their first term \(Fall \d{4} to Fall \d{4}\)/.test(h)),
      `Harder Together has a heading per campus (${pairs.headings.join(' | ')})`);
-  ok(/candidates to look into, not causes|goes with failing it more often|so none is read/.test(pairs.text) &&
-     !/of 0 read/.test(pairs.text),
+  ok(/worth a closer look|goes with failing it more often|so none is checked/.test(pairs.text) &&
+     !/We checked 0\./.test(pairs.text),
      'each campus leads with how many courses go with failing it, as candidates');
-  ok(pairs.marked.length === 0 || pairs.marked.every((c) => /candidates to look into/.test(pairs.text) && pairs.text.includes(c)),
+  ok(pairs.marked.length === 0 || pairs.marked.every((c) => /worth a closer look/.test(pairs.text) && pairs.text.includes(c)),
      `the All students bars mark only courses Harder Together lists (${pairs.marked.join(', ') || 'none marked'})`);
-  ok(/Continuing students only/.test(pairs.method) && /first-term student/.test(pairs.method) &&
-     /lab/.test(pairs.method) && /not that one causes the other/.test(pairs.method),
+  ok(/already had a UNM GPA/.test(pairs.method) && /in their first term/.test(pairs.method) &&
+     /lab/.test(pairs.method) && /It may not be the cause/.test(pairs.method),
      'the method says who is read, why first-term students are not, and that a candidate is not a cause');
   await page.screenshot({ path: '/tmp/cedar-harder-together.png', fullPage: true });
 

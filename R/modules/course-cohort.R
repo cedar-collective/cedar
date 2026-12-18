@@ -224,11 +224,16 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
         subtab_header(
           "Against Non-Takers",
           paste0("How do students similar to those in ", crs, ", but not taking it that semester, do?"),
-          method = tagList(
-            cedar_definition_note("course-cohort-effect"),
-            tags$p("The view opens on this course's takers whose home campus is among the page's campuses (every home campus when none is): every term of the term type most of them took it in, the classification most of them held, and the course's own college and level. Change any of them under Settings and click Update Results."),
-            tags$p("A Fall cohort and a Spring one are different students, so read one term type at a time. Students are counted by home campus, and a student who took the course on any campus is a taker.")
-          )
+          method = cedar_method_notes(
+            start = c(
+              paste0("We start with every student who was enrolled in the terms chosen in Settings, at the classifications and home campuses chosen there. Some of them took ", crs, " that term and the rest did not. A student who took it on any campus counts as having taken it."),
+              paste0("The page opens with the classification and the term type (fall or spring) that most of ", crs, "'s students share. Change them in Settings and click Update Results.")),
+            count = "For both groups we look at what happened next: whether they came back, how they did in their other courses, and their GPA the next semester.",
+            compare = "We compare them in two ways. The first compares the students who took the course with similar students who did not. The second compares them with everyone who did not, with no matching, and shows the same comparison for other courses.",
+            caution = c(
+              "Look at fall and spring separately. Different students take a course in each.",
+              "Students who take a course are often different from those who do not. The matching covers only a few of the ways, so a gap does not show what the course does."),
+            statistics = "course-dynamics#similar-students", definition = "course-cohort-effect")
         ),
         # The settings in three groups, by the sections each one changes
         # (course_cohort_job(): the first group feeds both comparisons, the
@@ -236,8 +241,8 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
         info_panel(
           "Settings",
           description = paste0("Which students are compared, and what ", crs, " is set beside. The page opens on the classification and the term type most of ", crs, "'s students share."),
-          tags$p(paste0("This page starts from one pool of students: those of the classification, home campus and terms chosen here. It divides the pool into the students who took ", crs, " that term and those who did not, and every section below compares how the two did afterwards.")),
-          tags$p("The settings are in three groups, by what they change. Change any of them, then click Update Results."),
+          tags$p(paste0("We take the students with the classification, home campus and terms chosen here, and divide them into those who took ", crs, " that term and those who did not. Every section below compares the two.")),
+          tags$p("The settings are in three groups. Each group says which sections it changes. Change any of them, then click Update Results."),
           section_block(
             "Which students",
             "Changes every section below.",
@@ -364,23 +369,28 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
           if (identical(meta$benchmark, "gen_ed")) "Before Matching: Against the Gen Ed Courses They Take Most"
           else "Before Matching: Against the College's Courses",
           paste0("Whether passing ", meta$course, " goes with a bigger lead over every student who never took it than passing the other ", meta$benchmark_label, " does, with no matching."),
-          method = tags$p("A course's gap is its passers' rate minus the rate of the students who never took it, in percentage points; it describes who takes and passes the course before it describes the course. The same gap for each of the other ", meta$benchmark_label,
-                          if (identical(meta$benchmark, "gen_ed")) paste0(" (up to 25, each taken by at least ", meta$min_n, " of them in the selected terms)")
-                          else " that the population took",
-                          ", summarised as the median and quartiles across courses, with the share of courses whose gap is below ",
-                          meta$course, "'s. A median over courses counts a small course as much as a large one."),
+          method = cedar_method_notes(
+            start = paste0("We take all the students chosen in Settings and divide them into those who passed ", meta$course, ", those who took it and did not pass, and those who have never taken it. We do not match them."),
+            count = "For each group we work out the share who were enrolled the next fall or spring.",
+            compare = c(
+              paste0("The gap is the rate for students who passed minus the rate for students who never took it. We work out the same gap for each of the other ", meta$benchmark_label,
+                     if (identical(meta$benchmark, "gen_ed")) paste0(" (up to 25, each taken by at least ", meta$min_n, " of these students)") else " that these students took",
+                     ", and show the middle one (the median) and the range that holds the middle half."),
+              paste0("The last figure is the share of those courses whose gap is smaller than ", meta$course, "'s. A small course counts as much as a large one.")),
+            caution = "Students who pass any course tend to come back more often than students who never took it. So compare the gap with the gaps for other courses, and not with zero.",
+            statistics = "course-dynamics#other-courses"),
           reactable::reactableOutput(ns("benchmark_table")),
           info_panel(
-            "Every course in the benchmark",
+            "Every course in this comparison",
             description = paste0("The same comparison for each of the other ", meta$benchmark_label, "."),
-            tags$p(class = "text-note", "One row per benchmark course, term and home campus. Sort by a gap column to see which courses' passers return most, or fail least, relative to the students who never took them."),
+            tags$p(class = "text-note", "There is one row for each course, term and home campus. Click a gap column to sort by it."),
             reactable::reactableOutput(ns("courses_table")),
             tone = "data"
           ),
           info_panel(
-            "The population",
-            description = "How often every student in the population came back, and passed their courses, the next semester.",
-            tags$p(class = "text-note", "Every enrolled student of the selected classification in each selected term and home campus, with that group's own return rate and share of next-semester attempts not passed (DFW): the baseline for both comparisons."),
+            "All the students, together",
+            description = "How often all of these students came back the next semester, and how they did in their courses.",
+            tags$p(class = "text-note", "Every enrolled student with the chosen classification, for each term and home campus. Use it to see what is usual for these students."),
             reactable::reactableOutput(ns("population_table")),
             tone = "data"
           )
@@ -388,27 +398,26 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
         downstream_trust_section(
           paste0("Who was compared with whom, and whether the students who took ", meta$course, " already differed from those who never did."),
           who_counted = tagList(
-            tags$p(class = "text-note", tags$strong("Data window: "), cedar_longitudinal_edge_note(edges, grade_dependent = FALSE)),
-            tags$ul(class = "mb-0",
-              tags$li("The population is every enrolled student-term of the selected classification(s) in the selected terms, by home campus: ",
-                      n(meta$n_population_student_terms), " student-terms."),
-              tags$li("Passed and never took it are read off every graded attempt (", meta$course,
-                      " taken on any campus counts); return is enrollment the next regular term, and summer is not a step."),
-              tags$li("The next-term DFW share is DFW over the group's classified attempts in that next term; it is blank where the next term is not yet graded."),
-              tags$li("In the population and in no group: ", n(sum(lo$n_early_drops)), " early drops and ",
-                      n(sum(lo$n_unclassified)), " registrations with no posted grade."),
-              tags$li("A group under ", meta$min_n, " students keeps its count and shows no rate. A benchmark course needs ",
-                      meta$min_n, " in both its passed and its never-took groups, and this course is never its own benchmark; ",
-                      n(meta$n_benchmark_candidates), " of the ", meta$benchmark_label, " were candidates.")
-            )
+            cedar_method_notes(
+              start = paste0("We take every enrolled student with the chosen classification in the chosen terms. Counting each student once a term, there are ", n(meta$n_population_student_terms), "."),
+              count = c(
+                paste0("Passed, and never took it, come from every graded attempt at ", meta$course, ", on any campus."),
+                "Came back means enrolled the next fall or spring. We skip summer.",
+                "The DFW rate for the next term covers all the courses the group took that term. It is blank if those grades are not in yet."),
+              left_out = c(
+                paste0(n(sum(lo$n_early_drops)), " students who dropped the course early and ", n(sum(lo$n_unclassified)), " with no grade yet. They are in the total but in neither group."),
+                paste0("A group with fewer than ", meta$min_n, " students shows its count and no rate. Another course is used only if it has ", meta$min_n, " students who passed it and ", meta$min_n, " who never took it. We looked at ", n(meta$n_benchmark_candidates), " of the ", meta$benchmark_label, ".")),
+              current = method_records_through(edges))
           ),
           if (!is.null(p$balance)) cedar_alike_block(
             p$balance, c("Took it", "Never took it"),
             paste0("The students who took ", meta$course, " against those who never did, measured at each student's first selected term."),
-            method = tags$p("The last row, dimmed, is ACT scores in the comparison with similar students above: the takers with a score on file against the similar students. ACT is held out of the matching because only some students have a score on file."),
+            caution = "The dimmed last row is ACT scores for the comparison with similar students, above. We do not match on ACT, because only some students have a score on file.",
             held_out = if (!is.null(similar())) course_similar_students_act_row(similar()),
             title = "How Alike Takers and Never-Takers Were"),
-          method = tags$p("The matching removes the differences it names and nothing else: placement, advising, major and motivation are not in it. The unmatched comparison removes none.")
+          method = cedar_method_notes(
+            caution = "Matching makes the two groups alike in the things it names and in nothing else. Placement, advising, major and motivation are not included. The comparison before matching makes no adjustment at all.",
+            statistics = "course-dynamics#similar-students")
         )
       )
     })
@@ -425,28 +434,34 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
           "Against Similar Students",
           paste0("Did students who took ", m$course, " do better than students like them who did not",
                  if (identical(m$comparison, "gen_ed")) " and took a Gen Ed course instead" else "", "?"),
-          method = tagList(
-            tags$p("Each student who took ", m$course, " is set beside students of the same ", course_similar_cells_text(m$cells), " who did not take it, pooled over the selected terms. ",
-                   "The similar students' figure is what the takers would have shown at their similar students' rates, each group of similar students weighted by its takers. A group smaller than ", m$min_cell_n,
-                   " supplies no figure, and its takers are left out. Credits already earned here are counted from the student's own terms: none, 1 to 14, or 15 or more."),
-            if (length(txt$comparison)) tags$p(txt$comparison),
-            tags$ul(
-              tags$li(tags$strong("Came back the next semester: "), "enrolled in the next fall or spring semester (summer does not count). A student who graduated and left counts as not enrolled."),
-              tags$li(tags$strong("Enrolled 2 or 3 semesters later: "), "enrolled in that fall or spring semester, whether or not in the ones between; read only for takers whose that semester has settled. A student who graduated and left counts as not enrolled."),
-              tags$li(tags$strong("DFW rate in their other courses that semester: "), "of every attempt the takers made in their other courses the same semester, the share that was DFW: a grade below C, a late withdrawal, or another grade that does not pass. An early drop is not an attempt. The similar students' rate is over their attempts that semester."),
-              tags$li(tags$strong("GPA the next semester: "), "the semester GPA of those who came back.")
-            ),
-            tags$p("Each card's ± is chance alone: two standard errors of the gap at the similar students' rates. A card says better or worse only when the gap is beyond it."),
-            tags$p("The matching uses only what the records hold for nearly every student, so placement, advising, major and motivation are not in it. ACT scores are held out of it: only some students have one on file, a shrinking share since the ACT became optional. How Far to Trust It compares the takers who have one with the similar students.")
-          ),
+          method = cedar_method_notes(
+            start = c(
+              paste0("We start with each student who took ", m$course, " in the chosen terms. We compare them with students who did not take it and who are the same in: ", course_similar_cells_text(m$cells), "."),
+              if (length(txt$comparison)) txt$comparison),
+            count = tagList(
+              tags$p("We look at what happened to both groups:"),
+              tags$ul(
+                tags$li("Came back the next semester: enrolled in the next fall or spring. We skip summer. A student who graduated and left counts as not enrolled."),
+                tags$li("Enrolled 2 or 3 semesters later: enrolled in that fall or spring, whether or not they were in between. We count only students whose later semester is complete in our records."),
+                tags$li("DFW rate in their other courses that semester: of all the other courses they took, the share that ended in a D, an F, a withdrawal or another grade that does not pass."),
+                tags$li("GPA the next semester, for those who came back."))),
+            compare = c(
+              paste0("We work out each figure for every group of similar students who did not take the course. Then we average those figures, giving each group the weight it has among the students who did. That tells us what to expect from ",
+                     "students like these. The gap is the actual figure minus the expected one."),
+              "Each card shows the gap and how far chance alone could move it (plus or minus two standard errors). It says better or worse only when the gap is larger than that."),
+            left_out = paste0("A group of similar students needs at least ", m$min_cell_n, " who did not take the course. Students who took it and are in a smaller group are left out."),
+            caution = c(
+              "We can match only on what is recorded for almost everyone. Placement, advising, major and motivation are not included.",
+              "We do not match on ACT scores, because only some students have one. How Far to Trust It compares the scores of those who do."),
+            statistics = "course-dynamics#similar-students"),
           if (nrow(fnd) == 0L) lapply(txt$findings, lead_text) else tagList(
             div(class = "finding-card-row", lapply(seq_len(nrow(fnd)), function(i) similar_finding_card(fnd[i, ], m$course))),
-            tags$p(class = "text-note", "This shows who takes the course and how they fare, not what the course causes: students are matched on ",
-                   course_similar_cells_text(m$cells), " only."),
+            tags$p(class = "text-note", "This shows who takes the course and how they do. It does not show what the course causes. We match students only on ",
+                   course_similar_cells_text(m$cells), "."),
             local({
               act <- course_similar_students_alike(s)
               if (!is.na(act$title)) info_panel(act$title, tone = "warning",
-                tags$p(act$sentence, " ACT is held out of the matching: only some students have a score on file."))
+                tags$p(act$sentence, " We do not match on ACT scores, because only some students have one."))
             })
           ),
           if (!is.null(s$focal)) reactable::reactableOutput(ns("similar_focal_table"))
@@ -454,42 +469,51 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
         if (nrow(s$by_term) > 0L) dashboard_subsection(
           "Over Time",
           paste0("Has each gap grown or shrunk from one ", m$trend_term_type, " to the next?"),
-          method = tagList(
-            tags$p("Each term is its own comparison: that term's takers against similar students in the same term, matched as above, with the same three measures. A term is drawn when ",
-                   m$min_term_n, " or more of its takers can be compared. Chance alone is two standard errors of the term's gap at its similar students' rates."),
-            tags$p("The line is fitted to ", m$trend_term_type, " terms only, the term type with the most takers, and needs three of them. It is called rising or falling only when its slope a year is beyond two standard errors, taking the larger of chance and the terms' own ups and downs.")
-          ),
+          method = cedar_method_notes(
+            start = paste0("We repeat the comparison above for each ", m$trend_term_type, " on its own: that term's students who took the course, and similar students in the same term."),
+            count = "Each dot is one term's gap. The bar through it shows how far chance alone could move it (two standard errors each way).",
+            compare = method_trend_words(3L, "a gap"),
+            left_out = paste0("A term needs at least ", m$min_term_n, " students who took the course and can be compared. We use ", m$trend_term_type,
+                              " terms only, because most of the course's students take it then."),
+            statistics = "course-dynamics#similar-students"),
           plotly::plotlyOutput(ns("similar_trend_plot"), height = "680px"),
           info_panel(
             "How to read this chart",
             description = "Dots, bars and the dashed line.",
-            tags$p("Each dot is one term's gap: the takers' figure minus the similar students'. Above zero, the takers came back more often, had a higher DFW rate in their other courses, or earned a higher GPA; for the DFW rate, below zero is better."),
-            tags$p("The bar through a dot is the range chance alone gives that term: where it crosses zero, the term's gap is within chance. The dashed line is the fitted trend, and each panel's title ends in its verdict.")
+            tags$p("Each dot is one term's gap: the figure for the students who took the course, minus the figure for similar students who did not. Above zero, they came back more often, had more DFWs in their other courses, or earned a higher GPA. For the DFW rate, below zero is better."),
+            tags$p("The bar through a dot shows how far chance alone could move it. If the bar crosses zero, that term's gap could be chance. The dashed line is the line we fit through the dots. Each panel's title says what we conclude from it.")
           ),
           cedar_data_panel(reactable::reactableOutput(ns("similar_term_table")), description = "Each term's gaps.")
         ),
         if (nrow(s$instructors) > 0L) dashboard_subsection(
           paste0(m$course, " by Instructor"),
           paste0("The comparison for each instructor's students."),
-          method = tagList(
-            tags$p("The course's takers by the instructor of their attempt, each against the course's similar students; instructors with ",
-                   m$min_n, " or more students who can be compared."),
-            if (length(txt$instructors)) tags$p(txt$instructors)),
-          tags$p(class = "text-note", "Not a measure of teaching and not a basis for evaluating anyone: a section tied to a program, a learning community or a time of day shows who enrolled in it."),
+          method = cedar_method_notes(
+            start = "We group the students who took the course by their instructor, and compare each group with similar students who did not take it, as above.",
+            compare = if (length(txt$instructors)) txt$instructors,
+            left_out = paste0("An instructor needs at least ", m$min_n, " students who can be compared."),
+            caution = "This does not measure teaching. A section may belong to a program, a learning community or an evening schedule, and its students may differ for that reason.",
+            statistics = "course-dynamics#similar-students"),
+          tags$p(class = "text-note", "This does not measure teaching, and it should not be used to evaluate anyone. A section may be for one program, a learning community or an evening class, and its students differ for that reason."),
           if (isTRUE(instructor_access())) reactable::reactableOutput(ns("similar_instructors_table"))
           else instructorGateUI(ns("instructor_gate"))
         ),
         dashboard_subsection(
           "Against Other Courses",
           paste0("How does ", m$course, "'s return gap compare with every other course these students take?"),
-          method = tags$p("Every course these students take in the selected terms with ", m$min_n, " or more takers who can be compared, each read against its own similar students exactly as ", m$course,
-                          " is above: its gap in coming back the next semester. The typical course is the median of those gaps, and the middle half runs from the 25th to the 75th percentile. ",
-                          paste0("The table's return trend is each course's gap ", m$trend_term_type, " to ", m$trend_term_type, ", judged as in Over Time.")),
+          method = cedar_method_notes(
+            start = paste0("We take every course these students took in the chosen terms, if at least ", m$min_n, " of them can be compared with similar students."),
+            count = paste0("For each course we repeat the comparison above: how often the students who took it came back the next semester, minus how often similar students who did not take it came back."),
+            compare = c(
+              "The typical course is the middle one (the median). The shaded band holds the middle half of the courses.",
+              paste0("The table also shows whether each course's gap is changing from one ", m$trend_term_type, " to the next, judged as in Over Time.")),
+            caution = "Taking almost any course goes with coming back. So compare a course with the others here, and not with zero.",
+            statistics = "course-dynamics#other-courses"),
           if (length(txt$benchmark)) plotly::plotlyOutput(ns("similar_benchmark_plot"), height = "220px"),
           if (length(txt$benchmark)) info_panel(
             "How to read this chart",
             description = "The dots, the band and the lines.",
-            tags$p("Each dot is a course at its return gap; ", m$course, " is the large, labelled dot. The shaded band holds the middle half of the courses, the solid line marks the typical course, and the dotted line marks zero. Dots are spread up and down only so that they do not sit on one another.")
+            tags$p("Each dot is a course. Its place from left to right is its gap. ", m$course, " is the large dot with a label. The shaded band holds the middle half of the courses, the solid line marks the typical course, and the dotted line marks zero. The dots are spread up and down only so that you can see them all.")
           ),
           cedar_data_panel(reactable::reactableOutput(ns("similar_courses_table")),
                            description = "Every course these students take, largest return gap first, with its trend.")

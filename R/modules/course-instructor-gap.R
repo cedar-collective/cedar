@@ -185,33 +185,27 @@ courseInstructorGapServer <- function(id, course, campus, passing_grades, active
     output$method <- renderUI({
       p <- payload(); req(p)
       m <- p$meta
-      li <- function(...) tags$li(paste0(...))
-      tagList(cedar_definition_note("dfw"), tags$ul(
-        li("Grades are counted under the rule chosen at the top of this tab."),
-        li("An instructor's rate is every section of theirs that term read together. A term is drawn when the ",
-           "course had ", m$min_sections, " or more instructors with ", m$min_section_n, " or more graded ",
-           "students each on a campus; an instructor with fewer is left out of that term. Students whose ",
-           "section has no instructor recorded are left out: ", fmt_count(m$n_unattributed), " in all."),
-        li("Gap beyond chance: about how far an instructor's DFW rate sits from the course's, after taking out ",
-           "the difference chance alone gives classes of their sizes. Chance alone: how far apart their rates ",
-           "would sit if every instructor's students did equally well, given how many students each had."),
-        li("The two do not add point for point: chance and the real difference combine as squares, so a gap ",
-           "of 20 points as measured, 7 of it from chance, is about 19 beyond chance. Where the solid line is ",
-           "above the dashed one, more than half of that term's difference is beyond chance."),
-        li("The card pools the terms of the type shown, a larger term counting for more. It says most of the ",
-           "difference is more than chance when over two thirds of it is (the gap beyond chance at least 1.4 ",
-           "times chance alone), about half between one and two thirds, and most is chance under one third."),
-        li("A direction needs ",
-           m$min_trend_terms, " terms of one type and is judged as on Bird's Eye > DFW Rates: the line through ",
-           "the terms has to clear both chance and the terms' own ups and downs, so most courses read no clear ",
-           "change."),
-        li("A dot is one instructor's DFW rate that term; a larger dot is more students. It is coloured when ",
-           "the rate is outside what chance allows a class that size around the course's rate (a 95% range): ",
-           "about one instructor in twenty is outside by chance."),
-        if (!is.null(m$graded_edge)) li("Grades are read through ", fmt_term(m$graded_edge), "."),
-        li("Instructors differ for reasons the grades do not record: the times and formats they teach, which ",
-           "students chose them. A dot names no one. The names are behind the instructor password, in the panel ",
-           "under the charts.")))
+      cedar_method_notes(
+        start = c(
+          "We take the grades and late withdrawals in this course and group them by the instructor of the section. An instructor with two sections in a term has one rate for both.",
+          "The DFW rate is the share that ended in a D, an F or a withdrawal. The choice at the top of this tab sets which grades count as passing."),
+        count = c(
+          "Each dot is one instructor's rate in one term. A larger dot means more students.",
+          "The dashed line shows how far apart the instructors' rates would usually be if every instructor's students did equally well. Rates of small classes vary by chance, so this is not zero.",
+          "The solid line, gap beyond chance, is about how far a typical instructor's rate is from the course's rate after we take that part out.",
+          "The two lines do not add up to the total difference, because differences of this kind combine as squares. If the rates are 20 points apart as measured and chance accounts for 7, the gap beyond chance is about 19."),
+        compare = c(
+          "A dot is colored when its rate is further from the course's than chance usually puts a class of that size (outside a 95% range). About one instructor in twenty will be outside it by chance.",
+          "The card adds the terms together, and larger terms count for more. It says most of the difference is more than chance when at least two thirds of it is, about half when it is between one third and two thirds, and mostly chance when it is less.",
+          paste0("To decide whether the gap is growing or shrinking, we fit a straight line through the terms, as on DFW Rates. It takes at least ", m$min_trend_terms, " terms, and most courses show no clear change.")),
+        left_out = c(
+          paste0("A term is drawn when the course had at least ", m$min_sections, " instructors with at least ", m$min_section_n, " graded students each on a campus. An instructor with fewer is left out of that term."),
+          if (m$n_unattributed > 0L) paste0(fmt_count(m$n_unattributed), if (m$n_unattributed == 1L) " student" else " students", " in sections with no instructor on record.")),
+        caution = c(
+          "Instructors teach at different times, in different formats, and to different students. This does not measure teaching.",
+          "No dot is named. The names are behind the instructor password, in the panel under the charts."),
+        current = if (!is.null(m$graded_edge)) paste0("Grades are in through ", fmt_term(m$graded_edge), "."),
+        statistics = "dfw-rates#sections")
     })
   })
 }

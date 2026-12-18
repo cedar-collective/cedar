@@ -36,7 +36,7 @@
 
 LATER_COURSE_WINDOW_CHOICES <- stats::setNames(
   as.character(1:6),
-  c("1 regular term", paste(2:6, "regular terms"))
+  c("1 semester", paste(2:6, "semesters"))
 )
 
 # Later-course choices, grouped by whether the course belongs to the analysed
@@ -76,11 +76,16 @@ laterCoursePickerUI <- function(id, slot) {
   div(
     class = "later-course-picker",
     uiOutput(ns(paste0("picker_", slot))),
-    cedar_method_panel(tagList(
-      tags$p("The list holds the later courses this course's students took within the window (three regular terms unless changed under Next Courses' Settings), each with how many took it and the share that is of those who could have. It opens on the course's own department's most-taken later course when at least ", DOWNSTREAM_OWN_DEPT_DEFAULT_PCT, "% of its students took one, and otherwise on the later course most of them took, whatever its department. Students are grouped by the campus that taught them this course; the later course counts on any campus."),
-      tags$p("Choose several codes to read them as one course (a course and its modular or stretch forms): each student counts once, at their earliest attempt of any of them. Department ownership and how many continue neither establish nor rule out an intended sequence."),
-      tags$p("Every section of this tab reads this choice. Did Passing It First Help? counts a pass of this course in any earlier term, whatever the window.")
-    ), title = "About this list")
+    cedar_method_panel(cedar_method_notes(
+      start = "The list has the courses that this course's students took afterwards, within the number of falls and springs chosen in Settings (three when the page opens). Beside each one is how many students took it, and what share that is of the students who have had the time.",
+      count = c(
+        "Students are grouped by the campus that taught them this course. The later course counts on any campus.",
+        "You can choose several codes and treat them as one course, for example a course and its stretch version. Each student counts once, at their earliest try at any of them."),
+      compare = paste0("The list opens on the later course in this course's own department that the most students took, if at least ", DOWNSTREAM_OWN_DEPT_DEFAULT_PCT, "% of them took one. Otherwise it opens on the later course that the most students took, in any department."),
+      caution = c(
+        "A course that many students take next may not be meant to follow this one.",
+        "Every section of this tab uses the course you choose here. Did Passing It First Help? counts a pass of this course in any earlier term."),
+      statistics = "course-dynamics#later-course"), title = "About this list")
   )
 }
 
@@ -89,7 +94,7 @@ laterCourseUI <- function(id) {
   tagList(
     subtab_header("Next Courses",
                   "Of this course's students, how many went on to a later course, how did they do in it by their grade here, and did passing this course first help?",
-                  method = cedar_definition_note("downstream-outcomes")),
+                  method = cedar_method_notes(start = cedar_definition_plain("downstream-outcomes"), statistics = "course-dynamics#later-course", definition = "downstream-outcomes")),
     laterCoursePickerUI(id, "next"),
     info_panel(
       "Settings",
@@ -100,7 +105,7 @@ laterCourseUI <- function(id) {
         column(4, br(), actionButton(ns("update"), "Update Results", icon = icon("rotate"), class = "btn-primary"))
       ),
       tags$p(class = "text-note", "The window also sets which later courses the list offers. Change a setting, then click Update Results."),
-      description = "Within 3 regular terms, and 10 students per rate, unless changed."
+      description = "Within 3 semesters (falls and springs), and 10 students per rate, unless changed."
     ),
     # Opened by the server while it follows students (cedar_with_loading()).
     cedar_loading_overlay(ns("load"), run_button = ns("update"), open_on_show = TRUE, emoji = "\U0001f332", loading_label = "Following students into the later course…",
@@ -163,7 +168,7 @@ laterCourseUI <- function(id) {
 # The two rates for one campus, with the counts behind them open underneath.
 .later_course_headline_row <- function(h, r) {
   y <- r$course_y_label
-  window <- paste0(r$window_terms, " regular term", if (r$window_terms == 1L) "" else "s")
+  window <- paste0(r$window_terms, " semester", if (r$window_terms == 1L) "" else "s")
   small <- paste0("fewer than ", r$min_n, " students")
   n <- fmt_count
   div(
@@ -311,7 +316,8 @@ laterCourseUI <- function(id) {
     paste0("Students of ", b$reference_instructor, " (", b$reference_campus, ", ", b$n_treatment,
            ") and of ", b$comparison_instructor, " (", b$comparison_campus, ", ", b$n_control,
            ") who went on to ", r$course_y_label, ", measured as they entered ", x, "."),
-    method = tags$p("This changes nothing above: it says whether those two groups began alike, which a reader needs before reading a gap between their rows as anything about the instructors."),
+    compare = "We compare what we know about the two instructors' students before they took the course.",
+    caution = "This does not change the table above. If the two groups were different to begin with, a gap between their rows may come from that and not from the instructors.",
     title = title)
 }
 
@@ -319,14 +325,23 @@ laterCourseUI <- function(id) {
 later_course_view <- function(r, ns, access) {
   x <- r$course_x
   y <- r$course_y_label
-  window <- paste0(r$window_terms, " regular term", if (r$window_terms == 1L) "" else "s")
+  window <- paste0(r$window_terms, " semester", if (r$window_terms == 1L) "" else "s")
   types <- later_course_term_types(r)
   tagList(
     div(class = "scope-bar scope-bar--stacked", later_course_scope_note(r)),
     dashboard_subsection(
       paste0(x, " → ", y),
       paste0("How many of ", x, "'s students took ", y, " within ", window, ", and how many of them passed it."),
-      method = tags$p("All terms pooled. The pass rate is among those who took it and have a grade. Under each pair of rates are the counts they come from."),
+      method = cedar_method_notes(
+        start = paste0("We start with each student's first time in ", x, ", in the terms shown in the bar above. We count students who were still registered at the end and students who withdrew late."),
+        count = c(
+          paste0("We look at the next ", window, " and count the students who took ", y, "."),
+          paste0("The pass rate is out of the students who took it and have a grade. The counts are under each pair of rates.")),
+        left_out = c(
+          paste0("Students whose next ", window, " are not complete in our records yet. They have not had the same chance."),
+          if (!isTRUE(r$rollup)) paste0("Students who had already passed ", y, " before they took ", x, ".")),
+        caution = "This follows one group of students forward. It does not compare them with students who skipped the first course.",
+        statistics = "course-dynamics#later-course"),
       if (isTRUE(r$rollup)) tags$p(class = "text-hint", paste0(
         "Each student counts once, at the first term they took any of these courses, and passed only if they passed everything they took from them that term: ",
         paste(r$course_y, collapse = ", "), ".")),
@@ -335,9 +350,13 @@ later_course_view <- function(r, ns, access) {
     dashboard_subsection(
       "Over Time",
       paste0("Have the two rates risen or fallen from one term of ", x, " to the next?"),
-      method = tags$p(paste0("The same two rates by the term students took ", x, ". Read one term type at a time: a Fall cohort and a Spring one are different students. A term needs ",
-             r$min_n, " students for a rate; a recent term's students may not all be graded in ", y,
-             " yet, and the table counts them. Each term type has its own lines.")),
+      method = cedar_method_notes(
+        start = paste0("We take the same students and group them by the term they took ", x, "."),
+        count = "The two rates are worked out as above, one term at a time. Fall, spring and summer have their own lines, because different students take the course in each.",
+        left_out = c(
+          paste0("A term needs at least ", r$min_n, " students for a rate."),
+          paste0("Some students in recent terms have no grade in ", y, " yet. The table counts them.")),
+        statistics = "course-dynamics#later-course"),
       checkboxGroupInput(ns("term_type"), "Term types",
                          choices = stats::setNames(types, tools::toTitleCase(types)),
                          selected = r$main_term_type, inline = TRUE),
@@ -347,27 +366,26 @@ later_course_view <- function(r, ns, access) {
     ),
     dashboard_subsection(
       paste0("Results in ", y, " by Grade in ", x),
-      paste0("The grade a student earned in ", x, " separates their later results more than anything else here. Each rate is shown with its denominator; a rate for fewer than ",
-             r$min_n, " students is not shown."),
+      paste0("The grade a student earned in ", x, " tells you more about how they did later than anything else here. Each rate shows how many students it is out of. A group needs at least ",
+             r$min_n, " students for a rate."),
       .later_course_band_reactable(later_course_band_table(r), r)
     ),
     dashboard_subsection(
       paste0("When They Took ", y),
       paste0("How soon after ", x, " its students took ", y, ", and how many of each group passed it."),
-      method = tagList(
-        tags$p(paste0("Regular terms after ", x, " among the students who took ", y,
-                      " within ", window, "; a summer course counts toward the next regular term. The pass rate is among each row's students who have a grade in ",
-                      y, ", and is not shown for fewer than ", r$min_n, ".")),
-        tags$p(paste0("Students chose when to take ", y, ". Those who waited may have differed beforehand from those who did not (a lower grade in ",
-                      x, ", a heavier load, a change of major), so a difference between the rows describes who took it when, not what waiting does."))
-      ),
+      method = cedar_method_notes(
+        start = paste0("We take the students who took ", y, " within ", window, " of ", x, "."),
+        count = paste0("We count the falls and springs between the two courses. A summer course counts toward the fall that follows. The pass rate is out of each row's students who have a grade in ", y, "."),
+        left_out = paste0("A row needs at least ", r$min_n, " students for a rate."),
+        caution = paste0("Students chose when to take ", y, ". Those who waited may have had a lower grade in ", x, ", a heavier load or a change of major. A difference between rows does not show what waiting does."),
+        statistics = "course-dynamics#later-course"),
       .later_course_timing_reactable(later_course_timing_table(r), r)
     ),
     dashboard_subsection(
       paste0("By Instructor in ", x),
       paste0("Students grouped by their instructor in their first attempt at ", x, ". Read the ", x,
-             " columns first: an instructor who passed fewer students sends a stronger group on, so their students' later pass rate can be higher without those students being better prepared. The last columns compare students with the same grade in ",
-             x, ". Not a measure of teaching and not a basis for evaluating anyone."),
+             " columns first. If an instructor passed fewer students, those who went on are a stronger group, and may do better later for that reason. The last columns compare students with the same grade in ",
+             x, ". This does not measure teaching, and it should not be used to evaluate anyone."),
       if (access) .later_course_instructor_reactable(later_course_instructor_table(r), r)
       else instructorGateUI(ns("instructor_gate")),
       # The check that belongs to this table: were two instructors' students
@@ -375,17 +393,16 @@ later_course_view <- function(r, ns, access) {
       if (access) .later_course_balance_section(r)
     ),
     downstream_trust_section(
-      paste0("Who left the count before the rates were read: students who had already passed ", y, " before ", x, " or alongside it."),
+      paste0("How many students had already passed ", y, " before they took ", x, ", or passed it in the same term."),
       div(class = "cedar-alike-block",
         section_heading("Course Order", level = "h6"),
         tags$p(class = "text-hint", paste0(
           "Students who had already passed ", y, " before ", x, " or in the same term, by the academic year of their first ",
-          x, " attempt. A strictly earlier pass leaves the denominator above",
-          if (isTRUE(r$rollup)) " for a single later course; for a set nobody leaves" else "",
-          "; a same-term pass stays in it. Either is their union, not their sum.")),
+          x, " attempt. Students who had passed it earlier are not in the rates above",
+          if (isTRUE(r$rollup)) " when one later course is chosen. With several chosen, no one is left out" else "",
+          ". Students who passed both in the same term are. \"Either\" counts each student once.")),
         .later_course_order_reactable(later_course_order_table(r), r)
-      ),
-      method = cedar_definition_note("downstream-outcomes")
+      )
     )
   )
 }

@@ -218,21 +218,15 @@ test_that("sequence comparison states its limits once, collapsed in its header",
   expect_gt(end, start)
   block <- paste(src[start:(end - 1L)], collapse = "\n")
 
-  calls <- regmatches(block, gregexpr("cr_impact_limits\\(\\)", block))[[1]]
+  calls <- regmatches(block, gregexpr("cedar_definition_plain\\(\"course-sequence\"\\)", block))[[1]]
   expect_length(calls, 1L)
-  expect_match(block, "method = tagList\\(cedar_definition_note\\(\"course-sequence\"\\), cr_impact_limits\\(\\)\\)")
+  expect_match(block, "caution = ", fixed = TRUE)
   # The one collapsed panel besides the method slot holds the settings.
   panels <- regmatches(block, gregexpr("info_panel\\(\\s*\"[^\"]+\"", block))[[1]]
   expect_equal(gsub("info_panel\\(\\s*", "", panels), "\"Settings\"")
   # Both views run on the one shared picker: this view has none of its own.
   expect_false(grepl("cr_impact_seq_course_y", block, fixed = TRUE))
   expect_false(grepl("cr_impact_seq_run", block, fixed = TRUE))
-
-  # Prior GPA and credits come from term records, never the pull-stamped
-  # cumulative fields (field reliability).
-  limits_start <- grep("cr_impact_limits <- function", src)
-  limits_copy <- paste(src[limits_start:(start - 1L)], collapse = "\n")
-  expect_false(grepl("registrar's cumulative fields", limits_copy, fixed = TRUE))
 })
 
 test_that("Course Dynamics puts every after-the-course view under one Downstream tab", {

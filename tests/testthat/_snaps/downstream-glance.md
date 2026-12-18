@@ -63,7 +63,7 @@
       cat(row$measure, row$panels[[1]]$heading, paste(row$panels[[1]]$bars$label, row$
         panels[[1]]$bars$text), sep = "\n")
     Output
-      The 2 later courses taken by the most students, within 3 regular terms
+      The 2 later courses taken by the most students, within 3 semesters
       STAT 245
       Took it 75.0% (9 of 12 who could have)
 
@@ -117,7 +117,7 @@
     Code
       cat(view$similar$matched_on, "\n")
     Output
-      term, home campus, high-school GPA band and full- or part-time status 
+      term, home campus, range of high-school GPA and full- or part-time status 
     Code
       print(view$rows$similar_verdict)
     Output
@@ -135,6 +135,6 @@
     Code
       cat(downstream_glance_by_classification(rows, "GA")$note, none$note, sep = "\n")
     Output
-      No student on GA has a next semester that has settled yet.
+      No student on GA has a next semester that is complete in our records yet.
       Too few graded students to read who came back.
 

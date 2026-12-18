@@ -55,7 +55,7 @@ LATER_COURSE_TERM_TYPES <- c("fall", "spring", "summer")
 }
 
 .later_course_window_label <- function(window_terms) {
-  paste0(window_terms, " regular term", if (window_terms == 1L) "" else "s")
+  paste0(window_terms, " semester", if (window_terms == 1L) "" else "s")
 }
 
 
@@ -118,11 +118,10 @@ later_course_balance <- function(payload, students, attempts, programs, applican
 later_course_scope_note <- function(payload) {
   .later_course_check(payload)
   paste0(
-    "Enrollment in ", payload$course_x, " and in ", payload$course_y_label, " is followed through ",
-    fmt_term(payload$observation_end), ", the most recent term whose registration has settled; grades are read through ",
-    fmt_term(payload$grade_end), ". A student counts only when ",
-    .later_course_window_label(payload$window_terms), " after ", payload$course_x,
-    " had passed by ", fmt_term(payload$observation_end), "."
+    "Registration records are complete through ",
+    fmt_term(payload$observation_end), ", and grades are in through ",
+    fmt_term(payload$grade_end), ". We count a student only when we have complete records for the ",
+    .later_course_window_label(payload$window_terms), " after ", payload$course_x, "."
   )
 }
 
@@ -413,7 +412,7 @@ later_course_timing_table <- function(payload) {
   payload$timing %>%
     dplyr::arrange(campus, gap_terms) %>%
     dplyr::mutate(when = dplyr::if_else(
-      gap_terms == 1L, "The next regular term", paste0(gap_terms, " regular terms later")
+      gap_terms == 1L, "The next semester", paste0(gap_terms, " semesters later")
     )) %>%
     dplyr::select(campus, when, n, pct_of_continuers, cum_pct_of_eligible, n_graded, n_pass, pct_pass)
 }

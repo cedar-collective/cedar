@@ -316,7 +316,7 @@ course_similar_students_by_group <- function(student_terms, attempts, applicants
 #' @param cells The cone's `cells` attribute (`meta$cells`).
 #' @return One phrase: "term, home campus, ... and credits already earned here".
 course_similar_cells_text <- function(cells) {
-  words <- c(term = "term", student_campus = "home campus", hs_gpa_band = "high-school GPA band",
+  words <- c(term = "term", student_campus = "home campus", hs_gpa_band = "range of high-school GPA",
              time_status = "full- or part-time status", pell = "Pell eligibility",
              first_gen = "first-generation status", credits_band = "credits already earned here")
   unknown <- setdiff(cells, names(words))
@@ -433,31 +433,31 @@ course_similar_students_text <- function(payload) {
   out$findings <- paste(fnd$sentence, verdict_words[fnd$verdict])
   out$alike <- course_similar_students_alike(payload)$sentence
   if (is.na(payload$focal$return_gap)) {
-    out$findings <- c(paste0("No return is observable yet for the ", fmt_n(payload$focal$n_covered),
+    out$findings <- c(paste0("The next semester is not complete yet for the ", fmt_n(payload$focal$n_covered),
                              " students who took ", meta$course, "."), out$findings)
   }
   if (identical(meta$comparison, "gen_ed")) {
     out$comparison <- paste0(
-      "The similar students are those who took a Gen Ed course that semester and not ", meta$course, ": ",
+      "The similar students here are those who took a Gen Ed course that semester, and not ", meta$course, ". That is ",
       fmt_n(meta$n_comparison_student_terms), " of the ", fmt_n(meta$n_population_student_terms),
-      " student-terms in this population (",
-      sprintf("%.0f%%", 100 * meta$n_comparison_student_terms / meta$n_population_student_terms), ").")
+      " students chosen (",
+      sprintf("%.0f%%", 100 * meta$n_comparison_student_terms / meta$n_population_student_terms), "), counting each once a term.")
   }
   b <- payload$benchmark[payload$benchmark$outcome == "return", , drop = FALSE]
   if (b$n_courses > 0L && !is.na(b$share_below)) {
     out$benchmark <- paste0(
-      "Taking almost any course goes with coming back, so read ", meta$course,
-      " against the other courses these students take, not against zero: its gap of ", pts(b$focal_gap),
-      " points is larger than ", sprintf("%.0f%%", 100 * b$share_below), " of the ", fmt_n(b$n_courses),
-      " other courses' gaps, where the typical course's is ", pts(b$median), ".")
+      "Students who take almost any course come back more often than those who do not. So compare ", meta$course,
+      " with the other courses these students take, and not with zero. Its gap of ", pts(b$focal_gap),
+      " points is larger than ", sprintf("%.0f%%", 100 * b$share_below), " of the gaps for the ", fmt_n(b$n_courses),
+      " other courses. The typical course's gap is ", pts(b$median), ".")
   }
   s <- payload$instructor_spread
   if (!is.null(s)) {
     out$instructors <- paste0(
-      "Across its ", s$n_instructors, " instructors with ", meta$min_n, " or more students, the return gap varies by ",
-      sprintf("%.1f", s$sd_return_gap), " points (standard deviation), against about ", sprintf("%.1f", s$mean_se),
-      " from chance alone; ", s$n_beyond_2se, " ", if (s$n_beyond_2se == 1L) "instructor stands" else "instructors stand",
-      " apart from the rest by more than chance.")
+      "We have ", s$n_instructors, " instructors with at least ", meta$min_n, " students. Their gaps usually differ from the average by about ",
+      sprintf("%.1f", s$sd_return_gap), " points (one standard deviation). Chance alone would give about ", sprintf("%.1f", s$mean_se),
+      ". ", if (s$n_beyond_2se == 0L) "No instructor differs" else if (s$n_beyond_2se == 1L) "One instructor differs" else paste(s$n_beyond_2se, "instructors differ"),
+      " from the rest by more than chance usually would (two standard errors).")
   }
   tr <- payload$trend
   if (!is.null(tr) && any(tr$direction != "too_few_terms")) {

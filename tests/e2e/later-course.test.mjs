@@ -92,7 +92,7 @@ try {
   const Y = esc(COURSE_Y);
 
   // The number up front, and its arithmetic open right below it.
-  ok(new RegExp(`took ${Y} within 3 regular terms`, 'i').test(body),
+  ok(new RegExp(`took ${Y} within 3 semesters`, 'i').test(body),
      'the result opens with the share who took the later course within the window');
   ok(new RegExp(`of them passed ${Y}`, 'i').test(body),
      'and the pass rate among those who took it');

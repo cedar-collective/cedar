@@ -129,7 +129,7 @@ try {
      `one step at most is the closest, and the section says which (${ladder?.note.slice(0, 100)})`);
   ok(ladder && ladder.folds.some((f) => /Each measure at each step/.test(f)),
      'each measure at each step is behind a fold');
-  ok(/Within High-School GPA and Credit Bands/.test(body) && /Credits entering/.test(body),
+  ok(/By High-School GPA and Credits/.test(body) && /Credits entering/.test(body),
      'the cells are shown by high-school GPA band and credits entering');
 
   // Over Time is one row per term, of the ticked term types: never a calendar
@@ -159,8 +159,8 @@ try {
      `each line is named for its group, with no trend word, and no sentence reads the chart (${legend.join(' | ')})`);
 
   // One balance table: a row per measured characteristic, the bands defined.
-  ok(/under 0\.10 is a small difference/i.test(body) && /0\.10 to 0\.25 one to review/i.test(body) &&
-     /above 0\.25 a substantial one/i.test(body),
+  ok(/under 0\.10 is a small difference/i.test(body) && /from 0\.10 to 0\.25 is worth checking/i.test(body) &&
+     /above 0\.25 is large/i.test(body),
      'the page defines the three observed-difference bands');
   ok(!/Groups appear well-balanced/i.test(body),
      'the old all-values-at-or-below-0.25 success claim is absent');
@@ -176,7 +176,7 @@ try {
   // is a described row with no difference, never a balanced covariate.
   ok(/Current UNM GPA/i.test(body),
      'the balance table shows the registrar current UNM GPA alongside the rebuilt one');
-  ok(/description, not as evidence/i.test(body),
+  ok(/so for information only/i.test(body),
      'the page says plainly that the current GPA is description, not balance evidence');
 
   // ── The raw frozen field names are gone ───────────────────────────────────
@@ -188,9 +188,9 @@ try {
 
   // The disclosure has to say the figures are reconstructed and why — otherwise a
   // reader assumes the registrar's own cumulative fields are behind them.
-  ok(/entering/i.test(body) && /rebuilt from the per-term class list/i.test(body),
+  ok(/entering/i.test(body) && /up to the term before the course that put them in their group/i.test(body),
      'the page explains that the matched covariates are rebuilt from the class list');
-  ok(/as of the data pull/i.test(body),
+  ok(/Measured after both courses/i.test(body),
      'and dates the registrar figure to the pull, not to the comparison term');
 
   // ── Set against a second try ──────────────────────────────────────────────
