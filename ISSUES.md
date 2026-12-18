@@ -1408,6 +1408,18 @@ were read (2.95 against 2.82 GiB resident, 2.89 GiB in the container's count
 of memory that is not file cache). Next: read the R process's memory at each
 `[preload]` line over three starts, and across the spring run of DFW Rates.
 
+Seen twice more on 2026-12-17, on `main` with the dialog wording (no change
+to what any page computes), both in `reports-smoke` with its `all` scope:
+once at Dept Trends, with the whole R suite running on the host beside it,
+and once at Course Dynamics' Coming Back, after the run's fifteen steps
+before it on one process. On a fresh process the `retention` scope passed
+(4 checks, Coming Back in 123 s) and left the container at 3.48 of 3.83 GiB;
+the `all` scope's other steps passed in one run on another fresh process.
+Twenty-two suites run one after another before that, with no restart, lost
+one (`downstream-glance`, "Execution context was destroyed") and two others
+failed checks that passed on a restarted process (`concurrent-by-major`'s
+Spring re-read, `enrollment-projections`' scenario).
+
 ### Reproduction
 
 Start the local app, wait for `[preload] 25 of 25`, then run the suites above
