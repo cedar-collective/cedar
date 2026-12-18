@@ -1,0 +1,52 @@
+---
+title: Drops
+parent: User Guide
+nav_order: 15.6
+---
+
+# Drops
+{: .fs-9 }
+
+**How many registrations end in an early drop or a late withdrawal, and in which courses**
+{: .fs-6 .fw-300 }
+
+---
+
+Drops lives under **Courses > Drops**. It is for planning which courses and sections to offer, not
+for reaching individual students. It reads two things, term by term:
+
+- **Early drops:** courses dropped before the drop deadline. They leave no grade, and the seat is
+  open again early in the term. Each is a share of all the term's registrations.
+- **Late withdrawals:** courses withdrawn from after the drop deadline. They leave a W, the credits
+  count as attempted, and the course usually has to be taken again. Each is a share of the
+  students still in a course at census, the 15th day of class.
+
+A term that has not ended is drawn on its own, as its count so far. Students can withdraw until a
+term ends, so a term in progress is far from its final count and is left out of every trend.
+
+---
+
+## Controls
+
+The page opens ready to read, on fall terms at ABQ and EA. Change the controls, then press
+**Show Drops**: nothing changes until you do.
+
+| Control | What it changes |
+|---|---|
+| **Campus** | The campuses that taught the courses. Clear it to read every campus. |
+| **From / To** | The first and last term read. |
+| **Term type** | Fall, spring or summer, one at a time. |
+
+The link button's **Copy link** copies a shareable URL for the current choices.
+
+---
+
+## Sections
+
+| Section | What it shows |
+|---|---|
+| **Dropped Early** | Each term's early drops as a share of its registrations, with the latest complete term's figure beside the line. |
+| **Withdrew Late** | Each term's late withdrawals as a share of its students at census. |
+| **Where They Drop** | The same two shares by college, course level, section length or campus (the **Read by** switch), each group beside every course. The figure beside each chart is the group furthest above every course in the latest complete term. The table under the charts has every group, including those too small to draw. |
+
+How each number is counted is on [Drops: Methods](../methods/drops).

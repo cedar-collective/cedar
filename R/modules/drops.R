@@ -1,0 +1,253 @@
+# Courses > Drops (Shiny module)
+#
+# How many students drop courses, and in which courses? Term by term, one term
+# type at a time: early drops, of every registration, and late withdrawals, of
+# the students at census (At a Glance), then the same two read by the course's
+# college, level, section length or campus (Where). A term that has not ended
+# is drawn as a point of its own, "so far". For deciding which courses and
+# sections to plan for, never for reaching individual students.
+#
+# The page opens with its answer: it reads the opening scope as soon as the
+# tab is open, and that scope is built in the background when the app starts
+# (drops_preload_jobs(), called from global.R). No business logic here:
+# R/features/drops.R builds the payload over cedar_course_terms and
+# R/features/drops-view.R shapes what is drawn.
+#
+# Exported functions:
+#   dropsUI(id, campuses, terms), dropsServer(id, course_terms, dims, edges, formats, active)
+#   drops_payload_job(tables, term_type, campus, from_term, to_term)
+#   drops_preload_jobs(tables, campuses, terms)
+
+# ── UI ───────────────────────────────────────────────────────────────────────
+
+# campuses  the teaching campuses to offer; the default ones are selected, and
+#           none selected reads every campus.
+# terms     the terms with registrations, offered as the first and last term read.
+dropsUI <- function(id, campuses, terms) {
+  ns <- NS(id)
+  terms <- sort(unique(as.integer(terms)))
+  # The opening values are the scope the preload builds: one source for both.
+  opens_on <- drops_default_scope(campuses, terms)
+  # A measure's row: its one figure beside its line (or what to say where a
+  # scope has nothing to draw), and the terms folded under. The ids are
+  # written out, so the browser suites' check finds them.
+  row <- function(card, chart, table = NULL, table_holds = NULL) {
+    tagList(
+      div(class = "trend-row trend-row--takeaway", uiOutput(ns(card)), uiOutput(ns(chart))),
+      if (!is.null(table)) cedar_data_panel(reactable::reactableOutput(ns(table)), description = table_holds))
+  }
+  tagList(
+    filter_bar(
+      "Drops",
+      "How many registrations end in an early drop or a late withdrawal, term by term, and in which courses.",
+      fluidRow(
+        cedar_rate_scope_inputs(ns, "dp", c("campus", "from_term", "to_term", "term_type"),
+          choices = list(campus = campuses, from_term = terms, to_term = terms, term_type = DROPS_TERM_TYPES),
+          selected = opens_on[c("campus", "from_term", "to_term", "term_type")],
+          widths = c(campus = 3, term_type = 2)),
+        column(3, filter_actions(
+          cedar_requires(actionButton(ns("dp_button"), "Show Drops", class = "btn-primary", icon = icon("play")),
+                         c(ns("dp_from_term"), ns("dp_to_term")), "Pick the From and To terms first."),
+          cedar_link_menu(ns("dp_copy_url"))))
+      ),
+      # What the page read, as facts (describe_drops_scope()).
+      filter_scope_stripe(uiOutput(ns("scope")))
+    ),
+    cedar_loading_overlay(
+      ns("load"), run_button = ns("dp_button"), open_on_show = TRUE, emoji = "\U0001f343",
+      loading_label = "Counting every term's drops and withdrawals…",
+      dashboard_section(
+        "Dropped Early",
+        "Of each term's registrations, how many were dropped before the drop deadline?",
+        method = uiOutput(ns("method_early")), concept = "drops.early",
+        row("early_card", "early_chart", "early_table", "Each term's registrations and early drops.")),
+      dashboard_section(
+        "Withdrew Late",
+        "Of the students still in a course at census, how many withdrew after the drop deadline?",
+        method = uiOutput(ns("method_late")), concept = "drops.late",
+        row("late_card", "late_chart", "late_table", "Each term's students at census and late withdrawals.")),
+      dashboard_section(
+        "Where They Drop",
+        "Which colleges, course levels, section lengths and campuses have the most drops and withdrawals for their size?",
+        method = uiOutput(ns("method_where")), concept = "drops.where",
+        radioButtons(ns("dp_by"), "Read by", choices = DROPS_BY, inline = TRUE),
+        dashboard_subsection(
+          "Dropped Early",
+          "Each group's share of its registrations dropped early, beside every course.",
+          row("where_early_card", "where_early_chart")),
+        dashboard_subsection(
+          "Withdrew Late",
+          "Each group's share of its students at census who withdrew late, beside every course.",
+          row("where_late_card", "where_late_chart")),
+        uiOutput(ns("where_table_panel"))
+      )
+    )
+  )
+}
+
+# ── Shared results ───────────────────────────────────────────────────────────
+#
+# A scope's payload is the same for every session, so it is built once and
+# shared (cedar_shared_result()). The server's reactive and the startup
+# preload make their jobs here, so the result built ahead is the one the page
+# asks for.
+#
+# tables   named list: course_terms, dims, edges, formats (as dropsServer() takes them).
+
+DROPS_TABLES <- c("course_terms", "dims", "edges", "formats")
+
+# The payload for one term type, teaching campuses and term range.
+drops_payload_job <- function(tables, term_type, campus, from_term, to_term) {
+  missing <- setdiff(DROPS_TABLES, names(tables)[!vapply(tables, is.null, logical(1))])
+  if (length(missing) > 0L) {
+    stop("[drops.R] The Drops page needs: ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  scope <- drops_page_scope(term_type, campus, from_term, to_term)
+  list(key = list("drops", scope$term_type, scope$campus, scope$from_term, scope$to_term),
+       build = function() build_drops(tables$course_terms, tables$dims, tables$formats,
+                                      drops_page_opt(scope, tables$edges)))
+}
+
+# What the preload builds: the scope the page opens on.
+drops_preload_jobs <- function(tables, campuses, terms) {
+  opens_on <- drops_default_scope(campuses, terms)
+  list(drops_payload_job(tables, opens_on$term_type, opens_on$campus, opens_on$from_term, opens_on$to_term))
+}
+
+# ── Server ───────────────────────────────────────────────────────────────────
+
+# course_terms   cedar_course_terms: each course-term's registrations, drops
+#                and students at census.
+# dims, edges    cedar_dims and the data edges.
+# formats        CEDAR_SECTION_FORMATS: how long each part of term runs.
+# active         reactive: TRUE while Drops is the open tab.
+dropsServer <- function(id, course_terms, dims, edges, formats, active) {
+  moduleServer(id, function(input, output, session) {
+    tables <- list(course_terms = course_terms, dims = dims, edges = edges, formats = formats)
+
+    cedar_copy_url_observer(input, session, "dp_copy_url", spec_title = "Drops",
+                            values_fn = function() list(term_type = input$dp_term_type, campus = input$dp_campus,
+                                                        from_term = input$dp_from_term, to_term = input$dp_to_term,
+                                                        by = input$dp_by))
+
+    # The page shows the opening scope when it is first opened, then whatever
+    # the controls hold when Show Drops is pressed (or a link restores them).
+    run <- cedar_run_trigger(input, session, "dp_button", spec_title = "Drops")
+    shown <- cedar_shown_scope(input, session, run, active,
+                               c("dp_term_type", "dp_campus", "dp_from_term", "dp_to_term"), spec_title = "Drops")
+
+    # Shared by every session: the tables are fixed for the life of the
+    # process. No campus picked reads every campus.
+    payload <- reactive({
+      s <- shown()
+      req(isTRUE(active()), s, s$dp_term_type, s$dp_from_term, s$dp_to_term)
+      if (as.integer(s$dp_from_term) > as.integer(s$dp_to_term)) {
+        showNotification("Drops: the From term is after the To term.", type = "warning",
+                         duration = 6, id = "drops_term_order")
+        req(FALSE)
+      }
+      job <- drops_payload_job(tables, s$dp_term_type, s$dp_campus, s$dp_from_term, s$dp_to_term)
+      cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "drops", function() {
+        tryCatch(job$build(), error = function(e) {
+          showNotification(paste("Drops:", conditionMessage(e)), type = "error", duration = 10)
+          NULL
+        })
+      })
+    })
+    by <- reactive({ req(input$dp_by %in% DROPS_BY); input$dp_by })
+    by_name <- function() names(DROPS_BY)[DROPS_BY == by()]
+
+    output$scope <- renderUI({
+      p <- payload(); req(p)
+      headcount_scope_bar(describe_drops_scope(p, edges))
+    })
+    notes <- function(...) do.call(cedar_method_notes, drops_method_notes(...))
+    # A chart where its scope has terms to draw; where it has none, what to
+    # say in its place (absent: a function of the payload), so no chart frame
+    # stands empty.
+    chart <- function(chart_id, plot_id, rows, absent) {
+      output[[chart_id]] <- renderUI({
+        p <- payload(); req(p)
+        if (nrow(rows()) == 0L) return(empty_state(absent(p)))
+        plotly::plotlyOutput(session$ns(plot_id), height = "340px")
+      })
+    }
+
+    # ── At a Glance: one measure a section ──
+    glance_row <- function(measure, chart_id, plot_id) {
+      m <- DROPS_MEASURES[[measure]]
+      rows <- reactive({ p <- payload(); req(p); prepare_drops_glance_plot_data(p, measure) })
+      output[[paste0(measure, "_card")]] <- renderUI({
+        p <- payload(); req(p)
+        cedar_takeaway(drops_glance_takeaway(p, measure),
+                       absent = "No complete term has enough students to show.")
+      })
+      chart(chart_id, plot_id, rows, function(p) paste0("No term in this scope has ", p$meta$min_term_n,
+                                                         " students at census, so there is no line to draw."))
+      output[[plot_id]] <- plotly::renderPlotly({
+        p <- payload(); req(p, nrow(rows()) > 0L)
+        mark_plotly_terms(plot_rate_lines(rows(), m$y_title), drops_in_progress_labels(p))
+      })
+      output[[paste0(measure, "_table")]] <- reactable::renderReactable({
+        p <- payload(); req(p)
+        .dfw_rates_table(drops_glance_table(p, measure), list(
+          term = reactable::colDef(name = "Term", minWidth = 130),
+          n = cedar_count_coldef(if (measure == "early") "Registrations" else "Students at census"),
+          k = cedar_count_coldef(m$line),
+          share = cedar_percent_coldef("Share")
+        ), page_size = 25L)
+      })
+      output[[paste0("method_", measure)]] <- renderUI({ p <- payload(); req(p); notes(p, measure) })
+    }
+    glance_row("early", "early_chart", "early_plot")
+    glance_row("late", "late_chart", "late_plot")
+
+    # ── Where: the same two, a line a group ──
+    where_row <- function(measure, chart_id, plot_id) {
+      m <- DROPS_MEASURES[[measure]]
+      rows <- reactive({ p <- payload(); req(p); prepare_drops_where_plot_data(p, by(), measure) })
+      output[[paste0("where_", measure, "_card")]] <- renderUI({
+        p <- payload(); req(p)
+        cedar_takeaway(drops_where_takeaway(p, by(), measure),
+                       absent = "No group has enough students in a complete term to show.")
+      })
+      chart(chart_id, plot_id, rows, function(p) paste0("No group has ", p$meta$min_term_n,
+                                                         " students at census in a complete term, so there is no line to draw."))
+      output[[plot_id]] <- plotly::renderPlotly({
+        p <- payload(); req(p, nrow(rows()) > 0L)
+        # One scale for every grouping the switch offers.
+        plotly::layout(plot_rate_lines(rows(), m$y_title), yaxis = list(range = drops_where_range(p, measure)))
+      })
+    }
+    where_row("early", "where_early_chart", "where_early_plot")
+    where_row("late", "where_late_chart", "where_late_plot")
+    # Its description names the term, so the server writes it.
+    output$where_table_panel <- renderUI({
+      p <- payload(); req(p)
+      t <- drops_where_table(p, by()); req(t)
+      cedar_data_panel(reactable::reactableOutput(session$ns("where_table")),
+                       description = paste0("Every ", tolower(by_name()), " in ", fmt_term(t$term),
+                                            ", including those too small to draw, and each share's trend."))
+    })
+    output$where_table <- reactable::renderReactable({
+      p <- payload(); req(p)
+      t <- drops_where_table(p, by()); req(t)
+      .dfw_rates_table(t$rows, list(
+        group = reactable::colDef(name = by_name(), minWidth = 200),
+        registrations = cedar_count_coldef("Registrations"),
+        early_drops = cedar_count_coldef("Early drops"),
+        early_share = cedar_percent_coldef("Share"),
+        early_trend = reactable::colDef(name = "Trend", minWidth = 120),
+        at_census = cedar_count_coldef("At census"),
+        late_withdrawals = cedar_count_coldef("Late withdrawals"),
+        late_share = cedar_percent_coldef("Share"),
+        late_trend = reactable::colDef(name = "Trend", minWidth = 120)
+      ), page_size = 25L, columnGroups = list(
+        reactable::colGroup(name = "Dropped early", columns = c("registrations", "early_drops", "early_share", "early_trend")),
+        reactable::colGroup(name = "Withdrew late", columns = c("at_census", "late_withdrawals", "late_share", "late_trend"))))
+    })
+    output$method_where <- renderUI({ p <- payload(); req(p); notes(p, "where", by()) })
+
+    payload
+  })
+}

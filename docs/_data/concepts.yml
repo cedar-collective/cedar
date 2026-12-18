@@ -387,6 +387,26 @@ concepts:
     every term, or only in one or two? Is it about the same for Pell-eligible
     and first-generation students, and by gender and by race and ethnicity?
     Does it grow when students also take one particular third course?
+  drops.early: >-
+    An early drop is a course a student dropped before the drop deadline, in
+    the first weeks of the term. It leaves no grade, and the seat is open again
+    while the term is young. Each point is one term's early drops as a share of
+    all its registrations. A term that has not ended is drawn on its own: some
+    sections, such as second-half and intersession ones, begin weeks later, and
+    their drops are still to come.
+  drops.late: >-
+    A late withdrawal is a course a student left after the drop deadline. It
+    leaves a W, the credits count as attempted, and the course usually has to
+    be taken again, so these are the seats a later term may need. Each point is
+    one term's late withdrawals as a share of the students still in a course at
+    census. Students can withdraw until a term ends, so a term in progress is
+    drawn on its own and is far from its final count.
+  drops.where: >-
+    The same two shares, read by the college that teaches a course, its level,
+    how long its sections run, or its campus, each beside every course
+    together. A higher line is a place to look, not a cause: the groups hold
+    different courses and different students. Only terms that have ended are
+    drawn.
   college.students: >-
     These are the students whose major is in this college, wherever they take
     their courses: how many there are, and how many of those who started here

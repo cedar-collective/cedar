@@ -101,6 +101,9 @@ changelog:
       - kind: deeper
         text: "Graduation counts a course withdrawn from late as attempted, as the registrar does. The class lists record a late withdrawal with no credits, so a student's attempted total here left those courses out, and Past the Aid Limit was missing students who had reached 160 attempted credits. Each withdrawal now counts at its section's credits."
         tab: "graduation"
+      - kind: new
+        text: "Drops, a new page under Courses, for planning which courses and sections to offer. Term by term, one term type at a time, it shows the share of registrations dropped before the drop deadline and the share of students at census who withdrew after it, each beside its line, with a term that has not ended drawn on its own as its count so far. Where They Drop reads the same two shares by college, course level, section length and campus, each group beside every course, with the group furthest above it named."
+        tab: "drops"
 
   - version: "v2.5.0"
     date: "2026-12-05"

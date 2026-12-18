@@ -1,0 +1,169 @@
+// Courses > Drops: early drops and late withdrawals, term by term and by
+// where they are (R/modules/drops.R over build_drops()).
+//
+// Asserts the tab opens built, with no click, on fall terms at ABQ and EA;
+// the scope bar says what was read; each of At a Glance's charts draws its
+// line under its own name, a term in progress as a point of its own ("so
+// far") and shaded, with its figure on a card beside it and its terms in the
+// fold, the term in progress first and marked so far; Where They Drop draws a
+// line a group with every course dotted, a card beside each chart, and a
+// table whose two measures are tinted blocks, every course first, each share
+// with its trend in words; every method slot filled; the switch redraws by
+// course level on the same scale, reading nothing again; a term type changed
+// alone re-reads nothing and Show Drops then reads it; and a copied link
+// restores the term type, campus and grouping, and runs.
+//
+//   node tests/e2e/drops.test.mjs
+
+import { launch, connect, waitFor, waitForIdle, requireIds, waitForSelector, readReactable, runAndWait,
+         readBands, bandsFault, outputsInError, readTakeaways, LEGEND_TREND_WORD } from './lib.mjs';
+
+const fail = [];
+const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
+const NS = 'drops-';
+const TREND = /^(rising|falling|no clear trend|steady|up and down|too few terms to judge)$/;
+
+const { browser, page, jsErrors } = await launch({ width: 1500, height: 1100 });
+
+const plot = (id) => page.evaluate((el) => {
+  const root = document.getElementById(el);
+  const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
+  if (!p || !p.data) return null;
+  return { names: p.data.map((t) => t.name), dash: p.data.map((t) => t.line?.dash || ''),
+           x: p.data.map((t) => [...(t.x || [])].map(String)),
+           range: (p.layout?.yaxis?.range || []).map(Number),
+           shaded: (p.layout?.shapes || []).length };
+}, `${NS}${id}`);
+// The scope bar's text as written (its labels are capitals by CSS alone).
+const scopeText = () => page.$eval(`#${NS}scope`, (el) => el.textContent.replace(/\s+/g, ' ').trim());
+const card = async (cardId, plotId) => (await readTakeaways(page, `${NS}${cardId}`, `${NS}${plotId}`))[0] || {};
+
+// A table behind a chart sits in a closed fold, which Shiny leaves undrawn and
+// whose cells read as empty text: open the page's folds before reading one.
+const openDataFolds = () => page.evaluate((prefix) => {
+  document.querySelectorAll(`[id^="${prefix}"]`).forEach((el) => {
+    const fold = el.closest('details.cedar-fold-data');
+    if (fold) fold.open = true;
+  });
+}, NS);
+const waitBuilt = async () => {
+  await waitForSelector(page, `#${NS}late_card .takeaway-figure`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}where_table_panel details`, { timeout: 300000 });
+  await openDataFolds();
+  await waitForSelector(page, `#${NS}where_table .rt-tbody .rt-tr`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}early_table .rt-tbody .rt-tr`, { timeout: 300000 });
+  await waitForIdle(page, { timeout: 300000 });
+};
+
+try {
+  await connect(page, { tab: 'drops', expect: 'Drops' });
+  await waitBuilt();
+  await requireIds(page, [`${NS}dp_campus`, `${NS}dp_from_term`, `${NS}dp_to_term`, `${NS}dp_term_type`, `${NS}dp_button`,
+                          `${NS}dp_copy_url`, `${NS}dp_by`, `${NS}early_plot`, `${NS}late_plot`, `${NS}early_table`,
+                          `${NS}late_table`, `${NS}where_early_plot`, `${NS}where_late_plot`, `${NS}where_table`]);
+  const campuses = await page.$eval(`#${NS}dp_campus`, (el) => [...el.selectedOptions].map((o) => o.value).sort());
+  ok(campuses.join(',') === 'ABQ,EA', `the page opens on ABQ and EA (${campuses})`);
+  const termType = await page.$eval(`input[name="${NS}dp_term_type"]:checked`, (el) => el.value);
+  ok(termType === 'fall', `it opens on fall terms (${termType})`);
+  const opened = await scopeText();
+  ok(/Terms read/.test(opened) && /fall terms/.test(opened) && /Registrations/.test(opened),
+     `the scope bar says what was read (${opened.slice(0, 120)})`);
+  const inProgress = /In progress/.test(opened);
+  let soFarTerm = null;
+
+  for (const [measure, line] of [['early', 'Dropped early'], ['late', 'Withdrew late']]) {
+    const lines = await plot(`${measure}_plot`);
+    ok(lines && lines.names[0] === line && lines.names.every((n) => !LEGEND_TREND_WORD.test(n)),
+       `${measure}: the line is named for what it counts, with no trend word (${lines?.names})`);
+    if (inProgress) {
+      const at = lines ? lines.names.findIndex((n) => / so far$/.test(n)) : -1;
+      ok(at >= 0 && lines.shaded > 0, `${measure}: the term in progress is a point of its own, shaded (${lines?.names})`);
+      if (at >= 0) soFarTerm = lines.x[at][0];
+    }
+    const c = await card(`${measure}_card`, `${measure}_plot`);
+    ok(/^\d+(\.\d)?%$/.test(c.figure) && /^(Fall|Spring|Summer) \d{4}$/.test(c.term) && !c.unit,
+       `${measure}: a card gives the latest complete term's share (${c.term} ${c.figure})`);
+    const t = await readReactable(page, `${NS}${measure}_table`, { limit: 5 });
+    ok(t.rows?.length >= 2 && (!inProgress || /so far$/.test(t.rows[0][0])),
+       `${measure}: the fold lists the terms, newest first${inProgress ? ', the term in progress marked' : ''} (${t.rows?.[0]})`);
+  }
+
+  const where = await plot('where_late_plot');
+  ok(where && where.names[where.names.length - 1] === 'Every course' && where.dash[where.dash.length - 1] === 'dot' &&
+     where.dash.slice(0, -1).every((d) => d !== 'dot') && where.names.length >= 2,
+     `Where: a line a college and every course dotted last (${where?.names})`);
+  ok(where && where.names.every((n) => !LEGEND_TREND_WORD.test(n)), 'each group is named with no trend word');
+  if (soFarTerm) ok(where && where.x.every((xs) => !xs.includes(soFarTerm)), `the term in progress (${soFarTerm}) is left out of Where`);
+  const whereCard = await card('where_late_card', 'where_late_plot');
+  ok(/^[+−-]?\d+\.\d$/.test(whereCard.figure) && whereCard.unit === 'points' && whereCard.parts?.length === 2 &&
+     whereCard.parts[1].label === 'Every course',
+     `Where: the card gives a group's gap to every course, in points (${whereCard.figure} ${whereCard.unit})`);
+  const bands = await readBands(page, `${NS}where_table`);
+  ok(bandsFault(bands) === '' && bands?.groups.some((g) => g.name === 'Dropped early') &&
+     bands?.groups.some((g) => g.name === 'Withdrew late'),
+     `the table's two measures are tinted blocks (${bandsFault(bands)})`);
+  const table = await readReactable(page, `${NS}where_table`, { limit: 30 });
+  ok(table.rows?.[0]?.[0] === 'Every course' && table.rows.length >= 3, `every course is the table's first row (${table.rows?.[0]?.[0]})`);
+  ok(table.rows?.every((r) => TREND.test(r[4]) && TREND.test(r[8])), `each share's trend is in words (${table.rows?.[0]})`);
+
+  const methods = await page.evaluate((ns) => ['early', 'late', 'where']
+    .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
+  ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
+
+  await page.screenshot({ path: '/tmp/cedar-drops.png', fullPage: true });
+
+  // The switch redraws what was read, on the same scale; it reads nothing again.
+  await page.evaluate((ns) => document.querySelector(`input[name="${ns}dp_by"][value="level"]`).click(), NS);
+  const redrawn = await waitFor(page, (ns) => {
+    const root = document.getElementById(`${ns}where_late_plot`);
+    const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
+    return (p?.data || []).some((t) => t.name === 'Lower division');
+  }, { timeout: 60000, args: [NS] });
+  ok(redrawn, 'the switch to course level redraws Where by level');
+  await waitForIdle(page, { timeout: 60000 });
+  const byLevel = await plot('where_late_plot');
+  ok(byLevel && where && byLevel.range.join(',') === where.range.join(','),
+     `the chart keeps one scale across the switch (${where?.range} / ${byLevel?.range})`);
+  ok((await scopeText()) === opened, 'and the scope read is the same');
+
+  // A control changed alone re-reads nothing; the button reads the new scope.
+  await page.evaluate((ns) => document.querySelector(`input[name="${ns}dp_term_type"][value="spring"]`).click(), NS);
+  await waitForIdle(page, { timeout: 60000 });
+  ok((await scopeText()) === opened, 'a term type changed and not run re-reads nothing');
+  await runAndWait(page, `${NS}dp_button`, { timeout: 300000 });
+  const spring = await waitFor(page, (ns) => /spring terms/.test(document.getElementById(`${ns}scope`)?.textContent || ''),
+                               { timeout: 300000, args: [NS] });
+  ok(spring, 'Show Drops reads spring terms');
+  await waitBuilt();
+
+  await connect(page, { tab: 'drops', search: 'tab=drops&autorun=true&term_type=spring&campus=ABQ&by=campus', expect: 'Drops' });
+  const restored = await waitFor(page, (ns) =>
+    document.querySelector(`input[name="${ns}dp_term_type"]:checked`)?.value === 'spring' &&
+    document.querySelector(`input[name="${ns}dp_by"]:checked`)?.value === 'campus' &&
+    [...(document.getElementById(`${ns}dp_campus`)?.selectedOptions || [])].map((o) => o.value).join(',') === 'ABQ',
+    { timeout: 60000, args: [NS] });
+  ok(restored, 'a link restores the term type, campus and grouping');
+  if (restored) {
+    const ran = await waitFor(page, (ns) => {
+      const text = document.getElementById(`${ns}scope`)?.textContent || '';
+      return /spring terms/.test(text) && /Campus\s*ABQ(?!,)/.test(text);
+    }, { timeout: 300000, args: [NS] });
+    ok(ran, 'and runs it');
+    await waitBuilt();
+  }
+
+  const inError = await outputsInError(page, NS);
+  ok(inError.length === 0, `no output is in error (${inError.join('; ')})`);
+  ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);
+} catch (e) {
+  fail.push(String(e));
+  console.log(`FAIL ${e}`);
+} finally {
+  await browser.close();
+}
+
+if (fail.length) {
+  console.log(`\n${fail.length} failed`);
+  process.exit(1);
+}
+console.log('\nall passed');

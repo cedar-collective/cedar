@@ -62,6 +62,11 @@ CEDAR_SHARE_SPECS <- list(
     fields = c("level", "term_type", "campus", "from_term", "to_term", "axis"),
     overlay = "course_formats-load-loading-overlay"
   ),
+  "Drops" = list(
+    slug = "drops", prefix = "drops-dp", sep = "_", run = "button",
+    fields = c("term_type", "campus", "from_term", "to_term", "by"),
+    overlay = "drops-load-loading-overlay"
+  ),
   "Course Pairs" = list(
     slug = "course-pairs", prefix = "course_pairs-cp", sep = "_", run = "button",
     fields = c("students", "term_type", "campus"),
@@ -199,6 +204,7 @@ CEDAR_TAB_SLUGS <- c(
   "dfw-rates"          = "DFW Rates",
   "course-formats"     = "Course Formats",
   "course-pairs"       = "Course Pairs",
+  "drops"              = "Drops",
   "retention"          = "Retention",
   "graduation"         = "Graduation",
   "college"            = "College",

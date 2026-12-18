@@ -3797,6 +3797,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                     active = reactive(identical(input$main_navbar, "Course Pairs")))
 
   # ===========================================================================
+  # Courses > Drops (Shiny module); builds only while the tab is open
+  # ===========================================================================
+  dropsServer("drops", course_terms = data_objects[["cedar_course_terms"]], dims = data_objects[["cedar_dims"]],
+              edges = data_objects[["cedar_edges"]], formats = CEDAR_SECTION_FORMATS,
+              active = reactive(identical(input$main_navbar, "Drops")))
+
+  # ===========================================================================
   # Bird's Eye > Course Formats (Shiny module); builds only while the tab is open
   # ===========================================================================
   courseFormatsServer("course_formats", attempts = data_objects[["cedar_attempts"]],

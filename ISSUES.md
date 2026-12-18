@@ -8083,7 +8083,7 @@ this table says which entries are one piece of work, and of what kind.
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88, M111 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6, M89, M90, M92, M97, M102, M103, M112 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90, M92, M97, M102, M103, M112, M113 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -8236,6 +8236,18 @@ against `programs.csv` (a pre-major code is refused: it joins through
 conversion kept every UNM group's codes exactly; the audit now reports
 `unheld_codes` and the codes a list leaves out (a variant under a group
 program's name, a pre-major with no `leads_to`), and found none.
+
+**M113 — Each page shapes its own lines for `plot_rate_lines()`.** Open;
+found 2026-12-18, adding Courses > Drops. A line per group beside a dotted
+line for everyone is built the same way, under each page's own column names,
+in `dfw_group_line_rows()` (DFW Rates, Course Formats), `prepare_drops_where_plot_data()`
+(Drops), `prepare_holds_glance_plot_data()` (Holds) and the College page's
+`college_line_*` readers: keep a group's terms over its floor, name the lines,
+order them, add the reference line, set `everyone` and `term_label`. Drops
+wrote its own because `dfw_group_line_rows()` reads `dfw_pct`, `n_dfw` and
+`n_attempts` by name, so extending it would change its callers' columns.
+*Done when:* one builder takes a series, the group column, the rate and its
+`k` and `n` columns and the reference series, and each page calls it.
 
 **M112 — Two "similar students" comparisons give a standard error that
 leaves out the comparison group's own error.** Open; found 2026-12-17, writing

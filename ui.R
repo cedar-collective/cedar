@@ -326,6 +326,12 @@ cedar_home_ui <- function() {
           "bullseye"
         ),
         cedar_home_card(
+          "Drops",
+          "How many registrations end in an early drop or a late withdrawal each term, and in which colleges, course levels and section lengths.",
+          "?tab=drops",
+          "user-minus"
+        ),
+        cedar_home_card(
           "Low Enrollment",
           "Sections running under the enrollment expected for their level, and scheduled courses that have run small.",
           "?tab=low-enrollment",
@@ -1035,7 +1041,8 @@ nav_panel(
 
 
 # Courses menu — everything looked up by course or section: one course's
-# history (Course Dynamics), the term being registered for (Regstats, Open
+# history (Course Dynamics), courses taken together (Course Pairs), the
+# courses students drop (Drops), the term being registered for (Regstats, Open
 # Seats, Waitlists, Projections) and the sections that were cancelled.
 nav_menu(
   title = "Courses",
@@ -1420,6 +1427,12 @@ nav_panel(
     icon = icon("arrows-left-right"),
     coursePairsUI("course_pairs", campuses = cedar_dfw_rates_offers$campuses)
   ), # end course pairs nav_panel
+
+  nav_panel(
+    title = "Drops",
+    icon = icon("user-minus"),
+    dropsUI("drops", cedar_drops_offers$campuses, terms = cedar_drops_offers$terms)
+  ), # end drops nav_panel
 
   nav_panel(
     title = "Regstats",

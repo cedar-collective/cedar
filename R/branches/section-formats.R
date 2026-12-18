@@ -13,6 +13,7 @@
 #
 # Exported functions:
 #   attach_section_format(rows, sections, formats)
+#   section_format_name(axis, codes, formats)   a code's format, for a reader with no CRN
 #   section_format_gaps(rows)
 
 SECTION_FORMAT_COLS <- c(length = "length_format", delivery = "delivery_format")
@@ -55,16 +56,35 @@ attach_section_format <- function(rows, sections, formats) {
   rows$length_code <- .section_format_code(rows$part_term)
   rows$delivery_code <- key$delivery_code[at]
 
-  named <- function(axis, codes) {
-    of_axis <- formats[formats$axis == axis, , drop = FALSE]
-    labels <- CEDAR_SECTION_FORMAT_LABELS[[axis]]
-    label <- unname(labels[of_axis$format[match(codes, of_axis$code)]])
-    label[is.na(label)] <- CEDAR_SECTION_FORMAT_NOT_CLASSIFIED
-    factor(label, levels = c(unname(labels), CEDAR_SECTION_FORMAT_NOT_CLASSIFIED))
-  }
-  rows$length_format <- named("length", rows$length_code)
-  rows$delivery_format <- named("delivery", rows$delivery_code)
+  rows$length_format <- section_format_name("length", rows$length_code, formats)
+  rows$delivery_format <- section_format_name("delivery", rows$delivery_code, formats)
   rows
+}
+
+#' A code's format, as a page names it
+#'
+#' What attach_section_format() gives each row, for a reader that holds a
+#' code and no section: a course-term's part of term (`cedar_course_terms`).
+#'
+#' @param axis "length" or "delivery".
+#' @param codes The codes as recorded, trimmed here. NA is a code the file
+#'   cannot have a row for ("Not classified"): a reader whose NA means blank
+#'   passes "" (attach_section_format() does, for a part of term).
+#' @param formats `CEDAR_SECTION_FORMATS` (validate_section_formats()).
+#' @return A factor: the platform's formats in display order, then "Not
+#'   classified" for a code the file has no row for.
+section_format_name <- function(axis, codes, formats) {
+  if (length(axis) != 1L || !axis %in% CEDAR_SECTION_FORMAT_AXES) {
+    stop("[section-formats.R] section_format_name(): axis is one of ", paste(CEDAR_SECTION_FORMAT_AXES, collapse = ", "),
+         call. = FALSE)
+  }
+  missing <- setdiff(c("axis", "code", "format"), names(formats))
+  if (length(missing)) stop("[section-formats.R] section_format_name(): formats lack ", paste(missing, collapse = ", "), call. = FALSE)
+  of_axis <- formats[formats$axis == axis, , drop = FALSE]
+  labels <- CEDAR_SECTION_FORMAT_LABELS[[axis]]
+  label <- unname(labels[of_axis$format[match(trimws(as.character(codes)), of_axis$code)]])
+  label[is.na(label)] <- CEDAR_SECTION_FORMAT_NOT_CLASSIFIED
+  factor(label, levels = c(unname(labels), CEDAR_SECTION_FORMAT_NOT_CLASSIFIED))
 }
 
 #' The rows no format could be given to, by axis and code

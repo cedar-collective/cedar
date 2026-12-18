@@ -98,13 +98,14 @@ the page from **Courses > Projections**.
 
 The **Courses** dropdown holds everything looked up by course or section: one
 course's history, the courses that go differently when taken together, the
-term being registered for, the sections running small, and the sections that
+courses students drop, the term being registered for, the sections running small, and the sections that
 were cancelled.
 
 | Tab | What it answers |
 |-----|----------------|
 | **Course Dynamics** | One course: its enrollment trends, student flows, grade distributions, DFW by instructor type, retention and sequence comparisons. [Guide →](course-reports) |
 | **Course Pairs** | Which courses do students fail more often, or less often, when they take them in the same term, and how much of that is students who passed nothing? [Guide →](course-pairs) |
+| **Drops** | How many registrations end in an early drop or a late withdrawal each term, and in which colleges, course levels, section lengths and campuses? [Guide →](drops) |
 | **Regstats** | Which registration patterns differ from recent history? [Guide →](regstats) |
 | **Open Seats** | Which courses have available capacity? Which ran last year but aren't running this year? [Guide →](open-seats) |
 | **Waitlists** | Which courses have waitlist pressure? Who's waiting by program or classification? [Guide →](waitlists) |

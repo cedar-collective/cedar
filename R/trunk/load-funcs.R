@@ -201,6 +201,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/course-pair-dfw.R")  # is a course failed more, or less, by students taking another course that term
   source_file("cones/course-band-dfw.R")  # is a course harder on its lowest-GPA students than their other courses are
   source_file("cones/dfw-term-series.R")         # the DFW rate term by term, with its trend
+  source_file("cones/drop-term-series.R")        # early drops and late withdrawals term by term, with their trends
   source_file("cones/course-format-comparison.R") # the same course in two formats, like with like
   source_file("cones/dfw-course-board.R")        # the courses ranked by DFW grades, with their trends
   source_file("cones/dfw-section-spread.R")      # whether a course's sections agree on its DFW rate
@@ -244,6 +245,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/course-formats-view.R")        # what the Course Formats page draws
   source_file("features/course-pairs.R")               # payload and text preview: Courses > Course Pairs
   source_file("features/course-pairs-view.R")          # what the Course Pairs page draws
+  source_file("features/drops.R")                     # payload and text preview: Courses > Drops
+  source_file("features/drops-view.R")                # what the Drops page draws
   source_file("features/course-format-comparison-view.R")  # Course Formats: the same course taught two ways
   source_file("features/college-page.R")                # College: one college's lines, read off Retention's, DFW Rates' and Graduation's payloads
   source_file("features/later-course.R")                # text-first preview: a course's students in a later course, by term, grade and instructor
@@ -270,6 +273,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/dfw-rates.R")       # Bird's Eye > DFW Rates
     source_file("modules/course-formats.R")  # Bird's Eye > Course Formats
     source_file("modules/course-pairs.R")    # Courses > Course Pairs
+    source_file("modules/drops.R")           # Courses > Drops
     source_file("modules/retention-dashboard.R")  # Bird's Eye > Retention
     source_file("modules/retention-entering-classes.R")  # Retention's entering-class sections (was the First Year page)
     source_file("modules/graduation-past-total.R")  # Has the Credits > What Took Them Past It (nested in graduation-past.R)

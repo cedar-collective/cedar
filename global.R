@@ -562,6 +562,11 @@ cedar_home_campuses <- cedar_campus_choices(data_objects[["cedar_student_terms"]
 # ui.R and the preload below both read them here.
 cedar_dfw_rates_offers <- list(campuses = cedar_campus_choices(data_objects[["cedar_attempts"]]),
                                terms = unique(data_objects[["cedar_attempts"]]$term))
+# What the Drops page offers: the teaching campuses and the terms with a
+# class list. ui.R and the preload below both read them here.
+cedar_drops_offers <- list(
+  campuses = cedar_campus_choices(data_objects[["cedar_course_terms"]]),
+  terms = unique(data_objects[["cedar_course_terms"]]$term[!is.na(data_objects[["cedar_course_terms"]]$cl_total)]))
 # The campuses Course Dynamics opens on, in the order its picker lists them
 # (the opening selection of a picker comes back in its list's order, and a
 # result is shared under the campuses as the page sends them). ui.R selects
@@ -646,6 +651,10 @@ cedar_preload_shared_results(c(
          applicants = data_objects[["cedar_applicants"]], student_terms = data_objects[["cedar_student_terms"]],
          dims = data_objects[["cedar_dims"]], edges = data_objects[["cedar_edges"]]),
     courses = cedar_preload_courses, campus = cedar_course_dynamics_campuses),
+  drops_preload_jobs(
+    list(course_terms = data_objects[["cedar_course_terms"]], dims = data_objects[["cedar_dims"]],
+         edges = data_objects[["cedar_edges"]], formats = CEDAR_SECTION_FORMATS),
+    campuses = cedar_drops_offers$campuses, terms = cedar_drops_offers$terms),
   # Course Pairs offers DFW Rates' campuses. Half a minute in one piece, so
   # it comes after the pages built in seconds.
   course_pairs_preload_jobs(
