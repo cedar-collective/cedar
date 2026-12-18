@@ -696,21 +696,19 @@ graduation_required_shares <- function(payload, catalog_id) {
 #' @param payload A `build_graduation_dashboard()` result.
 graduation_credit_source_note <- function(payload) {
   m <- payload$meta
-  if (m$n_far_here_known == 0L) return("Where these students earned their credits is not on record.")
-  paste0("Half of these students left with ", round(m$median_credits), " earned credits or more, and half had earned ",
-         round(m$median_credits_here), " or fewer of them here. ", fmt_count(m$n_far_mostly_elsewhere), " of ",
-         fmt_count(m$n_far_here_known), " earned most of their credits somewhere else, so a course with no ",
-         "attempt here may have been met there.")
+  if (m$n_far_here_known == 0L) return("We have no record of where these students earned their credits.")
+  paste0("Half of these students left with ", round(m$median_credits), " earned credits or more. Half had earned ",
+         round(m$median_credits_here), " or fewer of their credits here. ", fmt_count(m$n_far_mostly_elsewhere), " of ",
+         fmt_count(m$n_far_here_known), " earned most of their credits somewhere else.")
 }
 
 #' The sentence on how many of these students a degree plan covers
 #' @param payload A `build_graduation_dashboard()` result holding `required`.
 graduation_required_lead <- function(payload) {
   m <- payload$required$meta
-  paste0(fmt_count(m$n_with_plan), " of the ", fmt_count(m$n_students),
-         " students who left without a degree with ", graduation_far_words(payload$meta),
-         " were in a program with a degree plan on file; ",
-         fmt_count(m$n_without_plan), " were not.")
+  paste0("Of the ", fmt_count(m$n_students), " students who left without a degree with ",
+         graduation_far_words(payload$meta), ", ", fmt_count(m$n_with_plan),
+         " were in a program we have a degree plan for, and ", fmt_count(m$n_without_plan), " were not.")
 }
 
 #' One plan's line: its students, and what of the plan is not read
@@ -723,9 +721,9 @@ graduation_plan_note <- function(payload, catalog_id) {
   unreadable <- sum(!r$courses$readable[r$courses$catalog_id == catalog_id])
   paste0(fmt_count(plan$n_students), " students in this program left without a degree with ",
          graduation_far_words(payload$meta), ", ", fmt_count(plan$n_pre_major),
-         " of them pre-majors. Not read: ", plan$n_not_read, " choices and elective slots",
-         if (unreadable > 0L) paste0("; ", unreadable, if (unreadable == 1L) " course" else " courses",
-                                     " no one had taken under the plan's number by then") else "", ".")
+         " of them pre-majors. The plan also has ", plan$n_not_read, " choices and elective places, which we do not look at",
+         if (unreadable > 0L) paste0(", and ", unreadable, if (unreadable == 1L) " course" else " courses",
+                                     " no one had yet taken under its current number") else "", ".")
 }
 
 #' One plan's required courses: the share of those who left who failed each
@@ -822,12 +820,12 @@ plot_exit_required <- function(payload, catalog_id) {
 graduation_later_return_note <- function(meta) {
   r <- meta$later_return
   if (is.null(r) || r$n == 0L) {
-    return("The newest bars will come down a little: some students away two regular terms enroll again later.")
+    return("The newest bars will come down a little, because some students come back after two terms away.")
   }
-  paste0("The hatched bars, marked not final, will come down a little, because some students away two regular terms enroll again later. ",
-         "Through ", fmt_term(r$through), ", a student was away that long with no degree ", fmt_count(r$n),
-         " times, and ", fmt_count(r$n_returned), " of those (", sprintf("%.1f%%", 100 * r$n_returned / r$n),
-         ") were followed by a later enrollment. An older bar has already lost those students; a new one has not.")
+  paste0("The striped bars are marked not final. They will come down a little, because some students come back after two ",
+         "terms away. Through ", fmt_term(r$through), ", students with no degree were away that long ", fmt_count(r$n),
+         " times, and came back later ", fmt_count(r$n_returned), " times (", sprintf("%.1f%%", 100 * r$n_returned / r$n),
+         "). The older bars no longer include those students.")
 }
 
 #' Which transfer classes are read by credits brought, and why some are not
@@ -951,7 +949,7 @@ plot_credit_accumulation <- function(pace) {
       hoverinfo = "text")
   }
   fig %>% plotly::layout(
-    xaxis = list(title = "Regular terms completed since entering", dtick = 1),
+    xaxis = list(title = "Falls and springs completed since entering", dtick = 1),
     yaxis = list(title = "Credits earned here", rangemode = "tozero"),
     legend = list(orientation = "h", y = -0.25), margin = list(t = 20))
 }
@@ -992,7 +990,7 @@ graduation_crossing_outcomes <- function(crossings, min_n = GRADUATION_CROSSING_
   crossings$outcomes %>%
     filter(n_observed >= min_n) %>%
     mutate(when = if_else(step == 0L, "The term they reached it",
-                          paste0(step, if_else(step == 1L, " regular term later", " regular terms later"))),
+                          paste0(step, if_else(step == 1L, " semester later", " semesters later"))),
            degree_pct = 100 * n_degree / n_observed, enrolled_pct = 100 * n_enrolled / n_observed,
            gone_pct = 100 * n_gone / n_observed) %>%
     select(step, when, n_observed, n_degree, n_enrolled, n_gone, degree_pct, enrolled_pct, gone_pct)
@@ -1003,16 +1001,16 @@ graduation_crossing_outcomes <- function(crossings, min_n = GRADUATION_CROSSING_
 graduation_crossing_lead <- function(crossings) {
   m <- crossings$meta
   words <- graduation_line_words(m$line, m$basis)
-  if (m$n_passed == 0L) return(paste0("No student in this scope reached ", words, " where it can be seen."))
+  if (m$n_passed == 0L) return(paste0("We have no record of a student here reaching ", words, " without a degree."))
   p <- graduation_crossing_parts(crossings)
   credits <- function(part) round(p$credits[p$part == part])
   paste0(fmt_count(m$n_passed), " students reached ", words, " between ",
          fmt_term(min(crossings$by_term$term)), " and ", fmt_term(max(crossings$by_term$term)),
          " with no degree yet. On average ", credits("elsewhere"), " of those credits were brought from elsewhere",
          if (identical(m$basis, "attempted")) {
-           paste0(", ", credits("completed_here"), " were completed here and ", credits("not_completed_here"),
+           paste0(", ", credits("completed_here"), " were completed here, and ", credits("not_completed_here"),
                   " were attempted here and not completed.")
-         } else paste0(" and ", credits("completed_here"), " were completed here."))
+         } else paste0(", and ", credits("completed_here"), " were completed here."))
 }
 
 #' The sentence on what happened after
@@ -1024,7 +1022,7 @@ graduation_crossing_outcome_note <- function(crossings) {
   pct <- function(x) sprintf("%.1f%%", x)
   paste0(pct(first$degree_pct), " were awarded a degree in the term they reached it. ",
          if (last$step > 0L) paste0("Of the ", fmt_count(last$n_observed), " who can be followed ", last$step,
-                                    " regular terms on, ", pct(last$degree_pct), " had a degree, ",
+                                    " semesters on, ", pct(last$degree_pct), " had a degree, ",
                                     pct(last$enrolled_pct), " were still enrolled and ", pct(last$gone_pct),
                                     " were not enrolled.") else "")
 }

@@ -102,39 +102,32 @@ graduationRequiredServer <- function(id, payload, active) {
     output$method <- renderUI({
       p <- payload(); req(has_rows(p))
       m <- p$required$meta
-      tags$ul(
-        tags$li(graduation_required_lead(p)),
-        if (isTRUE(input$plan %in% plans())) tags$li(paste("In this plan:", graduation_plan_note(p, input$plan))),
-        tags$li(graduation_credit_source_note(p)),
-        tags$li(paste0("The students who left are those who left without a degree with ", graduation_far_words(p$meta),
-                       ". A share is of those who took the course here: how many of them failed it, not how many ",
-                       "of the course's students went on to leave, and it does not say the course is why they left.")),
-        if (isTRUE(p$meta$compares_finished)) {
-          tags$li(paste0("Set against them: the students in this scope who stopped at this level holding a degree, ",
-                         "under the same plan in their last term, and of those who took the course here, the share ",
-                         "who failed it at least once on the way. A course both groups often fail is hard for ",
-                         "everyone; one the students who left failed far more often is where they got stuck."))
-        } else {
-          tags$li(paste0("No one is set against these students: they are counted by attempted credits, which are not ",
-                         "held for students who finished."))
-        },
-        tags$li(paste0("A student's program is the one on their last term's record, matched to its degree plan; a ",
-                       "pre-major counts under the plan it leads to, and a student with two majors under each. The ",
-                       "plan is the current catalog's, not the one a student entered under.")),
-        tags$li(paste0("Each course the plan names is counted by itself, a lab apart from its lecture. Took it here ",
-                       "means a grade or a late withdrawal here, on any campus. Failed means at least one attempt that ",
-                       "did not pass: a grade below the passing line or a late withdrawal. Never passed means no ",
-                       "passing grade by the student's last term; passed later, a pass after a failed attempt.")),
-        tags$li(paste0("Students with no attempt here are left out of every share and counted in the table. It is not ",
-                       "the same as still required: the course may have been met by transfer or test credit, or ",
-                       "before the class lists begin.")),
-        tags$li(paste0("The courses most often failed and never passed come first. A share needs ", m$min_n,
-                       " students who took the course here; a course under that is not drawn and shows a dash.")),
-        tags$li(paste0("Choices, elective space, general education and the math and English starting courses are not ",
-                       "read. A course no one had taken under the plan's number by these students' last terms shows a dash.")),
-        tags$li(paste0("A plan with fewer than ", m$min_n, " such students is not listed: ", n(m$n_plans_withheld),
-                       if (m$n_plans_withheld == 1L) " plan, " else " plans, ", n(m$n_students_withheld),
-                       if (m$n_students_withheld == 1L) " student." else " students.")))
+      cedar_method_notes(
+        start = c(
+          paste0("We start with the students who left without a degree with ", graduation_far_words(p$meta),
+                 ", and match each one's program in their last term to its degree plan. A pre-major counts under the plan it leads ",
+                 "to. A student with two majors counts under each."),
+          graduation_required_lead(p),
+          if (isTRUE(input$plan %in% plans())) graduation_plan_note(p, input$plan)),
+        count = c(
+          "For each course the plan requires by name, we count the students who took it here on any campus. That means they got a grade or withdrew late. A lab is counted apart from its lecture.",
+          "Failed at least once: the student got a grade below C or withdrew late. Never passed: no passing grade by their last term. Passed later: a pass after a failed try.",
+          "Every share is out of the students who took the course here."),
+        compare = if (isTRUE(p$meta$compares_finished)) c(
+          "Beside them we show the program's students who finished their degree, and what share of those failed the same course at least once.",
+          "If both groups often failed a course, it is hard for everyone. If the students who left failed it far more often, it may be where they got stuck. We do not test these differences, so look at the number of students as well as the share."
+        ) else "We have no one to compare these students with. They are counted by attempted credits, and we have no attempted total for students who finished.",
+        left_out = c(
+          paste0("Students with no attempt here are not in any share. The table counts them. They may still need the course, or they ",
+                 "may have met it with transfer or test credit, or before our records begin. ", graduation_credit_source_note(p)),
+          "We do not look at choices between courses, electives, general education, or the starting math and English courses.",
+          paste0("A share needs at least ", m$min_n, " students who took the course here. A plan needs the same number of students who left. ",
+                 n(m$n_plans_withheld), if (m$n_plans_withheld == 1L) " plan has" else " plans have", " fewer (",
+                 n(m$n_students_withheld), if (m$n_students_withheld == 1L) " student)." else " students).")),
+        caution = c(
+          "This shows how many of the students who left had failed the course. It does not show how many of the course's students went on to leave, or that the course is why they left.",
+          "Plans come from the current catalog. A student may have started under a different one. A course no one had taken under its current number shows a dash."),
+        statistics = "graduation#required-courses")
     })
   })
 }

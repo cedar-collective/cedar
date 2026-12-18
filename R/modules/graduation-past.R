@@ -267,101 +267,85 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
     output$method_enrolled <- renderUI({
       p <- payload(); req(has_students(p))
       m <- p$meta
-      tags$ul(
-        tags$li(paste0("Students enrolled in ", fmt_term(m$latest_term), " who had been awarded no degree before it. ",
-                       "Credits are those earned before the term began: every course passed here with a grade ",
-                       "that earns credit, plus the credit brought from elsewhere (transfer, test and dual credit).")),
-        tags$li(paste0(m$line, " credits is what a bachelor's degree asks for in general. A program may ask for ",
-                       "more: By Program shows a program's own total beside its graduates' credits where its ",
-                       "degree plan is on file, and a dash where it is not.")),
-        tags$li(paste0("Not counted, because their credits cannot be read: ", n(m$n_not_readable), " students whose ",
-                       "record began before the class lists, or whose credit from elsewhere is not on record yet ",
-                       "(most new students in their first term). The students who have been here longest are among ",
-                       "them, so each count here is a floor. ", n(m$n_prior_degree),
-                       " who already held a degree are left out.")),
-        tags$li(paste0("A student at ", m$ceiling, " attempted credits or more, counting every credit attempted ",
-                       "here and elsewhere, passed or not, is in Past the Aid Limit and is not counted here.")),
-        tags$li(paste0("Enrollment is settled through ", fmt_term(m$settled_edge), " and grades are posted through ",
-                       fmt_term(m$graded_edge), ". The count is not drawn fall by fall: an earlier fall would be ",
-                       "lower only because fewer records could be read then.")))
+      cedar_method_notes(
+        start = paste0("We start with the students enrolled in ", fmt_term(m$latest_term), " who had no degree before it."),
+        count = c(
+          paste0("We add up the credits each had earned when the term began: every course passed here for credit, plus the ",
+                 "credit they brought from other institutions by transfer, test or dual credit. We count those with ",
+                 m$line, " or more."),
+          paste0("A student who has attempted ", m$ceiling, " credits or more, here and elsewhere, passed or not, is in Past the ",
+                 "Aid Limit and is not counted here.")),
+        left_out = paste0(
+          n(m$n_not_readable), " students are not counted, because we cannot add up their credits. They started before our ",
+          "records begin, or have no record yet of credit from elsewhere (most new students in their first term). We also ",
+          "leave out ", n(m$n_prior_degree), " who already had a degree."),
+        caution = c(
+          "The students who have been here longest are among those left out, so the true number is higher.",
+          paste0("Most bachelor's degrees take ", m$line, " credits, and some take more. Where we have a program's degree plan, By ",
+                 "Program shows its own total."),
+          "We do not show this number for earlier falls. It would be lower in those years only because our records covered fewer students' full histories."),
+        current = paste0("Registration records are complete through ", fmt_term(m$settled_edge), ", and grades are in through ",
+                         fmt_term(m$graded_edge), "."),
+        statistics = "graduation#three-groups")
     })
     output$method_programs <- renderUI({
       p <- payload(); req(has_students(p))
       m <- p$meta
       g <- p$graduates$meta
-      tags$ul(
-        tags$li(paste0("A program is a major code, so two codes that share a name are two rows (an online program, ",
-                       "or a pre-major, beside the main one). A student is counted under the primary major on ",
-                       "record that term.")),
-        tags$li(paste0("The program's students enrolled in this group now, and where last fall's were a year ",
-                       "later, are in Which Programs above.")),
-        tags$li(paste0("The table opens with the program whose middle graduate finished with the most credits; ",
-                       "any column sorts it. Ranked by students it would list the largest programs.")),
-        tags$li(paste0("Graduates are those awarded a bachelor's degree in the program in the latest ",
-                       length(g$recent_terms), " degree terms, by the total credits on their degree record. The ",
-                       "middle graduate is the median: half finished with more. A graduate with two majors is ",
-                       "counted under each. A program needs ", m$min_list, " graduates for its middle to show.")),
-        tags$li(if (m$n_with_total == 0L) "No listed program has a degree plan on file, so none shows what its degree asks for." else paste0(
-          "The degree asks for is the total credits in the current catalog, from the program's degree plan in ",
-          "Degree Explorer, which cites the catalog page it was read from. ", n(m$n_with_total), " of the ",
-          n(nrow(p$programs)), " programs listed have a plan on file; the rest show a dash, and their graduates ",
-          "may simply be asked for more than ", m$line, ". ",
-          if (m$n_total_draft > 0L) paste0("For ", n(m$n_total_draft), " of them the plan is a draft read from ",
-                                           "the catalog and not yet reviewed. "),
-          "It is today's total, not the one a graduate entered under.")),
-        tags$li(paste0("Brought from elsewhere is the middle graduate's credit from other institutions (transfer, ",
-                       "test and dual credit), among the graduates with it on record; it needs ", m$min_n,
-                       " of them to show. A program whose graduates finish far past the degree and brought much ",
-                       "of it with them carries credit from before they came, not credit piled up here.")),
-        tags$li(paste0("Credits past that is the middle graduate's credits less that total. ",
-                       if (m$n_two_totals > 0L) paste0(
-                         n(m$n_two_totals), if (m$n_two_totals == 1L) " program has" else " programs have",
-                         " two degrees that ask for different totals (a B.A. and a B.S.): both are shown, and no ",
-                         "difference, because the table does not separate their graduates. "),
-                       "It is not a count of wasted credits: credit brought from elsewhere, a second major or ",
-                       "a minor, and a change of major are all in it.")),
-        tags$li(paste0("Graduates who brought nothing are the program's graduates with no credit from other ",
-                       "institutions on record: every credit on their degree record was taken here, so their ",
-                       "credits past the total were taken here too. It needs ", m$min_n, " of them to show, ",
-                       "and the difference needs one total, as above.")),
-        tags$li(paste0("Degree completion marks a program whose middle graduate brought ",
-                       PAST_DEGREE_COMPLETION_BROUGHT, " credits or more from elsewhere, half of the ", m$line,
-                       " a bachelor's degree asks for: most of its students begin their degree somewhere else. ",
-                       n(m$n_completion), " of the programs listed are marked.")),
-        tags$li(paste0("Where its graduates started reads the department of each graduate's first major on record ",
-                       "(a pre-major counts as its department's), for the graduates whose whole record is in the ",
-                       "class lists; for anyone else the first major on record need not be their first. Started in ",
-                       "another department is the share whose first department was not their department at the ",
-                       "degree, out of the graduates it can be read for; under it is the department most of them ",
-                       "started in, and its share of them. Each needs ", m$min_n, " graduates.")),
-        tags$li(paste0("Listed: a program with ", m$min_list, " graduates in those degree terms.")))
+      cedar_method_notes(
+        start = c(
+          paste0("We start with the degree records: everyone awarded a bachelor's degree in the latest ", length(g$recent_terms),
+                 " terms. We group them by the program of the degree. A graduate with two majors is counted under each."),
+          "Each row is one program code. An online version of a program, or its pre-major, has its own code, so the same name can appear twice."),
+        count = c(
+          "Credits at graduation are the total on the degree record, including credit from other institutions. We show the middle graduate (the median): half finished with more and half with fewer.",
+          "Brought from elsewhere is the middle graduate's credit from other institutions, among the graduates who have it on record.",
+          if (m$n_with_total == 0L) "\"The degree asks for\" is blank, because none of these programs has a degree plan on file." else paste0(
+            "\"The degree asks for\" is the total in the current catalog, from the program's degree plan. ", n(m$n_with_total), " of the ",
+            n(nrow(p$programs)), " programs listed have a plan on file. The others show a dash, and their degrees may ask for more than ",
+            m$line, ".",
+            if (m$n_total_draft > 0L) paste0(" For ", n(m$n_total_draft), " of them the plan is a draft from the catalog that no one has reviewed yet.") else ""),
+          "Credits past that is the middle graduate's total minus what the degree asks for.",
+          "Graduates who brought nothing have no credit from other institutions on record, so every credit past the total was taken here.",
+          paste0("A program is marked degree completion when its middle graduate brought ", PAST_DEGREE_COMPLETION_BROUGHT,
+                 " credits or more, half of a ", m$line, "-credit degree. ", n(m$n_completion), " of the programs listed are marked."),
+          paste0("Where its graduates started uses the department of each graduate's first major here. A pre-major counts as its ",
+                 "department. We show the share who started in a different department, and the one most of them started in. We can ",
+                 "do this only for graduates whose whole record here is in our data.")),
+        compare = "The table starts with the program whose middle graduate finished with the most credits. Sorting by the number of students would put the largest programs first.",
+        left_out = paste0("A program is listed if it has at least ", m$min_list, " graduates in those terms. Figures about credit brought, ",
+                          "graduates who brought nothing, and where graduates started each need at least ", m$min_n, " graduates."),
+        caution = c(
+          "Credits past the total are not wasted credits. They include a second major or a minor, a change of major, and credit brought from elsewhere that did not count toward the degree.",
+          "The catalog total is today's. A graduate may have started under a different one.",
+          if (m$n_two_totals > 0L) paste0(
+            n(m$n_two_totals), if (m$n_two_totals == 1L) " program offers" else " programs offer",
+            " two degrees with different totals (a B.A. and a B.S.). We show both totals and no difference, because the table does not separate their graduates.")),
+        statistics = "graduation#credits-at-graduation")
     })
     output$method_graduates <- renderUI({
       p <- payload(); req(p)
       g <- p$graduates$meta
-      tags$ul(
-        tags$li(paste0("Students awarded a bachelor's degree through ", fmt_term(g$degree_edge), ", once each, at ",
-                       "their latest bachelor's degree, by the total credits earned on the degree record: credit ",
-                       "from elsewhere included. The chart draws spring graduates, the largest group each year; ",
-                       "the table lists every degree term.")),
-        tags$li(paste0("That total is the registrar's as of the latest data pull, not as of the day the degree was ",
-                       "awarded. So ", n(g$n_enrolled_after), " graduates who enrolled as undergraduates again ",
-                       "afterwards are left out: their total holds the later credit.")),
-        tags$li(paste0("Also left out: ", n(g$n_no_total), " with no total on record and ", n(g$n_no_record),
-                       " with no undergraduate term on record to place them by campus and college. ",
-                       n(g$n_under_line), " graduates' totals are under ", g$line, ", which a degree that asks for ",
-                       g$line, " cannot be: those records are not whole. They are kept and drawn as their own part.")),
-        tags$li("Each part's name says whether its share of graduates is rising, falling or neither across the springs shown."),
-        tags$li(paste0("By the credit they brought reads the graduates of the latest ", length(g$recent_terms),
-                       " degree terms who have their credit from other institutions on record (transfer, test and ",
-                       "dual credit), once each. They are split at ", p$meta$graduates_past, " credits: those who ",
-                       "finished with that many or more, and those who finished with fewer. Each side is divided by ",
-                       "the credit its graduates brought, so a side's parts add to 100%; a side needs ", p$meta$min_n,
-                       " graduates. A graduate who brought nothing took every credit here, so that part of the ",
-                       "first side cannot be put down to credit from elsewhere.")),
-        tags$li(paste0("The table under the figures reads the same graduates the other way, a row for each amount ",
-                       "of credit brought: its share is of the row's graduates, needs ", p$meta$min_n,
-                       " of them, and does not add to 100% down the column.")))
+      cedar_method_notes(
+        start = paste0("We start with the degree records: every student awarded a bachelor's degree through ", fmt_term(g$degree_edge),
+                       ". Each student counts once, at their latest bachelor's degree."),
+        count = c(
+          "For each graduate we take the total credits on the degree record. It includes credit from other institutions.",
+          "The chart shows spring graduates, the largest group each year. The table has every term.",
+          paste0("For By the Credit They Brought, we take the graduates of the latest ", length(g$recent_terms), " terms and split them in ",
+                 "two: those who finished with ", p$meta$graduates_past, " credits or more, and those who finished with fewer. We then ",
+                 "divide each half by how much credit they had brought from other institutions. The parts of each half add to 100%."),
+          "The table under those figures counts the same graduates the other way: for each amount of credit brought, what share finished well past 120. Those shares do not add to 100%, because each row is out of its own graduates."),
+        compare = paste0("The name of each part says whether its share is rising, falling or steady. To decide, we fit a straight line through ",
+                         "the springs. We call it rising or falling only when the yearly change is larger than chance and the ",
+                         "usual ups and downs would explain (more than two standard errors)."),
+        left_out = c(
+          paste0(n(g$n_enrolled_after), " graduates who came back as undergraduates after their degree. The total on their record includes the later credit, so we cannot tell what they finished with."),
+          paste0(n(g$n_no_total), if (g$n_no_total == 1L) " graduate" else " graduates", " with no total on record, and ", n(g$n_no_record), " with no undergraduate term on record to tell us their campus and college."),
+          paste0("Each half of By the Credit They Brought needs at least ", p$meta$min_n, " graduates with their credit from elsewhere on record.")),
+        caution = paste0(n(g$n_under_line), " graduates have fewer than ", g$line, " credits on record. A ", g$line, "-credit degree cannot be ",
+                         "awarded for fewer, so their records are incomplete. We show them as their own part."),
+        statistics = "graduation#credits-at-graduation")
     })
 
     payload

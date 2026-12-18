@@ -3,10 +3,10 @@
     Code
       writeLines(coursework_left_term_parts(left)$label)
     Output
-      one more regular term, or none
-      two more regular terms
-      three more regular terms
-      four more regular terms
+      one more semester, or none
+      two more semesters
+      three more semesters
+      four more semesters
 
 ---
 
@@ -14,10 +14,10 @@
       writeLines(paste(coursework_left_term_parts(longer)$n,
       coursework_left_term_parts(longer)$label))
     Output
-      3 one more regular term, or none
-      1 two more regular terms
-      2 three more regular terms
-      0 four or more regular terms
+      3 one more semester, or none
+      1 two more semesters
+      2 three more semesters
+      0 four or more semesters
 
 # CD01: a reading with too few students says why and draws nothing
 
@@ -27,8 +27,8 @@
       coursework_left_status(build(cd01$starts[0, ]))))
     Output
       What was left is not read for this scope.
-      Too few to describe: 5 of the 7 majors who reached 90 earned credits and had 4 regular terms to finish were awarded a degree in that time.
-      The majors who reached 90 earned credits did so too recently to have had 4 regular terms to finish.
+      Too few to describe: 5 of the 7 majors who reached 90 earned credits and had 4 semesters to finish were awarded a degree in that time.
+      The majors who reached 90 earned credits did so too recently to have had 4 semesters to finish.
       No major here reached 90 earned credits where it can be seen.
 
 ---
@@ -39,7 +39,7 @@
       What was left at 90 earned credits
         reached it and can be read: 8 (0 cannot); too recent to follow: 1; followed: 7
         awarded a degree within 4 regular terms: 5 (1 in the term they reached it); not in that time: 2
-        Too few to describe: 5 of the 7 majors who reached 90 earned credits and had 4 regular terms to finish were awarded a degree in that time.
+        Too few to describe: 5 of the 7 majors who reached 90 earned credits and had 4 semesters to finish were awarded a degree in that time.
 
 # CD01: the reading as text
 
@@ -58,7 +58,7 @@
           on the Gen Ed list                                        1   5.9%   0.20
           anything else                                             5  29.4%   1.00
           other upper-division courses among anything else: 4
-        regular terms still to go: one more regular term, or none 2; two more regular terms 1; three more regular terms 2; four more regular terms 0
+        semesters still to go: one more semester, or none 2; two more semesters 1; three more semesters 2; four more semesters 0
         a minor or a second major: 3 of 5 (60.0%); 0.67 courses in its department a student; 1 whose minor has no unit on file
         courses 2 or more of them still passed (students, share, of them for a minor or second major):
           HIST 300         3  60.0%     0

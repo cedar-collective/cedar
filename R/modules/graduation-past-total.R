@@ -114,34 +114,32 @@ graduationPastTotalServer <- function(id, payload, dims, courses, course_codes) 
       m <- p$past_total$meta
       g <- p$graduates$meta
       chosen <- if (read_any(p) && !is.null(input$program)) p$past_total$majors[p$past_total$majors$major_code == input$program, ]
-      tags$ul(
-        tags$li(paste0("Graduates are those awarded a bachelor's degree in the latest ", length(g$recent_terms),
-                       " degree terms, as in By Program, whose whole undergraduate record is in the class lists and ",
-                       "who brought fewer than ", m$max_brought, " credits from other institutions: the class lists ",
-                       "then hold nearly everything they took. Of the ", n(m$n_graduates), " graduates in this scope, ",
-                       n(m$n_read), " are read; ", n(m$n_not_readable), " studied here before the records begin, ",
-                       n(m$n_brought_more), " brought ", m$max_brought, " or more, and ", n(m$n_brought_unknown),
-                       " have no credit brought on record. A graduate who started before the records begin is not ",
-                       "read, so slower finishers are fewer here than among all the program's graduates.")),
-        tags$li(paste0("Those who finished with the most are the quarter of a program's graduates read with the most ",
-                       "credits on their degree record",
-                       if (!is.null(chosen) && nrow(chosen) == 1L) paste0(" (", whole(chosen$credits_from),
-                                                                          " or more in this program)"),
-                       ". Every graduate of a program had the same total to reach, so they are the ones who went ",
-                       "furthest past it.")),
-        tags$li(paste0("A graduate with a second major is counted in the cards. The courses compare the graduates ",
-                       "with one major, so a second major's own courses do not fill the list.")),
-        tags$li(paste0("A course counts once a graduate, however often they took it, if they finished it or withdrew ",
-                       "late before their degree; a course dropped early does not. Courses are listed by the campus ",
-                       "that taught them, when ", m$min_n, " of those who finished with the most took it there and a ",
-                       "larger share of them than of the others; the largest difference first.")),
-        tags$li(paste0("Of them, before the program counts those who took the course before the first term the ",
-                       "program, or a pre-major leading to it, was their major. The program's department marks a ",
-                       "course in the department the graduates' major belongs to.")),
-        tags$li(paste0("A program needs ", m$min_n, " graduates with one major among those who finished with the ",
-                       "most; ", n(m$n_majors_small), " more programs have too few.")),
-        tags$li(paste0("What a graduate took is not what they were required to take, and a course taken more often ",
-                       "is not shown to be why they finished with more: the data holds registrations, not degree audits.")))
+      cedar_method_notes(
+        start = c(
+          paste0("We start with the students awarded a bachelor's degree in the latest ", length(g$recent_terms), " terms. To see ",
+                 "what they took, we keep those whose whole undergraduate record is in our data and who brought fewer than ",
+                 m$max_brought, " credits from other institutions."),
+          paste0("That is ", n(m$n_read), " of the ", n(m$n_graduates), " graduates on this page.")),
+        count = c(
+          paste0("In each program we take the quarter of these graduates with the most credits on their degree record",
+                 if (!is.null(chosen) && nrow(chosen) == 1L) paste0(" (", whole(chosen$credits_from), " or more in this program)") else "",
+                 ". All of a program's graduates needed the same total, so these are the ones who went furthest past it."),
+          "For each course we count how many of them took it, and how many of the program's other graduates did. A graduate counts once for a course, however many times they took it. The course counts if they finished it or withdrew late. A course dropped early does not count.",
+          "\"Before the program\" counts those who took the course before the program, or a pre-major leading to it, was their major."),
+        compare = c(
+          paste0("We list a course when at least ", m$min_n, " of those who finished with the most took it, and a larger share of ",
+                 "them took it than of the others. The largest difference comes first."),
+          "We do not test whether a difference is larger than chance. With groups this small, a difference of a few graduates is not much evidence."),
+        left_out = c(
+          paste0(n(m$n_not_readable), " graduates who studied here before our records begin, ", n(m$n_brought_more), " who brought ",
+                 m$max_brought, " credits or more, and ", n(m$n_brought_unknown), " with no record of the credit they brought."),
+          "Graduates with a second major are in the cards but not in the list of courses, because the second major's courses would fill it.",
+          paste0("A program needs at least ", m$min_n, " graduates with one major among those who finished with the most. ",
+                 n(m$n_majors_small), " programs have too few.")),
+        caution = c(
+          "Students who took many years to finish are more likely to have started before our records begin, so there are fewer of them here than among all graduates.",
+          "We can see what graduates took, but not what they were required to take. A course on this list is not shown to be the reason they finished with more credits."),
+        statistics = "graduation#past-total-courses")
     })
   })
 }

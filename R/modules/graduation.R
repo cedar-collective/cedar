@@ -372,25 +372,20 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     output$method_summer <- renderUI({
       s <- summer(); req(s)
       m <- s$meta
-      tags$ul(
-        tags$li(paste0("Students enrolled in a spring, at this level, home campus and college, who were awarded a degree in the ",
-                       "summer after it. They are the students Retention's spring return rate counts as finished. Where a ",
-                       "summer's degrees are not posted yet (they are posted through ", fmt_term(m$degree_edge),
-                       "), the bar shows students who have applied to graduate then, and is marked.")),
-        tags$li(paste0("Credits are those attempted here in that summer. No course here means the degree was posted in ",
-                       "the summer with no summer enrollment: an incomplete made up, a course finished elsewhere, or ",
-                       "the paperwork.")),
-        tags$li(if (length(m$course_terms) == 0L) "No summer in this scope has posted grades, so no course is listed."
-                else paste0("Courses are graded attempts in ", paste(vapply(m$course_terms, fmt_term, character(1)), collapse = ", "),
-                            ", by the campus that taught them, as a share of the ", fmt_count(m$n_course_finishers),
-                            " students who finished in those summers. A course taken by fewer than ", m$min_n,
-                            " of them is not listed.")),
-        tags$li(paste0("By major counts every summer with degrees posted, under the primary major on the spring's ",
-                       "record. A major most of whose summer finishers carried 7 credits or more is a program that ",
-                       "ends in summer; one whose finishers mostly took a course or none is students completing a ",
-                       "last requirement. A major with fewer than ", m$min_n, " summer finishers is not listed (",
-                       fmt_count(m$n_majors_small), " majors).")),
-        tags$li("What a student took is not what they were required to take: the data holds registrations, not degree audits."))
+      cedar_method_notes(
+        start = "We start with the students who were enrolled in a spring, at this level, home campus and college, and were awarded a degree in the summer after it.",
+        count = c(
+          "We add up the credits each one attempted here that summer. \"No course here\" means the degree was awarded in the summer but the student was not enrolled. They may have finished an incomplete, taken the last course elsewhere, or been waiting on paperwork.",
+          if (length(m$course_terms) == 0L) "No summer here has grades yet, so no courses are listed." else paste0(
+            "The course list covers ", paste(vapply(m$course_terms, fmt_term, character(1)), collapse = ", "), ", by the campus that ",
+            "taught each course. Each share is out of the ", fmt_count(m$n_course_finishers), " students who finished in those summers."),
+          "By Major uses the major on record that spring, over every summer with degrees recorded. If most of a major's summer finishers took 7 credits or more, the program is probably built to end in summer. If most took one course or none, they were finishing a last requirement."),
+        left_out = paste0("Courses taken by fewer than ", m$min_n, " of these students are not listed. Neither are majors with fewer than ",
+                          m$min_n, " summer finishers (", fmt_count(m$n_majors_small), " majors)."),
+        caution = "We can see what a student took, but not what they still needed. We have registrations, and no degree audits.",
+        current = paste0("Degrees are recorded through ", fmt_term(m$degree_edge), ". For a summer after that, the bar shows students who have ",
+                         "applied to graduate, and it is marked."),
+        statistics = "graduation#summer-finishers")
     })
   })
 }

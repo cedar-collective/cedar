@@ -195,30 +195,29 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
     output$courses_method <- renderUI({
       p <- course_p(); req(p)
       m <- p$meta
-      tagList(cedar_definition_note("dfw"), tags$ul(
-        tags$li(paste0("The department's undergraduate majors in the three groups entering ", fmt_term(m$now_term),
-                       " (", n(m$n_now), " students), placed as The Three Groups above places them: by the credits ",
-                       "on record entering the fall, so a student whose record cannot be read is not counted.")),
-        tags$li(paste0("A course is the department's when the mapping files give its subject to the department. ",
-                       "A major tried it when an attempt has a posted grade or a withdrawal after the drop deadline ",
-                       "(a course dropped early was not tried), and has not passed it when no attempt before ",
-                       fmt_term(m$now_term), " earned A through C or CR. A course passed on any campus is passed. A ",
-                       "course being taken again this term is not passed yet.")),
-        tags$li(paste("A course is counted under the campus that taught the student's latest attempt, and a student",
-                      "counts once a course.")),
-        tags$li(if (is.null(m$followed_term)) "No fall has a year later to read yet, so the two are not compared." else paste0(
-          "Not enrolled a year later sets the majors in the groups in ", fmt_term(m$followed_term), " who carried a ",
-          "course not passed against those who carried none, and counts the ones with no degree who were not ",
-          "enrolled the next fall. Each side needs ", m$min_n, " majors. It shows how far apart the two were, not ",
-          "what a course does: the majors carrying one may differ from the rest in other ways.")),
-        tags$li(paste0("The table lists a course that ", m$min_list, " or more majors carry now, or carried into the ",
-                       "last term of those who left. The share is the majors carrying it now of the majors in the ",
-                       "groups who have taken it, for a course ", m$min_n, " or more have taken. Majors who left ",
-                       "carrying it are the department's majors in the three groups who left without a degree (last ",
-                       "terms ", fmt_term(m$first_exit_term), " to ", fmt_term(m$last_exit_term), ") who had taken it ",
-                       "and not passed it before their last term.")),
-        tags$li(paste("A course taken before the class lists begin, or at another institution, is not on record,",
-                      "so every count is the least it could be."))))
+      cedar_method_notes(
+        start = paste0("We start with the department's undergraduate majors who are in one of the three groups at the beginning of ",
+                       fmt_term(m$now_term), " (", n(m$n_now), " students), and their grades in the department's own courses."),
+        count = c(
+          "A major has a course not yet passed if they tried it and have never passed it. Trying it means getting a grade or withdrawing after the drop deadline. Passing means A through C, or CR, on any campus. A course dropped early was not tried.",
+          "A course they are taking again this term still counts as not passed.",
+          "Each student counts once for a course, under the campus that taught their latest try.",
+          paste0("The share in the table is the majors who have not passed the course, out of the majors in the groups who have taken ",
+                 "it. Majors who left are the department's majors in the three groups whose last term was between ",
+                 fmt_term(m$first_exit_term), " and ", fmt_term(m$last_exit_term), " and who had not passed the course by then.")),
+        compare = if (is.null(m$followed_term)) "We do not yet have a fall we can follow for a full year, so the two groups are not compared." else c(
+          paste0("For \"not enrolled a year later\" we take the majors in the groups in ", fmt_term(m$followed_term),
+                 ". We compare those who had a course not yet passed with those who had none, and count how many were not ",
+                 "enrolled the next fall and had no degree. Each side needs at least ", m$min_n, " majors."),
+          "We do not test the difference, and a department's numbers are small."),
+        left_out = c(
+          paste0("A course is listed when at least ", m$min_list, " majors have not passed it now, or had not passed it when they left. ",
+                 "A share needs at least ", m$min_n, " majors who took it."),
+          "Students whose credits we cannot add up are in none of the three groups."),
+        caution = c(
+          "Courses taken before our records begin, or at another institution, are not in our data, so some of these students may have met the requirement another way.",
+          "The students with a course not yet passed may differ from the others in many ways. The comparison does not show that the course is why they left."),
+        statistics = "graduation#courses-not-passed")
     })
     output$last_term_card <- renderUI({
       p <- course_p(); req(p)
@@ -237,20 +236,19 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
       lt <- p$last_term
       ft <- p$followed_term_result
       not_read <- m$n_left - m$n_left_read
-      tagList(cedar_definition_note("dfw"), tags$ul(
-        tags$li(paste0("The department's majors in the three groups who left, as the chart above counts them, by the ",
-                       "last term they were enrolled. Passed no course means every course they tried that term ended ",
-                       "in a DFW. A course dropped early was not tried.")),
-        tags$li(paste0("A course with no grade posted is not known, never a failure: ", n(sum(lt$n_unknown)),
-                       " passed none and wait on a grade, and ", n(sum(lt$n_none_tried)), " tried no course that ",
-                       "term. Neither is in a share.",
-                       if (not_read > 0L) paste0(" ", n(not_read), " have a last term too recent to read.") else "")),
-        if (ft$n_passed_some + ft$n_passed_none >= m$min_n) {
-          tags$li(paste0("For comparison, the last row is every major in the three groups in ", fmt_term(m$followed_term),
-                         ", in that term, whether or not they stayed."))
-        },
-        tags$li(paste0("Every last term since the class lists begin is counted together: a department has too few ",
-                       "such majors in one term to read a share. A group's row needs ", m$min_n, " majors."))))
+      cedar_method_notes(
+        start = "We start with the department's majors in the three groups who left without a degree, the same students as the chart above, and the grades from the last term they were enrolled.",
+        count = c(
+          "A student passed no course if every course they tried that term ended in a D, an F or a withdrawal (DFW). A course dropped early was not tried.",
+          "We add together every last term in our records. In any one term a department has too few of these students for a share to mean much."),
+        compare = if (ft$n_passed_some + ft$n_passed_none >= m$min_n) paste0(
+          "The last row is for comparison. It is every major in the three groups in ", fmt_term(m$followed_term), ", whether or not they stayed."),
+        left_out = c(
+          paste0("If a grade is missing we do not guess. ", n(sum(lt$n_unknown)), " students passed none so far and are waiting on a grade, and ",
+                 n(sum(lt$n_none_tried)), " tried no course that term. Neither is in a share.",
+                 if (not_read > 0L) paste0(" ", n(not_read), " left too recently for their grades to be in.") else ""),
+          paste0("A row needs at least ", m$min_n, " majors.")),
+        statistics = "graduation#courses-not-passed")
     })
 
     # The summary payload alone, from here on.
@@ -291,9 +289,9 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
               "The", n(m$n_courses), "courses these majors passed here after reaching", reached, "by kind."))),
           cedar_finding_card(
             "Terms still to go", scope = who, headline = middle(f$median_terms),
-            caption = "more regular terms for the middle student",
+            caption = "more semesters for the middle student",
             cedar_segment_figure(coursework_left_term_parts(left), shares = TRUE, description = paste(
-              "These majors by the regular terms they enrolled in after reaching", reached, "to the degree."))),
+              "These majors by the falls and springs they enrolled in after reaching", reached, "to the degree."))),
           cedar_finding_card(
             "A minor or a second major", scope = who, headline = sprintf("%.1f%%", f$field_pct),
             caption = "had one on record between reaching it and the degree",
@@ -342,56 +340,44 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
       p <- summary(); req(p)
       m <- p$meta
       x <- p$crossings$meta
-      tags$ul(
-        tags$li(paste0("Undergraduates whose primary major was one of this department's in the term in question, on ",
-                       "every home campus: a major's department is the one the mapping files give it. A student with ",
-                       "two majors counts under the first. The Campus box above does not apply here: it is the ",
-                       "campus that teaches the department's courses.")),
-        tags$li(paste0("A student left when the two regular terms after their last term passed with no enrollment ",
-                       "(summer is not a step) and they hold no degree of any kind. Enrollment is settled through ",
-                       fmt_term(m$edge), " and degrees are posted through ", fmt_term(m$degree_edge), "; ",
-                       n(m$n_not_judged), " of the department's majors have a last term too recent to judge, ",
-                       "everyone still enrolled among them.")),
-        tags$li(paste0("The group a student who left was in is read from the registrar's totals when they ",
-                       "stopped, transfer and test credit included (", n(m$n_not_recorded), " have no earned total ",
-                       "on record): ", n(m$n_far), " of the ", n(m$n_left), " who left had ", graduation_far_words(m),
-                       ". The rest are on the Retention page. The newest last terms are marked not final: some of ",
-                       "those students come back.")),
-        if (!is.null(p$left)) {
-          l <- p$left$meta
-          reached <- graduation_line_words(l$line, l$basis)
-          tags$li(paste0(
-            "What was left starts from the department's majors who reached ", reached, " with no degree yet, ",
-            "counted term by term from the class lists as the chart under it counts its students (", n(l$n_starts),
-            " can be read, ", n(l$n_not_readable), " cannot). The ", n(l$n_followed), " who reached it early ",
-            "enough to have had ", l$follow_terms, " regular terms to finish are followed, and the ",
-            n(l$n_finished), " awarded a degree in that time are the majors described. The ", n(l$n_not_finished),
-            " who took longer or left are not described, and neither are the ", n(l$n_too_recent),
-            " who reached it more recently. A course is one passed here in a term after the term they reached ",
-            reached, ", to the term of the degree, counted once. It is sorted by its department: the major's ",
-            "first, then the department of a minor or a second major the student had on record in those terms, then ",
-            "the Gen Ed list. A minor may ask for another department's course, which counts under anything ",
-            "else, so this is what they passed, not an audit of what each still owed. Credit earned somewhere ",
-            "else in those terms has no course on record. The middle student is the one with as many of ",
-            "these majors above as below, on each count. A course is listed when ", l$min_n, " or more of ",
-            "them passed it; the last column is blank for the major's own courses."))
-        },
-        tags$li(paste0("After reaching the line starts from every one of the department's majors who reached ",
-                       followed_from(p), " with no degree yet (", n(x$n_passed), " students), counted under their ",
-                       "major in that term, and follows them. ", DEGREE_CREDITS, " credits is what a bachelor's ",
-                       "degree asks for, so these are the majors who had the credits and not the degree; a program ",
-                       "may ask for more. Earned credits are counted term by term from the class lists, ",
-                       "so only students whose whole record is there can be followed (", n(x$n_not_readable),
-                       " cannot). A bar with fewer than ", GRADUATION_CROSSING_MIN_N, " students is not drawn.")),
-        tags$li(paste0("By Major names a major with ", m$min_list, " or more such students; the rest are counted ",
-                       "together as all other majors. Finished with a degree is the majors whose last undergraduate ",
-                       "term was in the same major and who hold a degree, over the same terms; Share who left is ",
-                       "the students who left as a share of both, for a major with ", m$min_n, " of them or more ",
-                       "(a pre-major awards no degree and has none). The three columns to the right give a count of ",
-                       "the students who left and its share of them.")),
-        tags$li("Every college and major, the other credit lines, where the far-along students stood against the ",
-                "general standards for aid, and the courses their programs require are on ",
-                tags$a("Bird's Eye > Graduation", href = "?tab=graduation"), "."))
+      cedar_method_notes(
+        start = c(
+          "We start with undergraduates whose main major belonged to this department, on every home campus. A student with two majors counts under the first. The Campus box above does not change this section: it chooses the campus that teaches the department's courses.",
+          paste0("A student left if they were not enrolled in the two falls or springs after their last term and have no degree of any kind. ",
+                 n(m$n_far), " of the ", n(m$n_left), " majors who left had ", graduation_far_words(m), ". The Retention page covers the rest.")),
+        count = c(
+          "We place students who left by the credit total on the registrar's record when they stopped, including transfer and test credit.",
+          if (!is.null(p$left)) {
+            l <- p$left$meta
+            reached <- graduation_line_words(l$line, l$basis)
+            c(paste0("What was left describes majors who finished. We take the department's majors who reached ", reached,
+                     " with no degree yet, early enough to have had ", l$follow_terms, " more falls and springs (", n(l$n_followed),
+                     " students). Of those, ", n(l$n_finished), " were awarded a degree in that time. We count the courses ",
+                     "they passed here between reaching it and the degree."),
+              paste0("Each course goes in the first group that fits: the major's department, then the department of a minor or second ",
+                     "major, then the Gen Ed list, then anything else. The middle student is the median: half passed more, and half fewer."))
+          },
+          paste0("After reaching follows every major who reached ", followed_from(p), " with no degree yet (", n(x$n_passed),
+                 " students), under the major they had that term, whether or not they left."),
+          "By Major compares the students who left with those who finished in the same major over the same terms. Share who left is the number who left divided by the two together. The columns on the right describe the students who left."),
+        left_out = c(
+          paste0(n(m$n_not_judged), " majors were enrolled too recently to tell whether they have left. Most are still here. ",
+                 n(m$n_not_recorded), " who left have no credit total on record."),
+          if (!is.null(p$left)) paste0("What was left does not describe the ", n(p$left$meta$n_not_finished), " who took longer or left, or the ",
+                                       n(p$left$meta$n_too_recent), " who reached those credits more recently. A course is listed when at least ",
+                                       p$left$meta$min_n, " of the majors passed it."),
+          paste0("We can follow students only if their whole record is in our data. ", n(x$n_not_readable), " are left out for that ",
+                 "reason. A bar needs at least ", GRADUATION_CROSSING_MIN_N, " students."),
+          paste0("By Major names a major with at least ", m$min_list, " of these students and adds the rest together. A share needs at least ",
+                 m$min_n, ", and a pre-major has none because it does not award a degree.")),
+        caution = c(
+          "The newest bars are marked not final, because some of those students will come back.",
+          if (!is.null(p$left)) "What was left shows what these students passed. It does not check what each one still needed, and a minor may require courses from other departments. Credit earned elsewhere in those terms is not listed.",
+          "If a student finished at another institution, we have no record of it, and they count here as having left."),
+        current = tagList(
+          tags$p(paste0("Registration records are complete through ", fmt_term(m$edge), ", and degrees are recorded through ", fmt_term(m$degree_edge), ".")),
+          tags$p("The same counts for every college and major are on ", tags$a("Bird's Eye > Graduation", href = "?tab=graduation"), ".")),
+        statistics = "graduation#department-view")
     })
   })
 }

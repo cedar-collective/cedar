@@ -108,39 +108,46 @@ graduationThreeGroupsServer <- function(id, groups, who = NULL) {
       m <- g$meta
       enrolled <- m$has_enrolled && nrow(g$series_terms) > 0L
       now <- if (enrolled) g$series_terms[g$series_terms$term %in% m$latest_term, , drop = FALSE]
-      tags$ul(
-        if (!is.null(who)) tags$li(who),
-        tags$li(paste0("A student is in one group or in none. Anyone at ", m$credit_ceiling, " attempted credits or ",
-                       "more is in the third group whatever they earned, and is not in the first two. Attempted ",
-                       "credits count every credit attempted, here and elsewhere, passed or not. ", m$credit_ceiling,
-                       " is a general standard for aid, computed here: the data holds no record of anyone's aid, ",
-                       "so this is who would no longer meet the standard, not who lost aid.")),
-        if (enrolled) tagList(
-          tags$li(paste0("Each point is the students enrolled that term with no degree, placed by the credits they ",
-                         "began it with: counted term by term from the class lists, with the credit brought from ",
-                         "elsewhere added. A fall and a spring are drawn apart, each against its own earlier terms.")),
-          tags$li(paste0("A student whose record here began before the class lists do (", fmt_term(m$records_begin),
-                         ") is in no group: what they earned before then cannot be read. ", GRADUATION_UNPLACED_LABEL,
-                         " counts those of them who already have ", GRADUATION_GROUPS$line[[1]], " earned credits ",
-                         "or more on the part of the record that can be read. They are in one of the three groups ",
-                         "for certain, and which cannot be said, so each group's count is a floor. The others, ",
-                         "under ", GRADUATION_GROUPS$line[[1]], " on what can be read, are counted in the table ",
-                         "behind the chart: some of them are far along too.")),
-          tags$li(paste0("The lines begin ", m$series_years, " years after the class lists do. Before then most ",
-                         "students this far along could not be placed, and a group held mainly students who had ",
-                         "just arrived with most of their credit.")),
-          if (NROW(now) == 1L) tags$li(paste0(
-            "In ", fmt_term(m$latest_term), ", ", n(now$n_credit_unknown), " more students have nothing on record ",
-            "yet of credit brought from elsewhere, most of them new that term. A transfer student among them ",
-            "who brought enough credit joins a group once it is recorded. ", n(now$n_prior_degree),
-            " students who already held a degree are left out."))),
-        tags$li(paste0("Left without a degree, in the sections below: students whose last enrolled term was followed ",
-                       "by two regular terms with no enrollment and who hold no degree, placed by the registrar's ",
-                       "totals when they stopped. ", n(m$n_left - m$n_left_in_groups), " of the ", n(m$n_left),
-                       " who left are in none of the three groups: they had under ", GRADUATION_GROUPS$line[[1]],
-                       " earned credits, or no total on record. They are on the Retention page.")),
-        tags$li(paste0("The enrolled and the left are different counts and are not added or divided: one reads the ",
-                       "class lists, the other the registrar's total, which holds credit from before the class lists begin.")))
+      cedar_method_notes(
+        start = c(
+          who,
+          if (enrolled) "We start with every student who was enrolled in each fall or spring term and had no degree yet."),
+        count = c(
+          if (enrolled) paste0(
+            "We add up each student's credits as they stood when the term began. We count the courses they passed here, ",
+            "term by term, from the registration records, and add the credit they brought from other institutions."),
+          paste0("Each student is in one group at most. A student who has attempted ", m$credit_ceiling, " credits or more ",
+                 "is in the third group, however many they earned, and is not counted in the first two. Attempted credits ",
+                 "include courses the student did not pass. They leave out courses here that the student withdrew from, so some ",
+                 "students past ", m$credit_ceiling, " are missing from the third group."),
+          if (enrolled) "Fall and spring are shown separately, because different students are enrolled in each.",
+          paste0("The sections below count something else: students who left without a degree. Those are students who were ",
+                 "not enrolled for two falls or springs in a row after their last term and who have no degree. We place them ",
+                 "by the credit total on the registrar's record when they stopped.")),
+        left_out = c(
+          if (enrolled) c(
+            paste0("Some students started here before our registration records begin, in ", fmt_term(m$records_begin),
+                   ". We cannot add up all their credits, so we cannot say which group they belong in. If the part we can ",
+                   "see already comes to ", GRADUATION_GROUPS$line[[1]], " earned credits, we know they are in one of the ",
+                   "three groups. The line called ", GRADUATION_UNPLACED_LABEL, " counts them. The rest are in the table ",
+                   "behind the chart."),
+            paste0("The lines begin ", m$series_years, " years after our records do. In earlier terms we could place too few ",
+                   "students for the counts to mean much.")),
+          if (NROW(now) == 1L) paste0(
+            "In ", fmt_term(m$latest_term), ", ", n(now$n_credit_unknown), " more students have no record yet of credit from ",
+            "other institutions. Most are new that term, and some will join a group once their transfer credit is ",
+            "recorded. We also leave out ", n(now$n_prior_degree), " students who already had a degree."),
+          paste0("Of the ", n(m$n_left), " students who left without a degree, ", n(m$n_left - m$n_left_in_groups),
+                 " are in none of the three groups. They had earned fewer than ", GRADUATION_GROUPS$line[[1]],
+                 " credits or have no total on record. The Retention page covers them.")),
+        caution = c(
+          if (enrolled) "Because some students cannot be placed, the true number in each group is higher than the line shows.",
+          paste0(m$credit_ceiling, " attempted credits is a common limit for financial aid. We have no records of anyone's aid, ",
+                 "so the third group is the students who are past the limit, and not a count of students who lost aid."),
+          paste0("Do not add or divide the number enrolled and the number who left. They come from different records: one ",
+                 "from the courses we can see, the other from the registrar's total, which includes credit earned before ",
+                 "our records begin.")),
+        statistics = "graduation#three-groups")
     })
   })
 }

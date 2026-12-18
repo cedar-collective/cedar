@@ -50,11 +50,11 @@ coursework_left_status <- function(left) {
   if (m$n_starts == 0L) return(paste0("No major here reached ", words, " where it can be seen."))
   if (m$n_followed == 0L) {
     return(paste0("The majors who reached ", words, " did so too recently to have had ", m$follow_terms,
-                  " regular terms to finish."))
+                  " semesters to finish."))
   }
   paste0("Too few to describe: ", fmt_count(m$n_finished), " of the ", fmt_count(m$n_followed),
          " majors who reached ", words, " and had ", m$follow_terms,
-         " regular terms to finish were awarded a degree in that time.")
+         " semesters to finish were awarded a degree in that time.")
 }
 
 #' The headline numbers of what was left
@@ -101,9 +101,9 @@ coursework_left_kind_parts <- function(left) {
 coursework_left_term_parts <- function(left) {
   top <- length(COURSEWORK_LEFT_TERM_WORDS)
   slot <- pmin(pmax(left$students$n_terms, 1L), top)
-  label <- paste(COURSEWORK_LEFT_TERM_WORDS, "more regular", c("term", rep("terms", top - 1L)))
+  label <- paste(COURSEWORK_LEFT_TERM_WORDS, "more", c("semester", rep("semesters", top - 1L)))
   label[[1]] <- paste0(label[[1]], ", or none")
-  if (left$meta$follow_terms > top) label[[top]] <- paste(COURSEWORK_LEFT_TERM_WORDS[[top]], "or more regular terms")
+  if (left$meta$follow_terms > top) label[[top]] <- paste(COURSEWORK_LEFT_TERM_WORDS[[top]], "or more semesters")
   tibble::tibble(n = tabulate(slot, nbins = top), tone = c("success", "info", "neutral", "warning"),
                  label = label, detail = NA_character_)
 }
@@ -165,7 +165,7 @@ format_coursework_left <- function(left) {
             if (total > 0L) sprintf("%.1f%%", 100 * parts$n / total) else "--", sprintf("%.2f", parts$mean_courses)),
     sprintf("    other upper-division courses among anything else: %s",
             fmt_count(left$kinds$n_courses[left$kinds$kind == "other_upper"])),
-    sprintf("  regular terms still to go: %s", paste0(terms$label, " ", fmt_count(terms$n), collapse = "; ")),
+    sprintf("  semesters still to go: %s", paste0(terms$label, " ", fmt_count(terms$n), collapse = "; ")),
     sprintf("  a minor or a second major: %s of %s (%.1f%%)%s%s", fmt_count(f$n_with_field), fmt_count(f$n_finished),
             f$field_pct,
             if (is.na(f$mean_field_courses)) "" else {

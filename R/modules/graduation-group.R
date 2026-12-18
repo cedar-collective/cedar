@@ -102,16 +102,20 @@ graduationGroupServer <- function(id, group, tables, shown, active, overlay) {
     output$method <- renderUI({
       p <- payload(); req(p)
       m <- p$meta
-      tags$ul(
-        tags$li(paste0("This group is the students with ", who, ". A student is in one of the page's three groups ",
-                       "or in none: anyone at ", m$credit_ceiling, " attempted credits or more is in ",
-                       GRADUATION_GROUPS$label[GRADUATION_GROUPS$group == "limit"], ", whatever they earned.")),
-        tags$li(paste0("The students who left are placed by the registrar's totals when they stopped, which hold ",
-                       "credit from before the class lists begin. The students followed after reaching the line are ",
-                       "placed by credits counted term by term from the class lists. The two are different counts, ",
-                       "and no rate on this tab mixes them.")),
-        tags$li(paste0(n(m$n_far), " students left in this group between ", fmt_term(m$first_exit_term), " and ",
-                       fmt_term(m$last_exit_term), ", of the ", n(m$n_left), " who left without a degree.")))
+      cedar_method_notes(
+        start = paste0("This tab is about the students with ", who, "."),
+        count = c(
+          paste0("Each student is in one of the page's three groups at most. Anyone who has attempted ", m$credit_ceiling,
+                 " credits or more is in ", GRADUATION_GROUPS$label[GRADUATION_GROUPS$group == "limit"],
+                 ", however many they earned."),
+          paste0(n(m$n_far), " students left without a degree while in this group, with a last term between ",
+                 fmt_term(m$first_exit_term), " and ", fmt_term(m$last_exit_term), ". That is out of ", n(m$n_left),
+                 " students who left without a degree at any point.")),
+        caution = paste0(
+          "The tab uses two credit totals, and never mixes them in one rate. Students who left are placed by the registrar's ",
+          "total when they stopped, which includes credit from before our registration records begin. Students we follow ",
+          "after they reached the group's credits are placed by the credits we can add up term by term."),
+        statistics = "graduation#three-groups")
     })
 
     # ── The students who left ────────────────────────────────────────────────
@@ -123,20 +127,22 @@ graduationGroupServer <- function(id, group, tables, shown, active, overlay) {
     output$method_series <- renderUI({
       p <- payload(); req(p)
       m <- p$meta
-      tags$ul(
-        tags$li(paste0("Each bar is the students whose last term it was and who left with ", who,
-                       ". Hover a term for everyone who left after it.")),
-        tags$li(paste0("A student's last term is the last one they were enrolled in at this university, at any level, ",
-                       "scoped by their level, home campus and college (their primary major's) that term. They left ",
-                       "when the two regular terms after it passed with no enrollment (summer is not a step) and they ",
-                       "have been awarded no degree of any kind. A degree applied for and not yet awarded is not a degree.")),
-        tags$li(paste0("Credits are the totals on the registrar's record when the student stopped, transfer and test ",
-                       "credit included. For ", n(m$n_last_term_added), " students that record was pulled before the ",
-                       "last term's grades were in it, so the credits completed in that term are added. ",
-                       n(m$n_not_recorded), " have no earned total on record and are in no group.")),
-        tags$li("Terms are not alike: more students stop after a spring than a fall, and few after a summer. Compare a term with the same term a year earlier."),
-        tags$li(graduation_later_return_note(m)),
-        tags$li("A student who finished at another institution is not known to have, and counts here as having left."))
+      cedar_method_notes(
+        start = paste0("We start with every student who was once enrolled here, and find the last term each was enrolled in, ",
+                       "at any level. Their level, campus and college are the ones they had that term."),
+        count = c(
+          paste0("A student left if they were not enrolled in the next two falls or springs after that term, and have been ",
+                 "awarded no degree of any kind. We skip summer. A degree they have applied for but not received does not count."),
+          paste0("Each bar is the number whose last term it was and who left with ", who, ". Point to a term to see everyone who left after it."),
+          paste0("Credits are the totals on the registrar's record when the student stopped, including transfer and test ",
+                 "credit. For ", n(m$n_last_term_added), " students that record was made before the last term's grades were ",
+                 "in, so we add the credits they completed in that term.")),
+        compare = paste0("Compare a term with the same term a year earlier. More students stop after a spring than after a ",
+                         "fall, and few stop after a summer."),
+        left_out = paste0(n(m$n_not_recorded), " students have no credit total on record and are in no group."),
+        caution = c(graduation_later_return_note(m),
+                    "If a student finished at another institution, we have no record of it, and they count here as having left."),
+        statistics = "graduation#leaving")
     })
 
     group_table <- function(rows, first_col, ...) {
@@ -150,28 +156,34 @@ graduationGroupServer <- function(id, group, tables, shown, active, overlay) {
     output$method_groups <- renderUI({
       p <- payload(); req(p)
       m <- p$meta
-      tags$ul(
-        tags$li(paste0("The ", n(m$n_far), " students who left with ", who, ", by the primary major on record in ",
-                       "their last term, that major's department and its college. A major no department owns, and a ",
-                       "student with no major on record, are under No department on record, which has no share: it is ",
-                       "not a department. GPA is the registrar's when the student stopped; a student with none ",
-                       "on record is not counted under ", format(m$gpa_floor, nsmall = 1), ".")),
-        if (isTRUE(m$compares_finished)) {
-          tags$li(paste0("Finished with a degree: the students whose last term at this student level was in the same ",
-                         "college, department or major and who hold a degree, over the same terms. Share who left is ",
-                         "this group's students who left as a share of the two together, so a large program is not ",
-                         "listed first for its size; the tables open with the largest share first. A group needs ",
-                         m$min_n, " students in the two for a share, and a pre-major has none: it awards no degree. ",
-                         "A graduate who went on to another student level here is counted where they finished this one."))
-        } else {
-          tags$li(paste0("This group is not set against the students who finished: CEDAR holds no attempted total ",
-                         "for a student who finished, so who finished past ", m$credit_ceiling,
-                         " attempted credits is not known. The tables open with the most students first."))
-        },
-        tags$li("The columns to the right give a count of the students who left and its share of them."),
-        tags$li(paste0("A department or a major with fewer than ", m$min_list, " such students is not named: ",
-                       n(m$n_departments_pooled), " departments are counted together as all other departments, and ",
-                       n(m$n_majors_pooled), " majors as all other majors.")))
+      cedar_method_notes(
+        start = c(
+          paste0("We start with the ", n(m$n_far), " students who left with ", who, "."),
+          paste0("We group them by the main major on record in their last term, and by that major's department and college. ",
+                 "Students with no major on record, or with a major that belongs to no department, are under \"No department ",
+                 "on record\". It has no share, because it is not a department.")),
+        count = if (isTRUE(m$compares_finished)) c(
+          paste0("For each college, department and major we also count the students who finished: those whose last term at ",
+                 "this level was there, over the same terms, and who have a degree."),
+          "Share who left is the number who left divided by the two together. We use a share so that large programs are not at the top only because they are large.",
+          "A student who finished and went on to another level here, such as graduate school, is counted where they finished this level.",
+          paste0("The columns on the right describe the students who left: how many had a GPA under ", format(m$gpa_floor, nsmall = 1),
+                 ", how many had ever been eligible for a Pell grant, and what share of them that is.")
+        ) else c(
+          paste0("We count the students who left, and list the largest groups first. We do not compare them with students who ",
+                 "finished, because we have no attempted total for students who finished."),
+          paste0("The columns on the right describe the students who left: how many had a GPA under ", format(m$gpa_floor, nsmall = 1),
+                 ", how many had ever been eligible for a Pell grant, and what share of them that is.")),
+        left_out = c(
+          if (isTRUE(m$compares_finished)) paste0(
+            "A share needs at least ", m$min_n, " students, counting those who left and those who finished. A pre-major has no ",
+            "share, because it does not award a degree."),
+          paste0("Departments and majors with fewer than ", m$min_list, " of these students are not named. We add them ",
+                 "together: ", n(m$n_departments_pooled), " departments as \"all other departments\" and ",
+                 n(m$n_majors_pooled), " majors as \"all other majors\"."),
+          paste0("GPA is the registrar's GPA when the student stopped. A student with no GPA on record is not counted as under ",
+                 format(m$gpa_floor, nsmall = 1), ".")),
+        statistics = "graduation#share-who-left")
     })
 
     # ── After reaching the credits the group begins at ───────────────────────
@@ -191,34 +203,36 @@ graduationGroupServer <- function(id, group, tables, shown, active, overlay) {
       words <- graduation_line_words(m$line, m$basis)
       attempted <- identical(m$basis, "attempted")
       lead <- if (m$n_passed > 0L) graduation_crossing_lead(p$crossings)
-      tags$ul(
-        if (!is.null(lead)) tags$li(lead),
-        tags$li(paste0("These are the students who reached ", words, ", whichever group they were in afterwards: ",
-                       "a student followed from here may later pass into another group.")),
-        if (attempted) {
-          tags$li(paste0(words, " is a general standard for aid, computed here. The data holds no record of ",
-                         "anyone's aid, so this is who would no longer have met the standard, not who lost aid."))
-        },
-        tags$li(paste0(if (attempted) "Attempted credits are counted term by term from the class lists" else
-                         "Earned credits are counted term by term from the class lists, every course passed with a grade that earns credit",
-                       ", with the credit a student brought from elsewhere (transfer, test and dual credit) added. A ",
-                       "student reaches the line in the first enrolled term that ends at or past ", m$line,
-                       ", and is counted at their level, home campus and college that term.")),
-        tags$li(paste0("Not placed, because reaching the line cannot be seen: ", n(m$n_not_readable),
-                       " students whose record began before the class lists or whose credit from elsewhere is not ",
-                       "on record yet, and ", n(m$n_already_past),
-                       " already past it in their first term on record. ", n(m$n_prior_degree),
-                       " who already held a degree are left out. Because earlier records cannot be read, the count ",
-                       "of students reaching it each term is not shown as a trend: it would rise only because more ",
-                       "records become readable.")),
-        if (attempted) {
-          tags$li(paste0("Attempted here, not completed, is credit for courses failed, withdrawn from, left incomplete ",
-                         "or repeated. The three parts are averages, so they add to the average total."))
-        } else tags$li("The two parts are averages, so they add to the average total."),
-        tags$li(paste0("What happened next counts only the students whose later term is settled (enrollment through ",
-                       fmt_term(m$settled_edge), ", degrees through ", fmt_term(m$degree_edge),
-                       "), so each bar has its own number of students, in the hover. A bar with fewer than ",
-                       GRADUATION_CROSSING_MIN_N, " is not drawn. Terms of reaching it run through ", fmt_term(m$edge), ".")))
+      cedar_method_notes(
+        start = c(
+          paste0("We start with the students who reached ", words, " with no degree yet. That is the first term they finished ",
+                 "with at least that many. We count them under the level, campus and college they had that term."),
+          lead),
+        count = c(
+          paste0("We add up credits term by term from the registration records",
+                 if (attempted) ", counting every course attempted" else ", counting every course passed for credit",
+                 ", and add the credit the student brought from elsewhere: transfer, test and dual credit."),
+          if (attempted) paste0("\"Attempted here, not completed\" is credit for courses the student failed, left incomplete ",
+                                "or repeated. Courses they withdrew from are not included, though the university counts them as ",
+                                "attempted. The three parts are averages and add up to the average total.")
+          else "The two parts are averages and add up to the average total.",
+          "Then we follow each student. In each later fall and spring we check whether they had a degree, were enrolled, or were not enrolled."),
+        left_out = c(
+          paste0("We cannot see when some students reached this number: ", n(m$n_not_readable), " started before our records ",
+                 "begin or have no record yet of credit from elsewhere, and ", n(m$n_already_past), " already had that many ",
+                 "in their first term on record. We also leave out ", n(m$n_prior_degree), " who already had a degree."),
+          paste0("A later term counts only the students whose later term is already complete in our records, so each bar is ",
+                 "out of a different number of students. Point to a bar to see it. A bar with fewer than ",
+                 GRADUATION_CROSSING_MIN_N, " students is not drawn.")),
+        caution = c(
+          "Students we follow here may move into another of the page's groups later.",
+          if (attempted) paste0(words, " is a common limit for financial aid. We have no records of anyone's aid, so this does ",
+                                "not show who lost it."),
+          paste0("We do not show how many students reach this number each term as a trend. It would rise only because our ",
+                 "records cover more students' full histories each year.")),
+        current = paste0("Students who reached it through ", fmt_term(m$edge), " are included. Registration records are complete through ",
+                         fmt_term(m$settled_edge), ", and degrees are recorded through ", fmt_term(m$degree_edge), "."),
+        statistics = "graduation#reaching-the-line")
     })
 
     payload

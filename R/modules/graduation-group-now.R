@@ -138,30 +138,30 @@ graduationGroupNowServer <- function(id, group, tables, shown, active, overlay, 
       m <- p$meta
       src <- past_degree_sources(p, group)
       attempted <- identical(row$basis, "attempted")
-      tags$ul(
-        tags$li(paste0("Students enrolled in ", fmt_term(m$latest_term), " with no degree, in this group by the ",
-                       "credits they began the term with: ", graduation_group_words(group), ".")),
-        tags$li(paste0("Brought from elsewhere is credit earned at other institutions (transfer, test and dual ",
-                       "credit); earned here is every course passed here with a grade that earns credit; attempted ",
-                       "and not earned is the rest of what they attempted: courses here that earned no credit, and ",
-                       "credit attempted elsewhere that was not earned. A course dropped here, early or late, is not ",
-                       "attempted credit. Each is the average of the students counted; attempted and not earned is ",
-                       "averaged over the ", n(src$n_attempted), " with their attempted credit from elsewhere on record.")),
-        tags$li(paste0("On the credits from here alone counts the students whose credits ", row$basis,
-                       " at this university, before the term began, already reach ", row$line,
-                       if (attempted) ": they would be past the aid limit had they brought nothing." else
-                         ": they would be at the line had they brought nothing.",
-                       " The others are in the group only because of credit they brought.")),
-        tags$li(if (is.null(m$followed_term)) "No fall can be followed for a year yet." else paste0(
-          "A year later reads the students who began ", fmt_term(m$followed_term), " in this group, the latest ",
-          "fall whose next fall is settled with its degrees posted, by how much credit they had brought. The bar ",
-          "is the share not enrolled a year later with no degree; a student who finished elsewhere is not known ",
-          "to have and counts as not enrolled. A bar needs ", m$min_n, " students.")),
-        tags$li(paste0("Not counted, because their credits cannot be read: ", n(m$n_not_readable), " students ",
-                       "enrolled that fall whose record began before the class lists or whose credit from elsewhere ",
-                       "is not on record yet. The students who have been here longest are among them, so each ",
-                       "count is a floor, and the students who brought nothing are those who started here since ",
-                       "the class lists began.")))
+      cedar_method_notes(
+        start = paste0("We start with the students enrolled in ", fmt_term(m$latest_term), " who have no degree and began the term with ",
+                       graduation_group_words(group), "."),
+        count = c(
+          "We divide each student's attempted credits into three parts, and show the average of each.",
+          "Brought from elsewhere: credit earned at other institutions, by transfer, test or dual credit.",
+          "Earned here: every course passed here for credit.",
+          paste0("Attempted and not earned: the rest. These are courses here that earned no credit, and credit attempted ",
+                 "elsewhere but not earned. Courses the student withdrew from here are not included. This average is over the ",
+                 n(src$n_attempted), " students whose attempted credit from elsewhere is on record."),
+          paste0("\"On the credits from here alone\" counts the students whose credits ", row$basis, " at this university already ",
+                 "come to ", row$line, ". They would be in this group even if they had brought nothing. The others are in it ",
+                 "only because of credit they brought.")),
+        compare = if (is.null(m$followed_term)) "We do not yet have a fall we can follow for a full year." else c(
+          paste0("For \"a year later\" we take the students who began ", fmt_term(m$followed_term), " in this group. It is the ",
+                 "latest fall for which we can also see the next fall and who had received a degree by then."),
+          paste0("We group them by how much credit they had brought. Each bar is the share who, a year later, were not ",
+                 "enrolled and had no degree. A bar needs at least ", m$min_n, " students.")),
+        left_out = paste0(n(m$n_not_readable), " students enrolled that fall are not counted, because we cannot add up their ",
+                          "credits. They started before our records begin, or their credit from elsewhere is not recorded yet."),
+        caution = c(
+          "The students who have been here longest are among those left out, so the true counts are higher.",
+          "If a student finished at another institution, we have no record of it, and they count as not enrolled."),
+        statistics = "graduation#credit-sources")
     })
 
     # ── What they took ───────────────────────────────────────────────────────
@@ -247,34 +247,35 @@ graduationGroupNowServer <- function(id, group, tables, shown, active, overlay, 
       p <- payload(); req(has_students(p), !is.null(p$meta$course_term))
       m <- p$meta
       v <- course_view()
-      tags$ul(
-        tags$li(paste0("The ", n(past_degree_course_view(p, group = group)$n_students), " students who began ",
-                       fmt_term(m$course_term), " in this group: the latest fall with posted grades. A course ",
-                       "counts if they finished it or withdrew late; a course dropped early does not. The figures ",
-                       "beside each bar are the page's other two groups that fall.")),
-        tags$li(paste0("Courses are listed by the campus that taught them. A course's department is the one its ",
-                       "subject belongs to; a student's is their primary major's.")),
-        if (isTRUE(m$plans_read)) tags$li(paste0(
-          "A degree plan is on file for some programs only (Degree Explorer's). For a student in one, a course ",
-          "is named in their plan when the plan requires it or lists it as one option of a choice. General ",
-          "education and free electives count toward a degree and no plan names their courses, so a course that ",
-          "is neither named nor in the student's own department may still have been needed. A student with no ",
-          "plan on file is in the first two bars and in neither of the last two.")),
-        if (isTRUE(m$plans_read)) tags$li(paste0(
-          "The table counts a course's students in parts that do not overlap: the majors in the course's own ",
-          "department, then, of the other majors with a degree plan on file, those whose plan names the ",
-          "course (a dash where no other major has a plan on file).")),
-        if (isTRUE(m$plans_read)) tags$li(paste0(
-          "A plan names a course by its present number. The plans on file name ", n(m$n_plan_codes),
-          " courses, and ", n(m$n_plan_codes_new), " of them had not been taught under that number by ",
-          fmt_term(m$course_term), ": a course renumbered since, where the renumbering is not yet on record, is ",
-          "not counted as named under the number a student took it by. For a course in the student's own ",
-          "department this changes no bar.")),
-        tags$li(paste0("A course taken by fewer than ", m$min_n, " of these students is not listed. With a ",
-                       "program chosen, the list and the bars are that program's students alone (its primary ",
-                       "major that fall), and a course needs ", p$standing$meta$min_major_n, " of them. The ",
-                       "programs offered have ", m$min_list, " students or more in this group that fall.")),
-        tags$li("What a student took is not what they were required to take: the data holds registrations and degree plans, not degree audits."))
+      cedar_method_notes(
+        start = paste0("We start with the ", n(past_degree_course_view(p, group = group)$n_students), " students who began ",
+                       fmt_term(m$course_term), " in this group, and the courses they took that term. It is the latest fall with grades."),
+        count = c(
+          "A course counts if the student finished it or withdrew late. A course dropped early does not count.",
+          "Courses are listed by the campus that taught them. A course belongs to the department that teaches its subject. A student belongs to the department of their main major.",
+          if (isTRUE(m$plans_read)) c(
+            paste0("For some programs we have a degree plan on file, the same one Degree Explorer shows. A course is \"named\" in ",
+                   "a student's plan if the plan requires it or lists it as one of several choices."),
+            paste0("The table divides each course's students into groups that do not overlap. First come the majors in the ",
+                   "department that teaches it. Then, among the other majors with a plan on file, come those whose plan ",
+                   "names the course. A dash means none of the other majors has a plan on file."))),
+        compare = "The small figures beside each bar are the page's other two groups in the same fall.",
+        left_out = c(
+          paste0("A course taken by fewer than ", m$min_n, " of these students is not listed."),
+          paste0("If you choose a program, the list and the bars show only its students, and a course needs ",
+                 p$standing$meta$min_major_n, " of them. You can choose a program with at least ", m$min_list,
+                 " students in this group that fall."),
+          if (isTRUE(m$plans_read)) "Students with no plan on file are in the first two bars and not in the last two."),
+        caution = c(
+          "We can see what a student took, but not what they still needed. We have registrations and degree plans, and no degree audits.",
+          if (isTRUE(m$plans_read)) c(
+            paste0("General education and free electives count toward a degree, and no plan names the courses for them. A ",
+                   "course that is neither named nor in the student's own department may still have been needed."),
+            paste0("Plans use today's course numbers. They name ", n(m$n_plan_codes), " courses, and ", n(m$n_plan_codes_new),
+                   " of those had not been taught under that number by ", fmt_term(m$course_term), ". If a course was ",
+                   "renumbered and we do not know it yet, students who took it under the old number are not counted as ",
+                   "taking a named course."))),
+        statistics = "graduation#what-they-took")
     })
 
     # ── Which programs ───────────────────────────────────────────────────────
@@ -310,23 +311,26 @@ graduationGroupNowServer <- function(id, group, tables, shown, active, overlay, 
       p <- payload(); req(has_students(p))
       m <- p$meta
       all <- p$group_programs$groups[p$group_programs$groups$group == group, ]
-      tags$ul(
-        tags$li(paste0("A program is a major code, so two codes that share a name are two rows (an online program, ",
-                       "or a pre-major, beside the main one). A student is counted under the primary major on ",
-                       "record that term.")),
-        tags$li(paste0("Share in this group is the program's students in this group, of its students in any of ",
-                       "the page's three groups in ", fmt_term(m$latest_term), ": of a program's students who are ",
-                       "far along, how many are here. It needs ", m$min_n, " students in the three to show. ",
-                       "Across every program the share is ", pct(all$share), "; against every program is the ",
-                       "program's share less that, in points.")),
-        tags$li("The table opens with the largest share first; any column sorts it. Ranked by students it would list the largest programs."),
-        tags$li(if (is.null(m$followed_term)) "No fall can be followed for a year yet." else paste0(
-          "A year later reads the program's students who began ", fmt_term(m$followed_term), " in this group",
-          ": the latest fall whose next fall is settled with its degrees posted. It needs ", m$min_n,
-          " students to show.")),
-        tags$li(paste0("Listed: a program with ", m$min_list, " students in this group. ", n(all$n_majors_unlisted),
-                       " more programs hold ", n(all$n_students_unlisted), " of the group's ", n(all$n_group),
-                       " students. Students whose credits cannot be read are in no program's count.")))
+      cedar_method_notes(
+        start = paste0("We start with the students in any of the page's three groups in ", fmt_term(m$latest_term),
+                       ", and group them by the main major on record that term."),
+        count = c(
+          paste0("Share in this group is the number of a program's students in this group, divided by its students in all ",
+                 "three. It shows how many of the program's students who are far along are in this group."),
+          "Each row is one program code. An online version of a program, or its pre-major, has its own code, so the same name can appear twice.",
+          if (is.null(m$followed_term)) "We do not yet have a fall we can follow for a full year." else paste0(
+            "\"A year later\" takes the program's students who began ", fmt_term(m$followed_term), " in this group and shows ",
+            "where they were the next fall.")),
+        compare = c(
+          paste0("Across all programs, the share in this group is ", pct(all$share), ". The last column of that part is the ",
+                 "program's share minus this one, in percentage points."),
+          "The table starts with the largest share. Sorting by the number of students would put the largest programs first."),
+        left_out = c(
+          paste0("A program is listed if it has at least ", m$min_list, " students in this group. Another ",
+                 n(all$n_majors_unlisted), " programs, with ", n(all$n_students_unlisted), " of the group's ", n(all$n_group),
+                 " students, are not listed. A share needs at least ", m$min_n, " students."),
+          "Students whose credits we cannot add up are not counted in any program."),
+        statistics = "graduation#programs")
     })
   })
 }

@@ -79,27 +79,26 @@ graduationGlanceServer <- function(id, tables, shown, active, overlay) {
     output$method <- renderUI({
       p <- payload(); req(p)
       m <- p$meta
-      tags$ul(
-        tags$li(paste0("Each bar is one of the three groups, read as its own tab reads it; the tabs hold the detail ",
-                       "(Where Their Credits Came From, What They Took).")),
-        tags$li(paste0("On the credits from here alone: of the students enrolled in ", fmt_term(m$latest_term),
-                       " in the group, those who would be in it counting only the credits earned at this university ",
-                       "(attempted here, for the group past the aid limit). The others are in the group only because ",
-                       "of credit they brought. Credit brought is earned at other institutions: transfer, test and ",
-                       "dual credit.")),
-        tags$li(if (is.null(m$course_term)) "No fall with posted grades can be read for the courses taken." else paste0(
-          "Courses in their own major's department: of every course the group's students took in ",
-          fmt_term(m$course_term), ", the latest fall with posted grades, those taught by the department of the ",
-          "student's own major. A required course another department teaches is not among them, so this is a floor ",
-          "under the courses that count toward the major.")),
-        tags$li(if (is.null(m$followed_term)) "No fall can be followed for a year yet." else paste0(
-          "Not enrolled a year later: the students who began ", fmt_term(m$followed_term), " in the group, the latest ",
-          "fall whose next fall is settled with its degrees posted. A student who finished elsewhere is not known ",
-          "to have and counts as not enrolled.")),
-        tags$li(paste0("A bar needs ", m$min_n, " students. Not counted, because their credits cannot be read: ",
-                       n(m$n_not_readable), " students enrolled that fall whose record began before the class lists ",
-                       "or whose credit from elsewhere is not on record yet.")),
-        tags$li("One fall each, so no line is drawn: the students whose credits can be read change from fall to fall, and a share over the falls would move for that reason alone."))
+      cedar_method_notes(
+        start = "We start with the students in each of the three groups. Each bar is one group in one fall. The tabs below show the same numbers in more detail.",
+        count = c(
+          paste0("On the credits from here alone: of the students in the group in ", fmt_term(m$latest_term), ", the share who ",
+                 "would be in it if we counted only credits from this university. The others are in the group because of ",
+                 "credit they brought from other institutions, by transfer, test or dual credit."),
+          if (is.null(m$course_term)) "We have no fall with grades yet for the courses they took." else paste0(
+            "Courses in their own major's department: of all the courses the group's students took in ", fmt_term(m$course_term),
+            ", the latest fall with grades, the share taught by the department of the student's own major."),
+          if (is.null(m$followed_term)) "We do not yet have a fall we can follow for a full year." else paste0(
+            "Not enrolled a year later: of the students in the group at the start of ", fmt_term(m$followed_term),
+            ", the share who were not enrolled the next fall and had no degree.")),
+        left_out = paste0("A bar needs at least ", m$min_n, " students. ", n(m$n_not_readable), " students enrolled that fall are ",
+                          "not counted, because we cannot add up their credits. They started before our records begin, or their ",
+                          "credit from elsewhere is not recorded yet."),
+        caution = c(
+          "Majors also require courses that other departments teach. The second bar does not count them, so it is lower than the share of courses that count toward the major.",
+          "If a student finished at another institution, we have no record of it, and they count as not enrolled.",
+          "We show one fall and no trend. Each year our records cover more students' full histories, and the shares would change for that reason alone."),
+        statistics = "graduation#credit-sources")
     })
   })
 }

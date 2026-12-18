@@ -31,6 +31,10 @@ The page follows three groups. A student is in one of them or in none.
 - **Earned and attempted.** Earned credits are courses passed, with transfer
   and test credit. Attempted credits also count courses failed, withdrawn from
   and repeated, so a student can pass 160 attempted well short of 160 earned.
+  For students still enrolled, CEDAR adds up attempted credits from the class
+  lists, and that count leaves out courses withdrawn from late for now. So
+  Past the Aid Limit is somewhat smaller than it should be until that is
+  fixed.
 - **Why the third group is on attempted credits.** 160 attempted credits is a
   general standard for financial aid: it is where aid generally stops paying.
   CEDAR holds no record of anyone's aid, so the group is who would no longer
@@ -80,7 +84,7 @@ Two counts, never divided by each other:
   enrolled count is a floor. In the latest term a new student has nothing on
   record yet of credit brought from elsewhere and is not placed until it is.
 - **Left.** The last term a student was enrolled at the university, at any
-  level, was followed by two regular terms with no enrollment (summer is not a
+  level, was followed by two semesters with no enrollment (summer is not a
   step), and the student holds no degree of any kind. They are placed by the
   registrar's totals when they stopped. A last term too recent to see two
   terms past is not judged. A student who finished at another institution
@@ -120,7 +124,7 @@ not only those who left.
   point: credits brought from elsewhere and credits completed here; at 160
   attempted, also credits attempted here and not completed (failed, withdrawn,
   incomplete or repeated).
-- **What happened next.** For the term they reached it and each regular term
+- **What happened next.** For the term they reached it and each fall or spring
   after: the share with a degree, still enrolled, and not enrolled. Each bar
   counts only the students who can be followed that far.
 
