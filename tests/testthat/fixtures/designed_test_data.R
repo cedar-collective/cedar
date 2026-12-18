@@ -3776,6 +3776,7 @@ cedar_programs_rw <- dplyr::bind_rows(
 #                                                          newest pull read; programs wins; conflict TRUE
 #   ST_G     RE 202010; Majors BB and AA, a Minor           primary major AA (first by code); 3 declarations
 #   ST_H     RE 202010 A, RE C-, DW                         dfw_grades 1, late_withdrawals 1, graded_rows 2
+#                                                           attempted 9 (3 of them withdrawn, I151)
 #   ST_I     RE 202110 only                                 return not observable: NA, never FALSE
 #   ST_J     RE 202010 A, degree awarded 202010             degree_awarded TRUE, returned FALSE
 #   ST_K     RE 202010 and 202080, no programs rows         description and primary major (SPAN, resolved through programs.csv) from the class list; declared FALSE

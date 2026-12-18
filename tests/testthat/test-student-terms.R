@@ -102,7 +102,7 @@ test_that("ST_G: the primary major is the first Major row by code, and every dec
   expect_false(g$is_pre_major)
 })
 
-test_that("ST_H: late drops are withdrawals, never DFW grades; credits follow the registered rows", {
+test_that("ST_H: late drops are withdrawals, never DFW grades, and their credits were attempted (I151)", {
   st <- st01()
   h <- student_term_row(st, "ST_H", 202010L)
   expect_equal(h$class_list_rows, 3L)
@@ -110,9 +110,33 @@ test_that("ST_H: late drops are withdrawals, never DFW grades; credits follow th
   expect_equal(h$late_withdrawals, 1L)
   expect_equal(h$dfw_grades, 1L)      # the C-
   expect_equal(h$graded_rows, 2L)
-  expect_equal(h$attempted_unm_credits, 6)
+  # Two registered 3-credit courses and the 3-credit course withdrawn from;
+  # its section is not in the fixture's schedule, so the class list's 3 stands.
+  expect_equal(h$attempted_unm_credits, 9)
+  expect_equal(h$withdrawn_unm_credits, 3)
   # The C- is DFW in a rate and still earns its credits (I107): A + C-.
   expect_equal(h$completed_unm_credits, 6)
+})
+
+test_that("a late withdrawal the class list zeroes counts at its section's credits (I151)", {
+  # Banner zeroes a late drop's credits; the section's fixed value is what the
+  # student attempted, as census credit hours count it (filter_sch_rows()).
+  hist <- student_term_row(test_student_terms, "H11-SP10-022", 202010L)
+  math <- student_term_row(test_student_terms, "MA1215-SP10-DW-001", 202010L)
+  expect_equal(test_students$credits[test_students$student_id == "H11-SP10-022" & test_students$term == 202010L], 0)
+  expect_equal(c(hist$attempted_unm_credits, hist$withdrawn_unm_credits, hist$completed_unm_credits), c(3, 3, 0))
+  expect_equal(c(math$attempted_unm_credits, math$withdrawn_unm_credits, math$completed_unm_credits), c(4, 4, 0))
+  # Every late withdrawal in the fixture: 13 at 3 credits, 4 at 4.
+  expect_equal(sum(test_student_terms$withdrawn_unm_credits), 55)
+  expect_error(build_student_terms(test_students_st, test_programs_st, test_degrees_st), "cedar_sections")
+})
+
+test_that("ST_L: a course withdrawn from on two campuses counts once, and one still registered never (I151)", {
+  st <- suppressMessages(build_student_terms(st_late_campuses, NULL, NULL, test_sections,
+                                             edges = list(last_enrolled_complete = 202010L)))
+  l <- student_term_row(st, "ST_L", 202010L)
+  expect_equal(c(l$registered_courses, l$late_withdrawals), c(1L, 1L))
+  expect_equal(c(l$attempted_unm_credits, l$withdrawn_unm_credits), c(6, 3))
 })
 
 test_that("ST_I: a return past the settled edge is NA, never FALSE", {
@@ -130,7 +154,7 @@ test_that("a Fall or Spring with no class list makes the return into it unobserv
   # this rule, every Spring 2020 student read as not returning.
   expect_message(
     st <- build_student_terms(dplyr::filter(test_students_st, term != 202080L),
-                              test_programs_st, test_degrees_st),
+                              test_programs_st, test_degrees_st, test_sections),
     "no class list for Fall 2020")
   a <- student_term_row(st, "ST_A", 202010L)
   expect_equal(a$next_regular_term, 202080L)
@@ -241,7 +265,7 @@ test_that("the credit window opens with the class lists, not with the programs",
     .st_program("ST_A", "HIST", term = 201980L),   # someone declared a term earlier
     .st_program("ST_I", "HIST", term = 201980L)    # ST_I's history predates the class lists
   )
-  st <- suppressMessages(build_student_terms(test_students_st, early, test_degrees_st))
+  st <- suppressMessages(build_student_terms(test_students_st, early, test_degrees_st, test_sections))
   # ST_K first registers in 202010, the first class-list term: still invalid,
   # whatever the programs' first term is. (min(st$term) in the builder makes
   # this TRUE.)
@@ -262,7 +286,7 @@ test_that("ST01: a student the class lists do not hold whole is not readable (IS
     dplyr::mutate(test_programs_st, inst_credits_earned = dplyr::if_else(student_id == "ST_I", earned, inst_credits_earned))
   }
   valid_i <- function(programs) {
-    st <- suppressMessages(build_student_terms(test_students_st, programs, test_degrees_st))
+    st <- suppressMessages(build_student_terms(test_students_st, programs, test_degrees_st, test_sections))
     unique(st$timeline_valid[st$student_id == "ST_I"])
   }
   expect_false(valid_i(pull(21)))
@@ -275,7 +299,7 @@ test_that("ST01: a student the class lists do not hold whole is not readable (IS
   expect_true(valid_i(dplyr::bind_rows(test_programs_st, grad)))
   # The pull total is required, even when every value is unknown.
   expect_error(suppressMessages(build_student_terms(test_students_st, dplyr::select(test_programs_st, -inst_credits_earned),
-                                                    test_degrees_st)), "inst_credits_earned")
+                                                    test_degrees_st, test_sections)), "inst_credits_earned")
 })
 
 # ST02 (fixtures/designed_test_data.R): classification at the start of the term.
@@ -319,7 +343,8 @@ test_that("ST02: a pull is after its term's grades only when most of its rows ca
   expect_equal(row$classification_source, "previous_term_ungraded")
   expect_true(is.na(row$student_classification))
   expect_error(suppressMessages(build_student_terms(
-    test_students_st02, dplyr::select(test_programs_st02, -sem_credits_earned))), "sem_credits_earned")
+    test_students_st02, dplyr::select(test_programs_st02, -sem_credits_earned), sections = test_sections)),
+    "sem_credits_earned")
 })
 
 test_that("ST02: a page shows a first term as First term here and an unknown start as Not known (I92)", {
@@ -383,9 +408,9 @@ test_that("CB01: a classification's group is stated once, and read both ways", {
 test_that("the build fails loudly without a settled edge or with a missing column", {
   e <- cedar_data_edges(test_students_st, degrees = test_degrees_st)
   e$last_enrolled_complete <- NULL
-  expect_error(build_student_terms(test_students_st, test_programs_st, test_degrees_st, edges = e),
+  expect_error(build_student_terms(test_students_st, test_programs_st, test_degrees_st, test_sections, edges = e),
                "settled edge")
-  expect_error(build_student_terms(dplyr::select(test_students_st, -residency), test_programs_st),
+  expect_error(build_student_terms(dplyr::select(test_students_st, -residency), test_programs_st, sections = test_sections),
                "residency")
 })
 
@@ -394,7 +419,7 @@ test_that("two values in one pull is an error, not a choice", {
     test_students_st,
     dplyr::mutate(dplyr::filter(test_students_st, student_id == "ST_A", term == 202010L),
                   enrollment_id = paste0(enrollment_id, "-x"), student_classification = "Junior, 3rd Yr"))
-  expect_error(build_student_terms(twice, test_programs_st, test_degrees_st), "more than one")
+  expect_error(build_student_terms(twice, test_programs_st, test_degrees_st, test_sections), "more than one")
 })
 
 test_that("the validator rejects a banned column, a repeated key and a misjudged return", {
@@ -421,7 +446,7 @@ test_that("attach_student_term() joins named columns and refuses a clash", {
 
 test_that("class lists alone build a table in which no row is declared", {
   expect_message(
-    st <- build_student_terms(test_students_st, NULL, test_degrees_st),
+    st <- build_student_terms(test_students_st, NULL, test_degrees_st, test_sections),
     "no programs supplied"
   )
   full <- st01()
@@ -552,11 +577,11 @@ test_that("the student-term table builds the same from the thin class list and i
   # classifications, a programs row that disagrees, two majors, no programs
   # row). Built from the class list as the transform saves it -- thin, with
   # the description table beside it -- it is the table built from the full rows.
-  full <- suppressMessages(build_student_terms(cedar_registrations_st, cedar_programs_st, cedar_degrees_st))
+  full <- suppressMessages(build_student_terms(cedar_registrations_st, cedar_programs_st, cedar_degrees_st, test_sections))
   descriptions <- build_class_list_descriptions(cedar_registrations_st)
   expect_equal(sum(descriptions$rows), nrow(cedar_registrations_st))
   from_saved <- suppressMessages(build_student_terms(
-    thin_class_list(cedar_registrations_st), cedar_programs_st, cedar_degrees_st,
+    thin_class_list(cedar_registrations_st), cedar_programs_st, cedar_degrees_st, test_sections,
     edges = cedar_data_edges(cedar_registrations_st, degrees = cedar_degrees_st),
     class_list_descriptions = descriptions))
   expect_equal(from_saved, full)
@@ -564,7 +589,7 @@ test_that("the student-term table builds the same from the thin class list and i
   # A thin class list with no description table is refused, never built
   # as if no student had a description.
   expect_error(suppressMessages(build_student_terms(
-    thin_class_list(cedar_registrations_st), cedar_programs_st, cedar_degrees_st,
+    thin_class_list(cedar_registrations_st), cedar_programs_st, cedar_degrees_st, test_sections,
     edges = cedar_data_edges(cedar_registrations_st, degrees = cedar_degrees_st))),
     "Build it before thin_class_list")
 

@@ -389,7 +389,7 @@ test_that("the dashboard follows a renumbered course instead of calling it new (
   rn <- rn01_course_tables
   objects <- list(cedar_programs = test_programs, cedar_registrations = rn$cedar_registrations,
                   cedar_student_terms = attach_test_student_terms(suppressMessages(build_student_terms(
-                    test_students_rn, programs = NULL,
+                    test_students_rn, programs = NULL, sections = rn$cedar_sections,
                     edges = list(last_enrolled_complete = max(test_students_rn$term))))),
                   cedar_sections = rn$cedar_sections, cedar_dims = test_dims,
                   cedar_attempts = attempts_for(rn$cedar_registrations),

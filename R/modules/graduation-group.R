@@ -212,9 +212,8 @@ graduationGroupServer <- function(id, group, tables, shown, active, overlay) {
           paste0("We add up credits term by term from the registration records",
                  if (attempted) ", counting every course attempted" else ", counting every course passed for credit",
                  ", and add the credit the student brought from elsewhere: transfer, test and dual credit."),
-          if (attempted) paste0("\"Attempted here, not completed\" is credit for courses the student failed, left incomplete ",
-                                "or repeated. Courses they withdrew from are not included, though the university counts them as ",
-                                "attempted. The three parts are averages and add up to the average total.")
+          if (attempted) paste0("\"Attempted here, not completed\" is credit for courses the student failed, withdrew from ",
+                                "late, left incomplete or repeated. The three parts are averages and add up to the average total.")
           else "The two parts are averages and add up to the average total.",
           "Then we follow each student. In each later fall and spring we check whether they had a degree, were enrolled, or were not enrolled."),
         left_out = c(

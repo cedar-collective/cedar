@@ -28,7 +28,8 @@
 #                    past `last_graded`, and where a course still registered
 #                    has no posted grade
 #   light_load       finished the term in fewer than FULL_TIME_TERM_CREDITS
-#                    credits (a course withdrawn from is not carried)
+#                    credits: attempted less withdrawn, so a course withdrawn
+#                    from is not carried
 #   low_gpa          a cumulative GPA here under EXIT_GPA_FLOOR entering the
 #                    term (student_term_gpa_entering()). Unknown in a first
 #                    graded term and where the record began before the class
@@ -48,8 +49,8 @@ RETURN_RATE_GROUPS <- c("student_campus", "student_classification", "primary_col
 RETURN_RATE_SIGN_COLUMNS <- list(
   late_withdrawal = "late_withdrawals",
   dfw = c("dfw_grades", "graded_rows"),
-  passed_none = c("completed_unm_credits", "attempted_unm_credits", "graded_rows"),
-  light_load = "attempted_unm_credits",
+  passed_none = c("completed_unm_credits", "attempted_unm_credits", "withdrawn_unm_credits", "graded_rows"),
+  light_load = c("attempted_unm_credits", "withdrawn_unm_credits"),
   low_gpa = c("quality_points", "graded_hours", "cumulative_quality_points", "cumulative_graded_hours",
               "timeline_valid"))
 
@@ -108,10 +109,13 @@ get_return_rates <- function(student_terms, opt = list(), degrees = NULL) {
   if ("passed_none" %in% signs) {
     # Known once grades are posted: a graded row, or no course still registered
     # (every one withdrawn from), so no grade is awaited.
-    rows <- rows %>% mutate(passed_none = if_else(term <= graded_edge & (graded_rows > 0L | attempted_unm_credits == 0),
+    rows <- rows %>% mutate(passed_none = if_else(term <= graded_edge &
+                                                    (graded_rows > 0L | attempted_unm_credits - withdrawn_unm_credits == 0),
                                                   completed_unm_credits == 0, NA))
   }
-  if ("light_load" %in% signs) rows <- rows %>% mutate(light_load = attempted_unm_credits < FULL_TIME_TERM_CREDITS)
+  if ("light_load" %in% signs) {
+    rows <- rows %>% mutate(light_load = attempted_unm_credits - withdrawn_unm_credits < FULL_TIME_TERM_CREDITS)
+  }
   if ("low_gpa" %in% signs) {
     rows <- rows %>% mutate(low_gpa = if_else(timeline_valid %in% TRUE,
                                               student_term_gpa_entering(rows) < EXIT_GPA_FLOOR, NA))

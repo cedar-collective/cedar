@@ -92,9 +92,9 @@ test_that("RR01: passed none, a light load and a low GPA coming in are each know
   expect_equal(gpa$n_returned, c(43L, 4L, 2L))
 
   # A course still registered with no grade posted leaves passed-none unknown:
-  # A38 carrying 9 ungraded credits in place of none.
+  # A38 carrying 9 ungraded credits beside the 3 withdrawn, in place of none.
   awaiting <- dplyr::mutate(rr01$student_terms,
-                            attempted_unm_credits = ifelse(grepl("^RR01-A38-", student_id), 9, attempted_unm_credits))
+                            attempted_unm_credits = ifelse(grepl("^RR01-A38-", student_id), 12, attempted_unm_credits))
   r <- get_return_rates(awaiting, c(opt, list(group_cols = "passed_none")))$rates
   fall22 <- r[r$term == 202280L, ]
   expect_equal(fall22$passed_none, c(FALSE, TRUE, NA))

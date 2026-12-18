@@ -964,7 +964,8 @@ cohort_student_terms_rw <- dplyr::mutate(test_student_terms_rw, student_classifi
 # RW01 with its settled edge moved to Spring 2021, so Fall 2020 returns are
 # observable (build_course_cohort_context()'s RW01 tests).
 cohort_student_terms_rw_settled <- suppressMessages(build_student_terms(
-  cedar_registrations_rw, cedar_programs_rw, edges = list(last_enrolled_complete = 202110L))) %>%
+  cedar_registrations_rw, cedar_programs_rw, sections = cedar_sections,
+  edges = list(last_enrolled_complete = 202110L))) %>%
   dplyr::mutate(student_classification = classification_as_pulled, classification_source = "previous_term")
 
 # CB01: Coming Back group by group (test-course-outcomes.R,
@@ -1758,7 +1759,7 @@ gpa_students <- dplyr::bind_rows(
 
 # GP_S1..GP_S9 as build_student_terms() reads them, settled through Fall 2021.
 gpa_student_terms <- suppressMessages(build_student_terms(
-  gpa_students, programs = NULL, degrees = NULL,
+  gpa_students, programs = NULL, degrees = NULL, sections = cedar_sections,
   edges = list(last_enrolled_complete = 202180L)
 ))
 
@@ -3651,6 +3652,23 @@ mt01 <- local({
                data_edges = list(last_enrolled_complete = 202210L, last_degree = 202210L)))
 })
 
+# ST_L (test-student-terms.R, ISSUES I151): one student in Spring 2020 whose
+# late withdrawals span two campuses. ENGL 1110 withdrawn late on ABQ and on
+# EA is one course withdrawn (3 credits, once); MATH 1215 withdrawn late on EA
+# but still registered on ABQ is a registered course, never a withdrawal.
+# Attempted 6 (MATH 3 + ENGL 3), withdrawn 3, one late withdrawal. Their
+# sections are not in the schedule, so each keeps the class list's 3 credits.
+st_late_campuses <- local({
+  on_ea <- function(row) dplyr::mutate(row, campus = "EA", crn = paste0(crn, "EA"),
+                                       enrollment_id = paste0(enrollment_id, "-EA"))
+  dplyr::bind_rows(
+    .st_row("ST_L", 202010L, "ENGL 1110", "DW"),
+    on_ea(.st_row("ST_L", 202010L, "ENGL 1110", "DW")),
+    .st_row("ST_L", 202010L, "MATH 1215", "RE", "B"),
+    on_ea(.st_row("ST_L", 202010L, "MATH 1215", "DW"))
+  )
+})
+
 # ST01's degree plan (test-dept-report.R, Courses Taken): History B.A., keyed
 # on Banner's BA-HIST-AS, which the declarations give major code HIST. It
 # names HIST 1110 and MATH 1215 as required; its upper-level choice names no
@@ -3778,6 +3796,9 @@ cc01 <- local({
 # student carries 15 credits, passes them, and entered with a 3.0):
 #   A33..A40 finished the term in 9 credits or fewer (under the full-time
 #     load); A38 withdrew from every course (no credit left registered).
+#     A35..A40 each withdrew from one 3-credit course, so their attempted
+#     credits are 3 more than they finished with (withdrawn_unm_credits 3,
+#     ISSUES I151): A35..A37 attempted 12 and are still under the load.
 #   A36..A40 completed no credit: a non-passing grade in everything, or (A38)
 #     everything withdrawn from.
 #   A29..A32, A39, A40 entered with a 1.5 GPA. A01 did too, but their record
@@ -3794,8 +3815,10 @@ rr01 <- local({
                         returned = (1:40) <= 26 + 2 * k, late_withdrawals = as.integer((1:40) >= 35),
                         dfw_grades = as.integer((1:40) >= 31 & (1:40) <= 37),
                         graded_rows = ifelse((1:40) == 38, 0L, 1L),
-                        attempted_unm_credits = ifelse((1:40) == 38, 0, ifelse((1:40) >= 33, 9, 15)),
-                        completed_unm_credits = ifelse((1:40) >= 36, 0, attempted_unm_credits),
+                        withdrawn_unm_credits = ifelse((1:40) >= 35, 3, 0),
+                        attempted_unm_credits = ifelse((1:40) == 38, 0, ifelse((1:40) >= 33, 9, 15)) +
+                          withdrawn_unm_credits,
+                        completed_unm_credits = ifelse((1:40) >= 36, 0, attempted_unm_credits - withdrawn_unm_credits),
                         entering_gpa = ifelse((1:40) %in% c(1, 29:32, 39, 40), 1.5, 3),
                         entering_hours = ifelse((1:40) == 2, 0, 30), timeline_valid = (1:40) != 1)
     e <- tibble::tibble(i = 1:20, id = sprintf("RR01-E%02d", 1:20), student_campus = "EA",
@@ -3813,6 +3836,7 @@ rr01 <- local({
                     student_level = ifelse(grepl("-G", id), "GR", "UG"),
                     return_observable = TRUE, degree_awarded = grepl("-S", id),
                     attempted_unm_credits = dplyr::coalesce(attempted_unm_credits, 15),
+                    withdrawn_unm_credits = dplyr::coalesce(withdrawn_unm_credits, 0),
                     completed_unm_credits = dplyr::coalesce(completed_unm_credits, 15),
                     entering_gpa = dplyr::coalesce(entering_gpa, 3), entering_hours = dplyr::coalesce(entering_hours, 30),
                     timeline_valid = dplyr::coalesce(timeline_valid, TRUE))
@@ -3822,14 +3846,14 @@ rr01 <- local({
     id = sprintf("RR01-A%02d", 1:10), term = 202480L, student_id = paste0(id, "-", term), enrolled = TRUE,
     student_level = "UG", student_campus = "ABQ", student_classification = "Freshman, 1st Yr, 1st Sem",
     primary_college_code = "AS", returned = NA, late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 0L,
-    return_observable = FALSE, degree_awarded = FALSE, attempted_unm_credits = 15, completed_unm_credits = 0,
-    entering_gpa = 3, entering_hours = 0, timeline_valid = TRUE)
+    return_observable = FALSE, degree_awarded = FALSE, attempted_unm_credits = 15, withdrawn_unm_credits = 0,
+    completed_unm_credits = 0, entering_gpa = 3, entering_hours = 0, timeline_valid = TRUE)
   # The term's own grades are 15 graded hours at a 3.0; the running sums hold
   # them and the hours and points the student entered with.
   student_terms <- dplyr::bind_rows(rows, unsettled) %>%
     dplyr::transmute(student_id, term, enrolled, student_level, student_campus, student_classification,
                      primary_college_code, late_withdrawals, dfw_grades, graded_rows,
-                     attempted_unm_credits, completed_unm_credits,
+                     attempted_unm_credits, withdrawn_unm_credits, completed_unm_credits,
                      quality_points = 45, graded_hours = 15,
                      cumulative_quality_points = 45 + entering_gpa * entering_hours,
                      cumulative_graded_hours = 15 + entering_hours, timeline_valid,
@@ -3900,7 +3924,8 @@ rt01 <- local({
                      student_classification = "Sophomore, 2nd Yr", primary_college_code = "AS", late_withdrawals = 0L,
                      dfw_grades = 0L, graded_rows = 1L,
                      # No warning sign on anyone: a full load passed, a 3.0 coming in.
-                     attempted_unm_credits = 15, completed_unm_credits = 15, quality_points = 45, graded_hours = 15,
+                     attempted_unm_credits = 15, withdrawn_unm_credits = 0, completed_unm_credits = 15,
+                     quality_points = 45, graded_hours = 15,
                      cumulative_quality_points = 135, cumulative_graded_hours = 45, timeline_valid = TRUE,
                      returned_next_regular_term = returned,
                      return_observable = TRUE, degree_awarded = FALSE)
@@ -3962,7 +3987,10 @@ rt05 <- local({
   dfw <- (tag == "F1" & i > 180L) | (tag == "T1" & i > 35L)
   late <- tag == "F1" & i > 194L
   student_terms <- rt01$student_terms %>%
-    dplyr::mutate(attempted_unm_credits = ifelse(light, 9, attempted_unm_credits),
+    # A late withdrawal is a 3-credit course withdrawn from: attempted 12,
+    # finished with 9 (ISSUES I151).
+    dplyr::mutate(withdrawn_unm_credits = ifelse(late, 3, withdrawn_unm_credits),
+                  attempted_unm_credits = ifelse(light, 9, attempted_unm_credits) + withdrawn_unm_credits,
                   completed_unm_credits = ifelse(dfw, 6, ifelse(light, 9, completed_unm_credits)),
                   dfw_grades = ifelse(dfw, 1L, dfw_grades),
                   late_withdrawals = ifelse(late, 1L, late_withdrawals))
@@ -4010,7 +4038,8 @@ rt04 <- local({
                      student_classification = "Freshman, 1st Yr, 2nd Sem", primary_college_code = "AS",
                      late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 1L,
                      # No warning sign on anyone: a full load passed, a 3.0 coming in.
-                     attempted_unm_credits = 15, completed_unm_credits = 15, quality_points = 45, graded_hours = 15,
+                     attempted_unm_credits = 15, withdrawn_unm_credits = 0, completed_unm_credits = 15,
+                     quality_points = 45, graded_hours = 15,
                      cumulative_quality_points = 135, cumulative_graded_hours = 45, timeline_valid = TRUE,
                      returned_next_regular_term = returned,
                      return_observable = TRUE, degree_awarded = FALSE)

@@ -32,14 +32,14 @@ stopped enrolling, the total no longer changes, so it is the number they left wi
 
 ```
 earned entering a term    = credits passed here in earlier terms + credits earned elsewhere
-attempted entering a term = credits registered for here in earlier terms + credits attempted elsewhere
+attempted entering a term = credits registered for here in earlier terms, courses withdrawn from included
+                            + credits attempted elsewhere
 ```
 
-**A known gap.** The attempted total added up here leaves out courses a student withdrew from after the
-drop deadline, because the class list sets their credits to zero. The registrar's attempted total
-includes them. Students with withdrawals are therefore placed a few credits low, and Past the Aid
-Limit counts too few enrolled students (705 in Fall 2026 on the main campus, and about 839 with
-withdrawals included). It is recorded as I151 in `ISSUES.md`.
+A course withdrawn from after the drop deadline counts as attempted, as the registrar counts it. The
+class list sets its credits to zero, so it counts at its section's credits. Where a section's credits
+vary (lessons, independent study), the student's choice is gone once they withdraw, and the course
+counts at what the class list kept, almost always zero.
 
 A course passed for credit includes C- to D-. These earn credit even though they count as DFW in
 CEDAR's course rates. "Elsewhere" is the student's overall total minus their total here, both from

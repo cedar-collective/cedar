@@ -53,8 +53,8 @@ STUDENT_TERMS_COLUMNS <- c(
   "primary_source_college", "is_pre_major", "n_declarations", "declared",
   # enrollment
   "class_list_rows", "enrolled", "registered_courses", "late_withdrawals",
-  "early_drops", "waitlisted_only", "attempted_unm_credits", "completed_unm_credits",
-  "dfw_grades", "graded_rows", "sem_gpa", "quality_points", "graded_hours",
+  "early_drops", "waitlisted_only", "attempted_unm_credits", "withdrawn_unm_credits",
+  "completed_unm_credits", "dfw_grades", "graded_rows", "sem_gpa", "quality_points", "graded_hours",
   # position
   "cumulative_attempted_unm_credits", "cumulative_completed_unm_credits",
   "unm_credits_entering", "cumulative_quality_points", "cumulative_graded_hours",
@@ -87,7 +87,9 @@ STUDENT_TERMS_ATTACHED_COLUMNS <- unname(CEDAR_STUDENT_TERM_UNIT_COLS)
 #   6 (2026-12-08): student_classification is where the student stood when
 #     the term began; the report's value moves to classification_as_pulled,
 #     and classification_source says where each came from (ISSUES I92).
-STUDENT_TERMS_BUILD_VERSION <- 6L
+#   7 (2026-12-18): attempted credits count a course withdrawn from at its
+#     section's credits, held apart as withdrawn_unm_credits (ISSUES I151).
+STUDENT_TERMS_BUILD_VERSION <- 7L
 
 # Where each student_classification comes from (ISSUES I92):
 #   previous_term           the end of the student's previous term at the level
@@ -126,6 +128,10 @@ STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE <- 18
 #'   says so.
 #' @param degrees `cedar_degrees` or NULL; without it `degree_awarded` is FALSE
 #'   everywhere and the build says so.
+#' @param sections `cedar_sections` (`term`, `crn`, `credits_min`,
+#'   `credits_max`): Banner zeroes a late withdrawal's credits on the class
+#'   list, so its attempted credits are its section's, as census credit hours
+#'   count them (filter_sch_rows(), ISSUES I151). Required.
 #' @param edges The result of [cedar_data_edges()] on the same tables. Required
 #'   to carry `last_enrolled_complete`; the build stops without it.
 #' @param files The institution's mapping files, as [read_institution_mappings()]
@@ -140,13 +146,17 @@ STUDENT_TERMS_UNRECORDED_CREDIT_TOLERANCE <- 18
 #' @return A tibble with `STUDENT_TERMS_COLUMNS`, one row per student-term,
 #'   carrying `STUDENT_TERMS_BUILD_VERSION` as the attribute
 #'   `cedar_student_terms_build_version`.
-build_student_terms <- function(students, programs = NULL, degrees = NULL,
+build_student_terms <- function(students, programs = NULL, degrees = NULL, sections,
                                 edges = cedar_data_edges(students, degrees = degrees),
                                 files = read_institution_mappings(),
                                 opt = list(),
                                 class_list_descriptions = NULL) {
-  required_students <- c("student_id", "term", "registration_status_code", "final_grade",
+  required_students <- c("student_id", "term", "crn", "registration_status_code", "final_grade",
                          "credits", "subject_course", "course_title", "as_of_date")
+  if (missing(sections) || is.null(sections)) {
+    stop("[student-terms.R] build_student_terms() needs cedar_sections: a late ",
+         "withdrawal's attempted credits are its section's (ISSUES I151).")
+  }
   if (is.null(class_list_descriptions)) {
     class_list_descriptions <- build_class_list_descriptions(students)
   } else {
@@ -181,7 +191,8 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
   programs <- dplyr::ungroup(programs) %>% dplyr::mutate(term = as.integer(term))
 
   # ── Class list: enrollment facts and the class list's description ────────
-  enrollment <- .student_terms_enrollment(students)
+  sections <- dplyr::ungroup(sections) %>% dplyr::mutate(term = as.integer(term))
+  enrollment <- .student_terms_enrollment(students, sections)
   from_cl <- .student_terms_classlist_description(
     dplyr::mutate(dplyr::ungroup(class_list_descriptions), term = as.integer(term)))
 
@@ -206,6 +217,7 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
       early_drops = dplyr::coalesce(early_drops, 0L),
       waitlisted_only = dplyr::coalesce(waitlisted_only, FALSE),
       attempted_unm_credits = dplyr::coalesce(attempted_unm_credits, 0),
+      withdrawn_unm_credits = dplyr::coalesce(withdrawn_unm_credits, 0),
       completed_unm_credits = dplyr::coalesce(completed_unm_credits, 0),
       dfw_grades = dplyr::coalesce(dfw_grades, 0L),
       graded_rows = dplyr::coalesce(graded_rows, 0L),
@@ -347,12 +359,12 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
 }
 
 
-# Enrollment facts per student-term from the class list. The credit figures
-# keep the definition the retired cedar_student_term_credits table used
-# (registered rows with a credit value, de-duplicated the same way), so
-# build_credit_timeline() reads the same numbers from this table as it did
-# from that one.
-.student_terms_enrollment <- function(students) {
+# Enrollment facts per student-term from the class list. Attempted credits are
+# the registered rows with a credit value, de-duplicated as the retired
+# cedar_student_term_credits table did, plus each course withdrawn from late
+# at its section's credits (withdrawn_unm_credits, ISSUES I151): what the
+# student carried at census, the registrar's attempted hours.
+.student_terms_enrollment <- function(students, sections) {
   # CAMPUS_ROLLUP: these are a student's courses in a term, a curriculum count
   # and not a delivery metric; the same course on two campuses is one course.
   # Delivery campus lives on the attempt, never on the student-term.
@@ -404,6 +416,23 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
       quality_points = sum(.points),
       graded_hours = sum(dplyr::if_else(.pointed, credits, 0)),
       .groups = "drop")
+  # A course withdrawn from late, once (a course the student is still
+  # registered in, on another campus, is counted there), at the credits
+  # filter_sch_rows() gives it: Banner zeroes them on the class list, so the
+  # section's fixed value; a variable-credit section's choice is gone with
+  # the withdrawal, and the row keeps what the class list recorded.
+  withdrawn <- students %>%
+    dplyr::filter(registration_status_code %in% STATUS_DROP_LATE) %>%
+    filter_sch_rows(sections) %>%
+    dplyr::semi_join(dplyr::filter(by_course, .late_only),
+                     by = c("student_id", "term", "subject_course")) %>%
+    dplyr::filter(!is.na(census_credits)) %>%
+    dplyr::arrange(dplyr::desc(census_credits)) %>%
+    # CAMPUS_ROLLUP: one curriculum credit load per student-term, as the
+    # registered credits above; a course withdrawn from on two campuses is one.
+    dplyr::distinct(student_id, term, subject_course, .keep_all = TRUE) %>%
+    dplyr::group_by(student_id, term) %>%
+    dplyr::summarize(withdrawn_unm_credits = sum(census_credits), .groups = "drop")
   # Posted grades only; a blank grade is unknown. Late drops are not here:
   # they have their own column, and classify_enrollment_outcomes() would
   # otherwise count them as DFW.
@@ -419,8 +448,12 @@ build_student_terms <- function(students, programs = NULL, degrees = NULL,
   rows %>%
     dplyr::left_join(courses, by = c("student_id", "term")) %>%
     dplyr::left_join(credits, by = c("student_id", "term")) %>%
+    dplyr::left_join(withdrawn, by = c("student_id", "term")) %>%
     dplyr::left_join(graded, by = c("student_id", "term")) %>%
-    dplyr::left_join(posted, by = c("student_id", "term"))
+    dplyr::left_join(posted, by = c("student_id", "term")) %>%
+    dplyr::mutate(
+      withdrawn_unm_credits = dplyr::coalesce(withdrawn_unm_credits, 0),
+      attempted_unm_credits = dplyr::coalesce(attempted_unm_credits, 0) + withdrawn_unm_credits)
 }
 
 

@@ -96,7 +96,7 @@ test_degrees     <<- cedar_degrees
 # unobservable, never FALSE.
 .fixture_student_terms <- function(students, degrees = NULL, settled = max(students$term)) {
   suppressMessages(build_student_terms(
-    students, programs = NULL, degrees = degrees,
+    students, programs = NULL, degrees = degrees, sections = cedar_sections,
     edges = list(last_enrolled_complete = as.integer(settled))
   ))
 }
@@ -114,15 +114,16 @@ test_student_terms_tp         <<- .fixture_student_terms(cedar_registrations_tp,
 # RW01 carries programs rows (unit, standing); Spring 2021 is in registration,
 # so Fall 2020 is the settled edge.
 test_student_terms_rw         <<- suppressMessages(build_student_terms(
-  cedar_registrations_rw, cedar_programs_rw, edges = list(last_enrolled_complete = 202080L)))
+  cedar_registrations_rw, cedar_programs_rw, sections = cedar_sections,
+  edges = list(last_enrolled_complete = 202080L)))
 # The Gen Ed association rows carry programs rows (GE_S1..GE_S4 declare HIST),
 # so the major mix reads a programs primary major beside class-list ones.
 test_student_terms_gen_ed_assoc <<- suppressMessages(build_student_terms(
-  gen_ed_assoc_students, gen_ed_assoc_programs, cedar_degrees,
+  gen_ed_assoc_students, gen_ed_assoc_programs, cedar_degrees, cedar_sections,
   edges = list(last_enrolled_complete = as.integer(max(gen_ed_assoc_students$term)))))
 # ST01 carries its own programs and a settled edge of its own (Fall 2020).
 test_student_terms_st         <<- suppressMessages(build_student_terms(
-  cedar_registrations_st, cedar_programs_st, cedar_degrees_st))
+  cedar_registrations_st, cedar_programs_st, cedar_degrees_st, cedar_sections))
 # As global.R attaches at start (ADR-001 step 3): the built table stores its
 # primary major's keys, and the unit and college (primary_dept_code,
 # primary_college_code, primary_college_basis) are attached from the

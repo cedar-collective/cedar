@@ -135,7 +135,8 @@ programs row. **No column is ever coalesced silently.**
 | `late_withdrawals` | int | distinct `subject_course` whose only rows are `STATUS_DROP_LATE` |
 | `early_drops` | int | distinct `subject_course` whose only rows are `STATUS_DROP_EARLY` |
 | `waitlisted_only` | lgl | not `enrolled` and at least one `STATUS_WAITLIST` row |
-| `attempted_unm_credits` | num | sum of `credits` over registered rows with a credit value; the definition the retired `cedar_student_term_credits` used |
+| `attempted_unm_credits` | num | credits carried at census: `credits` over registered rows with a credit value (the definition the retired `cedar_student_term_credits` used), plus `withdrawn_unm_credits` (build version 7, ISSUES I151) |
+| `withdrawn_unm_credits` | num | the courses counted in `late_withdrawals`, each at `filter_sch_rows()`'s census credits: Banner zeroes a late drop's credits, so its section's fixed value, and the class list's value in a variable-credit section. Attempted less withdrawn is what the student finished the term carrying (Retention's light-load and passed-none signs) |
 | `completed_unm_credits` | num | the same over rows whose `final_grade` is in `passing_grades` |
 | `dfw_grades` | int | registered rows (not late drops) whose `classify_enrollment_outcomes()` outcome is `dfw`; late drops are counted in `late_withdrawals`, never here |
 | `graded_rows` | int | registered rows with a posted grade; `dfw_grades` is unknown, not zero, when this is 0 and `enrolled` is TRUE |
@@ -193,7 +194,9 @@ decide that; it gives readers `degree_awarded` beside
 
 - Delivery `campus`. A student's courses can span campuses in one term; the
   attempt is where delivery campus lives. Home campus is here.
-- Anything from `cedar_sections`.
+- Anything from `cedar_sections`, except a late withdrawal's credits, which
+  the builder reads from the section because Banner zeroes them on the class
+  list (`withdrawn_unm_credits`, ISSUES I151).
 - The pull-stamped fields. Any pull request adding `inst_*` or `overall_*`
   to this table is wrong by definition.
 - Demographics constant per student (`gender`, `ipeds_race`, `first_gen`,
@@ -235,7 +238,7 @@ Each student exists to make exactly one rule fail if it is broken:
 | ST_E | registered 202010; declaration in 202080, no class list | row for 202080 with `declared` TRUE, `enrolled` FALSE, `class_list_rows` 0 |
 | ST_F | two class-list rows in 202010 pulled on two dates with different classifications (the older pull is ignored); programs row disagrees with the newer | `description_source = "programs"`, `description_conflict` TRUE; precedence picks the programs value |
 | ST_G | registered 202010 with a `Major` row and a `Minor` row; two majors with codes `BB` and `AA` | `primary_major_code = "AA"` (first by code), `n_declarations` 3 |
-| ST_H | registered 202010 with grades `A`, `C-`, and one `DW` row | `dfw_grades` 1 (the C-), `late_withdrawals` 1, `graded_rows` 2; counting the DW as a DFW grade makes it 2 |
+| ST_H | registered 202010 with grades `A`, `C-`, and one `DW` row | `dfw_grades` 1 (the C-), `late_withdrawals` 1, `graded_rows` 2; counting the DW as a DFW grade makes it 2. `attempted_unm_credits` 9 with `withdrawn_unm_credits` 3; leaving the withdrawal out makes it 6 (I151) |
 | ST_I | registered in 202110 only (the last term) | `return_observable` FALSE, `returned_next_regular_term` NA |
 | ST_J | registered 202010 with an Awarded degree in 202010; nothing after | `degree_awarded` TRUE, returned FALSE |
 | ST_K | registered 202010 and 202080, no programs rows | description from the class list, `description_source = "class_list"`, `declared` FALSE |

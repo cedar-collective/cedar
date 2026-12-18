@@ -98,6 +98,9 @@ changelog:
         text: "A page's loading screen could stay up over a page that had finished loading, until another choice was made. It now lifts when the page is ready. The sample institution that ships with CEDAR builds every page at start again."
       - kind: clearer
         text: "Every page explains its numbers in plain words. Each How this is counted box now starts from the records (which students, in which courses and terms), says what was counted, how it was compared, who was left out, and what to be careful about. A statistical term comes only after the plain statement of it, and words like cohort, baseline and regular term are gone: a semester is a fall or a spring. Each box links to its page in Methods on cedarplatform.org, written for analysts, which gives the formulas, the tests, the minimum group sizes and the limits of each comparison, and says plainly where a page makes no test."
+      - kind: deeper
+        text: "Graduation counts a course withdrawn from late as attempted, as the registrar does. The class lists record a late withdrawal with no credits, so a student's attempted total here left those courses out, and Past the Aid Limit was missing students who had reached 160 attempted credits. Each withdrawal now counts at its section's credits."
+        tab: "graduation"
 
   - version: "v2.5.0"
     date: "2026-12-05"

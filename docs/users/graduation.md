@@ -32,9 +32,8 @@ The page follows three groups. A student is in one of them or in none.
   and test credit. Attempted credits also count courses failed, withdrawn from
   and repeated, so a student can pass 160 attempted well short of 160 earned.
   For students still enrolled, CEDAR adds up attempted credits from the class
-  lists, and that count leaves out courses withdrawn from late for now. So
-  Past the Aid Limit is somewhat smaller than it should be until that is
-  fixed.
+  lists. A course withdrawn from late counts at its section's credits, as
+  the registrar counts it.
 - **Why the third group is on attempted credits.** 160 attempted credits is a
   general standard for financial aid: it is where aid generally stops paying.
   CEDAR holds no record of anyone's aid, so the group is who would no longer

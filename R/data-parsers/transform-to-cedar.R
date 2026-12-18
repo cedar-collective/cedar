@@ -807,7 +807,7 @@ check_stored_student_ids <- function(spine, tables) {
 #' @return list(saved = list(student_terms = <meta>))
 transform_student_terms <- function(data_dir, ext) {
   message("──────────────────────────────────────────────────────")
-  message("4b. Transforming cedar_registrations + cedar_programs + cedar_degrees → cedar_student_terms")
+  message("4b. Transforming cedar_registrations + cedar_programs + cedar_degrees + cedar_sections → cedar_student_terms")
   message("──────────────────────────────────────────────────────")
   load_saved <- function(name) {
     path <- file.path(data_dir, paste0("cedar_", name, ext))
@@ -825,10 +825,12 @@ transform_student_terms <- function(data_dir, ext) {
   students <- thin_class_list(students)
   programs <- load_saved("programs")
   degrees  <- load_saved("degrees")
+  # Only what a late withdrawal's credits are read from (ISSUES I151).
+  sections <- dplyr::distinct(load_saved("sections"), term, crn, credits_min, credits_max)
   edges <- cedar_data_edges(students, degrees = degrees)
-  student_terms <- build_student_terms(students, programs, degrees, edges = edges,
+  student_terms <- build_student_terms(students, programs, degrees, sections, edges = edges,
                                        class_list_descriptions = descriptions)
-  rm(students, descriptions, programs, degrees); gc(verbose = FALSE)
+  rm(students, descriptions, programs, degrees, sections); gc(verbose = FALSE)
   meta <- save_cedar_file(student_terms, "student_terms", data_dir, ext)
   message("  ✅ cedar_student_terms: ", nrow(student_terms), " rows, ", ncol(student_terms), " columns")
   list(saved = list(student_terms = meta))
@@ -852,7 +854,7 @@ cedar_student_terms_staleness <- function(data_dir, ext = ".qs") {
   target <- file.path(data_dir, paste0("cedar_student_terms", ext))
   if (!file.exists(target)) return("cedar_student_terms has not been built")
   sources <- file.path(data_dir, paste0("cedar_", c("registrations", "class_list_descriptions",
-                                                    "programs", "degrees"), ext))
+                                                    "programs", "degrees", "sections"), ext))
   sources <- sources[file.exists(sources)]
   newer <- sources[file.mtime(sources) > file.mtime(target)]
   if (length(newer) > 0L) {

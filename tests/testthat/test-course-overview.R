@@ -551,7 +551,7 @@ test_that("the whole Course Dynamics payload is keyed on the course", {
   rn_objects <- list(
     cedar_registrations = rn$cedar_registrations, cedar_sections = rn$cedar_sections,
     cedar_student_terms = attach_test_student_terms(suppressMessages(build_student_terms(
-      rn$cedar_registrations, programs = NULL, degrees = NULL,
+      rn$cedar_registrations, programs = NULL, degrees = NULL, sections = rn$cedar_sections,
       edges = list(last_enrolled_complete = 202110L)
     ))),
     # The demographics denominator reads the course-term table built over the
