@@ -104,6 +104,9 @@ changelog:
       - kind: new
         text: "Drops, a new page under Courses, for planning which courses and sections to offer. Term by term, one term type at a time, it shows the share of registrations dropped before the drop deadline and the share of students at census who withdrew after it, each beside its line, with a term that has not ended drawn on its own as its count so far. Where They Drop reads the same two shares by college, course level, section length and campus, each group beside every course, with the group furthest above it named. Which Courses lists every course that lost a student in the latest term with grades, the most withdrawals first, beside its usual share, and the courses that lost more students than they usually do, with a course's second-half sections on a row of their own. Who Drops reads the same two shares by the students who dropped: class standing, first term here or continuing, the credit load they carried, and major."
         tab: "drops"
+      - kind: easier
+        text: "Regstats gives its results in a few seconds, where every college at once could take a minute. It reads each course's earlier terms in one pass, and its numbers are the same as before."
+        tab: "registration"
 
   - version: "v2.5.0"
     date: "2026-12-05"

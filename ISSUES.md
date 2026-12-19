@@ -8248,6 +8248,20 @@ conversion kept every UNM group's codes exactly; the audit now reports
 `unheld_codes` and the codes a list leaves out (a variant under a group
 program's name, a pre-major with no `leads_to`), and found none.
 
+**M114 — Regstats spent a minute building a table for every course's
+history.** **Done 2026-12-19.** `add_prior_history_stats()`
+(`R/trunk/history-stats.R`) read each course's earlier terms with
+`group_modify()`, building a table per course: 95% of a Regstats run over
+every college of ABQ and EA (59 s of 62 on this Mac, Fall 2026, every level),
+the same 30 to 65 s production's report timings show. It now reads every
+history in one pass over the rows, with the same arithmetic, so the numbers
+are the same to the last bit: `get_reg_stats()` gave identical results before
+and after on three real scopes (every college, Fall 2026; Arts and Sciences,
+Spring 2026; two terms of lower-division courses), in 4.6 s, 2.4 s and 2.4 s
+instead of 59, 23 and 12. `test-history-stats.R` holds each group against its
+history read alone. Found planning the College page's This Term section,
+which reads Regstats for every college.
+
 **M113 — Each page shapes its own lines for `plot_rate_lines()`.** Open;
 found 2026-12-18, adding Courses > Drops. A line per group beside a dotted
 line for everyone is built the same way, under each page's own column names,

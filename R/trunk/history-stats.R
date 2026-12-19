@@ -3,13 +3,25 @@
 # observed history (denominator n); fewer than two observations cannot supply SD.
 prior_history_stats <- function(values) {
   stopifnot(is.numeric(values))
+  tibble::as_tibble(.prior_history_running(values, seq_along(values) == 1L))
+}
+
+# The running statistics down one vector that holds several histories, one
+# after another: each history starts where `starts` is TRUE, and nothing
+# before it counts in it. One pass over the rows, with the arithmetic of a
+# history read on its own, so the numbers are the same to the last bit.
+.prior_history_running <- function(values, starts) {
   size <- length(values)
   counts <- integer(size)
   means <- spreads <- rep(NA_real_, size)
   totals <- numeric(size)
   n <- 0L
   avg <- m2 <- total <- 0
-  for (i in seq_along(values)) {
+  for (i in seq_len(size)) {
+    if (starts[i]) {
+      n <- 0L
+      avg <- m2 <- total <- 0
+    }
     counts[i] <- n
     totals[i] <- total
     if (n > 0L) means[i] <- avg
@@ -22,13 +34,17 @@ prior_history_stats <- function(values) {
       total <- total + values[i]
     }
   }
-  tibble::tibble(hist_n = counts, hist_mean = means,
-                 hist_sd = spreads, hist_sum = totals)
+  list(hist_n = counts, hist_mean = means, hist_sd = spreads, hist_sum = totals)
 }
 
 # Append prior-only summaries to uniquely ordered observations within groups.
 # Generic infrastructure: callers define both the grouping and ordering grain.
 # Tied/unknown ordering values are rejected rather than depending on row order.
+# The rows come back as a grouped split would give them: the groups in
+# group_by()'s order, each group's rows in time, the group columns first.
+# Every group is read in one pass over the rows (.prior_history_running()):
+# a table built for each group took a minute of Regstats' run over every
+# course of two campuses.
 add_prior_history_stats <- function(df, values, groups, order_by) {
   required <- unique(c(values, groups, order_by))
   if (!all(required %in% names(df))) stop("Missing history columns: ",
@@ -37,19 +53,28 @@ add_prior_history_stats <- function(df, values, groups, order_by) {
   if (anyNA(df[[order_by]]) || anyDuplicated(as.data.frame(df[keys]))) {
     stop("Prior history requires a unique, non-missing ordering value within each group.")
   }
-  df <- dplyr::ungroup(df) %>% dplyr::arrange(.data[[order_by]])
-  append_stats <- function(rows) {
+  not_numeric <- values[!vapply(values, function(v) is.numeric(df[[v]]), logical(1))]
+  if (length(not_numeric) > 0L) {
+    stop("Prior history reads numbers: ", paste(not_numeric, collapse = ", "), " is not numeric.")
+  }
+  df <- dplyr::ungroup(df)
+  append_stats <- function(rows, starts) {
     for (value in values) {
-      stats <- prior_history_stats(rows[[value]])
+      stats <- .prior_history_running(rows[[value]], starts)
       rows[paste0(value, "_", names(stats))] <- stats
     }
     rows
   }
-  if (nrow(df) == 0L) return(append_stats(df))
-  df %>%
-    dplyr::group_by(dplyr::across(dplyr::all_of(groups))) %>%
-    dplyr::group_modify(~ append_stats(.x)) %>%
-    dplyr::ungroup()
+  if (nrow(df) == 0L) return(append_stats(df, logical(0)))
+  df <- tibble::as_tibble(df) %>%
+    dplyr::arrange(dplyr::across(dplyr::all_of(groups)), .data[[order_by]])
+  group_id <- dplyr::group_indices(dplyr::group_by(df, dplyr::across(dplyr::all_of(groups))))
+  starts <- c(TRUE, group_id[-1L] != group_id[-length(group_id)])
+  # A new table of the columns alone, as a grouped split builds: the input's
+  # own stamps (a measure table's build and edges) are not this table's.
+  cols <- c(groups, setdiff(names(df), groups))
+  out <- tibble::new_tibble(stats::setNames(lapply(cols, function(col) df[[col]]), cols), nrow = nrow(df))
+  append_stats(out, starts)
 }
 
 # The same statistics at one point of each group's history: the observations
