@@ -3295,8 +3295,10 @@ details.cedar-fold-warning a {
 }
 
 /* ── Regstats tab cards: each screen tab's count and its top courses ─────── */
-/* A button per tab (Shiny's action-button binding); a click opens the tab.
-   Styled as the Home page's question cards, so it reads as something to open. */
+/* A button per tab on Regstats (a click opens the tab), a link on College (it
+   opens Regstats on the tab). Styled as the Home page's question cards, so it
+   reads as something to open; as a link it keeps the card's own colours and
+   no underline, so it looks the same either way. */
 .rs-tab-cards {
   display: grid;
   gap: var(--space-2);
@@ -3316,12 +3318,14 @@ details.cedar-fold-warning a {
   min-width: 0;
   padding: var(--space-2) var(--space-3);
   text-align: left;
+  text-decoration: none;
   transition: background 0.14s, border-color 0.14s;
 }
 .rs-tab-card:hover,
 .rs-tab-card:focus-visible {
   background: var(--surface-warm);
   border-color: var(--link-color);
+  color: var(--text-heading);
 }
 .rs-tab-card[aria-current="true"] { border-color: var(--cedar-green-mid); box-shadow: inset 0 3px 0 var(--cedar-green-mid); }
 .rs-tab-card-title {

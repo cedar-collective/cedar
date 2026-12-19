@@ -68,6 +68,11 @@ const waitShown = async () => {
 // This Term's cards, as drawn.
 const readCards = (sel = `#${NS}tt_cards .rs-tab-card`) => page.$$eval(sel, (els) => els.map((a) => ({
   tag: a.tagName, href: a.getAttribute('href') || '',
+  // How it is drawn: a link card keeps the card's look (no underline, its
+  // title greyer than its figure), as Regstats' button cards do.
+  look: { underline: getComputedStyle(a).textDecorationLine,
+          title: getComputedStyle(a.querySelector('.rs-tab-card-title')).color,
+          figure: getComputedStyle(a.querySelector('.rs-tab-card-num')).color },
   title: a.querySelector('.rs-tab-card-title')?.textContent.trim(),
   courses: Number((a.querySelector('.rs-tab-card-num')?.textContent || '').replace(/,/g, '')),
   top: [...a.querySelectorAll('.rs-tab-card-course')].map((x) => x.textContent.trim()) })));
@@ -150,6 +155,8 @@ try {
     return c.tag === 'A' && q.get('tab') === 'registration' && q.get('autorun') === 'true' && q.get('college') === college &&
       q.get('level') === 'lower' && q.get('subtab') === c.title && /^\d{6}$/.test(q.get('term') || '') && q.get('min_wait');
   }), `each card opens Regstats on its tab, set to the college, term, levels and thresholds (${cards[0]?.href.slice(0, 120)})`);
+  ok(cards.every((c) => c.look.underline === 'none' && c.look.title !== c.look.figure),
+     `the cards are drawn as cards, not underlined links (${JSON.stringify(cards[0]?.look)})`);
   const order = await page.evaluate((ns) => {
     const top = (id) => document.getElementById(`${ns}${id}`).getBoundingClientRect().top;
     return top('tt_cards') < top('majors_plot');
@@ -323,6 +330,8 @@ try {
   await waitForSelector(page, '#regstats-rs_tab_highlights .rs-tab-card', { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
   const theirs = (await readCards('#regstats-rs_tab_highlights .rs-tab-card')).find((c) => c.title === card.title);
+  ok(theirs && JSON.stringify(theirs.look) === JSON.stringify(card.look),
+     `and looks the same as Regstats' card (${JSON.stringify(card.look)} / ${JSON.stringify(theirs?.look)})`);
   ok(theirs && theirs.courses === card.courses && theirs.top.join('|') === card.top.join('|'),
      `${card.title}'s card is Regstats' own (${card.courses}: ${card.top.join(', ')}; Regstats ${theirs?.courses}: ${theirs?.top.join(', ')})`);
   const open = await page.evaluate(() => document.querySelector('#regstats-rs_tab_highlights .rs-tab-card[aria-current="true"] .rs-tab-card-title')?.textContent.trim());
