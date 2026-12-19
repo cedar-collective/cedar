@@ -8094,7 +8094,7 @@ this table says which entries are one piece of work, and of what kind.
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88, M111 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6, M89, M90, M92, M97, M102, M103, M112, M113 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90, M92, M97, M102, M103, M112, M113, M115 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -8247,6 +8247,36 @@ against `programs.csv` (a pre-major code is refused: it joins through
 conversion kept every UNM group's codes exactly; the audit now reports
 `unheld_codes` and the codes a list leaves out (a variant under a group
 program's name, a pre-major with no `leads_to`), and found none.
+
+**M115 — Cards are drawn eleven ways.** Open; found 2026-12-19 reviewing
+card formatting after College's This Term cards came out underlined (a card
+written for a button, used as a link; fixed 217e9b63). Two families, which is
+right: a figure card (a number to read) and a link card (somewhere to go). But
+within them, on the local app:
+- *Figure cards*, five looks for one anatomy (an eyebrow, a figure, a label):
+  `cedar_stat_card()` (centred, 23 px figure, 11.5 px label; Low Enrollment,
+  Gen Ed through its own `.stat_card()` wrapper), `cedar_finding_card()` (left,
+  13 px charcoal eyebrow, 23 px figure), `cedar_takeaway_card()` (left, 12 px
+  muted eyebrow, 48 px figure), `rs-tab-card` (12 px grey eyebrow, 24 px green
+  figure), and `dept-headcount-card` (server.R: centred, 32 px figure, a 1 px
+  border the others lack and a green top rule). The eyebrow alone is set four
+  ways (12 or 13 px, weight 600 or 700, three colours, two letter spacings).
+- *Written by hand outside the helpers*: Pathways builds `div(class =
+  "stat-card", ...)` six times and `outcome-card` with a coloured left border
+  and figure in inline `style = paste0(...)` (a value, so the inline-style
+  ratchet does not count it, and its colours do not follow dark mode);
+  server.R's Usage `metric_card()` puts the figure in an `h4`; Dept Dashboard
+  draws `dd-trend-card` and `movement-card` its own way.
+- *Link cards*: `cedar-home-card` (white, icon, a 4 px coloured left stripe),
+  `cedar-home-question` (white, warm border) and `rs-tab-card` (styled as the
+  question card), each with its own CSS, and only `rs-tab-card` used as both a
+  link and a button.
+*Done when:* one figure card with three sizes by where it sits (in a row of
+several; beside a chart; a finding with its bar), one eyebrow, figure and label
+style shared by all three, tones as modifiers; one link card base that looks
+the same as a link or a button, the Home stripe a variant; every card drawn by
+its helper, and `test-architecture.R` holding the component classes to
+`ui-helpers.R`.
 
 **M114 — Regstats spent a minute building a table for every course's
 history.** **Done 2026-12-19.** `add_prior_history_stats()`
