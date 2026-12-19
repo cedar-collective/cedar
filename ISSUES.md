@@ -1427,6 +1427,17 @@ one (`downstream-glance`, "Execution context was destroyed") and two others
 failed checks that passed on a restarted process (`concurrent-by-major`'s
 Spring re-read, `enrollment-projections`' scenario).
 
+Seen again 2026-12-18, in the end-of-day run, on `main` with Courses > Drops:
+one process ran the first sessions, `drops`, `page-loading`, `graduation`,
+`retention-dashboard`, `credit-timeline`, `course-formats`, `college` and
+`reports-smoke` (smoke), with no restart between them, against the rule above;
+it was killed in `reports-smoke`'s `all` scope at Course Dynamics Retention
+(`OOMKilled=true`, "the CEDAR app reloaded itself"). On a restarted process
+(3.04 GiB after its build-ahead) the `retention` scope passed and left it at
+3.48 GiB. The build-ahead readings that day were 2.94 to 2.98 GiB before Who
+Drops and 3.02 to 3.06 GiB after: inside the spread between starts above, so
+they do not show what Who Drops' count adds.
+
 ### Reproduction
 
 Start the local app, wait for `[preload] 25 of 25`, then run the suites above
