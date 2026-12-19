@@ -8261,6 +8261,14 @@ Spring 2026; two terms of lower-division courses), in 4.6 s, 2.4 s and 2.4 s
 instead of 59, 23 and 12. `test-history-stats.R` holds each group against its
 history read alone. Found planning the College page's This Term section,
 which reads Regstats for every college.
+The same day, its memory: a run copied the whole class list without the
+excluded courses (350 MB kept for the run, all terms) and peaked 0.7 to 0.8 GB
+above its start, for a result of about 1 MB. Each pass now takes its own rows
+and leaves the excluded courses out of those, which halves the peak (about
++420 MB on five real scopes, results identical). The waitlist pass had been
+covered only by that copy: its own exclusion reads the term's rows, where a
+course carries only its new code, so a course the list names by a former code
+was kept there. `test-regstats.R` now waitlists a student in such a course.
 
 **M113 — Each page shapes its own lines for `plot_rate_lines()`.** Open;
 found 2026-12-18, adding Courses > Drops. A line per group beside a dotted

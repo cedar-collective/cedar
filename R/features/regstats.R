@@ -898,12 +898,17 @@ get_reg_stats <- function(students, courses, opt, course_terms) {
   # The excluded-course list by course, read once over both whole tables: a
   # course the list names under any code it has carried is excluded in every
   # term and from course_terms, counted by course (drop_excluded_courses(), M39).
-  # Every pass below then reads the same courses.
+  # Every pass below then reads the same courses. The class list is not copied
+  # without them: a copy of the whole list was the run's largest cost in
+  # memory (about 350 MB of a 0.8 GB peak). Each pass that reads it takes its
+  # own rows and leaves the excluded courses out of those (without_excluded());
+  # the former codes are read per course, and no excluded course is flagged.
   excluded_ids <- if (exists("excluded_courses")) excluded_course_ids(students, courses) else character(0)
-  if (length(excluded_ids) > 0) {
-    students <- students[!course_code_in(students$subject_course, excluded_ids), ]
-    courses <- courses[!course_code_in(courses$subject_course, excluded_ids), ]
+  without_excluded <- function(df) {
+    if (length(excluded_ids) == 0) return(df)
+    df[!course_code_in(df$subject_course, excluded_ids), ]
   }
+  courses <- without_excluded(courses)
 
   # For studio testing
   #opt <- list()
@@ -1123,6 +1128,7 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   wait_group_cols <- c("campus", "college", "term", "part_term",
                        "subject_course", "course_title")
   wait_scoped_students <- filter_class_list(students, wait_opt) %>%
+    without_excluded() %>%
     ensure_waitlist_course_title(courses)
   wait_demand <- get_true_waitlisted_rows(wait_scoped_students) %>%
     summarize_waitlist_demand(wait_group_cols, count_name = "waiting")
@@ -1416,7 +1422,8 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   # the students registered so far, set against earlier terms' counts at census. Every row a screen
   # raised carries it as `at_census`, so the page names each count for what
   # it is (ISSUES I121).
-  flagged[["count_point"]] <- regstats_count_point(students, courses, flagged)
+  flagged[["count_point"]] <- regstats_count_point(
+    without_excluded(students[c("term", "subject_course", "as_of_date")]), courses, flagged)
   flagged <- attach_regstats_count_point(flagged)
 
   if (!using_custom_thresholds) {

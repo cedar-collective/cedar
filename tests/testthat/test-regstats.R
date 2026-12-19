@@ -304,6 +304,21 @@ test_that("Regstats excludes a course the list names by a former code, on every 
   raw <- get_reg_stats(rn$cedar_registrations, rn$cedar_sections, opt, course_terms = rn_terms)
   expect_false("HIST 3201" %in% raw$all_flagged_courses)
   expect_equal(sort(raw$sat$subject_course), c("LING 2110", "SOCI 2315"))
+
+  # The waitlist pass reads Spring 2021 alone, where the course carries only
+  # HIST 3201, so it must be told which courses are out: one more student, on
+  # the waitlist for HIST 3201 that term, with every waitlist read.
+  waiting <- rn$cedar_registrations[rn$cedar_registrations$student_id == "RN01-R5", ]
+  waiting$student_id <- "RN01-W5"
+  waiting$registration_status_code <- "WL"
+  regs <- dplyr::bind_rows(rn$cedar_registrations, waiting)
+  opt$thresholds$min_wait <- 1
+  wait_terms <- course_terms_for(regs, rn$cedar_sections)
+  out <- get_reg_stats(regs, rn$cedar_sections, opt, course_terms = wait_terms)
+  expect_false("HIST 3201" %in% c(out$waits$subject_course, out$waits_by_course$subject_course))
+  rlang::local_bindings(excluded_courses = "NONE 0000", .env = .GlobalEnv)
+  kept <- get_reg_stats(regs, rn$cedar_sections, opt, course_terms = wait_terms)
+  expect_true("HIST 3201" %in% kept$waits_by_course$subject_course)
 })
 
 test_that("Regstats reads a course on every section listed under its code (I138)", {
