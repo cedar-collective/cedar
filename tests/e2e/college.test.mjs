@@ -1,5 +1,16 @@
 // College: one college at a glance, its students apart from its courses
-// (R/modules/college.R over build_college_page()).
+// (R/modules/college.R over build_college_page()), under This Term
+// (build_this_term_signals()).
+//
+// This Term comes first: six cards, Regstats' screens in its order, each with
+// its count and at most three courses, each opening Regstats on its tab set to
+// the same college, term, levels and thresholds, where the same count stands;
+// Worth a Look's three groups, each its count and, where it has courses, its
+// chart and list; its method filled; the scope bar naming the term and the
+// thresholds. Every college at once shows This Term alone, with at least as
+// many courses on each card as one college, and asks for one college for the
+// rest. A changed threshold is named on the settings' closed line and in the
+// scope bar, carried by the cards' links and by a copied link.
 //
 // Asserts the page is on the navigation bar beside the Departments menu,
 // which holds Dept Dashboard and Dept Trends; it reads nothing until a
@@ -29,6 +40,8 @@ const LINES = ['majors', 'returning', 'enrollment', 'gen_ed', 'dfw', 'online'];
 const RATES = ['returning', 'dfw', 'online'];
 const LINKS = { majors: 'headcount', returning: 'retention', enrollment: 'enrollment',
                 gen_ed: 'gen-ed', dfw: 'dfw-rates', online: 'course-formats' };
+const SCREENS = ['Enrollment Bumps', 'Enrollment Dips', 'High Waitlists', 'Saturation', 'Early Drops', 'Late Drops'];
+const FAMILIES = ['short', 'moving', 'other'];
 const LABEL = 'college-load-loading-label';
 const PROGRESS = /^Reading .+ \(\d of \d\)…/;
 
@@ -38,11 +51,13 @@ const plot = (id) => page.evaluate((el) => {
   const root = document.getElementById(el);
   const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
   if (!p || !p.data) return null;
+  // A one-point line can carry its values as one value, not a list.
+  const list = (v) => [].concat(v == null ? [] : v);
   return { names: p.data.map((t) => t.name), dash: p.data.map((t) => t.line?.dash || ''),
            colors: p.data.map((t) => t.line?.color || t.marker?.color || ''),
-           x: p.data.map((t) => (t.x || []).map(String)), y: p.data.map((t) => (t.y || []).map((v) => (v == null ? null : Number(v)))),
-           order: (p.layout?.xaxis?.categoryarray || []).map(String),
-           hovers: p.data.map((t) => (t.hovertext || t.text || []).map(String)) };
+           x: p.data.map((t) => list(t.x).map(String)), y: p.data.map((t) => list(t.y).map((v) => (v == null ? null : Number(v)))),
+           order: list(p.layout?.xaxis?.categoryarray).map(String),
+           hovers: p.data.map((t) => list(t.hovertext || t.text).map(String)) };
 }, `${NS}${id}`);
 const href = (id) => page.$eval(`#${NS}${id} a`, (a) => a.getAttribute('href')).catch(() => '');
 const text = (id) => page.$eval(`#${NS}${id}`, (el) => el.innerText.replace(/\s+/g, ' ').trim()).catch(() => '');
@@ -50,6 +65,22 @@ const waitShown = async () => {
   await waitForSelector(page, `#${NS}online_latest .stat-card, #${NS}online_latest .text-note`, { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
 };
+// This Term's cards, as drawn.
+const readCards = (sel = `#${NS}tt_cards .rs-tab-card`) => page.$$eval(sel, (els) => els.map((a) => ({
+  tag: a.tagName, href: a.getAttribute('href') || '',
+  title: a.querySelector('.rs-tab-card-title')?.textContent.trim(),
+  courses: Number((a.querySelector('.rs-tab-card-num')?.textContent || '').replace(/,/g, '')),
+  top: [...a.querySelectorAll('.rs-tab-card-course')].map((x) => x.textContent.trim()) })));
+const waitCards = async () => {
+  await waitForSelector(page, `#${NS}tt_cards .rs-tab-card`, { timeout: 300000 });
+  await waitForIdle(page, { timeout: 300000 });
+};
+const setNumber = (id, value) => page.evaluate((el, v) => {
+  const input = document.getElementById(el);
+  input.value = v;
+  window.jQuery(input).trigger('change');
+}, id, String(value));
+const query = (h) => new URLSearchParams(h.replace(/^\?/, ''));
 // Every label the loading notice shows from now on.
 const recordLabels = () => page.evaluate((id) => {
   window.__collegeLabels = [];
@@ -65,7 +96,10 @@ const hex = (rgb) => '#' + (rgb.match(/\d+/g) || []).slice(0, 3).map((n) => Numb
 
 try {
   await connect(page, { tab: 'college', expect: 'College' });
-  await requireIds(page, [`${NS}cp_college`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}majors_plot`,
+  await requireIds(page, [`${NS}cp_college`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}cp_level`,
+                          `${NS}cp_min_wait`, `${NS}cp_threshold_state`, `${NS}tt_cards`, `${NS}tt_guide`,
+                          `${NS}tt_short`, `${NS}tt_moving`, `${NS}tt_other`, `${NS}method_this_term`,
+                          `${NS}majors_plot`,
                           `${NS}majors_table`, `${NS}majors_latest`, `${NS}returning_plot`, `${NS}returning_table`,
                           `${NS}enrollment_plot`, `${NS}enrollment_table`, `${NS}gen_ed_plot`, `${NS}gen_ed_table`,
                           `${NS}dfw_plot`, `${NS}dfw_table`,
@@ -102,6 +136,49 @@ try {
 
   const scope = await text('scope');
   ok(new RegExp(`\\(${college}\\)`).test(scope), `the scope bar names the college (${scope.slice(0, 80)})`);
+  // The scope bar's labels are drawn in capitals.
+  ok(/This term (Fall|Spring|Summer) \d{4}/i.test(scope) && /standard thresholds/.test(scope),
+     `the scope bar names This Term's term and its thresholds (${(scope.match(/This term.*?thresholds/i) || [''])[0]})`);
+
+  // ── This Term ──
+  const cards = await readCards();
+  ok(cards.map((c) => c.title).join(',') === SCREENS.join(','), `This Term has a card a screen, in Regstats' order (${cards.map((c) => c.title)})`);
+  ok(cards.every((c) => c.top.length <= 3 && (c.courses === 0) === (c.top.length === 0)),
+     `each card names at most three courses, and none when it has none (${cards.map((c) => `${c.courses}/${c.top.length}`)})`);
+  ok(cards.every((c) => {
+    const q = query(c.href);
+    return c.tag === 'A' && q.get('tab') === 'registration' && q.get('autorun') === 'true' && q.get('college') === college &&
+      q.get('level') === 'lower' && q.get('subtab') === c.title && /^\d{6}$/.test(q.get('term') || '') && q.get('min_wait');
+  }), `each card opens Regstats on its tab, set to the college, term, levels and thresholds (${cards[0]?.href.slice(0, 120)})`);
+  const order = await page.evaluate((ns) => {
+    const top = (id) => document.getElementById(`${ns}${id}`).getBoundingClientRect().top;
+    return top('tt_cards') < top('majors_plot');
+  }, NS);
+  ok(order, 'This Term comes before the college\'s students and courses');
+  for (const f of FAMILIES) {
+    const said = await text(`tt_${f}`);
+    const n = Number(((said.match(/([\d,]+) courses? /) || [])[1] || 'NaN').replace(/,/g, ''));
+    ok(Number.isFinite(n), `Worth a Look's ${f} group says how many courses it holds (${said.slice(0, 80)})`);
+    if (n > 0) {
+      await waitForSelector(page, `#${NS}tt_table_${f} .rt-tbody .rt-tr`, { timeout: 60000 });
+      const drawnPlot = await page.evaluate((id) => {
+        const el = document.getElementById(id);
+        return !!el?.classList.contains('js-plotly-plot') || !!el?.querySelector('.js-plotly-plot') ||
+          /No course in this group/.test(el?.textContent || '');
+      }, `${NS}tt_plot_${f}`);
+      ok(drawnPlot, `Worth a Look's ${f} group draws its chart, or says why not`);
+    }
+  }
+  // The guide is in a closed fold, so its words are read, not its drawn text.
+  ok((await page.evaluate((id) => document.getElementById(id)?.textContent.trim().length || 0, `${NS}tt_guide`)) > 200,
+     'how to read the charts is written');
+  ok((await page.evaluate((id) => document.getElementById(id)?.textContent.trim().length || 0, `${NS}method_this_term`)) > 400,
+     'This Term\'s method is filled');
+  const fold = await page.evaluate((id) => {
+    const d = document.getElementById(id).closest('details');
+    return { open: d.open, state: document.getElementById(id).textContent.trim() };
+  }, `${NS}cp_threshold_state`);
+  ok(!fold.open && fold.state === 'standard values', `This Term's settings are closed, on the standard values (${fold.state})`);
 
   let drawn = 0;
   for (const part of LINES) {
@@ -190,6 +267,37 @@ try {
 
   await page.screenshot({ path: '/tmp/cedar-college.png', fullPage: true });
 
+  // ── Every college at once: This Term alone ──
+  await page.evaluate((id, v) => document.getElementById(id).selectize.setValue(v), `${NS}cp_college`, 'all');
+  await runAndWait(page, `${NS}cp_button`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}tt_cards .rs-tab-card`, { timeout: 300000 });
+  await waitFor(page, (id) => /All colleges/.test(document.getElementById(id)?.textContent || ''),
+                { timeout: 300000, args: [`${NS}scope`] });
+  await waitForIdle(page, { timeout: 300000 });
+  const every = await readCards();
+  ok(every.length === cards.length && every.every((c, i) => c.courses >= cards[i].courses),
+     `every college's cards hold at least the college's courses (${every.map((c) => c.courses)} against ${cards.map((c) => c.courses)})`);
+  ok(every.every((c) => !query(c.href).has('college')), 'every college\'s cards open Regstats on every college');
+  const alone = await page.evaluate((ns) => ({
+    hidden: document.getElementById(`${ns}majors_plot`).offsetParent === null,
+    prompt: [...document.querySelectorAll('.empty-state')].some((el) => el.offsetParent !== null && /Pick one college/.test(el.textContent)) }), NS);
+  ok(alone.hidden && alone.prompt, `every college shows This Term alone, and asks for one college for the rest (${JSON.stringify(alone)})`);
+  ok(/^College All colleges/i.test(await text('scope')), 'the scope bar says every college');
+
+  // ── A changed threshold ──
+  const waitsBefore = every.find((c) => c.title === 'High Waitlists').courses;
+  await setNumber(`${NS}cp_min_wait`, 1);
+  const changed = await waitFor(page, (id) => /changed: Min Waiting 1 \(standard \d+\)/.test(document.getElementById(id)?.textContent || ''),
+                                { timeout: 15000, args: [`${NS}cp_threshold_state`] });
+  ok(changed, 'a changed threshold is named on the settings\' closed line');
+  await runAndWait(page, `${NS}cp_button`, { timeout: 300000 });
+  await waitFor(page, (id) => /changed thresholds/.test(document.getElementById(id)?.textContent || ''),
+                { timeout: 300000, args: [`${NS}scope`] });
+  await waitForIdle(page, { timeout: 300000 });
+  const lowered = await readCards();
+  ok(lowered.find((c) => c.title === 'High Waitlists').courses >= waitsBefore && lowered.every((c) => query(c.href).get('min_wait') === '1'),
+     `with fewer waiting needed, as many courses or more are on High Waitlists, and the cards carry it (${waitsBefore} -> ${lowered.find((c) => c.title === 'High Waitlists').courses})`);
+
   await connect(page, { tab: 'college', search: `tab=college&autorun=true&college=${college}`, expect: 'College' });
   await recordLabels();
   const restored = await waitFor(page, (id, v) => document.getElementById(id)?.value === v,
@@ -201,6 +309,24 @@ try {
     const again = (await labels()).filter((l) => PROGRESS.test(l));
     ok(again.length === 0, `a college already built names no part (${again.map((l) => l.split(' (cached')[0])})`);
   }
+
+  // A copied link carries a changed threshold.
+  await connect(page, { tab: 'college', search: `tab=college&autorun=true&college=${college}&min_wait=1`, expect: 'College' });
+  const carried = await waitFor(page, (id) => /changed thresholds/.test(document.getElementById(id)?.textContent || ''),
+                                { timeout: 300000, args: [`${NS}scope`] });
+  ok(carried, 'a link with a changed threshold restores and runs it');
+  await waitForIdle(page, { timeout: 300000 });
+
+  // A card's count is Regstats' own, for the same scope.
+  const card = cards.find((c) => c.courses > 0) || cards[0];
+  await connect(page, { tab: 'registration', search: card.href.replace(/^\?/, ''), expect: 'Regstats' });
+  await waitForSelector(page, '#regstats-rs_tab_highlights .rs-tab-card', { timeout: 300000 });
+  await waitForIdle(page, { timeout: 300000 });
+  const theirs = (await readCards('#regstats-rs_tab_highlights .rs-tab-card')).find((c) => c.title === card.title);
+  ok(theirs && theirs.courses === card.courses && theirs.top.join('|') === card.top.join('|'),
+     `${card.title}'s card is Regstats' own (${card.courses}: ${card.top.join(', ')}; Regstats ${theirs?.courses}: ${theirs?.top.join(', ')})`);
+  const open = await page.evaluate(() => document.querySelector('#regstats-rs_tab_highlights .rs-tab-card[aria-current="true"] .rs-tab-card-title')?.textContent.trim());
+  ok(open === card.title, `and Regstats opens on its tab (${open})`);
 
   const inError = await outputsInError(page, NS);
   ok(inError.length === 0, `no output is in error (${inError.join('; ')})`);

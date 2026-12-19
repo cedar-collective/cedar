@@ -1,0 +1,204 @@
+# this-term-signals.R — what is unusual in a college's courses this term
+#
+# The College page's This Term section: Regstats' screens for one college, or
+# for every college, in the term being registered for, read at a glance. Each
+# screen is a card: how many courses it raised and the three with the most
+# students behind the flag (regstats_tab_highlights()). Under the cards, Worth
+# a Look sets every raised course once, in three groups, by its count against
+# its usual and how full its seats are (build_registration_watch()). Nothing
+# is counted here: get_reg_stats() screens, and the two readers shape.
+#
+# The section reads one term, its campuses and its course levels, under the
+# screens' thresholds; a reader may change the levels and the thresholds, and
+# the scope says whether the run is on the standard ones. The result is the
+# page's own, kept by the module (cedar_shared_result()), so get_reg_stats()
+# is asked not to keep its day's file (`disk_cache = FALSE`).
+#
+#   THIS_TERM_LEVELS                the course levels it offers
+#   THIS_TERM_THRESHOLDS            the thresholds it reads, with their labels
+#   this_term_scope()               a run's scope, checked
+#   build_this_term_signals()       the payload
+#   regstats_threshold_sentences()  the thresholds in words (Regstats' too)
+#   this_term_method_notes()        how the section is counted
+#   format_this_term_signals()      the text preview
+
+# The course levels a run may read, by their names on the page; it opens on
+# lower division, as Regstats does.
+THIS_TERM_LEVELS <- c(lower = "Lower division", upper = "Upper division", grad = "Graduate")
+# The same, before "course" in a sentence.
+.THIS_TERM_LEVEL_ADJECTIVES <- c(lower = "lower-division", upper = "upper-division", grad = "graduate")
+THIS_TERM_DEFAULT_LEVEL <- "lower"
+
+# The screens' thresholds, by the names the page gives them.
+THIS_TERM_THRESHOLDS <- c(min_impacted = "Min Impacted", pct_sd = "Min SDs",
+                          chronic_fill_rate = "Chronic Fill Rate",
+                          min_wait = "Min Waiting", min_sat_terms = "Min Terms at Cap")
+
+#' A This Term run's scope, checked
+#'
+#' @param college A college code, or NULL (or "") for every college.
+#' @param term One term code: the term being registered for.
+#' @param campus The teaching campuses read.
+#' @param level Course levels (`THIS_TERM_LEVELS` names); none reads every level.
+#' @param thresholds The five screens' thresholds (`THIS_TERM_THRESHOLDS`).
+#' @param standard The standard thresholds, to say whether a run is on them.
+#' @return A list: `college` (NULL for every college), `term` (integer),
+#'   `campus`, `level` (NULL for every level), `thresholds` (numeric, in
+#'   `THIS_TERM_THRESHOLDS` order) and `standard` (TRUE when every threshold
+#'   is its standard value).
+this_term_scope <- function(college, term, campus, level, thresholds, standard) {
+  college <- as.character(college %||% character(0))
+  college <- college[nzchar(college)]
+  if (length(college) > 1L) stop("[this-term-signals.R] This Term reads one college, or every college.", call. = FALSE)
+  term <- suppressWarnings(as.integer(term))
+  if (length(term) != 1L || is.na(term)) {
+    stop("[this-term-signals.R] This Term reads one term, as a term code.", call. = FALSE)
+  }
+  campus <- sort(unique(as.character(campus)))
+  if (length(campus) == 0L) stop("[this-term-signals.R] This Term needs its campuses.", call. = FALSE)
+  level <- sort(unique(as.character(level %||% character(0))))
+  unknown <- setdiff(level, names(THIS_TERM_LEVELS))
+  if (length(unknown) > 0L) {
+    stop("[this-term-signals.R] Unknown course level: ", paste(unknown, collapse = ", "), call. = FALSE)
+  }
+  read <- function(values, what) {
+    missing <- setdiff(names(THIS_TERM_THRESHOLDS), names(values))
+    if (length(missing) > 0L) {
+      stop("[this-term-signals.R] ", what, " lack ", paste(missing, collapse = ", "), call. = FALSE)
+    }
+    out <- vapply(names(THIS_TERM_THRESHOLDS), function(k) suppressWarnings(as.numeric(values[[k]])), numeric(1))
+    if (anyNA(out)) {
+      stop("[this-term-signals.R] ", what, " need a number for ",
+           paste(names(out)[is.na(out)], collapse = ", "), call. = FALSE)
+    }
+    out
+  }
+  values <- read(thresholds, "The thresholds")
+  standard <- read(standard, "The standard thresholds")
+  list(college = if (length(college)) college else NULL, term = term, campus = campus,
+       level = if (length(level)) level else NULL, thresholds = as.list(values),
+       standard = isTRUE(all.equal(values, standard)))
+}
+
+#' What is unusual this term in a college's courses, or every college's
+#'
+#' @param students `cedar_registrations`, as the app loads it.
+#' @param sections `cedar_sections`.
+#' @param course_terms `cedar_course_terms`.
+#' @param scope [this_term_scope()].
+#' @param dims `cedar_dims`, for the college's name.
+#' @return A list: `scope` (with `college_name`: NA for every college, or a
+#'   code the mapping files do not name; the page offers only named ones),
+#'   `cards` ([regstats_tab_highlights()]: one row a screen), `watch`
+#'   ([build_registration_watch()]), `plot`
+#'   ([prepare_registration_watch_plot_data()]), `count_point` (where the
+#'   counts sit against census, a row per part of term), `baseline` (the
+#'   earlier terms read: `n_hist_terms`, `scope`, `coverage_note`) and
+#'   `course_key_note` (the courses that ran under another code, or NULL).
+build_this_term_signals <- function(students, sections, course_terms, scope, dims) {
+  need <- c("college", "term", "campus", "level", "thresholds", "standard")
+  if (!is.list(scope) || !all(need %in% names(scope))) {
+    stop("[this-term-signals.R] build_this_term_signals() takes this_term_scope()'s scope.", call. = FALSE)
+  }
+  opt <- list(course_campus = scope$campus, course_college = scope$college, term = as.character(scope$term),
+              level = scope$level, thresholds = scope$thresholds, disk_cache = FALSE)
+  flagged <- get_reg_stats(students, sections, opt, course_terms = course_terms)
+  watch <- build_registration_watch(flagged)
+  names_of <- college_code_names(dims)
+  base <- flagged$baseline_info
+  list(
+    scope = c(scope, list(college_name = if (is.null(scope$college)) NA_character_
+                                         else unname(names_of[scope$college]))),
+    cards = regstats_tab_highlights(flagged),
+    watch = watch,
+    plot = prepare_registration_watch_plot_data(watch),
+    count_point = flagged$count_point,
+    baseline = list(n_hist_terms = base$n_hist_terms, scope = base$scope, coverage_note = base$coverage_note),
+    course_key_note = flagged$course_key_info$note)
+}
+
+#' The screens' thresholds in words
+#'
+#' @param th The thresholds (`min_impacted`, `pct_sd`, `min_wait`,
+#'   `chronic_fill_rate`, `min_sat_terms`).
+#' @return Three sentences: enrollment and drops, waitlists, full classes.
+regstats_threshold_sentences <- function(th) {
+  one_sd <- isTRUE(as.numeric(th$pct_sd) == 1)
+  c(
+    sprintf(paste0(
+      "Enrollment and drops: we list a course when it is more than %s %s outside its usual range. The usual range is its ",
+      "average in earlier terms, give or take %s of its usual ups and downs (%s)."),
+      th$min_impacted, if (isTRUE(as.numeric(th$min_impacted) == 1)) "student" else "students", if (one_sd) "the size" else paste(th$pct_sd, "times the size"),
+      if (one_sd) "one standard deviation" else paste(th$pct_sd, "standard deviations")),
+    sprintf("Waitlists: at least %s %s still waiting, not counting anyone already registered in the course.",
+            th$min_wait, if (isTRUE(as.numeric(th$min_wait) == 1)) "student is" else "students are"),
+    sprintf(paste0(
+      "Full classes: at least %s%% of the seats are taken. A course is always full when that was true in at least %s earlier ",
+      "%s of the same season. It also needs at least %s %s at census."),
+      round(as.numeric(th$chronic_fill_rate) * 100), th$min_sat_terms,
+      if (isTRUE(as.numeric(th$min_sat_terms) == 1)) "term" else "terms", th$min_impacted,
+      if (isTRUE(as.numeric(th$min_impacted) == 1)) "student" else "students"))
+}
+
+#' How the This Term section is counted
+#'
+#' @param payload [build_this_term_signals()].
+#' @return Arguments for `cedar_method_notes()`: `start`, `count`, `compare`,
+#'   `left_out`, `caution` and `statistics`.
+this_term_method_notes <- function(payload) {
+  s <- payload$scope
+  w <- payload$watch
+  campuses <- paste(s$campus, collapse = " and ")
+  levels <- if (is.null(s$level)) "" else paste0(paste(.THIS_TERM_LEVEL_ADJECTIVES[s$level], collapse = " and "), " ")
+  near_full <- format(100 * .registration_watch_near_full(w$meta))
+  usually <- w$meta$n_usually_full
+  list(
+    start = paste0(
+      "We take every ", levels, "course ", if (is.null(s$college)) "taught" else "the college teaches", " at ",
+      campuses, " in ", fmt_term(s$term), ", and count its students and its drops from the class lists."),
+    count = c(
+      "Each card is one list: courses with more students than usual, courses with fewer, courses with students still waiting for a seat, full courses, and courses with more early drops or more late withdrawals than usual. A card gives how many courses are on its list and the three with the most students behind it.",
+      "Worth a look takes every course on any list and shows it once, for each campus, by the first of these that fits:",
+      paste0(REGISTRATION_WATCH_PATTERNS$label, ": ", REGISTRATION_WATCH_PATTERNS$sentence, "."),
+      "The number of students is the count at census, or the number registered so far if census has not come. The usual number is the average at census in earlier terms of the same season."),
+    compare = c(
+      "We compare each course with its own earlier terms of the same season and the same part of term.",
+      regstats_threshold_sentences(s$thresholds),
+      sprintf("Near full means at least %s%% of the seats are taken.", near_full),
+      if (!is.null(payload$baseline$n_hist_terms))
+        paste0("The earlier terms used: ", payload$baseline$n_hist_terms, " earlier term",
+               if (payload$baseline$n_hist_terms != 1) "s", ", ", payload$baseline$scope, "."),
+      payload$baseline$coverage_note,
+      payload$course_key_note),
+    left_out = c(
+      sprintf("%d %s near full most terms, with nothing else unusual. We count %s here and do not list %s.", usually,
+              if (usually == 1) "course is" else "courses are", if (usually == 1) "it" else "them",
+              if (usually == 1) "it" else "them"),
+      registration_watch_plot_note(payload$plot)),
+    caution = "A course on a list is unusual for itself. The list does not say why, and it is not a statistical test. With many courses, some will be outside their usual range by chance.",
+    statistics = "regstats#unusual-terms")
+}
+
+#' The This Term payload as text
+#'
+#' @param payload [build_this_term_signals()].
+#' @return One string: the scope, each card's count and top courses, then
+#'   Worth a Look by pattern.
+format_this_term_signals <- function(payload) {
+  s <- payload$scope
+  cards <- payload$cards
+  card_lines <- vapply(seq_len(nrow(cards)), function(i) {
+    top <- cards$top[[i]]
+    value <- if (cards$key[i] == "sat") sprintf("%.1f%%", 100 * top$value) else format(round(top$value), big.mark = ",")
+    paste0("  ", cards$tab[i], ": ", cards$courses[i], if (cards$courses[i] == 1) " course" else " courses",
+           if (nrow(top)) paste0(" (", paste0(top$label, " ", value, collapse = "; "), ")") else "")
+  }, character(1))
+  paste(c(
+    paste0("This term, ", fmt_term(s$term), "; ", if (is.null(s$college)) "every college" else
+             paste0(s$college_name, " (", s$college, ")"), "; ", paste(s$campus, collapse = ", "), "; ",
+           if (is.null(s$level)) "every level" else paste(s$level, collapse = ", "), "; ",
+           if (isTRUE(s$standard)) "standard thresholds" else "changed thresholds"),
+    paste0("Counts: ", regstats_count_point_fact(payload$count_point)),
+    "", "Each screen:", card_lines, "",
+    format_registration_watch(payload$watch)), collapse = "\n")
+}

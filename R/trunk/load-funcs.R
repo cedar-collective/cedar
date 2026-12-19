@@ -252,6 +252,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/drops-view.R")                # what the Drops page draws
   source_file("features/course-format-comparison-view.R")  # Course Formats: the same course taught two ways
   source_file("features/college-page.R")                # College: one college's lines, read off Retention's, DFW Rates' and Graduation's payloads
+  source_file("features/this-term-signals.R")           # College > This Term: Regstats' screens for one college, at a glance
   source_file("features/later-course.R")                # text-first preview: a course's students in a later course, by term, grade and instructor
   source_file("features/downstream-glance.R")           # Course Dynamics > Downstream > At a Glance: the five steps, read off the other views' payloads
   source_file("features/course-topics.R")               # text-first preview: a course's topics side by side, with one-instructor rates withheld
@@ -290,6 +291,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/graduation-summary.R")  # Dept Trends > Graduation: the far-along majors
     source_file("modules/holds-leaving.R")  # Bird's Eye > Holds: At Registration, Holds and Leaving
     source_file("modules/holds.R")       # Bird's Eye > Holds
+    source_file("modules/registration-watch.R")  # the screen cards and Worth a Look, for Regstats and College
     source_file("modules/college.R")     # College: reads Retention's, DFW Rates' and Graduation's jobs
     source_file("modules/waitlist.R")
     source_file("modules/regstats.R")

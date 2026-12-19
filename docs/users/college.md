@@ -7,12 +7,12 @@ nav_order: 1.5
 # College
 {: .fs-9 }
 
-**One college at a glance: its students and its courses, term by term**
+**One college at a glance: what is unusual in its courses this term, then its students and its courses, term by term**
 {: .fs-6 .fw-300 }
 
 ---
 
-College shows, for one college, its own line from each of the Bird's Eye pages, a topic a row. Each topic's chart draws the college's lines term by term, and beside the chart one card gives the topic's figure for the latest term: its students or registrations added together, or its first line's rate with the count behind it. It is on the navigation bar, beside Departments. Read it for which way each line is going, then follow the link under a chart to the page it comes from, where the full account is.
+College opens on **This Term**: the college's courses that look unusual in the term students are registering for, the signals Regstats gives, read at a glance. Below it the page shows, for one college, its own line from each of the Bird's Eye pages, a topic a row. Each topic's chart draws the college's lines term by term, and beside the chart one card gives the topic's figure for the latest term: its students or registrations added together, or its first line's rate with the count behind it. It is on the navigation bar, beside Departments. Read it for which way each line is going, then follow the link under a chart to the page it comes from, where the full account is.
 
 **"The college" means two things here, and the page keeps them apart.** **Students in Its Majors** counts the students whose major is in the college, wherever they take their courses. **Courses It Teaches** counts the students in the college's courses, whatever their major. A college can do well by one and not the other: its majors may come back at a high rate while its introductory courses hold many students from other colleges who struggle in them.
 
@@ -22,9 +22,23 @@ College shows, for one college, its own line from each of the Bird's Eye pages, 
 
 ## Controls
 
-Pick a college and press **Show College**. The page opens with no college; the college you last picked on another page is filled in for you. The first time anyone opens a college it takes a few seconds, and the loading notice names each part as it is read; after that it is kept for everyone, and the notice's estimate tells the two apart.
+Pick a college and press **Show College**. The page opens with no college; the college you last picked on another page is filled in for you. **All colleges** shows This Term for every college at once, and nothing below it: the students and courses are one college's lines. The first time anyone opens a college it takes a few seconds, and the loading notice names each part as it is read; after that it is kept for everyone, and the notice's estimate tells the two apart.
 
-The figures are read the way each page opens, so they are the numbers you would see there: fall terms, the main campus for students and the main and online campuses for courses.
+**This Term's settings**, folded under the College box, are Regstats' own: the course levels read (lower division unless you choose others) and the five thresholds that put a course on a list. Their closed line says whether they are the standard values or names each one you changed. The standard settings are built ahead for every college; your own take a few seconds. A copied link keeps them.
+
+The figures below This Term are read the way each page opens, so they are the numbers you would see there: fall terms, the main campus for students and the main and online campuses for courses.
+
+---
+
+## This Term
+
+The term students are registering for, at the main and online campuses, each course set against its own earlier terms of the same season. Before a part of term's census date, a course's count is the students registered so far; the scope bar gives the day the class list was pulled.
+
+**The cards** are Regstats' six lists: more students than usual (**Enrollment Bumps**), fewer (**Enrollment Dips**), students still waiting for a seat (**High Waitlists**), seats nearly all taken term after term (**Saturation**), and more early or late drops than usual. Each gives how many courses are on the list and the three with the most students behind the flag. A card opens Regstats on that list, set to the same college, term, levels and thresholds, where every course on it is listed.
+
+**Worth a Look** takes every course on a list once, in three groups (short of seats, demand moving, other), with a chart placing each course by its students against its usual and how full its seats are, and a list beside it. How to read the charts is in the blue fold above them.
+
+A course on a list is unusual for itself, not against other courses, and the list does not say why. Drops during the term in progress are on **Courses > Drops**.
 
 ---
 
@@ -50,4 +64,4 @@ The figures are read the way each page opens, so they are the numbers you would 
 
 ## What is not here yet
 
-Holds and the term being registered for (full courses, waitlists, sections running small and Regstats' courses worth a look) are not on the page yet. Each of those pages has its own College control.
+Holds, full courses and sections running small are not on the page yet. Each of those pages has its own College control.

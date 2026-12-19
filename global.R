@@ -608,6 +608,14 @@ if (is.na(cedar_preload_course_count) || cedar_preload_course_count < 0L) {
 cedar_preload_courses <- downstream_courses_ahead(read_report_timings(), cedar_preload_course_count)
 message("[global.R] Downstream built ahead for: ",
         if (length(cedar_preload_courses) > 0L) paste(cedar_preload_courses, collapse = ", ") else "no course")
+# The colleges the College page offers, and what its This Term section reads:
+# the term being registered for, the campuses Regstats opens on and the
+# screens' standard thresholds. ui.R, server.R and the preload below read them.
+cedar_college_page_choices <- college_page_choices(data_objects[["cedar_dims"]], data_objects[["cedar_student_terms"]],
+                                                   data_objects[["cedar_attempts"]])
+cedar_this_term_settings <- list(term = cedar_default_reg_term,
+                                 campus = cedar_campus_default(data_objects[["cedar_sections"]]),
+                                 thresholds = cedar_regstats_thresholds)
 # The tables Holds' two tabs read, for the preload here and the page (server.R).
 cedar_holds_leaving_tables <- list(
   student_terms = data_objects[["cedar_student_terms"]], holds = data_objects[["cedar_holds"]],
@@ -624,6 +632,13 @@ cedar_catalog_scan_root <- file.path(data_dir, "catalog-scans", cedar_institutio
 cedar_preload_shared_results(c(
   headcount_preload_jobs(data_objects[["cedar_programs"]], data_objects[["cedar_dims"]]),
   holds_preload_jobs(data_objects[["cedar_holds"]], CEDAR_HOLD_CODES, cedar_holds_leaving_tables),
+  # The College page opens on This Term: every college, then each, in about
+  # two seconds apiece.
+  college_this_term_preload_jobs(
+    list(registrations = data_objects[["cedar_registrations"]], sections = data_objects[["cedar_sections"]],
+         course_terms = data_objects[["cedar_course_terms"]], dims = data_objects[["cedar_dims"]]),
+    colleges = cedar_college_page_choices, term = cedar_this_term_settings$term,
+    campus = cedar_this_term_settings$campus, thresholds = cedar_this_term_settings$thresholds),
   graduation_preload_jobs(
     list(student_terms = data_objects[["cedar_student_terms"]], programs = data_objects[["cedar_programs"]],
          degrees = data_objects[["cedar_degrees"]], terms = data_objects[["cedar_terms"]],

@@ -1,0 +1,69 @@
+# College > This Term: Regstats' screens for one college, or every college,
+# read at a glance (R/features/this-term-signals.R).
+
+test_that("This Term is Regstats' own screens for the scope, cards and Worth a Look", {
+  th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]
+  scope <- this_term_scope(NULL, 202080L, c("EA", "ABQ"), NULL, th, th)
+  payload <- build_this_term_signals(test_students_regstats, test_sections_regstats,
+                                     test_course_terms_regstats, scope, test_dims)
+  flagged <- get_reg_stats(test_students_regstats, test_sections_regstats,
+                           list(course_campus = c("ABQ", "EA"), term = "202080", thresholds = th,
+                                bypass_cache = TRUE),
+                           course_terms = test_course_terms_regstats)
+  expect_identical(payload$cards, regstats_tab_highlights(flagged))
+  expect_identical(payload$watch, build_registration_watch(flagged))
+  expect_identical(payload$count_point, flagged$count_point)
+  # Fall 2020 at ABQ and EA: four courses raised, every screen but waitlists.
+  expect_equal(payload$cards$courses, c(3L, 1L, 0L, 4L, 1L, 1L))
+  expect_equal(payload$watch$meta$n_listed, 4L)
+  expect_true(is.na(payload$scope$college_name))
+})
+
+test_that("This Term reads one college's courses, named, and keeps no file of its own", {
+  th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]
+  local_dir <- withr::local_tempdir()
+  rlang::local_bindings(cedar_data_dir = local_dir, cedar_regstats_thresholds = th, .env = .GlobalEnv)
+  arts <- build_this_term_signals(test_students_regstats, test_sections_regstats, test_course_terms_regstats,
+                                  this_term_scope("ARTS", 202080L, c("ABQ", "EA"), NULL, th, th), test_dims)
+  expect_true(all(arts$watch$courses$college == "ARTS"))
+  expect_equal(arts$watch$meta$n_listed, 4L)
+  # On the standard thresholds Regstats keeps the day's file; the page keeps
+  # its own result, so nothing is written.
+  expect_length(list.files(file.path(local_dir, "regstats")), 0L)
+  get_reg_stats(test_students_regstats, test_sections_regstats,
+                list(course_campus = c("ABQ", "EA"), course_college = "ARTS", term = "202080"),
+                course_terms = test_course_terms_regstats)
+  expect_length(list.files(file.path(local_dir, "regstats")), 1L)
+  # A college of the mapping files is named; one with nothing raised in the
+  # scope has empty cards, not an error.
+  as <- build_this_term_signals(test_students, test_sections, test_course_terms,
+                                this_term_scope("AS", 202080L, c("ABQ", "EA"), NULL, th, th), test_dims)
+  expect_equal(as$scope$college_name, unname(college_code_names(test_dims)[["AS"]]))
+  expect_equal(as$cards$courses, rep(0L, 6))
+  expect_equal(as$watch$meta$n_listed, 0L)
+})
+
+test_that("This Term's scope is checked, and says whether its thresholds are the standard ones", {
+  th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]
+  changed <- utils::modifyList(th, list(min_wait = 5))
+  expect_true(this_term_scope(NULL, "202710", "ABQ", "lower", th, th)$standard)
+  expect_false(this_term_scope(NULL, "202710", "ABQ", "lower", changed, th)$standard)
+  expect_null(this_term_scope("", "202710", "ABQ", character(0), th, th)$college)
+  expect_null(this_term_scope("", "202710", "ABQ", character(0), th, th)$level)
+  expect_error(this_term_scope(c("AS", "EN"), "202710", "ABQ", NULL, th, th), "one college")
+  expect_error(this_term_scope(NULL, c("202710", "202680"), "ABQ", NULL, th, th), "one term")
+  expect_error(this_term_scope(NULL, "202710", character(0), NULL, th, th), "campuses")
+  expect_error(this_term_scope(NULL, "202710", "ABQ", "doctoral", th, th), "Unknown course level")
+  expect_error(this_term_scope(NULL, "202710", "ABQ", NULL, th[-1], th), "lack min_impacted")
+  expect_error(this_term_scope(NULL, "202710", "ABQ", NULL, utils::modifyList(th, list(min_wait = NA)), th),
+               "number for min_wait")
+})
+
+test_that("This Term's words: its text preview and how it is counted", {
+  testthat::local_edition(3)
+  th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]
+  payload <- build_this_term_signals(test_students_regstats, test_sections_regstats, test_course_terms_regstats,
+                                     this_term_scope(NULL, 202080L, c("ABQ", "EA"), "lower", th, th), test_dims)
+  expect_snapshot(cat(format_this_term_signals(payload)))
+  expect_snapshot(cat(unlist(this_term_method_notes(payload)), sep = "\n"))
+})

@@ -270,6 +270,16 @@ time, so a page late in it is slow for a reader who opens it in the first
 minutes after a start: on production Holds was the 23rd of 73 jobs, five
 minutes in. Put a short page before a long one.
 
+The College page's This Term is built ahead right after Holds
+(`college_this_term_preload_jobs()`, `college_this_term_job()`, in
+`R/modules/college.R`): every college at once, then each college, at the
+settings the page opens on (the term being registered for, lower division,
+the standard thresholds). Seventeen jobs of about two seconds each on a
+development machine, four for every college at once; measured in R on one,
+each run takes about 420 MB above what the tables hold, freed after it.
+Another level or other thresholds build behind the overlay, once for every
+session. It writes no Regstats day file (`opt$disk_cache = FALSE`).
+
 The catalog readings are staged into the catalog store as the queue's last
 job (`catalog_review_preload_jobs()`, `catalog_normalization_staging_job()`,
 about 40 s in one piece). No page waits for it since Draft interpretations was

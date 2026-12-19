@@ -748,6 +748,9 @@ regstats_tab_highlights <- function(flagged, n_top = 3L) {
 #'     \item \code{course_campus} - Campus code(s) to filter (e.g., "MAIN")
 #'     \item \code{level} - Course level(s) to filter (e.g., "undergrad")
 #'     \item \code{thresholds} - Custom threshold list (see Details)
+#'     \item \code{disk_cache} - FALSE to neither read nor write the day's
+#'       cache file (a caller that keeps its own result, as the College page's
+#'       This Term section does through cedar_shared_result()); default TRUE
 #'   }
 #'
 #' @return Named list with anomaly data frames and metadata:
@@ -966,7 +969,8 @@ get_reg_stats <- function(students, courses, opt, course_terms) {
   }
 
   # Only check cache if using a named threshold profile and bypass not requested.
-  if (!using_custom_thresholds && !isTRUE(opt[["bypass_cache"]])) {
+  disk_cache <- !identical(opt[["disk_cache"]], FALSE)
+  if (disk_cache && !using_custom_thresholds && !isTRUE(opt[["bypass_cache"]])) {
     cedar_debug("[regstats.R] Checking for cached regstats (", threshold_profile, " thresholds)...")
     cached_results <- load_regstats_cache(opt, code_renames)
     if (!is.null(cached_results)) {
@@ -1426,7 +1430,7 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
     without_excluded(students[c("term", "subject_course", "as_of_date")]), courses, flagged)
   flagged <- attach_regstats_count_point(flagged)
 
-  if (!using_custom_thresholds) {
+  if (disk_cache && !using_custom_thresholds) {
 
 # Save flagged data to cache following CEDAR patterns
   # tryCatch is intentional (exempt from the no-fallback rule): a failed cache
@@ -1477,7 +1481,8 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   })
 
   } else {
-    cedar_debug("[regstats.R] Not caching results due to custom thresholds.")
+    cedar_debug("[regstats.R] Not caching results: ",
+                if (disk_cache) "custom thresholds." else "the caller keeps its own.")
     # Still add metadata for transparency
     flagged[["cache_info"]] <- list(
       cached = FALSE,
@@ -1485,10 +1490,10 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
       cache_filename = NULL,
       generated_at = Sys.time(),
       opt_params = opt,
-      using_standard_thresholds = FALSE,
+      using_standard_thresholds = !using_custom_thresholds,
       threshold_profile = threshold_profile,
-      custom_thresholds = thresholds,
-      reason_no_cache = "Custom thresholds used"
+      custom_thresholds = if (using_custom_thresholds) thresholds,
+      reason_no_cache = if (using_custom_thresholds) "Custom thresholds used" else "The caller keeps its own"
     )
   }
 

@@ -423,6 +423,16 @@ concepts:
     was left after any early drop, so credit load is read for late withdrawals
     only. A group that drops more is where drops are, not why: its students
     differ in more ways than the one the switch names.
+  college.this-term: >-
+    These are the courses the college teaches that look unusual in the term
+    students are registering for, each set against its own earlier terms of
+    the same season: more students than usual or fewer, students still waiting
+    for a seat, seats nearly all taken, or more drops than usual. Each card is
+    one of those lists, with the three courses that have the most students
+    behind it, and opens the full list. The charts below take every course on a
+    list once, by its students against its usual and how full its seats are.
+    Before census the count is the students registered so far. A course on a
+    list is unusual for itself; the list does not say why.
   college.students: >-
     These are the students whose major is in this college, wherever they take
     their courses: how many there are, and how many of those who started here

@@ -124,10 +124,13 @@ unusually; provost: cross-college patterns and risks).
   its own trends from the Bird's Eye pages, no college set beside another):
   majors, coming back after the 1st, 2nd, 3rd and 5th semesters and leaving
   for its students; census, Gen Ed census by area, lower-division DFW and
-  delivery for its courses (2026-12-14). Still to add, each read from its own
-  page's counting: Holds by college (students), and the term being registered for (courses: no open seats,
-  waitlist demand, sections running small, Regstats' Worth a Look, whose
-  rollup is already college by pattern).
+  delivery for its courses (2026-12-14). This Term opens the page (2026-12-19):
+  Regstats' cards and Worth a Look for the term being registered for, a college
+  or every college, with the levels and thresholds in a fold. Next (the
+  user's plan of 2026-12-18): each card opens the topic page that holds its
+  list (waitlists, drops, open seats) in place of Regstats, then Regstats is
+  retired. Still to add, each read from its own page's counting: Holds by
+  college (students), no open seats and sections running small (courses).
 - [ ] **A registration watch: what is worth a look, ranked.** One list built
   from the screens Regstats already runs, read together: a course flagged by
   several independent screens outranks any single flag, and their

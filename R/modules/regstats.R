@@ -118,45 +118,13 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
     }
 
     # A count column named by where its counts sat against census
-    # (regstats_count_wording()); when a table holds both, each count taken
-    # before its census date says so beside it (ISSUES I121).
-    count_coldef <- function(df, name, maxWidth = 100) {
-      wording <- regstats_count_wording(df$at_census)
-      reactable::colDef(
-        name = name, maxWidth = maxWidth, align = "right",
-        cell = function(value, index) {
-          shown <- if (is.na(value)) "\u2014" else format(round(value), big.mark = ",")
-          if (wording$point != "mixed" || isTRUE(df$at_census[index])) return(shown)
-          htmltools::tagList(shown, " ", htmltools::span(class = "text-sub", wording$row[index]))
-        })
-    }
+    # (registration_watch.R, shared with the College page's This Term).
+    count_coldef <- .registration_watch_count_coldef
 
-    # Each screen tab's card: its count of courses and the courses with the
-    # most behind the flag (regstats_tab_highlights()). A click opens the tab
-    # and the open tab's card is marked, both in the browser
+    # Each screen tab's card (registration_watch_card()): a click opens the
+    # tab and the open tab's card is marked, both in the browser
     # (www/cedar-navigation.js), so a tab change never waits on the server.
-    tab_card <- function(h, selected) {
-      top <- h$top[[1]]
-      value_text <- function(v) {
-        if (h$key == "sat") sprintf("%.1f%%", 100 * v) else format(round(v), big.mark = ",")
-      }
-      tags$button(
-        type = "button",
-        class = paste(c("rs-tab-card", if (h$courses == 0) "rs-tab-card--empty"), collapse = " "),
-        `data-cedar-tabset` = ns("rs_tabs"), `data-cedar-tab` = h$tab,
-        `aria-current` = if (identical(selected, h$tab)) "true",
-        div(class = "rs-tab-card-title", h$tab),
-        div(class = "rs-tab-card-count",
-            span(class = "rs-tab-card-num", format(h$courses, big.mark = ",")), " ",
-            span(class = "rs-tab-card-unit", if (h$courses == 1) "course" else "courses")),
-        if (nrow(top) > 0) tagList(
-          div(class = "rs-tab-card-caption", h$caption),
-          tags$ol(class = "rs-tab-card-top", lapply(seq_len(nrow(top)), function(i)
-            tags$li(span(class = "rs-tab-card-course", top$label[i]),
-                    span(class = "rs-tab-card-value", value_text(top$value[i])))))
-        ) else div(class = "rs-tab-card-caption", "None flagged")
-      )
-    }
+    tab_card <- function(h, selected) registration_watch_card(h, selected = selected, tabset = ns("rs_tabs"))
 
     create_regstats_reactable <- function(table_data) {
       if (is.null(table_data) || nrow(table_data) == 0) return(NULL)
@@ -405,9 +373,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
     # The closed "Adjust thresholds" line says which values differ from the
     # configured standard ones, so a reader (or a shared link) never runs on
     # changed thresholds without seeing it.
-    threshold_labels <- c(min_impacted = "Min Impacted", pct_sd = "Min SDs",
-                          chronic_fill_rate = "Chronic Fill Rate",
-                          min_wait = "Min Waiting", min_sat_terms = "Min Terms at Cap")
+    threshold_labels <- THIS_TERM_THRESHOLDS
     output$rs_threshold_state <- renderText({
       values <- lapply(setNames(nm = names(threshold_labels)),
                        function(key) input[[paste0("rs_", key)]])
@@ -415,19 +381,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
     })
 
     # The thresholds a run used, in words, for its method panel.
-    threshold_sentences <- function(th) {
-      c(
-        sprintf(paste0(
-          "Enrollment and drops: we list a course when it is more than %s students outside its usual range. The usual range is its ",
-          "average in earlier terms, give or take %s of %s usual ups and downs (%s)."),
-          th$min_impacted, if (isTRUE(as.numeric(th$pct_sd) == 1)) "the size" else paste(th$pct_sd, "times the size"), "its",
-          if (isTRUE(as.numeric(th$pct_sd) == 1)) "one standard deviation" else paste(th$pct_sd, "standard deviations")),
-        sprintf("Waitlists: at least %s students are still waiting, not counting anyone already registered in the course.", th$min_wait),
-        sprintf(paste0(
-          "Full classes: at least %s%% of the seats are taken. A course is always full when that was true in at least %s earlier ",
-          "terms of the same season. It also needs at least %s students at census."),
-          round(as.numeric(th$chronic_fill_rate) * 100), th$min_sat_terms, th$min_impacted))
-    }
+    threshold_sentences <- regstats_threshold_sentences
 
     # ── Scope stripe ───────────────────────────────────────────────────────────
 
@@ -553,18 +507,8 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       watch           <- rs_watch()
       watch_listed    <- watch$meta$n_listed %||% 0
       # One group of the watch: its chart, then its ranked list.
-      watch_family_ui <- function(f) {
-        n <- sum(watch$courses$family == f)
-        dashboard_subsection(
-          unname(.REGISTRATION_WATCH_FAMILIES[f]),
-          paste0(format(n, big.mark = ","), if (n == 1) " course " else " courses ",
-                 REGISTRATION_WATCH_FAMILY_SENTENCES[[f]], "."),
-          if (n > 0) tagList(
-            plotly::plotlyOutput(ns(paste0("rs_watch_plot_", f)), height = "420px"),
-            reactable::reactableOutput(ns(paste0("rs_watch_table_", f))))
-          else empty_state(paste0("No course in this scope was ", tolower(.REGISTRATION_WATCH_FAMILIES[[f]]), "."))
-        )
-      }
+      watch_family_ui <- function(f) registration_watch_family_ui(
+        watch, f, ns(paste0("rs_watch_plot_", f)), ns(paste0("rs_watch_table_", f)))
 
       downstream_df <- filter_downstream_by_dept(
         if (!is.null(signals$downstream)) signals$downstream else tibble(),
@@ -751,55 +695,9 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
         statistics = "regstats#unusual-terms")
     })
 
-    output$rs_watch_guide <- renderUI({
-      pd <- rs_watch_plot_data()
-      tagList(
-        tags$p("Left to right: how the course's number of students compares with its usual number. A course at 1 has its usual ",
-               "number. Half as many and twice as many are the same distance from the middle."),
-        tags$p("Bottom to top: how much of its seats are taken. The dashed line marks near full. The three charts share the same ",
-               "left-to-right scale, but each has its own bottom-to-top scale, so read the percentages on each chart's own axis."),
-        tags$p("Color shows the kind of list: short of seats in rust, demand changing in blue, and anything else in gray. The shape ",
-               "points down for fewer students than usual and up for more. A larger mark means more students are behind it: ",
-               "outside the usual range, waiting, or dropping. A course listed only for being full has the smallest mark."),
-        if (pd$wording$point != "census")
-          tags$p("Before census, the number is the students registered so far. Point to a mark to see which it is.")
-      )
-    })
+    output$rs_watch_guide <- renderUI(registration_watch_guide(rs_watch_plot_data()))
 
-    watch_table <- function(rows, several_terms, wording) {
-      df <- rows %>%
-        dplyr::select(dplyr::any_of(if (several_terms) "term"), label, subject_course, course_title,
-                      campus, college, part_term, students, census_enrl, census_enrl_mean,
-                      enrl_ratio, fill_rate, waiting, n_screens, at_census)
-      reactable::reactable(
-        df,
-        theme = cedar_tbl_theme, striped = TRUE, highlight = TRUE, compact = TRUE,
-        defaultPageSize = 10, showPageSizeOptions = TRUE, pageSizeOptions = c(10, 25, 100),
-        defaultColDef = reactable::colDef(na = "\u2014"),
-        columns = list(
-          term             = reactable::colDef(name = "Term", maxWidth = 75),
-          label            = reactable::colDef(name = "Pattern", minWidth = 130),
-          subject_course   = reactable::colDef(name = "Course", minWidth = 90),
-          course_title     = reactable::colDef(name = "Title", minWidth = 130,
-            cell = function(v) if (!is.na(v)) htmltools::span(class = "text-sub", v) else ""),
-          campus           = reactable::colDef(name = "Campus", maxWidth = 75),
-          college          = reactable::colDef(name = "College", maxWidth = 75),
-          part_term        = cedar_pot_coldef(),
-          students         = reactable::colDef(name = "Students", maxWidth = 85, align = "right",
-                                               format = reactable::colFormat(digits = 0)),
-          census_enrl      = count_coldef(df, wording$column, maxWidth = 110),
-          census_enrl_mean = reactable::colDef(name = wording$usual, maxWidth = 90, align = "right",
-                                               format = reactable::colFormat(digits = 0, separators = TRUE)),
-          enrl_ratio       = reactable::colDef(name = "\u00d7 Usual", maxWidth = 80, align = "right",
-                                               format = reactable::colFormat(digits = 2)),
-          fill_rate        = reactable::colDef(name = "Fill", maxWidth = 75, align = "right",
-                                               format = reactable::colFormat(percent = TRUE, digits = 1)),
-          waiting          = reactable::colDef(name = "Waiting", maxWidth = 80, align = "right"),
-          n_screens        = reactable::colDef(name = "Screens", maxWidth = 80, align = "right"),
-          at_census        = reactable::colDef(show = FALSE)
-        )[names(df)]
-      )
-    }
+    watch_table <- registration_watch_table
 
     # ── Tab cards: what each screen tab holds; a click opens it (in the browser)
 

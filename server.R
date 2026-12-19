@@ -3850,6 +3850,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                 formats = CEDAR_SECTION_FORMATS, courses = data_objects[["cedar_courses"]],
                 course_codes = data_objects[["cedar_course_codes"]],
                 home_campuses = cedar_home_campuses, dfw_offers = cedar_dfw_rates_offers,
+                registrations = cedar_registrations, this_term = cedar_this_term_settings,
                 active = reactive(identical(input$main_navbar, "College")))
 
   # ===========================================================================
