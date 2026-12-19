@@ -14,7 +14,12 @@
 // type changed alone re-reads nothing, and Show DFW Rates then re-reads the page; ABQ and EA as the opening campuses, with the
 // campus table still setting every campus side by side; trend cells that are
 // a line with no word; no Swings column; a From term that shortens the series;
-// and a copied link that restores the term type, campus and term range and runs.
+// a copied link that restores the term type, campus and term range and runs;
+// and a link to one college: the heading names it, a card gives its gap from
+// UNM, UNM's rate is a dotted line over its bars, the scope bar says whose
+// courses are read, its departments stand where the colleges were, its
+// courses alone are listed, and it links to the College page and to Course
+// Formats.
 //
 //   node tests/e2e/dfw-rates.test.mjs
 
@@ -231,6 +236,56 @@ try {
     const campus = await readReactable(page, `${NS}campus_table`, { limit: 20 });
     ok(campus.rows?.length > 1, `the campus table still sets every campus side by side (${campus.rows?.map((r) => r[0])})`);
   }
+
+  // One college: the largest on the fall page's college table, by its name in the College box.
+  await connect(page, { tab: 'dfw-rates', expect: 'DFW Rates' });
+  await waitBuilt('fall');
+  const unmColleges = await readReactable(page, `${NS}college_table`, { limit: 5 });
+  const collegeName = unmColleges.rows?.[0]?.[0] || '';
+  const college = await page.$eval('#dfw_rates-dr_college', (el, n) => {
+    const opts = Object.values(el.selectize?.options || {});
+    return (opts.find((o) => String(o.label).startsWith(`${n} (`)) || {}).value || '';
+  }, collegeName);
+  ok(college !== '', `the College box offers the college the table lists first (${collegeName}: ${college})`);
+  await connect(page, { tab: 'dfw-rates', search: `tab=dfw-rates&autorun=true&term_type=fall&campus=ABQ,EA&college=${college}`,
+                        expect: 'DFW Rates' });
+  const picked = await waitFor(page, (c) =>
+    (document.getElementById('dfw_rates-dr_college')?.selectize?.getValue() || []).join(',') === c, { timeout: 60000, args: [college] });
+  ok(picked, `a link restores the college (${college})`);
+  await waitBuilt('fall');
+  await waitFor(page, (n) => document.getElementById('dfw_rates-overall_title')?.textContent.includes(n),
+                { timeout: 120000, args: [collegeName] });
+  const title = await page.$eval('#dfw_rates-overall_title', (el) => el.textContent.trim());
+  ok(title === `How ${collegeName} Is Doing`, `the first heading names the college (${title})`);
+  const collegeCards = await cards('overall_finding');
+  ok(collegeCards.map((c) => c.title).join('|') === 'Latest term|Beside UNM|Trend',
+     `its cards set its gap from UNM between its rate and its trend (${collegeCards.map((c) => c.title)})`);
+  ok(/^[+−-]\d+\.\d$|^—$/.test(collegeCards[1]?.headline || ''), `the gap is signed points (${collegeCards[1]?.headline})`);
+  ok(collegeCards[0]?.headline !== fallLatest, `its rate is its own, not UNM's (${collegeCards[0]?.headline} vs ${fallLatest})`);
+  const collegeBars = await page.evaluate(() => {
+    const root = document.getElementById('dfw_rates-overall_plot');
+    const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
+    const last = p?.data?.[p.data.length - 1];
+    return { names: (p?.data || []).map((t) => t.name), dash: last?.line?.dash };
+  });
+  ok(collegeBars.names[collegeBars.names.length - 1] === 'UNM, every college' && collegeBars.dash === 'dot',
+     `UNM's rate is a dotted line over its bars (${collegeBars.names})`);
+  const bar = await page.$eval('#dfw_rates-scope', (el) => el.textContent);
+  ok(bar.includes(`offered by ${collegeName}`), `the scope bar says whose courses are read (${bar.slice(0, 120)})`);
+  const unitHead = await page.$eval('#dfw_rates-unit_panel', (el) => el.querySelector('h3, h4, h5, .cedar-dashboard-subsection-title')?.textContent.trim() || el.textContent.slice(0, 40));
+  ok(/^Department/.test(unitHead), `its departments stand where the colleges were (${unitHead})`);
+  const depts = await readReactable(page, `${NS}college_table`, { limit: 30 });
+  ok(depts.rows?.length > 0 && /department/i.test(depts.headers?.[0] || ''), `the table lists its departments (${depts.rows?.length}: ${depts.headers?.[0]})`);
+  const collegeCourses = await readReactable(page, `${NS}course_table`, { limit: 15 });
+  const collegeCol = colIndex(collegeCourses.headers || [], 'College');
+  ok(collegeCol >= 0 && collegeCourses.rows?.length > 0 && collegeCourses.rows.every((r) => r[collegeCol] === collegeName),
+     `the course table lists the college's courses alone (${[...new Set(collegeCourses.rows?.map((r) => r[collegeCol]))]})`);
+  const links = await page.evaluate(() => ({
+    college: document.querySelector('#dfw_rates-college_link a')?.getAttribute('href') || '',
+    formats: document.querySelector('#dfw_rates-formats_link a')?.getAttribute('href') || '',
+  }));
+  ok(/tab=college\b/.test(links.college) && links.college.includes(`college=${college}`), `it links to the College page, set to it (${links.college})`);
+  ok(/tab=course-formats/.test(links.formats) && /level=lower/.test(links.formats), `and to Course Formats, by part of term and delivery (${links.formats})`);
 
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);
 } catch (e) {

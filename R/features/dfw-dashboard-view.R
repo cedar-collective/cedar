@@ -122,7 +122,8 @@ describe_dfw_rates_scope <- function(payload) {
 
 #' The facts of a DFW series' scope, for a scope bar
 #'
-#' @param m A payload's `meta`: `level`, `campus`, `term_type`, `graded_edge`.
+#' @param m A payload's `meta`: `level`, `campus`, `term_type`, `graded_edge`,
+#'   and `college_name` when the courses are one college's (or several).
 #' @param terms The series' terms for everyone in scope (`term`, `n_attempts`).
 #' @return A named character vector, in display order.
 dfw_scope_facts <- function(m, terms) {
@@ -132,7 +133,8 @@ dfw_scope_facts <- function(m, terms) {
   read <- if (n == 0L) "none" else
     paste0(fmt_term(read_terms[1]), if (n > 1L) paste0(" to ", fmt_term(read_terms[n])),
            " (", n, " ", m$term_type, " term", if (n != 1L) "s", ")")
-  c(Courses = paste(unname(levels[m$level]), collapse = ", "),
+  c(Courses = paste0(paste(unname(levels[m$level]), collapse = ", "),
+                    if (length(m$college_name)) paste0(", offered by ", paste(m$college_name, collapse = " and "))),
     Campus = if (length(m$campus)) paste(m$campus, collapse = ", ") else "every campus",
     `Terms read` = read,
     Attempts = fmt_count(sum(terms$n_attempts)),
@@ -141,19 +143,24 @@ dfw_scope_facts <- function(m, terms) {
 
 #' @param payload build_dfw_dashboard() output.
 #' @return A list: `term`, `dfw_pct`, `n_dfw`, `n_attempts` (the latest term),
-#'   `direction`, `slope`, `sentence` (dfw_trend_sentence()), and `nr_terms`
+#'   `direction`, `slope`, `sentence` (dfw_trend_sentence()), `nr_terms`
 #'   (the terms whose NR grades are DFW_NR_NOTE_SHARE or more of their
-#'   attempts: `term`, `n_nr`, `n_attempts`).
+#'   attempts: `term`, `n_nr`, `n_attempts`), and with a college
+#'   `university_pct` (UNM's rate that term) and `gap_pts` (the college's
+#'   rate less UNM's, in points); both NULL for UNM's own page.
 dfw_overall_finding <- function(payload) {
   .dfw_view_check(payload)
   s <- payload$overall
   terms <- s$terms[order(s$terms$term), , drop = FALSE]
   last <- terms[nrow(terms), , drop = FALSE]
   tr <- s$trend[1, , drop = FALSE]
+  u <- if (is.null(payload$university)) NULL else payload$university$terms
+  u_pct <- if (is.null(u)) NULL else u$dfw_pct[match(last$term, u$term)]
   list(term = last$term, dfw_pct = last$dfw_pct, n_dfw = last$n_dfw, n_attempts = last$n_attempts,
        direction = tr$direction, slope = tr$slope,
        sentence = dfw_trend_sentence(tr, s$meta$min_trend_terms),
-       nr_terms = terms[terms$n_nr / terms$n_attempts >= DFW_NR_NOTE_SHARE, c("term", "n_nr", "n_attempts")])
+       nr_terms = terms[terms$n_nr / terms$n_attempts >= DFW_NR_NOTE_SHARE, c("term", "n_nr", "n_attempts")],
+       university_pct = u_pct, gap_pts = if (is.null(u_pct)) NULL else last$dfw_pct - u_pct)
 }
 
 #' The window's DFW grades split by how few courses hold them
@@ -423,6 +430,21 @@ prepare_dfw_overall_plot_data <- function(payload) {
   dplyr::arrange(long, term, kind)
 }
 
+#' UNM's own rate in each term a college's chart draws, its dotted line
+#'
+#' @param payload build_dfw_dashboard() output.
+#' @return NULL for UNM's own page; with a college, one row per term of the
+#'   college's series: `term`, `term_label`, `dfw_pct`, `n_dfw`,
+#'   `n_attempts` (UNM's, every college).
+prepare_dfw_overall_reference <- function(payload) {
+  .dfw_view_check(payload)
+  if (is.null(payload$university)) return(NULL)
+  u <- payload$university$terms
+  u <- u[u$term %in% payload$overall$terms$term, , drop = FALSE]
+  tibble::tibble(term = u$term, term_label = term_axis_factor(u$term), dfw_pct = u$dfw_pct,
+                 n_dfw = u$n_dfw, n_attempts = u$n_attempts)
+}
+
 #' The courses with the most DFW grades, or the highest DFW rates, for a bar each
 #'
 #' @param payload build_dfw_dashboard() output.
@@ -483,7 +505,9 @@ prepare_dfw_spread_course_bars <- function(payload, n = 15L) {
 #' Each term's DFW rate as a stacked bar of what the grades were
 #'
 #' @param plot_data prepare_dfw_overall_plot_data() output.
-plot_dfw_overall <- function(plot_data) {
+#' @param reference prepare_dfw_overall_reference() output: with a college,
+#'   UNM's rate as a dotted line over the bars; NULL draws none.
+plot_dfw_overall <- function(plot_data, reference = NULL) {
   kinds <- levels(plot_data$kind)
   colors <- stats::setNames(CEDAR_PALETTE[2:5], kinds)
   p <- plotly::plot_ly()
@@ -496,6 +520,17 @@ plot_dfw_overall <- function(plot_data) {
       marker = list(color = colors[[k]], line = list(width = 0)),
       hovertext = paste0(rows$term_label, "<br>", k, ": ", fmt_count(rows$n), " of ",
                          fmt_count(rows$n_attempts), " attempts (", sprintf("%.1f", rows$pts), " points)"),
+      hoverinfo = "text"
+    )
+  }
+  if (!is.null(reference) && nrow(reference) > 0L) {
+    p <- plotly::add_trace(
+      p, x = as.character(reference$term_label), y = reference$dfw_pct, type = "scatter", mode = "lines+markers",
+      name = "UNM, every college",
+      line = list(color = CEDAR_SEMANTIC_COLORS[["reference"]], width = 2, dash = "dot"),
+      marker = list(color = CEDAR_SEMANTIC_COLORS[["reference"]], size = 7),
+      hovertext = paste0(reference$term_label, "<br>UNM, every college: ", sprintf("%.1f%%", reference$dfw_pct), ", ",
+                         fmt_count(reference$n_dfw), " of ", fmt_count(reference$n_attempts), " attempts"),
       hoverinfo = "text"
     )
   }

@@ -139,10 +139,7 @@ graduation_college_choices <- function(student_terms, dims) {
   if (!"primary_college_code" %in% names(student_terms)) {
     stop("[graduation-dashboard.R] student_terms lacks primary_college_code (the loader attaches it).", call. = FALSE)
   }
-  codes <- sort(unique(stats::na.omit(as.character(student_terms$primary_college_code))))
-  names_ <- dplyr::coalesce(unname(college_code_names(dims)[codes]), codes)
-  ord <- order(tolower(names_))
-  stats::setNames(codes[ord], ifelse(names_[ord] == codes[ord], codes[ord], paste0(names_[ord], " (", codes[ord], ")")))
+  college_choices(student_terms$primary_college_code, dims)
 }
 
 #' One scope of the Graduation page, in one form

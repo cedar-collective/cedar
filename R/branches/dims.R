@@ -397,6 +397,19 @@ college_code_names <- function(dims) {
   stats::setNames(dims$colleges$college_name, dims$colleges$college_code)
 }
 
+#' College codes as a College box offers them
+#'
+#' @param codes College codes (NA and repeats dropped).
+#' @param dims The dimension tables, to name the colleges.
+#' @return The codes named "Name (CODE)", in order of name; a code the
+#'   colleges file does not name is offered by its code.
+college_choices <- function(codes, dims) {
+  codes <- sort(unique(stats::na.omit(as.character(codes))))
+  names_ <- dplyr::coalesce(unname(college_code_names(dims)[codes]), codes)
+  ord <- order(tolower(names_))
+  stats::setNames(codes[ord], ifelse(names_[ord] == codes[ord], codes[ord], paste0(names_[ord], " (", codes[ord], ")")))
+}
+
 #' Which subjects each unit teaches
 #'
 #' One row per confirmed (subject, unit, college) in subjects.csv. A subject taught under two units (or credited to two colleges) has a row

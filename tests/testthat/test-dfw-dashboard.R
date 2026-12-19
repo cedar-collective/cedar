@@ -407,7 +407,8 @@ test_that("the dashboard names colleges and carries the course board's window", 
 
 test_that("the DFW Rates page's scope has one form, and the page opens on a scope it can ask for", {
   scope <- dfw_rates_page_scope("fall", c("EA", "ABQ"), "201980", "202180")
-  expect_identical(scope, list(term_type = "fall", campus = c("ABQ", "EA"), from_term = 201980L, to_term = 202180L))
+  expect_identical(scope, list(term_type = "fall", campus = c("ABQ", "EA"), college = NULL,
+                               from_term = 201980L, to_term = 202180L))
   # The same campuses in another order, or named twice, are the same scope.
   expect_identical(dfw_rates_page_scope("fall", c("ABQ", "EA", "ABQ"), 201980L, 202180L), scope)
   # No campus picked is every campus, however the browser says it.
@@ -429,10 +430,93 @@ test_that("the DFW Rates page's scope has one form, and the page opens on a scop
   opens_on <- dfw_rates_default_scope(unique(df_attempts$campus), unique(df_attempts$term))
   scope <- dfw_rates_page_scope(opens_on$term_type, opens_on$campus, opens_on$from_term, opens_on$to_term)
   built <- build_dfw_dashboard(df_attempts, test_dims, dfw_rates_page_opt(scope, df01_edges))
-  expect_identical(built$meta[c("term_type", "campus", "from_term", "to_term")], scope)
+  expect_identical(built$meta[c("term_type", "campus", "college", "from_term", "to_term")], scope)
   whole <- build_dfw_dashboard(df_attempts, test_dims, c(df01_fall_opt, list(campus = scope$campus)))
   expect_equal(built$overall$terms, whole$overall$terms)
   expect_equal(built$courses$courses, whole$courses$courses)
+})
+
+test_that("a college's page reads its own courses, beside UNM's line, by department", {
+  unm <- build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)
+  as <- build_dfw_dashboard(df_attempts, test_dims, c(df01_fall_opt, list(college = "AS")),
+                            student_terms = df_student_terms)
+  # Arts and Sciences' courses each fall: MATH 1220 on both campuses and PSYC 1110.
+  expect_equal(as$overall$terms$n_dfw, c(20L, 35L, 26L, 42L))
+  expect_equal(as$overall$terms$n_attempts, rep(100L, 4))
+  # The College page reads UNM's by_college row; the college's own page is the
+  # same line, filtered rather than grouped.
+  row <- unm$by_college$terms[unm$by_college$terms$college == "AS", , drop = FALSE]
+  expect_equal(as$overall$terms[c("term", "n_dfw", "n_attempts", "dfw_pct", "in_trend")],
+               row[c("term", "n_dfw", "n_attempts", "dfw_pct", "in_trend")], ignore_attr = TRUE)
+  tr <- unm$by_college$trend[unm$by_college$trend$college == "AS", , drop = FALSE]
+  expect_equal(as$overall$trend[c("direction", "slope")], tr[c("direction", "slope")], ignore_attr = TRUE)
+  # UNM's own line stands beside it, every college's courses.
+  expect_equal(as$university$terms, unm$overall$terms)
+  expect_null(unm$university)
+  f <- dfw_overall_finding(as)
+  expect_equal(f$university_pct, 100 * 45 / 140)
+  expect_equal(f$gap_pts, 42 - 100 * 45 / 140)
+  expect_null(dfw_overall_finding(unm)$gap_pts)
+  # The level below a college is its departments, and they add up to it.
+  expect_null(as$by_college)
+  expect_null(unm$by_department)
+  dept <- as$by_department$terms
+  expect_setequal(unique(dept$department_name), c("Mathematics and Statistics", "Psychology"))
+  expect_equal(as.integer(tapply(dept$n_attempts, dept$term, sum)), as$overall$terms$n_attempts)
+  expect_equal(dept$n_dfw[dept$department_name == "Psychology"], c(4L, 16L, 4L, 16L))
+  # Every other part reads the college's courses alone.
+  expect_true(all(as$courses$courses$college == "AS"))
+  expect_setequal(paste(as$courses$courses$subject_course, as$courses$courses$campus),
+                  c("MATH 1220 ABQ", "MATH 1220 EA", "PSYC 1110 ABQ"))
+  expect_equal(sum(as$by_standing$terms$n_attempts), 400L)
+  expect_equal(as$meta$college_name, unname(college_code_names(test_dims)["AS"]))
+  # A college with no lower-division course stops, naming it.
+  expect_error(build_dfw_dashboard(df_attempts, test_dims, c(df01_fall_opt, list(college = "ZZ"))),
+               "among the courses of ZZ")
+  expect_error(build_dfw_dashboard(df_attempts, test_dims, c(df01_fall_opt, list(college = NA_character_))),
+               "college codes")
+})
+
+test_that("a college's chart draws UNM's rate as its dotted line", {
+  unm <- build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt)
+  as <- build_dfw_dashboard(df_attempts, test_dims, c(df01_fall_opt, list(college = "AS")))
+  expect_null(prepare_dfw_overall_reference(unm))
+  ref <- prepare_dfw_overall_reference(as)
+  expect_equal(ref$term, c(201980L, 202080L, 202180L, 202280L))
+  expect_equal(ref$dfw_pct, 100 * c(32, 44, 32, 45) / 140)
+  bars <- plotly::plotly_build(plot_dfw_overall(prepare_dfw_overall_plot_data(as), ref))$x$data
+  plain <- plotly::plotly_build(plot_dfw_overall(prepare_dfw_overall_plot_data(unm)))$x$data
+  expect_equal(length(bars), length(plain) + 1L)
+  expect_equal(bars[[length(bars)]]$line$dash, "dot")
+})
+
+test_that("the DFW Rates page's college is part of its scope, and it offers the colleges with a lower-division course", {
+  scope <- dfw_rates_page_scope("fall", "ABQ", 201980L, 202280L, college = c("UC", "AS", "AS"))
+  expect_identical(scope$college, c("AS", "UC"))
+  expect_identical(dfw_rates_page_opt(scope, df01_edges)$college, c("AS", "UC"))
+  expect_null(dfw_rates_page_scope("fall", "ABQ", 201980L, 202280L, college = "")$college)
+  expect_null(dfw_rates_page_scope("fall", "ABQ", 201980L, 202280L)$college)
+  choices <- dfw_rates_college_choices(df_attempts, test_dims)
+  expect_identical(unname(choices), c("AS", "UC"))
+  expect_identical(names(choices)[1], paste0(college_code_names(test_dims)[["AS"]], " (AS)"))
+})
+
+test_that("a College box offers each code once, by name, and a code the colleges file does not name by its code", {
+  named <- college_code_names(test_dims)
+  choices <- college_choices(c("UC", NA, "ZZ", "AS", "UC"), test_dims)
+  expect_setequal(unname(choices), c("AS", "UC", "ZZ"))
+  expect_identical(names(choices)[choices == "AS"], paste0(named[["AS"]], " (AS)"))
+  expect_identical(names(choices)[choices == "ZZ"], "ZZ")
+  expect_identical(unname(choices), c("AS", "UC", "ZZ")[order(tolower(c(named[["AS"]], named[["UC"]], "ZZ")))])
+})
+
+test_that("a college's text preview and scope bar name its courses", {
+  testthat::local_edition(3)
+  as <- build_dfw_dashboard(df_attempts, test_dims, c(df01_fall_opt, list(college = "AS")))
+  expect_snapshot({
+    describe_dfw_rates_scope(as)
+    cat(format_dfw_dashboard(as))
+  })
 })
 
 test_that("the DFW dashboard's text preview", {

@@ -1,9 +1,12 @@
 # Bird's Eye > DFW: how is UNM doing on DFW rates, and where is action needed?
 #
 # One payload for the page, assembled from three cones over cedar_attempts,
-# lower-division courses by default, one term type at a time:
+# lower-division courses by default, one term type at a time, UNM's or the
+# courses of the colleges picked (`opt$college`: the college that offers the
+# course):
 #   overall, by_campus, by_college,  get_dfw_term_series()   the rate term by
-#   by_standing                      term and its trend
+#   by_standing; with a college,     term and its trend
+#   university and by_department
 #   courses                          get_dfw_course_board()  which courses hold
 #                                    the DFW grades, and how each is moving
 #   sections                         get_dfw_section_spread() how far apart
@@ -16,6 +19,7 @@
 #   build_dfw_dashboard(attempts, dims, opt)
 #   dfw_rates_default_scope(campuses, terms), dfw_rates_page_scope(), dfw_rates_page_opt()
 #                                    the page's scope: where it opens, one form of it
+#   dfw_rates_college_choices(attempts, dims)  the colleges it offers
 #   format_dfw_dashboard(payload, n_list)
 #   dfw_trend_sentence(trend_row, min_terms)
 #   dfw_spread_direction_phrase(trend_row)
@@ -26,6 +30,7 @@
 #             college_code_names() (branches/dims.R), fmt_term() (trunk/utils.R)
 
 DFW_COLLEGE_UNDECIDED <- "College not decided"
+DFW_DEPARTMENT_UNDECIDED <- "Department not decided"
 
 # A term whose NR grades are at least this share of its attempts is named.
 DFW_NR_NOTE_SHARE <- 0.01
@@ -35,12 +40,29 @@ DFW_NR_NOTE_SHARE <- 0.01
   unname(dplyr::coalesce(names, ifelse(is.na(codes), DFW_COLLEGE_UNDECIDED, codes)))
 }
 
+.dfw_dash_department_names <- function(codes, dims) {
+  units <- unit_names(dims)
+  names <- units$dept_name[match(codes, units$dept_code)]
+  dplyr::coalesce(names, ifelse(is.na(codes), DFW_DEPARTMENT_UNDECIDED, codes))
+}
+
+# The colleges a scope names: NULL for every college, else distinct codes.
+.dfw_dash_colleges <- function(college) {
+  if (is.null(college) || length(college) == 0L) return(NULL)
+  college <- as.character(college)
+  if (anyNA(college) || !all(nzchar(college))) {
+    stop("[dfw-dashboard.R] opt$college holds college codes; got a missing or empty one.", call. = FALSE)
+  }
+  sort(unique(college))
+}
+
 #' The DFW dashboard payload
 #'
 #' @param attempts The attempt measure table (`cedar_attempts`).
 #' @param dims The dimension tables (`cedar_dims`), for college names.
 #' @param opt `term_type` (required), `level` (default "lower"), `campus`
-#'   (teaching campus codes; NULL for every campus), `from_term` and `to_term`
+#'   (teaching campus codes; NULL for every campus), `college` (the codes of
+#'   the colleges that offer the course; NULL for UNM), `from_term` and `to_term`
 #'   (NULL for the whole history), `data_edges`, and the cones' thresholds
 #'   (`n_window`, `min_window_n`, `min_term_n`, `min_trend_terms`,
 #'   `min_section_n`, `min_sections`).
@@ -53,25 +75,50 @@ DFW_NR_NOTE_SHARE <- 0.01
 #'   `college_name`), `by_standing` (the series by where each student stood
 #'   when the term began, `student_group`; NULL without `student_terms`),
 #'   `courses` (get_dfw_course_board(), with
-#'   `college_name`), `sections` (get_dfw_section_spread()), `meta`.
+#'   `college_name`), `sections` (get_dfw_section_spread()), `meta`. With a
+#'   college, every part reads its courses alone, and `by_college` gives way
+#'   to `by_department` (the series by the department that offers the
+#'   course, with `department_name`); `university` is UNM's own series, the
+#'   line the college is read against (NULL without a college). `meta`
+#'   carries `college` and `college_name`.
+#'
+#'   A college's `overall` is the same series as its row of UNM's
+#'   `by_college` (the College page reads that row): one calculation, its
+#'   attempts filtered rather than grouped.
 build_dfw_dashboard <- function(attempts, dims, opt = list(), student_terms = NULL) {
   opt$level <- opt$level %||% "lower"
+  opt$college <- .dfw_dash_colleges(opt$college)
   overall <- get_dfw_term_series(attempts, opt)
+  # A college's rate is read against UNM's: its own line, the same scope
+  # with every college.
+  university <- if (is.null(opt$college)) NULL else {
+    get_dfw_term_series(attempts, utils::modifyList(opt, list(college = NULL)))
+  }
   by_standing <- if (is.null(student_terms)) NULL else {
     get_dfw_term_series(attempts, opt, "student_group", student_terms = student_terms)
   }
   # Every campus, beside each other, whichever the page scopes to.
   by_campus <- get_dfw_term_series(attempts, utils::modifyList(opt, list(campus = NULL)), "campus")
-  by_college <- get_dfw_term_series(attempts, opt, "college")
-  by_college$terms$college_name <- .dfw_dash_college_names(by_college$terms$college, dims)
-  by_college$trend$college_name <- .dfw_dash_college_names(by_college$trend$college, dims)
+  # UNM's courses by college; a college's by department, the level below.
+  by_college <- by_department <- NULL
+  if (is.null(opt$college)) {
+    by_college <- get_dfw_term_series(attempts, opt, "college")
+    by_college$terms$college_name <- .dfw_dash_college_names(by_college$terms$college, dims)
+    by_college$trend$college_name <- .dfw_dash_college_names(by_college$trend$college, dims)
+  } else {
+    by_department <- get_dfw_term_series(attempts, opt, "department")
+    by_department$terms$department_name <- .dfw_dash_department_names(by_department$terms$department, dims)
+    by_department$trend$department_name <- .dfw_dash_department_names(by_department$trend$department, dims)
+  }
   courses <- get_dfw_course_board(attempts, opt)
   courses$courses$college_name <- .dfw_dash_college_names(courses$courses$college, dims)
   sections <- get_dfw_section_spread(attempts, opt)
   structure(list(
-    overall = overall, by_campus = by_campus, by_college = by_college, by_standing = by_standing,
-    courses = courses, sections = sections,
+    overall = overall, university = university, by_campus = by_campus, by_college = by_college,
+    by_department = by_department, by_standing = by_standing, courses = courses, sections = sections,
     meta = list(term_type = opt$term_type, level = opt$level, campus = opt$campus,
+                college = opt$college,
+                college_name = if (is.null(opt$college)) NULL else .dfw_dash_college_names(opt$college, dims),
                 from_term = opt$from_term, to_term = opt$to_term,
                 graded_edge = overall$meta$graded_edge, window_terms = courses$meta$window_terms)
   ), class = "dfw_dashboard")
@@ -110,9 +157,11 @@ dfw_rates_default_scope <- function(campuses, terms) {
 #' @param term_type One term type.
 #' @param campus Teaching campus codes; NULL or empty for every campus.
 #' @param from_term,to_term The first and last term read.
+#' @param college The codes of the colleges whose courses are read; NULL or
+#'   empty for UNM.
 #' @return list(`term_type`, `campus` (character, or NULL for every campus),
-#'   `from_term`, `to_term`).
-dfw_rates_page_scope <- function(term_type, campus = NULL, from_term, to_term) {
+#'   `college` (character, or NULL for UNM), `from_term`, `to_term`).
+dfw_rates_page_scope <- function(term_type, campus = NULL, from_term, to_term, college = NULL) {
   term_type <- as.character(term_type)
   if (length(term_type) != 1L || is.na(term_type) || !nzchar(term_type)) {
     stop("[dfw-dashboard.R] The DFW Rates page takes one term type.", call. = FALSE)
@@ -125,7 +174,9 @@ dfw_rates_page_scope <- function(term_type, campus = NULL, from_term, to_term) {
     stop("[dfw-dashboard.R] The DFW Rates page's first term is after its last.", call. = FALSE)
   }
   campus <- sort(unique(as.character(campus)))
+  college <- sort(unique(as.character(college[nzchar(as.character(college))])))
   list(term_type = term_type, campus = if (length(campus) > 0L) campus else NULL,
+       college = if (length(college) > 0L) college else NULL,
        from_term = terms[[1]], to_term = terms[[2]])
 }
 
@@ -135,8 +186,23 @@ dfw_rates_page_scope <- function(term_type, campus = NULL, from_term, to_term) {
 #' @param edges The data edges.
 #' @return The `opt` [build_dfw_dashboard()] takes.
 dfw_rates_page_opt <- function(scope, edges) {
-  list(term_type = scope$term_type, campus = scope$campus, from_term = scope$from_term,
-       to_term = scope$to_term, data_edges = edges)
+  list(term_type = scope$term_type, campus = scope$campus, college = scope$college,
+       from_term = scope$from_term, to_term = scope$to_term, data_edges = edges)
+}
+
+#' The colleges the DFW Rates page offers
+#'
+#' Every college that offers a lower-division course with an attempt, by name.
+#' @param attempts `cedar_attempts`.
+#' @param dims The dimension tables, to name the colleges.
+#' @return College codes named "Name (CODE)", in order of name; a code the
+#'   colleges file does not name is offered by its code.
+dfw_rates_college_choices <- function(attempts, dims) {
+  missing <- setdiff(c("college", "level"), names(attempts))
+  if (length(missing)) {
+    stop("[dfw-dashboard.R] attempts lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  college_choices(attempts$college[attempts$level %in% "lower"], dims)
 }
 
 # ── Text preview ──────────────────────────────────────────────────────────────
@@ -172,8 +238,19 @@ dfw_trend_sentence <- function(t, min_terms) {
                    fmt_count(terms$n_f), fmt_count(terms$n_d + terms$n_c_minus),
                    fmt_count(terms$n_other_nonpassing))
   nr <- terms[terms$n_nr / terms$n_attempts >= DFW_NR_NOTE_SHARE, , drop = FALSE]
-  c("1. How UNM is doing", lines,
+  # A college's line, then UNM's beside it, term by term, and the gap.
+  beside <- if (!is.null(p$university)) {
+    u <- p$university$terms[match(terms$term, p$university$terms$term), , drop = FALSE]
+    gap <- terms$dfw_pct - u$dfw_pct
+    c("  Beside UNM's own rate:",
+      sprintf("  %-12s %6s  UNM %6s  %s points", vapply(terms$term, fmt_term, character(1)),
+              .dfw_dash_pct(terms$dfw_pct), .dfw_dash_pct(u$dfw_pct),
+              ifelse(is.na(gap), "—", sprintf("%+.1f", gap))))
+  }
+  c(paste0("1. How ", if (is.null(p$meta$college_name)) "UNM" else paste(p$meta$college_name, collapse = " and "),
+           " is doing"), lines,
     paste0("  Trend: ", dfw_trend_sentence(s$trend[1, ], s$meta$min_trend_terms)),
+    beside,
     if (nrow(nr)) paste0("  Not reported: ", fmt_term(nr$term), " holds ", fmt_count(nr$n_nr),
                          " NR grades (", .dfw_dash_pct(100 * nr$n_nr / nr$n_attempts),
                          " of its attempts), each counted as DFW."))
@@ -321,7 +398,9 @@ format_dfw_dashboard <- function(payload, n_list = 15L) {
     stop("[dfw-dashboard.R] payload must come from build_dfw_dashboard().", call. = FALSE)
   }
   m <- payload$meta
-  head <- paste0("DFW: ", m$level, "-division courses, ", m$term_type, " terms, ",
+  head <- paste0("DFW: ", m$level, "-division courses",
+                 if (!is.null(m$college_name)) paste0(" offered by ", paste(m$college_name, collapse = " and ")),
+                 ", ", m$term_type, " terms, ",
                  if (is.null(m$campus)) "every campus" else paste(m$campus, collapse = ", "),
                  if (!is.null(m$from_term)) paste0(", from ", fmt_term(m$from_term)),
                  if (!is.null(m$to_term)) paste0(", to ", fmt_term(m$to_term)),
@@ -333,7 +412,11 @@ format_dfw_dashboard <- function(payload, n_list = 15L) {
           .dfw_dash_changing(payload, n_list), "",
           .dfw_dash_sections(payload, n_list), "",
           .dfw_dash_groups(payload$by_campus, "campus", "5. By campus, every campus (first term -> last, trend)"), "",
-          .dfw_dash_groups(payload$by_college, "college_name", "6. By college (first term -> last, trend)"),
+          if (is.null(payload$by_department)) {
+            .dfw_dash_groups(payload$by_college, "college_name", "6. By college (first term -> last, trend)")
+          } else {
+            .dfw_dash_groups(payload$by_department, "department_name", "6. By department (first term -> last, trend)")
+          },
           if (!is.null(payload$by_standing)) c("", .dfw_dash_standing(payload))),
         collapse = "\n")
 }

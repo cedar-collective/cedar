@@ -239,6 +239,7 @@ COLLEGE_PAGE_READING <- c(this_term = "what is unusual this term", majors = "its
     gen_ed = paste0("?", cedar_share_query("gen-ed", list(campus = d$campus, college = page$college,
                                                           term_type = d$term_type))),
     dfw = paste0("?", cedar_share_query("dfw-rates", list(term_type = d$term_type, campus = d$campus,
+                                                          college = page$college,
                                                           from_term = d$from_term, to_term = d$to_term))),
     online = paste0("?", cedar_share_query("course-formats", list(
       level = f$level, term_type = f$term_type, campus = f$campus, from_term = f$from_term, to_term = f$to_term,
@@ -255,7 +256,7 @@ COLLEGE_PAGE_LINKS <- list(
               "Bird's Eye > Graduation, set to this college"),
   enrollment = c("Its courses and sections in the latest of these terms:", "Bird's Eye > Enrollment"),
   gen_ed = c("Each Gen Ed course, its sections and how they are delivered:", "Bird's Eye > Gen Ed, set to this college"),
-  dfw = c("Every college's line, and the courses behind the rate:", "Bird's Eye > DFW Rates"),
+  dfw = c("Its departments, and the courses behind the rate:", "Bird's Eye > DFW Rates, set to this college"),
   online = c("Every format's DFW rate, and the same course taught two ways:", "Bird's Eye > Course Formats"))
 
 # ── Server ───────────────────────────────────────────────────────────────────
@@ -462,7 +463,7 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       output[[paste0(part, "_link")]] <- renderUI({
         req(links())
         keys <- if (part == "returning") c("returning", "leaving") else part
-        tagList(lapply(keys, function(k) .college_link_out(links()[[k]], COLLEGE_PAGE_LINKS[[k]][[1]],
+        tagList(lapply(keys, function(k) cedar_page_link_line(links()[[k]], COLLEGE_PAGE_LINKS[[k]][[1]],
                                                            COLLEGE_PAGE_LINKS[[k]][[2]])))
       })
       output[[paste0("method_", part)]] <- renderUI({
@@ -474,6 +475,4 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
   })
 }
 
-.college_link_out <- function(href, words, page_name) {
-  p(class = "text-note", words, " ", tags$a(href = href, page_name, .noWS = "after"), ".")
-}
+

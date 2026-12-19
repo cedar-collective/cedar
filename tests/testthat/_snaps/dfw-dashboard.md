@@ -61,6 +61,66 @@
                                Grades through 
                                   "Fall 2022" 
 
+# a college's text preview and scope bar name its courses
+
+    Code
+      describe_dfw_rates_scope(as)
+    Output
+                                                        Courses 
+      "lower division, offered by College of Arts and Sciences" 
+                                                         Campus 
+                                                 "every campus" 
+                                                     Terms read 
+                        "Fall 2019 to Fall 2022 (4 fall terms)" 
+                                                       Attempts 
+                                                          "400" 
+                                                 Grades through 
+                                                    "Fall 2022" 
+    Code
+      cat(format_dfw_dashboard(as))
+    Output
+      DFW: lower-division courses offered by College of Arts and Sciences, fall terms, every campus, graded through Fall 2022. DFW is every grade but A+ to C and CR, plus late withdrawals; early drops are left out.
+      
+      1. How College of Arts and Sciences is doing
+        Fall 2019     20.0%  20 of 100 DFW  (W 7, F 9, D or C- 4, other 0)
+        Fall 2020     35.0%  35 of 100 DFW  (W 11, F 13, D or C- 11, other 0)
+        Fall 2021     26.0%  26 of 100 DFW  (W 8, F 11, D or C- 7, other 0)
+        Fall 2022     42.0%  42 of 100 DFW  (W 13, F 17, D or C- 12, other 0)
+        Trend: 20.0% for Fall 2019, 42.0% for Fall 2022. Across the 4 terms the fitted line moves +5.7 points a year, where chance and the terms' own scatter give about 6.9: steady.
+        Beside UNM's own rate:
+        Fall 2019     20.0%  UNM  22.9%  -2.9 points
+        Fall 2020     35.0%  UNM  31.4%  +3.6 points
+        Fall 2021     26.0%  UNM  22.9%  +3.1 points
+        Fall 2022     42.0%  UNM  32.1%  +9.9 points
+      
+      2. Where the DFW grades are (Fall 2020, Fall 2021, Fall 2022)
+        103 DFW grades in 300 attempts (34.3%) over 3 campus-courses. The top 1 hold a quarter of them; the top 2 hold half.
+          #  course             college                          tries    DFW   rate  share    cum  trend
+          1  MATH 1220 (ABQ)    College of Arts and Sciences        90     37  41.1%  35.9%  35.9%  rising (worse)
+          2  PSYC 1110 (ABQ)    College of Arts and Sciences       120     36  30.0%  35.0%  70.9%  steady, swings
+          3  MATH 1220 (EA)     College of Arts and Sciences        90     30  33.3%  29.1% 100.0%  steady
+      
+      3. What is changing (every fall term with 30 or more attempts; the courses listed in 2)
+        Rising: 1 listed course, most DFW grades first:
+          MATH 1220 (ABQ)     20.0% ->  53.3% (Fall 2019 to Fall 2022), +11.0 points a year
+        Falling: 0 listed courses.
+        Swinging more than courses usually do (a typical course moves 0.0 points a term beyond chance; 3 courses tested at once): 1, most DFW grades first:
+          PSYC 1110 (ABQ)    19.0 points a term around its line
+      
+      4. Sections that disagree
+        How far apart, in points beyond what chance gives sections of their sizes (Fall 2019 to Fall 2022; a direction is read from 4 or more terms):
+          Every course and term: 24.9 over 4 course-terms in 1 course (lowest section 17.5%, highest 57.5% on average).
+          Every course, by term: 0.0, 0.0, 36.9, 38.5 (1, 1, 1, 1 courses): spreading, the fitted line from 0.0 to 39.9.
+          MATH 1220 (ABQ)    24.9 over 4 terms (3.0 sections a term; lowest 17.5%, highest 57.5% on average): spreading, the fitted line from 0.0 to 39.9.
+      
+      5. By campus, every campus (first term -> last, trend)
+        ABQ                                   14.3% ->  45.7%  steady
+        EA                                    33.3% ->  33.3%  steady
+      
+      6. By department (first term -> last, trend)
+        Mathematics and Statistics            26.7% ->  43.3%  rising (worse)
+        Psychology                            10.0% ->  40.0%  steady
+
 # the DFW dashboard's text preview
 
     Code

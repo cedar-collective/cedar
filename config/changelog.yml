@@ -112,6 +112,8 @@ changelog:
         tab: "college"
       - kind: clearer
         text: "Cards look the same on every page. A figure is drawn at the same size wherever it sits in a row of figures, a finding's count larger beside what it splits into, and a chart's one figure larger still; the small line over a card, what a figure counts and the note under it are set alike everywhere, in light and dark mode. Cards that open a page or a list, on Home, College and Regstats, look and behave alike, and none is underlined. Pathways' outcome cards keep their colours by what each outcome means and now follow dark mode."
+      - kind: new
+        text: "DFW Rates reads one college. Pick a college and every section reads the lower-division courses it offers: its rate term by term with UNM's as a dotted line and its gap from UNM in points, its courses, the courses changing, its sections, its departments where the colleges were, and its students by classification. The College page's DFW figure opens it set to that college, and a line under the college's own chart leads back. A line under By Campus, College and Department leads to Course Formats, for the same terms by how long a section runs and how it is delivered."
 
   - version: "v2.5.0"
     date: "2026-12-05"

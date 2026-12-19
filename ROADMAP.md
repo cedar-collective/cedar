@@ -131,6 +131,16 @@ unusually; provost: cross-college patterns and risks).
   list (waitlists, drops, open seats) in place of Regstats, then Regstats is
   retired. Still to add, each read from its own page's counting: Holds by
   college (students), no open seats and sections running small (courses).
+- [ ] **A College control on every Bird's Eye page** (the user's plan of
+  2026-12-19): each page reads one college's courses or students beside UNM's,
+  and the College page's figure for it is the same calculation, linked both
+  ways. DFW Rates done (2026-12-19: UNM's rate as a dotted line, the gap in
+  points, its departments where the colleges were). Next Retention, Holds and
+  Course Formats, one at a time. Then on DFW Rates, Who Struggles in Every
+  Course: groups known at registration (Pell, first generation, race and
+  ethnicity, high-school GPA), each gap raw and against students with the same
+  GPA, and the courses whose students fail more of their other courses; then
+  Course Pairs reads each pair beyond its students' usual gap and links there.
 - [ ] **A registration watch: what is worth a look, ranked.** One list built
   from the screens Regstats already runs, read together: a course flagged by
   several independent screens outranks any single flag, and their

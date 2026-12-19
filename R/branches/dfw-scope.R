@@ -27,7 +27,8 @@ DFW_TERM_TYPES <- c("fall", "spring", "summer")
 #'   (course ids; NULL for every course of the level), `level` (default
 #'   "lower"; with `course`, every level, since a named course is read at its
 #'   own), `campus` (teaching campus codes; NULL for every campus),
-#'   `from_term` and `to_term` (the first and last terms read; NULL for the
+#'   `college` (the codes of the colleges that offer the course, its
+#'   `college` column; NULL for every college), `from_term` and `to_term` (the first and last terms read; NULL for the
 #'   whole history to the graded edge), `data_edges` (optional; must agree
 #'   with the table's graded edge), `passing_grades` (default GRADES_PASS;
 #'   only from a page's visible grade-rule control).
@@ -43,7 +44,8 @@ prepare_dfw_attempts <- function(attempts, opt = list()) {
   }
   level <- if (is.null(opt$course)) opt$level %||% "lower" else opt$level
   scoped <- prepare_course_attempts(attempts, list(
-    course = opt$course, level = level, course_campus = opt$campus, data_edges = opt$data_edges,
+    course = opt$course, level = level, course_campus = opt$campus, course_college = opt$college,
+    data_edges = opt$data_edges,
     min_term = opt$from_term, max_term = opt$to_term))
   rows <- scoped %>%
     dplyr::filter(get_term_type(term) == .env$term_type) %>%

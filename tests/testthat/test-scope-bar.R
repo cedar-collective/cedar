@@ -124,7 +124,8 @@ test_that("a rate page's scope inputs are the ones its shared link restores", {
     spec <- CEDAR_SHARE_SPECS[[page$title]]
     html <- htmltools::renderTags(htmltools::tagList(cedar_rate_scope_inputs(
       shiny::NS(sub("-.*$", "", spec$prefix)), page$prefix, spec$fields,
-      choices = list(campus = campuses, from_term = terms, to_term = terms, term_type = term_types))))$html
+      choices = list(campus = campuses, college = college_choices(test_dims$colleges$college_code, test_dims),
+                     from_term = terms, to_term = terms, term_type = term_types))))$html
     expect_setequal(input_ids(html), paste0(spec$prefix, spec$sep, spec$fields))
   }
 })

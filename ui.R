@@ -1766,7 +1766,8 @@ nav_panel(
     nav_panel(
       title = "DFW Rates",
       icon = icon("percent"),
-      dfwRatesUI("dfw_rates", cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms)
+      dfwRatesUI("dfw_rates", cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms,
+                 colleges = dfw_rates_college_choices(data_objects[["cedar_attempts"]], cedar_dims))
     ), # end DFW Rates nav_panel
 
     nav_panel(

@@ -4,10 +4,12 @@
 # action needed? One term type at a time: the rate term by term and its
 # verdict, the courses that hold the DFW grades, which are rising, falling or
 # swinging, how far apart each course's sections are and whether that is
-# changing, each campus and college, and each classification of student.
+# changing, each campus and college, and each classification of student. With
+# a college picked, every part reads the courses it offers, beside UNM's own
+# rate, and its departments stand where the colleges do.
 #
-# The module holds no analysis: it collects the term type, campuses and term
-# range, calls
+# The module holds no analysis: it collects the term type, campuses,
+# colleges and term range, calls
 # build_dfw_dashboard() (features/dfw-dashboard.R), and lays out what
 # features/dfw-dashboard-view.R computes from it. A scope's result is the
 # same for every session, so it is built once and shared, and the scope the
@@ -15,7 +17,7 @@
 # (dfw_rates_preload_jobs(), called from global.R).
 #
 # Exported functions:
-#   dfwRatesUI(id, campuses, terms)
+#   dfwRatesUI(id, campuses, terms, colleges)
 #   dfwRatesServer(id, attempts, student_terms, dims, edges, active)
 #   dfw_rates_payload_job()                          a shared result's key and build
 #   dfw_rates_preload_jobs(tables, campuses, terms)  the opening scope's, for the preload
@@ -29,7 +31,9 @@ DFW_RATES_TONES <- c(quarter = "critical", half = "warning", rest = "muted",
 # campuses  the teaching campuses to offer; ABQ and EA are selected, and none
 #           selected reads every campus.
 # terms     the graded terms to offer as the first and last term read.
-dfwRatesUI <- function(id, campuses, terms) {
+# colleges  the colleges to offer (dfw_rates_college_choices()); none picked
+#           reads UNM.
+dfwRatesUI <- function(id, campuses, terms, colleges) {
   ns <- NS(id)
   terms <- sort(unique(as.integer(terms)))
   # The opening values are the scope the preload builds: one source for both.
@@ -39,11 +43,12 @@ dfwRatesUI <- function(id, campuses, terms) {
       "DFW Rates",
       "How lower-division courses are doing on D, F and withdrawal grades, and where to act.",
       fluidRow(
-        cedar_rate_scope_inputs(ns, "dr", c("campus", "from_term", "to_term", "term_type"),
-          choices = list(campus = campuses, from_term = terms, to_term = terms,
+        cedar_rate_scope_inputs(ns, "dr", c("campus", "college", "from_term", "to_term", "term_type"),
+          choices = list(campus = campuses, college = colleges, from_term = terms, to_term = terms,
                          term_type = DFW_RATES_TERM_TYPES),
-          selected = opens_on[c("campus", "from_term", "to_term", "term_type")]),
-        column(2, filter_actions(
+          selected = opens_on[c("campus", "from_term", "to_term", "term_type")],
+          widths = c(campus = 2, college = 3, from_term = 2, to_term = 2, term_type = 2)),
+        column(1, filter_actions(
           cedar_requires(actionButton(ns("dr_button"), "Show DFW Rates", class = "btn-primary", icon = icon("play")),
                          c(ns("dr_from_term"), ns("dr_to_term")), "Pick the From and To terms first."),
           cedar_link_menu(ns("dr_copy_url"))))
@@ -56,11 +61,13 @@ dfwRatesUI <- function(id, campuses, terms) {
                           loading_label = "Reading every lower-division course's DFW grades…",
     uiOutput(ns("caveat")),
     dashboard_section(
-      "How UNM Is Doing",
+      # "How UNM Is Doing", or the college picked: the server names it.
+      tags$span(id = ns("overall_title"), class = "shiny-text-output", "How UNM Is Doing"),
       "Is the DFW rate going up or down, term after term?",
       method = uiOutput(ns("method_overall")),
       uiOutput(ns("overall_finding")),
-      plotly::plotlyOutput(ns("overall_plot"), height = "360px")
+      plotly::plotlyOutput(ns("overall_plot"), height = "360px"),
+      uiOutput(ns("college_link"))
     ),
     dashboard_section(
       "Where the DFW Grades Are",
@@ -106,15 +113,16 @@ dfwRatesUI <- function(id, campuses, terms) {
       )
     ),
     dashboard_section(
-      "By Campus and College",
-      "Whether each campus and college is moving the same way.",
+      "By Campus, College and Department",
+      "Whether each campus is moving the same way, and each college, or each department of the college picked.",
       method = uiOutput(ns("method_groups")),
       fluidRow(
         column(6, dashboard_subsection("Campus", "Every campus, whichever the Campus filter picks: the campus that taught the course.",
                                        reactable::reactableOutput(ns("campus_table")))),
-        column(6, dashboard_subsection("College", "The college that offers the course.",
-                                       reactable::reactableOutput(ns("college_table"))))
-      )
+        # College, or with a college picked its departments: the server says which.
+        column(6, uiOutput(ns("unit_panel")))
+      ),
+      uiOutput(ns("formats_link"))
     ),
     dashboard_section(
       "By Classification",
@@ -175,12 +183,25 @@ dfwRatesUI <- function(id, campuses, terms) {
   unname(ifelse(codes %in% names(CEDAR_CAMPUS_LABELS), CEDAR_CAMPUS_LABELS[codes], codes))
 }
 
+# The first section's heading: UNM, or the colleges picked.
+.dfw_rates_overall_title <- function(p) {
+  names <- p$meta$college_name
+  if (is.null(names)) return("How UNM Is Doing")
+  if (length(names) == 1L) paste0("How ", names, " Is Doing") else "How the Colleges Picked Are Doing"
+}
+
 .dfw_rates_overall_cards <- function(f) {
   cedar_card_row(
       cedar_finding_card(
         "Latest term", scope = fmt_term(f$term), headline = .dfw_rates_pct(f$dfw_pct), caption = "DFW",
         cedar_card_note(paste0(fmt_count(f$n_dfw), " DFW grades in ",
                                               fmt_count(f$n_attempts), " attempts"))),
+      # With a college, its gap from UNM's own rate that term.
+      if (!is.null(f$gap_pts)) cedar_finding_card(
+        "Beside UNM", scope = fmt_term(f$term),
+        headline = if (is.na(f$gap_pts)) "—" else sprintf("%+.1f", f$gap_pts),
+        caption = "points from UNM's rate",
+        cedar_card_note(paste0("UNM, every college: ", .dfw_rates_pct(f$university_pct)))),
       cedar_finding_card(
         "Trend", scope = unname(DFW_DIRECTION_LABELS[f$direction]),
         headline = if (is.na(f$slope)) "—" else sprintf("%+.1f", f$slope), caption = "points a year",
@@ -410,12 +431,15 @@ dfwRatesUI <- function(id, campuses, terms) {
 .dfw_rates_method_groups <- function(p) {
   m <- p$by_campus$meta
   cedar_method_notes(
-    start = "We start with the same attempts as the first section, and group them by the campus that taught the course, or by the college that offers it.",
-    count = "Each row has its own DFW rate. The small line is the rate in each term. The campus table always shows every campus. The college table uses only the campuses you chose.",
+    start = paste0("We start with the same attempts as the first section, and group them by the campus that taught the course, or by the ",
+                   if (is.null(p$meta$college)) "college that offers it." else "department that offers it, in the college you chose."),
+    count = paste0("Each row has its own DFW rate. The small line is the rate in each term. The campus table always shows every campus. The ",
+                   if (is.null(p$meta$college)) "college" else "department", " table uses only the campuses you chose."),
     compare = method_trend_words(m$min_trend_terms, "each row's rate"),
     left_out = c(
       paste0("A term with fewer than ", m$min_term_n, " attempts is not used to judge a trend."),
-      "\"College not decided\" holds courses that no one has assigned to a college yet."),
+      if (is.null(p$meta$college)) "\"College not decided\" holds courses that no one has assigned to a college yet."
+      else "\"Department not decided\" holds courses that no one has assigned to a department yet."),
     statistics = "dfw-rates#rate")
 }
 
@@ -448,14 +472,16 @@ dfwRatesUI <- function(id, campuses, terms) {
 
 DFW_RATES_TABLES <- c("attempts", "student_terms", "dims", "edges")
 
-# The payload for one term type, teaching campuses and term range.
-dfw_rates_payload_job <- function(tables, term_type, campus, from_term, to_term) {
+# The payload for one term type, teaching campuses, term range and college
+# (NULL for UNM).
+dfw_rates_payload_job <- function(tables, term_type, campus, from_term, to_term, college = NULL) {
   missing <- setdiff(DFW_RATES_TABLES, names(tables)[!vapply(tables, is.null, logical(1))])
   if (length(missing) > 0L) {
     stop("[dfw-rates.R] The DFW Rates page needs: ", paste(missing, collapse = ", "), call. = FALSE)
   }
-  scope <- dfw_rates_page_scope(term_type, campus, from_term, to_term)
-  list(key = list("dfw_dashboard", scope$term_type, scope$campus, scope$from_term, scope$to_term),
+  scope <- dfw_rates_page_scope(term_type, campus, from_term, to_term, college = college)
+  list(key = list("dfw_dashboard", scope$term_type, scope$campus, scope$from_term, scope$to_term,
+                  college = scope$college),
        build = function() build_dfw_dashboard(tables$attempts, tables$dims,
                                               dfw_rates_page_opt(scope, tables$edges),
                                               student_terms = tables$student_terms))
@@ -479,12 +505,14 @@ dfwRatesServer <- function(id, attempts, student_terms, dims, edges, active) {
 
     cedar_copy_url_observer(input, session, "dr_copy_url", spec_title = "DFW Rates",
                             values_fn = function() list(term_type = input$dr_term_type, campus = input$dr_campus,
+                                                        college = input$dr_college,
                                                         from_term = input$dr_from_term, to_term = input$dr_to_term))
 
     # The page shows the opening scope when it is first opened, then whatever
     # the controls hold when Show DFW Rates is pressed (or a link restores them).
     run <- cedar_run_trigger(input, session, "dr_button", spec_title = "DFW Rates")
-    shown <- cedar_shown_scope(input, session, run, active, c("dr_term_type", "dr_campus", "dr_from_term", "dr_to_term"),
+    shown <- cedar_shown_scope(input, session, run, active,
+                               c("dr_term_type", "dr_campus", "dr_college", "dr_from_term", "dr_to_term"),
                                spec_title = "DFW Rates")
 
     # Shared by every session: the tables are fixed for the life of the process.
@@ -499,7 +527,8 @@ dfwRatesServer <- function(id, attempts, student_terms, dims, edges, active) {
                          duration = 6, id = "dfw_rates_term_order")
         req(FALSE)
       }
-      job <- dfw_rates_payload_job(tables, s$dr_term_type, s$dr_campus, s$dr_from_term, s$dr_to_term)
+      job <- dfw_rates_payload_job(tables, s$dr_term_type, s$dr_campus, s$dr_from_term, s$dr_to_term,
+                                   college = s$dr_college)
       cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "dfw_dashboard", function() {
         tryCatch(job$build(), error = function(e) {
           showNotification(paste("DFW Rates:", conditionMessage(e)), type = "error", duration = 10)
@@ -529,10 +558,22 @@ dfwRatesServer <- function(id, attempts, student_terms, dims, edges, active) {
       if (is.null(p)) return(empty_state("The DFW figures could not be built; the notification says why."))
       .dfw_rates_overall_cards(dfw_overall_finding(p))
     })
+    output$overall_title <- renderText({
+      p <- payload()
+      req(p)
+      .dfw_rates_overall_title(p)
+    })
     output$overall_plot <- plotly::renderPlotly({
       p <- payload()
       req(p)
-      plot_dfw_overall(prepare_dfw_overall_plot_data(p))
+      plot_dfw_overall(prepare_dfw_overall_plot_data(p), prepare_dfw_overall_reference(p))
+    })
+    # One college picked: its other figures, on the College page.
+    output$college_link <- renderUI({
+      p <- payload()
+      req(p, length(p$meta$college) == 1L)
+      cedar_page_link_line(paste0("?", cedar_share_query("college", list(college = p$meta$college))),
+                           "The college's other figures at a glance:", "Bird's Eye > College, set to this college")
     })
     output$method_overall <- renderUI({ p <- payload(); req(p); .dfw_rates_method_overall(p, edges) })
 
@@ -588,10 +629,37 @@ dfwRatesServer <- function(id, attempts, student_terms, dims, edges, active) {
       t$label <- .dfw_rates_campus_label(t$campus)
       .dfw_rates_group_reactable(t, "Campus")
     })
+    output$unit_panel <- renderUI({
+      p <- payload()
+      req(p)
+      if (is.null(p$by_department)) {
+        dashboard_subsection("College", "The college that offers the course.",
+                             reactable::reactableOutput(session$ns("college_table")))
+      } else {
+        dashboard_subsection("Department", "The department that offers the course, in the college you chose.",
+                             reactable::reactableOutput(session$ns("college_table")))
+      }
+    })
     output$college_table <- reactable::renderReactable({
       p <- payload()
       req(p)
-      .dfw_rates_group_reactable(dfw_group_table(p$by_college, "college_name"), "College")
+      if (is.null(p$by_department)) {
+        .dfw_rates_group_reactable(dfw_group_table(p$by_college, "college_name"), "College")
+      } else {
+        .dfw_rates_group_reactable(dfw_group_table(p$by_department, "department_name"), "Department")
+      }
+    })
+    # By how long a section runs and how it is delivered: Course Formats, set
+    # to the same terms and campuses (it reads every college).
+    output$formats_link <- renderUI({
+      p <- payload()
+      req(p)
+      m <- p$meta
+      href <- paste0("?", cedar_share_query("course-formats", list(
+        level = m$level, term_type = m$term_type, campus = m$campus, from_term = m$from_term, to_term = m$to_term)))
+      cedar_page_link_line(href, paste0("By how long a section runs and how it is delivered",
+                                        if (!is.null(m$college)) ", every college's courses", ":"),
+                           "Bird's Eye > Course Formats")
     })
     output$method_groups <- renderUI({ p <- payload(); req(p); .dfw_rates_method_groups(p) })
 

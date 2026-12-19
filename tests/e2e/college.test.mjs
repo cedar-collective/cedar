@@ -267,6 +267,7 @@ try {
   ok(returning.some((h) => /tab=graduation(&|$)/.test(h) && new RegExp(`college=${college}`).test(h)),
      `coming back also links to Graduation set to the college (${returning.length} links)`);
   ok(new RegExp(`college=${college}`).test(await href('gen_ed_link')), 'the Gen Ed courses link to Gen Ed set to the college');
+  ok(new RegExp(`college=${college}`).test(await href('dfw_link')), 'the DFW rate links to DFW Rates set to the college');
 
   const methods = await page.evaluate((ns) => ['majors', 'returning', 'enrollment', 'gen_ed', 'dfw', 'online']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);

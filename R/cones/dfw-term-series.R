@@ -1,7 +1,7 @@
 # How has the DFW rate moved, term by term?
 #
 # One term type at a time (a Fall's students are not a Spring's), for UNM as
-# a whole or by a grouping (campus, college, where each student stood when
+# a whole or by a grouping (campus, college, department, where each student stood when
 # the term began, or the format of the section: how long it ran and how it was
 # delivered): each term's DFW rate and what
 # its DFW grades were (W, F, D, C-, other; NRs apart), and a verdict on the
@@ -19,7 +19,8 @@
 #'   `campus`, `data_edges`), plus `min_term_n` (default 30) and
 #'   `min_trend_terms` (default 4).
 #' @param group_cols `character()` for UNM as a whole, or what to read apart:
-#'   columns of the attempts (`"campus"`, `"college"`), `"student_group"`,
+#'   columns of the attempts (`"campus"`, `"college"`, `"department"`: the
+#'   unit that offers the course), `"student_group"`,
 #'   where each student stood when the term began (a first term here, then the
 #'   class standings: student_term_group()'s "classification" split), or the
 #'   section's format, `"length_format"` and `"delivery_format"`
@@ -36,7 +37,7 @@
 #'   the format columns grouped on).
 get_dfw_term_series <- function(attempts, opt = list(), group_cols = character(), student_terms = NULL,
                                 sections = NULL, formats = NULL) {
-  allowed <- c("campus", "college", "student_group", unname(SECTION_FORMAT_COLS))
+  allowed <- c("campus", "college", "department", "student_group", unname(SECTION_FORMAT_COLS))
   if (length(setdiff(group_cols, allowed))) {
     stop("[dfw-term-series.R] group_cols may hold only ", paste(allowed, collapse = ", "), call. = FALSE)
   }
@@ -45,7 +46,9 @@ get_dfw_term_series <- function(attempts, opt = list(), group_cols = character()
   rows <- prepare_dfw_attempts(attempts, opt)
   if (nrow(rows) == 0L) {
     stop("[dfw-term-series.R] no ", opt$level %||% "lower", "-division ", opt$term_type,
-         " attempt is in scope.", call. = FALSE)
+         " attempt is in scope",
+         if (length(opt$college)) paste0(" among the courses of ", paste(opt$college, collapse = ", ")),
+         ".", call. = FALSE)
   }
   if ("student_group" %in% group_cols) {
     # Each attempt under the standing its student began the term with, read

@@ -12,7 +12,7 @@ nav_order: 11.5
 
 ---
 
-DFW Rates is the institution-wide view of D, F and withdrawal grades in lower-division courses. It lives under **Bird's Eye > DFW Rates**. It answers four questions, in order: is the rate going up or down; which courses hold the DFW grades; which courses are changing; and how far apart each course's sections are.
+DFW Rates is the institution-wide view of D, F and withdrawal grades in lower-division courses, or one college's, beside UNM's. It lives under **Bird's Eye > DFW Rates**. It answers four questions, in order: is the rate going up or down; which courses hold the DFW grades; which courses are changing; and how far apart each course's sections are.
 
 One course at a time, with its instructors, is **Course Dynamics > DFW**; a department's courses are **Dept Trends**.
 
@@ -26,9 +26,10 @@ The page opens ready to read, on fall terms at ABQ and EA. Change the controls, 
 |---|---|
 | **Term type** | Fall, spring or summer. One at a time: a fall's students are not a spring's, so mixing them blurs every trend. |
 | **Campus** | The campuses that taught the courses. ABQ and EA to start; clear it to read every campus. The By Campus table always sets every campus side by side. |
+| **College** | The college that offers the courses (the courses it teaches, whoever takes them, not its own majors). Empty to start, which reads UNM. With a college picked, every section reads its courses, its rate is set beside UNM's, and its departments stand where the colleges were. A college picked on another page is put in the box, not run. |
 | **From term** / **To term** | The first and last terms read, earliest and latest graded by default. A trend and the course window read only the terms in this range. |
 
-The link button's **Copy link** copies a shareable URL for the current term type, campuses and terms; **Make this my start page** opens CEDAR here in this browser.
+The link button's **Copy link** copies a shareable URL for the current term type, campuses, college and terms; **Make this my start page** opens CEDAR here in this browser.
 
 ---
 
@@ -36,11 +37,11 @@ The link button's **Copy link** copies a shareable URL for the current term type
 
 | Section | What it shows |
 |---|---|
-| **How UNM Is Doing** | The latest term's rate with its counts, the trend in points a year with its verdict (rising, falling or steady), and every term's rate as a bar split into what the DFW grades were: withdrawals, F, D or C-, and other nonpassing grades. |
+| **How UNM Is Doing** (or the college picked) | The latest term's rate with its counts, the trend in points a year with its verdict (rising, falling or steady), and every term's rate as a bar split into what the DFW grades were: withdrawals, F, D or C-, and other nonpassing grades. With a college, a card gives its gap from UNM's rate that term in points, UNM's rate is a dotted line over the bars, and a line links to the college's page. |
 | **Where the DFW Grades Are** | How few courses hold a quarter and half of the last three terms' DFW grades; the fifteen courses with the most DFW grades, or with the highest DFW rate (**Rank courses by**), coloured by their trend, each bar naming both its DFW grades of its attempts and its rate; and every listed course in a table, in the same order, with its share, its running share (ranked by DFW grades) and its rates as a small line (hover for the trend). |
 | **What Is Changing** | How many listed courses are rising, falling or swinging; the ten rising and ten falling courses with the most DFW grades, each bar the change in its rate a year along its trend (+2 means a 20% rate becomes 22% a year later); and the courses that swing from term to term more than courses usually do. |
 | **Sections That Disagree** | How far apart a course's sections are on DFW rate, in points beyond what chance gives sections of their sizes, averaged over its terms, with its lowest and highest section beside it and every course's figure each term as a small line (hover for each term's points); whether each course's sections are spreading, consolidating or showing no clear change; and the fifteen courses whose sections are furthest apart. |
-| **By Campus and College** | Each campus and college's first and last rate and its terms as a small line (hover for the trend). The campus table reads every campus; the college table reads the campuses picked. |
+| **By Campus, College and Department** | Each campus and college's first and last rate and its terms as a small line (hover for the trend); with a college picked, its departments instead of the colleges. The campus table reads every campus; the college or department table reads the campuses picked. A line links to **Course Formats**, which compares courses by how long their sections run and how they are delivered. |
 | **By Classification** | The DFW rate of each group of students, term by term, beside every student's: a first term here, then freshmen, sophomores, juniors and seniors. Each group's trend is in the table behind the chart. Under it, the latest term group by group: each group's attempts and DFW grades, and its share of each. A student is in the group they began the term in. |
 
 Each section's **How this is counted** gives its thresholds and the edge it reads to.

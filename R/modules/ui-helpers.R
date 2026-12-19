@@ -400,6 +400,13 @@ cedar_card_row <- function(..., compact = FALSE) {
   div(class = paste(c("card-row", if (isTRUE(compact)) "card-row--compact"), collapse = " "), ...)
 }
 
+# One line that sends the reader to another page for more: what they will
+# find there, then the page's name as the link (the College page's links out,
+# DFW Rates' to Course Formats and to the College page).
+cedar_page_link_line <- function(href, words, page_name) {
+  p(class = "text-note", words, " ", tags$a(href = href, page_name, .noWS = "after"), ".")
+}
+
 # A labelled row of figure cards (Gen Ed's unit beside every unit, a campus's
 # two rates): the label, its code, then the cards, and under them, inside the
 # row, whatever belongs to those cards alone (`below`: Later Course's counts

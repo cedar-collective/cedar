@@ -54,7 +54,7 @@ CEDAR_SHARE_SPECS <- list(
   ),
   "DFW Rates" = list(
     slug = "dfw-rates", prefix = "dfw_rates-dr", sep = "_", run = "button",
-    fields = c("term_type", "campus", "from_term", "to_term"),
+    fields = c("term_type", "campus", "college", "from_term", "to_term"),
     overlay = "dfw_rates-load-loading-overlay"
   ),
   "Course Formats" = list(
