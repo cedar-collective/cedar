@@ -91,7 +91,11 @@ try {
   const opened = await scopeText();
   ok(/Terms read/.test(opened) && /fall terms/.test(opened) && /Registrations/.test(opened),
      `the scope bar says what was read (${opened.slice(0, 120)})`);
-  const inProgress = /In progress/.test(opened);
+  // A term of the page's type in progress: the bar lists every term in
+  // progress (a spring in registration while the page reads falls), between
+  // its "In progress" and "Grades through" facts.
+  const listed = (opened.match(/In progress(.*?)(Grades through|$)/) || [])[1] || '';
+  const inProgress = /Fall \d{4}/.test(listed);
   let soFarTerm = null;
 
   for (const [measure, line] of [['early', 'Dropped early'], ['late', 'Withdrew late']]) {
