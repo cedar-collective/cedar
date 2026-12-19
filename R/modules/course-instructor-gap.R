@@ -100,7 +100,7 @@ courseInstructorGapServer <- function(id, course, campus, passing_grades, active
       tagList(
         # One card a series: the gap beyond chance, with what chance alone
         # gives drawn under it on one scale.
-        if (nrow(f) > 0L) div(class = "finding-card-row", lapply(seq_len(nrow(f)), function(i) {
+        if (nrow(f) > 0L) cedar_card_row(lapply(seq_len(nrow(f)), function(i) {
           top <- max(f$spread_pts[[i]], f$chance_pts[[i]], 1) * 1.15
           cedar_finding_card(
             f$label[[i]], headline = pts(f$spread_pts[[i]]),
@@ -111,8 +111,8 @@ courseInstructorGapServer <- function(id, course, campus, passing_grades, active
               share = c(f$spread_pts[[i]], f$chance_pts[[i]]) / top,
               text = paste(pts(c(f$spread_pts[[i]], f$chance_pts[[i]])), "points"),
               reference = c(FALSE, TRUE), stringsAsFactors = FALSE)),
-            tags$p(class = "stat-compare", tags$strong(paste0(SECTION_SPREAD_VERDICTS[[f$verdict[[i]]]], "."))),
-            tags$p(class = "stat-compare", paste0(
+            cedar_card_note(tags$strong(paste0(SECTION_SPREAD_VERDICTS[[f$verdict[[i]]]], "."))),
+            cedar_card_note(paste0(
               "Over ", f$terms_read[[i]], if (f$terms_read[[i]] == 1L) " term: " else " terms: ",
               f$direction[[i]], ".")))
         })),

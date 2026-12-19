@@ -611,17 +611,88 @@ test_that("inline styles given a fixed string do not grow, and the backlog shrin
   measured <- architecture_count_matches(files, "\\bstyle\\s*=\\s*[\"']")
   # Measured 2026-11-26. Lower a number when you move one to a class; never raise one.
   allowance <- c(
-    "R/features/dept-dashboard.R" = 1L,
     "R/modules/dept-trends.R" = 8L,
     "R/modules/gen-ed.R" = 3L,
     "R/modules/headcount.R" = 2L,
-    "R/modules/pathways.R" = 4L,
+    "R/modules/pathways.R" = 3L,
     "R/modules/regstats.R" = 4L,
     "R/modules/retention.R" = 3L,
     "R/modules/ui-helpers.R" = 2L,
     "server.R" = 50L
   )
   architecture_expect_ratchet(measured, allowance, "inline style(s) given a fixed string")
+})
+
+test_that("a card is drawn by its helper, never by a page's own classes (M115)", {
+  # AGENTS.md: every card comes from its helper in R/modules/ui-helpers.R
+  # (cedar_stat_card(), cedar_finding_card(), cedar_takeaway_card(),
+  # cedar_link_card(), their parts and rows). A page that writes a card's
+  # classes itself draws its own card, and the cards drift apart: in December
+  # 2026 they were drawn eleven ways, with four eyebrows and figures from 23
+  # to 48 pixels. A new look is a variant added to the helper.
+  files <- c(
+    r_files_under("R"),
+    file.path(cedar_base_dir, c("global.R", "server.R", "ui.R"))
+  )
+  files <- files[!grepl("/R/modules/ui-helpers\\.R$", files)]
+  measured <- architecture_count_matches(files, architecture_card_class_pattern)
+  written <- measured[measured > 0L]
+  expect(length(written) == 0L, paste0(
+    "a card's classes are written outside R/modules/ui-helpers.R; draw it with its helper ",
+    "(docs/developers/shiny-modules.md, Cards): ", paste(names(written), collapse = ", ")))
+})
+
+test_that("the stylesheet's card classes are the helpers' (M115)", {
+  # Every card class www/*.css styles is one the helpers draw, listed here;
+  # the tones are the helpers' own lists. A card class the stylesheet styles
+  # that is not listed is a page's own card look: make it a variant of the
+  # helper (the Cards block of www/cedar-custom.css, the helper, Admin > Card
+  # Gallery, this list), in one change.
+  css <- unlist(lapply(list.files(file.path(cedar_base_dir, "www"), pattern = "\\.css$", full.names = TRUE),
+                       readLines, warn = FALSE))
+  css <- gsub("/\\*.*?\\*/", "", paste(css, collapse = "\n"), perl = TRUE)
+  styled <- regmatches(css, gregexpr(paste0("\\.", architecture_card_class_body), css, perl = TRUE))[[1]]
+  styled <- sort(unique(sub("^\\.", "", styled)))
+  drawn <- sort(unique(c(
+    "card-eyebrow", "card-scope", "card-row", "card-row--compact",
+    "stat-card", "stat-num", "stat-unit", "stat-lbl", "stat-headline",
+    "stat-compare", paste0("stat-compare--", CEDAR_CARD_NOTE_TONES),
+    "stat-list", "stat-list-label", "stat-list-value",
+    "stat-key", "stat-key--reference",
+    "stat-row", "stat-row--benchmark", "stat-row-label", "stat-row-code",
+    paste0("stat-card--", CEDAR_CARD_TONES),
+    "finding-card", "takeaway-card", "takeaway-parts", "takeaway-part-value", "takeaway-part-label",
+    "link-card", "link-card--compact", "link-card--empty", "link-card--icon", "link-card--stripe",
+    "link-card-title", "link-card-text", "link-card-meta", "link-card-copy", "link-card-icon", "link-card-arrow")))
+  expect_equal(styled, drawn)
+  # Each is one the helpers write.
+  helpers <- read_code(file.path(cedar_base_dir, "R", "modules", "ui-helpers.R"))
+  pasted <- c(paste0("stat-card--", CEDAR_CARD_TONES), paste0("stat-compare--", CEDAR_CARD_NOTE_TONES))
+  for (class in setdiff(drawn, pasted)) {
+    expect_true(grepl(paste0("\"[^\"]*\\b", class, "\\b"), helpers, perl = TRUE),
+                info = paste(class, "is styled but no helper in R/modules/ui-helpers.R writes it"))
+  }
+})
+
+test_that("a colour set by a style built from a value does not grow (M115)", {
+  # The fixed-string ratchet above does not see a style pasted together
+  # (style = paste0("color: ", colour)), and a colour in one does not follow
+  # dark mode either: it is a class or a token's value. A bar's width or a
+  # swatch's position is the value written somewhere and is not counted.
+  files <- c(
+    r_files_under("R"),
+    file.path(cedar_base_dir, c("global.R", "server.R", "ui.R"))
+  )
+  measured <- architecture_count_matches(
+    files, "\\bstyle\\s*=\\s*(?:paste0?|sprintf|glue::glue|glue)\\([^)]*\\b(?:color|background(?:-color)?|border(?:-[a-z]+)?)\\s*:")
+  # Measured 2026-12-19. Lower a number when you move one to a class or a token; never raise one.
+  allowance <- c(
+    "R/modules/dept-trends.R" = 1L,
+    "R/modules/regstats.R" = 1L,
+    "R/modules/seatfinder.R" = 1L,
+    "server.R" = 11L
+  )
+  architecture_expect_ratchet(measured, allowance, "colour(s) set by a style built from a value")
 })
 
 test_that("bare headings do not grow, and the backlog shrinks on record (M18)", {
@@ -642,8 +713,8 @@ test_that("bare headings do not grow, and the backlog shrinks on record (M18)", 
     "R/modules/instructor-gate.R" = 2L,
     "R/modules/pathways.R" = 3L,
     "R/modules/retention.R" = 1L,
-    "server.R" = 5L,
-    "ui.R" = 4L
+    "server.R" = 4L,
+    "ui.R" = 2L
   )
   architecture_expect_ratchet(measured, allowance, "bare heading(s)")
 })
@@ -707,7 +778,7 @@ test_that("colours written into R code do not grow, and the backlog shrinks on r
     "R/modules/cancellations.R" = 12L,
     "R/modules/dept-trends.R" = 1L,
     "R/modules/gen-ed.R" = 1L,
-    "R/modules/pathways.R" = 21L,
+    "R/modules/pathways.R" = 10L,
     "R/modules/retention.R" = 12L,
     "R/modules/ui-helpers.R" = 3L,
     "server.R" = 12L

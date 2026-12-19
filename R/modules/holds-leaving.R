@@ -297,7 +297,7 @@ holdsLeavingServer <- function(id, tables, active) {
           if (r$n_no_date > 0L) tags$p(class = "text-note", paste(
             n(r$n_no_date), "more came back with no dated registration to read.")))
       }
-      div(class = "finding-card-row", card("blocking"), card("step"), card("none"))
+      cedar_card_row(card("blocking"), card("step"), card("none"))
     })
     output$registered_table <- reactable::renderReactable({
       p <- payload(); req(p)
@@ -326,7 +326,7 @@ holdsLeavingServer <- function(id, tables, active) {
           cedar_segment_figure(e$parts, shares = TRUE, description = paste0(
             n(e$n_still), " of ", n(e$n), " still had the hold 30 days before their first class.")))
       }
-      div(class = "finding-card-row", card("blocking"), card("step"))
+      cedar_card_row(card("blocking"), card("step"))
     })
     output$followed_table <- reactable::renderReactable({
       p <- payload(); req(p)
@@ -393,7 +393,7 @@ holdsLeavingServer <- function(id, tables, active) {
           if (f$compared) cedar_meter_list(f$meters),
           tags$p(class = "text-note", f$arithmetic))
       }
-      tagList(div(class = "finding-card-row", card("blocking"), card("not_blocking")),
+      tagList(cedar_card_row(card("blocking"), card("not_blocking")),
               lead_text(paste("This is how far apart the groups are among students alike in GPA and credits, not what a",
                               "hold does: students with a hold differ from others in ways GPA and credits do not show.")))
     })

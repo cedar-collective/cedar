@@ -687,10 +687,10 @@ export function readTakeaways(page, cardsId, plotId) {
     return [...document.querySelectorAll(`#${cid} .takeaway-card`)].map((c) => {
       const box = c.getBoundingClientRect();
       return {
-        term: c.querySelector('.takeaway-term')?.textContent.trim(),
-        figure: c.querySelector('.takeaway-figure')?.firstChild?.textContent.trim(),
-        unit: c.querySelector('.takeaway-unit')?.textContent.trim() || null,
-        reading: c.querySelector('.takeaway-reading')?.textContent.trim(),
+        term: c.querySelector('.card-eyebrow')?.textContent.trim(),
+        figure: c.querySelector('.stat-num')?.firstChild?.textContent.trim(),
+        unit: c.querySelector('.stat-unit')?.textContent.trim() || null,
+        reading: c.querySelector(':scope > .stat-lbl')?.textContent.trim(),
         parts: [...c.querySelectorAll('.takeaway-part-value')].map((v) => ({
           value: v.textContent.trim(), label: v.nextElementSibling?.textContent.trim(),
           key: v.previousElementSibling?.className || '',

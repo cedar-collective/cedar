@@ -176,16 +176,16 @@ dfwRatesUI <- function(id, campuses, terms) {
 }
 
 .dfw_rates_overall_cards <- function(f) {
-  div(class = "finding-card-row",
+  cedar_card_row(
       cedar_finding_card(
         "Latest term", scope = fmt_term(f$term), headline = .dfw_rates_pct(f$dfw_pct), caption = "DFW",
-        tags$p(class = "stat-compare", paste0(fmt_count(f$n_dfw), " DFW grades in ",
+        cedar_card_note(paste0(fmt_count(f$n_dfw), " DFW grades in ",
                                               fmt_count(f$n_attempts), " attempts"))),
       cedar_finding_card(
         "Trend", scope = unname(DFW_DIRECTION_LABELS[f$direction]),
         headline = if (is.na(f$slope)) "—" else sprintf("%+.1f", f$slope), caption = "points a year",
         warn = identical(f$direction, "rising"),
-        tags$p(class = "stat-compare", f$sentence)))
+        cedar_card_note(f$sentence)))
 }
 
 .dfw_rates_concentration <- function(p) {
@@ -210,7 +210,7 @@ dfwRatesUI <- function(id, campuses, terms) {
     cedar_finding_card(title, scope = paste("of", fmt_count(k$n_listed[1]), "listed courses"),
                        headline = fmt_count(k$n[k$what == what]), caption = caption, warn = warn)
   }
-  div(class = "finding-card-row",
+  cedar_card_row(
       card("rising", "Rising", "getting worse", warn = TRUE),
       card("falling", "Falling", "getting better"),
       card("swings", "Swinging", "more than courses usually do"))
@@ -225,16 +225,16 @@ dfwRatesUI <- function(id, campuses, terms) {
   parts <- dfw_spread_direction_parts(p)
   n_short <- attr(parts, "n_short")
   n_spreading <- parts$n[parts$part == "rising"]
-  div(class = "finding-card-row",
+  cedar_card_row(
       cedar_finding_card(
         "How far apart", scope = paste(fmt_term(f$first_term), "to", fmt_term(f$last_term)),
         headline = sprintf("%.1f", f$spread_pts),
         caption = "points between a section's DFW rate and its course's, beyond chance",
-        tags$p(class = "stat-compare", paste0(
+        cedar_card_note(paste0(
           "Lowest section ", .dfw_rates_pct(f$lo_pct), ", highest ", .dfw_rates_pct(f$hi_pct),
           " on average, over ", fmt_count(f$n_course_terms), " course-terms in ", fmt_count(f$n_courses), " courses.")),
         # Every course read each term, pooled: its line, then its direction.
-        tags$p(class = "stat-compare", "Term by term:",
+        cedar_card_note("Term by term:",
                tags$span(title = paste0("Points apart each term: ",
                                         paste(vapply(f$series_terms, fmt_term, character(1)),
                                               sprintf("%.1f", f$series), collapse = " · ")),
@@ -251,7 +251,7 @@ dfwRatesUI <- function(id, campuses, terms) {
                      detail = NA_character_, stringsAsFactors = FALSE),
           description = paste0(parts$n[1], " courses' sections are spreading, ", parts$n[2],
                                " consolidating, and ", parts$n[3], " show no clear change.")),
-        if (n_short > 0L) tags$p(class = "stat-compare", paste0(
+        if (n_short > 0L) cedar_card_note(paste0(
           fmt_count(n_short), if (n_short == 1L) " course" else " courses", " read in fewer than ",
           attr(parts, "min_trend_terms"), " terms ", if (n_short == 1L) "has" else "have",
           " no direction and ", if (n_short == 1L) "is" else "are", " not listed."))))

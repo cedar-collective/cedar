@@ -73,7 +73,7 @@ graduationGlanceServer <- function(id, tables, shown, active, overlay) {
       if (length(cards) == 0L) {
         return(empty_state("No group in this scope has enough students with credits that can be read."))
       }
-      div(class = "finding-card-row", cards)
+      cedar_card_row(cards)
     })
 
     output$method <- renderUI({

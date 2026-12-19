@@ -152,8 +152,8 @@ try {
 
   // The finding leads with the figure, in points, for the term type shown.
   const cards = await page.$$eval(`#${NS}body .finding-card`, (cs) => cs.map((c) => ({
-    title: c.querySelector('.finding-card-title')?.textContent.trim() || '',
-    figure: c.querySelector('.finding-card-headline .stat-num')?.textContent.trim() || '',
+    title: c.querySelector('.card-eyebrow')?.textContent.trim() || '',
+    figure: c.querySelector('.stat-headline .stat-num')?.textContent.trim() || '',
     notes: [...c.querySelectorAll('.stat-compare')].map((n) => n.textContent.replace(/\s+/g, ' ').trim()).join(' | '),
   })));
   ok(cards.length >= 1 && cards.every((c) => /^[0-9]+\.[0-9]$/.test(c.figure)),
@@ -232,7 +232,7 @@ try {
   ok(gapStrip.dotHover.every((h) => /<br>Their [0-9,]+ students/.test(h)), 'a dot is an instructor\'s students');
 
   const gapCards = await page.$$eval(`#${GAP}body .finding-card`, (cs) => cs.map((c) => ({
-    figure: c.querySelector('.finding-card-headline .stat-num')?.textContent.trim() || '',
+    figure: c.querySelector('.stat-headline .stat-num')?.textContent.trim() || '',
     bars: c.querySelectorAll('.compare-bars dt').length,
     notes: [...c.querySelectorAll('.stat-compare')].map((n) => n.textContent.replace(/\s+/g, ' ').trim()).join(' | '),
   })));

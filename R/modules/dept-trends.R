@@ -1433,7 +1433,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     output$sch_trends_lower <- renderUI({
       data <- ch_data()
       if (is.null(data)) return(NULL)
-      render_sch_trend_cards(
+      .dept_trends_sch_trend_cards(
         data$tables$sch_major_trends_lower,
         "Lower Division"
       )
@@ -1442,7 +1442,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
     output$sch_trends_upper <- renderUI({
       data <- ch_data()
       if (is.null(data)) return(NULL)
-      render_sch_trend_cards(
+      .dept_trends_sch_trend_cards(
         data$tables$sch_major_trends_upper,
         "Upper Division"
       )
@@ -1661,5 +1661,63 @@ deptTrendsCourseUnitsUI <- function(ns) {
                        choices = c("Fall" = "fall", "Spring" = "spring", "Summer" = "summer"),
                        selected = c("fall", "spring"), inline = TRUE),
     uiOutput(ns("mcu_body"))
+  )
+}
+
+# Programs' SCH trends for one division (growing, declining, new), a finding
+# card each holding its table. `trends` is compute_major_sch_trends()'s list
+# ($growing, $declining, $emerging), or NULL when the history is too short.
+# The change columns are coloured by direction: the card's title says which
+# list it is, the colour where a program's change runs against it.
+.dept_trends_sch_trend_cards <- function(trends, label) {
+  if (is.null(trends)) {
+    return(p(class = "dd-trend-empty", paste0(label, ": insufficient term history to compute trends.")))
+  }
+
+  fmt_pct <- function(x) {
+    if (is.na(x)) return("\u2014")
+    paste0(if (x >= 0) "+" else "", round(x, 1), "%")
+  }
+  fmt_sch <- function(x) if (is.na(x)) "\u2014" else round(x)
+
+  pct_class <- function(x, invert = FALSE) {
+    if (is.na(x)) return("num text-muted")
+    positive <- (!invert && x > 0) || (invert && x < 0)
+    paste("num fw-semibold", if (positive) "text-success" else "text-critical")
+  }
+
+  make_rows <- function(df, show_pct = TRUE) {
+    if (is.null(df) || nrow(df) == 0) return(p(class = "dd-trend-empty", "None"))
+    rows <- lapply(seq_len(nrow(df)), function(i) {
+      r <- df[i, ]
+      cells <- list(
+        tags$td(r$major_name),
+        tags$td(class = "num", paste0(fmt_sch(r$avg_sch), " avg"))
+      )
+      if (show_pct) {
+        cells <- c(cells, list(
+          tags$td(class = pct_class(r$pct_1yr), fmt_pct(r$pct_1yr)),
+          tags$td(class = pct_class(r$pct_2yr), fmt_pct(r$pct_2yr)),
+          tags$td(class = pct_class(r$pct_4yr), fmt_pct(r$pct_4yr))
+        ))
+      }
+      do.call(tags$tr, cells)
+    })
+    header_cells <- list(tags$th("Program"), tags$th(class = "num", "Avg SCH"))
+    if (show_pct) {
+      header_cells <- c(header_cells, list(
+        tags$th(class = "num", "1yr %"),
+        tags$th(class = "num", "2yr %"),
+        tags$th(class = "num", "4yr %")
+      ))
+    }
+    tags$table(class = "dd-trend-table", do.call(tags$tr, header_cells), tagList(rows))
+  }
+
+  tagList(
+    div(class = "dd-trend-label", label),
+    cedar_finding_card("Growing", make_rows(trends$growing), tone = "success"),
+    cedar_finding_card("Declining", make_rows(trends$declining), tone = "critical"),
+    cedar_finding_card("New Programs", make_rows(trends$emerging, show_pct = FALSE), tone = "warning")
   )
 }

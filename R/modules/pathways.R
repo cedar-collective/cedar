@@ -1404,13 +1404,15 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
             na.rm = TRUE)
       } else 0L
 
-      outcome_colors <- c(
-        ongoing        = "#2e7d32",
-        graduated      = "#1565c0",
-        switched_out    = "#e65100",
-        stopped_out     = "#c62828",
-        chose_elsewhere = "#6a1b9a",
-        left_undeclared = "#4a148c"
+      # Each outcome's card tone (CEDAR_CARD_TONES), by what it means for the
+      # program: staying and finishing, moving elsewhere, leaving.
+      outcome_tones <- c(
+        ongoing         = "success",
+        graduated       = "info",
+        switched_out    = "warning",
+        stopped_out     = "critical",
+        chose_elsewhere = "warning",
+        left_undeclared = "critical"
       )
 
       counts <- pop %>%
@@ -1504,9 +1506,19 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       benchmark_line <- function(n, denominator = NULL) {
         if (is.null(n) || is.null(denominator) || is.na(denominator) || denominator <= 0)
           return(NULL)
-        tags$p(
-          class = "outcome-card-benchmark",
-          "College: ", format_pct_count(n, denominator)
+        cedar_card_note("College: ", format_pct_count(n, denominator))
+      }
+      make_count_card <- function(n, label, description, tone,
+                                  denominator = NULL,
+                                  benchmark_n = NULL,
+                                  benchmark_denominator = NULL,
+                                  caveat = NULL) {
+        cedar_stat_card(
+          format_pct_count(n, denominator), label,
+          tagList(benchmark_line(benchmark_n, benchmark_denominator),
+                  tags$p(class = "text-note", description),
+                  caveat),
+          tone = tone
         )
       }
       make_outcome_card <- function(oc, counts = outcome_counts,
@@ -1517,47 +1529,15 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         n <- if (oc %in% names(counts)) counts[[oc]] else 0L
         bench_n <- if (!is.null(benchmark_counts) && oc %in% names(benchmark_counts))
           benchmark_counts[[oc]] else NULL
-        col <- outcome_colors[[oc]] %||% "#555"
+        tone <- outcome_tones[[oc]]
         recent_note <- if (oc == "stopped_out" && n_recent_stopped > 0) {
-          tags$p(class = "text-note",
-            style = "color: var(--text-warning);",
-            paste0(n_recent_stopped, " last appeared in ", fmt_term(prev_term),
-                   " — may not have fully left yet."))
+          cedar_card_note(paste0(n_recent_stopped, " last appeared in ", fmt_term(prev_term),
+                                 " — may not have fully left yet."), tone = "caution")
         }
-        div(
-          class = "outcome-card",
-          style = paste0("border-left: 4px solid ", col, ";"),
-          div(
-            class = "outcome-card-body",
-            tags$span(
-              style = paste0("font-size: 1.4em; font-weight: bold; color: ", col, ";"),
-              format_pct_count(n, denominator)
-            ),
-            tags$strong(label %||% outcome_labels[[oc]] %||% oc)
-          ),
-          benchmark_line(bench_n, benchmark_denominator),
-          tags$p(class = "text-note", description %||% outcome_desc[[oc]] %||% ""),
-          recent_note
-        )
-      }
-      make_count_card <- function(n, label, description, color = "var(--link-color)",
-                                  denominator = NULL,
-                                  benchmark_n = NULL,
-                                  benchmark_denominator = NULL) {
-        div(
-          class = "outcome-card",
-          style = paste0("border-left: 4px solid ", color, ";"),
-          div(
-            class = "outcome-card-body",
-            tags$span(
-              style = paste0("font-size: 1.4em; font-weight: bold; color: ", color, ";"),
-              format_pct_count(n, denominator)
-            ),
-            tags$strong(label)
-          ),
-          benchmark_line(benchmark_n, benchmark_denominator),
-          tags$p(class = "text-note", description)
-        )
+        make_count_card(n, label %||% outcome_labels[[oc]] %||% oc,
+                        description %||% outcome_desc[[oc]] %||% "", tone,
+                        denominator = denominator, benchmark_n = bench_n,
+                        benchmark_denominator = benchmark_denominator, caveat = recent_note)
       }
       declared_denominator <- sum(declared_outcome_counts, na.rm = TRUE)
       college_declared_denominator <- sum(college_declared_counts %||% numeric(0), na.rm = TRUE)
@@ -1640,7 +1620,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
         n_current_premajor,
         "Still pre-major",
         "Students who are pre-majors in the newest term and have never declared.",
-        "#2e7d32",
+        "success",
         denominator = pre_major_denominator,
         benchmark_n = college_n_current_premajor,
         benchmark_denominator = college_pre_major_denominator
@@ -1650,7 +1630,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           n_converted,
           "Became majors",
           "Students who were first a pre-major here and later declared the major.",
-          "#1565c0",
+          "info",
           denominator = pre_major_denominator,
           benchmark_n = college_n_converted,
           benchmark_denominator = college_pre_major_denominator
@@ -1665,7 +1645,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           pre_major_stopped,
           "Stopped out before declaring",
           pre_major_stopped_desc,
-          "#4a148c",
+          "critical",
           denominator = pre_major_denominator,
           benchmark_n = college_pre_major_stopped,
           benchmark_denominator = college_pre_major_denominator
@@ -1674,7 +1654,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           pre_major_continued_no_major,
           "Enrolled later, no major found",
           "Pre-majors who stayed enrolled after their last term as a pre-major, with no major or pre-major on record since.",
-          "#6f8b78",
+          "neutral",
           denominator = pre_major_denominator,
           benchmark_n = college_pre_major_continued_no_major,
           benchmark_denominator = college_pre_major_denominator
@@ -3240,52 +3220,32 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
           filter(from_major == focal) %>%
           count(major = to_major, sort = TRUE)
 
+        # The three programs most moved to or from, each with its count and
+        # its share of every move.
         make_top3 <- function(df) {
           top3  <- slice_head(df, n = 3)
           total <- sum(df$n)
-          if (nrow(top3) == 0) return(tags$em("—", class = "text-muted"))
-          tagList(lapply(seq_len(nrow(top3)), function(i) {
-            pct <- if (total > 0) round(100 * top3$n[i] / total) else 0
-            div(class = "mb-1",
-              tags$span(class = "fw-semibold", top3$major[i]),
-              tags$span(class = "text-note ms-1",
-                        paste0(top3$n[i], " (", pct, "%)"))
-            )
-          }))
+          if (nrow(top3) == 0) return(cedar_card_note("None"))
+          pct <- if (total > 0) round(100 * top3$n / total) else rep(0, nrow(top3))
+          cedar_card_list(top3$major, paste0(top3$n, "\u00a0(", pct, "%)"))
         }
 
-        fluidRow(
-          column(4, div(class = "stat-card",
-            p(n_changers, class = "stat-num"),
-            p("students switched programs", class = "stat-lbl")
-          )),
-          column(4, div(class = "stat-card stat-card--left",
-            tags$strong("Top arriving from other programs", class = "stat-lbl d-block mb-1"),
-            make_top3(arriving_data)
-          )),
-          column(4, div(class = "stat-card stat-card--left",
-            tags$strong("Top leaving for other programs", class = "stat-lbl d-block mb-1"),
-            make_top3(leaving_data)
-          ))
+        cedar_card_row(
+          compact = TRUE,
+          cedar_stat_card(n_changers, "students switched programs"),
+          cedar_stat_card(eyebrow = "Top arriving from other programs", make_top3(arriving_data)),
+          cedar_stat_card(eyebrow = "Top leaving for other programs", make_top3(leaving_data))
         )
 
       } else {
         top_from <- changes %>% count(from_major, sort = TRUE) %>% slice(1)
         top_to   <- changes %>% count(to_major,   sort = TRUE) %>% slice(1)
 
-        fluidRow(
-          column(4, div(class = "stat-card",
-            p(n_changers, class = "stat-num"),
-            p("students switched programs", class = "stat-lbl")
-          )),
-          column(4, div(class = "stat-card",
-            p(if (nrow(top_from) > 0) top_from$from_major else "—", class = "stat-num"),
-            p("most common source program", class = "stat-lbl")
-          )),
-          column(4, div(class = "stat-card",
-            p(if (nrow(top_to) > 0) top_to$to_major else "—", class = "stat-num"),
-            p("most common destination program", class = "stat-lbl")
-          ))
+        cedar_card_row(
+          compact = TRUE,
+          cedar_stat_card(n_changers, "students switched programs"),
+          cedar_stat_card(if (nrow(top_from) > 0) top_from$from_major else "—", "most common source program"),
+          cedar_stat_card(if (nrow(top_to) > 0) top_to$to_major else "—", "most common destination program")
         )
       }
 
@@ -3350,8 +3310,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
 
         make_movement_card <- function(title, description, rows,
                                        label_col = NULL) {
-          div(class = "stat-card stat-card--left movement-card",
-            tags$strong(title, class = "movement-card-title"),
+          cedar_finding_card(title,
             p(description, class = "text-note"),
             make_movement_rows(rows, label_col = label_col)
           )
@@ -3409,7 +3368,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
             "first seen here with many UNM credits, because when they entered cannot be seen."
           ),
           level = "h3",
-          div(class = "movement-card-grid", transition_cards)
+          cedar_card_row(transition_cards)
         )
       }
 

@@ -166,8 +166,8 @@ try {
       placed: after(`${ns}groups-plot`) && !after(`${ns}view`),
       charts: box.querySelectorAll('.js-plotly-plot').length,
       cards: [...box.querySelectorAll('.finding-card')].map((c) => ({
-        title: c.querySelector('.finding-card-title span')?.textContent.trim() || '',
-        scope: c.querySelector('.finding-card-title .text-note')?.textContent.trim() || '',
+        title: c.querySelector('.card-eyebrow span')?.textContent.trim() || '',
+        scope: c.querySelector('.card-eyebrow .card-scope')?.textContent.trim() || '',
         bars: [...c.querySelectorAll('.meter-list dt')].map((dt) => ({
           group: dt.textContent.trim(),
           share: dt.nextElementSibling.querySelector('strong')?.textContent.trim() || '',
@@ -291,8 +291,8 @@ try {
                   { timeout: 300000, args: [W] });
     await waitForIdle(page, { timeout: 300000 });
     const sourceCards = await page.evaluate((w) => [...document.querySelectorAll(`#${w}sources .finding-card`)].map((c) => ({
-      title: c.querySelector('.finding-card-title span')?.textContent.trim() || '',
-      headline: c.querySelector('.finding-card-headline .stat-num')?.textContent.trim() || '',
+      title: c.querySelector('.card-eyebrow span')?.textContent.trim() || '',
+      headline: c.querySelector('.stat-headline .stat-num')?.textContent.trim() || '',
       text: c.innerText.replace(/\s+/g, ' '),
       legend: [...c.querySelectorAll('.segment-legend-count')].map((el) => Number(el.textContent.replace(/,/g, ''))),
       meters: c.querySelectorAll('.meter-list dt').length })), W);
@@ -388,7 +388,7 @@ try {
     await waitFor(page, (p) => document.querySelectorAll(`#${p}enrolled_cards .finding-card`).length === 1,
                   { timeout: 300000, args: [P] });
     await waitForIdle(page, { timeout: 300000 });
-    const figures = await page.$$eval(`#${P}enrolled_cards .finding-card-headline .stat-num`,
+    const figures = await page.$$eval(`#${P}enrolled_cards .stat-headline .stat-num`,
                                       (els) => els.map((el) => el.textContent.trim()));
     ok(figures.length === 1 && /^\d[\d,]*$/.test(figures[0]), `one figure: the students past 120 earned (${figures})`);
     ok(num(figures[0]) === enrolled[i], `the students past 120 are the group's enrolled count in the overview (${figures[0]} and ${enrolled[i]})`);
@@ -450,7 +450,7 @@ try {
     } else {
       await waitFor(page, (p) => document.querySelectorAll(`#${p}cards .finding-card`).length === 2,
                     { timeout: 120000, args: [T] });
-      const ptCards = await page.$$eval(`#${T}cards .finding-card-headline .stat-num`, (els) => els.map((el) => el.textContent.trim()));
+      const ptCards = await page.$$eval(`#${T}cards .stat-headline .stat-num`, (els) => els.map((el) => el.textContent.trim()));
       ok(ptCards.length === 2 && ptCards.every((t) => /^\d[\d,]*$/.test(t)),
          `two cards for ${ptOffered[0]}: credits more at graduation, a second major (${ptCards})`);
       const pt = await readReactable(page, `${T}table`, { limit: 10 });
@@ -486,8 +486,8 @@ try {
     // 135 or more and those who finished with fewer, each divided by the
     // credit brought, so a side's parts add to it and its shares to 100%.
     const byBrought = await page.$$eval(`#${P}graduates_brought .finding-card`, (cards) => cards.map((c) => ({
-      title: c.querySelector('.finding-card-title span')?.textContent.trim() || '',
-      scope: c.querySelector('.finding-card-title .text-note')?.textContent.trim() || '',
+      title: c.querySelector('.card-eyebrow span')?.textContent.trim() || '',
+      scope: c.querySelector('.card-eyebrow .card-scope')?.textContent.trim() || '',
       labels: [...c.querySelectorAll('.segment-legend-label')].map((el) => el.textContent.trim()),
       counts: [...c.querySelectorAll('.segment-legend-count')].map((el) => Number(el.textContent.replace(/,/g, ''))),
       shares: [...c.querySelectorAll('.segment-legend-share')].map((el) => parseFloat(el.textContent)),

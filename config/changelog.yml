@@ -110,6 +110,8 @@ changelog:
       - kind: new
         text: "The College page opens on This Term: the college's courses that look unusual in the term students are registering for, Regstats' signals at the top of the page. Six cards give how many courses are on each of Regstats' lists (more students than usual, fewer, students waiting, seats nearly always taken, early drops, late drops) with the three with the most students, each opening Regstats on that list set to the same college and term. Worth a Look follows, in its three groups. All colleges shows This Term for every college at once, and This Term's settings hold the course levels and Regstats' thresholds, in a fold that says when any is changed."
         tab: "college"
+      - kind: clearer
+        text: "Cards look the same on every page. A figure is drawn at the same size wherever it sits in a row of figures, a finding's count larger beside what it splits into, and a chart's one figure larger still; the small line over a card, what a figure counts and the note under it are set alike everywhere, in light and dark mode. Cards that open a page or a list, on Home, College and Regstats, look and behave alike, and none is underlined. Pathways' outcome cards keep their colours by what each outcome means and now follow dark mode."
 
   - version: "v2.5.0"
     date: "2026-12-05"

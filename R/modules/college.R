@@ -389,7 +389,7 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
         list(campus = t$campus, college = t$college, term = t$term, level = t$level),
         t$thresholds, list(subtab = tab))))
       cards <- tp$cards
-      div(class = "rs-tab-cards", role = "group", `aria-label` = "What each list holds",
+      cedar_card_row(compact = TRUE, role = "group", `aria-label` = "What each list holds",
           lapply(seq_len(nrow(cards)), function(i) registration_watch_card(cards[i, ], href = href(cards$tab[i]))))
     })
     output$tt_guide <- renderUI(registration_watch_guide(term_page()$plot))

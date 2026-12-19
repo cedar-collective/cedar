@@ -62,7 +62,7 @@ graduationPastTotalServer <- function(id, payload, dims, courses, course_codes) 
     output$cards <- renderUI({
       v <- view()
       g <- v$program
-      div(class = "finding-card-row",
+      cedar_card_row(
           cedar_finding_card(
             "Credits at graduation", scope = "graduates with one major",
             headline = whole(g$median_top_one - g$median_rest_one),

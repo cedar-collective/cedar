@@ -7,7 +7,7 @@
 //   node tests/e2e/gen-ed-grads.test.mjs
 
 import {
-  launch, connect, waitForSelector, waitForIdle, openSubTab,
+  launch, connect, waitFor, waitForSelector, waitForIdle, openSubTab,
   readReactable, colIndex, queryActive,
 } from './lib.mjs';
 
@@ -184,11 +184,17 @@ try {
 
   await page.click('input[name="dept_trends-gen_ed-grad_ge_axis"][value="unm_credit_band"]');
   await waitForIdle(page);
+  // The note can still be the old axis's a moment after the server is quiet:
+  // read it once it has changed (or after the wait, to report what it says).
+  await waitFor(page, () => {
+    const el = document.getElementById('dept_trends-gen_ed-grad_ge_axis_note');
+    return !!el && !/first term here/i.test(el.innerText);
+  }, { timeout: 30000 });
 
   const creditNote = await axisNote();
   // Each axis's caveat is a yellow fold; closed, its title states the caveat.
   ok(/credits leave out transfer/i.test(creditNote) && !/first term here/i.test(creditNote),
-     'switching axes swaps the caveat to the credit-band one');
+     `switching axes swaps the caveat to the credit-band one (saw: ${creditNote.slice(0, 90)})`);
 
   ok(await slotFilled('dept_trends-gen_ed-grad_ge_plot_ui'),
      'all-Gen-Ed map still resolves on the credit axis');
@@ -202,7 +208,10 @@ try {
 
   await page.click('input[name="dept_trends-gen_ed-grad_ge_axis"][value="relative_term"]');
   await waitForIdle(page);
-  ok(/Term 1 is a student's first term here/i.test(await axisNote()), 'axis switches back');
+  await waitFor(page, () => /first term here/i.test(
+    document.getElementById('dept_trends-gen_ed-grad_ge_axis_note')?.innerText || ''), { timeout: 30000 });
+  const backNote = await axisNote();
+  ok(/Term 1 is a student's first term here/i.test(backNote), `axis switches back (saw: ${backNote.slice(0, 90)})`);
 
   // The heatmap lives far down the page; scroll it into view before shooting.
   await page.evaluate(() => {

@@ -455,7 +455,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
               "We do not match on ACT scores, because only some students have one. How Far to Trust It compares the scores of those who do."),
             statistics = "course-dynamics#similar-students"),
           if (nrow(fnd) == 0L) lapply(txt$findings, lead_text) else tagList(
-            div(class = "finding-card-row", lapply(seq_len(nrow(fnd)), function(i) similar_finding_card(fnd[i, ], m$course))),
+            cedar_card_row(lapply(seq_len(nrow(fnd)), function(i) similar_finding_card(fnd[i, ], m$course))),
             tags$p(class = "text-note", "This shows who takes the course and how they do. It does not show what the course causes. We match students only on ",
                    course_similar_cells_text(m$cells), "."),
             local({
@@ -524,18 +524,19 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
     # One outcome's card: the gap, the two values as bars, the verdict.
     similar_finding_card <- function(row, course) {
       verdict <- switch(row$verdict,
-                        better = list(class = "stat-compare stat-compare--better", text = "Better than similar students"),
-                        worse = list(class = "stat-compare stat-compare--worse", text = "Worse than similar students"),
-                        same = list(class = "stat-compare", text = "About the same as similar students"),
-                        unclear = list(class = "stat-compare", text = "Too few similar students to judge"))
+                        better = list(tone = "better", text = "Better than similar students"),
+                        worse = list(tone = "worse", text = "Worse than similar students"),
+                        same = list(tone = NULL, text = "About the same as similar students"),
+                        unclear = list(tone = NULL, text = "Too few similar students to judge"))
       fmt <- if (row$unit == "pct") function(v) sprintf("%.1f%%", v) else function(v) sprintf("%.2f", v)
       scale <- if (row$unit == "pct") 100 else 4
       cedar_finding_card(
         row$title,
         scope = row$counted,
         headline = row$gap_label, caption = "against similar students",
-        tags$p(class = verdict$class, verdict$text,
-               span(class = "text-note", paste0(" (chance alone: \u00b1", if (row$unit == "pct") sprintf("%.1f", row$chance) else sprintf("%.2f", row$chance), ")"))),
+        cedar_card_note(verdict$text,
+                        span(class = "text-note", paste0(" (chance alone: \u00b1", if (row$unit == "pct") sprintf("%.1f", row$chance) else sprintf("%.2f", row$chance), ")")),
+                        tone = verdict$tone),
         cedar_compare_bars(tibble::tibble(
           label = c(paste0("Took ", course), "Similar students"),
           share = c(row$taker, row$similar) / scale,

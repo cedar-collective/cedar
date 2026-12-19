@@ -115,8 +115,8 @@ try {
   await waitForSelector(page, `#${NS}compare_cards .finding-card`, { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
   const cards = await page.$$eval(`#${NS}compare_cards .finding-card`, (els) => els.map((el) => ({
-    title: el.querySelector('.finding-card-title')?.innerText.trim(),
-    headline: el.querySelector('.finding-card-headline .stat-num')?.innerText.trim() || '' })));
+    title: el.querySelector('.card-eyebrow')?.innerText.trim(),
+    headline: el.querySelector('.stat-headline .stat-num')?.innerText.trim() || '' })));
   ok(cards.length >= 2 && cards.every((c) => c.title !== 'FULL TERM' && c.title !== 'Full term'),
      `a card each format but the full term (${cards.map((c) => c.title)})`);
   ok(cards.some((c) => /points|No gap/.test(c.headline)), `a card leads with its gap (${cards.map((c) => c.headline)})`);
@@ -147,7 +147,7 @@ try {
   const deliveryLines = await plot('rate_plot');
   ok(deliveryLines?.names.some((n) => /^Online/.test(n)) && /^Every student/.test(deliveryLines.names[deliveryLines.names.length - 1]),
      `the rate chart draws the deliveries (${deliveryLines?.names})`);
-  const online = await waitFor(page, (ns) => [...document.querySelectorAll(`#${ns}compare_cards .finding-card-title`)]
+  const online = await waitFor(page, (ns) => [...document.querySelectorAll(`#${ns}compare_cards .card-eyebrow`)]
     .some((el) => /online/i.test(el.innerText)), { timeout: 300000, args: [NS] });
   ok(online, 'read by delivery, online is set against in person');
   await waitForIdle(page, { timeout: 300000 });

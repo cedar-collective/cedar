@@ -517,7 +517,7 @@ projection_draft_finding <- function(comparison, link = NULL) {
     warn = any(parts$n[parts$status == "short_day_one"] > 0L),
     cedar_segment_figure(parts, description = comparison$sentence),
     if (nrow(comparison$meters) > 0L) cedar_meter_list(comparison$meters),
-    if (!is.null(link)) tags$p(class = "finding-card-link", link)
+    if (!is.null(link)) cedar_card_note(link, tone = "link")
   )
 }
 
@@ -1698,8 +1698,7 @@ enrollmentProjectionsServer <- function(id, bundles, load_bundle) {
     # expected on day one is the thing to fix first, so it is a warning.
     output$projection_findings <- renderUI({
       comparison <- draft()
-      tags$div(
-        class = "finding-card-row",
+      cedar_card_row(
         if (isTRUE(comparison$available)) {
           projection_draft_finding(
             comparison,
@@ -1767,7 +1766,7 @@ enrollmentProjectionsServer <- function(id, bundles, load_bundle) {
       if (!isTRUE(comparison$available)) {
         return(tags$p(class = "enrollment-projection-lead", comparison$sentence))
       }
-      tags$div(class = "finding-card-row", projection_draft_finding(comparison))
+      cedar_card_row(projection_draft_finding(comparison))
     })
 
     output$draft_table <- reactable::renderReactable({

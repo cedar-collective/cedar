@@ -340,7 +340,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
       cmp <- compare(); req(cmp)
       cards <- course_format_compare_cards(cmp)
       if (nrow(cards) == 0L) return(empty_state("Every attempt in scope is in the usual kind of section."))
-      div(class = "finding-card-row", lapply(seq_len(nrow(cards)), function(i) {
+      cedar_card_row(lapply(seq_len(nrow(cards)), function(i) {
         k <- cards[i, ]
         cedar_finding_card(
           k$format, headline = if (k$compared) k$headline else NULL, caption = if (k$compared) k$caption else NULL,

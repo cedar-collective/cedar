@@ -242,7 +242,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
     output$findings <- renderUI({
       p <- payload(); req(p)
       f <- course_pairs_findings(p)
-      div(class = "finding-card-row", lapply(seq_len(nrow(f)), function(i) .course_pairs_finding_card(f[i, ])))
+      cedar_card_row(lapply(seq_len(nrow(f)), function(i) .course_pairs_finding_card(f[i, ])))
     })
     output$method_count <- renderUI({
       p <- payload(); req(p)

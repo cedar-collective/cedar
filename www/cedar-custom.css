@@ -72,7 +72,7 @@
   /* ── Typography ──────────────────────────────────────────────────────── */
   /* Both clear WCAG AA (4.5:1) on white. --text-muted was #888 (3.54:1), which
      failed at the small sizes it is actually used at (.text-note 0.78rem,
-     .cedar-whatsnew-card-date 0.66rem). */
+     a card eyebrow 0.75rem). */
   --text-secondary: #555;      /* supporting text, labels — 7.46:1 */
   --text-muted:     #6b6b6b;   /* hints, notes, metadata  — 5.31:1 */
 
@@ -778,21 +778,9 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
   margin: 0;
   max-width: var(--prose-measure-brief);
 }
-/* Dept Dashboard's Students cards: a level's total, then its programs. */
-.dept-headcount-row { row-gap: var(--space-3); margin-bottom: var(--space-3); }
-.dept-headcount-card {
-  background: var(--surface-card);
-  border: 1px solid var(--surface-card-border);
-  border-top: 3px solid var(--cedar-green-mid);
-  border-radius: var(--radius-md);
-  padding: 14px 18px;
-  text-align: center;
-}
-.dept-headcount-card--part { border-top-color: var(--surface-card-border); opacity: 0.8; }
-.dept-headcount-count { color: var(--charcoal-soil); font-size: 2rem; font-weight: 700; }
-.dept-headcount-label { color: var(--text-secondary); font-size: 0.85rem; font-weight: 600; margin-top: 4px; }
+/* Dept Dashboard's Students cards: each figure's change over 1, 3 and 6 years. */
 .dept-headcount-trends {
-  display: flex; gap: 8px; justify-content: center;
+  display: flex; gap: 8px;
   font-size: 0.72rem; line-height: 1.2; margin-top: 8px; white-space: nowrap;
 }
 
@@ -870,70 +858,11 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
 .cedar-home-grid--explore {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.cedar-home-card {
-  align-items: flex-start;
-  background: var(--surface-raised);
-  border: 1px solid rgba(200, 191, 176, 0.85);
-  border-left: 4px solid var(--juniper-blue);
-  border-radius: var(--radius-md);
-  color: var(--charcoal-soil);
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 18px;
-  gap: 12px;
-  min-height: 128px;
-  padding: 16px;
-  text-decoration: none;
-  transition: border-color 0.14s, box-shadow 0.14s, transform 0.14s;
-}
-.cedar-home-card:nth-child(2n) {
-  border-left-color: var(--cedar-green);
-}
-.cedar-home-card:nth-child(3n) {
-  border-left-color: var(--lichen-gold);
-}
-.cedar-home-card:hover {
-  border-color: rgba(77, 111, 168, 0.55);
-  box-shadow: 0 4px 14px rgba(35, 40, 38, 0.12);
-  color: var(--charcoal-soil);
-  transform: translateY(-1px);
-}
-.cedar-home-card-icon {
-  align-items: center;
-  background: var(--surface-soft);
-  border: 1px solid var(--surface-soft-border);
-  border-radius: var(--radius-md);
-  color: var(--text-heading);
-  display: flex;
-  height: 36px;
-  justify-content: center;
-  width: 36px;
-}
-.cedar-home-card-copy h3 {
-  color: var(--text-heading);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  margin: 0 0 5px 0;
-}
-.cedar-home-card-copy p {
-  color: var(--text-secondary);
-  font-size: 0.88rem;
-  line-height: 1.42;
-  margin: 0;
-}
-.cedar-home-card-meta {
-  color: var(--link-color);
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.35;
-  margin-top: 8px;
-}
-.cedar-home-card-arrow {
-  color: var(--cedar-green-light);
-  font-size: 0.82rem;
-  padding-top: 4px;
-}
+/* Home's page cards are link cards with a stripe (cedar_link_card()); the grid
+   turns the stripe's colour from card to card. */
+.cedar-home-grid > .link-card { min-height: 128px; }
+.cedar-home-grid > .link-card--stripe:nth-child(2n) { border-left-color: var(--cedar-green); }
+.cedar-home-grid > .link-card--stripe:nth-child(3n) { border-left-color: var(--lichen-gold); }
 
 /* Home: the featured questions, each a link to the page that answers it
    (cedar_home_questions() in ui.R). Plainer than a page card, with no icon
@@ -953,41 +882,12 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
   margin: 0;
   padding: 0;
 }
-.cedar-home-question {
-  background: var(--surface-raised);
-  border: 1px solid var(--border-warm);
-  border-radius: var(--radius-md);
-  color: var(--text-heading);
-  display: flex;
-  flex-direction: column;
+/* Each question is a link card (cedar_link_card()); where its answer is sits at
+   the foot, level across a row. */
+.cedar-home-questions-list .link-card {
   gap: var(--space-2);
   height: 100%;
   justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  text-decoration: none;
-  transition: background 0.14s, border-color 0.14s;
-}
-.cedar-home-question:hover,
-.cedar-home-question:focus-visible {
-  background: var(--surface-warm);
-  border-color: var(--link-color);
-  color: var(--text-heading);
-}
-.cedar-home-question-text {
-  font-size: 0.98rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-.cedar-home-question-where {
-  color: var(--link-color);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-.cedar-home-question-where .fa,
-.cedar-home-question-where svg {
-  font-size: 0.72rem;
-  margin-left: 6px;
 }
 @media (max-width: 980px) {
   .cedar-home-intro {
@@ -1024,7 +924,7 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
   .cedar-home-values {
     grid-template-columns: 1fr;
   }
-  .cedar-home-card {
+  .cedar-home-grid > .link-card {
     min-height: 0;
   }
 }
@@ -1033,81 +933,14 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
 .cedar-home-spotlight {
   margin-top: var(--space-6);
 }
-.cedar-spotlight-link {
-  align-items: center;
-  background: var(--surface-raised);
-  border: 1px solid var(--surface-soft-border);
-  border-left: 5px solid var(--cedar-green);
-  border-radius: var(--radius-md);
-  box-shadow: 0 3px 12px rgba(35, 40, 38, 0.08);
-  color: var(--charcoal-soil);
-  display: grid;
-  gap: 16px;
-  grid-template-columns: 46px minmax(0, 1fr) auto;
-  padding: var(--space-4);
-  text-decoration: none;
-  transition: border-color 0.14s, box-shadow 0.14s, transform 0.14s;
-}
+/* The spotlight is a link card with an icon and a stripe (cedar_link_card()),
+   one shown at a time. */
+.cedar-home-spotlight > .link-card--stripe { border-left-color: var(--cedar-green); }
 .cedar-spotlight-link.is-hidden,
-.cedar-whatsnew-card.is-hidden,
+.cedar-whatsnew-item.is-hidden,
 .cedar-whatsnew-chip.is-hidden {
   display: none;
 }
-.cedar-spotlight-link:hover {
-  border-color: var(--cedar-green-dark);
-  box-shadow: 0 7px 18px rgba(35, 40, 38, 0.12);
-  color: var(--charcoal-soil);
-  transform: translateY(-1px);
-}
-.cedar-spotlight-icon {
-  align-items: center;
-  background: var(--surface-soft);
-  border: 1px solid var(--surface-soft-border);
-  border-radius: var(--radius-md);
-  color: var(--text-heading);
-  display: flex;
-  height: 42px;
-  justify-content: center;
-  width: 42px;
-}
-/* .cedar-home-kicker is juniper-blue-light because it normally sits on the dark
-   green hero. The spotlight card is white, where that is 1.92:1 — so darken it
-   here only. */
-.cedar-spotlight-copy .cedar-home-kicker {
-  color: var(--link-color);   /* 8.49:1 on white */
-}
-.cedar-spotlight-copy h2 {
-  color: var(--text-heading);
-  font-size: 1.1rem;
-  font-weight: 700;
-  margin: 2px 0 4px 0;
-}
-.cedar-spotlight-copy p {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  line-height: 1.42;
-  margin: 0;
-}
-.cedar-spotlight-cta {
-  align-items: center;
-  color: var(--text-heading);
-  display: flex;
-  flex-shrink: 0;
-  font-size: 0.86rem;
-  font-weight: 700;
-  gap: 7px;
-  white-space: nowrap;
-}
-@media (max-width: 760px) {
-  .cedar-spotlight-link {
-    align-items: flex-start;
-    grid-template-columns: 42px minmax(0, 1fr);
-  }
-  .cedar-spotlight-cta {
-    grid-column: 2;
-  }
-}
-
 /* ── Home: "What's New" strip ─────────────────────────────────────────────── */
 /* Bottom-of-home callout that echoes the green intro box at the top, but holds
    light feature cards pulled from the changelog highlights. */
@@ -1154,56 +987,6 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.cedar-whatsnew-card {
-  align-items: flex-start;
-  background: var(--surface-raised);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: var(--radius-md);
-  color: var(--charcoal-soil);
-  display: grid;
-  gap: 11px;
-  grid-template-columns: 34px minmax(0, 1fr);
-  padding: 14px;
-  text-decoration: none;
-  transition: transform 0.14s, box-shadow 0.14s;
-}
-.cedar-whatsnew-card:hover {
-  box-shadow: 0 6px 16px rgba(20, 30, 25, 0.28);
-  color: var(--charcoal-soil);
-  transform: translateY(-2px);
-}
-.cedar-whatsnew-card-icon {
-  align-items: center;
-  background: var(--surface-soft);
-  border: 1px solid var(--surface-soft-border);
-  border-radius: var(--radius-md);
-  color: var(--text-heading);
-  display: flex;
-  height: 34px;
-  justify-content: center;
-  width: 34px;
-}
-.cedar-whatsnew-card-date {
-  color: var(--cedar-green-mid);   /* 6.03:1 on the white card; -light was 3.72:1 at 0.66rem */
-  display: block;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  margin-bottom: 4px;
-  text-transform: uppercase;
-}
-.cedar-whatsnew-card-copy h3 {
-  color: var(--text-heading);
-  font-size: 0.92rem;
-  font-weight: 700;
-  margin: 0 0 4px 0;
-}
-.cedar-whatsnew-card-copy p {
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  line-height: 1.4;
-  margin: 0;
 }
 /* "Also improved" chip row — the skinny second tier of smaller fixes/enhancements. */
 .cedar-whatsnew-more {
@@ -2356,10 +2139,6 @@ h4.cedar-section-heading {
   gap: 8px;
   max-width: 760px;
 }
-.pathways-conversion-card {
-  max-width: 760px;
-  margin-top: 8px;
-}
 .pathways-conversion-track {
   height: 8px;
   background: rgba(0, 0, 0, 0.08);
@@ -2384,24 +2163,106 @@ h4.cedar-section-heading {
   margin: 4px 0 8px 0 !important;
 }
 
-/* ── Stat / summary cards ─────────────────────────────────────────────────── */
+/* ── Cards ────────────────────────────────────────────────────────────────── */
+/* Every card on every page is one of two kinds, each drawn by its helper in
+   R/modules/ui-helpers.R and nowhere else (docs/developers/shiny-modules.md,
+   "Cards"; test-architecture.R holds the card classes to that file and the
+   card selectors here to their list):
+     a figure card, a number to read   cedar_stat_card(), cedar_finding_card(),
+                                         cedar_takeaway_card()
+     a link card, somewhere to go       cedar_link_card()
+   Both share one eyebrow, and a figure in either is drawn the same way. Admin >
+   Card Gallery draws every variant once. */
+
+/* The small line over a card: what it counts, or what it opens. */
+.card-eyebrow {
+  align-items: baseline;
+  color: var(--text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  font-weight: 700;
+  gap: 0 var(--space-2);
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+  margin: 0;
+  text-transform: uppercase;
+}
+/* Its scope beside it (a term, "of 41 listed courses"), in plain case. */
+.card-scope {
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* A figure card, in three sizes by where it sits:
+     .stat-card                 one of a row (cedar_stat_card())
+     .stat-card.finding-card    a finding, its bar or list beneath (cedar_finding_card())
+     .stat-card.takeaway-card   beside a chart, as tall as it (cedar_takeaway_card()) */
 .stat-card {
   background: var(--surface-card);
   border-radius: var(--radius-md);
   border-top: 3px solid var(--surface-card-border);
-  padding: 12px 16px;
-  text-align: center;
-  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
 }
-.stat-card--left { text-align: left; }
-/* A card that counts one band takes the band's tint (the alert tokens). */
-.stat-card--critical { background: var(--alert-critical-bg); border-top-color: var(--alert-critical-border); }
-.stat-card--warning  { background: var(--alert-warning-bg);  border-top-color: var(--alert-warning-border); }
-.stat-card--info     { background: var(--alert-info-bg);     border-top-color: var(--alert-info-border); }
-.stat-card--success  { background: var(--alert-success-bg);  border-top-color: var(--alert-success-border); }
-.stat-card--neutral  { background: var(--alert-neutral-bg);  border-top-color: var(--alert-neutral-border); }
-.stat-num { font-size: 1.6em; font-weight: bold; margin: 0; color: var(--charcoal-soil); }
-.stat-lbl { font-size: 0.8em; color: var(--text-muted); margin: 2px 0 0 0; }
+.stat-card p { margin: 0; }
+.stat-num {
+  color: var(--charcoal-soil);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0;
+}
+.stat-unit {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-left: var(--space-1);
+}
+.stat-lbl {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  margin: 0;
+}
+/* The figure and what it counts on one line: a finding's headline, a link
+   card's count. */
+.stat-headline {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  margin: 0;
+}
+/* A line under the figure: the count behind it, its comparison, a caveat. */
+.stat-compare {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  margin: 2px 0 0 0;
+}
+.stat-compare--worse   { color: var(--text-warning); font-weight: 600; }
+.stat-compare--better  { color: var(--text-green); font-weight: 600; }
+.stat-compare--caution { color: var(--text-warning); }
+.stat-compare--link    { font-size: 0.87rem; margin-top: var(--space-2); }
+/* A short ranked list: a screen's top courses, the programs most left for. */
+.stat-list {
+  font-size: 0.82rem;
+  list-style: none;
+  margin: var(--space-1) 0 0 0;
+  padding: 0;
+}
+.stat-list li { display: flex; gap: var(--space-2); justify-content: space-between; }
+.stat-list-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-list-value { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 /* The key of the chart line a part of a card's figure is read from. */
 .stat-key {
   display: inline-block;
@@ -2410,6 +2271,12 @@ h4.cedar-section-heading {
   margin-right: 0.4em;
   border-radius: 2px;
   vertical-align: middle;
+}
+/* The key of the dotted line the others are set against. */
+.stat-key--reference {
+  height: 0;
+  border-top: 2px dotted var(--text-muted);
+  border-radius: 0;
 }
 .cedar-series-1 { background-color: var(--series-1); }
 .cedar-series-2 { background-color: var(--series-2); }
@@ -2420,68 +2287,152 @@ h4.cedar-section-heading {
 .cedar-series-7 { background-color: var(--series-7); }
 .cedar-series-8 { background-color: var(--series-8); }
 
-/* Third line on a stat card: this row's value read against a benchmark row.
-   Counts show a share of the total; rates show a signed gap in points. Only
-   metrics with a clear direction (DFW) get a colour. */
-.stat-compare {
-  font-size: 0.76em;
-  margin: 3px 0 0 0;
-  color: var(--text-secondary);
-  min-height: 1.1em;
-}
-.stat-compare--worse  { color: var(--text-warning); font-weight: 600; }
-.stat-compare--better { color: var(--text-green); font-weight: 600; }
+/* Tones. A card that counts one band takes the band's tint and rule (the alert
+   tokens); the card others are read against takes the green rule; a finding
+   that asks for action the red rule; a part under its total is quieter. */
+.stat-card--critical  { background: var(--alert-critical-bg); border-top-color: var(--alert-critical-border); }
+.stat-card--warning   { background: var(--alert-warning-bg);  border-top-color: var(--alert-warning-border); }
+.stat-card--info      { background: var(--alert-info-bg);     border-top-color: var(--alert-info-border); }
+.stat-card--success   { background: var(--alert-success-bg);  border-top-color: var(--alert-success-border); }
+.stat-card--neutral   { background: var(--alert-neutral-bg);  border-top-color: var(--alert-neutral-border); }
+.stat-card--reference { border-top-color: var(--cedar-green-mid); }
+.stat-card--alert     { border-top-color: var(--danger-red); }
+.stat-card--part .stat-num { color: var(--text-secondary); }
 
-/* ── Finding figures ──────────────────────────────────────────────────────── */
-/* A finding drawn rather than written (cedar_finding_card()): the one count to
-   act on, a thin bar splitting the whole into its parts, and the parts listed
-   beneath with a swatch each. Cards sit side by side where there is room. */
-/* Cards sit side by side whenever two fit at their 340px minimum, each
-   growing to 660px. (A grid's repeat(auto-fit, minmax(340px, 660px)) counted
-   its columns from the 660px maximum, so two cards stacked on any content
-   narrower than about 1340px.) */
-.finding-card-row {
+/* A finding: the one count to act on, then what it is made of. */
+.finding-card .stat-headline { margin: 2px 0 var(--space-2); }
+.finding-card .stat-lbl { font-size: 0.9rem; }
+
+/* Beside a chart: the figure large, the card filling the chart's height. */
+.takeaway-card {
+  flex: 1 1 auto;
+  justify-content: center;
+  margin-bottom: 0;
+  padding: var(--space-4) var(--space-5);
+}
+.takeaway-card .stat-num  { font-size: 3rem; line-height: 1.1; margin-top: var(--space-1); }
+.takeaway-card .stat-unit { font-size: 1.05rem; margin-left: var(--space-2); }
+.takeaway-card .stat-lbl {
+  color: var(--charcoal-soil);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-top: var(--space-1);
+}
+
+/* Cards side by side (cedar_card_row()). Findings sit two to a row whenever
+   two fit at their 340px minimum, each growing to 660px (a grid's
+   repeat(auto-fit, minmax(340px, 660px)) counted its columns from the
+   maximum, so two cards stacked on anything narrower than about 1340px).
+   Compact cards fill a grid, as many as fit at 170px, each up to 260px, so
+   a row of two keeps its cards card-sized instead of halving the page. */
+.card-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   margin: 0 0 var(--space-3);
 }
-.finding-card-row > .finding-card {
+.card-row > .stat-card {
   flex: 1 1 340px;
+  margin-bottom: 0;
   max-width: 660px;
   min-width: min(100%, 340px);
 }
-.finding-card { margin-bottom: 0; }
-.finding-card--warn { border-top-color: var(--danger-red); }
-.finding-card-title {
-  align-items: baseline;
-  color: var(--charcoal-soil);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 0.82rem;
-  font-weight: 700;
-  gap: var(--space-2);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.card-row--compact {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 260px));
 }
-.finding-card-title .text-note {
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.finding-card-headline {
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 2px 0 var(--space-2);
-}
-.finding-card-headline .stat-lbl {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-.finding-card-link { font-size: 0.87rem; margin: var(--space-2) 0 0; }
+.card-row--compact > .stat-card,
+.card-row--compact > .link-card { max-width: none; min-width: 0; }
 
+/* A link card: a link or a button, drawn the same either way. */
+.link-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-warm);
+  border-radius: var(--radius-md);
+  color: var(--text-heading);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  text-decoration: none;
+  transition: background 0.14s, border-color 0.14s;
+}
+.link-card:hover,
+.link-card:focus-visible {
+  background: var(--surface-warm);
+  border-color: var(--link-color);
+  color: var(--text-heading);
+}
+.link-card[aria-current="true"] {
+  border-color: var(--cedar-green-mid);
+  box-shadow: inset 0 3px 0 var(--cedar-green-mid);
+}
+.link-card-title {
+  color: var(--text-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+}
+.link-card-text {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.42;
+  margin: 0;
+}
+.link-card-meta {
+  color: var(--link-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0;
+}
+.link-card-meta .fa,
+.link-card-meta svg { font-size: 0.72rem; margin-left: 6px; }
+/* Holding a figure (a screen's count and its top courses): closer set. */
+.link-card--compact { gap: 2px; padding: var(--space-2) var(--space-3); }
+.link-card--empty .stat-num { color: var(--text-muted); }
+/* With an icon, its words beside it, and an arrow or a call at the end. */
+.link-card--icon {
+  align-items: flex-start;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+}
+.link-card-copy { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.link-card-icon {
+  align-items: center;
+  background: var(--surface-soft);
+  border: 1px solid var(--surface-soft-border);
+  border-radius: var(--radius-md);
+  color: var(--text-heading);
+  display: flex;
+  height: 36px;
+  justify-content: center;
+  width: 36px;
+}
+.link-card-arrow {
+  align-items: center;
+  color: var(--text-heading);
+  display: flex;
+  font-size: 0.86rem;
+  font-weight: 700;
+  gap: 7px;
+  padding-top: 4px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .link-card--icon { grid-template-columns: 36px minmax(0, 1fr); }
+  .link-card--icon > .link-card-arrow { grid-column: 2; }
+}
+/* A coloured rule down the left, where a page sets its link cards apart. */
+.link-card--stripe { border-left: 4px solid var(--juniper-blue); }
+
+/* ── Finding figures: the bar and its parts ──────────────────────────────── */
 /* The part colours, shared by a bar's segments, its legend swatches and any
    table row marked with the same part. Each is told from its neighbours by
    lightness as well as hue, and is never shown without its label. */
@@ -2634,43 +2585,6 @@ h4.cedar-section-heading {
   flex-direction: column;
   min-width: 0;
 }
-.takeaway-card {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  margin-bottom: 0;
-  padding: var(--space-4) var(--space-5);
-  text-align: left;
-}
-.takeaway-card p { margin: 0; }
-.takeaway-term {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.takeaway-figure {
-  margin-top: var(--space-1);
-  font-size: 3rem;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  color: var(--charcoal-soil);
-}
-.takeaway-unit {
-  margin-left: var(--space-2);
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-.takeaway-reading {
-  margin-top: var(--space-1);
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--charcoal-soil);
-}
 .takeaway-parts {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);
@@ -2690,12 +2604,6 @@ h4.cedar-section-heading {
   color: var(--charcoal-soil);
 }
 .takeaway-part-label { font-size: 0.9rem; color: var(--text-secondary); }
-/* The key of the dotted line the others are set against. */
-.stat-key--reference {
-  height: 0;
-  border-top: 2px dotted var(--text-muted);
-  border-radius: 0;
-}
 .downstream-glance-measure { margin: 0.25rem 0 0.5rem; }
 .downstream-glance-step--pending,
 .downstream-glance-step--none { opacity: 0.75; }
@@ -2758,7 +2666,6 @@ h4.cedar-section-heading {
 }
 /* The benchmark row reads as the reference the others are measured against. */
 .stat-row--benchmark .stat-row-label { color: var(--charcoal-soil); }
-.stat-row--benchmark .stat-card { border-top-color: var(--cedar-green); }
 .course-overview-controls {
   align-items: flex-end;
   display: flex;
@@ -2912,32 +2819,6 @@ h4.cedar-section-heading {
   text-align: left;
   white-space: normal;
 }
-.movement-overview-grid,
-.movement-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 12px;
-  margin-top: 10px;
-}
-.movement-card-grid {
-  grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
-}
-.movement-overview-card,
-.movement-card {
-  margin-bottom: 0;
-}
-.movement-card-title {
-  color: var(--charcoal-soil);
-  display: block;
-  font-size: 0.98rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1.2;
-  margin: 0 0 5px;
-}
-.movement-card > .text-note {
-  margin-bottom: 8px;
-}
 .movement-mini-table,
 .movement-detail-table {
   width: 100%;
@@ -3061,39 +2942,14 @@ h4.cedar-section-heading {
   margin-top: 12px;
 }
 @media (max-width: 720px) {
-  .movement-card-grid {
-    grid-template-columns: 1fr;
-  }
   .movement-origin-stack > .movement-origin-row,
   .movement-origin-metrics {
     grid-template-columns: 1fr;
   }
 }
 
-/* ── Outcome cards ────────────────────────────────────────────────────────── */
-.outcome-card {
-  border-radius: var(--radius-md);
-  padding: 10px 16px;
-  margin-bottom: 6px;
-  background: var(--surface-card);
-}
-.outcome-card-body { display: flex; align-items: baseline; gap: 12px; }
-.outcome-card-benchmark {
-  margin: 2px 0 4px;
-  font-size: 0.78em;
-  color: var(--text-muted);
-}
-
-/* ── Dept dashboard · SCH trend mini-cards ────────────────────────────────── */
+/* ── Dept Trends · programs' SCH trends, a table in a finding card ────────── */
 .dd-trend-label { font-weight: 600; font-size: 0.9em; margin-bottom: 6px; }
-.dd-trend-card {
-  background: var(--surface-card);
-  border: 1px solid var(--surface-card-border);
-  border-radius: var(--radius-md);
-  padding: 8px 10px;
-  margin-bottom: 8px;
-}
-.dd-trend-card-title { font-weight: 600; font-size: 0.82em; margin-bottom: 4px; text-transform: uppercase; }
 .dd-trend-table       { width: 100%; border-collapse: collapse; }
 .dd-trend-table th    { padding: 2px 6px; font-size: 0.75em; color: var(--text-secondary); text-align: left; }
 .dd-trend-table td    { padding: 2px 6px; font-size: 0.82em; }
@@ -3293,56 +3149,6 @@ details.cedar-fold-warning a {
 .filters-compact .filter-scope-strip .wl-scope-slider .irs {
   margin-top: 2px;
 }
-
-/* ── Regstats tab cards: each screen tab's count and its top courses ─────── */
-/* A button per tab on Regstats (a click opens the tab), a link on College (it
-   opens Regstats on the tab). Styled as the Home page's question cards, so it
-   reads as something to open; as a link it keeps the card's own colours and
-   no underline, so it looks the same either way. */
-.rs-tab-cards {
-  display: grid;
-  gap: var(--space-2);
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  margin: var(--space-2) 0 var(--space-3) 0;
-}
-.rs-tab-card {
-  background: var(--surface-raised);
-  border: 1px solid var(--border-warm);
-  border-radius: var(--radius-md);
-  color: var(--text-heading);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  font: inherit;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-  text-decoration: none;
-  transition: background 0.14s, border-color 0.14s;
-}
-.rs-tab-card:hover,
-.rs-tab-card:focus-visible {
-  background: var(--surface-warm);
-  border-color: var(--link-color);
-  color: var(--text-heading);
-}
-.rs-tab-card[aria-current="true"] { border-color: var(--cedar-green-mid); box-shadow: inset 0 3px 0 var(--cedar-green-mid); }
-.rs-tab-card-title {
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.rs-tab-card-num  { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
-.rs-tab-card-unit { color: var(--text-secondary); font-size: 0.85rem; }
-.rs-tab-card--empty .rs-tab-card-num { color: var(--text-muted); }
-.rs-tab-card-caption { color: var(--text-muted); font-size: 0.75rem; margin-top: 2px; }
-.rs-tab-card-top { font-size: 0.82rem; list-style: none; margin: 0; padding: 0; }
-.rs-tab-card-top li { display: flex; gap: var(--space-2); justify-content: space-between; }
-.rs-tab-card-course { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rs-tab-card-value  { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 
 /* ── Regstats dashboard ───────────────────────────────────────────────────── */
 /* The data's age in the scope bar, in hues that clear WCAG AA as small text. */

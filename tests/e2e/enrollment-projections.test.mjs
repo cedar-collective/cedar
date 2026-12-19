@@ -382,7 +382,7 @@ async function closeEvidence(page) {
       rows: table ? table.querySelectorAll('.rt-tbody .rt-tr').length : 0,
       // Each card: its drawn parts, and the counts its legend lists.
       cards: cards.map((card) => ({
-        title: card.querySelector('.finding-card-title')?.innerText.trim() ?? '',
+        title: card.querySelector('.card-eyebrow')?.innerText.trim() ?? '',
         segments: [...card.querySelectorAll('.segment-bar .segment-bar-part')]
           .map((part) => part.getBoundingClientRect().width),
         counts: [...card.querySelectorAll('.segment-legend-count')]

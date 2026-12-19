@@ -171,32 +171,29 @@ laterCourseUI <- function(id) {
   window <- paste0(r$window_terms, " semester", if (r$window_terms == 1L) "" else "s")
   small <- paste0("fewer than ", r$min_n, " students")
   n <- fmt_count
-  div(
-    class = "stat-row",
-    div(class = "stat-row-label",
-        tags$span(paste0(r$course_x, " taught on")),
-        tags$span(class = "stat-row-code", h$campus)),
-    fluidRow(
-      column(4, cedar_stat_card(
-        .later_course_fmt_pct(h$pct_took_y),
-        paste0("took ", y, " within ", window),
-        if (is.na(h$pct_took_y)) small else paste0(n(h$n_took_y), " of ", n(h$n_eligible), " who could have")
-      )),
-      column(4, cedar_stat_card(
-        .later_course_fmt_pct(h$pct_pass),
-        if (isTRUE(r$rollup)) "of them passed what they took" else paste0("of them passed ", y),
-        if (is.na(h$pct_pass)) small else paste0(n(h$n_pass), " of ", n(h$n_graded), " with a grade")
-      ))
+  cedar_stat_row(
+    paste0(r$course_x, " taught on"), code = h$campus,
+    cedar_stat_card(
+      .later_course_fmt_pct(h$pct_took_y),
+      paste0("took ", y, " within ", window),
+      if (is.na(h$pct_took_y)) small else paste0(n(h$n_took_y), " of ", n(h$n_eligible), " who could have")
     ),
-    .later_course_steps(h$steps),
-    if (isTRUE(r$rollup)) tags$p(class = "text-hint", paste0(
-      "Nobody is removed for having passed one of these courses: passing one does not rule out the others. ",
-      n(h$n_passed_y_before_x), " had passed one before ", r$course_x, " and ",
-      n(h$n_passed_y_same_term), " in the same term; Course Order, below, counts them by year."))
-    else if (h$n_passed_y_same_term > 0) tags$p(class = "text-hint", paste0(
-      n(h$n_passed_y_same_term), " passed ", y, " in the same term as ", r$course_x,
-      ". They stay among the ", n(h$n_eligible), " and count as taking ", y,
-      " only if they enrolled in it again later."))
+    cedar_stat_card(
+      .later_course_fmt_pct(h$pct_pass),
+      if (isTRUE(r$rollup)) "of them passed what they took" else paste0("of them passed ", y),
+      if (is.na(h$pct_pass)) small else paste0(n(h$n_pass), " of ", n(h$n_graded), " with a grade")
+    ),
+    below = tagList(
+      .later_course_steps(h$steps),
+      if (isTRUE(r$rollup)) tags$p(class = "text-hint", paste0(
+        "Nobody is removed for having passed one of these courses: passing one does not rule out the others. ",
+        n(h$n_passed_y_before_x), " had passed one before ", r$course_x, " and ",
+        n(h$n_passed_y_same_term), " in the same term; Course Order, below, counts them by year."))
+      else if (h$n_passed_y_same_term > 0) tags$p(class = "text-hint", paste0(
+        n(h$n_passed_y_same_term), " passed ", y, " in the same term as ", r$course_x,
+        ". They stay among the ", n(h$n_eligible), " and count as taking ", y,
+        " only if they enrolled in it again later."))
+    )
   )
 }
 

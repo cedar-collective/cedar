@@ -36,8 +36,8 @@ const plot = (id) => page.evaluate((el) => {
 }, `${NS}${id}`);
 
 const cards = (id) => page.evaluate((el) => [...document.querySelectorAll(`#${el} .finding-card`)].map((c) => ({
-  title: c.querySelector('.finding-card-title span')?.textContent.trim(),
-  headline: c.querySelector('.finding-card-headline .stat-num')?.textContent.trim(),
+  title: c.querySelector('.card-eyebrow span')?.textContent.trim(),
+  headline: c.querySelector('.stat-headline .stat-num')?.textContent.trim(),
   parts: [...c.querySelectorAll('.segment-legend-count')].map((s) => parseInt(s.textContent.replace(/,/g, ''), 10)),
 })), `${NS}${id}`);
 

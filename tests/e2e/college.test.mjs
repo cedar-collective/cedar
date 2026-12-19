@@ -66,18 +66,18 @@ const waitShown = async () => {
   await waitForIdle(page, { timeout: 300000 });
 };
 // This Term's cards, as drawn.
-const readCards = (sel = `#${NS}tt_cards .rs-tab-card`) => page.$$eval(sel, (els) => els.map((a) => ({
+const readCards = (sel = `#${NS}tt_cards .link-card`) => page.$$eval(sel, (els) => els.map((a) => ({
   tag: a.tagName, href: a.getAttribute('href') || '',
   // How it is drawn: a link card keeps the card's look (no underline, its
   // title greyer than its figure), as Regstats' button cards do.
   look: { underline: getComputedStyle(a).textDecorationLine,
-          title: getComputedStyle(a.querySelector('.rs-tab-card-title')).color,
-          figure: getComputedStyle(a.querySelector('.rs-tab-card-num')).color },
-  title: a.querySelector('.rs-tab-card-title')?.textContent.trim(),
-  courses: Number((a.querySelector('.rs-tab-card-num')?.textContent || '').replace(/,/g, '')),
-  top: [...a.querySelectorAll('.rs-tab-card-course')].map((x) => x.textContent.trim()) })));
+          title: getComputedStyle(a.querySelector('.card-eyebrow')).color,
+          figure: getComputedStyle(a.querySelector('.stat-num')).color },
+  title: a.querySelector('.card-eyebrow')?.textContent.trim(),
+  courses: Number((a.querySelector('.stat-num')?.firstChild?.textContent || '').replace(/,/g, '')),
+  top: [...a.querySelectorAll('.stat-list-label')].map((x) => x.textContent.trim()) })));
 const waitCards = async () => {
-  await waitForSelector(page, `#${NS}tt_cards .rs-tab-card`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}tt_cards .link-card`, { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
 };
 const setNumber = (id, value) => page.evaluate((el, v) => {
@@ -277,7 +277,7 @@ try {
   // ── Every college at once: This Term alone ──
   await page.evaluate((id, v) => document.getElementById(id).selectize.setValue(v), `${NS}cp_college`, 'all');
   await runAndWait(page, `${NS}cp_button`, { timeout: 300000 });
-  await waitForSelector(page, `#${NS}tt_cards .rs-tab-card`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}tt_cards .link-card`, { timeout: 300000 });
   await waitFor(page, (id) => /All colleges/.test(document.getElementById(id)?.textContent || ''),
                 { timeout: 300000, args: [`${NS}scope`] });
   await waitForIdle(page, { timeout: 300000 });
@@ -327,14 +327,14 @@ try {
   // A card's count is Regstats' own, for the same scope.
   const card = cards.find((c) => c.courses > 0) || cards[0];
   await connect(page, { tab: 'registration', search: card.href.replace(/^\?/, ''), expect: 'Regstats' });
-  await waitForSelector(page, '#regstats-rs_tab_highlights .rs-tab-card', { timeout: 300000 });
+  await waitForSelector(page, '#regstats-rs_tab_highlights .link-card', { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
-  const theirs = (await readCards('#regstats-rs_tab_highlights .rs-tab-card')).find((c) => c.title === card.title);
+  const theirs = (await readCards('#regstats-rs_tab_highlights .link-card')).find((c) => c.title === card.title);
   ok(theirs && JSON.stringify(theirs.look) === JSON.stringify(card.look),
      `and looks the same as Regstats' card (${JSON.stringify(card.look)} / ${JSON.stringify(theirs?.look)})`);
   ok(theirs && theirs.courses === card.courses && theirs.top.join('|') === card.top.join('|'),
      `${card.title}'s card is Regstats' own (${card.courses}: ${card.top.join(', ')}; Regstats ${theirs?.courses}: ${theirs?.top.join(', ')})`);
-  const open = await page.evaluate(() => document.querySelector('#regstats-rs_tab_highlights .rs-tab-card[aria-current="true"] .rs-tab-card-title')?.textContent.trim());
+  const open = await page.evaluate(() => document.querySelector('#regstats-rs_tab_highlights .link-card[aria-current="true"] .card-eyebrow')?.textContent.trim());
   ok(open === card.title, `and Regstats opens on its tab (${open})`);
 
   const inError = await outputsInError(page, NS);

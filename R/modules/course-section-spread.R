@@ -69,14 +69,14 @@ courseSectionSpreadServer <- function(id, course, campus, term_type, active, att
       pct <- function(v) sprintf("%.1f%%", v)
       tagList(
         # One card a series, worded as Bird's Eye > DFW Rates words its own.
-        if (nrow(f) > 0L) div(class = "finding-card-row", lapply(seq_len(nrow(f)), function(i) {
+        if (nrow(f) > 0L) cedar_card_row(lapply(seq_len(nrow(f)), function(i) {
           cedar_finding_card(
             f$label[[i]], headline = sprintf("%.1f", f$spread_pts[[i]]),
             caption = "points between a section's DFW rate and the course's, beyond chance",
-            tags$p(class = "stat-compare", paste0(
+            cedar_card_note(paste0(
               "Lowest section ", pct(f$lo_pct[[i]]), ", highest ", pct(f$hi_pct[[i]]), " on average, over ",
               f$terms_read[[i]], if (f$terms_read[[i]] == 1L) " term." else " terms.")),
-            tags$p(class = "stat-compare", "Term by term:",
+            cedar_card_note("Term by term:",
                    tags$span(title = paste0("Points apart each term: ",
                                             paste(vapply(f$series_terms[[i]], fmt_term, character(1)),
                                                   sprintf("%.1f", f$series[[i]]), collapse = " \u00b7 ")),

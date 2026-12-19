@@ -4089,16 +4089,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       ct    <- if (exists("cedar_current_term")) cedar_current_term else NA_integer_
       stats <- get_subject_current_stats(cedar_sections, subj, ct)
 
-      make_simple_card <- function(count, label) {
-        div(class = "dept-headcount-card",
-          div(class = "dept-headcount-count", count),
-          div(class = "dept-headcount-label", label)
-        )
-      }
-
-      return(fluidRow(class = "dept-headcount-row",
-        column(3, make_simple_card(stats$total_enrl, paste0(subj, " enrolled (current term)"))),
-        column(3, make_simple_card(stats$n_sections, paste0(subj, " sections (current term)")))
+      return(cedar_card_row(
+        compact = TRUE,
+        cedar_stat_card(stats$total_enrl, paste0(subj, " enrolled (current term)")),
+        cedar_stat_card(stats$n_sections, paste0(subj, " sections (current term)"))
       ))
     }
 
@@ -4109,18 +4103,16 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     hc <- d$headcount_summary
     if (is.null(hc) || nrow(hc) == 0) return(NULL)
 
-    # A program's card under its level's total is the quieter one.
+    # A level's total is the card its programs are read against; a program's
+    # card under it is the quieter one.
     make_card <- function(label, count, pct_1yr, pct_3yr, pct_6yr, transparent = FALSE) {
-      div(
-        class = paste("dept-headcount-card", if (transparent) "dept-headcount-card--part"),
-        div(class = "dept-headcount-count", count),
-        div(class = "dept-headcount-label", label),
-        div(
-          class = "dept-headcount-trends",
-          trend_line("1yr", pct_1yr),
-          trend_line("3yr", pct_3yr),
-          trend_line("6yr", pct_6yr)
-        )
+      cedar_stat_card(
+        count, label,
+        div(class = "dept-headcount-trends",
+            trend_line("1yr", pct_1yr),
+            trend_line("3yr", pct_3yr),
+            trend_line("6yr", pct_6yr)),
+        tone = if (transparent) "part" else "reference"
       )
     }
 
@@ -4131,13 +4123,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
       cards <- lapply(seq_len(nrow(tier_rows)), function(i) {
         row <- tier_rows[i, ]
-        column(3, make_card(
+        make_card(
           row$group, row$current_count,
           row$pct_change_1yr, row$pct_change_3yr, row$pct_change_6yr,
           transparent = !isTRUE(row$is_total)
-        ))
+        )
       })
-      fluidRow(class = "dept-headcount-row", !!!cards)
+      cedar_card_row(compact = TRUE, cards)
     }
 
     tagList(
@@ -5089,14 +5081,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       if (is.null(df) || nrow(df) == 0) return("None yet")
       paste0(pretty(df[[label_col]][[1]]), " (", fmt_count(df$count[[1]]), ")")
     }
-    metric_card <- function(value, label, note = NULL) {
-      div(
-        class = "stat-card stat-card--left",
-        tags$h4(value),
-        tags$p(label, class = "text-muted m-0"),
-        if (!is.null(note)) tags$p(note, class = "text-note")
-      )
-    }
+    metric_card <- function(value, label, note = NULL) cedar_stat_card(value, label, note)
 
     range_label <- "Selected date range"
     if (!is.null(overview$date_range)) {
@@ -5125,22 +5110,21 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         tags$span(overview$user_identity_note %||%
                     "CEDAR logs browser sessions, not authenticated user identities.")
       ),
-      fluidRow(
-        column(3, metric_card(fmt_count(overview$unique_sessions), "Active sessions",
-                              paste0("Of ", fmt_count(overview$sessions_opened), " opened: those with tab, report, ",
-                                     "or download activity; not unique users."))),
-        column(3, metric_card(fmt_count(overview$total_reports), "Reports run",
-                              top_label(overview$report_type_usage, "report_type", .usage_label))),
-        column(3, metric_card(fmt_count(overview$total_tab_views), "Tab views",
-                              top_label(overview$tab_usage, "tab"))),
-        column(3, metric_card(fmt_count(overview$errors_count), "Errors logged",
-                              if (overview$errors_count > 0) "See the event log below." else "No logged errors."))
-      ),
-      fluidRow(
-        column(3, metric_card(fmt_count(overview$total_events), "Total events", busiest_note)),
-        column(3, metric_card(fmt_count(overview$total_downloads), "Downloads")),
-        column(3, metric_card(top_label(overview$dept_reports, "department"), "Top department")),
-        column(3, metric_card(top_label(overview$course_reports, "course"), "Top course"))
+      cedar_card_row(
+        compact = TRUE,
+        metric_card(fmt_count(overview$unique_sessions), "Active sessions",
+                    paste0("Of ", fmt_count(overview$sessions_opened), " opened: those with tab, report, ",
+                           "or download activity; not unique users.")),
+        metric_card(fmt_count(overview$total_reports), "Reports run",
+                    top_label(overview$report_type_usage, "report_type", .usage_label)),
+        metric_card(fmt_count(overview$total_tab_views), "Tab views",
+                    top_label(overview$tab_usage, "tab")),
+        metric_card(fmt_count(overview$errors_count), "Errors logged",
+                    if (overview$errors_count > 0) "See the event log below." else "No logged errors."),
+        metric_card(fmt_count(overview$total_events), "Total events", busiest_note),
+        metric_card(fmt_count(overview$total_downloads), "Downloads"),
+        metric_card(top_label(overview$dept_reports, "department"), "Top department"),
+        metric_card(top_label(overview$course_reports, "course"), "Top course")
       )
     )
   })
@@ -5485,9 +5469,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # where the card holds several; the verdict under the bars where it holds
   # one.
   .downstream_glance_panel <- function(panel) {
-    verdict <- if (!is.na(panel$verdict)) span(
-      class = paste(c("stat-compare", if (!is.na(panel$tone)) paste0("stat-compare--", panel$tone)), collapse = " "),
-      panel$verdict)
+    verdict <- if (!is.na(panel$verdict)) cedar_card_note(panel$verdict, tone = panel$tone, inline = TRUE)
     if (is.na(panel$heading)) {
       return(tagList(if (!is.null(panel$bars)) cedar_compare_bars(panel$bars),
                      if (!is.null(verdict)) tags$p(class = "downstream-glance-verdict", verdict)))

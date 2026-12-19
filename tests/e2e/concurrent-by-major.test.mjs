@@ -28,14 +28,14 @@ const readPanels = () => page.evaluate(() => {
   for (const el of root.querySelectorAll('h4, .meter-list, .finding-card')) {
     if (el.tagName === 'H4') { current = { heading: el.textContent.trim(), lab: null, all: null, cards: [] }; campuses.push(current); continue; }
     if (!current) continue;
-    if (el.classList.contains('finding-card') && el.querySelector('.finding-card-title span')?.textContent.trim() === 'All students') {
+    if (el.classList.contains('finding-card') && el.querySelector('.card-eyebrow span')?.textContent.trim() === 'All students') {
       current.all = [...el.querySelectorAll('.meter-list dt')].map((d) => d.textContent.trim());
       continue;
     }
     if (el.classList.contains('finding-card')) {
       // textContent: the card title is uppercased by CSS, and innerText reads it so.
-      const title = el.querySelector('.finding-card-title span')?.textContent.trim();
-      const scope = el.querySelector('.finding-card-title .text-note')?.textContent.trim();
+      const title = el.querySelector('.card-eyebrow span')?.textContent.trim();
+      const scope = el.querySelector('.card-eyebrow .card-scope')?.textContent.trim();
       const courses = [...el.querySelectorAll('.meter-list dt')].map((d) => d.textContent.trim());
       const shares = [...el.querySelectorAll('.meter-list-figure strong')].map((s) => parseFloat(s.textContent));
       current.cards.push({ title, scope, courses, shares });

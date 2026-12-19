@@ -27,21 +27,16 @@ registration_watch_card <- function(h, selected = NULL, tabset = NULL, href = NU
   value_text <- function(v) {
     if (h$key == "sat") sprintf("%.1f%%", 100 * v) else format(round(v), big.mark = ",")
   }
-  body <- tagList(
-    div(class = "rs-tab-card-title", h$tab),
-    div(class = "rs-tab-card-count",
-        span(class = "rs-tab-card-num", format(h$courses, big.mark = ",")), " ",
-        span(class = "rs-tab-card-unit", if (h$courses == 1) "course" else "courses")),
-    if (nrow(top) > 0) tagList(
-      div(class = "rs-tab-card-caption", h$caption),
-      tags$ol(class = "rs-tab-card-top", lapply(seq_len(nrow(top)), function(i)
-        tags$li(span(class = "rs-tab-card-course", top$label[i]),
-                span(class = "rs-tab-card-value", value_text(top$value[i])))))
-    ) else div(class = "rs-tab-card-caption", "None flagged"))
-  class <- paste(c("rs-tab-card", if (h$courses == 0) "rs-tab-card--empty"), collapse = " ")
-  if (!is.null(href)) return(tags$a(class = class, href = href, `data-screen` = h$key, body))
-  tags$button(type = "button", class = class, `data-cedar-tabset` = tabset, `data-cedar-tab` = h$tab,
-              `aria-current` = if (identical(selected, h$tab)) "true", body)
+  cedar_link_card(
+    cedar_card_eyebrow(h$tab),
+    cedar_card_figure(format(h$courses, big.mark = ","), unit = if (h$courses == 1) "course" else "courses"),
+    cedar_card_label(if (nrow(top) > 0) h$caption else "None flagged"),
+    if (nrow(top) > 0) cedar_card_list(top$label, vapply(top$value, value_text, character(1))),
+    href = href,
+    button = if (!is.null(tabset)) list(`data-cedar-tabset` = tabset, `data-cedar-tab` = h$tab),
+    current = identical(selected, h$tab),
+    compact = TRUE, empty = h$courses == 0,
+    attrs = list(`data-screen` = h$key))
 }
 
 #' One group of Worth a Look: its count, then its chart and ranked list

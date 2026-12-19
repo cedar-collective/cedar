@@ -543,58 +543,48 @@ gen_ed_module_server <- function(input, output, session, students, attempts, sec
   # Share of the benchmark, for count metrics.
   .share_note <- function(value, base) {
     if (is.null(base) || is.na(base) || base == 0 || is.na(value)) return(NULL)
-    p(class = "stat-compare", paste0(round(100 * value / base), "% of total"))
+    cedar_card_note(paste0(round(100 * value / base), "% of total"))
   }
   # Signed gap in points, for rate metrics. `worse_when_high` colours it.
   .gap_note <- function(value, base, unit = "", worse_when_high = NA) {
     if (is.null(base) || is.na(base) || is.na(value)) return(NULL)
     gap <- round(value - base, 1)
-    if (gap == 0) return(p(class = "stat-compare", "same as overall"))
-    cls <- "stat-compare"
-    if (!is.na(worse_when_high)) {
-      worse <- if (worse_when_high) gap > 0 else gap < 0
-      cls <- paste(cls, if (worse) "stat-compare--worse" else "stat-compare--better")
+    if (gap == 0) return(cedar_card_note("same as overall"))
+    tone <- if (!is.na(worse_when_high)) {
+      if (if (worse_when_high) gap > 0 else gap < 0) "worse" else "better"
     }
-    p(class = cls, paste0(if (gap > 0) "+" else "", gap, unit, " vs overall"))
+    cedar_card_note(paste0(if (gap > 0) "+" else "", gap, unit, " vs overall"), tone = tone)
   }
 
-  .stat_card <- function(value, label, note = NULL) {
-    column(2, div(class = "stat-card",
-      p(value, class = "stat-num"),
-      p(label, class = "stat-lbl"),
-      note %||% p(class = "stat-compare", "")
-    ))
+  # The reference row's cards take the reference tone.
+  .stat_card <- function(value, label, note = NULL, tone = NULL) {
+    cedar_stat_card(value, label, note, tone = tone)
   }
 
   # One labelled row. `bench` NULL means this row IS the benchmark.
   .card_row <- function(label, code, s, bench = NULL) {
     is_bench <- is.null(bench)
+    tone <- if (is_bench) "reference"
     second <- if (is_bench) {
-      .stat_card(.fmt_n(s$n_departments), "departments")
+      .stat_card(.fmt_n(s$n_departments), "departments", tone = tone)
     } else {
       .stat_card(.fmt_n(s$n_sections), "sections",
                  .share_note(s$n_sections, bench$n_sections))
     }
-    div(
-      class = paste(c("stat-row", if (is_bench) "stat-row--benchmark"), collapse = " "),
-      div(class = "stat-row-label",
-        tags$span(label),
-        if (!is.null(code) && nzchar(code)) tags$span(class = "stat-row-code", code)
-      ),
-      fluidRow(
-        .stat_card(.fmt_n(s$n_courses), "gen ed courses",
-                   if (!is_bench) .share_note(s$n_courses, bench$n_courses)),
-        second,
-        .stat_card(.fmt_n(s$total_enrl), "section enrollment",
-                   if (!is_bench) .share_note(s$total_enrl, bench$total_enrl)),
-        .stat_card(.fmt_n(s$avg_section_enrl), "avg enrl / section",
-                   if (!is_bench) .gap_note(s$avg_section_enrl, bench$avg_section_enrl)),
-        .stat_card(.fmt_n(s$n_students), "distinct students",
-                   if (!is_bench) .share_note(s$n_students, bench$n_students)),
-        .stat_card(.fmt_pct(s$overall_dfw), "DFW rate",
-                   if (!is_bench) .gap_note(s$overall_dfw, bench$overall_dfw,
-                                            unit = " pts", worse_when_high = TRUE))
-      )
+    cedar_stat_row(
+      label, code = code, reference = is_bench,
+      .stat_card(.fmt_n(s$n_courses), "gen ed courses",
+                 if (!is_bench) .share_note(s$n_courses, bench$n_courses), tone = tone),
+      second,
+      .stat_card(.fmt_n(s$total_enrl), "section enrollment",
+                 if (!is_bench) .share_note(s$total_enrl, bench$total_enrl), tone = tone),
+      .stat_card(.fmt_n(s$avg_section_enrl), "avg enrl / section",
+                 if (!is_bench) .gap_note(s$avg_section_enrl, bench$avg_section_enrl), tone = tone),
+      .stat_card(.fmt_n(s$n_students), "distinct students",
+                 if (!is_bench) .share_note(s$n_students, bench$n_students), tone = tone),
+      .stat_card(.fmt_pct(s$overall_dfw), "DFW rate",
+                 if (!is_bench) .gap_note(s$overall_dfw, bench$overall_dfw,
+                                          unit = " pts", worse_when_high = TRUE), tone = tone)
     )
   }
 
@@ -1314,32 +1304,17 @@ deptProfileGenEdServer <- function(id, students, attempts, sections, programs, d
       # Unit's Own Gen Ed and directly above the own-unit card row — two rows of
       # student counts, one of them about a different scope. They now render in
       # the all-Gen-Ed section, where they belong.
-      tagList(
-        div(class = "stat-row",
-          fluidRow(
-            column(4, div(class = "stat-card",
-              p(format(m$n_cohort, big.mark = ","), class = "stat-num"),
-              p("graduates counted", class = "stat-lbl"),
-              p(class = "stat-compare",
-                sprintf("of %s undergraduate degrees awarded here",
-                        format(m$n_awarded, big.mark = ",")))
-            )),
-            column(4, div(class = "stat-card",
-              p(format(excluded, big.mark = ","), class = "stat-num"),
-              p("graduates left out", class = "stat-lbl"),
-              p(class = "stat-compare", "we cannot see their whole time here")
-            )),
-            column(4, div(class = "stat-card",
-              # Calendar years, not fmt_term()'s season labels — stripping the
-              # season off "Fall 2019" leaves "Fall", which is what this showed.
-              p(sprintf("%d\u2013%d", m$min_data_term %/% 100L, m$max_data_term %/% 100L),
-                class = "stat-num"),
-              p("enrollment records", class = "stat-lbl"),
-              p(class = "stat-compare",
-                sprintf("%s to %s", fmt_term(m$min_data_term), fmt_term(m$max_data_term)))
-            ))
-          )
-        )
+      cedar_card_row(
+        compact = TRUE,
+        cedar_stat_card(format(m$n_cohort, big.mark = ","), "graduates counted",
+                        sprintf("of %s undergraduate degrees awarded here", format(m$n_awarded, big.mark = ","))),
+        cedar_stat_card(format(excluded, big.mark = ","), "graduates left out",
+                        "we cannot see their whole time here"),
+        # Calendar years, not fmt_term()'s season labels — stripping the
+        # season off "Fall 2019" leaves "Fall", which is what this showed.
+        cedar_stat_card(sprintf("%d\u2013%d", m$min_data_term %/% 100L, m$max_data_term %/% 100L),
+                        "enrollment records",
+                        sprintf("%s to %s", fmt_term(m$min_data_term), fmt_term(m$max_data_term)))
       )
     })
 
@@ -1406,28 +1381,15 @@ deptProfileGenEdServer <- function(id, students, attempts, sections, programs, d
       s <- d$summary
       if (m$n_cohort == 0) return(NULL)
 
-      div(class = "stat-row",
-        fluidRow(
-          column(4, div(class = "stat-card",
-            p(s$mean_courses, class = "stat-num"),
-            p("avg gen ed courses per graduate", class = "stat-lbl"),
-            p(class = "stat-compare", sprintf("median %s", s$median_courses))
-          )),
-          column(4, div(class = "stat-card",
-            p(s$mean_areas, class = "stat-num"),
-            p("avg gen ed areas per graduate", class = "stat-lbl"),
-            p(class = "stat-compare", "of 6 areas with defined courses")
-          )),
-          column(4, div(class = "stat-card",
-            p(format(s$n_with_any, big.mark = ","), class = "stat-num"),
-            p("took any gen ed at UNM", class = "stat-lbl"),
-            p(class = "stat-compare",
-              if (s$n_with_any < m$n_cohort)
-                sprintf("of the %s counted; %s took none on record",
-                        format(m$n_cohort, big.mark = ","), m$n_cohort - s$n_with_any)
-              else "all graduates counted")
-          ))
-        )
+      cedar_card_row(
+        compact = TRUE,
+        cedar_stat_card(s$mean_courses, "avg gen ed courses per graduate", sprintf("median %s", s$median_courses)),
+        cedar_stat_card(s$mean_areas, "avg gen ed areas per graduate", "of 6 areas with defined courses"),
+        cedar_stat_card(format(s$n_with_any, big.mark = ","), "took any gen ed at UNM",
+                        if (s$n_with_any < m$n_cohort)
+                          sprintf("of the %s counted; %s took none on record",
+                                  format(m$n_cohort, big.mark = ","), m$n_cohort - s$n_with_any)
+                        else "all graduates counted")
       )
     })
 
@@ -1457,34 +1419,16 @@ deptProfileGenEdServer <- function(id, students, attempts, sections, programs, d
 
       pct_takers <- if (m$n_cohort > 0) round(100 * sd$n_with_any / m$n_cohort) else NA
 
-      div(class = "stat-row",
-        fluidRow(
-          column(3, div(class = "stat-card",
-            p(format(sd$n_with_any, big.mark = ","), class = "stat-num"),
-            p(sprintf("took any %s gen ed", m$dept_code), class = "stat-lbl"),
-            p(class = "stat-compare",
-              sprintf("%s%% of the %s graduates counted",
-                      pct_takers, format(m$n_cohort, big.mark = ",")))
-          )),
-          column(3, div(class = "stat-card",
-            p(sd$mean_courses, class = "stat-num"),
-            p(sprintf("avg %s gen ed courses per graduate", m$dept_code),
-              class = "stat-lbl"),
-            p(class = "stat-compare",
-              sprintf("of %s gen ed courses overall", s$mean_courses))
-          )),
-          column(3, div(class = "stat-card",
-            p(paste0(sd$dept_share_pct, "%"), class = "stat-num"),
-            p("of their gen ed came from this unit", class = "stat-lbl"),
-            p(class = "stat-compare", "share of all gen ed courses taken")
-          )),
-          column(3, div(class = "stat-card",
-            p(format(n_courses, big.mark = ","), class = "stat-num"),
-            p("of this unit's gen ed courses taken", class = "stat-lbl"),
-            p(class = "stat-compare",
-              sprintf("by %s+ graduates each", GRAD_GEN_ED_MIN_N))
-          ))
-        )
+      cedar_card_row(
+        compact = TRUE,
+        cedar_stat_card(format(sd$n_with_any, big.mark = ","), sprintf("took any %s gen ed", m$dept_code),
+                        sprintf("%s%% of the %s graduates counted", pct_takers, format(m$n_cohort, big.mark = ","))),
+        cedar_stat_card(sd$mean_courses, sprintf("avg %s gen ed courses per graduate", m$dept_code),
+                        sprintf("of %s gen ed courses overall", s$mean_courses)),
+        cedar_stat_card(paste0(sd$dept_share_pct, "%"), "of their gen ed came from this unit",
+                        "share of all gen ed courses taken"),
+        cedar_stat_card(format(n_courses, big.mark = ","), "of this unit's gen ed courses taken",
+                        sprintf("by %s+ graduates each", GRAD_GEN_ED_MIN_N))
       )
     })
 

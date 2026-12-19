@@ -115,7 +115,7 @@ graduationGroupNowServer <- function(id, group, tables, shown, active, overlay, 
         detail = NA_character_)
       later <- past_degree_followed_rows(p, group)
       later <- later[!is.na(later$gone_share), , drop = FALSE]
-      div(class = "finding-card-row",
+      cedar_card_row(
           .graduation_sources_card(p, group, .graduation_now_who(group, m)),
           cedar_finding_card(
             "On the credits from here alone", scope = paste("the", n(src$n), "students in this group"),

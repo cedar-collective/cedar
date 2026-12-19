@@ -125,7 +125,7 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
       p <- payload(); req(has_students(p))
       m <- p$meta
       fall <- fmt_term(m$latest_term)
-      div(class = "finding-card-row",
+      cedar_card_row(
           cedar_finding_card(
             paste("Past", m$line, "earned credits"), scope = paste0(fall, ", no degree yet"),
             headline = n(m$n_past), caption = paste("of the", n(m$n_placed), "students whose credits can be read"),
@@ -240,7 +240,7 @@ graduationPastServer <- function(id, tables, shown, active, overlay, courses, co
               "by how many credits they had brought from elsewhere."))
           })
       }
-      div(class = "finding-card-row",
+      cedar_card_row(
           side(paste("Finished with", past, "credits or more"), split$past, paste(past, "credits or more")),
           side(paste("Finished with fewer than", past), split$fewer, paste("fewer than", past, "credits")))
     })

@@ -214,6 +214,7 @@ CEDAR_TAB_SLUGS <- c(
   "holds"              = "Holds",
   "data-usage"         = "Data & Usage",
   "changelog"          = "Changelog",
+  "card-gallery"       = "Card Gallery",
 
   # legacy aliases — permanent, never removed
   "cedar"              = "Home",            # original landing slug

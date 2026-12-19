@@ -74,7 +74,7 @@ try {
   const arrived = {};
   const pendingSteps = () => page.evaluate(() =>
     [...document.querySelectorAll('#cr_downstream_glance_ui .downstream-glance-step')].map((c) => ({
-      title: c.querySelector('.finding-card-title span')?.textContent.trim(),
+      title: c.querySelector('.card-eyebrow span')?.textContent.trim(),
       pending: c.classList.contains('downstream-glance-step--pending'),
     })));
   let settled = false;
@@ -100,8 +100,8 @@ try {
 
   const cards = await page.evaluate(() =>
     [...document.querySelectorAll('#cr_downstream_glance_ui .downstream-glance-step')].map((c) => ({
-      title: c.querySelector('.finding-card-title span')?.textContent.trim(),
-      scope: c.querySelector('.finding-card-title .text-note')?.textContent.trim() || null,
+      title: c.querySelector('.card-eyebrow span')?.textContent.trim(),
+      scope: c.querySelector('.card-eyebrow .card-scope')?.textContent.trim() || null,
       ready: c.classList.contains('downstream-glance-step--ready'),
       bars: c.querySelectorAll('.compare-bars .meter-bar').length,
       panels: [...c.querySelectorAll('.downstream-glance-panel-heading > span:not(.stat-compare)')].map((h) => h.textContent.trim()),
@@ -187,7 +187,7 @@ try {
   // beforehand, each group's value under the label its bar carries.
   const figures = await page.evaluate(() =>
     [...document.querySelectorAll('#cr_downstream_glance_ui .downstream-glance-step--ready')].map((c) => ({
-      title: c.querySelector('.finding-card-title span')?.textContent.trim(),
+      title: c.querySelector('.card-eyebrow span')?.textContent.trim(),
       measure: c.querySelector('.downstream-glance-measure')?.textContent.trim() || '',
       barLabels: [...c.querySelectorAll('.compare-bars dt')].map((dt) => dt.textContent.trim()),
       groups: [...c.querySelectorAll('.difference-table thead th')].slice(1).map((th) => th.textContent.trim()),

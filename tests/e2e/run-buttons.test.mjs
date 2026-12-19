@@ -50,10 +50,10 @@ try {
   await pick('dashboard_dept', dept);
   await waitFor(page, () => !document.getElementById('dashboard_button').disabled, { timeout: 10000 });
   await page.click('#dashboard_button');
-  await waitFor(page, () => !!document.querySelector('.dept-headcount-card'), { timeout: 300000 });
+  await waitFor(page, () => !!document.querySelector('#dashboard_headcount_cards .stat-card'), { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
   const look = await page.evaluate(() => {
-    const card = document.querySelector('.dept-headcount-card');
+    const card = document.querySelector('#dashboard_headcount_cards .stat-card');
     const r = document.getElementById('dashboard_headcount_sparkline');
     const gd = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
     const light = (c) => { const m = (c || '').match(/\d+(\.\d+)?/g); if (!m) return false; const [r1, g, b, a] = m.map(Number); return (a === undefined || a > 0.3) && (r1 + g + b) / 3 > 200; };

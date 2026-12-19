@@ -228,11 +228,8 @@ lowEnrollmentServer <- function(id, sections, current_term, min_days_after_start
         dashboard_section(
           words$title, words$sentence,
           method = uiOutput(ns("le_method")), concept = concept,
-          div(class = "row", lapply(seq_len(nrow(cards)), function(i) {
-            tone <- cards$tone[[i]]
-            div(class = "col", cedar_stat_card(cards$value[[i]], cards$label[[i]],
-                                               note = cards$note[[i]],
-                                               class = if (!is.na(tone)) paste0("stat-card--", tone)))
+          cedar_card_row(compact = TRUE, lapply(seq_len(nrow(cards)), function(i) {
+            cedar_stat_card(cards$value[[i]], cards$label[[i]], note = cards$note[[i]], tone = cards$tone[[i]])
           })),
           div(class = "download-row",
               downloadButton(ns("le_download"), "Download CSV",

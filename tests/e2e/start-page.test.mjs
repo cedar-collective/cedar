@@ -32,27 +32,27 @@ try {
 
   // The questions Home features (config/home_questions.yml): above the page
   // cards, each a question, the page that answers it and where on that page.
-  const questions = await page.$$eval('.cedar-home-question', (links) => links.map((a) => ({
+  const questions = await page.$$eval('.cedar-home-questions-list .link-card', (links) => links.map((a) => ({
     href: a.getAttribute('href') || '',
-    text: a.querySelector('.cedar-home-question-text')?.innerText.trim() || '',
-    where: a.querySelector('.cedar-home-question-where')?.innerText.trim() || '',
+    text: a.querySelector('.link-card-title')?.innerText.trim() || '',
+    where: a.querySelector('.link-card-meta')?.innerText.trim() || '',
   })));
   ok(questions.length >= 3 && questions.every((q) => /^\?tab=[a-z0-9-]+$/.test(q.href) && q.text.endsWith('?') && q.where.length > 0),
      `Home features ${questions.length} questions, each with its page and where on it`);
   ok(await page.evaluate(() => {
     const strip = document.querySelector('.cedar-home-questions');
     const intro = document.querySelector('.cedar-home-intro');
-    const card = document.querySelector('.cedar-home-card');
+    const card = document.querySelector('.cedar-home-grid .link-card');
     const before = (a, b) => !!a && !!b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     return before(intro, strip) && before(strip, card);
   }), 'the questions sit between the introduction and the page cards');
-  ok(await page.evaluate(() => !!document.querySelector('.cedar-home-card[href="?tab=holds"]')), 'Home has a card for Holds');
+  ok(await page.evaluate(() => !!document.querySelector('.cedar-home-grid .link-card[href="?tab=holds"]')), 'Home has a card for Holds');
   if (questions.length) {
     const first = questions[0];
     expectNavigation(page);
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }),
-      page.click('.cedar-home-question'),
+      page.click('.cedar-home-questions-list .link-card'),
     ]);
     await waitFor(page, () => !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected && Shiny.shinyapp.isConnected()), { timeout: 180000, interval: 500 });
     await waitForIdle(page).catch(() => {});

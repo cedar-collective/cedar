@@ -41,18 +41,14 @@ cedar_degrees <- data_objects[["cedar_degrees"]]
   setNames(lkp$dept_code, lkp$dept_name)
 })
 
+# A page's card on Home: a link card with its icon, a stripe and an arrow. Its
+# title is a span, not a heading: the grid's own heading names the group.
 cedar_home_card <- function(title, text, href, icon_name, meta = NULL) {
-  tags$a(
-    class = "cedar-home-card",
-    href = href,
-    div(class = "cedar-home-card-icon", icon(icon_name)),
-    div(
-      class = "cedar-home-card-copy",
-      tags$h3(title),
-      tags$p(text),
-      if (!is.null(meta)) tags$span(class = "cedar-home-card-meta", meta)
-    ),
-    div(class = "cedar-home-card-arrow", icon("arrow-right"))
+  cedar_link_card(
+    cedar_link_card_title(title),
+    cedar_link_card_text(text),
+    if (!is.null(meta)) cedar_link_card_meta(meta),
+    href = href, icon = icon_name, arrow = TRUE, stripe = TRUE
   )
 }
 
@@ -66,18 +62,14 @@ cedar_home_feature_spotlight <- function(spotlights) {
     spotlight <- spotlight_items[[i]]
     href <- if (!is.null(spotlight$tab)) paste0("?tab=", spotlight$tab) else "?tab=changelog"
     cta <- spotlight$cta %||% "Open feature"
-    link_class <- paste(c("cedar-spotlight-link", if (i > 1) "is-hidden"), collapse = " ")
-
-    tags$a(
-      class = link_class,
-      href = href,
-      div(class = "cedar-spotlight-icon", icon(spotlight$icon %||% "star")),
-      div(class = "cedar-spotlight-copy",
-        tags$span(class = "cedar-home-kicker", "Feature Spotlight"),
-        tags$h2(spotlight$title %||% "Try this feature"),
-        tags$p(spotlight$text %||% "")
-      ),
-      div(class = "cedar-spotlight-cta", cta, icon("arrow-right"))
+    # One shown at a time: cedar_home_rotation_script() turns them by the
+    # cedar-spotlight-link hook.
+    cedar_link_card(
+      cedar_card_eyebrow("Feature Spotlight"),
+      cedar_link_card_title(spotlight$title %||% "Try this feature"),
+      cedar_link_card_text(spotlight$text %||% ""),
+      href = href, icon = spotlight$icon %||% "star", arrow = cta, stripe = TRUE,
+      hook = c("cedar-spotlight-link", if (i > 1) "is-hidden")
     )
   })
 
@@ -91,11 +83,10 @@ cedar_home_feature_spotlight <- function(spotlights) {
 # page's own.
 cedar_home_questions <- function(questions) {
   items <- lapply(questions, function(entry) {
-    tags$li(tags$a(
-      class = "cedar-home-question",
-      href = paste0("?tab=", entry[["tab"]]),
-      tags$span(class = "cedar-home-question-text", entry[["question"]]),
-      tags$span(class = "cedar-home-question-where", entry[["where"]], icon("arrow-right"))
+    tags$li(cedar_link_card(
+      cedar_link_card_title(entry[["question"]]),
+      cedar_link_card_meta(entry[["where"]], icon("arrow-right")),
+      href = paste0("?tab=", entry[["tab"]])
     ))
   })
 
@@ -151,7 +142,7 @@ cedar_home_rotation_script <- function() {
       document.querySelectorAll('.cedar-home-whatsnew').forEach(function(section) {
         var highlightLimit = parseInt(section.getAttribute('data-highlight-limit') || '4', 10);
         var chipLimit = parseInt(section.getAttribute('data-chip-limit') || '6', 10);
-        var cards = Array.prototype.slice.call(section.querySelectorAll('.cedar-whatsnew-card'));
+        var cards = Array.prototype.slice.call(section.querySelectorAll('.cedar-whatsnew-item'));
         var chips = Array.prototype.slice.call(section.querySelectorAll('.cedar-whatsnew-chip'));
 
         showRandomSubset(cards, highlightLimit);
@@ -175,17 +166,14 @@ cedar_home_whatsnew <- function(highlights, improvements = list(),
   cards <- lapply(seq_along(highlights), function(i) {
     h <- highlights[[i]]
     href <- if (!is.null(h$tab)) paste0("?tab=", h$tab) else "?tab=changelog"
-    card_class <- paste(c("cedar-whatsnew-card", if (i > highlight_limit) "is-hidden"), collapse = " ")
-    tags$a(
-      class = card_class,
-      href = href,
-      div(class = "cedar-whatsnew-card-icon", icon(h$icon %||% "star")),
-      div(
-        class = "cedar-whatsnew-card-copy",
-        tags$span(class = "cedar-whatsnew-card-date", format(as.Date(h$date), "%b %Y")),
-        tags$h3(h$title),
-        tags$p(h$text)
-      )
+    # cedar_home_rotation_script() shows a few at a time by the
+    # cedar-whatsnew-item hook.
+    cedar_link_card(
+      cedar_card_eyebrow(format(as.Date(h$date), "%b %Y")),
+      cedar_link_card_title(h$title),
+      cedar_link_card_text(h$text),
+      href = href, icon = h$icon %||% "star",
+      hook = c("cedar-whatsnew-item", if (i > highlight_limit) "is-hidden")
     )
   })
 
@@ -2026,6 +2014,15 @@ nav_panel(
       h1("CEDAR Changelog")
     ),
     changelogUI("changelog")
+  ),
+
+nav_panel(
+    title = "Card Gallery",
+    icon = icon("clone"),
+    div(class = "filters-compact",
+      h1("Card Gallery")
+    ),
+    cardGalleryUI("card_gallery")
   )
 ), # end Admin nav_menu
 

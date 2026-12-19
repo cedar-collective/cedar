@@ -71,8 +71,8 @@ try {
 
   // A card a side; its count is the length of its list.
   const cards = await page.$$eval(`#${NS}findings .finding-card`, (els) => els.map((el) => ({
-    title: el.querySelector('.finding-card-title')?.innerText.trim(),
-    headline: el.querySelector('.finding-card-headline .stat-num')?.innerText.trim() || '',
+    title: el.querySelector('.card-eyebrow')?.innerText.trim(),
+    headline: el.querySelector('.stat-headline .stat-num')?.innerText.trim() || '',
     text: el.innerText.replace(/\s+/g, ' ') })));
   ok(cards.length === 2 && /more together/i.test(cards[0]?.title) && /less together/i.test(cards[1]?.title),
      `a card a side, failed more first (${cards.map((c) => c.title)})`);

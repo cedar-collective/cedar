@@ -168,7 +168,7 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
         else tags$p(class = "text-note", if (is.null(m$followed_term)) "No fall has a year later to read yet." else paste0(
           "Too few to compare: ", n(y$n_carrying), " majors carrying one and ", n(y$n_not_carrying),
           " carrying none were followed, and each side needs ", m$min_n, ".")))
-      div(class = "finding-card-row", now_card, year_card)
+      cedar_card_row(now_card, year_card)
     })
     output$courses_table <- reactable::renderReactable({
       p <- course_p(); req(has_course_rows(p))
@@ -225,7 +225,7 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
       if (f$n_judged == 0L) {
         return(empty_state("None of the department's majors in the three groups who left has a last term with grades to read."))
       }
-      div(class = "finding-card-row", cedar_finding_card(
+      cedar_card_row(cedar_finding_card(
         "Passed No Course", scope = paste("the", n(f$n_judged), "majors in the groups who left"),
         headline = f$share, caption = "passed none of their courses in their last term",
         if (nrow(f$meters) > 0L) cedar_meter_list(f$meters)))
@@ -281,7 +281,7 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
       who <- paste("the", n(f$n_finished), "majors who finished")
       # The middle student's count is whole or a half: shown as it is.
       middle <- function(x) format(x, big.mark = ",")
-      div(class = "finding-card-row",
+      cedar_card_row(
           cedar_finding_card(
             "Courses still to pass", scope = who, headline = middle(f$median_courses),
             caption = paste0("more courses for the middle student, and ", middle(f$median_credits), " credits"),

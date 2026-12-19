@@ -211,7 +211,7 @@ try {
   // (the cards' wholes differ, so the counts alone do not compare), and the
   // figure at its head the last two parts together.
   const readCards = (id) => page.$$eval(`#${id} .finding-card`, (cards) => cards.map((card) => ({
-    title: card.querySelector('.finding-card-title span')?.textContent.trim(),
+    title: card.querySelector('.card-eyebrow span')?.textContent.trim(),
     headline: card.querySelector('.stat-num')?.textContent.trim(),
     counts: [...card.querySelectorAll('.segment-legend-count')].map((el) => Number(el.textContent.replace(/,/g, ''))),
     shares: [...card.querySelectorAll('.segment-legend-share')].map((el) => el.textContent.trim()),
@@ -292,8 +292,8 @@ try {
   // Each card leads with the gap, in points, and draws the two rates it is
   // the difference of: the held students' and the rate expected of them.
   const alike = await page.$$eval(`#${L}alike_cards .finding-card`, (cards) => cards.map((card) => ({
-    gap: card.querySelector('.finding-card-headline .stat-num')?.innerText.trim() || '',
-    reading: card.querySelector('.finding-card-headline .stat-lbl')?.innerText.trim() || '',
+    gap: card.querySelector('.stat-headline .stat-num')?.innerText.trim() || '',
+    reading: card.querySelector('.stat-headline .stat-lbl')?.innerText.trim() || '',
     rates: [...card.querySelectorAll('.meter-list-figure strong')].map((s) => parseFloat(s.innerText)),
   })));
   ok(alike.length === 2 && alike.every((c) => /^[+\u2212][0-9.]+ points$/.test(c.gap)),

@@ -53,7 +53,7 @@ const openDataFolds = () => page.evaluate((prefix) => {
   });
 }, NS);
 const waitBuilt = async () => {
-  await waitForSelector(page, `#${NS}late_card .takeaway-figure`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}late_card .takeaway-card .stat-num`, { timeout: 300000 });
   await waitForSelector(page, `#${NS}where_table_panel details`, { timeout: 300000 });
   await openDataFolds();
   await waitForSelector(page, `#${NS}where_table .rt-tbody .rt-tr`, { timeout: 300000 });
@@ -69,11 +69,24 @@ const whoEarlyShown = () => page.evaluate((ns) => {
   const el = document.getElementById(`${ns}who_early_chart`);
   return !!el && el.offsetParent !== null;
 }, NS);
+// The table's first column is named by its grouping ("Class standing",
+// "Credit load"): a switch is read once the table names another one, since
+// the old table's rows are still there for a moment after the server is quiet.
+const whoGrouping = () => page.evaluate((ns) =>
+  document.querySelector(`#${ns}who_table .rt-thead > .rt-tr-header > .rt-th`)?.textContent.trim() || '', NS);
 const pickWho = async (value) => {
+  const before = await whoGrouping();
+  const changes = await page.evaluate((ns, v) => !document.querySelector(`input[name="${ns}dp_who"][value="${v}"]`).checked, NS, value);
   await page.evaluate((ns, v) => document.querySelector(`input[name="${ns}dp_who"][value="${v}"]`).click(), NS, value);
   await waitForIdle(page, { timeout: 60000 });
   await openDataFolds();
   await waitForSelector(page, `#${NS}who_table .rt-tbody .rt-tr`, { timeout: 60000 });
+  if (changes && before) {
+    await waitFor(page, (ns, was) => {
+      const h = document.querySelector(`#${ns}who_table .rt-thead > .rt-tr-header > .rt-th`)?.textContent.trim() || '';
+      return h !== '' && h !== was;
+    }, { timeout: 60000, args: [NS, before] });
+  }
 };
 const number = (text) => Number(String(text).replace(/[^0-9.]/g, ''));
 

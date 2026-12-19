@@ -713,7 +713,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       # The tab open now (until the browser reports it, the one the tabs were
       # drawn on); a later change is marked in the browser.
       selected <- isolate(input$rs_tabs %||% rs_selected_tab())
-      div(class = "rs-tab-cards", role = "group", `aria-label` = "What each screen flagged",
+      cedar_card_row(compact = TRUE, role = "group", `aria-label` = "What each screen flagged",
           lapply(seq_len(nrow(highlights)), function(i) tab_card(highlights[i, ], selected)))
     })
 

@@ -194,16 +194,99 @@ cedar_section_lede <- function(description_tag, method_panel, class = NULL) {
   div(class = paste(c("cedar-section-lede", class), collapse = " "), description_tag, method_panel)
 }
 
-# Shared compact metric card. Keep the card itself column-agnostic so callers
-# can place it in fluid rows, grids, or repeated campus summaries.
-#   note    a line under the label (text or a tag), or several lines of text.
-cedar_stat_card <- function(value, label, note = NULL, class = NULL) {
+# ── Cards ────────────────────────────────────────────────────────────────────
+# Every card on every page is one of two kinds, drawn here and nowhere else
+# (docs/developers/shiny-modules.md, "Cards"; www/cedar-custom.css, "Cards";
+# test-architecture.R holds the card classes to this file):
+#   a figure card, a number to read, in three sizes by where it sits:
+#     cedar_stat_card()      one of a row, a few side by side
+#     cedar_finding_card()   a finding: its count, then the bar or list it splits into
+#     cedar_takeaway_card()  beside a chart, as tall as it
+#   a link card, somewhere to go: cedar_link_card(), a link or a button alike.
+# A card's parts are drawn by the small helpers below (an eyebrow, a figure, a
+# note, a list), so every card reads the same. Admin > Card Gallery draws each.
+
+# How a figure card is set apart:
+#   critical, warning, info, success, neutral  it counts one band, and takes
+#                                              the band's tint (the alert tokens)
+#   reference  the card the others are read against (a benchmark, a total)
+#   alert      a finding that asks for action
+#   part       a part under its total, quieter
+CEDAR_CARD_TONES <- c("critical", "warning", "info", "success", "neutral", "reference", "alert", "part")
+
+.cedar_card_tone <- function(tone) {
+  if (is.null(tone) || (length(tone) == 1L && is.na(tone))) return(NULL)
+  if (length(tone) != 1L || !tone %in% CEDAR_CARD_TONES) {
+    stop("A card's tone is one of ", paste(CEDAR_CARD_TONES, collapse = ", "), ", or NULL.", call. = FALSE)
+  }
+  paste0("stat-card--", tone)
+}
+
+# The small line over a card (what it counts, what it opens), with its scope
+# beside it in plain case ("Fall 2025", "of 41 listed courses").
+cedar_card_eyebrow <- function(text, scope = NULL) {
+  div(class = "card-eyebrow", span(text),
+      if (!is.null(scope) && !(length(scope) == 1L && is.na(scope))) span(class = "card-scope", scope))
+}
+
+# A figure with what it counts on one line (a finding's headline, a link
+# card's count). `unit` follows the figure; `label` sits after both.
+cedar_card_figure <- function(value, label = NULL, unit = NULL) {
+  p(class = "stat-headline",
+    span(class = "stat-num", value, if (!is.null(unit)) span(class = "stat-unit", unit)),
+    if (!is.null(label)) span(class = "stat-lbl", label))
+}
+
+# What a figure counts, on its own line.
+cedar_card_label <- function(...) p(class = "stat-lbl", ...)
+
+# A line under a figure: the count behind it, its comparison, a caveat.
+#   tone  NULL; "better" or "worse" (a comparison with a direction); "caution"
+#         (read it with care); "link" (where to read more).
+#   inline  TRUE for a span, set in a line of its own (a heading's verdict).
+CEDAR_CARD_NOTE_TONES <- c("better", "worse", "caution", "link")
+cedar_card_note <- function(..., tone = NULL, inline = FALSE) {
+  if (!is.null(tone) && length(tone) == 1L && is.na(tone)) tone <- NULL
+  if (!is.null(tone) && (length(tone) != 1L || !tone %in% CEDAR_CARD_NOTE_TONES)) {
+    stop("A card note's tone is one of ", paste(CEDAR_CARD_NOTE_TONES, collapse = ", "), ", or NULL.", call. = FALSE)
+  }
+  (if (isTRUE(inline)) span else p)(
+    class = paste(c("stat-compare", if (!is.null(tone)) paste0("stat-compare--", tone)), collapse = " "), ...)
+}
+
+# A short ranked list: a label and its value a row (a screen's top courses,
+# the programs most left for).
+cedar_card_list <- function(labels, values) {
+  if (length(labels) != length(values)) stop("cedar_card_list(): one value a label.", call. = FALSE)
+  tags$ol(class = "stat-list", lapply(seq_along(labels), function(i) {
+    tags$li(span(class = "stat-list-label", labels[[i]]), span(class = "stat-list-value", values[[i]]))
+  }))
+}
+
+# Notes as given: text is a line each, a tag stands as it is.
+.cedar_card_notes <- function(note) {
+  if (is.null(note)) return(NULL)
+  if (is.character(note)) return(lapply(note, cedar_card_note))
+  note
+}
+
+# A figure card, one of a row.
+#   value, label  the figure and what it counts (either may be NULL: a card
+#                 that holds a list has no figure).
+#   note          a line under the label (text or a tag), or several lines of
+#                 text.
+#   ...           anything else the card holds, under the notes (a list).
+#   eyebrow, scope  a small line over the figure, and its scope.
+#   tone          CEDAR_CARD_TONES, or NULL.
+cedar_stat_card <- function(value = NULL, label = NULL, note = NULL, ..., eyebrow = NULL, scope = NULL,
+                            tone = NULL) {
   div(
-    class = paste(c("stat-card", class), collapse = " "),
-    p(value, class = "stat-num"),
-    p(label, class = "stat-lbl"),
-    if (is.character(note)) lapply(note, function(line) p(line, class = "stat-compare"))
-    else if (!is.null(note)) p(note, class = "stat-compare")
+    class = paste(c("stat-card", .cedar_card_tone(tone)), collapse = " "),
+    if (!is.null(eyebrow)) cedar_card_eyebrow(eyebrow, scope),
+    if (!is.null(value)) p(class = "stat-num", value),
+    if (!is.null(label)) cedar_card_label(label),
+    .cedar_card_notes(note),
+    ...
   )
 }
 
@@ -232,9 +315,9 @@ cedar_takeaway_card <- function(term, figure, reading, unit = NULL, parts = NULL
     }
   }
   div(class = "stat-card takeaway-card",
-      p(class = "takeaway-term", term),
-      p(class = "takeaway-figure", figure, if (!is.null(unit)) span(class = "takeaway-unit", unit)),
-      p(class = "takeaway-reading", reading),
+      cedar_card_eyebrow(term),
+      p(class = "stat-num", figure, if (!is.null(unit)) span(class = "stat-unit", unit)),
+      cedar_card_label(reading),
       if (NROW(parts) > 0L) div(class = "takeaway-parts", lapply(seq_len(nrow(parts)), function(i) {
         key <- if (is.na(parts$series[[i]])) "stat-key stat-key--reference"
                else paste0("stat-key cedar-series-", parts$series[[i]])
@@ -297,24 +380,76 @@ cedar_asset_dependency <- function(name, stylesheet = NULL, script = NULL) {
 # only). Every number arrives computed from a feature; these only lay it out.
 
 # The card: a title with its scope beside it, the headline count with its
-# caption, then the figures. `warn` marks a finding that asks for action.
+# caption, then the figures. `warn` marks a finding that asks for action (the
+# alert tone); `tone` sets another (CEDAR_CARD_TONES).
 cedar_finding_card <- function(title, ..., scope = NULL, headline = NULL,
-                               caption = NULL, warn = FALSE, class = NULL) {
+                               caption = NULL, warn = FALSE, tone = NULL) {
+  if (isTRUE(warn) && !is.null(tone)) stop("cedar_finding_card(): give warn or a tone, not both.", call. = FALSE)
   div(
-    class = paste(c("stat-card", "stat-card--left", "finding-card",
-                    if (isTRUE(warn)) "finding-card--warn", class), collapse = " "),
-    div(
-      class = "finding-card-title",
-      span(title),
-      if (!is.null(scope) && !is.na(scope)) span(class = "text-note", scope)
-    ),
-    if (!is.null(headline)) {
-      p(class = "finding-card-headline",
-        span(class = "stat-num", headline), " ", span(class = "stat-lbl", caption))
-    },
+    class = paste(c("stat-card", "finding-card", .cedar_card_tone(if (isTRUE(warn)) "alert" else tone)),
+                  collapse = " "),
+    cedar_card_eyebrow(title, scope),
+    if (!is.null(headline)) cedar_card_figure(headline, caption),
     ...
   )
 }
+
+# Cards side by side: findings two to a row where they fit, compact cards
+# (figure cards one of a row, link cards holding a figure) as many as fit.
+cedar_card_row <- function(..., compact = FALSE) {
+  div(class = paste(c("card-row", if (isTRUE(compact)) "card-row--compact"), collapse = " "), ...)
+}
+
+# A labelled row of figure cards (Gen Ed's unit beside every unit, a campus's
+# two rates): the label, its code, then the cards, and under them, inside the
+# row, whatever belongs to those cards alone (`below`: Later Course's counts
+# behind its two rates). `reference` marks the row the others are read
+# against; its cards take the reference tone from their caller.
+cedar_stat_row <- function(label, ..., code = NULL, reference = FALSE, below = NULL) {
+  div(class = paste(c("stat-row", if (isTRUE(reference)) "stat-row--benchmark"), collapse = " "),
+      div(class = "stat-row-label", tags$span(label),
+          if (!is.null(code) && nzchar(code)) tags$span(class = "stat-row-code", code)),
+      cedar_card_row(..., compact = TRUE),
+      below)
+}
+
+# A link card: somewhere to go, a link (href) or a button (button, its
+# attributes, for a page's own script), drawn the same either way.
+#   ...       what it holds: cedar_card_eyebrow(), cedar_link_card_title(),
+#             cedar_link_card_text(), cedar_link_card_meta(), cedar_card_figure(),
+#             cedar_card_label(), cedar_card_list().
+#   href      where a link goes; or
+#   button    a named list of the button's attributes (data-*), for a page
+#             whose script opens what it names.
+#   current   TRUE marks the card for what is open (aria-current).
+#   icon      an icon name: drawn in a box before the words, with `arrow`
+#             (TRUE for an arrow, or text with one) after them.
+#   compact   closer set, for a card holding a figure.
+#   stripe    a coloured rule down the left, where a page sets its cards apart.
+#   empty     its figure is zero: drawn quieter.
+#   hook      a page's own class for its script (cedar-spotlight-link),
+#             never a card class.
+#   attrs     other attributes (data-screen).
+cedar_link_card <- function(..., href = NULL, button = NULL, current = FALSE, icon = NULL, arrow = NULL,
+                            compact = FALSE, stripe = FALSE, empty = FALSE, hook = NULL, attrs = list()) {
+  if (is.null(href) == is.null(button)) stop("cedar_link_card(): give an href or a button, one of them.", call. = FALSE)
+  if (!is.null(hook) && any(grepl("card", hook, fixed = TRUE))) {
+    stop("cedar_link_card(): a hook is a page's own class, never a card class.", call. = FALSE)
+  }
+  class <- paste(c("link-card", if (!is.null(icon)) "link-card--icon", if (isTRUE(compact)) "link-card--compact",
+                   if (isTRUE(stripe)) "link-card--stripe", if (isTRUE(empty)) "link-card--empty", hook),
+                 collapse = " ")
+  body <- if (is.null(icon)) tagList(...) else tagList(
+    div(class = "link-card-icon", shiny::icon(icon)),
+    div(class = "link-card-copy", ...),
+    if (!is.null(arrow)) div(class = "link-card-arrow", if (!isTRUE(arrow)) arrow, shiny::icon("arrow-right")))
+  args <- c(list(class = class), attrs, list(body))
+  if (!is.null(href)) return(do.call(tags$a, c(list(href = href), args)))
+  do.call(tags$button, c(list(type = "button", `aria-current` = if (isTRUE(current)) "true"), button, args))
+}
+cedar_link_card_title <- function(...) span(class = "link-card-title", ...)
+cedar_link_card_text  <- function(...) p(class = "link-card-text", ...)
+cedar_link_card_meta  <- function(...) span(class = "link-card-meta", ...)
 
 # One whole split into parts: a thin segmented bar, and the parts listed under
 # it. `parts` has `n` (the part's size), `tone` (critical, warning, success,
@@ -454,7 +589,7 @@ cedar_difference_table <- function(differences, group_labels, note = NULL, title
     stop("cedar_difference_table(): differences needs ", paste(required, collapse = ", "), ".", call. = FALSE)
   }
   if (length(group_labels) != 2L) stop("cedar_difference_table(): group_labels names two groups.", call. = FALSE)
-  note <- if (!is.null(note) && !is.na(note)) tags$p(class = "stat-compare", note)
+  note <- if (!is.null(note) && !is.na(note)) cedar_card_note(note)
   if (nrow(differences) == 0L) return(note)
   table <- tags$table(
     class = "difference-table",

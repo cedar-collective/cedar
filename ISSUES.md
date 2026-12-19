@@ -8094,7 +8094,7 @@ this table says which entries are one piece of work, and of what kind.
 | Tests, one at a time | M7, M8, M20, M42, M79, M83, M88, M111 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
-| Stand-alone | M6, M89, M90, M92, M97, M102, M103, M112, M113, M115 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
+| Stand-alone | M6, M89, M90, M92, M97, M102, M103, M112, M113 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
 
 ### Counting and definitions
 
@@ -8248,7 +8248,7 @@ conversion kept every UNM group's codes exactly; the audit now reports
 `unheld_codes` and the codes a list leaves out (a variant under a group
 program's name, a pre-major with no `leads_to`), and found none.
 
-**M115 — Cards are drawn eleven ways.** Open; found 2026-12-19 reviewing
+**M115 — Cards are drawn eleven ways.** **Done 2026-12-19.** Found 2026-12-19 reviewing
 card formatting after College's This Term cards came out underlined (a card
 written for a button, used as a link; fixed 217e9b63). Two families, which is
 right: a figure card (a number to read) and a link card (somewhere to go). But
@@ -8277,6 +8277,21 @@ style shared by all three, tones as modifiers; one link card base that looks
 the same as a link or a button, the Home stripe a variant; every card drawn by
 its helper, and `test-architecture.R` holding the component classes to
 `ui-helpers.R`.
+*Fix:* the Cards block of `www/cedar-custom.css` and its helpers in
+`ui-helpers.R` (the list is [Cards](docs/developers/shiny-modules.md#cards)):
+one eyebrow, figure, label, note and list for every card; `cedar_stat_card()`,
+`cedar_finding_card()` and `cedar_takeaway_card()` as the three sizes, with
+tones as modifiers; `cedar_link_card()` as a link or a button, with icon,
+stripe, compact and empty variants. Every page above draws through them
+(Pathways' outcome cards take a tone by what the outcome means, in place of
+six hard-coded colours; Dept Trends' program trends moved out of the feature
+layer into its module). `test-architecture.R` fails on a card class written
+outside the helpers and on a card class the stylesheet styles that they do not
+draw, and ratchets colour styles pasted from a value (server.R 11, three
+modules 1 each); Admin > Card Gallery draws every variant, and
+`tests/e2e/card-gallery.test.mjs` checks them alike in light and dark. That
+suite found the link card's background easing behind its text on a switch of
+mode; it reads once the change has finished.
 
 **M114 — Regstats spent a minute building a table for every course's
 history.** **Done 2026-12-19.** `add_prior_history_stats()`

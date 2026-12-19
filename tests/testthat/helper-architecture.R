@@ -250,3 +250,14 @@ helper_functions_typing_a_table <- c(
   architecture_top_level    = "returns the listing of a file's top level that this guard reads",
   make_shared_rule_artifact = "writes a one-row memberships file beside the rule files"
 )
+
+# A card's classes, as a page's code or the stylesheet names them: anything
+# ending -card (cedar-home-card, rs-tab-card), a card's parts, and the
+# takeaway card's. A backticked attribute name (`data-card-type`) is not a
+# class.
+architecture_card_class_body <- paste0(
+  "(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*-card(?:-[a-z0-9]+)*(?:--[a-z0-9-]+)?",
+  "|card-(?:eyebrow|scope|row)[a-z0-9-]*",
+  "|stat-(?:card|num|unit|lbl|compare|headline|list|key|row)[a-z0-9-]*",
+  "|takeaway-[a-z0-9-]+)(?![\\w`-])")
+architecture_card_class_pattern <- paste0("(?<![\\w`-])", architecture_card_class_body)

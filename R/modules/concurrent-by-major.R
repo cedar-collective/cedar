@@ -124,7 +124,7 @@ concurrentByMajorUI <- function(id) {
       ))
     },
     section_heading("By major", level = "h5"),
-    div(class = "finding-card-row", lapply(seq_len(nrow(g)), function(i) {
+    cedar_card_row(lapply(seq_len(nrow(g)), function(i) {
       .concurrent_by_major_card(
         g[i, , drop = FALSE],
         p$courses[p$courses$campus == campus & p$courses$group == g$group[[i]], , drop = FALSE],
