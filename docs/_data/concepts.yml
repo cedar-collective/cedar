@@ -415,6 +415,14 @@ concepts:
     that lost more students than they usually do, by more than their earlier
     terms varied. A course on that list is unusual for itself; the list does
     not say why.
+  drops.who: >-
+    The same two shares, read by the students who dropped: where they stood
+    when the term began, whether it was their first term here, how many
+    credits they carried at census, and their major, each beside every student
+    together. Only terms with grades are read. A student's credit load is what
+    was left after any early drop, so credit load is read for late withdrawals
+    only. A group that drops more is where drops are, not why: its students
+    differ in more ways than the one the switch names.
   college.students: >-
     These are the students whose major is in this college, wherever they take
     their courses: how many there are, and how many of those who started here

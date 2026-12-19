@@ -20,6 +20,9 @@ EXIT_GPA_FLOOR <- 2.0
 # The credits a term that most aid counts as a full-time undergraduate load.
 # Retention's warning signs read a student who finished a term in fewer.
 FULL_TIME_TERM_CREDITS <- 12
+# A heavy term: three credits past a four-year pace. With the two above, the
+# bands Drops reads a student's load in (12, 15, 18).
+HEAVY_TERM_CREDITS <- 18
 EXIT_CREDIT_CEILING <- 160
 EXIT_CREDIT_BREAKS <- c(30, 60, 90, 105, 120)
 

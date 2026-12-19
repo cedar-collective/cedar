@@ -112,6 +112,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("branches/dfw-scope.R")            # the DFW dashboard's scoped attempts and counts
   source_file("branches/section-formats.R")      # each row's format: how long its section ran and how it was delivered
   source_file("branches/history-screen.R")       # a course-term against its earlier offerings: Regstats' and Drops' screen
+  source_file("branches/drop-students.R")        # the course-term counts of drops, by the group each student was in
   source_file("branches/attempts.R")             # cedar_attempts: one classified outcome per graded attempt (ADR-001 step 4)
   source_file("branches/course-flows.R")
   source_file("branches/measure-tables.R")        # load_measure_tables(): every loader reads the measure tables the same way

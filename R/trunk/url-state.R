@@ -64,7 +64,7 @@ CEDAR_SHARE_SPECS <- list(
   ),
   "Drops" = list(
     slug = "drops", prefix = "drops-dp", sep = "_", run = "button",
-    fields = c("term_type", "campus", "from_term", "to_term", "by"),
+    fields = c("term_type", "campus", "from_term", "to_term", "by", "who"),
     overlay = "drops-load-loading-overlay"
   ),
   "Course Pairs" = list(

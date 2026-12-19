@@ -89,3 +89,31 @@ number of students above the usual range, and the list is sorted by it. A course
 earlier offerings, or offerings that never differed (`s = 0`), has no usual range and is not judged;
 how many is in the method note. Regstats lists either direction; Drops lists only courses above
 their usual. No test is made: with many courses, some will be above their usual range by chance.
+
+## Who drops {#who}
+
+`drop_counts_by_student()` (`R/branches/drop-students.R`) counts the same four numbers off
+`cedar_attempts`, one row per registration, by `registration_status_code`: early drops DR and DD,
+late withdrawals DG and DW, the students at census every row not dropped early. `outcome_category`
+is not read, since its withdrawal category holds W grades as well as DG and DW. Each row's student
+is placed by `cedar_student_terms` for that term, and the counts come back in the course-term
+table's shape, so `get_drop_term_series()` reads them the same way. The attempts run to
+`last_graded`, so only complete terms are read, and audits are not on them. A total can differ from
+the course-term table's by a handful of rows a term.
+
+| Grouping | What places a student |
+|---|---|
+| Class standing | `student_term_group(by = "classification")`: the classification as the term began, a first term here, or not known |
+| First term or continuing | `student_term_group(by = "first_term")`: first-time, transfer, continuing, or not known |
+| Credit load | `attempted_unm_credits` (still registered, plus late withdrawals at the section's credits, since I151), banded at 12, 15 and 18 for the first level in `student_levels.csv`; every other level is one group |
+| Major | `primary_major_code`, named through `name_program_codes()` with its code, a pre-major (the mapping file's `is_pre_major`) said to be one |
+
+**Credit load reads late withdrawals only.** `attempted_unm_credits` is counted after the early
+drops, so a student who dropped from 13 credits to 10 is in the under-12 band because of the drop,
+and an early-drop share by load would partly count itself. The load at census holds every late
+withdrawal, so the late share by load has no such loop.
+
+Every student together is the dotted line. Few majors hold 5% of a term's registrations, so the
+major chart draws the six largest majors whatever their share. The figure is the drawn group with the highest
+share, less every student's, in points. No test is made, and no claim of cause: the groups differ in
+more ways than the one the switch names.

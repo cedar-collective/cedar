@@ -15,19 +15,43 @@
       Early drops: too_few_terms
       Late withdrawals: too_few_terms
       
-      By College, Fall 2020:
+      By college, Fall 2020:
         ARTS                               20 late (5.3% of 380 at census), 18 early drops
       
-      By Course level, Fall 2020:
+      By course level, Fall 2020:
         Lower division                     20 late (5.3% of 380 at census), 18 early drops
       
-      By Section length, Fall 2020:
+      By section length, Fall 2020:
         Full term                          20 late (5.7% of 350 at census), 18 early drops
         First half                          0 late (0.0% of 30 at census), 0 early drops
       
-      By Campus, Fall 2020:
+      By campus, Fall 2020:
         ABQ                                20 late (6.2% of 320 at census), 18 early drops
         EA                                  0 late (0.0% of 60 at census), 0 early drops
+      
+      By class standing, Fall 2020:
+        Juniors                             1 late (20.0% of 5 at census), 1 early drops
+        Seniors                             1 late (33.3% of 3 at census), 0 early drops
+        First term here                     0 late (0.0% of 8 at census), 3 early drops
+        Graduate, First Masters             0 late (0.0% of 3 at census), 0 early drops
+      
+      By first term or continuing, Fall 2020:
+        Continuing                          2 late (18.2% of 11 at census), 1 early drops
+        First term here, first-time         0 late (0.0% of 3 at census), 2 early drops
+        First term here, transfer           0 late (0.0% of 5 at census), 1 early drops
+      
+      By credit load, Fall 2020:
+        Under 12 credits                    1 late (33.3% of 3 at census)
+        18 or more credits                  1 late (20.0% of 5 at census)
+        12 to 14 credits                    0 late (0.0% of 3 at census)
+        15 to 17 credits                    0 late (0.0% of 5 at census)
+        Every other level                   0 late (0.0% of 3 at census)
+      
+      By major, Fall 2020, the ten with the most late withdrawals:
+        No major on record                  1 late (33.3% of 3 at census), 0 early drops
+        Psychology (PSY)                    1 late (10.0% of 10 at census), 2 early drops
+        Anthropology (pre-major, FANT)        0 late (0.0% of 3 at census), 2 early drops
+        XYZ                                 0 late (0.0% of 3 at census), 0 early drops
       
       Courses, Fall 2020: the most late withdrawals
         SOCI 100 ABQ (Full term)            20 of   100 at census, usual 6.0
@@ -131,5 +155,141 @@
       
       $statistics
       [1] "drops#courses"
+      
+
+---
+
+    Code
+      drops_method_notes(p, "who", by)
+    Output
+      $start
+      [1] "We start with the class list for every course taught at every campus, Fall 2018 to Fall 2021, fall terms only. A registration is one student in one course in one term. A student who changed sections of a course is counted once, in the section they kept, so changing sections is not a drop. Students who were only on a waitlist are not counted."
+      [2] "The students at census are those still in a course on the 15th day of class: everyone still registered, plus everyone who withdrew after the drop deadline."                                                                                                                                                                                            
+      [3] "Only the terms with grades are read here: each student is placed by their record for the term, and a term still under way is left out. Audits are not counted, so a total can differ by a few from the sections above."                                                                                                                                 
+      
+      $count
+      [1] "An early drop is a course dropped before the drop deadline. It leaves no grade on the record. The share is a term's early drops divided by all its registrations, the early drops included."                                                                                   
+      [2] "A late withdrawal is a course withdrawn from after the drop deadline. It leaves a W, counts as a DFW, and its credits count as attempted. The share is a term's late withdrawals divided by its students at census."                                                           
+      [3] "A student's class standing is where they stood when the term began, from their record the term before. A student in their first term here is a group of their own. One whose standing is not on record is under Not known, as is one whose record before this term is missing."
+      [4] "Each line is one class standing, and the dotted line is every student together. A class standing is drawn when it holds at least 5% of the latest term's registrations or students at census, up to the 6 largest. The table has every one, in the latest complete term."      
+      
+      $compare
+      [1] "The figure beside each chart is the class standing drawn with the highest share in the latest complete term, set against every student, in points."                                                                                                                                          
+      [2] "To decide whether a share is rising or falling, we fit a straight line through its terms. We call it rising or falling only when the yearly change is larger than both chance and the line's usual ups and downs would explain (more than two standard errors). This takes at least 4 terms."
+      [3] "The table gives each share's trend over the complete terms."                                                                                                                                                                                                                                 
+      
+      $left_out
+      [1] "A term with fewer than 30 students at census is left out of a class standing's line, and the table shows no share for it."
+      
+      $caution
+      [1] "The class list records that a student dropped a course, not why they did. A group that drops more is where drops are, not why: its students differ from others in more ways than the one the switch names."
+      
+      $current
+      [1] "Drops and withdrawals are complete through Fall 2020, the latest term with grades, since a term with grades has ended."
+      
+      $statistics
+      [1] "drops#who"
+      
+
+---
+
+    Code
+      drops_method_notes(p, "who", by)
+    Output
+      $start
+      [1] "We start with the class list for every course taught at every campus, Fall 2018 to Fall 2021, fall terms only. A registration is one student in one course in one term. A student who changed sections of a course is counted once, in the section they kept, so changing sections is not a drop. Students who were only on a waitlist are not counted."
+      [2] "The students at census are those still in a course on the 15th day of class: everyone still registered, plus everyone who withdrew after the drop deadline."                                                                                                                                                                                            
+      [3] "Only the terms with grades are read here: each student is placed by their record for the term, and a term still under way is left out. Audits are not counted, so a total can differ by a few from the sections above."                                                                                                                                 
+      
+      $count
+      [1] "An early drop is a course dropped before the drop deadline. It leaves no grade on the record. The share is a term's early drops divided by all its registrations, the early drops included."                                                                                                                    
+      [2] "A late withdrawal is a course withdrawn from after the drop deadline. It leaves a W, counts as a DFW, and its credits count as attempted. The share is a term's late withdrawals divided by its students at census."                                                                                            
+      [3] "A student's first term here is their first term at their level on the record: apart for those who arrived first-time and those who arrived as a transfer. A continuing student had an earlier term at the level. Not known is a student with no earlier term on record whose record shows no arrival that term."
+      [4] "Each line is one group, and the dotted line is every student together. A group is drawn when it holds at least 5% of the latest term's registrations or students at census, up to the 6 largest. The table has every one, in the latest complete term."                                                         
+      
+      $compare
+      [1] "The figure beside each chart is the group drawn with the highest share in the latest complete term, set against every student, in points."                                                                                                                                                   
+      [2] "To decide whether a share is rising or falling, we fit a straight line through its terms. We call it rising or falling only when the yearly change is larger than both chance and the line's usual ups and downs would explain (more than two standard errors). This takes at least 4 terms."
+      [3] "The table gives each share's trend over the complete terms."                                                                                                                                                                                                                                 
+      
+      $left_out
+      [1] "A term with fewer than 30 students at census is left out of a group's line, and the table shows no share for it."
+      
+      $caution
+      [1] "The class list records that a student dropped a course, not why they did. A group that drops more is where drops are, not why: its students differ from others in more ways than the one the switch names."
+      
+      $current
+      [1] "Drops and withdrawals are complete through Fall 2020, the latest term with grades, since a term with grades has ended."
+      
+      $statistics
+      [1] "drops#who"
+      
+
+---
+
+    Code
+      drops_method_notes(p, "who", by)
+    Output
+      $start
+      [1] "We start with the class list for every course taught at every campus, Fall 2018 to Fall 2021, fall terms only. A registration is one student in one course in one term. A student who changed sections of a course is counted once, in the section they kept, so changing sections is not a drop. Students who were only on a waitlist are not counted."
+      [2] "The students at census are those still in a course on the 15th day of class: everyone still registered, plus everyone who withdrew after the drop deadline."                                                                                                                                                                                            
+      [3] "Only the terms with grades are read here: each student is placed by their record for the term, and a term still under way is left out. Audits are not counted, so a total can differ by a few from the sections above."                                                                                                                                 
+      
+      $count
+      [1] "A late withdrawal is a course withdrawn from after the drop deadline. It leaves a W, counts as a DFW, and its credits count as attempted. The share is a term's late withdrawals divided by its students at census."                                                                                                                                                                                       
+      [2] "A student's credit load is every UNM credit they carried at census, in every course on every campus: the courses they were still in when the term ended and those they withdrew from late. Transfer credit is not part of it. The bands are Under 12 credits, 12 to 14 credits, 15 to 17 credits, 18 or more credits: under 12 is part-time for most aid, and 15 a term reaches 120 credits in four years."
+      [3] "The bands are for undergraduate students. Every other level's students are one group, Every other level, in the table and not drawn: a graduate or professional load is not the same kind."                                                                                                                                                                                                                
+      [4] "Each line is one credit load, and the dotted line is every student together. A credit load is drawn when it holds at least 5% of the latest term's registrations or students at census, up to the 6 largest. The table has every one, in the latest complete term."                                                                                                                                        
+      
+      $compare
+      [1] "The figure beside each chart is the credit load drawn with the highest share in the latest complete term, set against every student, in points."                                                                                                                                             
+      [2] "To decide whether a share is rising or falling, we fit a straight line through its terms. We call it rising or falling only when the yearly change is larger than both chance and the line's usual ups and downs would explain (more than two standard errors). This takes at least 4 terms."
+      [3] "The table gives each share's trend over the complete terms."                                                                                                                                                                                                                                 
+      
+      $left_out
+      [1] "A term with fewer than 30 students at census is left out of a credit load's line, and the table shows no share for it."                                                  
+      [2] "Early drops are not read by credit load. The load is counted after any early drop, so a student who dropped from 13 credits to 10 would be under 12 because of the drop."
+      
+      $caution
+      [1] "The class list records that a student dropped a course, not why they did. A group that drops more is where drops are, not why: its students differ from others in more ways than the one the switch names."
+      
+      $current
+      [1] "Drops and withdrawals are complete through Fall 2020, the latest term with grades, since a term with grades has ended."
+      
+      $statistics
+      [1] "drops#who"
+      
+
+---
+
+    Code
+      drops_method_notes(p, "who", by)
+    Output
+      $start
+      [1] "We start with the class list for every course taught at every campus, Fall 2018 to Fall 2021, fall terms only. A registration is one student in one course in one term. A student who changed sections of a course is counted once, in the section they kept, so changing sections is not a drop. Students who were only on a waitlist are not counted."
+      [2] "The students at census are those still in a course on the 15th day of class: everyone still registered, plus everyone who withdrew after the drop deadline."                                                                                                                                                                                            
+      [3] "Only the terms with grades are read here: each student is placed by their record for the term, and a term still under way is left out. Audits are not counted, so a total can differ by a few from the sections above."                                                                                                                                 
+      
+      $count
+      [1] "An early drop is a course dropped before the drop deadline. It leaves no grade on the record. The share is a term's early drops divided by all its registrations, the early drops included."                                                                                                                                                                                          
+      [2] "A late withdrawal is a course withdrawn from after the drop deadline. It leaves a W, counts as a DFW, and its credits count as attempted. The share is a term's late withdrawals divided by its students at census."                                                                                                                                                                  
+      [3] "A student's major is their primary major that term, as their declarations record it, named with its code. A student with none on record is under No major on record. Each line is one major, and the dotted line is every student together. The chart draws the 6 largest majors in the latest term, whatever their share; the table has every one, and its search box finds a major."
+      
+      $compare
+      [1] "The figure beside each chart is the major drawn with the highest share in the latest complete term, set against every student, in points."                                                                                                                                                   
+      [2] "To decide whether a share is rising or falling, we fit a straight line through its terms. We call it rising or falling only when the yearly change is larger than both chance and the line's usual ups and downs would explain (more than two standard errors). This takes at least 4 terms."
+      [3] "The table gives each share's trend over the complete terms."                                                                                                                                                                                                                                 
+      
+      $left_out
+      [1] "A term with fewer than 30 students at census is left out of a major's line, and the table shows no share for it."
+      
+      $caution
+      [1] "The class list records that a student dropped a course, not why they did. A group that drops more is where drops are, not why: its students differ from others in more ways than the one the switch names."
+      
+      $current
+      [1] "Drops and withdrawals are complete through Fall 2020, the latest term with grades, since a term with grades has ended."
+      
+      $statistics
+      [1] "drops#who"
       
 

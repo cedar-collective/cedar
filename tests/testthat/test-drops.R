@@ -74,20 +74,20 @@ test_that("a code's format is named from the file, and a code with no row is not
 })
 
 test_that("the payload reads each section length, a course-term with none recorded as blank", {
-  p <- build_drops(test_course_terms_regstats, test_dims, CEDAR_SECTION_FORMATS,
+  p <- build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims, CEDAR_SECTION_FORMATS,
                    list(term_type = "fall", data_edges = ec11_drops_edges, thresholds = regstats_history_opt()$thresholds))
   lengths <- p$by$length_format$terms
   fall20 <- lengths[lengths$term == 202080L, , drop = FALSE]
   expect_equal(as.character(fall20$length_format), c("Full term", "First half"))
   expect_equal(fall20$at_census, c(350, 30))
   expect_equal(names(p$by), unname(DROPS_BY))
-  spring <- build_drops(test_course_terms, test_dims, CEDAR_SECTION_FORMATS,
+  spring <- build_drops(test_course_terms, test_attempts, test_student_terms, test_dims, CEDAR_SECTION_FORMATS,
                         list(term_type = "spring", data_edges = data_objects$cedar_edges, thresholds = regstats_history_opt()$thresholds))
   expect_true("Another calendar" %in% as.character(spring$by$length_format$terms$length_format))
 })
 
 test_that("At a Glance draws a term in progress as a point of its own and finds its figure in the last complete term", {
-  p <- build_drops(test_course_terms_regstats, test_dims, CEDAR_SECTION_FORMATS,
+  p <- build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims, CEDAR_SECTION_FORMATS,
                    list(term_type = "fall", data_edges = ec11_drops_edges, thresholds = regstats_history_opt()$thresholds))
   rows <- prepare_drops_glance_plot_data(p, "late")
   expect_equal(levels(rows$line), c("Withdrew late", "Fall 2021 so far"))
@@ -105,7 +105,7 @@ test_that("At a Glance draws a term in progress as a point of its own and finds 
 })
 
 test_that("Where sets the group with the highest rate against every course, in complete terms only", {
-  p <- build_drops(test_course_terms_regstats, test_dims, CEDAR_SECTION_FORMATS,
+  p <- build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims, CEDAR_SECTION_FORMATS,
                    list(term_type = "fall", data_edges = ec11_drops_edges, thresholds = regstats_history_opt()$thresholds))
   rows <- prepare_drops_where_plot_data(p, "campus", "late")
   expect_equal(levels(rows$line), c("ABQ", "EA", DROPS_EVERY_COURSE))
@@ -123,7 +123,7 @@ test_that("Where sets the group with the highest rate against every course, in c
   # Three complete falls are too few to judge under the page's four; EA's
   # line has one term at the floor.
   expect_equal(table$rows$late_trend, rep(unname(CEDAR_TREND_WORDS[["too_few_terms"]]), 3))
-  judged <- drops_where_table(build_drops(test_course_terms_regstats, test_dims, CEDAR_SECTION_FORMATS,
+  judged <- drops_where_table(build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims, CEDAR_SECTION_FORMATS,
                                           list(term_type = "fall", data_edges = ec11_drops_edges, thresholds = regstats_history_opt()$thresholds, min_trend_terms = 3)),
                               "campus")
   expect_equal(judged$rows$late_trend[[1]], unname(CEDAR_TREND_WORDS[["steady"]]))
@@ -133,7 +133,7 @@ test_that("Where sets the group with the highest rate against every course, in c
 })
 
 test_that("a group under the floor in the latest complete term is not drawn", {
-  p <- build_drops(test_course_terms, test_dims, CEDAR_SECTION_FORMATS,
+  p <- build_drops(test_course_terms, test_attempts, test_student_terms, test_dims, CEDAR_SECTION_FORMATS,
                    list(term_type = "spring", data_edges = data_objects$cedar_edges, thresholds = regstats_history_opt()$thresholds, min_term_n = 5))
   rows <- prepare_drops_where_plot_data(p, "college", "late")
   # STEM had 3 students at census in Spring 2021.
@@ -181,7 +181,7 @@ test_that("a course on the excluded list is in every total and in no list of cou
 })
 
 test_that("Which Courses lists every course that lost a student, the most first, and those above their usual", {
-  p <- build_drops(test_course_terms_regstats, test_dims, CEDAR_SECTION_FORMATS,
+  p <- build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims, CEDAR_SECTION_FORMATS,
                    list(term_type = "fall", data_edges = ec11_drops_edges, thresholds = regstats_history_opt()$thresholds))
   expect_equal(p$courses$meta$term, 202080L)
   listed <- drops_courses_table(p)
@@ -195,14 +195,14 @@ test_that("Which Courses lists every course that lost a student, the most first,
   expect_equal(usual$rows$count, c(20, 18))
   expect_equal(usual$rows$past, c(12, 12))
   # Under the page's floor of students at census a course keeps its counts and shows no share.
-  small <- build_drops(test_course_terms_regstats, test_dims, CEDAR_SECTION_FORMATS,
+  small <- build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims, CEDAR_SECTION_FORMATS,
                        list(term_type = "fall", data_edges = ec11_drops_edges, min_term_n = 101,
                             thresholds = regstats_history_opt()$thresholds))
   expect_true(is.na(drops_courses_table(small)$rows$late_share))
   expect_equal(drops_courses_table(small)$rows$late_withdrawals, 20)
   # No term complete: no course list. (compute_rate_trend() warns over no
   # term at all; the trends are empty either way.)
-  open <- suppressWarnings(build_drops(test_course_terms_regstats, test_dims, CEDAR_SECTION_FORMATS,
+  open <- suppressWarnings(build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims, CEDAR_SECTION_FORMATS,
                       list(term_type = "fall", from_term = 202180L, data_edges = ec11_drops_edges,
                            thresholds = regstats_history_opt()$thresholds)))
   expect_null(open$courses)
@@ -210,12 +210,136 @@ test_that("Which Courses lists every course that lost a student, the most first,
   expect_null(drops_method_notes(open, "courses"))
 })
 
+test_that("who drops is counted off each registration, in the group its student was in that term", {
+  counts <- drop_counts_by_student(dw01$attempts, dw01$student_terms)
+  sums <- function(rows, col) {
+    out <- rows %>% dplyr::group_by(.data[[col]]) %>%
+      dplyr::summarize(n = sum(cl_total), early = sum(dr_early), census = sum(census_enrl), late = sum(dr_late),
+                       .groups = "drop")
+    stats::setNames(lapply(c("n", "early", "census", "late"), function(k) stats::setNames(out[[k]], as.character(out[[col]]))),
+                    c("n", "early", "census", "late"))
+  }
+  # DW01: every registration counted once, early drops of them all, the
+  # students at census those not dropped early.
+  by_term <- sums(counts, "term")
+  expect_equal(unname(by_term$n), c(9, 23))
+  expect_equal(unname(by_term$early), c(0, 4))
+  expect_equal(unname(by_term$census), c(9, 19))
+  expect_equal(unname(by_term$late), c(1, 2))
+  fall <- counts[counts$term == 202080L, , drop = FALSE]
+  load <- sums(fall, "load")
+  bands <- drop_load_labels()
+  expect_equal(bands, c("Under 12 credits", "12 to 14 credits", "15 to 17 credits", "18 or more credits"))
+  expect_equal(load$n[c(bands, DROP_LOAD_OTHER_LEVELS)], stats::setNames(c(3, 5, 6, 6, 3), c(bands, DROP_LOAD_OTHER_LEVELS)))
+  expect_equal(load$late[c(bands, DROP_LOAD_OTHER_LEVELS)], stats::setNames(c(1, 0, 0, 1, 0), c(bands, DROP_LOAD_OTHER_LEVELS)))
+  first <- sums(fall, "first_term")
+  expect_equal(first$n[["Continuing"]], 12)
+  expect_equal(first$late[["Continuing"]], 2)
+  expect_equal(first$n[["First term here, first-time"]], 5)
+  expect_equal(first$early[["First term here, first-time"]], 2)
+  expect_equal(first$n[["First term here, transfer"]], 6)
+  standing <- sums(fall, "classification")
+  expect_equal(standing$n[["Juniors"]], 6)
+  expect_equal(standing$n[["Seniors"]], 3)
+  expect_equal(standing$n[[CLASSIFICATION_FIRST_TERM]], 11)
+  major <- sums(fall, "major")
+  expect_equal(major$n[["PSY"]], 12)
+  expect_equal(major$early[["PSY"]], 2)
+  expect_equal(major$n[[DROP_NO_MAJOR]], 3)
+  # A student in Fall 2019 is in that term's group: DW01-1 was in their
+  # first term, then continuing.
+  fall19 <- counts[counts$term == 201980L, , drop = FALSE]
+  expect_equal(sums(fall19, "first_term")$n[["First term here, first-time"]], 5)
+  # A load on a band's edge is in the band it begins: 15 and 12 credits.
+  expect_equal(sums(fall19, "load")$n[c("15 to 17 credits", "12 to 14 credits")],
+               c(`15 to 17 credits` = 5, `12 to 14 credits` = 4))
+  # The scope is the teaching campus and the term type.
+  abq <- drop_counts_by_student(dw01$attempts, dw01$student_terms, list(campus = "ABQ", term_type = "fall"))
+  expect_equal(unname(sums(abq[abq$term == 202080L, ], "term")$n), 20)
+  expect_equal(unname(sums(abq[abq$term == 202080L, ], "term")$late), 1)
+  expect_equal(nrow(drop_counts_by_student(dw01$attempts, dw01$student_terms, list(term_type = "spring"))), 0L)
+  # Another level's load is not banded.
+  expect_equal(nrow(drop_counts_by_student(dw01$attempts, dw01$student_terms, list(main_level = "GR")) %>%
+                      dplyr::filter(load != DROP_LOAD_OTHER_LEVELS, term == 202080L)), 1L)
+})
+
+test_that("who drops stops on a registration it cannot place", {
+  waitlisted <- dw01$attempts
+  waitlisted$registration_status_code[[1]] <- STATUS_WAITLIST[[1]]
+  expect_error(drop_counts_by_student(waitlisted, dw01$student_terms), "no registration, early drop or late drop")
+  expect_error(drop_counts_by_student(dw01$attempts, dw01$student_terms[-1, ]), "have no row on cedar_student_terms")
+  expect_error(drop_counts_by_student(dw01$attempts, dw01$student_terms[setdiff(names(dw01$student_terms), "primary_major_code")]),
+               "student_terms lacks: primary_major_code")
+  expect_error(drop_counts_by_student(dw01$attempts[setdiff(names(dw01$attempts), "part_term")], dw01$student_terms),
+               "attempts lacks: part_term")
+})
+
+test_that("Who Drops sets each group against every student, and reads credit load for late withdrawals only", {
+  p <- build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims, CEDAR_SECTION_FORMATS,
+                   list(term_type = "fall", data_edges = ec11_drops_edges, thresholds = regstats_history_opt()$thresholds,
+                        min_term_n = 1))
+  # The students' own totals, over the terms with grades.
+  expect_equal(p$who$overall$terms$term, c(201980L, 202080L))
+  expect_equal(p$who$overall$terms$registrations, c(9, 23))
+  expect_true(all(DROPS_WHO %in% names(p$who$by)))
+  rows <- prepare_drops_where_plot_data(p, "load", "late")
+  expect_equal(tail(levels(rows$line), 1), DROPS_EVERY_STUDENT)
+  expect_false(DROP_LOAD_OTHER_LEVELS %in% levels(rows$line))
+  expect_equal(rows$pct[rows$line == "18 or more credits"], 100 * 1 / 5)
+  expect_equal(nrow(prepare_drops_where_plot_data(p, "load", "early")), 0L)
+  expect_null(drops_where_takeaway(p, "load", "early"))
+  expect_false(drops_by_reads("load", "early"))
+  expect_true(drops_by_reads("major", "early"))
+  table <- drops_where_table(p, "load")
+  expect_equal(names(table$rows), c("group", "at_census", "late_withdrawals", "late_share", "late_trend"))
+  expect_equal(table$term, 202080L)
+  expect_equal(table$rows$group[[1]], DROPS_EVERY_STUDENT)
+  expect_equal(table$rows$at_census[[1]], 19)
+  expect_true(DROP_LOAD_OTHER_LEVELS %in% table$rows$group)
+  # The figure: the group drawn with the highest share, against every student.
+  found <- drops_where_takeaway(p, "first_term", "late")
+  expect_equal(found$parts$label, c("Continuing", DROPS_EVERY_STUDENT))
+  expect_equal(found$value, 100 * 2 / 11 - 100 * 2 / 19)
+  # A major is named with its code, a pre-major said to be one; a code the
+  # mapping file has no row for is its code.
+  majors <- drops_where_table(p, "major")$rows$group
+  expect_setequal(majors, c(DROPS_EVERY_STUDENT, "Psychology (PSY)", "Anthropology (pre-major, FANT)", "XYZ",
+                            DROP_NO_MAJOR))
+  # Every major the chart draws is among the largest, whatever its share:
+  # with two more students, one each in ANTH and PSY (DW01-1's first row
+  # restated), ANTH holds 1 of 21 at census, under 5%, and is drawn.
+  more <- dw01
+  extra <- dw01$attempts[c(1, 1), ]
+  extra$student_id <- c("DW01-6", "DW01-7")
+  more$attempts <- dplyr::bind_rows(dw01$attempts, extra)
+  extra_terms <- dw01$student_terms[c(1, 1), ]
+  extra_terms$student_id <- c("DW01-6", "DW01-7")
+  extra_terms$primary_major_code <- c("ANTH", "PSY")
+  more$student_terms <- dplyr::bind_rows(dw01$student_terms, extra_terms)
+  wider <- build_drops(test_course_terms_regstats, more$attempts, more$student_terms, test_dims, CEDAR_SECTION_FORMATS,
+                       list(term_type = "fall", data_edges = ec11_drops_edges,
+                            thresholds = regstats_history_opt()$thresholds, min_term_n = 1))
+  expect_equal(wider$who$overall$terms$at_census[[2]], 21)
+  expect_true("Anthropology (ANTH)" %in% levels(prepare_drops_where_plot_data(wider, "major", "late")$line))
+  expect_equal(drops_where_range(p, "late", DROPS_WHO)[[1]], 0)
+  # A scope with no term graded places no student.
+  open <- suppressWarnings(build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims,
+                                       CEDAR_SECTION_FORMATS, list(term_type = "fall", data_edges = ec11_drops_edges,
+                                                                   thresholds = regstats_history_opt()$thresholds,
+                                                                   from_term = 202180L)))
+  expect_null(open$who)
+  expect_null(drops_method_notes(open, "who", "load"))
+  expect_null(drops_where_table(open, "load"))
+  expect_error(prepare_drops_where_plot_data(open, "load", "late"), "no term in this scope is complete")
+})
+
 test_that("the page's words for a term in progress", {
   testthat::local_edition(3)
-  p <- build_drops(test_course_terms_regstats, test_dims, CEDAR_SECTION_FORMATS,
+  p <- build_drops(test_course_terms_regstats, dw01$attempts, dw01$student_terms, test_dims, CEDAR_SECTION_FORMATS,
                    list(term_type = "fall", data_edges = ec11_drops_edges, thresholds = regstats_history_opt()$thresholds))
   expect_snapshot(cat(format_drops(p)))
   expect_snapshot(drops_method_notes(p, "late"))
   expect_snapshot(drops_method_notes(p, "where", by = "length_format"))
   expect_snapshot(drops_method_notes(p, "courses"))
+  for (by in DROPS_WHO) expect_snapshot(drops_method_notes(p, "who", by))
 })

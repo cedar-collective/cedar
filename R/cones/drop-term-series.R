@@ -6,7 +6,9 @@
 # group by group: the course's college, its level, how long its sections ran
 # (`length_format`, the caller's section_format_name() over the part of term),
 # or the campus that taught it. Read off cedar_course_terms, where each of
-# these is counted once:
+# these is counted once, or off drop_counts_by_student()'s rows (the same
+# counts with the group each student was in: class standing, first term or
+# continuing, credit load, the major's college), read the same way:
 #
 #   Registrations     cl_total: every registration that was not a waitlist,
 #                     still registered or dropped (ever registered)
@@ -37,12 +39,13 @@
 #   get_drop_term_series(course_terms, opt, group_cols)
 #   DROP_SERIES_GROUPS
 
-# What a series may be read apart by: columns of cedar_course_terms.
-DROP_SERIES_GROUPS <- c("college", "level", "length_format", "campus")
+# What a series may be read apart by: columns of cedar_course_terms, and the
+# student groupings drop_counts_by_student() adds.
+DROP_SERIES_GROUPS <- c("college", "level", "length_format", "campus", DROP_STUDENT_SPLITS)
 
 #' Early drops and late withdrawals term by term, with their trends
 #'
-#' @param course_terms `cedar_course_terms`.
+#' @param course_terms `cedar_course_terms`, or drop_counts_by_student()'s rows.
 #' @param opt `term_type` (one of fall, spring, summer; required),
 #'   `data_edges` (required: `last_enrolled` and `last_graded`),
 #'   `campus` (teaching campus codes; NULL for every campus), `college`,

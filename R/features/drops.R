@@ -4,13 +4,16 @@
 # type at a time: get_drop_term_series() for the courses in scope as a whole
 # and the same series read apart by college, course level, part of the term
 # and teaching campus; get_drop_courses() for each course in the latest
-# complete term of the series, against its earlier offerings. format_drops()
+# complete term of the series, against its earlier offerings; and
+# get_drop_term_series() again over drop_counts_by_student()'s counts, for
+# who drops: class standing, first term or continuing, credit load and major,
+# over the complete terms (cedar_attempts ends at the last graded term). format_drops()
 # is the one text rendering of it (text-first preview). The payload is typed
 # and unrounded; the page rounds once, in its display.
 #
 # Exported functions:
-#   build_drops(course_terms, dims, formats, opt)
-#   DROPS_BY, DROPS_TERM_TYPES, DROPS_OPENING_TERM_TYPE
+#   build_drops(course_terms, attempts, student_terms, dims, formats, opt)
+#   DROPS_BY, DROPS_WHO, DROPS_TERM_TYPES, DROPS_OPENING_TERM_TYPE
 #   drops_default_scope(campuses, terms), drops_page_scope(), drops_page_opt()
 #                                    the page's scope: where it opens, one form of it
 #   drops_group_label(payload, by, values)   a group's name as the page shows it
@@ -18,6 +21,8 @@
 #
 # Depends on: get_drop_term_series() (cones/drop-term-series.R),
 #             get_drop_courses() (cones/drop-courses.R),
+#             drop_counts_by_student() (branches/drop-students.R),
+#             name_program_codes() (branches/student-terms.R),
 #             college_code_names() (branches/dims.R), section_format_name()
 #             (branches/section-formats.R), fmt_term() (trunk/utils.R)
 
@@ -25,6 +30,10 @@
 # names, the cone's grouping columns as values.
 DROPS_BY <- c("College" = "college", "Course level" = "level", "Section length" = "length_format",
               "Campus" = "campus")
+# What the Who section reads them apart by: groups of students
+# (drop_counts_by_student()'s columns).
+DROPS_WHO <- c("Class standing" = "classification", "First term or continuing" = "first_term",
+               "Credit load" = "load", "Major" = "major")
 
 DROPS_TERM_TYPES <- c(Fall = "fall", Spring = "spring", Summer = "summer")
 DROPS_OPENING_TERM_TYPE <- "fall"
@@ -35,7 +44,9 @@ DROPS_LEVEL_NAMES <- c(lower = "Lower division", upper = "Upper division", grad 
 #' The Drops payload
 #'
 #' @param course_terms `cedar_course_terms`.
-#' @param dims `cedar_dims`, for the colleges' names.
+#' @param attempts `cedar_attempts`, for who drops.
+#' @param student_terms `cedar_student_terms`, for the group each student was in.
+#' @param dims `cedar_dims`, for the colleges' and majors' names.
 #' @param formats `CEDAR_SECTION_FORMATS`: how long a part of term runs. A
 #'   course-term with no part of term recorded is read as blank, as
 #'   attach_section_format() reads the class list's.
@@ -45,9 +56,12 @@ DROPS_LEVEL_NAMES <- c(lower = "Lower division", upper = "Upper division", grad 
 #' @return A list: `overall` (get_drop_term_series() with no grouping), `by`
 #'   (the same, one a `DROPS_BY` value), `courses` (get_drop_courses() for the
 #'   series' latest complete term, each row with its `length_format`; NULL
-#'   when no term in the series is complete), `college_names` (code to name,
-#'   for the colleges read) and `meta` (the overall series' meta).
-build_drops <- function(course_terms, dims, formats, opt = list()) {
+#'   when no term in the series is complete), `who` (list(`overall`, `by`):
+#'   the same two series over the students' counts, `by` one a `DROPS_WHO`
+#'   value; NULL when no term in the series is complete), `college_names`
+#'   (code to name, for the colleges read), `major_names` (major code to its
+#'   name and code) and `meta` (the overall series' meta).
+build_drops <- function(course_terms, attempts, student_terms, dims, formats, opt = list()) {
   if (is.null(dims)) stop("[drops.R] build_drops() needs cedar_dims, for the colleges' names.", call. = FALSE)
   if (!"part_term" %in% names(course_terms)) stop("[drops.R] course_terms lacks part_term.", call. = FALSE)
   course_terms$length_format <- section_format_name("length", dplyr::coalesce(course_terms$part_term, ""), formats)
@@ -67,12 +81,29 @@ build_drops <- function(course_terms, dims, formats, opt = list()) {
       section_format_name("length", dplyr::coalesce(one$courses$part_term, ""), formats))
     one
   }
+  who <- if (length(complete) > 0L) {
+    students <- drop_counts_by_student(attempts, student_terms, list(campus = opt$campus, term_type = opt$term_type))
+    list(overall = get_drop_term_series(students, opt),
+         by = lapply(stats::setNames(unname(DROPS_WHO), unname(DROPS_WHO)),
+                     function(col) get_drop_term_series(students, opt, group_cols = col)))
+  }
+  majors <- setdiff(as.character(unique(who$by$major$terms$major)), DROP_NO_MAJOR)
+  # A major's name with its code, so two majors of one name are two groups,
+  # and a pre-major said to be one (the mapping file's flag).
+  pre <- majors %in% dims$programs$program_code[dims$programs$is_pre_major %in% TRUE]
+  major_names <- name_program_codes(majors, dims, is_pre_major = pre)
+  codes <- names(major_names)
+  coded <- major_names != codes
+  pre_named <- endsWith(major_names, " (pre-major)")
+  major_names[coded] <- ifelse(pre_named[coded],
+                               paste0(sub(" \\(pre-major\\)$", "", major_names[coded]), " (pre-major, ", codes[coded], ")"),
+                               paste0(major_names[coded], " (", codes[coded], ")"))
   names <- college_code_names(dims)
   read <- unique(c(by$college$terms$college, courses$courses$college))
   read <- read[!is.na(read)]
-  list(overall = overall, by = by, courses = courses,
+  list(overall = overall, by = by, courses = courses, who = who,
        college_names = stats::setNames(dplyr::coalesce(unname(names[read]), read), read),
-       meta = overall$meta)
+       major_names = major_names, meta = overall$meta)
 }
 
 #' The scope the Drops page opens on
@@ -133,20 +164,21 @@ drops_page_opt <- function(scope, edges, thresholds) {
 #' A group's name as the page shows it
 #'
 #' @param payload build_drops() output.
-#' @param by A `DROPS_BY` value.
+#' @param by A `DROPS_BY` or `DROPS_WHO` value.
 #' @param values The group values (college codes, levels, section lengths,
-#'   campus codes).
+#'   campus codes, the students' groups, major codes).
 #' @return Character, one name a value: a college's name, a level's, a
-#'   section length and a campus code as they are. A missing value is "Not
-#'   known".
+#'   major's with its code, and the rest as they are. A missing value is
+#'   "Not known".
 drops_group_label <- function(payload, by, values) {
   values <- as.character(values)
   named <- switch(by,
     college = unname(payload$college_names[values]),
     level = unname(DROPS_LEVEL_NAMES[values]),
-    length_format = values,
-    campus = values,
-    stop("[drops.R] drops_group_label(): by is one of ", paste(DROPS_BY, collapse = ", "), ".", call. = FALSE))
+    length_format = , campus = , classification = , first_term = , load = values,
+    major = unname(payload$major_names[values]),
+    stop("[drops.R] drops_group_label(): by is one of ", paste(c(DROPS_BY, DROPS_WHO), collapse = ", "), ".",
+         call. = FALSE))
   dplyr::case_when(is.na(values) ~ "Not known", is.na(named) ~ values, TRUE ~ named)
 }
 
@@ -173,16 +205,24 @@ format_drops <- function(payload) {
     "",
     paste0("Early drops: ", payload$overall$trend$early$direction %||% "no line"),
     paste0("Late withdrawals: ", payload$overall$trend$late$direction %||% "no line"))
-  for (by in unname(DROPS_BY)) {
-    s <- payload$by[[by]]$terms
+  groupings <- c(DROPS_BY, DROPS_WHO)
+  for (by in unname(groupings)) {
+    series <- if (by %in% DROPS_BY) payload$by[[by]] else payload$who$by[[by]]
+    if (is.null(series)) next
+    s <- series$terms
     s <- s[!s$in_progress, , drop = FALSE]
     if (nrow(s) == 0L) next
     latest <- s[s$term == max(s$term), , drop = FALSE]  # MAX-TERM-OK: the series' own latest complete term, for its rows
     latest <- latest[order(-latest$late_withdrawals), , drop = FALSE]
-    lines <- c(lines, "", paste0("By ", names(DROPS_BY)[DROPS_BY == by], ", ", fmt_term(latest$term[[1]]), ":"),
-               sprintf("  %-28s %8d late (%s of %d at census), %d early drops",
+    # Every major is on the page; the text has the ten with the most.
+    if (by == "major") latest <- utils::head(latest, 10L)
+    lines <- c(lines, "", paste0("By ", tolower(names(groupings)[groupings == by]), ", ", fmt_term(latest$term[[1]]),
+                                 if (by == "major") ", the ten with the most late withdrawals", ":"),
+               sprintf("  %-28s %8d late (%s of %d at census)%s",
                        drops_group_label(payload, by, latest[[by]]), as.integer(latest$late_withdrawals),
-                       pct(latest$late_pct), as.integer(latest$at_census), as.integer(latest$early_drops)))
+                       pct(latest$late_pct), as.integer(latest$at_census),
+                       # A student's load is counted after their early drops (drops_by_reads()).
+                       if (by == "load") "" else sprintf(", %d early drops", as.integer(latest$early_drops))))
   }
   if (!is.null(payload$courses)) {
     cm <- payload$courses$meta

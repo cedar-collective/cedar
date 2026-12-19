@@ -11,10 +11,13 @@
 // with its trend in words; Which Courses names its term, lists the courses
 // the most withdrawals first in two tinted blocks and finds a course by its
 // subject, and lists the courses above their usual (the most above first) or
-// says there are none; every method slot filled; the switch redraws by
-// course level on the same scale, reading nothing again; a term type changed
-// alone re-reads nothing and Show Drops then reads it; and a copied link
-// restores the term type, campus and grouping, and runs.
+// says there are none; Who Drops draws a line a class standing with every
+// student dotted, a card beside it and a table every student first, hides
+// its early-drop chart and columns for credit load, and finds a major by its
+// code; every method slot filled; the switch redraws by course level on the
+// same scale, reading nothing again; a term type changed alone re-reads
+// nothing and Show Drops then reads it; and a copied link restores the term
+// type, campus and both groupings, and runs.
 //
 //   node tests/e2e/drops.test.mjs
 
@@ -56,7 +59,21 @@ const waitBuilt = async () => {
   await waitForSelector(page, `#${NS}where_table .rt-tbody .rt-tr`, { timeout: 300000 });
   await waitForSelector(page, `#${NS}early_table .rt-tbody .rt-tr`, { timeout: 300000 });
   await waitForSelector(page, `#${NS}courses_table .rt-tbody .rt-tr, #${NS}courses_panel .empty-state`, { timeout: 300000 });
+  await waitForSelector(page, `#${NS}who_table_panel details`, { timeout: 300000 });
+  await openDataFolds();
+  await waitForSelector(page, `#${NS}who_table .rt-tbody .rt-tr`, { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
+};
+// Whether Who's early-drop chart is on the page (its panel hides it for credit load).
+const whoEarlyShown = () => page.evaluate((ns) => {
+  const el = document.getElementById(`${ns}who_early_chart`);
+  return !!el && el.offsetParent !== null;
+}, NS);
+const pickWho = async (value) => {
+  await page.evaluate((ns, v) => document.querySelector(`input[name="${ns}dp_who"][value="${v}"]`).click(), NS, value);
+  await waitForIdle(page, { timeout: 60000 });
+  await openDataFolds();
+  await waitForSelector(page, `#${NS}who_table .rt-tbody .rt-tr`, { timeout: 60000 });
 };
 const number = (text) => Number(String(text).replace(/[^0-9.]/g, ''));
 
@@ -65,7 +82,8 @@ try {
   await waitBuilt();
   await requireIds(page, [`${NS}dp_campus`, `${NS}dp_from_term`, `${NS}dp_to_term`, `${NS}dp_term_type`, `${NS}dp_button`,
                           `${NS}dp_copy_url`, `${NS}dp_by`, `${NS}early_plot`, `${NS}late_plot`, `${NS}early_table`,
-                          `${NS}late_table`, `${NS}where_early_plot`, `${NS}where_late_plot`, `${NS}where_table`]);
+                          `${NS}late_table`, `${NS}where_early_plot`, `${NS}where_late_plot`, `${NS}where_table`,
+                          `${NS}dp_who`, `${NS}who_early_plot`, `${NS}who_late_plot`, `${NS}who_table`]);
   const campuses = await page.$eval(`#${NS}dp_campus`, (el) => [...el.selectedOptions].map((o) => o.value).sort());
   ok(campuses.join(',') === 'ABQ,EA', `the page opens on ABQ and EA (${campuses})`);
   const termType = await page.$eval(`input[name="${NS}dp_term_type"]:checked`, (el) => el.value);
@@ -154,7 +172,66 @@ try {
     ok(usualNone, 'More Than Their Usual says when no course is above its usual');
   }
 
-  const methods = await page.evaluate((ns) => ['early', 'late', 'where', 'courses']
+  // Who Drops: a line a class standing, beside every student. A standing is
+  // drawn when the table shows its late share (at the floor) and it holds 5%
+  // of every student at census; the synthetic institution may have none.
+  const who = await plot('who_late_plot');
+  ok(who && who.names[who.names.length - 1] === 'Every student' && who.dash[who.dash.length - 1] === 'dot' &&
+     who.names.every((n) => !LEGEND_TREND_WORD.test(n)),
+     `Who: every student dotted last, no trend word (${who?.names})`);
+  const whoTable = await readReactable(page, `${NS}who_table`, { limit: 60 });
+  ok(whoTable.rows?.[0]?.[0] === 'Every student' && whoTable.rows.length >= 3,
+     `every student is the table's first row (${whoTable.rows?.[0]?.[0]})`);
+  const census = number(whoTable.rows?.[0]?.[5]);
+  const drawable = (whoTable.rows || []).slice(1)
+    .filter((r) => r[0] !== 'Not known' && /\d/.test(r[7] || '') && number(r[5]) >= 0.05 * census);
+  ok(drawable.length === 0 || who.names.length >= 2,
+     `each standing large enough is drawn (${drawable.map((r) => r[0])} / ${who?.names})`);
+  if (who && who.names.length >= 2) {
+    const whoCard = await card('who_late_card', 'who_late_plot');
+    ok(whoCard.unit === 'points' && whoCard.parts?.[1]?.label === 'Every student',
+       `Who: the card gives a group's gap to every student, in points (${whoCard.figure} ${whoCard.unit})`);
+  } else {
+    const said = await page.$eval(`#${NS}who_late_card`, (el) => el.textContent.trim());
+    ok(said.length > 0, `with no standing drawn, the card says so (${said})`);
+  }
+  ok(await whoEarlyShown(), 'Who shows its early-drop chart by class standing');
+  await pickWho('load');
+  ok(!(await whoEarlyShown()), 'by credit load, the early-drop chart is hidden');
+  const loadBands = await readBands(page, `${NS}who_table`);
+  ok(bandsFault(loadBands) === '' && loadBands?.groups.length === 1 && loadBands.groups[0].name === 'Withdrew late',
+     `and the table has late withdrawals only (${loadBands?.groups.map((g) => g.name)})`);
+  const byLoad = await waitFor(page, (ns) => {
+    const root = document.getElementById(`${ns}who_late_plot`);
+    const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
+    return (p?.data || []).some((t) => / credits$/.test(t.name));
+  }, { timeout: 60000, args: [NS] });
+  const loadLines = await plot('who_late_plot');
+  ok(byLoad && loadLines.names.slice(0, -1).every((n) => / credits$/.test(n)),
+     `the lines are credit-load bands, every other level not drawn (${loadLines?.names})`);
+  await pickWho('major');
+  ok(await whoEarlyShown(), 'by major, the early-drop chart is back');
+  const majors = await readReactable(page, `${NS}who_table`, { limit: 5 });
+  // The largest group may be the students with no major on record.
+  const named = (majors.rows || []).slice(1).map((r) => r[0]).find((n) => /\([^()]+\)$/.test(n)) || '';
+  const code = named.match(/\(([^()]*?)\)$/)?.[1]?.split(', ').pop() || '';
+  ok(code.length > 0, `each major is named with its code (${named})`);
+  if (code) {
+    const found = await page.evaluate(async (ns, c) => {
+      const box = document.querySelector(`#${ns}who_table input.rt-search`);
+      if (!box) return false;
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      set.call(box, c);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const rows = [...document.querySelectorAll(`#${ns}who_table .rt-tbody .rt-tr:not(.rt-tr-pad)`)];
+      return rows.length > 0 && rows.every((r) => r.textContent.includes(c));
+    }, NS, code);
+    ok(found, `searching for ${code} finds its major`);
+  }
+  await pickWho('classification');
+
+  const methods = await page.evaluate((ns) => ['early', 'late', 'where', 'courses', 'who']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
 
@@ -184,13 +261,14 @@ try {
   ok(spring, 'Show Drops reads spring terms');
   await waitBuilt();
 
-  await connect(page, { tab: 'drops', search: 'tab=drops&autorun=true&term_type=spring&campus=ABQ&by=campus', expect: 'Drops' });
+  await connect(page, { tab: 'drops', search: 'tab=drops&autorun=true&term_type=spring&campus=ABQ&by=campus&who=load', expect: 'Drops' });
   const restored = await waitFor(page, (ns) =>
     document.querySelector(`input[name="${ns}dp_term_type"]:checked`)?.value === 'spring' &&
     document.querySelector(`input[name="${ns}dp_by"]:checked`)?.value === 'campus' &&
+    document.querySelector(`input[name="${ns}dp_who"]:checked`)?.value === 'load' &&
     [...(document.getElementById(`${ns}dp_campus`)?.selectedOptions || [])].map((o) => o.value).join(',') === 'ABQ',
     { timeout: 60000, args: [NS] });
-  ok(restored, 'a link restores the term type, campus and grouping');
+  ok(restored, 'a link restores the term type, campus and both groupings');
   if (restored) {
     const ran = await waitFor(page, (ns) => {
       const text = document.getElementById(`${ns}scope`)?.textContent || '';

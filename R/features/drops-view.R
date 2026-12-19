@@ -15,15 +15,20 @@
 # length, campus) beside every course in scope, the term in progress left out.
 # Which Courses lists each course in the latest complete term (get_drop_courses()):
 # every course that lost a student, the most first, and the courses that lost
-# more than their usual, by Regstats' screen read one way.
+# more than their usual, by Regstats' screen read one way. Who Drops draws
+# Where's lines a group of students to a line (class standing, first term or
+# continuing, credit load, major), beside every student, through the same
+# functions: a grouping names its part of the payload. Credit load is read for
+# late withdrawals only (drops_by_reads()).
 #
 # Exported functions:
-#   DROPS_MEASURES, DROPS_EVERY_COURSE
+#   DROPS_MEASURES, DROPS_EVERY_COURSE, DROPS_EVERY_STUDENT, drops_by_reads(by, measure),
+#   drops_group_noun(by)
 #   describe_drops_scope(payload, edges)
 #   prepare_drops_glance_plot_data(payload, measure), drops_glance_takeaway(payload, measure),
 #   drops_glance_table(payload, measure), drops_in_progress_labels(payload)
 #   prepare_drops_where_plot_data(payload, by, measure), drops_where_takeaway(payload, by, measure),
-#   drops_where_table(payload, by), drops_where_range(payload, measure)
+#   drops_where_table(payload, by), drops_where_range(payload, measure, bys)
 #   drops_courses_table(payload), drops_usual_table(payload)
 #   drops_method_notes(payload, section, by)
 #
@@ -40,13 +45,34 @@ DROPS_MEASURES <- list(
   late = list(rate = "late_pct", k = "late_withdrawals", n = "at_census", line = "Withdrew late",
               of = "students at census", y_title = "Share of students at census"))
 
-#' The dotted line every group is set against on Where.
+#' The dotted line every group is set against on Where, and on Who.
 DROPS_EVERY_COURSE <- "Every course"
+DROPS_EVERY_STUDENT <- "Every student"
 
 # Which groups Where draws: those holding this share of the latest complete
 # term's denominator, the largest at most this many. The table has them all.
+# No major holds that share, so the majors drawn are the largest.
 DROPS_CHART_MIN_SHARE <- 0.05
 DROPS_CHART_MAX_LINES <- 6L
+.drops_min_share <- function(by) if (by == "major") 0 else DROPS_CHART_MIN_SHARE
+
+# The groups a chart never draws: a value not known, and a group that is no
+# group of its kind (every other level's credit load). The table has them.
+.drops_undrawn <- c("Not known", CEDAR_SECTION_FORMAT_NOT_CLASSIFIED, DROP_LOAD_OTHER_LEVELS)
+
+#' Whether a grouping reads a measure
+#'
+#' A student's credit load is counted after their early drops, so a student
+#' who dropped from 13 credits to 10 is under 12 because of the drop: credit
+#' load reads late withdrawals only.
+#'
+#' @param by A `DROPS_BY` or `DROPS_WHO` value.
+#' @param measure "early" or "late".
+#' @return TRUE or FALSE.
+drops_by_reads <- function(by, measure) {
+  .drops_measure(measure)
+  !(by == "load" && measure == "early")
+}
 
 .drops_check <- function(payload) {
   if (is.null(payload$overall) || is.null(payload$by) || is.null(payload$meta)) {
@@ -60,12 +86,33 @@ DROPS_CHART_MAX_LINES <- 6L
   DROPS_MEASURES[[measure]]
 }
 .drops_by <- function(payload, by) {
-  if (length(by) != 1L || !by %in% DROPS_BY) {
-    stop("[drops-view.R] by is one of ", paste(DROPS_BY, collapse = ", "), ".", call. = FALSE)
+  if (length(by) != 1L || !by %in% c(DROPS_BY, DROPS_WHO)) {
+    stop("[drops-view.R] by is one of ", paste(c(DROPS_BY, DROPS_WHO), collapse = ", "), ".", call. = FALSE)
   }
-  payload$by[[by]]
+  if (by %in% DROPS_BY) return(payload$by[[by]])
+  if (is.null(payload$who)) stop("[drops-view.R] no term in this scope is complete, so no student is read.", call. = FALSE)
+  payload$who$by[[by]]
 }
-.drops_by_name <- function(by) tolower(names(DROPS_BY)[DROPS_BY == by])
+# What a grouping's groups are set against: every course, for a grouping of
+# courses; every student, over the same complete terms, for one of students.
+.drops_every <- function(payload, by) {
+  if (by %in% DROPS_BY) list(series = payload$overall, label = DROPS_EVERY_COURSE)
+  else list(series = payload$who$overall, label = DROPS_EVERY_STUDENT)
+}
+.drops_by_name <- function(by) {
+  groupings <- c(DROPS_BY, DROPS_WHO)
+  tolower(names(groupings)[groupings == by])
+}
+
+#' What one of a grouping's groups is called in a sentence
+#'
+#' @param by A `DROPS_BY` or `DROPS_WHO` value.
+#' @return The switch's label in lower case ("college", "course level"), or
+#'   for a grouping whose label is no noun, one ("group" for first term or
+#'   continuing).
+drops_group_noun <- function(by) {
+  if (identical(by, "first_term")) "group" else .drops_by_name(by)
+}
 
 # One point's hover: the line, the term, the rate and the count behind it.
 .drops_hover <- function(line, term_label, pct, k, n, of) {
@@ -157,45 +204,47 @@ drops_glance_table <- function(payload, measure) {
   if (nrow(s) == 0L) return(character(0))
   latest <- s[s$term == max(s$term), , drop = FALSE]  # MAX-TERM-OK: the grouping's own latest complete term, to pick its lines
   latest$label <- drops_group_label(payload, by, latest[[by]])
-  latest <- latest[!latest$label %in% c("Not known", CEDAR_SECTION_FORMAT_NOT_CLASSIFIED), , drop = FALSE]
   share <- latest[[m$n]] / sum(latest[[m$n]])
-  latest <- latest[share >= DROPS_CHART_MIN_SHARE, , drop = FALSE]
+  latest <- latest[!latest$label %in% .drops_undrawn & share >= .drops_min_share(by), , drop = FALSE]
   utils::head(latest$label[order(-latest[[m$n]])], DROPS_CHART_MAX_LINES)
 }
 
-#' One measure a line per group, beside every course, for Where
+#' One measure a line per group, beside every course (or student), for Where and Who
 #'
 #' @param payload build_drops() output.
-#' @param by A `DROPS_BY` value.
+#' @param by A `DROPS_BY` or `DROPS_WHO` value.
 #' @param measure "early" or "late".
 #' @return plot_rate_lines()'s rows: the groups drawn (the largest first),
-#'   then every course in scope dotted, over the complete terms each has at
-#'   the floor; each with `term`, `pct`, `k`, `n` and `hover`.
+#'   then every course in scope dotted (every student, for a `DROPS_WHO`
+#'   grouping), over the complete terms each has at the floor; each with
+#'   `term`, `pct`, `k`, `n` and `hover`. No rows for a measure the grouping
+#'   does not read (drops_by_reads()).
 prepare_drops_where_plot_data <- function(payload, by, measure) {
   m <- .drops_measure(measure)
-  groups <- .drops_where_groups(payload, by, measure)
+  every <- .drops_every(payload, by)
+  groups <- if (drops_by_reads(by, measure)) .drops_where_groups(payload, by, measure) else character(0)
   s <- .drops_by(payload, by)$terms
   s$line <- drops_group_label(payload, by, s[[by]])
   s <- s[s$in_trend & s$line %in% groups, , drop = FALSE]
-  o <- payload$overall$terms
-  o <- o[o$in_trend, , drop = FALSE]
-  o$line <- rep(DROPS_EVERY_COURSE, nrow(o))
+  o <- every$series$terms
+  o <- o[o$in_trend & drops_by_reads(by, measure), , drop = FALSE]
+  o$line <- rep(every$label, nrow(o))
   t <- dplyr::bind_rows(s[c("line", "term", m$rate, m$k, m$n)], o[c("line", "term", m$rate, m$k, m$n)])
-  rows <- tibble::tibble(line = factor(t$line, levels = c(groups, DROPS_EVERY_COURSE)), term = t$term,
+  rows <- tibble::tibble(line = factor(t$line, levels = c(groups, every$label)), term = t$term,
                          pct = t[[m$rate]], k = t[[m$k]], n = t[[m$n]])
-  rows$everyone <- rows$line == DROPS_EVERY_COURSE
+  rows$everyone <- rows$line == every$label
   rows$term_label <- term_axis_factor(rows$term)
   rows$hover <- .drops_hover(as.character(rows$line), as.character(rows$term_label), rows$pct, rows$k, rows$n, m$of)
   rows[order(rows$line, rows$term), , drop = FALSE]
 }
 
-#' Where's one figure: the group drawn with the highest rate, against every course
+#' Where's (and Who's) one figure: the group drawn with the highest rate, against every course (or student)
 #'
 #' @param payload build_drops() output.
-#' @param by A `DROPS_BY` value.
+#' @param by A `DROPS_BY` or `DROPS_WHO` value.
 #' @param measure "early" or "late".
 #' @return rate_lines_takeaway()'s gap list, in the latest complete term the
-#'   group and every course both have; NULL when no group is drawn.
+#'   group and every course (or student) both have; NULL when no group is drawn.
 drops_where_takeaway <- function(payload, by, measure) {
   m <- .drops_measure(measure)
   rows <- prepare_drops_where_plot_data(payload, by, measure)
@@ -203,15 +252,17 @@ drops_where_takeaway <- function(payload, by, measure) {
   if (nrow(groups) == 0L) return(NULL)
   latest <- groups[groups$term == max(groups$term), , drop = FALSE]  # MAX-TERM-OK: the latest complete term drawn, for the chart's own figure
   top <- as.character(latest$line[which.max(latest$pct)])
-  rate_lines_takeaway(rows, "gap", reading = tolower(m$line), lines = c(top, DROPS_EVERY_COURSE))
+  rate_lines_takeaway(rows, "gap", reading = tolower(m$line), lines = c(top, .drops_every(payload, by)$label))
 }
 
-#' Every group in the latest complete term, and each share's trend, behind Where's charts
+#' Every group in the latest complete term, and each share's trend, behind Where's (and Who's) charts
 #'
 #' @param payload build_drops() output.
-#' @param by A `DROPS_BY` value.
+#' @param by A `DROPS_BY` or `DROPS_WHO` value.
 #' @return list(`term`: the latest complete term; `rows`: every course
-#'   first, then one row per group, the largest at census first: `group`,
+#'   (every student) first, then one row per group, the largest at census
+#'   first, the early-drop columns left off for a grouping that does not
+#'   read them (drops_by_reads()): `group`,
 #'   the two measures' counts and shares that term (`registrations`,
 #'   `early_drops`, `early_share`, `at_census`, `late_withdrawals`,
 #'   `late_share`; shares 0 to 1, NA under the floor of students at census;
@@ -219,10 +270,13 @@ drops_where_takeaway <- function(payload, by, measure) {
 #'   trend over the complete terms in words (`early_trend`, `late_trend`:
 #'   CEDAR_TREND_WORDS over trend_verdict()). NULL when no term is complete.
 drops_where_table <- function(payload, by) {
-  s <- .drops_by(payload, by)
+  .drops_check(payload)
   o <- payload$overall
   complete <- o$terms$term[!o$terms$in_progress]
   if (length(complete) == 0L) return(NULL)
+  s <- .drops_by(payload, by)
+  every_label <- .drops_every(payload, by)$label
+  o <- .drops_every(payload, by)$series
   term <- max(complete)  # MAX-TERM-OK: the series' own latest complete term, for its table
   words <- function(trend, groups) {
     at <- if (is.null(groups)) rep(1L, max(nrow(trend), 1L)) else match(groups, as.character(trend[[by]]))
@@ -242,16 +296,16 @@ drops_where_table <- function(payload, by) {
   latest <- s$terms[s$terms$term == term, , drop = FALSE]
   latest <- latest[match(groups, as.character(latest[[by]])), , drop = FALSE]
   rows <- dplyr::bind_rows(
-    dplyr::bind_cols(tibble::tibble(group = DROPS_EVERY_COURSE), one(every),
+    dplyr::bind_cols(tibble::tibble(group = every_label), one(every),
                      tibble::tibble(early_trend = words(o$trend$early, NULL), late_trend = words(o$trend$late, NULL))),
     dplyr::bind_cols(tibble::tibble(group = drops_group_label(payload, by, groups)), one(latest),
                      tibble::tibble(early_trend = words(s$trend$early, groups), late_trend = words(s$trend$late, groups))))
   every_row <- rows[1L, , drop = FALSE]
   rest <- rows[-1L, , drop = FALSE]
   rest <- rest[order(-dplyr::coalesce(rest$at_census, 0), rest$group), , drop = FALSE]
-  list(term = term, rows = dplyr::bind_rows(every_row, rest)[c(
-    "group", "registrations", "early_drops", "early_share", "early_trend",
-    "at_census", "late_withdrawals", "late_share", "late_trend")])
+  cols <- c("group", if (drops_by_reads(by, "early")) c("registrations", "early_drops", "early_share", "early_trend"),
+            "at_census", "late_withdrawals", "late_share", "late_trend")
+  list(term = term, rows = dplyr::bind_rows(every_row, rest)[cols])
 }
 
 #' Every course that lost a student in the latest complete term, the most first
@@ -308,21 +362,24 @@ drops_usual_table <- function(payload) {
   list(term = payload$courses$meta$term, rows = rows[order(-rows$past, rows$course), , drop = FALSE])
 }
 
-#' One scale for a measure's Where chart, across every grouping its switch offers
+#' One scale for a measure's chart, across every grouping its switch offers
 #'
 #' @param payload build_drops() output.
 #' @param measure "early" or "late".
+#' @param bys The switch's groupings: `DROPS_BY` (Where) or `DROPS_WHO` (Who).
 #' @return shared_axis_range()'s c(low, high), in percent.
-drops_where_range <- function(payload, measure) {
-  values <- unlist(lapply(unname(DROPS_BY), function(by) prepare_drops_where_plot_data(payload, by, measure)$pct))
+drops_where_range <- function(payload, measure, bys = DROPS_BY) {
+  values <- unlist(lapply(unname(bys), function(by) prepare_drops_where_plot_data(payload, by, measure)$pct))
   shared_axis_range(values, low = 0, limits = c(0, 100))
 }
 
 #' What a section's "How this is counted" says, for this view
 #'
 #' @param payload build_drops() output.
-#' @param section "early", "late", "where" or "courses" (NULL when no term is complete).
-#' @param by Where's grouping (a `DROPS_BY` value); read by "where" only.
+#' @param section "early", "late", "where", "courses" or "who" (the last two
+#'   NULL when no term is complete).
+#' @param by Where's grouping (a `DROPS_BY` value) for "where", Who's (a
+#'   `DROPS_WHO` value) for "who".
 #' @return cedar_method_notes()'s arguments, as a list.
 drops_method_notes <- function(payload, section, by = NULL) {
   .drops_check(payload)
@@ -391,8 +448,64 @@ drops_method_notes <- function(payload, section, by = NULL) {
         "range by chance."),
       current = current, statistics = "drops#courses")
   }
+  lines_note <- function(name, every) paste0(
+    "Each line is one ", name, ", and the dotted line is ", every, " together. A ", name, " is drawn when it ",
+    "holds at least ", round(100 * DROPS_CHART_MIN_SHARE), "% of the latest term's registrations or students at ",
+    "census, up to the ", DROPS_CHART_MAX_LINES, " largest. The table has every one, in the latest complete term.")
+  compare_note <- function(name, every) c(
+    paste0("The figure beside each chart is the ", name, " drawn with the highest share in the latest ",
+           "complete term, set against ", every, ", in points."),
+    method_trend_words(m$min_trend_terms, "a share"),
+    "The table gives each share's trend over the complete terms.")
+  floor_note <- function(name) paste0("A term with fewer than ", m$min_term_n, " students at census is left out of a ",
+                                      name, "'s line, and the table shows no share for it.")
+  who_notes <- function(by) {
+    name <- drops_group_noun(by)
+    level <- tolower(CEDAR_STUDENT_LEVEL_LABELS[[1]])
+    bands <- drop_load_labels()
+    what <- switch(by,
+      classification = paste(
+        "A student's class standing is where they stood when the term began, from their record the term before.",
+        "A student in their first term here is a group of their own. One whose standing is not on record is under",
+        "Not known, as is one whose record before this term is missing."),
+      first_term = paste(
+        "A student's first term here is their first term at their level on the record: apart for those who arrived",
+        "first-time and those who arrived as a transfer. A continuing student had an earlier term at the level.",
+        "Not known is a student with no earlier term on record whose record shows no arrival that term."),
+      load = c(paste0(
+        "A student's credit load is every UNM credit they carried at census, in every course on every campus: the ",
+        "courses they were still in when the term ended and those they withdrew from late. Transfer credit is not part ",
+        "of it. The bands are ", paste(bands, collapse = ", "), ": under ", FULL_TIME_TERM_CREDITS,
+        " is part-time for most aid, and ", DEGREE_PACE_TERM_CREDITS[["four_year"]],
+        " a term reaches 120 credits in four years."),
+        paste0("The bands are for ", level, " students. Every other level's students are one group, ",
+               DROP_LOAD_OTHER_LEVELS, ", in the table and not drawn: a graduate or professional load is not the ",
+               "same kind.")),
+      major = paste0(
+        "A student's major is their primary major that term, as their declarations record it, named with its code. ",
+        "A student with none on record is under ", DROP_NO_MAJOR, ". Each line is one major, and the dotted line is ",
+        "every student together. The chart draws the ", DROPS_CHART_MAX_LINES, " largest majors in the latest term, ",
+        "whatever their share; the table has every one, and its search box finds a major."),
+      stop("[drops-view.R] drops_method_notes(): by is one of ", paste(DROPS_WHO, collapse = ", "), ".", call. = FALSE))
+    lines <- if (by == "major") NULL else lines_note(name, "every student")
+    list(
+      start = c(registrations, census, paste(
+        "Only the terms with grades are read here: each student is placed by their record for the term, and a term",
+        "still under way is left out. Audits are not counted, so a total can differ by a few from the sections above.")),
+      count = c(if (drops_by_reads(by, "early")) early, late, what, lines),
+      compare = compare_note(name, "every student"),
+      left_out = c(
+        floor_note(name),
+        if (!drops_by_reads(by, "early")) paste(
+          "Early drops are not read by credit load. The load is counted after any early drop, so a student who dropped",
+          "from 13 credits to 10 would be under 12 because of the drop.")),
+      caution = paste(caution, "A group that drops more is where drops are, not why: its students differ from others",
+                      "in more ways than the one the switch names."),
+      current = current, statistics = "drops#who")
+  }
   switch(section,
     courses = if (is.null(payload$courses)) NULL else courses_notes(),
+    who = if (is.null(payload$who)) NULL else who_notes(by),
     early = list(start = registrations, count = early, compare = glance_trend,
                  left_out = c(so_far, schedule), caution = caution, current = current,
                  statistics = "drops#early-drops"),
@@ -400,7 +513,7 @@ drops_method_notes <- function(payload, section, by = NULL) {
                 left_out = c(so_far, schedule), caution = caution, current = current,
                 statistics = "drops#late-withdrawals"),
     where = {
-      name <- .drops_by_name(by)
+      name <- drops_group_noun(by)
       what <- switch(by,
         college = "A course's college is the college of the department that teaches it.",
         level = "A course's level is the one its number gives it: lower division, upper division or graduate.",
@@ -408,19 +521,12 @@ drops_method_notes <- function(payload, section, by = NULL) {
           "A course's section length comes from the part of the term its sections are listed in: the whole term, its first",
           "or second half, the winter intersession, or a calendar of its own, such as a professional school's."),
         campus = "A course's campus is the campus that taught it.")
-      list(start = c(registrations, census), count = c(early, late, what, paste0(
-             "Each line is one ", name, ", and the dotted line is every course together. A ", name, " is drawn when it ",
-             "holds at least ", round(100 * DROPS_CHART_MIN_SHARE), "% of the latest term's registrations or students at ",
-             "census, up to the ", DROPS_CHART_MAX_LINES, " largest. The table has every one, in the latest complete term.")),
-           compare = c(paste0("The figure beside each chart is the ", name, " drawn with the highest share in the latest ",
-                              "complete term, set against every course, in points."),
-                       method_trend_words(m$min_trend_terms, "a share"),
-                       "The table gives each share's trend over the complete terms."),
-           left_out = c(paste0("A term with fewer than ", m$min_term_n, " students at census is left out of a ", name,
-                               "'s line, and the table shows no share for it."),
+      list(start = c(registrations, census), count = c(early, late, what, lines_note(name, "every course")),
+           compare = compare_note(name, "every course"),
+           left_out = c(floor_note(name),
                         if (length(in_progress)) paste0(fmt_term(in_progress), " has not ended, so it is left out here."),
                         schedule),
            caution = caution, current = current, statistics = "drops#where")
     },
-    stop("[drops-view.R] drops_method_notes(): section is early, late, where or courses.", call. = FALSE))
+    stop("[drops-view.R] drops_method_notes(): section is early, late, where, courses or who.", call. = FALSE))
 }

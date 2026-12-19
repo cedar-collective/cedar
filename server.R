@@ -3799,7 +3799,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # ===========================================================================
   # Courses > Drops (Shiny module); builds only while the tab is open
   # ===========================================================================
-  dropsServer("drops", course_terms = data_objects[["cedar_course_terms"]], dims = data_objects[["cedar_dims"]],
+  dropsServer("drops", course_terms = data_objects[["cedar_course_terms"]], attempts = data_objects[["cedar_attempts"]],
+              student_terms = data_objects[["cedar_student_terms"]], dims = data_objects[["cedar_dims"]],
               edges = data_objects[["cedar_edges"]], formats = CEDAR_SECTION_FORMATS,
               thresholds = cedar_regstats_thresholds,
               active = reactive(identical(input$main_navbar, "Drops")))

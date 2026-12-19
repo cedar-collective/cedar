@@ -4723,3 +4723,52 @@ cp01 <- list(
                                  section_formats_sf, df01_fall_opt))
 # The page's own options: fall terms through Spring 2021, home campus ABQ.
 cp01_opt <- list(term_type = "fall", edge = 202110L, campus = "ABQ")
+
+# DW01: who drops (drop_counts_by_student(), branches/drop-students.R), its
+# two inputs typed as they reach it: attempts (one row per student, course,
+# campus and term) and the students' terms. Fall 2020, with ec11_drops_edges
+# (graded through Fall 2020):
+#   DW01-1  undergraduate, continuing, a junior, PSY, 19 credits at census:
+#           four registered, one withdrawn late (DW), one dropped early (DR)
+#   DW01-2  undergraduate, first term (first-time), FANT (a pre-major), 13
+#           credits: three registered, two dropped early (DR)
+#   DW01-3  undergraduate, continuing, a senior, no major, 10 credits, at EA:
+#           two registered, one withdrawn late (DG)
+#   DW01-4  graduate, continuing, first masters, XYZ (no row in the mapping
+#           file), 9 credits: three registered
+#   DW01-5  undergraduate, first term (transfer), PSY, 16 credits: five
+#           registered, one dropped early (DD)
+# So Fall 2020 holds 23 registrations, 4 early drops, 19 at census and 2 late
+# withdrawals; at ABQ alone 20, 4, 16 and 1. By load: 18 or more (DW01-1) 6
+# / 1 / 5 / 1, 15 to 17 (DW01-5) 6 / 1 / 5 / 0, 12 to 14 (DW01-2) 5 / 2 / 3 /
+# 0, under 12 (DW01-3) 3 / 0 / 3 / 1, every other level (DW01-4) 3 / 0 / 3 /
+# 0. Fall 2019: DW01-1 in their first term (first-time), PSY, 15 credits,
+# five registered; DW01-3 continuing, a junior, no major, 12 credits, three
+# registered and one withdrawn late (DW): 9 registrations, 0 early, 9 at
+# census, 1 late.
+dw01 <- local({
+  one <- function(student, term, statuses, campus = "ABQ") {
+    tibble::tibble(student_id = student, term = term, campus = campus, college = "AS", level = "lower",
+                   part_term = "1", subject_course = sprintf("SOCI %d", 100 + seq_along(statuses)),
+                   registration_status_code = statuses)
+  }
+  attempts <- dplyr::bind_rows(
+    one("DW01-1", 202080L, c("RE", "RE", "RE", "RE", "DW", "DR")),
+    one("DW01-2", 202080L, c("RE", "RE", "RE", "DR", "DR")),
+    one("DW01-3", 202080L, c("RE", "RE", "DG"), campus = "EA"),
+    one("DW01-4", 202080L, c("RE", "RE", "RE")),
+    one("DW01-5", 202080L, c("RE", "RE", "RE", "RE", "RE", "DD")),
+    one("DW01-1", 201980L, c("RE", "RE", "RE", "RE", "RE")),
+    one("DW01-3", 201980L, c("RE", "RE", "RE", "DW")))
+  student_terms <- tibble::tibble(
+    student_id = c("DW01-1", "DW01-2", "DW01-3", "DW01-4", "DW01-5", "DW01-1", "DW01-3"),
+    term = c(rep(202080L, 5), 201980L, 201980L),
+    student_level = c("UG", "UG", "UG", "GR", "UG", "UG", "UG"),
+    attempted_unm_credits = c(19, 13, 10, 9, 16, 15, 12),
+    primary_major_code = c("PSY", "FANT", NA, "XYZ", "PSY", "PSY", NA),
+    classification_source = c("previous_term", "first_term_first_time", "previous_term", "previous_term",
+                              "first_term_transfer", "first_term_first_time", "previous_term"),
+    student_classification = c("Junior, 3rd Yr", NA, "Senior, 4th Yr", "Graduate, First Masters", NA, NA,
+                               "Junior, 3rd Yr"))
+  list(attempts = attempts, student_terms = student_terms)
+})
