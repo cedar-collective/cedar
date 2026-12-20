@@ -322,7 +322,7 @@ test_that("RR01: with a college chosen, the page reads its students beside UNM's
   expect_equal(terms$term, c(202380L, 202280L, 202180L, 202080L))
   expect_equal(terms$unm_pct, 100 * c(49, 47, 45, 43) / 60)
   expect_equal(terms$gap, terms$pct - terms$unm_pct)
-  expect_null(retention_return_table(rr01$dashboard)$unm_pct)
+  expect_false(any(c("unm_pct", "gap") %in% names(retention_return_table(rr01$dashboard))))
 
   expect_error(build_retention_dashboard(rr01$student_terms, rr01$attempts, NULL, list(
     term_type = "fall", student_level = "UG", college = "AS", data_edges = rr01_edges)), "needs dims")
