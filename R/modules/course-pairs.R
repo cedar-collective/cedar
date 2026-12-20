@@ -95,8 +95,7 @@ coursePairsUI <- function(id, campuses) {
 
 # What a list's chart may suggest, over it, with the user guide's reading a link away.
 .course_pairs_key <- function(side) {
-  p(class = "cedar-body", course_pairs_chart_key(side), " ",
-    cedar_docs_link("users/course-pairs#reading-the-chart", "More on reading the chart \u2192"))
+  cedar_chart_hint(course_pairs_chart_key(side), "users/course-pairs#reading-the-chart")
 }
 
 # One list of pairs. `side` names the column of terms and of DFW grades.

@@ -56,6 +56,23 @@ info_panel <- function(title, ..., description = NULL, class = NULL,
 #   ...          the table (a reactableOutput(), or a table built in renderUI).
 #   description  what one row is, in a few words ("each term's counts").
 #   title        "Data behind the charts" when the table serves several.
+# What a chart whose reading is not obvious may suggest, in one sentence over
+# it, with the user guide's longer reading a link away
+# (docs/developers/shiny-modules.md#below-a-chart). What each mark is belongs
+# on the chart's legend, never here.
+#   hint   the sentence: "A red dot well past the blue tick may suggest ...".
+#   guide  the user guide's path and anchor ("users/course-pairs#reading-the-chart").
+cedar_chart_hint <- function(hint, guide) {
+  if (!is.character(hint) || length(hint) != 1L || !nzchar(hint)) {
+    stop("cedar_chart_hint(): hint is one sentence.", call. = FALSE)
+  }
+  if (!is.character(guide) || length(guide) != 1L || !grepl("^users/", guide)) {
+    stop("cedar_chart_hint(): guide is a user-guide path, users/<page>#<section>.", call. = FALSE)
+  }
+  tags$p(class = "cedar-body cedar-chart-hint", hint, " ",
+         cedar_docs_link(guide, "More on reading the chart \u2192"))
+}
+
 cedar_data_panel <- function(..., description = NULL, title = "Data behind the chart") {
   info_panel(title, ..., description = description, tone = "data")
 }

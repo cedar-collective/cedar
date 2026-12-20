@@ -589,7 +589,7 @@ fold whose colour says what it holds (`info_panel(tone =)`):
 | Holds | Tone | Helper | Closed, it reads |
 |---|---|---|---|
 | the table of numbers behind the chart | brown, `data` | `cedar_data_panel(table, description =)` | "Data behind the chart", and what one row is |
-| a column guide, a how-to-read, any other explanation | blue, `info` | `info_panel(title, …)` | the guide's title |
+| a column guide, any other explanation | blue, `info` | `info_panel(title, …)` | the guide's title |
 | a caveat | yellow, `warning` | `info_panel(title, …, tone = "warning")` | the caveat itself, in one line |
 
 - **Closed, a blue fold and a brown one are the same band, two lines tall**:
@@ -610,12 +610,18 @@ fold whose colour says what it holds (`info_panel(tone =)`):
   Open Seats' sections and the Course Report's lists are the result, not detail
   behind a chart.
 - Method stays behind its link (above); folds are for what sits under a result.
-- **One exception, under review:** Course Pairs puts one sentence over each
-  chart saying what a mark well past the blue tick may suggest, with a link to
-  the user guide's reading section (`course_pairs_chart_key()`), and its
-  caveat open in one line under the section's sentence (the user's request,
-  2026-12-20; ROADMAP Inbox). What each mark is stays on the legend: a clear
-  chart's labels say what it shows, and the sentence gives only the reading.
+- **A chart whose reading is not obvious has one sentence over it** (the
+  user's rule, 2026-12-20). Plain bars and lines need none. A dumbbell, a
+  reference tick, a hollow mark or a range does: `cedar_chart_hint(hint,
+  guide)` sets one sentence between the section's sentence (and any open
+  caveat) and the chart, saying what a mark's position may suggest, hedged
+  ("may suggest that … goes with"), and links to the user guide's section on
+  reading it. What each mark is goes on the legend and the axis labels, never
+  in the sentence: a clear chart says what it shows, and the sentence adds
+  only what a reading may mean. It reads no number off the chart, so it is
+  not the computed sentence the next rule forbids. Course Pairs is the worked
+  example (`course_pairs_chart_key()`); pages whose blue "How to read" fold
+  sits under such a chart move it over, page by page (ISSUES M117).
 - **No sentence reads the chart, and no trend word is put on it.** A computed
   sentence over or under a chart says what the chart already shows, so it
   goes. A line's trend verdict (rising, falling, steady, up and down) is not

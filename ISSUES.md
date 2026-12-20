@@ -8248,6 +8248,34 @@ conversion kept every UNM group's codes exactly; the audit now reports
 `unheld_codes` and the codes a list leaves out (a variant under a group
 program's name, a pre-major with no `leads_to`), and found none.
 
+**M118 — Course Pairs counts a retake like a first attempt.** Open; found
+2026-12-20 when the user asked what a green dot well left of the blue tick
+may suggest. `get_course_pair_dfw()` reads every graded attempt, so a
+student retaking a course is in its cells like one taking it the first time,
+on both sides of every comparison. Where the students who take course A
+without course B are mostly retaking A (a lecture taken without its lab,
+which was passed the first time), they fail A more: the gray dot moves right,
+the blue tick is read from the same cells and moves with it, and the gap
+reads larger than anything the pairing does. The same can run the other way
+on the failed-more list. Test it by reading first attempts only, on both
+sides (a student's earlier attempt at the same course id, `cedar_attempts`),
+and compare the lists: a lecture-and-lab pair that falls off is this
+distortion. If it changes the lists, the page reads first attempts and says
+so in How this is counted; the methods page lists it as a limit until then
+(docs/methods/course-pairs.md). Waits on the College controls (ROADMAP).
+
+**M117 — "How to read" folds under charts whose reading is not obvious.**
+Open; found 2026-12-20. The rule is now one hedged sentence over such a
+chart, `cedar_chart_hint()` ([below a chart](docs/developers/shiny-modules.md#below-a-chart)),
+with what each mark is on the legend. Pages written before it explain their
+marks in a closed blue fold under the chart: College and Regstats ("How to
+read these charts"), Retention's bands ("How to read the two tables", a
+table, so it stays), and any other `info_panel()` under a dumbbell, a tick,
+a hollow mark or a range. For each: move what a mark is onto the legend or
+the axis labels, write the one sentence of what a reading may suggest over
+the chart, give the user guide a section to link to, and remove the fold.
+Page by page, each with its browser suite.
+
 **M116 — Two ways to read a course's students in their other courses.** Found
 2026-12-19 building DFW Rates' Who Struggles in Every Course.
 `get_course_similar_students()` (Downstream, Course Dynamics) sets a course's
