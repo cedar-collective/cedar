@@ -93,7 +93,7 @@ coursePairsUI <- function(id, campuses) {
   "Each pair's students, terms and rates, what their other courses predict, and how much of it is students who failed",
   "every course that term. Search for a course to see its pairs.")
 
-# The key over a list's chart, with the user guide's longer reading a link away.
+# What a list's chart may suggest, over it, with the user guide's reading a link away.
 .course_pairs_key <- function(side) {
   p(class = "cedar-body", course_pairs_chart_key(side), " ",
     cedar_docs_link("users/course-pairs#reading-the-chart", "More on reading the chart \u2192"))
@@ -144,7 +144,7 @@ coursePairsUI <- function(id, campuses) {
       label = c("Still listed without students who failed every course",
                 paste("And", if (f$side == "more") "worse" else "better", "than their other courses predict")),
       note = c("Those students would have failed whatever they took with it.",
-               "Set against how the students who took both do in their other courses: the pairs most worth a look."),
+               "Where how these students do in their other courses does not explain the gap."),
       share = c(f$n_hold / f$n_pairs, f$n_both / f$n_pairs),
       text = paste(fmt_count(c(f$n_hold, f$n_both)), "of", fmt_count(f$n_pairs)),
       reference = c(TRUE, FALSE))),

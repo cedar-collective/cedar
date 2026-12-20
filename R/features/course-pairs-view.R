@@ -226,9 +226,10 @@ plot_course_pairs_ranges <- function(plot_data, side) {
   )
 }
 
-#' How a list's chart is read, in the fewest plain words
+#' What a list's chart may suggest, in the fewest plain words
 #'
-#' The key over a list's chart; the user guide reads it at length.
+#' The hint over a list's chart: what the marks mean is on its legend, and
+#' the user guide reads it at length.
 #' @param side "more" or "less".
 #' @return One paragraph.
 course_pairs_chart_key <- function(side) {
@@ -236,13 +237,13 @@ course_pairs_chart_key <- function(side) {
     stop("[course-pairs-view.R] side is one of ", paste(names(COURSE_PAIRS_SIDES), collapse = ", "), ".", call. = FALSE)
   }
   if (side == "less") {
-    return(paste("Read it as the chart above, with green for the students who took both. A green dot well to the left of",
-                 "the blue tick is worth a closer look."))
+    return(paste("A green dot well to the left of the blue tick may suggest that taking the two courses together goes with",
+                 "fewer D, F and withdrawal grades in the first than these students' other courses explain; one near the",
+                 "tick is mostly about who takes the second course."))
   }
-  paste("Each row names two courses taken in the same term. The dots are the first course's DFW rate: gray for similar",
-        "students who did not take the second course, red for students who took both. The blue tick is the rate expected",
-        "for the students who took both, from how they do in their other courses. A red dot well past the tick is worth a",
-        "closer look; one near the tick, or short of it, is mostly about who takes the second course.")
+  paste("A red dot well past the blue tick may suggest that taking the two courses together goes with more D, F and",
+        "withdrawal grades in the first than these students' other courses explain; one near the tick, or short of it, is",
+        "mostly about who takes the second course.")
 }
 
 #' The height of a list's chart, by its rows

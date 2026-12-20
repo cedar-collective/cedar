@@ -610,10 +610,12 @@ fold whose colour says what it holds (`info_panel(tone =)`):
   Open Seats' sections and the Course Report's lists are the result, not detail
   behind a chart.
 - Method stays behind its link (above); folds are for what sits under a result.
-- **One exception, under review:** Course Pairs puts its charts' key over them,
-  in a few plain sentences with a link to the user guide's reading section
-  (`course_pairs_chart_key()`), and its caveat open in one line under the
-  section's sentence (the user's request, 2026-12-20; ROADMAP Inbox).
+- **One exception, under review:** Course Pairs puts one sentence over each
+  chart saying what a mark well past the blue tick may suggest, with a link to
+  the user guide's reading section (`course_pairs_chart_key()`), and its
+  caveat open in one line under the section's sentence (the user's request,
+  2026-12-20; ROADMAP Inbox). What each mark is stays on the legend: a clear
+  chart's labels say what it shows, and the sentence gives only the reading.
 - **No sentence reads the chart, and no trend word is put on it.** A computed
   sentence over or under a chart says what the chart already shows, so it
   goes. A line's trend verdict (rising, falling, steady, up and down) is not

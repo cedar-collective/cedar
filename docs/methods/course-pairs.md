@@ -98,6 +98,9 @@ to fail is more points above similar students in a course many fail than in one 
 - The usual assumes B's students are the same multiple of similar students' odds in every course. A
   group that does worse only in hard courses is past its usual in them, and short of it elsewhere.
 - One pair in detail reads one course at a time and shows no usual.
+- A retake counts like a first attempt, on both sides. Where students who take A without B are
+  mostly retaking A (a lecture taken without its lab), they fail it more, the expected rate and the
+  usual rise with them, and the gap reads larger than the pairing.
 
 In code: `R/cones/course-pair-dfw.R`, `R/features/course-pairs.R`.
 

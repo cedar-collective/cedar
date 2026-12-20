@@ -109,14 +109,14 @@
     Code
       writeLines(course_pairs_chart_key("more"))
     Output
-      Each row names two courses taken in the same term. The dots are the first course's DFW rate: gray for similar students who did not take the second course, red for students who took both. The blue tick is the rate expected for the students who took both, from how they do in their other courses. A red dot well past the tick is worth a closer look; one near the tick, or short of it, is mostly about who takes the second course.
+      A red dot well past the blue tick may suggest that taking the two courses together goes with more D, F and withdrawal grades in the first than these students' other courses explain; one near the tick, or short of it, is mostly about who takes the second course.
 
 ---
 
     Code
       writeLines(course_pairs_chart_key("less"))
     Output
-      Read it as the chart above, with green for the students who took both. A green dot well to the left of the blue tick is worth a closer look.
+      A green dot well to the left of the blue tick may suggest that taking the two courses together goes with fewer D, F and withdrawal grades in the first than these students' other courses explain; one near the tick is mostly about who takes the second course.
 
 ---
 

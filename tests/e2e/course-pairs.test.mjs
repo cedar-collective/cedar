@@ -113,7 +113,7 @@ try {
   }
   const reading = await page.$$eval('.tab-pane.active details.cedar-fold-info summary', (els) => els.map((el) => el.innerText.trim()));
   ok(!reading.some((t) => /How to read the chart/.test(t)), 'no fold under a chart says how to read it: the key is over it');
-  // Over each chart, its key with a link to the guide; over the first, the
+  // Over each chart, what it may suggest with a link to the guide; over the first, the
   // caveat, open, in one line.
   const keys = await page.evaluate((ns) => ['more', 'less'].map((side) => {
     const chart = document.getElementById(`${ns}${side}_chart`);
@@ -122,8 +122,8 @@ try {
              caveat: key?.previousElementSibling?.classList.contains('alert-box--warning')
                ? key.previousElementSibling.innerText : '' };
   }), NS);
-  ok(keys.every((k) => /blue tick/.test(k.text) && /course-pairs#reading-the-chart/.test(k.href)),
-     `each chart has its key over it, linked to the guide (${keys.map((k) => k.text.slice(0, 40))})`);
+  ok(keys.every((k) => /^A (red|green) dot well .* blue tick may suggest/.test(k.text) && /course-pairs#reading-the-chart/.test(k.href)),
+     `each chart has what it may suggest over it, linked to the guide (${keys.map((k) => k.text.slice(0, 40))})`);
   ok(/a place to look/.test(keys[0].caveat) && keys[1].caveat === '',
      `the caveat is open over the first list, once (${keys[0].caveat.slice(0, 60)})`);
 

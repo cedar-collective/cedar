@@ -367,8 +367,8 @@ concepts:
     card counts the pairs still listed without students who failed every
     course that term, because they would have failed the course whatever they
     took with it. The second counts those of them that also go further than
-    the students who took both usually do in their other courses: the pairs
-    most worth a look.
+    the students who took both usually do in their other courses, where who
+    takes the two courses does not explain the difference.
   course-pairs.more: >-
     In these pairs, students got more D, F and withdrawal grades in a course
     when they also took the second one, compared with similar students who took
