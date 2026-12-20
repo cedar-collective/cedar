@@ -58,6 +58,30 @@ not computed.
 campus, and passed none. The same comparison is made without them, in both groups, and the same three
 conditions are applied again.
 
+**Against the other course's usual.** Students who get more D, F and withdrawal grades in all their
+courses make the course they share sit beside many others on the list, each pair about as far above
+similar students as those students usually are. So each pair is also set against how B's students do in
+their other courses: one [Mantel–Haenszel](https://doi.org/10.1093/jnci/22.4.719) odds ratio over the
+cells of B's other pairs (every other course they took that term on the campus, read as the course whose
+rate is looked at), leaving out A and its lab or other half. In each such cell `i`, `a` took B and got a
+DFW in the course, `b` took B and passed, `c` did not take B and got a DFW, `d` did not and passed, and
+`n = a + b + c + d`:
+
+```
+OR_usual = Σ (a·d ÷ n) ÷ Σ (b·c ÷ n)
+p_c      = logit⁻¹( logit(r_c) + ln OR_usual )      in each cell c of the pair
+usual    = Σ n_c p_c ÷ N
+past     = actual − usual
+z        = (D − Σ n_c p_c) ÷ √( W + W² · V )        W = Σ n_c p_c (1 − p_c)
+```
+
+`D` is the DFW grades in A of the `N` who took both, and `V` the Robins–Breslow–Greenland variance of
+`ln OR_usual`. Its sums, like the odds ratio's, add across cells, so leaving A's family out is a
+subtraction. A pair is **past its usual** when `z` is 3 or more on the side of its list. The usual is
+unknown when fewer than 30 of B's students' other attempts are in cells that hold a comparison, or when
+either sum of the odds ratio is zero. The odds scale keeps every rate under 100%: a group twice as likely
+to fail is more points above similar students in a course many fail than in one few do.
+
 **Limits**
 
 - The standard error treats the expected rate as known. Where few students took A without B, the
@@ -69,6 +93,11 @@ conditions are applied again.
 - Four ranges of GPA leave differences within a range.
 - Two courses taken together can mark a program, a placement or a heavy schedule. The gap does not
   show that one course makes the other harder.
+- A pair's usual is read from the same students' other courses. It leaves A out, but `z` treats the
+  pair and the usual as independent.
+- The usual assumes B's students are the same multiple of similar students' odds in every course. A
+  group that does worse only in hard courses is past its usual in them, and short of it elsewhere.
+- One pair in detail reads one course at a time and shows no usual.
 
 In code: `R/cones/course-pair-dfw.R`, `R/features/course-pairs.R`.
 

@@ -732,6 +732,58 @@ pd02 <- local({
   list(attempts = attempts, student_terms = student_terms, applicants = applicants, groups = groups)
 })
 
+# PD03: a pair set against the other course's usual (get_course_pair_dfw()
+# with every course). The same 40 continuing students on ABQ each fall
+# 2020-2022, all in one GPA band (3.2 entering): every one takes PSYC 110,
+# MATH 120 and HIST 110; S01-S20 also take ENGL 110X and T01-T20 COMM 110,
+# which all pass. DFW grades each fall:
+#               PSYC 110   MATH 120   HIST 110
+#   S01-S20     8 of 20    8 of 20    16 of 20
+#   T01-T20     4 of 20    4 of 20     4 of 20
+# Each of the three courses with ENGL 110X is set against T, and with COMM
+# 110 against S: six pairs listed, each with 60 who took both (PSYC 110 with
+# ENGL 110X: 40% against 20%, z = 0.2 / sqrt(0.2 x 0.8 / 60) = 3.87).
+# ENGL 110X's usual beside HIST 110 is its students' PSYC 110 and MATH 120
+# (n_usual 120): each fall's cell is 8 of 20 against 4 of 20, so
+# R = 8 x 16 / 40 = 3.2 and S = 12 x 4 / 40 = 1.2, P = 0.6, Q = 0.4 over six
+# cells; odds ratio 19.2 / 7.2 = 8/3. HIST 110's 4 of 20 (odds 1/4) at it is
+# odds 2/3, 40%: 24 of 60 expected, 48 seen, 40 points past it. Variance
+# 11.52 / (2 x 19.2^2) + 12 / (2 x 19.2 x 7.2) + 2.88 / (2 x 7.2^2) = 0.0868,
+# w = 60 x 0.4 x 0.6 = 14.4, z = 24 / sqrt(14.4 + 14.4^2 x 0.0868) = 4.22.
+# Beside PSYC 110 its usual is MATH 120 and HIST 110 (HIST's cell 16 of 20
+# against 4: R 6.4, S 0.4, P 0.8, Q 0.2): odds ratio 28.8 / 4.8 = 6, so 60%
+# expected and 40% seen, 20 points short, z = -12 / sqrt(14.4 + 14.4^2 x
+# 0.0883) = -2.10: within it. MATH 120 beside it is the same.
+# COMM 110 mirrors it: its students' usual is an odds ratio of 3/8 beside
+# HIST 110 (60% expected of their 20%: 40 points under, z = -4.22) and 1/6
+# beside PSYC 110 (10% expected of their 20%: 10 points over, z = 2.13).
+pd03 <- local({
+  falls <- c(202080L, 202180L, 202280L)
+  k <- seq_len(20)
+  seats <- tibble::tibble(
+    seat = c(sprintf("S%02d", k), sprintf("T%02d", k)),
+    fourth = rep(c("ENGL 110X", "COMM 110"), each = 20),
+    psyc = c(k <= 8, k <= 4), math = c(k <= 8, k <= 4), hist = c(k <= 16, k <= 4)
+  )
+  rows <- tidyr::crossing(term = falls, seats) %>%
+    dplyr::mutate(student_id = paste0("PD03-", seat, "-", term))
+  graded <- function(course, fail) {
+    tibble::tibble(student_id = rows$student_id, term = rows$term, campus = "ABQ", subject_course = course,
+                   outcome = ifelse(fail, "dfw", "pass"))
+  }
+  attempts <- dplyr::bind_rows(
+    graded("PSYC 110", rows$psyc), graded("MATH 120", rows$math), graded("HIST 110", rows$hist),
+    tibble::tibble(student_id = rows$student_id, term = rows$term, campus = "ABQ", subject_course = rows$fourth,
+                   outcome = "pass")
+  )
+  # 30 earlier graded hours at 3.2, then 12 this term.
+  student_terms <- tibble::tibble(
+    student_id = rows$student_id, term = rows$term, quality_points = 36, graded_hours = 12,
+    cumulative_quality_points = 36 + 30 * 3.2, cumulative_graded_hours = 42, timeline_valid = TRUE
+  )
+  list(attempts = attempts, student_terms = student_terms)
+})
+
 # ── test-course-pairs.R ─────────────────────────────────────────────────────────
 
 # PG01: the declarations of three students in Fall 2022, as far as

@@ -35,6 +35,14 @@
 # failed A whatever it was taken with: each pair says how many of its DFWs
 # are theirs, and carries the same screen with those students set aside.
 #
+# Read with every course as A, a pair is also set against the other course's
+# usual (.course_pair_usual()): how much more often its students got a D, F
+# or withdrawal than like students in their other courses. A course whose
+# students struggle everywhere is beside many courses on the list, each pair
+# about as far above like students as those students usually are; a pair
+# past that usual is about the pairing, or the two courses' students, more
+# than about who takes the other course.
+#
 # Two narrower readings of one course A: with `opt$alongside`, the co-takers
 # are the students who also took that second course (a group of three: A with
 # it and each other course), still compared with A's students who did not
@@ -93,7 +101,53 @@ COURSE_PAIR_STUDENTS <- c("continuing", "first_term", "all")
       dfw_expected = sum(expected) / sum(n_ab),
       .groups = "drop"
     )
-  list(by_term = by_term, pairs = pairs)
+  list(cells = cells, by_term = by_term, pairs = pairs)
+}
+
+# The other course's usual, for each pair read with every course as A: how
+# much more often (or less) its students got a D, F or withdrawal than like
+# students in their other courses, as one odds ratio (Mantel-Haenszel over
+# the term and band cells of its other pairs, the pair's own course and its
+# family left out), and A's rate among them at that ratio, cell by cell. The
+# odds keep a rate under 100%: a group twice as likely to fail is more points
+# worse in a course many fail than in one few do. The ratio's variance is
+# Robins, Breslow and Greenland's, whose terms add, so leaving a family out
+# is a subtraction; the pair's own count is binomial at the usual rates, the
+# reference rates taken as known, as the screen takes them. With fewer than
+# `min_n` of its other student-terms, or none failing or passing on one side,
+# the usual is unknown (NA). `cells` is the screen's; `pairs` the pairs to
+# read (`campus`, `course`, `other_course`). Returns one row a pair: `n_usual`,
+# `u` (A's DFW grades expected among the co-takers at the usual), `w` (their
+# binomial variance) and `var_log_or`; `u` NA when the usual is unknown.
+.course_pair_usual <- function(cells, pairs, min_n) {
+  keys <- c("campus", "course", "other_course")
+  sums <- c("n_usual", "mh_r", "mh_s", "mh_pr", "mh_ps_qr", "mh_qs")
+  mh <- cells %>%
+    mutate(p = (d_ab + n_without - d_without) / n_a, q = (n_ab - d_ab + d_without) / n_a,
+           r = d_ab * (n_without - d_without) / n_a, s = (n_ab - d_ab) * d_without / n_a) %>%
+    group_by(campus, other_course, family = .course_pair_family(course)) %>%
+    summarize(n_usual = sum(n_ab), mh_r = sum(r), mh_s = sum(s), mh_pr = sum(p * r),
+              mh_ps_qr = sum(p * s + q * r), mh_qs = sum(q * s), .groups = "drop")
+  all <- mh %>%
+    group_by(campus, other_course) %>%
+    summarize(across(all_of(sums), sum), .groups = "drop")
+  usual <- mh %>%
+    inner_join(all, by = c("campus", "other_course"), suffix = c("_own", ""), relationship = "many-to-one")
+  for (col in sums) usual[[col]] <- usual[[col]] - usual[[paste0(col, "_own")]]
+  usual <- usual %>%
+    mutate(known = n_usual >= min_n & mh_r > 0 & mh_s > 0,
+           log_or = if_else(known, log(mh_r / mh_s), NA_real_),
+           var_log_or = if_else(known, mh_pr / (2 * mh_r^2) + mh_ps_qr / (2 * mh_r * mh_s) + mh_qs / (2 * mh_s^2),
+                                NA_real_)) %>%
+    select(campus, other_course, family, n_usual, log_or, var_log_or)
+  cells %>%
+    semi_join(pairs, by = keys) %>%
+    mutate(family = .course_pair_family(course)) %>%
+    left_join(usual, by = c("campus", "other_course", "family"), relationship = "many-to-one") %>%
+    mutate(p_u = stats::plogis(stats::qlogis(d_without / n_without) + log_or)) %>%
+    # The usual is one per pair: a key, not a sum.
+    group_by(across(all_of(c(keys, "n_usual", "var_log_or")))) %>%
+    summarize(u = sum(n_ab * p_u), w = sum(n_ab * p_u * (1 - p_u)), .groups = "drop")
 }
 
 # A pair's gap, how far beyond chance it is, and whether it is a candidate
@@ -154,6 +208,15 @@ COURSE_PAIR_STUDENTS <- c("continuing", "first_term", "all")
 #'   and how many of those are students who passed nothing
 #'   (`n_dfw_passed_none`) and, read by group, the ones with no group on file
 #'   (`n_no_group`).
+#'
+#'   With `every_course`, each pair also has the other course's usual
+#'   (.course_pair_usual()): `n_usual` (its students' other student-terms
+#'   read for it, the pair's own course and family left out),
+#'   `dfw_usual_pct` (A's rate among the co-takers at that usual),
+#'   `beyond_usual_pts` (`dfw_with_pct` minus it), `z_usual` (NA when the
+#'   usual is unknown: fewer than `min_n` read, or no student who failed or
+#'   passed on one side) and `beyond_usual` (a candidate past its usual on its
+#'   own side by `z_min`; FALSE for a pair on neither side, NA unknown).
 get_course_pair_dfw <- function(attempts, student_terms, opt = list(), applicants = NULL) {
   course <- opt$course
   every <- isTRUE(opt$every_course)
@@ -272,6 +335,12 @@ get_course_pair_dfw <- function(attempts, student_terms, opt = list(), applicant
   }
 
   everyone <- .course_pair_screen(a_rows, ab, min_term_n, grouped)
+  # The other course's usual is read from the screen's cells, before the
+  # second screen builds its own: the two are never held at once.
+  at_usual <- if (every) {
+    .course_pair_usual(everyone$cells, filter(everyone$pairs, n_student_terms >= min_n), min_n)
+  }
+  everyone$cells <- NULL
   # The same screen with the students who passed nothing set aside, among A's
   # co-takers and among the students they are compared with.
   who <- c("campus", "course", if (grouped) "group", "other_course")
@@ -300,6 +369,18 @@ get_course_pair_dfw <- function(attempts, student_terms, opt = list(), applicant
            n_student_terms_rest, dfw_with_rest_pct, dfw_expected_rest_pct, gap_rest_pts, z_rest,
            harder_together_rest, easier_together_rest) %>%
     arrange(campus, course, desc(harder_together), desc(gap_pts))
+  if (every) {
+    pairs <- pairs %>%
+      inner_join(at_usual, by = who, relationship = "one-to-one", unmatched = "error") %>%
+      mutate(
+        dfw_usual_pct = 100 * u / n_student_terms,
+        beyond_usual_pts = dfw_with_pct - dfw_usual_pct,
+        z_usual = if_else(!is.na(u) & w > 0, (n_dfw - u) / sqrt(w + w^2 * var_log_or), NA_real_),
+        beyond_usual = if_else(is.na(z_usual), NA,
+                               (harder_together & z_usual >= z_min) | (easier_together & z_usual <= -z_min))
+      ) %>%
+      select(-u, -w, -var_log_or)
+  }
   by_term <- everyone$by_term %>%
     semi_join(pairs, by = who) %>%
     transmute(across(all_of(who)), term, n_student_terms = n_ab,

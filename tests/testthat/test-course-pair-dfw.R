@@ -133,11 +133,67 @@ test_that("PD02: first-term students are read by high-school GPA, beside continu
     course = "CHEM 121", data_edges = pd01_edges, students = "everyone")), "opt\\$students is one of")
 })
 
+test_that("PD03: a pair is set against how the other course's students usually do", {
+  p <- get_course_pair_dfw(pd03$attempts, pd03$student_terms,
+                           list(every_course = TRUE, campus = "ABQ", data_edges = pd01_edges, z_min = 3))
+  listed <- p$pairs %>% filter(harder_together | easier_together) %>% arrange(other_course, course)
+  expect_identical(paste(listed$course, "with", listed$other_course),
+                   c("HIST 110 with COMM 110", "MATH 120 with COMM 110", "PSYC 110 with COMM 110",
+                     "HIST 110 with ENGL 110X", "MATH 120 with ENGL 110X", "PSYC 110 with ENGL 110X"))
+  expect_identical(listed$harder_together, rep(c(FALSE, TRUE), each = 3))
+  pair <- function(course, other) filter(p$pairs, course == .env$course, other_course == .env$other)
+  # HIST 110 with ENGL 110X: 80% against their usual of 40%, at the odds
+  # ratio of 8/3 their PSYC 110 and MATH 120 give.
+  hist <- pair("HIST 110", "ENGL 110X")
+  expect_equal(c(hist$n_usual, hist$dfw_with_pct, hist$dfw_usual_pct, hist$beyond_usual_pts), c(120, 80, 40, 40))
+  v <- 11.52 / (2 * 19.2^2) + 12 / (2 * 19.2 * 7.2) + 2.88 / (2 * 7.2^2)
+  expect_equal(hist$z_usual, 24 / sqrt(14.4 + 14.4^2 * v))
+  expect_true(hist$beyond_usual)
+  # PSYC 110 with ENGL 110X: listed against like students, but under their
+  # usual of 60% (odds ratio 6, from MATH 120 and HIST 110).
+  psyc <- pair("PSYC 110", "ENGL 110X")
+  expect_equal(c(psyc$dfw_with_pct, psyc$dfw_usual_pct, psyc$beyond_usual_pts), c(40, 60, -20))
+  v <- 21.12 / (2 * 28.8^2) + 10.8 / (2 * 28.8 * 4.8) + 1.68 / (2 * 4.8^2)
+  expect_equal(psyc$z_usual, -12 / sqrt(14.4 + 14.4^2 * v))
+  expect_false(psyc$beyond_usual)
+  expect_equal(pair("MATH 120", "ENGL 110X")$z_usual, psyc$z_usual)
+  # COMM 110, the mirror: 40 points under its students' usual beside HIST
+  # 110 (past it, on the lower side), 10 over beside PSYC 110 (not past it).
+  comm <- pair("HIST 110", "COMM 110")
+  expect_equal(c(comm$dfw_with_pct, comm$dfw_usual_pct, comm$beyond_usual_pts), c(20, 60, -40))
+  expect_equal(comm$z_usual, -hist$z_usual)
+  expect_true(comm$beyond_usual)
+  comm <- pair("PSYC 110", "COMM 110")
+  expect_equal(c(comm$dfw_with_pct, comm$dfw_usual_pct, comm$beyond_usual_pts), c(20, 10, 10))
+  expect_equal(comm$z_usual, -psyc$z_usual * (6 / sqrt(5.4 + 5.4^2 * v)) / (12 / sqrt(14.4 + 14.4^2 * v)))
+  expect_false(comm$beyond_usual)
+  # Past the usual counts on the side of the pair's list only: at a bar of 2,
+  # PSYC 110 with ENGL 110X (listed higher) is 2.10 under its usual, and with
+  # COMM 110 (listed lower) 2.13 over it; neither is past it.
+  low <- get_course_pair_dfw(pd03$attempts, pd03$student_terms,
+                             list(every_course = TRUE, campus = "ABQ", data_edges = pd01_edges, z_min = 2))
+  low <- filter(low$pairs, course == "PSYC 110")
+  expect_identical(low$other_course[low$harder_together | low$easier_together], c("ENGL 110X", "COMM 110"))
+  expect_true(all(abs(low$z_usual) > 2))
+  expect_identical(low$beyond_usual, c(FALSE, FALSE))
+})
+
 test_that("PD02: every course is read in one pass as each is read alone", {
   opt <- list(campus = "ABQ", data_edges = pd01_edges, min_n = 5L, min_term_n = 3L)
   every <- get_course_pair_dfw(pd02$attempts, pd02$student_terms, c(opt, list(every_course = TRUE)))
   one <- get_course_pair_dfw(pd02$attempts, pd02$student_terms, c(opt, list(course = "CHEM 121")))
-  expect_equal(filter(every$pairs, course == "CHEM 121"), one$pairs)
+  usual <- c("n_usual", "dfw_usual_pct", "beyond_usual_pts", "z_usual", "beyond_usual")
+  expect_equal(select(filter(every$pairs, course == "CHEM 121"), -all_of(usual)), one$pairs)
+  expect_length(intersect(usual, names(one$pairs)), 0L)
+  # The other course's usual leaves out the pair's own course and its
+  # family: MATH 162's, beside CHEM 121, is its students' PHYS 160 alone (M1
+  # and M3 each fall; CHEM 121L is CHEM 121's lab), where no PHYS 160 student
+  # without MATH 162 failed it (M5 passes). Nothing to set it against:
+  # unknown, never zero.
+  math <- filter(every$pairs, course == "CHEM 121", other_course == "MATH 162")
+  expect_equal(math$n_usual, 6L)
+  expect_true(is.na(math$z_usual))
+  expect_true(is.na(math$beyond_usual))
   expect_equal(filter(every$by_term, course == "CHEM 121"), one$by_term)
   # HIST 101 was taught on EA, outside the campus asked for.
   expect_setequal(every$meta$counts$course,

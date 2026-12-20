@@ -138,8 +138,9 @@ unusually; provost: cross-college patterns and risks).
   points, its departments where the colleges were), and its Who Struggles in
   Every Course section (2026-12-19: groups known at registration, each gap raw
   and at the same GPA, and the courses whose students fail more of their
-  others). Next Course Pairs reads each pair beyond its students' usual gap and
-  links there; then Retention, Holds and Course Formats, one at a time.
+  others). Course Pairs now sets each pair against the other course's
+  students' usual and links there (2026-12-19); next Retention, Holds and
+  Course Formats, one at a time.
 - [ ] **A registration watch: what is worth a look, ranked.** One list built
   from the screens Regstats already runs, read together: a course flagged by
   several independent screens outranks any single flag, and their

@@ -4,11 +4,13 @@
 //
 // Asserts the tab opens built, with no click, on every student, fall terms,
 // ABQ and EA; a card a side whose count is its list's length, with how many
-// stay listed without the students who passed nothing; each list leads with
-// a chart of its first pairs (a row a pair, two dots and the gap), its full
-// table folded under it; each list's gaps run
-// its own way and its grouped columns are tinted; the courses that keep
-// appearing sit beside two or more; every method slot is filled; a picked
+// stay listed without the students who passed nothing and how many go past
+// the other course's students' usual, and a line to DFW Rates set to the same
+// term type and campuses; each list leads with a chart of its first pairs (a
+// row a pair, two dots, a tick at the usual and the gap), its full table
+// folded under it; each list's gaps run its own way, a pair past its usual is
+// past it on its own side, and its grouped columns are tinted; every method
+// slot is filled; a picked
 // pair is read term by term (two lines, a figure beside them, the table
 // folded under), by group of students (the four ways of grouping) and with a
 // third course; a control changed alone re-reads nothing and Show Course
@@ -60,7 +62,7 @@ try {
   await waitBuilt();
   await requireIds(page, [`${NS}cp_students`, `${NS}cp_campus`, `${NS}cp_term_type`, `${NS}cp_button`, `${NS}cp_copy_url`,
                           `${NS}findings`, `${NS}more_chart`, `${NS}less_chart`, `${NS}more_table`, `${NS}less_table`,
-                          `${NS}recurring_table`, `${NS}cp_pair`]);
+                          `${NS}struggle_link`, `${NS}cp_pair`]);
   const campuses = await page.$eval(`#${NS}cp_campus`, (el) => [...el.selectedOptions].map((o) => o.value).sort());
   ok(campuses.join(',') === 'ABQ,EA', `the page opens on ABQ and EA (${campuses})`);
   const students = await page.$eval(`#${NS}cp_students`, (el) => el.value);
@@ -76,8 +78,11 @@ try {
     text: el.innerText.replace(/\s+/g, ' ') })));
   ok(cards.length === 2 && /more together/i.test(cards[0]?.title) && /less together/i.test(cards[1]?.title),
      `a card a side, failed more first (${cards.map((c) => c.title)})`);
-  ok(cards.every((c) => /still listed/.test(c.text) && /Chance alone would list about/.test(c.text)),
-     'each says how many stay listed without the students who passed nothing, and what chance would list');
+  ok(cards.every((c) => /still listed/.test(c.text) && /past it/.test(c.text) && /Chance alone would list about/.test(c.text)),
+     'each says how many stay listed without the students who passed nothing, how many go past the usual, and what chance would list');
+  const link = await page.$eval(`#${NS}struggle_link a`, (a) => ({ href: a.getAttribute('href'), text: a.innerText }));
+  ok(/dfw-rates/.test(link.href) && /term_type=fall/.test(link.href) && /ABQ/.test(link.href) && /DFW Rates/.test(link.text),
+     `a line leads to DFW Rates, set to the same term type and campuses (${link.href})`);
   const moreRows = await rowCount('more_table');
   const lessRows = await rowCount('less_table');
   ok(num(cards[0]?.headline) === moreRows && num(cards[1]?.headline) === lessRows,
@@ -90,8 +95,10 @@ try {
     const drawn = Math.min(rows, 12);
     ok(chart && chart.rows.length === drawn && chart.rows.every((r) => / with /.test(r)),
        `failed ${side} together: the list's first ${drawn} pairs are drawn, a row a pair (${chart?.rows.length})`);
-    ok(chart && /^Like students/.test(chart.names[1]) && chart.names.slice(2).filter(Boolean).every((n) => /^Took both/.test(n)),
-       `its dots are like students and the students who took both (${chart?.names.filter(Boolean)})`);
+    const marks = chart ? chart.names.slice(2).filter(Boolean) : [];
+    ok(chart && /^Like students/.test(chart.names[1]) && /^At the other course's students' usual$/.test(marks[0]) &&
+       marks.slice(1).every((n) => /^Took both/.test(n)),
+       `its marks are like students, the other course's students' usual and the students who took both (${marks})`);
     const gaps = chart ? chart.text[chart.text.length - 1].map((t) => t.trim()) : [];
     ok(gaps.length === drawn && gaps.every((g) => sign.test(g) && / points$/.test(g)), `each row ends with its gap, signed (${gaps.slice(0, 3)})`);
     const folded = await page.$eval(`#${NS}${side}_table`, (el) => { const d = el.closest('details'); return !!d && !d.open; });
@@ -101,16 +108,24 @@ try {
   ok(reading.some((t) => /How to read the chart/.test(t)), 'how to read the chart is a folded note');
 
   const more = await readReactable(page, `${NS}more_table`, { limit: 15 });
-  ok(more.rows?.length >= 3 && more.rows.every((r) => r.length === 12), `failed more together lists pairs with twelve columns (${more.rows?.length} shown)`);
+  ok(more.rows?.length >= 3 && more.rows.every((r) => r.length === 15), `failed more together lists pairs with fifteen columns (${more.rows?.length} shown)`);
   ok(more.rows?.every((r) => /^\+/.test(r[7]) && num(r[5]) > num(r[6])), 'every gap on it is above like students\' rate, signed');
   ok(more.rows?.every((r) => /^\d+ of \d+$/.test(r[4])), `terms read as "5 of 6" (${more.rows?.[0]?.[4]})`);
-  ok(more.rows?.every((r) => r[11] === 'Yes' || r[11] === 'No'), 'each row says whether it is still listed without them');
+  ok(more.rows?.every((r) => r[14] === 'Yes' || r[14] === 'No'), 'each row says whether it is still listed without them');
+  // Against the other course's students' usual: the rate past it is the rate
+  // with it less the usual, and a pair past it beyond chance is above it.
+  const usualFault = (rows, above) => (rows || []).filter((r) => r[11] !== '—').find((r) =>
+    Math.abs(num(r[5]) - num(r[9]) - num(r[10])) > 0.15 || !['Yes', 'No'].includes(r[11]) ||
+    (r[11] === 'Yes' && (above ? num(r[10]) <= 0 : num(r[10]) >= 0)));
+  ok(!usualFault(more.rows, true) && more.rows?.some((r) => r[11] !== '—'),
+     `each pair's rate past the usual is its rate less the usual, and past it means above (${usualFault(more.rows, true)})`);
   const beyond = (more.rows || []).map((r) => num(r[8]));
   ok(beyond.every((v, i) => i === 0 || v <= beyond[i - 1]), `largest count of DFW grades first (${beyond.slice(0, 4)})`);
   const moreBands = await readBands(page, `${NS}more_table`);
   ok(bandsFault(moreBands) === '', `its grouped columns are tinted (${bandsFault(moreBands)})`);
-  ok(moreBands?.groups.some((g) => /DFW rate/.test(g.name)) && moreBands?.groups.some((g) => /passed nothing/.test(g.name)),
-     `under the rate and the students who passed nothing (${moreBands?.groups.map((g) => g.name)})`);
+  ok(moreBands?.groups.some((g) => /DFW rate/.test(g.name)) && moreBands?.groups.some((g) => /usually do/.test(g.name)) &&
+     moreBands?.groups.some((g) => /passed nothing/.test(g.name)),
+     `under the rate, the other course's students' usual and the students who passed nothing (${moreBands?.groups.map((g) => g.name)})`);
   ok(colIndex(more.headers || [], 'DFW grades beyond expected') === 8, 'it counts the DFW grades beyond expected');
 
   const less = await readReactable(page, `${NS}less_table`, { limit: 15 });
@@ -118,17 +133,11 @@ try {
      `failed less together lists the pairs that run the other way (${less.rows?.length} shown)`);
   ok(colIndex(less.headers || [], 'DFW grades fewer than expected') === 8 && less.rows?.every((r) => num(r[8]) >= 0),
      'and counts the DFW grades fewer than expected');
+  ok(!usualFault(less.rows, false), `on it, past the usual means below (${usualFault(less.rows, false)})`);
   const lessBands = await readBands(page, `${NS}less_table`);
   ok(bandsFault(lessBands) === '', `its grouped columns are tinted too (${bandsFault(lessBands)})`);
 
-  const recurring = await readReactable(page, `${NS}recurring_table`, { limit: 15 });
-  ok(recurring.rows?.length >= 1 && recurring.rows.every((r) => num(r[2]) + num(r[4]) >= 2),
-     `courses that keep appearing sit beside two or more (${recurring.rows?.length} shown)`);
-  const recurringBands = await readBands(page, `${NS}recurring_table`);
-  ok(bandsFault(recurringBands) === '' && recurringBands?.groups.length === 2,
-     `one tinted block a side (${recurringBands?.groups.map((g) => g.name)})`);
-
-  const methods = await page.evaluate((ns) => ['count', 'more', 'less', 'recurring', 'closer']
+  const methods = await page.evaluate((ns) => ['count', 'more', 'less', 'closer']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
   const caveat = await page.$$eval('.tab-pane.active details.cedar-fold-warning summary', (els) => els.map((el) => el.innerText.trim()));

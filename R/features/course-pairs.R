@@ -31,9 +31,6 @@ COURSE_PAIRS_OPENING_STUDENTS <- "all"
 # The two lists, by which way the gap runs.
 COURSE_PAIRS_SIDES <- c(more = "Failed more together", less = "Failed less together")
 
-# The listed pairs a course must sit alongside in to be shown as recurring.
-COURSE_PAIRS_RECURRING_MIN <- 2L
-
 # The fewest co-takers a group (STUDENT_GROUP_DIMENSIONS) needs for its rates
 # to be shown.
 COURSE_PAIRS_GROUP_MIN_N <- 20L
@@ -50,13 +47,13 @@ COURSE_PAIRS_GROUP_MIN_N <- 20L
 #' @return A `course_pairs` list. `pairs`: get_course_pair_dfw()'s rows for
 #'   the pairs listed on either side, with `side` ("more" or "less"), `holds`
 #'   (still listed on that side with the students who passed nothing set
-#'   aside) and `n_beyond` (DFW grades more, or fewer, than expected);
-#'   most such grades first within a side. `by_term`: their terms. `summary`:
-#'   one row a side with `n_pairs`, `n_hold` and `n_courses`. `recurring`: one
-#'   row per `campus` and course taken alongside (`other_course`) in
-#'   `COURSE_PAIRS_RECURRING_MIN` or more listed pairs, with the pairs on each
-#'   side (`n_more`, `n_less`) and their courses (`courses_more`,
-#'   `courses_less`). `n_pairs_read`,
+#'   aside) and `n_beyond` (DFW grades more, or fewer, than expected), and
+#'   the cone's reading against the other course's usual (`dfw_usual_pct`,
+#'   `beyond_usual_pts`, `z_usual`, `beyond_usual`); most such grades first
+#'   within a side. `by_term`: their terms. `summary`: one row a side with
+#'   `n_pairs`, `n_hold`, `n_courses`, `n_beyond_usual` (past the other
+#'   course's students' usual on that side) and `n_usual_unknown` (with no
+#'   usual to set them against). `n_pairs_read`,
 #'   `n_by_chance` (pairs chance alone would list on each side) and
 #'   `totals` (the student-terms graded, read and left out, the DFW grades
 #'   read and how many are from students who passed nothing). `meta`: the
@@ -73,28 +70,21 @@ build_course_pairs <- function(attempts, student_terms, applicants, opt = list()
            holds = if_else(harder_together, harder_together_rest, easier_together_rest),
            n_beyond = n_student_terms * gap_pts / 100) %>%
     arrange(match(side, names(COURSE_PAIRS_SIDES)), desc(abs(n_beyond)), campus, course, other_course)
-  # A course that sits alongside several courses on the lists: which, each side.
-  beside <- function(courses, on_side) paste(courses[on_side], collapse = ", ")
-  recurring <- listed %>%
-    group_by(campus, other_course) %>%
-    summarize(n_more = sum(side == "more"), courses_more = beside(course, side == "more"),
-              n_less = sum(side == "less"), courses_less = beside(course, side == "less"), .groups = "drop") %>%
-    filter(n_more + n_less >= COURSE_PAIRS_RECURRING_MIN) %>%
-    arrange(desc(n_more + n_less), desc(n_more), campus, other_course)
+  counted <- c("n_pairs", "n_hold", "n_courses", "n_beyond_usual", "n_usual_unknown")
   summary <- tibble::tibble(side = names(COURSE_PAIRS_SIDES)) %>%
     left_join(listed %>%
                 group_by(side) %>%
-                summarize(n_pairs = n(), n_hold = sum(holds),
-                          n_courses = n_distinct(paste(campus, course)), .groups = "drop"),
+                summarize(n_pairs = n(), n_hold = sum(holds), n_courses = n_distinct(paste(campus, course)),
+                          n_beyond_usual = sum(beyond_usual %in% TRUE), n_usual_unknown = sum(is.na(beyond_usual)),
+                          .groups = "drop"),
               by = "side") %>%
-    mutate(across(c(n_pairs, n_hold, n_courses), ~ coalesce(.x, 0L)))
+    mutate(across(all_of(counted), ~ coalesce(.x, 0L)))
   counts <- screen$meta$counts
   structure(
     list(
       pairs = listed,
       by_term = screen$by_term %>% semi_join(listed, by = c("campus", "course", "other_course")),
       summary = summary,
-      recurring = recurring,
       n_pairs_read = nrow(screen$pairs),
       n_by_chance = stats::pnorm(-COURSE_PAIRS_Z_MIN) * nrow(screen$pairs),
       totals = list(
@@ -255,7 +245,13 @@ course_pairs_page_opt <- function(scope, edges) {
          fmt_count(r$n_student_terms), " took both; ", if (r$side == "more") "higher" else "lower", " in ", held, " of ",
          r$n_terms_read, " terms; ", .course_pairs_pct(r$passed_none_pct),
          " of its DFW grades from students who passed nothing; without them ", fmt_points(r$gap_rest_pts),
-         if (isTRUE(r$holds)) " (still listed)" else " (no longer listed)")
+         if (isTRUE(r$holds)) " (still listed)" else " (no longer listed)", "; ",
+         if (is.na(r$beyond_usual)) {
+           paste0(r$other_course, "'s students' usual unknown")
+         } else {
+           paste0(.course_pairs_pct(r$dfw_usual_pct), " at ", r$other_course, "'s students' usual, ",
+                  fmt_points(r$beyond_usual_pts), if (r$beyond_usual) " (past it)" else " (not past it)")
+         })
 }
 
 #' The Course Pairs payload as text
@@ -278,7 +274,10 @@ format_course_pairs <- function(payload, n = 10L) {
     rows <- payload$pairs[payload$pairs$side == side, , drop = FALSE]
     lines <- c(lines, paste0(COURSE_PAIRS_SIDES[[side]], ": ", .course_pairs_n(s$n_pairs, "pair"), " over ",
                              .course_pairs_n(s$n_courses, "course"), "; ", fmt_count(s$n_hold),
-                             " still listed with students who passed nothing set aside."))
+                             " still listed with students who passed nothing set aside; ", fmt_count(s$n_beyond_usual),
+                             " past the other course's students' usual",
+                             if (s$n_usual_unknown > 0L) paste0(" (", fmt_count(s$n_usual_unknown), " with no usual)"),
+                             "."))
     for (i in seq_len(min(n, nrow(rows)))) lines <- c(lines, .course_pairs_line(rows[i, ]))
     if (nrow(rows) > n) lines <- c(lines, paste0("  … and ", fmt_count(nrow(rows) - n), " more."))
   }

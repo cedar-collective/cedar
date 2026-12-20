@@ -52,7 +52,8 @@ coursePairsUI <- function(id, campuses) {
         "How Many Pairs Stand Out",
         "The pairs where a course's DFW rate is higher, or lower, with the other course alongside than chance gives.",
         method = uiOutput(ns("method_count")), concept = "course-pairs.count",
-        uiOutput(ns("findings"))
+        uiOutput(ns("findings")),
+        uiOutput(ns("struggle_link"))
       ),
       dashboard_section(
         "Failed More Together",
@@ -74,13 +75,6 @@ coursePairsUI <- function(id, campuses) {
                          description = .course_pairs_list_fold)
       ),
       dashboard_section(
-        "Courses That Keep Appearing",
-        "The courses taken alongside in two or more listed pairs, and the courses each sits beside.",
-        method = uiOutput(ns("method_recurring")), concept = "course-pairs.recurring",
-        reactable::reactableOutput(ns("recurring_table")),
-        info_panel("How to read a course that keeps appearing", p(course_pairs_recurring_reading()))
-      ),
-      dashboard_section(
         "One Pair, Closer",
         "A listed pair term by term, within each group of students, and with a third course.",
         method = uiOutput(ns("method_closer")), concept = "course-pairs.closer",
@@ -94,8 +88,8 @@ coursePairsUI <- function(id, campuses) {
 
 # What the fold under a list's chart holds.
 .course_pairs_list_fold <- paste(
-  "Each pair's students, terms, rates and the DFW grades its gap comes to, with how much of it is students who",
-  "passed nothing that term. Search for a course to see its pairs.")
+  "Each pair's students, terms, rates and the DFW grades its gap comes to, how it compares with the other course's",
+  "students' usual, and how much of it is students who passed nothing that term. Search for a course to see its pairs.")
 
 # One list of pairs. `side` names the column of terms and of DFW grades.
 .course_pairs_list_reactable <- function(rows, side) {
@@ -112,17 +106,23 @@ coursePairsUI <- function(id, campuses) {
     gap_pts = cedar_points_coldef("Gap, points", minWidth = 70),
     n_beyond = reactable::colDef(name = if (more) "DFW grades beyond expected" else "DFW grades fewer than expected",
                                  minWidth = 95, align = "right", format = reactable::colFormat(digits = 0)),
+    dfw_usual_pct = rate("At their usual", minWidth = 75),
+    beyond_usual_pts = cedar_points_coldef("Past it, points", minWidth = 70),
+    past_usual = reactable::colDef(name = "Past it beyond chance", minWidth = 85, align = "center"),
     passed_none_pct = rate("Share of the DFW grades", minWidth = 85),
     gap_rest_pts = cedar_points_coldef("Gap without them, points", minWidth = 90),
     holds = reactable::colDef(name = "Still listed without them", minWidth = 90, align = "center")
   ), page_size = 15L, searchable = TRUE, columnGroups = list(
     reactable::colGroup(name = "The course's DFW rate", columns = c("dfw_with_pct", "dfw_expected_pct", "gap_pts")),
+    reactable::colGroup(name = "Against how the other course's students usually do",
+                        columns = c("dfw_usual_pct", "beyond_usual_pts", "past_usual")),
     reactable::colGroup(name = "Students who passed nothing that term",
                         columns = c("passed_none_pct", "gap_rest_pts", "holds"))))
 }
 
 # One side's count as a card: the pairs listed, and beside it how many are
-# still listed with the students who passed nothing set aside.
+# still listed with the students who passed nothing set aside, and how many
+# are past the other course's students' usual.
 .course_pairs_finding_card <- function(f) {
   if (f$n_pairs == 0L) {
     return(cedar_finding_card(f$label, headline = "0", caption = "pairs"))
@@ -132,10 +132,12 @@ coursePairsUI <- function(id, campuses) {
     caption = paste0("pair", if (f$n_pairs != 1L) "s", ", over ", fmt_count(f$n_courses), " course",
                      if (f$n_courses != 1L) "s"),
     cedar_compare_bars(tibble::tibble(
-      label = c("Every student read", "With students who passed nothing set aside"),
-      share = c(1, f$n_hold / f$n_pairs),
-      text = c(paste(fmt_count(f$n_pairs), "listed"), paste(fmt_count(f$n_hold), "still listed")),
-      reference = c(FALSE, TRUE))),
+      label = c("Every student read", "With students who passed nothing set aside",
+                "Past the other course's students' usual"),
+      share = c(1, f$n_hold / f$n_pairs, f$n_beyond_usual / f$n_pairs),
+      text = c(paste(fmt_count(f$n_pairs), "listed"), paste(fmt_count(f$n_hold), "still listed"),
+               paste(fmt_count(f$n_beyond_usual), "past it")),
+      reference = c(FALSE, TRUE, TRUE))),
     tags$p(class = "text-note", paste0("Chance alone would list about ", fmt_count(f$n_by_chance), ".")))
 }
 
@@ -248,6 +250,15 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
       p <- payload(); req(p)
       do.call(cedar_method_notes, course_pairs_method_notes(p, "count"))
     })
+    # The courses whose students struggle in every course: DFW Rates, set to
+    # the same term type and campuses (it reads lower-division courses).
+    output$struggle_link <- renderUI({
+      p <- payload(); req(p)
+      href <- paste0("?", cedar_share_query("dfw-rates", list(term_type = p$meta$term_type, campus = p$meta$campus)))
+      cedar_page_link_line(href, paste("Which lower-division courses' students get more D, F and withdrawal grades in",
+                                       "all their courses, under Who Struggles in Every Course:"),
+                           "Bird's Eye > DFW Rates")
+    })
 
     # A list's chart: its first pairs, or a line saying the list is empty.
     list_rows <- function(side) {
@@ -283,24 +294,6 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
     }
     output$method_more <- renderUI(list_method())
     output$method_less <- renderUI(list_method())
-
-    output$recurring_table <- reactable::renderReactable({
-      p <- payload(); req(p)
-      .dfw_rates_table(course_pairs_recurring_table(p), list(
-        other_course = reactable::colDef(name = "Course taken alongside", minWidth = 130),
-        campus = reactable::colDef(name = "Campus", minWidth = 75),
-        n_more = cedar_count_coldef("Pairs", minWidth = 65),
-        courses_more = reactable::colDef(name = "Courses it sits beside", minWidth = 280),
-        n_less = cedar_count_coldef("Pairs", minWidth = 65),
-        courses_less = reactable::colDef(name = "Courses it sits beside", minWidth = 280)
-      ), page_size = 15L, columnGroups = list(
-        reactable::colGroup(name = unname(COURSE_PAIRS_SIDES[["more"]]), columns = c("n_more", "courses_more")),
-        reactable::colGroup(name = unname(COURSE_PAIRS_SIDES[["less"]]), columns = c("n_less", "courses_less"))))
-    })
-    output$method_recurring <- renderUI({
-      p <- payload(); req(p)
-      do.call(cedar_method_notes, course_pairs_method_notes(p, "recurring"))
-    })
 
     # ── One Pair, Closer ──
     # The picker offers the pairs of the scope shown. A new scope puts the

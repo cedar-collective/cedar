@@ -24,10 +24,10 @@ test_that("PD02: the page lists the pairs beyond its bar, each on its side, and 
   expect_equal(unlist(p$totals), c(n_courses = 6, n_graded = 174, n_read = 162, n_first_term = 57, n_continuing = 105,
                                    n_invalid = 12, n_dfw = 42, n_dfw_passed_none = 18, n_pairs_small = 2))
   expect_equal(course_pairs_passed_none_pct(p), 100 * 18 / 42)
-  # STAT 145 sits alongside two listed courses, both on the lower side.
-  expect_identical(p$recurring$other_course, "STAT 145")
-  expect_equal(c(p$recurring$n_more, p$recurring$n_less), c(0L, 2L))
-  expect_identical(c(p$recurring$courses_more, p$recurring$courses_less), c("", "CHEM 121, CHEM 121L"))
+  # No listed pair's other course has enough else to set it against (PD02's
+  # usual is read in test-course-pair-dfw.R): unknown, and counted.
+  expect_true(all(is.na(p$pairs$beyond_usual)))
+  expect_equal(c(p$summary$n_beyond_usual, p$summary$n_usual_unknown), c(0L, 0L, 1L, 2L))
 
   # With first-term students beside them MATH 162 holds without M1 (9 of 15
   # against 2.7); among continuing students alone it does not (two a fall).
@@ -42,20 +42,39 @@ test_that("PD02: the page lists the pairs beyond its bar, each on its side, and 
   expect_equal(c(page$n_pairs_read, nrow(page$pairs), page$summary$n_pairs), c(0, 0, 0, 0))
 })
 
+test_that("PD03: each list says which pairs go past the other course's students' usual", {
+  p <- build_course_pairs(pd03$attempts, pd03$student_terms, NULL, list(
+    students = "continuing", campus = "ABQ", term_type = "fall", data_edges = pd01_edges))
+  # The cone's figures (test-course-pair-dfw.R), carried to the lists: on
+  # each side the HIST 110 pair is past its usual and the other two are not.
+  more <- course_pairs_table(p, "more")
+  expect_identical(paste(more$course, more$other_course),
+                   c("HIST 110 ENGL 110X", "MATH 120 ENGL 110X", "PSYC 110 ENGL 110X"))
+  expect_equal(more$dfw_usual_pct, c(40, 60, 60))
+  expect_equal(more$beyond_usual_pts, c(40, -20, -20))
+  expect_identical(more$past_usual, c("Yes", "No", "No"))
+  less <- course_pairs_table(p, "less")
+  expect_equal(less$beyond_usual_pts, c(-40, 10, 10))
+  expect_identical(less$past_usual, c("Yes", "No", "No"))
+  expect_equal(course_pairs_findings(p)$n_beyond_usual, c(1L, 1L))
+  expect_equal(p$summary$n_usual_unknown, c(0L, 0L))
+  bars <- prepare_course_pairs_range_plot_data(p, "more")
+  expect_equal(bars$dfw_usual_pct, c(40, 60, 60))
+})
+
 test_that("PD02: the page's tables and picker arrange what the payload holds", {
   p <- build_course_pairs(pd02$attempts, pd02$student_terms, pd02$applicants, list(
     students = "all", campus = "ABQ", term_type = "fall", data_edges = pd01_edges, min_n = 5L, min_term_n = 3L))
   more <- course_pairs_table(p, "more")
   expect_identical(names(more), c("course", "other_course", "campus", "n_student_terms", "terms", "dfw_with_pct",
-                                  "dfw_expected_pct", "gap_pts", "n_beyond", "passed_none_pct", "gap_rest_pts", "holds"))
-  expect_identical(c(more$terms, more$holds), c("3 of 3", "Yes"))
+                                  "dfw_expected_pct", "gap_pts", "n_beyond", "dfw_usual_pct", "beyond_usual_pts",
+                                  "past_usual", "passed_none_pct", "gap_rest_pts", "holds"))
+  expect_identical(c(more$terms, more$holds, more$past_usual), c("3 of 3", "Yes", "—"))
   expect_equal(c(more$passed_none_pct, more$gap_rest_pts), c(25, 42))
   less <- course_pairs_table(p, "less")
   expect_identical(less$other_course, c("STAT 145", "STAT 145"))
   # Fewer than expected, as a count: 12 students at 75 and at 66.7 points.
   expect_equal(less$n_beyond, c(9, 8))
-  expect_identical(names(course_pairs_recurring_table(p)),
-                   c("other_course", "campus", "n_more", "courses_more", "n_less", "courses_less"))
 
   # A list's chart: its first pairs, in its order, each with its two rates.
   bars <- prepare_course_pairs_range_plot_data(p, "less")
@@ -155,12 +174,17 @@ test_that("PD02: the page's words", {
   expect_snapshot(cat(format_course_pairs(p)))
   expect_snapshot(cat(format_course_pair_detail(d)))
   expect_snapshot(describe_course_pairs_scope(p))
-  for (section in c("count", "list", "recurring", "closer")) {
+  for (section in c("count", "list", "closer")) {
     expect_snapshot(writeLines(unlist(course_pairs_method_notes(p, section))))
   }
   expect_snapshot(writeLines(course_pairs_caveat()))
-  expect_snapshot(writeLines(course_pairs_recurring_reading()))
   expect_snapshot(writeLines(course_pairs_chart_reading()))
   expect_snapshot(writeLines(gsub("<br>", "\n", unlist(
     prepare_course_pairs_range_plot_data(p, "more")[c("hover_with", "hover_expected")]), fixed = TRUE)))
+  # With the other course's usual known, past it and within it.
+  usual <- build_course_pairs(pd03$attempts, pd03$student_terms, NULL, list(
+    students = "continuing", campus = "ABQ", term_type = "fall", data_edges = pd01_edges))
+  expect_snapshot(cat(format_course_pairs(usual, n = 2L)))
+  expect_snapshot(writeLines(gsub("<br>", "\n", unlist(
+    prepare_course_pairs_range_plot_data(usual, "more", n = 2L)[c("hover_with", "hover_usual")]), fixed = TRUE)))
 })

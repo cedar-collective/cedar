@@ -8263,7 +8263,13 @@ cannot see) and the second placement and support courses (ENGL 1110X, FYEX
 1030, FYEX 1010). Either an entering-GPA cell and a teaching-campus grain go
 into the similar-students cone and DFW Rates reads it, or the two stay apart
 with their questions named; and `.course_pair_screen()` (Course Pairs) is a
-third indirect standardization of the same shape.
+third indirect standardization of the same shape. Since 2026-12-19 Course
+Pairs also reads each course's students' usual in their other courses, from
+its own pair cells (`.course_pair_usual()`): against similar students in the
+same courses, course by course, which DFW Rates' reading (against every
+attempt of the band, whatever the course) is not. A course whose students take
+courses that many fail looks worse on DFW Rates' list than on Course Pairs'.
+If the two are made one, the course-by-course reference is the one to keep.
 
 **M115 — Cards are drawn eleven ways.** **Done 2026-12-19.** Found 2026-12-19 reviewing
 card formatting after College's This Term cards came out underlined (a card

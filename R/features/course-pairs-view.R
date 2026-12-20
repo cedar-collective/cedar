@@ -47,13 +47,14 @@ describe_course_pairs_scope <- function(payload) {
 #'
 #' @param payload build_course_pairs() output.
 #' @return One row a side: `side`, `label`, `n_pairs`, `n_hold` (still listed
-#'   with the students who passed nothing set aside), `n_courses` and
-#'   `n_by_chance` (what chance alone would list).
+#'   with the students who passed nothing set aside), `n_beyond_usual` (past
+#'   the other course's students' usual), `n_courses` and `n_by_chance` (what
+#'   chance alone would list).
 course_pairs_findings <- function(payload) {
   .course_pairs_check(payload)
   payload$summary %>%
     mutate(label = unname(COURSE_PAIRS_SIDES[side]), n_by_chance = payload$n_by_chance) %>%
-    select(side, label, n_pairs, n_hold, n_courses, n_by_chance)
+    select(side, label, n_pairs, n_hold, n_beyond_usual, n_courses, n_by_chance)
 }
 
 #' The share of every DFW grade read that is a student who passed nothing
@@ -76,7 +77,10 @@ course_pairs_passed_none_pct <- function(payload) {
 #'   the terms with enough students to count), `dfw_with_pct`,
 #'   `dfw_expected_pct`, `gap_pts`, `n_beyond` (the DFW grades the gap comes
 #'   to, more than expected on one list and fewer on the other, as a count),
-#'   `passed_none_pct`, `gap_rest_pts` and `holds` ("Yes" or "No").
+#'   `dfw_usual_pct` (the rate at the other course's students' usual),
+#'   `beyond_usual_pts` (the rate past it), `past_usual` ("Yes", "No", or
+#'   "—" with no usual to set it against), `passed_none_pct`, `gap_rest_pts`
+#'   and `holds` ("Yes" or "No").
 course_pairs_table <- function(payload, side) {
   .course_pairs_check(payload)
   if (length(side) != 1L || !side %in% names(COURSE_PAIRS_SIDES)) {
@@ -88,10 +92,14 @@ course_pairs_table <- function(payload, side) {
     course = rows$course, other_course = rows$other_course, campus = rows$campus,
     n_student_terms = rows$n_student_terms, terms = paste(ran, "of", rows$n_terms_read),
     dfw_with_pct = rows$dfw_with_pct, dfw_expected_pct = rows$dfw_expected_pct, gap_pts = rows$gap_pts,
-    n_beyond = abs(rows$n_beyond), passed_none_pct = rows$passed_none_pct, gap_rest_pts = rows$gap_rest_pts,
-    holds = if_else(rows$holds, "Yes", "No")
+    n_beyond = abs(rows$n_beyond), dfw_usual_pct = rows$dfw_usual_pct, beyond_usual_pts = rows$beyond_usual_pts,
+    past_usual = .course_pairs_yes_no(rows$beyond_usual),
+    passed_none_pct = rows$passed_none_pct, gap_rest_pts = rows$gap_rest_pts,
+    holds = .course_pairs_yes_no(rows$holds)
   )
 }
+
+.course_pairs_yes_no <- function(x) dplyr::case_when(is.na(x) ~ "—", x ~ "Yes", TRUE ~ "No")
 
 # ── A list's chart ───────────────────────────────────────────────────────────
 
@@ -105,8 +113,9 @@ COURSE_PAIRS_CHART_N <- 12L
 #' @param n How many pairs, from the top of the list.
 #' @return One row a pair, in the list's order: `row` (the pair as the picker
 #'   names it), `dfw_with_pct`, `dfw_expected_pct`, `gap` (the gap as text),
-#'   `holds` (still listed with the students who passed nothing set aside)
-#'   and each dot's hover text (`hover_with`, `hover_expected`).
+#'   `holds` (still listed with the students who passed nothing set aside),
+#'   `dfw_usual_pct` (NA with no usual) and each mark's hover text
+#'   (`hover_with`, `hover_expected`, `hover_usual`).
 prepare_course_pairs_range_plot_data <- function(payload, side, n = COURSE_PAIRS_CHART_N) {
   .course_pairs_check(payload)
   if (length(side) != 1L || !side %in% names(COURSE_PAIRS_SIDES)) {
@@ -119,21 +128,27 @@ prepare_course_pairs_range_plot_data <- function(payload, side, n = COURSE_PAIRS
     paste0("With students who passed nothing set aside: ", fmt_points(rows$gap_rest_pts),
            if_else(rows$holds, ", still listed", ", no longer listed")),
     "With students who passed nothing set aside: no one left to read")
+  usual <- ifelse(is.na(rows$beyond_usual), paste0(rows$other_course, "'s students' usual: too few to tell"),
+                  paste0(fmt_points(rows$beyond_usual_pts), " against ", rows$other_course, "'s students' usual",
+                         ifelse(rows$beyond_usual %in% TRUE, ", past it", ", not past it")))
   tibble::tibble(
     row = paste0(rows$course, " with ", rows$other_course, " (", rows$campus, ")"),
     dfw_with_pct = rows$dfw_with_pct, dfw_expected_pct = rows$dfw_expected_pct,
-    gap = fmt_points(rows$gap_pts), holds = rows$holds,
+    gap = fmt_points(rows$gap_pts), holds = rows$holds, dfw_usual_pct = rows$dfw_usual_pct,
     hover_with = paste0(rows$course, " with ", rows$other_course, "<br>", fmt_count(rows$n_student_terms),
                         " took both: ", pct(rows$dfw_with_pct), " got a D, F or withdrawal<br>",
-                        fmt_points(rows$gap_pts), " against like students without it<br>", without),
+                        fmt_points(rows$gap_pts), " against like students without it<br>", usual, "<br>", without),
     hover_expected = paste0("Like students who took ", rows$course, " without ", rows$other_course, ": ",
-                            pct(rows$dfw_expected_pct), " got a D, F or withdrawal")
+                            pct(rows$dfw_expected_pct), " got a D, F or withdrawal"),
+    hover_usual = paste0("If ", rows$other_course, "'s students did here as they usually do in their other courses: ",
+                         pct(rows$dfw_usual_pct), " would get a D, F or withdrawal in ", rows$course)
   )
 }
 
 # What the chart's marks are called, in its legend.
 COURSE_PAIRS_RANGE_MARKS <- c(
   like = "Like students who took it without the other course",
+  usual = "At the other course's students' usual",
   both = "Took both",
   rests = "Took both: the pair is not listed once students who passed nothing are set aside"
 )
@@ -144,14 +159,16 @@ COURSE_PAIRS_RANGE_MARKS <- c(
 #' rate among like students who took it without the other course, the other
 #' its rate among the students who took both, hollow where the pair is no
 #' longer listed with the students who passed nothing set aside. A line joins
-#' the two and the gap is written past the far dot.
+#' the two. A tick marks the rate at the other course's students' usual,
+#' where it is known, and the gap is written past the row's furthest mark.
 #'
 #' @param plot_data prepare_course_pairs_range_plot_data() output, at least
 #'   one row.
 #' @param side "more" or "less": the list drawn. The students who took both
 #'   are drawn in the colour for a higher rate on one and a lower on the other.
 plot_course_pairs_ranges <- function(plot_data, side) {
-  needed <- c("row", "dfw_with_pct", "dfw_expected_pct", "gap", "holds", "hover_with", "hover_expected")
+  needed <- c("row", "dfw_with_pct", "dfw_expected_pct", "gap", "holds", "dfw_usual_pct", "hover_with",
+              "hover_expected", "hover_usual")
   missing <- setdiff(needed, names(plot_data))
   if (length(missing) || nrow(plot_data) == 0L) {
     stop("[course-pairs-view.R] plot_course_pairs_ranges(): plot_data needs a row and ",
@@ -172,6 +189,15 @@ plot_course_pairs_ranges <- function(plot_data, side) {
     p, x = plot_data$dfw_expected_pct, y = rows, type = "scatter", mode = "markers",
     name = COURSE_PAIRS_RANGE_MARKS[["like"]], marker = list(color = like, size = 10),
     hovertext = plot_data$hover_expected, hoverinfo = "text")
+  known <- plot_data[!is.na(plot_data$dfw_usual_pct), , drop = FALSE]
+  if (nrow(known) > 0L) {
+    usual <- unname(CEDAR_SEMANTIC_COLORS[["neutral"]])
+    p <- plotly::add_trace(
+      p, x = known$dfw_usual_pct, y = known$row, type = "scatter", mode = "markers",
+      name = COURSE_PAIRS_RANGE_MARKS[["usual"]],
+      marker = list(symbol = "line-ns-open", size = 18, color = usual, line = list(width = 3, color = usual)),
+      hovertext = known$hover_usual, hoverinfo = "text")
+  }
   for (mark in c("both", "rests")) {
     d <- plot_data[plot_data$holds == (mark == "both"), , drop = FALSE]
     if (nrow(d) == 0L) next
@@ -182,14 +208,16 @@ plot_course_pairs_ranges <- function(plot_data, side) {
       hovertext = d$hover_with, hoverinfo = "text")
   }
   # The gap, written past the row's far dot; the axis leaves it room.
-  far <- pmax(plot_data$dfw_with_pct, plot_data$dfw_expected_pct)
+  # Past the row's furthest mark, the tick included, so no mark crosses it.
+  far <- pmax(plot_data$dfw_with_pct, plot_data$dfw_expected_pct, plot_data$dfw_usual_pct, na.rm = TRUE)
+  right <- max(far)
   p <- plotly::add_trace(
     p, x = far, y = rows, type = "scatter", mode = "text", text = paste0("   ", plot_data$gap),
     textposition = "middle right", showlegend = FALSE, hoverinfo = "skip", cliponaxis = FALSE)
-  ticks <- seq(0, min(100, 20 * ceiling(max(far) / 20)), by = 20)
+  ticks <- seq(0, min(100, 20 * ceiling(right / 20)), by = 20)
   plotly::layout(
     p,
-    xaxis = list(title = "DFW rate", range = c(0, max(far) * 1.18 + 2), zeroline = FALSE,
+    xaxis = list(title = "DFW rate", range = c(0, right * 1.18 + 2), zeroline = FALSE,
                  tickmode = "array", tickvals = ticks, ticktext = paste0(ticks, "%")),
     yaxis = list(title = "", categoryorder = "array", categoryarray = rev(rows), automargin = TRUE),
     # Above the plot: under it, a chart of few rows puts the legend over the
@@ -204,7 +232,10 @@ plot_course_pairs_ranges <- function(plot_data, side) {
 course_pairs_chart_reading <- function() {
   paste0("Each row is a pair. The course named first is the one whose grades we look at. One dot is its DFW rate among similar ",
          "students who took it without the other course. The other dot is its rate among the students who took both. The ",
-         "number at the end of the row is the gap between them. A hollow dot means the pair drops off the list when we leave ",
+         "number at the end of the row is the gap between them. The blue tick is where the rate would be if the other ",
+         "course's students did as much worse, or better, than similar students here as they usually do in their other ",
+         "courses. A dot well past the tick is a pair worth a closer look; a dot near it, or short of it, is mostly about who ",
+         "takes the other course. A hollow dot means the pair drops off the list when we leave ",
          "out the students who passed nothing that term. The chart shows the first ", COURSE_PAIRS_CHART_N,
          " pairs, the ones whose gaps add up to the most DFW grades. The table under it has every pair.")
 }
@@ -214,16 +245,6 @@ course_pairs_chart_reading <- function() {
 #' @param n_rows The pairs drawn.
 #' @return Pixels.
 course_pairs_range_plot_height <- function(n_rows) 150L + 34L * as.integer(n_rows)
-
-#' The courses that sit alongside several courses on the lists
-#'
-#' @param payload build_course_pairs() output.
-#' @return The payload's `recurring` rows: `other_course`, `campus`, `n_more`,
-#'   `courses_more`, `n_less`, `courses_less`.
-course_pairs_recurring_table <- function(payload) {
-  .course_pairs_check(payload)
-  payload$recurring %>% select(other_course, campus, n_more, courses_more, n_less, courses_less)
-}
 
 # A pair as one value, for the page's picker and its link: the campus, the
 # course and the course taken alongside.
@@ -372,8 +393,8 @@ course_pair_third_table <- function(detail) {
 #' A section's "How this is counted" lines
 #'
 #' @param payload build_course_pairs() output.
-#' @param which "count" (How Many Pairs Stand Out), "list" (either list),
-#'   "recurring" (Courses That Keep Appearing) or "closer" (One Pair, Closer).
+#' @param which "count" (How Many Pairs Stand Out), "list" (either list) or
+#'   "closer" (One Pair, Closer).
 #' @return The parts of the dialog, for cedar_method_notes().
 course_pairs_method_notes <- function(payload, which) {
   .course_pairs_check(payload)
@@ -405,22 +426,26 @@ course_pairs_method_notes <- function(payload, which) {
     sprintf("%.1f%%", course_pairs_passed_none_pct(payload)), " of the DFW grades here. They would have failed this course whatever they took with it, so ",
     "we also make each comparison without them. A pair is still listed then only if it passes the same tests again.")
   not_cause <- "Students who take two courses together may differ from those who do not in ways a GPA does not show. A gap does not show that one course makes the other harder."
+  usual <- c(
+    paste0("Some courses' students get more D, F and withdrawal grades in all their courses than similar students do, so the ",
+           "course turns up beside many others on the first list. For each pair we also work out how the second course's students ",
+           "usually do: how much more, or less, often they got a D, F or withdrawal than similar students in their other courses ",
+           "that term, leaving out the first course and its lab. Carried over to the first course, that gives the rate at their ",
+           "usual. We carry it over in proportion to the odds, not point for point, so a course where few students fail is not ",
+           "expected to show the gap of one where many do."),
+    paste0("A pair is past their usual when its rate is further from that rate than chance gives (", m$z_min, " or more ",
+           "standard errors), on the side of its list. When fewer than ", m$min_n, " of their attempts in other courses can be ",
+           "compared, or the comparison holds no failing grade on one side, we cannot tell their usual and the table shows a dash."))
   switch(
     which,
-    count = list(start = start, count = c(pair, METHOD_DFW_WORDS, nothing), compare = c(expected, listed, many), left_out = left_out,
-                 caution = not_cause, statistics = "course-pairs#the-comparison"),
+    count = list(start = start, count = c(pair, METHOD_DFW_WORDS, nothing), compare = c(expected, listed, many, usual),
+                 left_out = left_out, caution = not_cause, statistics = "course-pairs#the-comparison"),
     list = list(
       start = "We take every pair that passed the tests described in the first section.",
       count = c(METHOD_DFW_WORDS,
                 "The pairs are listed by how many DFW grades the gap adds up to: the number of students who took both, times the gap. The largest comes first.",
                 nothing),
-      compare = c(expected, listed, many), caution = not_cause, statistics = "course-pairs#the-comparison"),
-    recurring = list(
-      start = "We start with the pairs listed above, and look at the course taken alongside in each one.",
-      count = paste0("A course is shown when it is the one taken alongside in at least ", COURSE_PAIRS_RECURRING_MIN, " listed pairs on the same campus. ",
-                     "Each pair counts once, on the side where it is listed."),
-      caution = "A course that turns up next to many unrelated courses probably tells you more about the students who take it than about its effect on the others.",
-      statistics = "course-pairs#the-comparison"),
+      compare = c(expected, listed, many, usual), caution = not_cause, statistics = "course-pairs#the-comparison"),
     closer = list(
       start = "We take one pair and repeat the comparison in three ways.",
       count = METHOD_DFW_WORDS,
@@ -435,14 +460,6 @@ course_pairs_method_notes <- function(payload, which) {
       statistics = "course-pairs#one-pair"),
     stop("[course-pairs-view.R] no method notes for '", which, "'.", call. = FALSE)
   )
-}
-
-#' What a course that keeps appearing is likely to mean
-#'
-#' @return One paragraph.
-course_pairs_recurring_reading <- function() {
-  paste("If a course is next to many different courses on one list, the likely reason is who takes it. Students are placed",
-        "into first-year seminars, support courses and stretch courses, and we cannot compare students by placement here.")
 }
 
 #' Why a listed pair is not a finding about the pairing
