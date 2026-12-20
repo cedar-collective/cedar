@@ -39,22 +39,34 @@ COURSE_FORMAT_LEVELS <- c("Lower division" = "lower", "Upper division" = "upper"
 #' @param dims The dimension tables (`cedar_dims`), for college names.
 #' @param formats `CEDAR_SECTION_FORMATS`.
 #' @param opt get_dfw_term_series()' options: `term_type`, `level`, `campus`,
-#'   `from_term`, `to_term`, `data_edges`.
+#'   `college` (the courses the colleges chosen offer; default every
+#'   college's), `from_term`, `to_term`, `data_edges`.
 #' @return A `course_formats` list: `overall` (the scope with no grouping),
 #'   `by` (named by axis, `length` and `delivery`, each a list of three
 #'   series: `format`, `who` (format and student group) and `where` (format
-#'   and college, with `college_name`)), `crossed` (both parts of the format
-#'   together) and `meta` (the scope, `graded_edge`, the series' floors and
-#'   `format_gaps`).
+#'   and college, with `college_name`; with `opt$college`, format and
+#'   department, with `department_name`)), `crossed` (both parts of the
+#'   format together) and `meta` (the scope, `college` and `college_name`,
+#'   `graded_edge`, the series' floors and `format_gaps`).
 build_course_formats <- function(attempts, sections, student_terms, dims, formats, opt = list()) {
+  opt$college <- .dfw_dash_colleges(opt$college)
   series <- function(group_cols) {
     get_dfw_term_series(attempts, opt, group_cols, student_terms = student_terms,
                         sections = sections, formats = formats)
   }
   overall <- series(character())
+  # Where each format is taught: each college's part of it, or with colleges
+  # chosen each of their departments', the level below (as DFW Rates does).
   by <- lapply(SECTION_FORMAT_COLS, function(col) {
-    where <- series(c(col, "college"))
-    where$terms$college_name <- .dfw_dash_college_names(where$terms$college, dims)
+    where <- if (is.null(opt$college)) {
+      w <- series(c(col, "college"))
+      w$terms$college_name <- .dfw_dash_college_names(w$terms$college, dims)
+      w
+    } else {
+      w <- series(c(col, "department"))
+      w$terms$department_name <- .dfw_dash_department_names(w$terms$department, dims)
+      w
+    }
     list(format = series(col), who = series(c(col, "student_group")), where = where)
   })
   crossed <- series(unname(SECTION_FORMAT_COLS))
@@ -62,6 +74,8 @@ build_course_formats <- function(attempts, sections, student_terms, dims, format
   structure(list(
     overall = overall, by = by, crossed = crossed,
     meta = list(term_type = opt$term_type, level = overall$meta$level, campus = opt$campus,
+                college = opt$college,
+                college_name = if (is.null(opt$college)) NULL else .dfw_dash_college_names(opt$college, dims),
                 from_term = opt$from_term, to_term = opt$to_term, graded_edge = overall$meta$graded_edge,
                 min_term_n = overall$meta$min_term_n, min_trend_terms = overall$meta$min_trend_terms,
                 format_gaps = crossed$meta$format_gaps)
@@ -83,16 +97,16 @@ course_formats_default_scope <- function(campuses, terms) {
 
 #' One scope of the Course Formats page, in one form
 #'
-#' @param term_type,campus,from_term,to_term As dfw_rates_page_scope() takes them.
+#' @param term_type,campus,from_term,to_term,college As dfw_rates_page_scope() takes them.
 #' @param level One course level (COURSE_FORMAT_LEVELS).
 #' @return dfw_rates_page_scope()'s list and `level`.
-course_formats_page_scope <- function(term_type, campus = NULL, from_term, to_term, level) {
+course_formats_page_scope <- function(term_type, campus = NULL, from_term, to_term, level, college = NULL) {
   level <- as.character(level)
   if (length(level) != 1L || !level %in% COURSE_FORMAT_LEVELS) {
     stop("[course-formats.R] The Course Formats page takes one course level: ",
          paste(COURSE_FORMAT_LEVELS, collapse = ", "), ".", call. = FALSE)
   }
-  c(dfw_rates_page_scope(term_type, campus, from_term, to_term), list(level = level))
+  c(dfw_rates_page_scope(term_type, campus, from_term, to_term, college), list(level = level))
 }
 
 #' The options the Course Formats page builds a scope under
@@ -137,9 +151,9 @@ format_course_formats <- function(payload) {
       paste0("  Who takes each, ", fmt_term(who$term), " (share of the format's attempts): ",
              paste(who$formats, collapse = " | ")),
       wide(who, "student_group"),
-      paste0("  Where each is taught, ", fmt_term(where$term), " (share of the college's attempts): ",
+      paste0("  Where each is taught, ", fmt_term(where$term), " (share of the ", where$unit, "'s attempts): ",
              paste(where$formats, collapse = " | ")),
-      wide(where, "college_name"))
+      wide(where, "unit_name"))
   }
   crossed <- course_format_crossed_table(payload)
   paste(c(

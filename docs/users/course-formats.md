@@ -28,11 +28,12 @@ The page opens ready to read, on lower-division courses in fall terms at ABQ and
 |---|---|
 | **Course level** | Lower division, upper division or graduate. One at a time: a level's courses differ too much from another's for one rate to cover both. |
 | **Campus** | The campuses that taught the courses. ABQ and EA to start; clear it to read every campus. |
+| **College** | The college that offers the courses. It opens on every college. With one or more chosen, every section reads their courses only, and **Where Each Is Taught** gives each of their departments in place of the colleges. A college chosen is carried to the other Bird's Eye pages, and the College page's Course Formats link opens this page set to its college. |
 | **From term** / **To term** | The first and last terms read, earliest and latest graded by default. |
 | **Term type** | Fall, spring or summer. One at a time: a fall's students are not a spring's. |
 | **Read a section's format by** | How long the section runs, or how it is delivered. This redraws the page from what it has already read, with no wait. |
 
-The link button's **Copy link** copies a shareable URL for the current level, campuses, terms and way of reading; **Make this my start page** opens CEDAR here in this browser.
+The link button's **Copy link** copies a shareable URL for the current level, campuses, colleges, terms and way of reading; **Make this my start page** opens CEDAR here in this browser.
 
 ---
 
@@ -45,7 +46,7 @@ The link button's **Copy link** copies a shareable URL for the current level, ca
 | **The Same Course, Taught Two Ways** | Each format set against the usual one (in person; the full term) in the same course and term, then among students who stood in the same place when the term began and brought the same GPA. One card a format leads with the gap at the closest match, the last step that keeps at least half its attempts; when no step keeps half, the card reads the same course and term and says it speaks for those courses only. The steps behind it are folded under the cards. Then the same-course gap term by term, with its trend, and every course taught both ways with its DFW rate in each. |
 | **Length and Delivery Together** | The latest term's attempts and DFW rate for each length of section under each delivery, so a gap seen one way can be checked against the other. |
 | **Who Takes Each** | Where each format's students stood when the term began (a first term here, then sophomores, juniors and seniors), as a share of the format's attempts, beside every section together. |
-| **Where Each Is Taught** | For each college that offers courses at this level, how much of its teaching is in each format. |
+| **Where Each Is Taught** | For each college that offers courses at this level, how much of its teaching is in each format; with a college chosen, for each of its departments. |
 | **Which Codes Are Which Format** | The schedule's own codes for a section's length and delivery, the format the page reads each as, and any code it could not read. |
 
 Each section's **How this is counted** gives its scope, its floor and the term it reads.

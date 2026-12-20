@@ -246,8 +246,8 @@ COLLEGE_PAGE_READING <- c(this_term = "what is unusual this term", majors = "its
                                                           college = page$college,
                                                           from_term = d$from_term, to_term = d$to_term))),
     online = paste0("?", cedar_share_query("course-formats", list(
-      level = f$level, term_type = f$term_type, campus = f$campus, from_term = f$from_term, to_term = f$to_term,
-      axis = "delivery"))))
+      level = f$level, term_type = f$term_type, campus = f$campus, college = page$college,
+      from_term = f$from_term, to_term = f$to_term, axis = "delivery"))))
 }
 
 # Each link's words and the page it opens.
@@ -262,7 +262,8 @@ COLLEGE_PAGE_LINKS <- list(
   enrollment = c("Its courses and sections in the latest of these terms:", "Bird's Eye > Enrollment"),
   gen_ed = c("Each Gen Ed course, its sections and how they are delivered:", "Bird's Eye > Gen Ed, set to this college"),
   dfw = c("Its departments, and the courses behind the rate:", "Bird's Eye > DFW Rates, set to this college"),
-  online = c("Every format's DFW rate, and the same course taught two ways:", "Bird's Eye > Course Formats"))
+  online = c("Every format's DFW rate, and the same course taught two ways:",
+             "Bird's Eye > Course Formats, set to this college"))
 
 # ── Server ───────────────────────────────────────────────────────────────────
 

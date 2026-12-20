@@ -173,27 +173,36 @@ course_format_who_table <- function(payload, axis, min_share = COURSE_FORMAT_WHO
   list(rows = rows, formats = w$formats, term = term, min_term_n = floor_n, n_small = sum(small))
 }
 
-#' Where each format is taught: its part of each college's attempts
+#' Where each format is taught: its part of each college's attempts, or with
+#' colleges chosen each of their departments'
 #'
 #' @param payload build_course_formats() output.
 #' @param axis "length" or "delivery".
-#' @return `rows`: one row per college that offers a course in scope in the
-#'   page's last term, the most attempts first: `college_name`, `n_attempts`
-#'   (the college's, every format) and a column per format present that term
-#'   (`f1`, ...): the format's share of the college's attempts, 0 to 1.
-#'   `formats`: each key's format. `term`.
+#' @return `rows`: one row per college (department) that offers a course in
+#'   scope in the page's last term, the most attempts first: `unit_name`,
+#'   `n_attempts` (the unit's, every format) and a column per format present
+#'   that term (`f1`, ...): the format's share of the unit's attempts, 0 to
+#'   1. `formats`: each key's format. `term`. `unit`: "college" or
+#'   "department".
 course_format_where_table <- function(payload, axis) {
   a <- .course_formats_axis(payload, axis)
   term <- .course_formats_latest_term(payload)
+  unit <- if (is.null(payload$meta$college)) "college" else "department"
+  name_col <- paste0(unit, "_name")
+  if (!name_col %in% names(a$where$terms)) {
+    stop("[course-formats-view.R] course_format_where_table(): the where-taught series lacks ", name_col, ".",
+         call. = FALSE)
+  }
   long <- a$where$terms[a$where$terms$term == term, , drop = FALSE] %>%
-    dplyr::group_by(college_name) %>%
-    dplyr::mutate(of_college = sum(n_attempts), share = n_attempts / of_college) %>%
+    dplyr::mutate(unit_name = .data[[name_col]]) %>%
+    dplyr::group_by(unit_name) %>%
+    dplyr::mutate(of_unit = sum(n_attempts), share = n_attempts / of_unit) %>%
     dplyr::ungroup()
-  w <- .course_formats_wide(long, "college_name", a$col, "share")
-  totals <- dplyr::distinct(long, college_name, n_attempts = of_college)
-  rows <- dplyr::left_join(totals, w$wide, by = "college_name")
+  w <- .course_formats_wide(long, "unit_name", a$col, "share")
+  totals <- dplyr::distinct(long, unit_name, n_attempts = of_unit)
+  rows <- dplyr::left_join(totals, w$wide, by = "unit_name")
   for (k in names(w$formats)) rows[[k]] <- dplyr::coalesce(rows[[k]], 0)
-  list(rows = dplyr::arrange(rows, dplyr::desc(n_attempts), college_name), formats = w$formats, term = term)
+  list(rows = dplyr::arrange(rows, dplyr::desc(n_attempts), unit_name), formats = w$formats, term = term, unit = unit)
 }
 
 #' One college's formats, term by term: each format's part of its attempts
@@ -211,6 +220,10 @@ course_format_where_table <- function(payload, axis) {
 #'   college's, every format), `pct`; `trend`: one row per format, its
 #'   `direction`; `col`, the format column's name; `min_term_n`).
 course_format_college_series <- function(payload, axis, college) {
+  if (!is.null(payload$meta$college)) {
+    stop("[course-formats-view.R] course_format_college_series() reads the every-college payload, whose ",
+         "where-taught series is by college.", call. = FALSE)
+  }
   a <- .course_formats_axis(payload, axis)
   floor_n <- payload$meta$min_term_n
   if (is.null(floor_n) || is.na(floor_n)) stop("[course-formats-view.R] payload$meta lacks min_term_n.", call. = FALSE)
@@ -328,9 +341,13 @@ course_format_method_notes <- function(payload, section, compare = NULL) {
         paste0("A format with ", few, " that term has no column."),
         paste0("Groups with less than ", sprintf("%.0f%%", 100 * COURSE_FORMAT_WHO_MIN_SHARE), " of the term's attempts are added together in one row.")),
       current = latest, statistics = "course-formats#share"),
-    where = list(
+    where = if (is.null(m$college)) list(
       start = start, count = c(format, "Each row is the college that offers the courses, and adds to 100%. It shows what share of the college's attempts are in each format."),
       caution = "The college is the one that teaches the course, which may not be the student's own.",
+      current = latest, statistics = "course-formats#share") else list(
+      start = start, count = c(format, "Each row is a department of the colleges chosen that offers the courses, and adds to 100%. It shows what share of the department's attempts are in each format."),
+      left_out = "A course no department is assigned to is in a row of its own.",
+      caution = "The department is the one that teaches the course, which may not be the student's own.",
       current = latest, statistics = "course-formats#share"),
     compare = c(list(start = start), course_format_compare_method_notes(compare)),
     stop("[course-formats-view.R] no method note for section ", section, call. = FALSE))

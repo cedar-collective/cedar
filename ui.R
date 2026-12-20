@@ -1773,7 +1773,9 @@ nav_panel(
     nav_panel(
       title = "Course Formats",
       icon = icon("shapes"),
-      courseFormatsUI("course_formats", cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms)
+      courseFormatsUI("course_formats", cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms,
+                      colleges = dfw_rates_college_choices(data_objects[["cedar_attempts"]], cedar_dims,
+                                                           levels = COURSE_FORMAT_LEVELS))
     ), # end Course Formats nav_panel
 
     nav_panel(

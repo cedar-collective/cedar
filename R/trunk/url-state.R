@@ -59,7 +59,7 @@ CEDAR_SHARE_SPECS <- list(
   ),
   "Course Formats" = list(
     slug = "course-formats", prefix = "course_formats-cf", sep = "_", run = "button",
-    fields = c("level", "term_type", "campus", "from_term", "to_term", "axis"),
+    fields = c("level", "term_type", "campus", "college", "from_term", "to_term", "axis"),
     overlay = "course_formats-load-loading-overlay"
   ),
   "Drops" = list(

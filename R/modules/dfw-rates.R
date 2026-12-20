@@ -47,8 +47,8 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
           choices = list(campus = campuses, college = colleges, from_term = terms, to_term = terms,
                          term_type = DFW_RATES_TERM_TYPES),
           selected = opens_on[c("campus", "from_term", "to_term", "term_type")],
-          widths = c(campus = 2, college = 3, from_term = 2, to_term = 2, term_type = 2)),
-        column(1, filter_actions(
+          widths = c(campus = 2, college = 2, from_term = 2, to_term = 2, term_type = 2)),
+        column(2, filter_actions(
           cedar_requires(actionButton(ns("dr_button"), "Show DFW Rates", class = "btn-primary", icon = icon("play")),
                          c(ns("dr_from_term"), ns("dr_to_term")), "Pick the From and To terms first."),
           cedar_link_menu(ns("dr_copy_url"))))

@@ -357,9 +357,10 @@ concepts:
     one, which is all sections together.
   course-formats.where: >-
     Some colleges teach much more online, or in half-terms, than others. For
-    each college that offers courses at this level, this shows how its teaching
-    is divided among the formats. Part of any difference between formats across
-    the university is really a difference between colleges.
+    each college that offers courses at this level, or each department of the
+    colleges chosen, this shows how its teaching is divided among the formats.
+    Part of any difference between formats across the university is really a
+    difference between colleges.
   course-pairs.count: >-
     Some courses seem to go worse when a student takes them in the same term as
     another particular course, and some seem to go better. We check every pair

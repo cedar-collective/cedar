@@ -242,17 +242,20 @@ dfw_rates_page_opt <- function(scope, edges) {
 
 #' The colleges the DFW Rates page offers
 #'
-#' Every college that offers a lower-division course with an attempt, by name.
+#' Every college that offers a course with an attempt at one of `levels`
+#' (DFW Rates reads lower-division courses; Course Formats offers every
+#' course level), by name.
 #' @param attempts `cedar_attempts`.
 #' @param dims The dimension tables, to name the colleges.
+#' @param levels The course levels whose colleges are offered.
 #' @return College codes named "Name (CODE)", in order of name; a code the
 #'   colleges file does not name is offered by its code.
-dfw_rates_college_choices <- function(attempts, dims) {
+dfw_rates_college_choices <- function(attempts, dims, levels = "lower") {
   missing <- setdiff(c("college", "level"), names(attempts))
   if (length(missing)) {
     stop("[dfw-dashboard.R] attempts lacks ", paste(missing, collapse = ", "), call. = FALSE)
   }
-  college_choices(attempts$college[attempts$level %in% "lower"], dims)
+  college_choices(attempts$college[attempts$level %in% levels], dims)
 }
 
 # ── Text preview ──────────────────────────────────────────────────────────────

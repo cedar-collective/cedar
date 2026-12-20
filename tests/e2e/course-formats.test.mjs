@@ -15,8 +15,10 @@
 // delivery redraws without re-reading, shows the note on the pandemic terms
 // and reads online against in person with the main and online campuses
 // together; a level changed alone re-reads nothing and Show Course Formats then
-// re-reads the page; and a copied link restores the level, term type, campus
-// and the way of reading, and runs.
+// re-reads the page; a copied link restores the level, term type, campus
+// and the way of reading, and runs; and a link to one college (AS where
+// offered) restores it, names it on the bar, and lists its departments where
+// each is taught, each row adding to 100%.
 //
 //   node tests/e2e/course-formats.test.mjs
 
@@ -54,7 +56,7 @@ const barTotals = (bars) => {
 try {
   await connect(page, { tab: 'course-formats', expect: 'Course Formats' });
   await waitBuilt();
-  await requireIds(page, [`${NS}cf_level`, `${NS}cf_campus`, `${NS}cf_from_term`, `${NS}cf_to_term`, `${NS}cf_term_type`,
+  await requireIds(page, [`${NS}cf_level`, `${NS}cf_campus`, `${NS}cf_college`, `${NS}cf_from_term`, `${NS}cf_to_term`, `${NS}cf_term_type`,
                           `${NS}cf_button`, `${NS}cf_copy_url`, `${NS}cf_axis`, `${NS}share_plot`, `${NS}rate_plot`,
                           `${NS}latest_table`, `${NS}crossed_table`, `${NS}who_table`, `${NS}where_table`, `${NS}code_table`]);
   const campuses = await page.$eval(`#${NS}cf_campus`, (el) => [...el.selectedOptions].map((o) => o.value).sort());
@@ -187,6 +189,30 @@ try {
     await waitBuilt();
     const eaBars = await plot('share_plot');
     ok(eaBars?.names[0] === 'Online' || eaBars?.names.includes('Online'), `the restored view is read by delivery (${eaBars?.names})`);
+  }
+
+  // One college: the courses it offers, its departments where each is taught.
+  const collegeOptions = await page.$eval(`#${NS}cf_college`, (el) => (el.selectize ? Object.values(el.selectize.options) : []));
+  const pick = collegeOptions.find((o) => o.value === 'AS') || collegeOptions[0];
+  const pickName = pick.label.replace(/ \([^()]*\)$/, '');
+  await connect(page, { tab: 'course-formats', search: `tab=course-formats&autorun=true&level=lower&term_type=fall&campus=ABQ,EA&college=${pick.value}`,
+                        expect: 'Course Formats' });
+  const collegePicked = await waitFor(page, (ns, c) =>
+    (document.getElementById(`${ns}cf_college`)?.selectize?.getValue() || []).join(',') === c, { timeout: 60000, args: [NS, pick.value] });
+  ok(collegePicked, `a link restores the college (${pick.value})`);
+  if (collegePicked) {
+    await waitFor(page, (ns, n) => (document.getElementById(`${ns}scope`)?.innerText || '').includes(n),
+                  { timeout: 300000, args: [NS, pickName] });
+    await waitBuilt();
+    ok((await scopeText()).includes(`offered by ${pickName}`), `the bar says whose courses are read (${(await scopeText()).slice(0, 140)})`);
+    const depts = await readReactable(page, `${NS}where_table`, { limit: 40 });
+    const deptSums = (depts.rows || []).map((r) => sum(percents(r.slice(2))));
+    ok(/^department$/i.test(depts.headers?.[0] || '') && depts.rows?.length >= 2 &&
+       !depts.rows.some((r) => collegeOptions.some((o) => o.label.replace(/ \([^()]*\)$/, '') === r[0])) &&
+       deptSums.every((x) => Math.abs(x - 100) < 1.5),
+       `where each is taught lists its departments, each adding to 100% (${depts.headers?.[0]}: ${depts.rows?.slice(0, 3).map((r) => r[0])})`);
+    const question = await page.$eval(`#${NS}where_question`, (el) => el.textContent.trim());
+    ok(/each department's teaching/.test(question), `its question names departments (${question})`);
   }
 
   const inError = await outputsInError(page, NS);

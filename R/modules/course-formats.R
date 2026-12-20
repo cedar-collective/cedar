@@ -18,9 +18,9 @@
 # payload and R/features/course-formats-view.R shapes what is drawn.
 #
 # Exported functions:
-#   courseFormatsUI(id, campuses, terms), courseFormatsServer(id, ...)
-#   course_formats_payload_job(tables, term_type, campus, from_term, to_term, level)
-#   course_formats_compare_job(tables, term_type, campus, from_term, to_term, level, axis)
+#   courseFormatsUI(id, campuses, terms, colleges), courseFormatsServer(id, ...)
+#   course_formats_payload_job(tables, term_type, campus, from_term, to_term, level, college)
+#   course_formats_compare_job(tables, term_type, campus, from_term, to_term, level, axis, college)
 #   course_formats_preload_jobs(tables, campuses, terms)
 
 # ── UI ───────────────────────────────────────────────────────────────────────
@@ -28,7 +28,11 @@
 # campuses  the teaching campuses to offer; the default ones are selected, and
 #           none selected reads every campus.
 # terms     the graded terms to offer as the first and last term read.
-courseFormatsUI <- function(id, campuses, terms) {
+# colleges  the colleges to offer (dfw_rates_college_choices() at every course
+#           level); none picked reads every college's courses. With one or
+#           more, every section reads the courses they offer, and Where Each
+#           Is Taught their departments.
+courseFormatsUI <- function(id, campuses, terms, colleges) {
   ns <- NS(id)
   terms <- sort(unique(as.integer(terms)))
   # The opening values are the scope the preload builds: one source for both.
@@ -37,15 +41,20 @@ courseFormatsUI <- function(id, campuses, terms) {
     filter_bar(
       "Course Formats",
       "How students do in each kind of section, who takes it and which colleges teach it.",
+      # Two rows: what is read (the courses and the terms), then the term
+      # type and the run. Eight controls do not fit one row.
       fluidRow(
         column(2, selectInput(ns("cf_level"), "Course level", choices = COURSE_FORMAT_LEVELS,
                               selected = opens_on$level)),
-        cedar_rate_scope_inputs(ns, "cf", c("campus", "from_term", "to_term", "term_type"),
-          choices = list(campus = campuses, from_term = terms, to_term = terms,
-                         term_type = DFW_RATES_TERM_TYPES),
-          selected = opens_on[c("campus", "from_term", "to_term", "term_type")],
-          widths = c(campus = 2, term_type = 2)),
-        column(2, filter_actions(
+        cedar_rate_scope_inputs(ns, "cf", c("campus", "college", "from_term", "to_term"),
+          choices = list(campus = campuses, college = colleges, from_term = terms, to_term = terms),
+          selected = opens_on[c("campus", "from_term", "to_term")],
+          widths = c(campus = 3, college = 3, from_term = 2, to_term = 2))
+      ),
+      fluidRow(
+        cedar_rate_scope_inputs(ns, "cf", "term_type", choices = list(term_type = DFW_RATES_TERM_TYPES),
+                                selected = opens_on["term_type"], widths = c(term_type = 3)),
+        column(3, filter_actions(
           cedar_requires(actionButton(ns("cf_button"), "Show Course Formats", class = "btn-primary", icon = icon("play")),
                          c(ns("cf_from_term"), ns("cf_to_term")), "Pick the From and To terms first."),
           cedar_link_menu(ns("cf_copy_url"))))
@@ -125,7 +134,9 @@ courseFormatsUI <- function(id, campuses, terms) {
       ),
       dashboard_section(
         "Where Each Is Taught",
-        "How much of each college's teaching is in each kind of section, in the latest term.",
+        # Each college, or with colleges chosen each of their departments: the server words it.
+        tags$span(id = ns("where_question"), class = "shiny-text-output",
+                  "How much of each college's teaching is in each kind of section, in the latest term."),
         method = uiOutput(ns("method_where")), concept = "course-formats.where",
         reactable::reactableOutput(ns("where_table"))
       ),
@@ -163,26 +174,28 @@ courseFormatsUI <- function(id, campuses, terms) {
 
 COURSE_FORMATS_TABLES <- c("attempts", "sections", "student_terms", "dims", "edges", "formats")
 
-# The payload for one course level, term type, teaching campuses and term range.
-course_formats_payload_job <- function(tables, term_type, campus, from_term, to_term, level) {
+# The payload for one course level, term type, teaching campuses, term range
+# and the colleges chosen (NULL, every college: the page's opening scope).
+course_formats_payload_job <- function(tables, term_type, campus, from_term, to_term, level, college = NULL) {
   missing <- setdiff(COURSE_FORMATS_TABLES, names(tables)[!vapply(tables, is.null, logical(1))])
   if (length(missing) > 0L) {
     stop("[course-formats.R] The Course Formats page needs: ", paste(missing, collapse = ", "), call. = FALSE)
   }
-  scope <- course_formats_page_scope(term_type, campus, from_term, to_term, level)
-  list(key = list("course_formats", scope$level, scope$term_type, scope$campus, scope$from_term, scope$to_term),
+  scope <- course_formats_page_scope(term_type, campus, from_term, to_term, level, college)
+  list(key = list("course_formats", scope$level, scope$term_type, scope$campus, scope$from_term, scope$to_term,
+                  scope$college),
        build = function() build_course_formats(tables$attempts, tables$sections, tables$student_terms, tables$dims,
                                                tables$formats, course_formats_page_opt(scope, tables$edges)))
 }
 
 # The same course taught two ways, for one scope and one part of the format.
-course_formats_compare_job <- function(tables, term_type, campus, from_term, to_term, level, axis) {
-  job <- course_formats_payload_job(tables, term_type, campus, from_term, to_term, level)
+course_formats_compare_job <- function(tables, term_type, campus, from_term, to_term, level, axis, college = NULL) {
+  job <- course_formats_payload_job(tables, term_type, campus, from_term, to_term, level, college)
   if (length(axis) != 1L || !axis %in% COURSE_FORMAT_AXES) {
     stop("[course-formats.R] The comparison reads one part of the format: ", paste(COURSE_FORMAT_AXES, collapse = ", "),
          call. = FALSE)
   }
-  scope <- course_formats_page_scope(term_type, campus, from_term, to_term, level)
+  scope <- course_formats_page_scope(term_type, campus, from_term, to_term, level, college)
   list(key = c(list("course_formats_compare", axis), job$key[-1L]),
        build = function() get_course_format_comparison(tables$attempts, tables$sections, tables$student_terms,
                                                        tables$formats,
@@ -214,14 +227,15 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
 
     cedar_copy_url_observer(input, session, "cf_copy_url", spec_title = "Course Formats",
                             values_fn = function() list(level = input$cf_level, term_type = input$cf_term_type,
-                                                        campus = input$cf_campus, from_term = input$cf_from_term,
+                                                        campus = input$cf_campus, college = input$cf_college,
+                                                        from_term = input$cf_from_term,
                                                         to_term = input$cf_to_term, axis = input$cf_axis))
 
     # The page shows the opening scope when it is first opened, then whatever
     # the controls hold when Show Course Formats is pressed (or a link restores them).
     run <- cedar_run_trigger(input, session, "cf_button", spec_title = "Course Formats")
     shown <- cedar_shown_scope(input, session, run, active,
-                               c("cf_level", "cf_term_type", "cf_campus", "cf_from_term", "cf_to_term"),
+                               c("cf_level", "cf_term_type", "cf_campus", "cf_college", "cf_from_term", "cf_to_term"),
                                spec_title = "Course Formats")
 
     # Shared by every session: the tables are fixed for the life of the process.
@@ -236,7 +250,8 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
                          duration = 6, id = "course_formats_term_order")
         req(FALSE)
       }
-      job <- course_formats_payload_job(tables, s$cf_term_type, s$cf_campus, s$cf_from_term, s$cf_to_term, s$cf_level)
+      job <- course_formats_payload_job(tables, s$cf_term_type, s$cf_campus, s$cf_from_term, s$cf_to_term, s$cf_level,
+                                        s$cf_college)
       cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "course_formats", function() {
         tryCatch(job$build(), error = function(e) {
           showNotification(paste("Course Formats:", conditionMessage(e)), type = "error", duration = 10)
@@ -327,7 +342,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
       s <- showing()
       req(identical(sent(), s))
       job <- course_formats_compare_job(tables, s$cf_term_type, s$cf_campus, s$cf_from_term, s$cf_to_term, s$cf_level,
-                                        s$axis)
+                                        s$axis, s$cf_college)
       cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "course_formats_compare",
                                   label = "Comparing the same course taught two ways\u2026", function() {
         tryCatch(job$build(), error = function(e) {
@@ -447,9 +462,14 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
       p <- payload(); req(p)
       t <- course_format_where_table(p, axis())
       .course_formats_wide_reactable(t, list(
-        college_name = reactable::colDef(name = "College", minWidth = 220),
+        unit_name = reactable::colDef(name = if (t$unit == "college") "College" else "Department", minWidth = 220),
         n_attempts = cedar_count_coldef("Attempts")
-      ), paste0(fmt_term(t$term), ": share of the college's attempts"))
+      ), paste0(fmt_term(t$term), ": share of the ", t$unit, "'s attempts"))
+    })
+    output$where_question <- renderText({
+      p <- payload(); req(p)
+      if (is.null(p$meta$college)) "How much of each college's teaching is in each kind of section, in the latest term."
+      else "How much of each department's teaching is in each kind of section, in the latest term."
     })
     output$method_where <- renderUI({ p <- payload(); req(p); .course_formats_notes(p, "where") })
 

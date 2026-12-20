@@ -154,7 +154,7 @@ test_that("one college's formats, term by term, are its where-taught shares of e
   expect_equal(s$series$pct, 100 * s$series$k / s$series$n)
   # The latest term matches the page's where-taught table.
   latest <- course_format_where_table(p, "delivery")
-  as_row <- latest$rows[latest$rows$college_name == "College of Arts and Sciences", ]
+  as_row <- latest$rows[latest$rows$unit_name == "College of Arts and Sciences", ]
   last <- s$series[s$series$term == latest$term, ]
   expect_equal(unname(unlist(as_row[names(latest$formats)])),
                last$pct[match(latest$formats, as.character(last$delivery_format))] / 100)
@@ -165,6 +165,37 @@ test_that("one college's formats, term by term, are its where-taught shares of e
   high$meta$min_term_n <- 101L
   expect_equal(nrow(course_format_college_series(high, "delivery", "AS")$series), 0L)
   expect_error(course_format_college_series(p, "colour", "AS"), "axis")
+})
+
+test_that("a college chosen reads the courses it offers, and where each is taught by its departments", {
+  every <- df_formats()
+  as <- df_formats(modifyList(df01_fall_opt, list(college = "AS")))
+  expect_equal(as$meta$college, "AS")
+  expect_equal(as$meta$college_name, unname(college_code_names(test_dims)[["AS"]]))
+  expect_null(every$meta$college)
+  # Its attempts are its row of the every-college where-taught series.
+  every_where <- every$by$length$where$terms
+  expect_equal(as$overall$terms$n_attempts,
+               unname(vapply(split(every_where$n_attempts[every_where$college == "AS"],
+                                   every_where$term[every_where$college == "AS"]), sum, numeric(1))))
+  # Where each is taught: its departments, adding to the college's attempts.
+  latest <- course_format_where_table(as, "length")
+  expect_equal(latest$unit, "department")
+  every_latest <- course_format_where_table(every, "length")
+  expect_equal(every_latest$unit, "college")
+  expect_equal(sum(latest$rows$n_attempts),
+               every_latest$rows$n_attempts[every_latest$rows$unit_name == as$meta$college_name])
+  expect_false(any(latest$rows$unit_name %in% every_latest$rows$unit_name))
+  expect_true("department_name" %in% names(as$by$delivery$where$terms))
+  # The scope bar says whose courses are read; the College page reads the
+  # every-college payload only.
+  expect_match(describe_course_formats_scope(as)[["Courses"]], as$meta$college_name, fixed = TRUE)
+  expect_error(course_format_college_series(as, "delivery", "AS"), "every-college payload")
+  expect_error(df_formats(modifyList(df01_fall_opt, list(college = ""))), "college codes")
+  # The page's scope carries the college sorted, and its options pass it on.
+  scope <- course_formats_page_scope("fall", "ABQ", 201980L, 202280L, "lower", c("UC", "AS"))
+  expect_equal(scope$college, c("AS", "UC"))
+  expect_equal(course_formats_page_opt(scope, df01_edges)$college, c("AS", "UC"))
 })
 
 test_that("the code table lists the file and then what the file does not hold", {
