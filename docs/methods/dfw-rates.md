@@ -170,9 +170,9 @@ its students' other attempts that term (within the courses the page reads, every
 beside what students in the same term and GPA cell who did not take the course got in all of theirs:
 the reference leaves out every attempt of the course's own students. A student with no other attempt
 that term is not read. A course is read with 100 students who had another course, and a term with 20.
-Its gap is the pooled difference; its standard error is binomial over the expected rate,
-√(Σ n·p(1−p))/Σ n. It is listed when the gap is more than three standard errors and it is worse in at
-least three of the terms read and in most of them. Pooling over the scope's whole range of terms,
+Its gap is the pooled difference; its standard error is binomial at the pooled expected rate p over
+its students' n other attempts, √(p(100−p)/n) points. It is listed when the gap is more than three
+standard errors and it is worse in at least three of the terms read and in most of them. Pooling over the scope's whole range of terms,
 not the three-term window, is deliberate: a course that gathers students who struggle does so
 because of who is placed in it, which changes slowly.
 
