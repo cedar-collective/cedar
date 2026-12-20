@@ -12,6 +12,12 @@
 #   sections                         get_dfw_section_spread() how far apart
 #                                    a course's sections are, and whether
 #                                    that is changing
+#   struggle$groups                  get_dfw_group_gaps()    which groups of
+#                                    students get DFW grades in more of their
+#                                    courses, raw and at the same GPA
+#   struggle$courses                 get_dfw_other_course_gaps() whose
+#                                    students get them in more of their
+#                                    other courses
 # format_dfw_dashboard() is the one text rendering of it (text-first preview).
 # The payload is typed and unrounded; a page rounds once, in its display.
 #
@@ -27,6 +33,8 @@
 # Depends on: get_dfw_term_series() (cones/dfw-term-series.R)
 #             get_dfw_course_board() (cones/dfw-course-board.R)
 #             get_dfw_section_spread() (cones/dfw-section-spread.R)
+#             get_dfw_group_gaps() (cones/dfw-group-gaps.R)
+#             get_dfw_other_course_gaps() (cones/dfw-other-courses.R)
 #             college_code_names() (branches/dims.R), fmt_term() (trunk/utils.R)
 
 DFW_COLLEGE_UNDECIDED <- "College not decided"
@@ -35,15 +43,23 @@ DFW_DEPARTMENT_UNDECIDED <- "Department not decided"
 # A term whose NR grades are at least this share of its attempts is named.
 DFW_NR_NOTE_SHARE <- 0.01
 
+# Who struggles in every course: the groupings read, each named for a reader
+# (student_term_group_tables()' groupings and the cone's own high-school GPA
+# bands), and for a grouping of two the group read against the other.
+DFW_STRUGGLE_GROUPINGS <- c(pell = "Pell eligibility", first_gen = "First generation",
+                            race = "Race and ethnicity", hs_gpa = "High-school GPA, first term here")
+DFW_STRUGGLE_FOCAL <- list(pell = "Pell eligible", first_gen = "First generation")
+
+# if_else(), not ifelse(): no codes (a list with no course) stays character.
 .dfw_dash_college_names <- function(codes, dims) {
-  names <- college_code_names(dims)[codes]
-  unname(dplyr::coalesce(names, ifelse(is.na(codes), DFW_COLLEGE_UNDECIDED, codes)))
+  names <- unname(college_code_names(dims)[codes])
+  dplyr::coalesce(names, dplyr::if_else(is.na(codes), DFW_COLLEGE_UNDECIDED, codes))
 }
 
 .dfw_dash_department_names <- function(codes, dims) {
   units <- unit_names(dims)
   names <- units$dept_name[match(codes, units$dept_code)]
-  dplyr::coalesce(names, ifelse(is.na(codes), DFW_DEPARTMENT_UNDECIDED, codes))
+  dplyr::coalesce(names, dplyr::if_else(is.na(codes), DFW_DEPARTMENT_UNDECIDED, codes))
 }
 
 # The colleges a scope names: NULL for every college, else distinct codes.
@@ -65,9 +81,17 @@ DFW_NR_NOTE_SHARE <- 0.01
 #'   the colleges that offer the course; NULL for UNM), `from_term` and `to_term`
 #'   (NULL for the whole history), `data_edges`, and the cones' thresholds
 #'   (`n_window`, `min_window_n`, `min_term_n`, `min_trend_terms`,
-#'   `min_section_n`, `min_sections`).
+#'   `min_section_n`, `min_sections`). The group gaps share the series'
+#'   `min_term_n` and `n_window` (attempts a term, terms in the window); the
+#'   course screen counts students, so its floors are its own:
+#'   `struggle_courses`, a list of get_dfw_other_course_gaps()' `min_n`,
+#'   `min_term_n`, `min_terms` and `z_min` (its defaults when absent).
 #' @param student_terms `cedar_student_terms`, for `by_standing`; without it
 #'   the payload has none (the page always passes it).
+#' @param applicants,groups `cedar_applicants` and
+#'   student_term_group_tables() output, for `struggle`, with
+#'   `student_terms`; given together or not at all. Without them the payload
+#'   has none (the page always passes them).
 #' @return A list of class `dfw_dashboard`: `overall`, `by_campus`,
 #'   `by_college` (get_dfw_term_series() output; `by_campus` reads every
 #'   campus whatever `campus` says, so the page can set each campus beside
@@ -80,14 +104,23 @@ DFW_NR_NOTE_SHARE <- 0.01
 #'   to `by_department` (the series by the department that offers the
 #'   course, with `department_name`); `university` is UNM's own series, the
 #'   line the college is read against (NULL without a college). `meta`
-#'   carries `college` and `college_name`.
+#'   carries `college` and `college_name`. `struggle`: `groups`
+#'   (get_dfw_group_gaps() over the groupings of DFW_STRUGGLE_GROUPINGS) and
+#'   `courses` (get_dfw_other_course_gaps(), with `college_name`); a
+#'   college's groups read its courses, its courses' students every
+#'   college's.
 #'
 #'   A college's `overall` is the same series as its row of UNM's
 #'   `by_college` (the College page reads that row): one calculation, its
 #'   attempts filtered rather than grouped.
-build_dfw_dashboard <- function(attempts, dims, opt = list(), student_terms = NULL) {
+build_dfw_dashboard <- function(attempts, dims, opt = list(), student_terms = NULL, applicants = NULL,
+                                groups = NULL) {
   opt$level <- opt$level %||% "lower"
   opt$college <- .dfw_dash_colleges(opt$college)
+  if (is.null(applicants) != is.null(groups) || (!is.null(groups) && is.null(student_terms))) {
+    stop("[dfw-dashboard.R] who struggles in every course reads student_terms, applicants and groups together; ",
+         "give all three or neither applicants nor groups.", call. = FALSE)
+  }
   overall <- get_dfw_term_series(attempts, opt)
   # A college's rate is read against UNM's: its own line, the same scope
   # with every college.
@@ -113,9 +146,26 @@ build_dfw_dashboard <- function(attempts, dims, opt = list(), student_terms = NU
   courses <- get_dfw_course_board(attempts, opt)
   courses$courses$college_name <- .dfw_dash_college_names(courses$courses$college, dims)
   sections <- get_dfw_section_spread(attempts, opt)
+  struggle <- if (is.null(groups)) NULL else {
+    missing <- setdiff(setdiff(names(DFW_STRUGGLE_GROUPINGS), DFW_GROUP_GAP_HS_GPA), names(groups))
+    if (length(missing) > 0L) {
+      stop("[dfw-dashboard.R] groups lacks ", paste(missing, collapse = ", "), call. = FALSE)
+    }
+    read <- groups[setdiff(names(DFW_STRUGGLE_GROUPINGS), DFW_GROUP_GAP_HS_GPA)]
+    # The course screen's floors count students: the series' are not its own.
+    course_opt <- utils::modifyList(opt[setdiff(names(opt), c("min_n", "min_term_n", "min_terms", "z_min"))],
+                                    opt$struggle_courses %||% list())
+    course_opt$struggle_courses <- NULL
+    other <- get_dfw_other_course_gaps(attempts, student_terms, applicants, course_opt)
+    other$courses$college_name <- .dfw_dash_college_names(other$courses$college, dims)
+    list(groups = get_dfw_group_gaps(attempts, student_terms, applicants, read,
+                                     utils::modifyList(opt, list(focal = DFW_STRUGGLE_FOCAL))),
+         courses = other)
+  }
   structure(list(
     overall = overall, university = university, by_campus = by_campus, by_college = by_college,
     by_department = by_department, by_standing = by_standing, courses = courses, sections = sections,
+    struggle = struggle,
     meta = list(term_type = opt$term_type, level = opt$level, campus = opt$campus,
                 college = opt$college,
                 college_name = if (is.null(opt$college)) NULL else .dfw_dash_college_names(opt$college, dims),
@@ -367,6 +417,34 @@ dfw_spread_direction_phrase <- function(t) {
                    unname(.dfw_dash_direction[groups$direction]))))
 }
 
+# Who struggles in every course: each group's gap over the window, raw and
+# at the same GPA (dfw_struggle_group_table(), the page's table too), then
+# the courses whose students fail more of their other courses.
+.dfw_dash_struggle <- function(payload, n_list) {
+  g <- payload$struggle$groups
+  rows <- dfw_struggle_group_table(payload)
+  c_meta <- payload$struggle$courses$meta
+  more <- payload$struggle$courses$courses %>% dplyr::filter(more)
+  pts <- function(x) ifelse(is.na(x), "—", sprintf("%+.1f", x))
+  c(paste0("8. Who struggles in every course (", paste(vapply(g$meta$window_terms, fmt_term, character(1)),
+                                                        collapse = ", "), ")"),
+    "  Each group's DFW rate beside everyone else's, and beside students with the same GPA (points):",
+    sprintf("    %-32s %-22s %6s of %6s attempts, others %6s: %6s; same GPA %6s", rows$grouping_label,
+            substr(rows$group, 1, 22), .dfw_dash_pct(rows$dfw_pct), fmt_count(rows$n_attempts),
+            .dfw_dash_pct(rows$others_pct), pts(rows$gap_pts), pts(rows$gap_same_gpa_pts)),
+    paste0("  Left out of the same-GPA gap: ", fmt_count(g$meta$counts$n_no_band[1]), " of ",
+           fmt_count(g$meta$counts$n_on_file[1]), " attempts in these terms, with no GPA history we can rebuild."),
+    paste0("  Courses whose students get DFW grades in more of their other courses than students with the same GPA",
+           " (", nrow(more), " of ", nrow(payload$struggle$courses$courses), " read; beyond chance in ",
+           c_meta$min_terms, " or more terms):"),
+    if (nrow(more) == 0L) "    none" else {
+      top <- utils::head(more, n_list)
+      sprintf("    %-18s %6s in their other courses against %6s expected  %s  (%s students)",
+              paste0(top$course, " (", top$campus, ")"), .dfw_dash_pct(top$other_pct),
+              .dfw_dash_pct(top$expected_pct), pts(top$gap_pts), fmt_count(top$n_students))
+    })
+}
+
 .dfw_dash_standing <- function(payload) {
   # Each group's line in the groups' own order (a first term here first),
   # then the page's last term: who took the courses and who got the DFW
@@ -417,6 +495,7 @@ format_dfw_dashboard <- function(payload, n_list = 15L) {
           } else {
             .dfw_dash_groups(payload$by_department, "department_name", "6. By department (first term -> last, trend)")
           },
-          if (!is.null(payload$by_standing)) c("", .dfw_dash_standing(payload))),
+          if (!is.null(payload$by_standing)) c("", .dfw_dash_standing(payload)),
+          if (!is.null(payload$struggle)) c("", .dfw_dash_struggle(payload, n_list))),
         collapse = "\n")
 }

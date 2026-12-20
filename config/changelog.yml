@@ -3,6 +3,34 @@
 
 changelog:
 
+  - version: "v2.7.0"
+    date: "2026-12-19"
+    title: "CEDAR 2.7 — each college, read from its own page and from Bird's Eye"
+    type: "minor"
+    highlights:
+      - title: "The college's term at the top of its page"
+        text: "The College page opens on This Term: the college's courses that look unusual in the term students are registering for, the signals Regstats gave, with the college's trends below."
+        icon: "building-columns"
+        tab: "college"
+      - title: "Who struggles in every course"
+        text: "Bird's Eye > DFW Rates shows which groups known at registration get D, F and W grades in more of their courses, beside students who came in with the same GPA, and the courses where students who need support are gathered."
+        icon: "people-group"
+        tab: "dfw-rates"
+    items:
+      - kind: new
+        text: "The College page opens on This Term: the college's courses that look unusual in the term students are registering for, Regstats' signals at the top of the page. Six cards give how many courses are on each of Regstats' lists (more students than usual, fewer, students waiting, seats nearly always taken, early drops, late drops) with the three with the most students, each opening Regstats on that list set to the same college and term. Worth a Look follows, in its three groups. All colleges shows This Term for every college at once, and This Term's settings hold the course levels and Regstats' thresholds, in a fold that says when any is changed."
+        tab: "college"
+      - kind: new
+        text: "DFW Rates reads one college. Pick a college and every section reads the lower-division courses it offers: its rate term by term with UNM's as a dotted line and its gap from UNM in points, its courses, the courses changing, its sections, its departments where the colleges were, and its students by classification. The College page's DFW figure opens it set to that college, and a line under the college's own chart leads back. A line under By Campus, College and Department leads to Course Formats, for the same terms by how long a section runs and how it is delivered."
+      - kind: new
+        text: "DFW Rates shows who struggles in every course. A new section, Who Struggles in Every Course, takes groups known when students register (Pell eligibility, first generation, race and ethnicity, and a first-term student's high-school GPA) and shows how many more of each group's grades over the last three terms were a D, F or W than everyone else's, then than those of students who came in with the same GPA, so a gap the GPA does not account for stands out. Under it, the courses whose students get D, F and W grades in more of their other courses than students with their GPA: where students who need more support are gathered. The groups overlap and the page says so; it shows where support is needed, not why."
+        tab: "dfw-rates"
+      - kind: clearer
+        text: "Cards look the same on every page. A figure is drawn at the same size wherever it sits in a row of figures, a finding's count larger beside what it splits into, and a chart's one figure larger still; the small line over a card, what a figure counts and the note under it are set alike everywhere, in light and dark mode. Cards that open a page or a list, on Home, College and Regstats, look and behave alike, and none is underlined. Pathways' outcome cards keep their colours by what each outcome means and now follow dark mode."
+      - kind: easier
+        text: "Regstats gives its results in a few seconds, where every college at once could take a minute. It reads each course's earlier terms in one pass, and its numbers are the same as before."
+        tab: "registration"
+
   - version: "v2.6.0"
     date: "2026-12-12"
     title: "CEDAR 2.6 — open seats, read more closely"
@@ -104,16 +132,6 @@ changelog:
       - kind: new
         text: "Drops, a new page under Courses, for planning which courses and sections to offer. Term by term, one term type at a time, it shows the share of registrations dropped before the drop deadline and the share of students at census who withdrew after it, each beside its line, with a term that has not ended drawn on its own as its count so far. Where They Drop reads the same two shares by college, course level, section length and campus, each group beside every course, with the group furthest above it named. Which Courses lists every course that lost a student in the latest term with grades, the most withdrawals first, beside its usual share, and the courses that lost more students than they usually do, with a course's second-half sections on a row of their own. Who Drops reads the same two shares by the students who dropped: class standing, first term here or continuing, the credit load they carried, and major."
         tab: "drops"
-      - kind: easier
-        text: "Regstats gives its results in a few seconds, where every college at once could take a minute. It reads each course's earlier terms in one pass, and its numbers are the same as before."
-        tab: "registration"
-      - kind: new
-        text: "The College page opens on This Term: the college's courses that look unusual in the term students are registering for, Regstats' signals at the top of the page. Six cards give how many courses are on each of Regstats' lists (more students than usual, fewer, students waiting, seats nearly always taken, early drops, late drops) with the three with the most students, each opening Regstats on that list set to the same college and term. Worth a Look follows, in its three groups. All colleges shows This Term for every college at once, and This Term's settings hold the course levels and Regstats' thresholds, in a fold that says when any is changed."
-        tab: "college"
-      - kind: clearer
-        text: "Cards look the same on every page. A figure is drawn at the same size wherever it sits in a row of figures, a finding's count larger beside what it splits into, and a chart's one figure larger still; the small line over a card, what a figure counts and the note under it are set alike everywhere, in light and dark mode. Cards that open a page or a list, on Home, College and Regstats, look and behave alike, and none is underlined. Pathways' outcome cards keep their colours by what each outcome means and now follow dark mode."
-      - kind: new
-        text: "DFW Rates reads one college. Pick a college and every section reads the lower-division courses it offers: its rate term by term with UNM's as a dotted line and its gap from UNM in points, its courses, the courses changing, its sections, its departments where the colleges were, and its students by classification. The College page's DFW figure opens it set to that college, and a line under the college's own chart leads back. A line under By Campus, College and Department leads to Course Formats, for the same terms by how long a section runs and how it is delivered."
 
   - version: "v2.5.0"
     date: "2026-12-05"

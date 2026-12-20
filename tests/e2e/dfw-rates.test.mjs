@@ -60,7 +60,8 @@ try {
   await requireIds(page, ['dfw_rates-dr_term_type', 'dfw_rates-dr_campus', 'dfw_rates-dr_from_term',
                           'dfw_rates-dr_to_term', 'dfw_rates-dr_button', 'dfw_rates-dr_copy_url',
                           'dfw_rates-overall_plot', 'dfw_rates-course_table', 'dfw_rates-campus_table',
-                          'dfw_rates-standing_plot', 'dfw_rates-standing_latest']);
+                          'dfw_rates-standing_plot', 'dfw_rates-standing_latest', 'dfw_rates-struggle_groups',
+                          'dfw_rates-struggle_table', 'dfw_rates-struggle_courses', 'dfw_rates-method_struggle']);
   const campuses = await page.$eval('#dfw_rates-dr_campus', (el) => [...el.selectedOptions].map((o) => o.value).sort());
   ok(campuses.join(',') === 'ABQ,EA', `the page opens on ABQ and EA (${campuses})`);
 
@@ -192,9 +193,44 @@ try {
   ok(standingTrend.rows?.length >= standing?.names.length - 1 && standingTrend.rows.every((r) => r[0]?.length > 0),
      `the fold under the chart holds a trend for each group drawn (${standingTrend.rows?.length} rows)`);
 
-  const methods = await page.evaluate(() => [...document.querySelectorAll('#dfw_rates-method_overall, #dfw_rates-method_courses, #dfw_rates-method_changing, #dfw_rates-method_sections, #dfw_rates-method_groups, #dfw_rates-method_standing')]
+  // Who Struggles in Every Course: each group's two gaps on one line, its
+  // rates behind the chart, the overlap said in a caveat, and the courses
+  // whose students fail more of their others, each bar naming both rates.
+  const struggle = await plot('struggle_plot');
+  ok(struggle && struggle.names.join('|') === 'Beside every other student|Beside students with the same GPA'
+     && struggle.n[0] >= 8 && struggle.n[1] > 0 && struggle.n[1] < struggle.n[0],
+     `the group chart sets each group's gap beside its same-GPA gap, high-school GPA with one (${struggle?.names}: ${struggle?.n})`);
+  const groupRows = await readReactable(page, `${NS}struggle_table`, { limit: 40 });
+  const gapCol = colIndex(groupRows.headers || [], 'Gap');
+  const sameCol = colIndex(groupRows.headers || [], 'Gap, same GPA');
+  ok(groupRows.rows?.length >= struggle?.n[0] && gapCol >= 0 && sameCol >= 0
+     && groupRows.rows.every((r) => /^[+−-]\d+\.\d$|^—$/.test(r[gapCol]) && /^[+−-]\d+\.\d$|^—$/.test(r[sameCol])),
+     `the table behind it gives every group both gaps as signed points (${groupRows.rows?.length} rows: ${groupRows.headers})`);
+  const caveat = await page.evaluate(() => [...document.querySelectorAll('.tab-pane.active summary .cedar-info-summary-title')]
+    .map((t) => t.textContent.trim()).find((t) => /overlap/i.test(t)) || '');
+  ok(/groups overlap/i.test(caveat), `a caveat says the groups overlap (${caveat})`);
+  const strugglingBars = await page.evaluate(() => {
+    const root = document.getElementById('dfw_rates-struggle_course_plot');
+    const p = root?.classList.contains('js-plotly-plot') ? root : root?.querySelector('.js-plotly-plot');
+    return p?.data ? { n: (p.data[0].x || []).length, text: p.data[0].text || [], x: p.data[0].x || [] } : null;
+  });
+  ok(strugglingBars && strugglingBars.n > 0 && strugglingBars.n <= 15
+     && strugglingBars.text.every((t) => /% against .*% · [\d,]+ students$/.test(t))
+     && strugglingBars.x.every((v, i, a) => v > 0 && (i === 0 || v <= a[i - 1])),
+     `the struggling courses are bars, largest gap first, each with its rates and students (${strugglingBars?.n}: ${strugglingBars?.text?.[0]})`);
+  const struggleCourses = await readReactable(page, `${NS}struggle_course_table`, { limit: 15 });
+  ok(struggleCourses.rows?.length >= Math.min(15, strugglingBars?.n || 0) && colIndex(struggleCourses.headers || [], 'Same GPA, not in it') >= 0,
+     `the table behind them lists every course, beside its same-GPA reference (${struggleCourses.rows?.length}: ${struggleCourses.headers})`);
+  const struggleText = await page.evaluate(() => {
+    const plot = document.getElementById('dfw_rates-struggle_plot');
+    return plot?.closest('.cedar-dashboard-section, section')?.innerText || '';
+  });
+  ok(struggleText.length > 0 && !/at[- ]risk|deficit|underperform|weak students|bad students/i.test(struggleText),
+     'the section says gaps, never a deficit word');
+
+  const methods = await page.evaluate(() => [...document.querySelectorAll('#dfw_rates-method_overall, #dfw_rates-method_courses, #dfw_rates-method_changing, #dfw_rates-method_sections, #dfw_rates-method_groups, #dfw_rates-method_standing, #dfw_rates-method_struggle')]
     .map((m) => m.textContent.trim().length));
-  ok(methods.length === 6 && methods.every((n) => n > 80), `every section's method is filled (${methods})`);
+  ok(methods.length === 7 && methods.every((n) => n > 80), `every section's method is filled (${methods})`);
   const text = await page.evaluate(() => document.querySelector('.tab-pane.active')?.innerText || '');
   ok(!/instructor:/i.test(text) && !/\binstructor name\b/i.test(text), 'no instructor is named on the page');
 
@@ -280,6 +316,10 @@ try {
   const collegeCol = colIndex(collegeCourses.headers || [], 'College');
   ok(collegeCol >= 0 && collegeCourses.rows?.length > 0 && collegeCourses.rows.every((r) => r[collegeCol] === collegeName),
      `the course table lists the college's courses alone (${[...new Set(collegeCourses.rows?.map((r) => r[collegeCol]))]})`);
+  const collegeStruggle = await readReactable(page, `${NS}struggle_course_table`, { limit: 15 });
+  const struggleCollegeCol = colIndex(collegeStruggle.headers || [], 'College');
+  ok(struggleCollegeCol >= 0 && collegeStruggle.rows?.length > 0 && collegeStruggle.rows.every((r) => r[struggleCollegeCol] === collegeName),
+     `the struggling courses are the college's own (${[...new Set(collegeStruggle.rows?.map((r) => r[struggleCollegeCol]))]})`);
   const links = await page.evaluate(() => ({
     college: document.querySelector('#dfw_rates-college_link a')?.getAttribute('href') || '',
     formats: document.querySelector('#dfw_rates-formats_link a')?.getAttribute('href') || '',

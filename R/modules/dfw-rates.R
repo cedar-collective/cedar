@@ -18,7 +18,7 @@
 #
 # Exported functions:
 #   dfwRatesUI(id, campuses, terms, colleges)
-#   dfwRatesServer(id, attempts, student_terms, dims, edges, active)
+#   dfwRatesServer(id, attempts, student_terms, applicants, programs, dims, edges, active)
 #   dfw_rates_payload_job()                          a shared result's key and build
 #   dfw_rates_preload_jobs(tables, campuses, terms)  the opening scope's, for the preload
 
@@ -140,6 +140,26 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
       ),
       # Its heading names the term, so the server writes it.
       uiOutput(ns("standing_latest"))
+    ),
+    dashboard_section(
+      "Who Struggles in Every Course",
+      "Which groups of students, known when they register, get D, F and W grades in more of their courses, and which courses gather them.",
+      method = uiOutput(ns("method_struggle")),
+      dashboard_subsection(
+        "Groups Known When They Register",
+        "How many more of each group's attempts got a D, F or W than everyone else's, and than those of students who came in with the same GPA.",
+        uiOutput(ns("struggle_groups")),
+        cedar_data_panel(reactable::reactableOutput(ns("struggle_table")),
+                         description = "Each group's rates and both gaps, and its gap term by term."),
+        info_panel(
+          "The groups overlap, and their gaps are not added", tone = "warning",
+          p("A Pell-eligible student is more often first generation, so the same students sit in several groups. Each gap stands on its own. A gap says where more support is needed; it does not say why the group's grades differ."))
+      ),
+      dashboard_subsection(
+        "Courses Whose Students Fail More of Their Others",
+        "Courses whose students get D, F and W grades in more of their other courses than students with the same GPA who did not take them: where students who need more support are gathered.",
+        uiOutput(ns("struggle_courses"))
+      )
     ))
   )
 }
@@ -358,6 +378,49 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
   ), page_size = 25L)
 }
 
+# Who struggles in every course: each group's rates and gaps, the raw gap's
+# terms as a small line.
+.dfw_rates_struggle_reactable <- function(rows) {
+  series <- rows$series
+  terms <- rows$series_terms
+  d <- dplyr::select(rows, grouping_label, label, n_attempts, dfw_pct, others_pct, gap_pts, gap_same_gpa_pts) %>%
+    dplyr::mutate(trend = NA_character_)
+  .dfw_rates_table(d, list(
+    grouping_label = reactable::colDef(name = "Grouping", minWidth = 150),
+    label = reactable::colDef(name = "Group", minWidth = 190),
+    n_attempts = cedar_count_coldef("Attempts"),
+    dfw_pct = .dfw_rates_rate_coldef("DFW rate"),
+    others_pct = .dfw_rates_rate_coldef("Everyone else"),
+    gap_pts = reactable::colDef(name = "Gap", align = "right", cell = function(value) .dfw_view_pts(value)),
+    gap_same_gpa_pts = reactable::colDef(name = "Gap, same GPA", align = "right",
+                                         cell = function(value) .dfw_view_pts(value)),
+    trend = reactable::colDef(name = "Gap term by term", minWidth = 120, html = TRUE, cell = function(value, index) {
+      x <- series[[index]]
+      title <- paste0(vapply(terms[[index]], fmt_term, character(1)), " ", .dfw_view_pts(x), collapse = "; ")
+      as.character(tags$span(title = title, make_sparkline(x[!is.na(x)])))
+    })
+  ), page_size = 25L)
+}
+
+# The courses listed: their students' other courses beside expected.
+.dfw_rates_struggle_course_reactable <- function(rows) {
+  d <- rows %>%
+    dplyr::mutate(label = paste0(course, " (", campus, ")"),
+                  held = paste0(n_terms_worse, " of ", n_terms_read)) %>%
+    dplyr::select(label, college_name, n_students, other_pct, expected_pct, gap_pts, excess, held)
+  .dfw_rates_table(d, list(
+    label = reactable::colDef(name = "Course", minWidth = 150),
+    college_name = reactable::colDef(name = "College", minWidth = 180),
+    n_students = cedar_count_coldef("Students"),
+    other_pct = .dfw_rates_rate_coldef("Their other courses"),
+    expected_pct = .dfw_rates_rate_coldef("Same GPA, not in it"),
+    gap_pts = reactable::colDef(name = "Gap", align = "right", cell = function(value) .dfw_view_pts(value)),
+    excess = reactable::colDef(name = "More D, F and W grades", align = "right",
+                               cell = function(value) fmt_count(round(value))),
+    held = reactable::colDef(name = "Terms more", align = "right")
+  ), page_size = 15L)
+}
+
 .dfw_rates_start <- function(p) paste0(
   "We start with the grades and late withdrawals in ", .dfw_rates_scope(p), ". Each one is an attempt: one student in one course in ",
   "one term. A student in three courses has three attempts.")
@@ -460,6 +523,35 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
     statistics = "dfw-rates#by-group")
 }
 
+.dfw_rates_method_struggle <- function(p) {
+  g <- p$struggle$groups$meta
+  o <- p$struggle$courses$meta
+  pell <- g$counts[g$counts$grouping == "pell", , drop = FALSE]
+  cedar_method_notes(
+    start = c(
+      .dfw_rates_start(p),
+      paste0("Each student's groups come from their record for that term: Pell eligibility, first generation, and race and ethnicity. ",
+             "A first-term student's high-school GPA comes from their admission record.")),
+    count = c(
+      paste0("For each group we work out the DFW rate of its students' attempts over ",
+             paste(vapply(g$window_terms, fmt_term, character(1)), collapse = ", "),
+             ", and the rate of everyone else with a value on file. The gap is the difference, in points."),
+      "The second gap compares each group with students who came in with the same GPA: for a continuing student, the GPA they had when the term began; for a first-term student, their high-school GPA, compared only with other first-term students. It says how much of the gap the GPA students arrived with does not account for.",
+      "High-school GPA has only the first gap: its groups are the GPA.",
+      paste0("For each course on each campus, we take its students' other courses that term, among the courses this page reads, and compare their DFW rate with that of students with the same GPA who did not take the course. ",
+             "Each course's terms from ", fmt_term(min(o$terms)), " to ", fmt_term(max(o$terms)), " are added together. ",  # MAX-TERM-OK: the scope's own last term, named
+             "A course is listed when its students get D, F and W grades in more of their other courses by more than chance would give (",
+             o$z_min, " standard errors), and in most of the terms with ", o$min_term_n, " or more of its students, at least ", o$min_terms, ".")),
+    left_out = c(
+      paste0("A group with fewer than ", g$min_n, " attempts over these terms has no gap; it is in the table."),
+      paste0(fmt_count(pell$n_no_band), " of the ", fmt_count(pell$n_on_file), " attempts in these terms are left out of the same-GPA comparison: their students studied here before our class lists begin, so we cannot tell what GPA they began the term with."),
+      paste0("A course needs ", o$min_n, " students with another course to be read; ", fmt_count(o$n_courses_small), " had fewer.")),
+    caution = c(
+      "The groups overlap, so their gaps cannot be added. A gap shows where support is needed, not why grades differ.",
+      "A course on the list gathers students who struggle in their other courses. That may be because students are placed into it, not because of the course itself."),
+    statistics = "dfw-rates#struggle")
+}
+
 # ── Shared results ───────────────────────────────────────────────────────────
 #
 # A scope's payload is the same for every session, so it is built once and
@@ -467,10 +559,10 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
 # server's reactive and the startup preload make their jobs here, so the
 # result built ahead is the one the page asks for.
 #
-# tables   named list: attempts, student_terms, dims, edges (as
-#          dfwRatesServer() takes them).
+# tables   named list: attempts, student_terms, applicants, programs, dims,
+#          edges (as dfwRatesServer() takes them).
 
-DFW_RATES_TABLES <- c("attempts", "student_terms", "dims", "edges")
+DFW_RATES_TABLES <- c("attempts", "student_terms", "applicants", "programs", "dims", "edges")
 
 # The payload for one term type, teaching campuses, term range and college
 # (NULL for UNM).
@@ -484,7 +576,9 @@ dfw_rates_payload_job <- function(tables, term_type, campus, from_term, to_term,
                   college = scope$college),
        build = function() build_dfw_dashboard(tables$attempts, tables$dims,
                                               dfw_rates_page_opt(scope, tables$edges),
-                                              student_terms = tables$student_terms))
+                                              student_terms = tables$student_terms,
+                                              applicants = tables$applicants,
+                                              groups = student_term_group_tables(tables$programs)))
 }
 
 # What the preload builds: the scope the page opens on.
@@ -497,11 +591,16 @@ dfw_rates_preload_jobs <- function(tables, campuses, terms) {
 
 # attempts, dims, edges  cedar_attempts, cedar_dims and the data edges.
 # student_terms          cedar_student_terms: where each student stood when
-#                        a term began (By Classification).
+#                        a term began (By Classification), and the GPA they
+#                        brought into it (Who Struggles in Every Course).
+# applicants, programs   cedar_applicants (high-school GPA) and
+#                        cedar_programs (Pell, first generation, race and
+#                        ethnicity), for Who Struggles in Every Course.
 # active                 reactive: TRUE while DFW Rates is the open tab.
-dfwRatesServer <- function(id, attempts, student_terms, dims, edges, active) {
+dfwRatesServer <- function(id, attempts, student_terms, applicants, programs, dims, edges, active) {
   moduleServer(id, function(input, output, session) {
-    tables <- list(attempts = attempts, student_terms = student_terms, dims = dims, edges = edges)
+    tables <- list(attempts = attempts, student_terms = student_terms, applicants = applicants,
+                   programs = programs, dims = dims, edges = edges)
 
     cedar_copy_url_observer(input, session, "dr_copy_url", spec_title = "DFW Rates",
                             values_fn = function() list(term_type = input$dr_term_type, campus = input$dr_campus,
@@ -687,5 +786,53 @@ dfwRatesServer <- function(id, attempts, student_terms, dims, edges, active) {
       .dfw_rates_standing_reactable(dfw_standing_table(p)$rows)
     })
     output$method_standing <- renderUI({ p <- payload(); req(p); .dfw_rates_method_standing(p) })
+
+    # The groups with a gap, or a line saying none has one.
+    output$struggle_groups <- renderUI({
+      p <- payload()
+      req(p)
+      if (nrow(prepare_dfw_struggle_plot_data(p)) == 0L) {
+        return(empty_state("No group has enough attempts in these terms to set beside everyone else's; the table below lists each one."))
+      }
+      plotly::plotlyOutput(session$ns("struggle_plot"), height = "520px")
+    })
+    output$struggle_plot <- plotly::renderPlotly({
+      p <- payload()
+      req(p)
+      d <- prepare_dfw_struggle_plot_data(p)
+      req(nrow(d) > 0L)
+      plot_dfw_struggle(d)
+    })
+    output$struggle_table <- reactable::renderReactable({
+      p <- payload()
+      req(p)
+      .dfw_rates_struggle_reactable(dfw_struggle_group_table(p))
+    })
+    # The courses listed, or a line saying none is.
+    output$struggle_courses <- renderUI({
+      p <- payload()
+      req(p)
+      if (nrow(prepare_dfw_struggle_course_bars(p)) == 0L) {
+        return(empty_state("No course's students get D, F and W grades in more of their other courses by more than chance in these terms."))
+      }
+      tagList(
+        plotly::plotlyOutput(session$ns("struggle_course_plot"), height = "460px"),
+        cedar_data_panel(reactable::reactableOutput(session$ns("struggle_course_table")),
+                         description = "Every course listed, its students' other courses beside expected."))
+    })
+    output$struggle_course_plot <- plotly::renderPlotly({
+      p <- payload()
+      req(p)
+      bars <- prepare_dfw_struggle_course_bars(p)
+      req(nrow(bars) > 0L)
+      plot_dfw_struggle_course_bars(bars)
+    })
+    output$struggle_course_table <- reactable::renderReactable({
+      p <- payload()
+      req(p)
+      courses <- p$struggle$courses$courses
+      .dfw_rates_struggle_course_reactable(courses[courses$more, , drop = FALSE])
+    })
+    output$method_struggle <- renderUI({ p <- payload(); req(p); .dfw_rates_method_struggle(p) })
   })
 }

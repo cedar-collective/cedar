@@ -334,7 +334,7 @@ course_pair_group_table <- function(detail) {
   g <- detail$groups
   hide <- function(x) if_else(g$shown, x, NA_real_)
   tibble::tibble(
-    dimension = unname(COURSE_PAIRS_DIMENSIONS[g$dimension]), group = g$group,
+    dimension = unname(STUDENT_GROUP_DIMENSIONS[g$dimension]), group = g$group,
     took_both = if_else(g$shown, fmt_count(g$n_student_terms), paste("fewer than", detail$meta$group_min_n)),
     dfw_with_pct = hide(g$dfw_with_pct), dfw_expected_pct = hide(g$dfw_expected_pct), gap_pts = hide(g$gap_pts)
   )

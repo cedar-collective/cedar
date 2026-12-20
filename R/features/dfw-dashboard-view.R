@@ -903,3 +903,152 @@ plot_rate_lines <- function(plot_data, y_title, y = "pct", percent = TRUE) {
   )
 }
 
+
+# ── Who Struggles in Every Course ────────────────────────────────────────────
+
+.dfw_view_struggle <- function(payload) {
+  .dfw_view_check(payload)
+  if (is.null(payload$struggle)) {
+    stop("[dfw-dashboard-view.R] the payload has no who-struggles section: build it with student_terms, ",
+         "applicants and groups (build_dfw_dashboard()).", call. = FALSE)
+  }
+  payload$struggle
+}
+
+# A gap in points, signed, one decimal; "—" for none.
+.dfw_view_pts <- function(x) ifelse(is.na(x), "\u2014", sprintf("%+.1f", x))
+
+#' Each group's gaps over the window, in the page's order
+#'
+#' @param payload build_dfw_dashboard() output, built with the struggle
+#'   inputs.
+#' @return One row per group read, groupings in DFW_STRUGGLE_GROUPINGS' order
+#'   and the largest gap first within one: `grouping`, `grouping_label`,
+#'   `group`, `label` (the group as the chart names it: a high-school GPA
+#'   band says so), `n_attempts`, `n_dfw`, `dfw_pct`, `others_pct`,
+#'   `gap_pts`, `same_gpa_pct`, `gap_same_gpa_pts`, `gap_se`, and `series`
+#'   (the raw gap each term of the scope, NA where a side was too small) with
+#'   `series_terms`.
+dfw_struggle_group_table <- function(payload) {
+  g <- .dfw_view_struggle(payload)$groups
+  order <- names(DFW_STRUGGLE_GROUPINGS)
+  series <- g$by_term %>%
+    dplyr::arrange(term) %>%
+    dplyr::group_by(grouping, group) %>%
+    dplyr::summarize(series = list(gap_pts), series_terms = list(term), .groups = "drop")
+  g$window %>%
+    dplyr::left_join(series, by = c("grouping", "group")) %>%
+    dplyr::mutate(
+      grouping_label = unname(DFW_STRUGGLE_GROUPINGS[grouping]),
+      label = dplyr::if_else(grouping == DFW_GROUP_GAP_HS_GPA, paste0("High-school GPA ", group), group),
+      .order = match(grouping, order)
+    ) %>%
+    dplyr::arrange(.order, dplyr::desc(dplyr::coalesce(gap_pts, -Inf))) %>%
+    dplyr::select(grouping, grouping_label, group, label, n_attempts, n_dfw, dfw_pct, others_pct, gap_pts,
+                  same_gpa_pct, gap_same_gpa_pts, gap_se, series, series_terms)
+}
+
+#' The groups the chart draws: those with a gap over the window
+#'
+#' @param payload build_dfw_dashboard() output, built with the struggle inputs.
+#' @return dfw_struggle_group_table()'s rows with a raw gap, in its order.
+prepare_dfw_struggle_plot_data <- function(payload) {
+  rows <- dfw_struggle_group_table(payload)
+  rows[!is.na(rows$gap_pts), , drop = FALSE]
+}
+
+#' Each group's two gaps, a filled dot and an open one on one line
+#'
+#' The filled dot is the group beside everyone else; the open dot beside
+#' students who came in with the same GPA, where there is one (a high-school
+#' GPA band has none: it is the GPA). Zero is the line both are read from,
+#' and a faint line divides one grouping from the next.
+#'
+#' @param plot_data prepare_dfw_struggle_plot_data() output.
+plot_dfw_struggle <- function(plot_data) {
+  color <- unname(CEDAR_PALETTE[[3]])
+  order <- rev(plot_data$label)
+  chance <- ifelse(is.na(plot_data$gap_se), "",
+                   paste0("<br>Chance alone could move it about ", sprintf("%.1f", 2 * plot_data$gap_se), " points"))
+  same <- plot_data[!is.na(plot_data$gap_same_gpa_pts), , drop = FALSE]
+  segments <- lapply(seq_len(nrow(same)), function(i) {
+    list(type = "line", xref = "x", yref = "y", x0 = same$gap_same_gpa_pts[[i]], x1 = same$gap_pts[[i]],
+         y0 = same$label[[i]], y1 = same$label[[i]],
+         line = list(color = CEDAR_SEMANTIC_COLORS[["other"]], width = 2))
+  })
+  zero <- list(type = "line", xref = "x", yref = "paper", x0 = 0, x1 = 0, y0 = 0, y1 = 1,
+               line = list(color = CEDAR_SEMANTIC_COLORS[["reference"]], width = 1, dash = "dot"))
+  # Between one grouping and the next: on the category axis, drawn from the
+  # top, row k sits at n - k, so the gap below it is n - k - 0.5.
+  n <- nrow(plot_data)
+  ends <- which(plot_data$grouping[-1] != plot_data$grouping[-n])
+  dividers <- lapply(ends, function(k) {
+    list(type = "line", xref = "paper", yref = "y", x0 = 0, x1 = 1, y0 = n - k - 0.5, y1 = n - k - 0.5,
+         line = list(color = CEDAR_SEMANTIC_COLORS[["other"]], width = 1))
+  })
+  p <- plotly::plot_ly()
+  p <- plotly::add_trace(
+    p, x = plot_data$gap_pts, y = plot_data$label, type = "scatter", mode = "markers",
+    name = "Beside every other student",
+    marker = list(color = color, size = 11, line = list(color = color, width = 2)),
+    hovertext = paste0(plot_data$label, ": ", sprintf("%.1f%%", plot_data$dfw_pct), " of ",
+                       fmt_count(plot_data$n_attempts), " attempts got a D, F or W<br>Everyone else: ",
+                       sprintf("%.1f%%", plot_data$others_pct), "<br>", .dfw_view_pts(plot_data$gap_pts),
+                       " points", chance),
+    hoverinfo = "text"
+  )
+  if (nrow(same) > 0L) {
+    p <- plotly::add_trace(
+      p, x = same$gap_same_gpa_pts, y = same$label, type = "scatter", mode = "markers",
+      name = "Beside students with the same GPA",
+      marker = list(color = "rgba(0,0,0,0)", size = 11, line = list(color = color, width = 2)),
+      hovertext = paste0(same$label, ": students who came in with the same GPA would have had ",
+                         sprintf("%.1f%%", same$same_gpa_pct), "<br>", .dfw_view_pts(same$gap_same_gpa_pts),
+                         " points"),
+      hoverinfo = "text"
+    )
+  }
+  plotly::layout(
+    p, shapes = c(segments, dividers, list(zero)),
+    xaxis = list(title = "Gap in DFW rate, points (right of the line: more D, F and W grades)", zeroline = FALSE),
+    yaxis = list(title = "", categoryorder = "array", categoryarray = order),
+    legend = .dfw_plot_legend, margin = list(l = 220)
+  )
+}
+
+#' The courses whose students fail more of their other courses, for the bars
+#'
+#' @param payload build_dfw_dashboard() output, built with the struggle inputs.
+#' @param n How many courses: the largest gaps first.
+#' @return get_dfw_other_course_gaps()' `courses` rows listed on the more
+#'   side, up to `n`, with `label` ("ENGL 1110X (ABQ)").
+prepare_dfw_struggle_course_bars <- function(payload, n = 15L) {
+  courses <- .dfw_view_struggle(payload)$courses$courses
+  rows <- courses[courses$more, , drop = FALSE] %>% dplyr::arrange(dplyr::desc(gap_pts))
+  rows <- utils::head(rows, n)
+  rows$label <- .dfw_view_label(rows$course, rows$campus)
+  rows
+}
+
+#' Each listed course's gap, a bar, its rate and its students on it
+#'
+#' @param bars prepare_dfw_struggle_course_bars() output (at least one row).
+plot_dfw_struggle_course_bars <- function(bars) {
+  plotly::plot_ly(
+    x = bars$gap_pts, y = bars$label, type = "bar", orientation = "h",
+    marker = list(color = unname(CEDAR_PALETTE[[3]])),
+    text = paste0(sprintf("%.1f%%", bars$other_pct), " against ", sprintf("%.1f%%", bars$expected_pct),
+                  " \u00b7 ", fmt_count(bars$n_students), " students"),
+    textposition = "outside", cliponaxis = FALSE,
+    hovertext = paste0(bars$label, " (", bars$college_name, ")<br>", fmt_count(bars$n_students),
+                       " students; ", sprintf("%.1f%%", bars$other_pct), " of their ", fmt_count(bars$n_other),
+                       " other attempts got a D, F or W<br>Students with the same GPA who did not take it: ",
+                       sprintf("%.1f%%", bars$expected_pct), "<br>", .dfw_view_pts(bars$gap_pts), " points; about ",
+                       fmt_count(round(bars$excess)), " more D, F and W grades<br>More in ", bars$n_terms_worse,
+                       " of ", bars$n_terms_read, " terms with ", "enough students"),
+    hoverinfo = "text"
+  ) %>%
+    plotly::layout(xaxis = list(title = "Gap in their other courses' DFW rate, points", rangemode = "tozero"),
+                   yaxis = list(title = "", categoryorder = "array", categoryarray = rev(bars$label)),
+                   showlegend = FALSE, margin = list(l = 140, r = 230))
+}

@@ -139,3 +139,48 @@ latest term's attempts, for up to eight groups. A group with fewer than 30 attem
 rate for that term.
 
 Groups take different courses. The rates are not adjusted for that.
+
+## Who struggles in every course {#struggle}
+
+**Groups known when they register.** Each attempt goes to its student's groups that term: Pell
+eligibility and first generation from the term's declaration record, race and ethnicity from the same
+record, and, for a student's first term here, their high-school GPA from the admission record (in four
+bands, with *not on file* its own band). Over the last three terms of the type, each group's DFW rate
+is set beside the rate of every other student with a value on file: Pell eligible beside not, each race
+and ethnicity beside every other, each high-school band beside the other first-term students. The
+difference is the **gap**, in points. A group needs 90 attempts over the three terms, and 30 in a term
+for that term's point on its line.
+
+**The same-GPA gap.** Students are placed in cells by term and the GPA they brought into it: for a
+continuing student, their cumulative GPA entering the term (`build_gpa_timeline()`'s `gpa_entering`,
+which leaves the term's own grades out), in four bands; for a first-term student, their high-school
+band, and first-term students are compared only with each other. In each cell, the group's attempts
+are given the DFW rate of the cell's other students; added up, that is the DFW the group would have
+had at its own GPA mix. The same-GPA gap is the group's rate less that one: how much of the gap the
+GPA students arrived with does not account for. An attempt whose student has no GPA history we can
+rebuild (`timeline_valid` false: they studied here before the class lists begin) is left out of it and
+counted; so is one in a cell with no other student. High-school GPA has no same-GPA gap: it is the GPA.
+
+**Chance.** A gap's standard error is that of two independent proportions over the attempts, which
+treats a student's attempts as independent and so understates it; the page gives twice it as how far
+chance alone could move a gap, a floor and not a test.
+
+**Courses whose students fail more of their others.** For each course on each campus and each term,
+its students' other attempts that term (within the courses the page reads, every college's) are set
+beside what students in the same term and GPA cell who did not take the course got in all of theirs:
+the reference leaves out every attempt of the course's own students. A student with no other attempt
+that term is not read. A course is read with 100 students who had another course, and a term with 20.
+Its gap is the pooled difference; its standard error is binomial over the expected rate,
+√(Σ n·p(1−p))/Σ n. It is listed when the gap is more than three standard errors and it is worse in at
+least three of the terms read and in most of them. Pooling over the scope's whole range of terms,
+not the three-term window, is deliberate: a course that gathers students who struggle does so
+because of who is placed in it, which changes slowly.
+
+**What it is not.** The groups overlap, so their gaps are not added. A gap is where more support is
+needed, not why a group's grades differ: neither gap holds anything else equal, and the same-GPA gap
+holds only the GPA. A course on the list gathers students who struggle in their other courses, often
+because they are placed into it; it is not a measure of the course. Course Pairs
+(`get_course_pair_dfw()`) sets one pair of courses beside the same reference; the two readings of a
+course's students, this one and Course Dynamics' (`get_course_similar_students()`), are ISSUES M116.
+
+In code: `R/cones/dfw-group-gaps.R`, `R/cones/dfw-other-courses.R`.

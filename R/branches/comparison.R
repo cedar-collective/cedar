@@ -772,3 +772,38 @@ student_term_aid <- function(programs) {
   }
   student_terms %>% mutate(pell = said(programs$pell_eligible), first_gen = said(programs$first_gen))
 }
+
+# The ways of grouping students that the declarations record, each named for
+# a reader (student_term_group_tables()).
+STUDENT_GROUP_DIMENSIONS <- c(pell = "Pell eligibility", first_gen = "First generation",
+                              gender = "Gender", race = "Race and ethnicity")
+
+#' Each student-term's group, one table a way of grouping
+#'
+#' @param programs `cedar_programs`: `student_id`, `term`, `pell_eligible`,
+#'   `first_gen`, `gender`, `ipeds_race`.
+#' @return A list named by `STUDENT_GROUP_DIMENSIONS`, each a tibble of
+#'   `student_id`, `term` and `group`, one row per student-term with a value
+#'   on file (the first on file, for gender and for race and ethnicity).
+student_term_group_tables <- function(programs) {
+  missing <- setdiff(c("student_id", "term", "gender", "ipeds_race"), names(programs))
+  if (length(missing) > 0L) {
+    stop("[comparison.R] student_term_group_tables(): programs lacks ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  aid <- student_term_aid(programs)
+  described <- function(col) {
+    value <- trimws(as.character(programs[[col]]))
+    on_file <- !is.na(value) & nzchar(value)
+    tibble::tibble(student_id = programs$student_id[on_file], term = as.integer(programs$term[on_file]),
+                   group = value[on_file]) %>%
+      distinct(student_id, term, .keep_all = TRUE)
+  }
+  list(
+    pell = aid %>% filter(!is.na(pell)) %>%
+      transmute(student_id, term, group = if_else(pell == "yes", "Pell eligible", "Not Pell eligible")),
+    first_gen = aid %>% filter(!is.na(first_gen)) %>%
+      transmute(student_id, term, group = if_else(first_gen == "yes", "First generation", "Not first generation")),
+    gender = described("gender"),
+    race = described("ipeds_race")
+  )
+}

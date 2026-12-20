@@ -663,3 +663,64 @@ test_that("the page's charts draw a trace per part they show", {
   expect_equal(names_of(plot_dfw_spread_course_bars(prepare_dfw_spread_course_bars(p))),
                c("Spreading", "No clear change"))
 })
+
+test_that("who struggles in every course: the groups and courses on the page, and its text preview", {
+  testthat::local_edition(3)
+  opt <- c(df01_fall_opt[setdiff(names(df01_fall_opt), c("min_term_n", "min_window_n"))],
+           list(min_term_n = 4L, min_window_n = 12L, struggle_courses = list(min_n = 3L, min_term_n = 3L)))
+  groups <- student_term_group_tables(ws_programs)
+  p <- build_dfw_dashboard(ws_attempts, test_dims, opt, student_terms = ws_student_terms,
+                           applicants = ws_applicants, groups = groups)
+  # The page reads Pell and first generation as one group each, against the
+  # rest; race group by group; and the high-school GPA bands.
+  rows <- dfw_struggle_group_table(p)
+  expect_identical(unique(rows$grouping), names(DFW_STRUGGLE_GROUPINGS))
+  expect_identical(rows$group[rows$grouping == "pell"], "Pell eligible")
+  expect_identical(rows$group[rows$grouping == "first_gen"], "First generation")
+  # Within a grouping the largest gap first, a group with none last.
+  expect_identical(rows$group[rows$grouping == "race"], c("Hispanic", "White", "Asian"))
+  expect_identical(rows$label[rows$grouping == "hs_gpa"][1], "High-school GPA 2.76 to 3.25")
+  expect_equal(rows$series[rows$grouping == "pell"][[1]], rep(100 * 9 / 26 - 12.5, 3))
+  # The chart draws the groups with a gap, the open dot only where there is a same-GPA one.
+  plot_data <- prepare_dfw_struggle_plot_data(p)
+  expect_false("Asian" %in% plot_data$group)
+  built <- plotly::plotly_build(plot_dfw_struggle(plot_data))$x
+  expect_equal(vapply(built$data, function(t) t$name, character(1)),
+               c("Beside every other student", "Beside students with the same GPA"))
+  expect_equal(length(built$data[[2]]$x), sum(!is.na(plot_data$gap_same_gpa_pts)))
+  # A line between each grouping drawn and the next, across the plot.
+  dividers <- Filter(function(s) identical(s$xref, "paper"), built$layout$shapes)
+  expect_equal(length(dividers), length(unique(plot_data$grouping)) - 1L)
+  expect_equal(vapply(dividers, function(s) s$y0, numeric(1)),
+               nrow(plot_data) - cumsum(rle(plot_data$grouping)$lengths)[-length(unique(plot_data$grouping))] - 0.5)
+  bars <- prepare_dfw_struggle_course_bars(p)
+  expect_identical(bars$label, "ENGL 1110X (ABQ)")
+  expect_identical(bars$college_name, unname(college_code_names(test_dims)["UC"]))
+  expect_snapshot(cat(.dfw_dash_struggle(p, 15L), sep = "\n"))
+})
+
+test_that("who struggles in every course reads its three tables together or not at all", {
+  groups <- student_term_group_tables(ws_programs)
+  expect_null(build_dfw_dashboard(ws_attempts, test_dims, df01_fall_opt, student_terms = ws_student_terms)$struggle)
+  expect_error(build_dfw_dashboard(ws_attempts, test_dims, df01_fall_opt, student_terms = ws_student_terms,
+                                   applicants = ws_applicants), "together")
+  expect_error(build_dfw_dashboard(ws_attempts, test_dims, df01_fall_opt, applicants = ws_applicants, groups = groups),
+               "together")
+  expect_error(build_dfw_dashboard(ws_attempts, test_dims, df01_fall_opt, student_terms = ws_student_terms,
+                                   applicants = ws_applicants, groups = groups["pell"]), "lacks first_gen, race")
+  expect_error(dfw_struggle_group_table(build_dfw_dashboard(ws_attempts, test_dims, df01_fall_opt)),
+               "no who-struggles section")
+})
+
+test_that("with no student to compare by GPA the section lists no course and draws no group, and says so in its text", {
+  testthat::local_edition(3)
+  no_band <- dplyr::mutate(ws_student_terms, timeline_valid = FALSE)
+  # Pell on file only for terms nobody took a course in.
+  groups <- lapply(student_term_group_tables(ws_programs), function(t) dplyr::mutate(t, term = 201880L))
+  p <- build_dfw_dashboard(ws_attempts, test_dims, df01_fall_opt, student_terms = no_band,
+                           applicants = ws_applicants[0, ], groups = groups)
+  expect_identical(p$struggle$courses$courses$college_name, character(0))
+  expect_equal(nrow(prepare_dfw_struggle_plot_data(p)), 0)
+  expect_equal(nrow(prepare_dfw_struggle_course_bars(p)), 0)
+  expect_snapshot(cat(.dfw_dash_struggle(p, 15L), sep = "\n"))
+})

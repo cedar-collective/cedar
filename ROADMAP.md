@@ -135,12 +135,11 @@ unusually; provost: cross-college patterns and risks).
   2026-12-19): each page reads one college's courses or students beside UNM's,
   and the College page's figure for it is the same calculation, linked both
   ways. DFW Rates done (2026-12-19: UNM's rate as a dotted line, the gap in
-  points, its departments where the colleges were). Next Retention, Holds and
-  Course Formats, one at a time. Then on DFW Rates, Who Struggles in Every
-  Course: groups known at registration (Pell, first generation, race and
-  ethnicity, high-school GPA), each gap raw and against students with the same
-  GPA, and the courses whose students fail more of their other courses; then
-  Course Pairs reads each pair beyond its students' usual gap and links there.
+  points, its departments where the colleges were), and its Who Struggles in
+  Every Course section (2026-12-19: groups known at registration, each gap raw
+  and at the same GPA, and the courses whose students fail more of their
+  others). Next Course Pairs reads each pair beyond its students' usual gap and
+  links there; then Retention, Holds and Course Formats, one at a time.
 - [ ] **A registration watch: what is worth a look, ranked.** One list built
   from the screens Regstats already runs, read together: a course flagged by
   several independent screens outranks any single flag, and their

@@ -198,3 +198,54 @@ attach_gpa_position <- function(events, gpa_timeline, term_col = "term") {
     dplyr::mutate(timeline_valid = dplyr::coalesce(timeline_valid, FALSE)) %>%
     dplyr::select(-.row_id)
 }
+
+#' Each student-term's kind and GPA band, for comparisons within like students
+#'
+#' A continuing student is banded by the GPA they brought into the term
+#' (`gpa_entering`, entering_gpa_band()); a first-term student, who has none,
+#' by high-school GPA (hs_gpa_band(), "not on file" a band of its own) and
+#' compared only with first-term students. A student-term on a timeline that
+#' is not valid has neither (fail closed): its `kind` is "invalid" and its
+#' band NA, for the caller to leave out and count.
+#'
+#' @param rows Student-term rows (`student_id`, `term`; more columns kept),
+#'   one or more per student-term.
+#' @param student_terms `cedar_student_terms`, for build_gpa_timeline().
+#' @param applicants `cedar_applicants` (applicant_hs_gpa()); required unless
+#'   `students` is "continuing".
+#' @param students "all" (the default) bands both kinds, each band named
+#'   with its kind ("first_term: 2.76 to 3.25"); "continuing" bands
+#'   continuing students only, the band bare; "first_term" as "all".
+#' @return `rows` with `gpa_entering`, `timeline_valid`, `kind`
+#'   ("continuing", "first_term" or "invalid") and `band`.
+attach_gpa_band <- function(rows, student_terms, applicants, students = "all") {
+  if (!students %in% c("continuing", "first_term", "all")) {
+    stop("[gpa-timeline.R] attach_gpa_band(): students must be \"continuing\", \"first_term\" or \"all\".",
+         call. = FALSE)
+  }
+  if (students != "continuing" && is.null(applicants)) {
+    stop("[gpa-timeline.R] attach_gpa_band(): first-term students are banded by high-school GPA, ",
+         "so applicants is required.", call. = FALSE)
+  }
+  gpa <- build_gpa_timeline(student_terms, list(student_ids = unique(rows$student_id))) %>%
+    dplyr::select(student_id, term, gpa_entering, timeline_valid)
+  rows <- rows %>%
+    dplyr::left_join(gpa, by = c("student_id", "term"), relationship = "many-to-one") %>%
+    dplyr::mutate(kind = dplyr::case_when(
+      !(timeline_valid %in% TRUE) ~ "invalid",
+      is.na(gpa_entering) ~ "first_term",
+      TRUE ~ "continuing"
+    ))
+  rows$band <- NA_character_
+  continuing <- rows$kind == "continuing"
+  rows$band[continuing] <- as.character(entering_gpa_band(rows$gpa_entering[continuing]))
+  if (students != "continuing") {
+    first <- rows$kind == "first_term"
+    hs <- applicant_hs_gpa(applicants)
+    hs_gpa <- hs$high_school_cum_gpa[match(rows$student_id[first], hs$student_id)]
+    rows$band[first] <- as.character(hs_gpa_band(hs_gpa))
+    # A first-term student is compared only with first-term students.
+    rows$band <- dplyr::if_else(is.na(rows$band), NA_character_, paste0(rows$kind, ": ", rows$band))
+  }
+  rows
+}

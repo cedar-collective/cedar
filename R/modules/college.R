@@ -288,7 +288,8 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       retention = list(student_terms = student_terms, attempts = attempts, degrees = degrees, programs = programs,
                        applicants = applicants, edges = edges),
       census = list(course_terms = course_terms, edges = edges, courses = courses, course_codes = course_codes),
-      dfw = list(attempts = attempts, student_terms = student_terms, dims = dims, edges = edges),
+      dfw = list(attempts = attempts, student_terms = student_terms, applicants = applicants, programs = programs,
+                 dims = dims, edges = edges),
       formats = list(attempts = attempts, sections = sections, student_terms = student_terms, dims = dims,
                      edges = edges, formats = formats))
 

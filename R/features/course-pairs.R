@@ -34,10 +34,8 @@ COURSE_PAIRS_SIDES <- c(more = "Failed more together", less = "Failed less toget
 # The listed pairs a course must sit alongside in to be shown as recurring.
 COURSE_PAIRS_RECURRING_MIN <- 2L
 
-# The groups of students a picked pair is read within, and the fewest
-# co-takers a group needs for its rates to be shown.
-COURSE_PAIRS_DIMENSIONS <- c(pell = "Pell eligibility", first_gen = "First generation",
-                             gender = "Gender", race = "Race and ethnicity")
+# The fewest co-takers a group (STUDENT_GROUP_DIMENSIONS) needs for its rates
+# to be shown.
 COURSE_PAIRS_GROUP_MIN_N <- 20L
 
 #' The Course Pairs payload
@@ -117,40 +115,10 @@ build_course_pairs <- function(attempts, student_terms, applicants, opt = list()
   sizes[!vapply(sizes, is.null, logical(1))]
 }
 
-#' Each student-term's group, one table a way of grouping
-#'
-#' @param programs `cedar_programs`: `student_id`, `term`, `pell_eligible`,
-#'   `first_gen`, `gender`, `ipeds_race`.
-#' @return A list named by `COURSE_PAIRS_DIMENSIONS`, each a tibble of
-#'   `student_id`, `term` and `group`, one row per student-term with a value
-#'   on file (the first on file, for gender and for race and ethnicity).
-course_pair_group_tables <- function(programs) {
-  missing <- setdiff(c("student_id", "term", "gender", "ipeds_race"), names(programs))
-  if (length(missing) > 0L) {
-    stop("[course-pairs.R] programs lacks ", paste(missing, collapse = ", "), call. = FALSE)
-  }
-  aid <- student_term_aid(programs)
-  described <- function(col) {
-    value <- trimws(as.character(programs[[col]]))
-    on_file <- !is.na(value) & nzchar(value)
-    tibble::tibble(student_id = programs$student_id[on_file], term = as.integer(programs$term[on_file]),
-                   group = value[on_file]) %>%
-      distinct(student_id, term, .keep_all = TRUE)
-  }
-  list(
-    pell = aid %>% filter(!is.na(pell)) %>%
-      transmute(student_id, term, group = if_else(pell == "yes", "Pell eligible", "Not Pell eligible")),
-    first_gen = aid %>% filter(!is.na(first_gen)) %>%
-      transmute(student_id, term, group = if_else(first_gen == "yes", "First generation", "Not first generation")),
-    gender = described("gender"),
-    race = described("ipeds_race")
-  )
-}
-
 #' One pair, read closer
 #'
 #' @param attempts,student_terms,applicants As build_course_pairs() takes them.
-#' @param group_tables course_pair_group_tables()'s list (or a part of it).
+#' @param group_tables student_term_group_tables()'s list (or a part of it).
 #' @param opt `course` and `other_course` (the pair), `campus` (the one
 #'   teaching campus the pair is read on), and the page's `students`,
 #'   `term_type` and `data_edges`. The cone's sizes pass through as in
@@ -175,10 +143,10 @@ build_course_pair_detail <- function(attempts, student_terms, applicants, group_
   if (length(opt$campus) != 1L) {
     stop("[course-pairs.R] a pair is read on one teaching campus (opt$campus).", call. = FALSE)
   }
-  unknown <- setdiff(names(group_tables), names(COURSE_PAIRS_DIMENSIONS))
+  unknown <- setdiff(names(group_tables), names(STUDENT_GROUP_DIMENSIONS))
   if (length(unknown) > 0L) {
     stop("[course-pairs.R] group_tables holds ", paste(unknown, collapse = ", "), "; a way of grouping is one of ",
-         paste(names(COURSE_PAIRS_DIMENSIONS), collapse = ", "), ".", call. = FALSE)
+         paste(names(STUDENT_GROUP_DIMENSIONS), collapse = ", "), ".", call. = FALSE)
   }
   group_min_n <- as.integer(opt$group_min_n %||% COURSE_PAIRS_GROUP_MIN_N)
   base <- c(list(course = course, students = opt$students %||% COURSE_PAIRS_OPENING_STUDENTS, campus = opt$campus,
@@ -338,7 +306,7 @@ format_course_pair_detail <- function(detail) {
   }
   for (d in unique(detail$groups$dimension)) {
     none <- detail$no_group[detail$no_group$dimension == d, ]
-    lines <- c(lines, paste0(COURSE_PAIRS_DIMENSIONS[[d]], " (nothing on file for ", fmt_count(none$n_no_group), " of ",
+    lines <- c(lines, paste0(STUDENT_GROUP_DIMENSIONS[[d]], " (nothing on file for ", fmt_count(none$n_no_group), " of ",
                              fmt_count(none$n_no_group + none$n_read), " of the course's students):"))
     rows <- detail$groups[detail$groups$dimension == d, , drop = FALSE]
     for (i in seq_len(nrow(rows))) {

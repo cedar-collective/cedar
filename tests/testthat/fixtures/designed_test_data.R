@@ -66,6 +66,16 @@
 #          whose gap closes fall by fall, one teaching two sections, beside a
 #          section with no instructor. Pinned values beside the rows.
 #
+#   WS01 — cedar_registrations_ws (150 rows). Who struggles in every course
+#          (DFW Rates): the same 25 seats each fall, 2020-2022, two lower-
+#          division ABQ courses each, so a student has another course to
+#          read; Pell eligibility gathered in the low-GPA band, and ENGL
+#          1110X's first-term students failing their other course more than
+#          first-term students of the same high-school GPA. Its GPA timeline,
+#          high-school GPAs and declarations are scenario tables
+#          (ws_student_terms, ws_applicants, ws_programs); the values are
+#          beside the rows.
+#
 #   CM01 — cedar_registrations_cm (56 rows). CHEM 1215 on ABQ, Fall 2020 and
 #          Fall 2021 (settled edge Fall 2021), for the courses taken alongside
 #          it by major. Two falls, min_n 2: Nursing (pre-major) 5 student-terms
@@ -5149,3 +5159,101 @@ cedar_registrations_df <- dplyr::bind_rows(
                   crn = "DFMATHABQ2080a", section_id = "DFSEC-MATH1220-202080-ABQ-a",
                   as_of_date = as.Date("2023-01-20"))
 )
+
+# =============================================================================
+# WS01 — who struggles in every course (see the header)
+# =============================================================================
+#
+# DFW Rates' Who Struggles in Every Course (get_dfw_group_gaps(),
+# get_dfw_other_course_gaps()). Fall 2020, 2021 and 2022, the same 25 seats
+# each fall (a student id carries the term), every row on ABQ and lower
+# division, graded through Fall 2022 (df01_edges). DFW grades are F, the
+# rest A. ENGL 1110X is University College's (UC); MATH 1220 and PSYC 1110
+# Arts and Sciences' (AS).
+#
+#   seat     kind        GPA band (attach_gpa_band())  courses             DFW
+#   L1-L8    continuing  entering 2.0: below 2.5       MATH 1220, PSYC 1110 L1, L2, L3, L7 in MATH
+#   H1-H8    continuing  entering 3.2: 3.0 to 3.49     MATH 1220, PSYC 1110 H3 in PSYC
+#   F1-F4    first term  high school 3.0: 2.76 to 3.25 ENGL 1110X, MATH 1220 F1 both; F2, F3 MATH
+#   F5, F6   first term  high school 3.0: 2.76 to 3.25 PSYC 1110, MATH 1220  F5 MATH
+#   F7, F8   first term  high school 3.9: above 3.75   PSYC 1110, MATH 1220  none
+#   X1       continuing  timeline not valid: no band   MATH 1220, PSYC 1110 both
+#
+# A fall: 50 attempts, 12 DFW. Declarations (ws_programs): Pell eligible
+# L1-L6, H1, H2, F1-F4, X1, the rest not; first generation F1-F4, the rest
+# not; Hispanic L1-L8 and F1-F8, White H1-H7 and X1, Asian H8.
+#
+# Groups, every fall alike, so the three-fall window is each fall's rate
+# (min_term_n 4, min_n 12):
+#   Pell eligible      9 of 26 (34.6%) against 3 of 24 (12.5%): +22.1. Same
+#                      GPA, X1 left out (no band): below 2.5, 12 attempts at
+#                      the others' 1 of 4 = 3 expected (3 DFW); 3.0 to 3.49,
+#                      4 at 1 of 12 = 0.33 (0); first term 2.76 to 3.25, 8 at
+#                      1 of 4 = 2 (4). 7 of 24 (29.2%) against 5.33 (22.2%):
+#                      +6.9. Window standard error of the raw gap 6.65.
+#   First generation   4 of 8 (50%) against 8 of 42 (19.0%): +31.0; same GPA,
+#                      all first term 2.76 to 3.25, at F5 and F6's 1 of 4:
+#                      50% against 25%, +25.0.
+#   Hispanic           9 of 32 (28.1%) against 3 of 18 (16.7%): +11.5; no
+#                      same-GPA gap: every cell it is in is all Hispanic (32
+#                      attempts a fall with no one to compare with).
+#   White              3 of 16 (18.75%) against 9 of 34 (26.5%): -7.7; same
+#                      GPA, X1 left out, 1 of 14 against H8's 0 of 2: +7.1.
+#   Asian              2 attempts a fall, 6 in the window: too few, no gap.
+#   High-school GPA    first terms only: 2.76 to 3.25, 5 of 12 (41.7%)
+#                      against 0 of 4: +41.7; above 3.75 the reverse, -41.7.
+#
+# Courses (min_n 3, min_term_n 3, min_terms 3, z_min 3):
+#   ENGL 1110X ABQ  F1-F4's MATH 1220: 3 of 4 DFW a fall, against the other
+#                   first terms of 2.76 to 3.25 (F5, F6: 1 of 4, 25%): 1
+#                   expected. Pooled 9 of 12 (75%) against 3 (25%): +50.0,
+#                   6 beyond, z 4.0, worse in 3 of 3 terms read: more.
+#   PSYC 1110 ABQ   read only where its students share a cell with others:
+#                   F5 and F6 (MATH 1 of 2) against F1-F4 (4 of 8): 50%
+#                   against 50%, 0; 2 students a fall, so no term is read.
+#                   Its continuing students' cells are all its own.
+#   MATH 1220 ABQ   every banded student takes it: no one to compare with,
+#                   not read.
+#   X1 has no valid timeline: 3 of the 75 student-terms left out.
+.ws_seats <- tibble::tribble(
+  ~seat, ~gpa, ~hs,  ~valid, ~course_1,     ~fail_1, ~course_2,   ~fail_2,
+  "L1",  2.0,  NA,   TRUE,   "MATH 1220",   TRUE,    "PSYC 1110", FALSE,
+  "L2",  2.0,  NA,   TRUE,   "MATH 1220",   TRUE,    "PSYC 1110", FALSE,
+  "L3",  2.0,  NA,   TRUE,   "MATH 1220",   TRUE,    "PSYC 1110", FALSE,
+  "L4",  2.0,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "L5",  2.0,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "L6",  2.0,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "L7",  2.0,  NA,   TRUE,   "MATH 1220",   TRUE,    "PSYC 1110", FALSE,
+  "L8",  2.0,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "H1",  3.2,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "H2",  3.2,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "H3",  3.2,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", TRUE,
+  "H4",  3.2,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "H5",  3.2,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "H6",  3.2,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "H7",  3.2,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "H8",  3.2,  NA,   TRUE,   "MATH 1220",   FALSE,   "PSYC 1110", FALSE,
+  "F1",  NA,   3.0,  TRUE,   "ENGL 1110X",  TRUE,    "MATH 1220", TRUE,
+  "F2",  NA,   3.0,  TRUE,   "ENGL 1110X",  FALSE,   "MATH 1220", TRUE,
+  "F3",  NA,   3.0,  TRUE,   "ENGL 1110X",  FALSE,   "MATH 1220", TRUE,
+  "F4",  NA,   3.0,  TRUE,   "ENGL 1110X",  FALSE,   "MATH 1220", FALSE,
+  "F5",  NA,   3.0,  TRUE,   "PSYC 1110",   FALSE,   "MATH 1220", TRUE,
+  "F6",  NA,   3.0,  TRUE,   "PSYC 1110",   FALSE,   "MATH 1220", FALSE,
+  "F7",  NA,   3.9,  TRUE,   "PSYC 1110",   FALSE,   "MATH 1220", FALSE,
+  "F8",  NA,   3.9,  TRUE,   "PSYC 1110",   FALSE,   "MATH 1220", FALSE,
+  "X1",  2.0,  NA,   FALSE,  "MATH 1220",   TRUE,    "PSYC 1110", TRUE
+)
+.ws_falls <- c(202080L, 202180L, 202280L)
+.ws_colleges <- c("ENGL 1110X" = "UC", "MATH 1220" = "AS", "PSYC 1110" = "AS")
+cedar_registrations_ws <- dplyr::bind_rows(lapply(.ws_falls, function(term) {
+  dplyr::bind_rows(lapply(seq_len(nrow(.ws_seats)), function(i) {
+    seat <- .ws_seats[i, ]
+    dplyr::bind_rows(lapply(1:2, function(k) {
+      course <- seat[[paste0("course_", k)]]
+      .mc_row(paste0("WS01-", seat$seat, "-", term), term, course, "ABQ", sub(" .*", "", course),
+              grade = if (seat[[paste0("fail_", k)]]) "F" else "A") %>%
+        dplyr::mutate(college = .ws_colleges[[course]], student_college = .ws_colleges[[course]],
+                      as_of_date = as.Date("2023-01-20"))
+    }))
+  }))
+}))

@@ -46,10 +46,8 @@
 # `cedar_student_terms` (build_gpa_timeline()) and, for first-term students,
 # the applicants' high-school GPA; bounded at `last_graded`.
 #
-# Depends on: build_gpa_timeline() (branches/gpa-timeline.R),
-#             entering_gpa_band(), hs_gpa_band(), applicant_hs_gpa()
-#               (branches/comparison.R), get_term_type() (trunk/utils.R),
-#             rate_pct() (trunk/rates.R)
+# Depends on: attach_gpa_band() (branches/gpa-timeline.R),
+#             get_term_type() (trunk/utils.R), rate_pct() (trunk/rates.R)
 
 COURSE_PAIR_STUDENTS <- c("continuing", "first_term", "all")
 
@@ -113,33 +111,6 @@ COURSE_PAIR_STUDENTS <- c("continuing", "first_term", "all")
       dfw_with_pct = 100 * dfw_with,
       dfw_expected_pct = 100 * dfw_expected
     )
-}
-
-# Each of A's student-terms with its kind and band: a continuing student by
-# the GPA entering the term, a first-term student by high-school GPA. A
-# student-term on a timeline that is not valid has neither (fail closed).
-.course_pair_bands <- function(a_rows, student_terms, applicants, students) {
-  gpa <- build_gpa_timeline(student_terms, list(student_ids = unique(a_rows$student_id))) %>%
-    select(student_id, term, gpa_entering, timeline_valid)
-  a_rows <- a_rows %>%
-    left_join(gpa, by = c("student_id", "term"), relationship = "many-to-one") %>%
-    mutate(kind = case_when(
-      !(timeline_valid %in% TRUE) ~ "invalid",
-      is.na(gpa_entering) ~ "first_term",
-      TRUE ~ "continuing"
-    ))
-  a_rows$band <- NA_character_
-  continuing <- a_rows$kind == "continuing"
-  a_rows$band[continuing] <- as.character(entering_gpa_band(a_rows$gpa_entering[continuing]))
-  if (students != "continuing") {
-    first <- a_rows$kind == "first_term"
-    hs <- applicant_hs_gpa(applicants)
-    hs_gpa <- hs$high_school_cum_gpa[match(a_rows$student_id[first], hs$student_id)]
-    a_rows$band[first] <- as.character(hs_gpa_band(hs_gpa))
-    # A first-term student is compared only with first-term students.
-    a_rows$band <- if_else(is.na(a_rows$band), NA_character_, paste0(a_rows$kind, ": ", a_rows$band))
-  }
-  a_rows
 }
 
 #' A course's DFW rate with and without each course taken alongside it
@@ -242,7 +213,7 @@ get_course_pair_dfw <- function(attempts, student_terms, opt = list(), applicant
     stop("[course-pair-dfw.R] attempts holds more than one outcome for a student in ",
          if (every) "a course" else course, " in one term and campus.", call. = FALSE)
   }
-  a_rows <- .course_pair_bands(a_rows, student_terms, applicants, students)
+  a_rows <- attach_gpa_band(a_rows, student_terms, applicants, students)
   counts <- a_rows %>%
     group_by(campus, course) %>%
     summarize(

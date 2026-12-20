@@ -91,14 +91,14 @@ test_that("PD02: the page's tables and picker arrange what the payload holds", {
 })
 
 test_that("PG01: a student-term's group is what its declarations say, where anything is on file", {
-  g <- course_pair_group_tables(pg01)
-  expect_identical(names(g), names(COURSE_PAIRS_DIMENSIONS))
+  g <- student_term_group_tables(pg01)
+  expect_identical(names(g), names(STUDENT_GROUP_DIMENSIONS))
   expect_identical(g$pell$group, c("Pell eligible", "Not Pell eligible"))
   expect_identical(c(g$first_gen$student_id, g$first_gen$group), c("PG01-S1", "Not first generation"))
   expect_identical(c(g$gender$student_id, g$gender$group), c("PG01-S1", "Female"))
   # S1's race is blank on its first row and on file on its second.
   expect_identical(g$race$group, c("Hispanic", "White"))
-  expect_error(course_pair_group_tables(select(pg01, -gender)), "gender")
+  expect_error(student_term_group_tables(select(pg01, -gender)), "gender")
 })
 
 test_that("PD02: a picked pair is read term by term, by group and with a third course", {

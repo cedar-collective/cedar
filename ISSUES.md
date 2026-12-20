@@ -8248,6 +8248,23 @@ conversion kept every UNM group's codes exactly; the audit now reports
 `unheld_codes` and the codes a list leaves out (a variant under a group
 program's name, a pre-major with no `leads_to`), and found none.
 
+**M116 — Two ways to read a course's students in their other courses.** Found
+2026-12-19 building DFW Rates' Who Struggles in Every Course.
+`get_course_similar_students()` (Downstream, Course Dynamics) sets a course's
+takers' DFW in their other courses beside non-takers of the same term, home
+campus, high-school GPA band and time status, over a population chosen by
+classification, reading the course wherever it was taught.
+`get_dfw_other_course_gaps()` (DFW Rates) sets the same measure beside
+students of the same term and GPA band (entering GPA for a continuing
+student, attach_gpa_band()), over the page's attempts by teaching campus. On
+every fall student the first ranks introductory courses first (ENGL 1120,
+PSYC 1110, SPAN 1110: their non-takers are further along, which its cells
+cannot see) and the second placement and support courses (ENGL 1110X, FYEX
+1030, FYEX 1010). Either an entering-GPA cell and a teaching-campus grain go
+into the similar-students cone and DFW Rates reads it, or the two stay apart
+with their questions named; and `.course_pair_screen()` (Course Pairs) is a
+third indirect standardization of the same shape.
+
 **M115 — Cards are drawn eleven ways.** **Done 2026-12-19.** Found 2026-12-19 reviewing
 card formatting after College's This Term cards came out underlined (a card
 written for a button, used as a link; fixed 217e9b63). Two families, which is

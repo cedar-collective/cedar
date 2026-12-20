@@ -171,7 +171,7 @@ course_pairs_payload_job <- function(tables, students, campus, term_type) {
 # scope and every pair.
 course_pairs_groups_job <- function(tables) {
   .course_pairs_tables_check(tables)
-  list(key = list("course_pairs_groups"), build = function() course_pair_group_tables(tables$programs))
+  list(key = list("course_pairs_groups"), build = function() student_term_group_tables(tables$programs))
 }
 
 # One pair read closer, in a scope. `pair` is course_pair_from_key()'s list.

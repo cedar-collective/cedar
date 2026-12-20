@@ -173,3 +173,32 @@
           First term here                    50.0% of attempts (70), 53.3% of DFW grades (24)
           Sophomore                          50.0% of attempts (70), 46.7% of DFW grades (21)
 
+# who struggles in every course: the groups and courses on the page, and its text preview
+
+    Code
+      cat(.dfw_dash_struggle(p, 15L), sep = "\n")
+    Output
+      8. Who struggles in every course (Fall 2020, Fall 2021, Fall 2022)
+        Each group's DFW rate beside everyone else's, and beside students with the same GPA (points):
+          Pell eligibility                 Pell eligible           34.6% of     78 attempts, others  12.5%:  +22.1; same GPA   +6.9
+          First generation                 First generation        50.0% of     24 attempts, others  19.0%:  +31.0; same GPA  +25.0
+          Race and ethnicity               Hispanic                28.1% of     96 attempts, others  16.7%:  +11.5; same GPA    —
+          Race and ethnicity               White                   18.8% of     48 attempts, others  26.5%:   -7.7; same GPA   +7.1
+          Race and ethnicity               Asian                    0.0% of      6 attempts, others  25.0%:    —; same GPA    —
+          High-school GPA, first term here 2.76 to 3.25            41.7% of     36 attempts, others   0.0%:  +41.7; same GPA    —
+          High-school GPA, first term here above 3.75               0.0% of     12 attempts, others  41.7%:  -41.7; same GPA    —
+        Left out of the same-GPA gap: 6 of 150 attempts in these terms, with no GPA history we can rebuild.
+        Courses whose students get DFW grades in more of their other courses than students with the same GPA (1 of 2 read; beyond chance in 3 or more terms):
+          ENGL 1110X (ABQ)    75.0% in their other courses against  25.0% expected  +50.0  (12 students)
+
+# with no student to compare by GPA the section lists no course and draws no group, and says so in its text
+
+    Code
+      cat(.dfw_dash_struggle(p, 15L), sep = "\n")
+    Output
+      8. Who struggles in every course (Fall 2020, Fall 2021, Fall 2022)
+        Each group's DFW rate beside everyone else's, and beside students with the same GPA (points):
+        Left out of the same-GPA gap: 0 of 0 attempts in these terms, with no GPA history we can rebuild.
+        Courses whose students get DFW grades in more of their other courses than students with the same GPA (0 of 0 read; beyond chance in 3 or more terms):
+          none
+

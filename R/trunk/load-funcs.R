@@ -208,6 +208,8 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/course-format-comparison.R") # the same course in two formats, like with like
   source_file("cones/dfw-course-board.R")        # the courses ranked by DFW grades, with their trends
   source_file("cones/dfw-section-spread.R")      # whether a course's sections agree on its DFW rate
+  source_file("cones/dfw-group-gaps.R")          # which groups of students get DFW grades in more of their courses
+  source_file("cones/dfw-other-courses.R")       # whose students get DFW grades in more of their other courses
   source_file("cones/course-cohort-effect.R")      # a course's takers against its non-takers: return and next-term outcomes
   source_file("cones/course-similar-students.R")   # a course's takers against non-takers of the same term, campus, HS GPA band and time status
   source_file("cones/course-topics.R")             # a course's topics by campus and term: sections, census, DFW, return

@@ -735,7 +735,7 @@ pd02 <- local({
 # ── test-course-pairs.R ─────────────────────────────────────────────────────────
 
 # PG01: the declarations of three students in Fall 2022, as far as
-# course_pair_group_tables() reads them.
+# student_term_group_tables() reads them.
 #   S1 has two rows (two majors): Pell eligible on one and not on the other
 #     (yes wins), not first-generation on both, Female on both, and a race
 #     that is blank on its first row and on file on its second.
@@ -3273,6 +3273,35 @@ df_student_terms <- test_students_df %>%
   ) %>%
   dplyr::select(-first_term)
 
+
+# WS01 (designed_test_data.R, which pins the values): the attempts to its
+# edges; each seat's GPA timeline (30 earlier graded hours at the seat's GPA,
+# then 12 this term; a first term has only this term's, so no GPA entering;
+# X1's timeline is not valid; a first term is a first-time student, the
+# rest sophomores, for By Classification); the first terms' high-school GPAs; and the
+# declarations student_term_group_tables() reads, one row a student-term.
+ws_attempts <- keyed_attempts(test_students_ws, df01_edges)
+ws_student_terms <- local({
+  rows <- tidyr::crossing(term = .ws_falls, .ws_seats) %>%
+    dplyr::mutate(student_id = paste0("WS01-", seat, "-", term))
+  prior_hours <- ifelse(is.na(rows$gpa), 0, 30)
+  tibble::tibble(student_id = rows$student_id, term = rows$term, quality_points = 36, graded_hours = 12,
+                 cumulative_quality_points = 36 + prior_hours * dplyr::coalesce(rows$gpa, 0),
+                 cumulative_graded_hours = 12 + prior_hours, timeline_valid = rows$valid,
+                 student_classification = ifelse(is.na(rows$gpa), NA_character_, "Sophomore"),
+                 classification_source = ifelse(is.na(rows$gpa), "first_term_first_time", "previous_term"))
+})
+ws_applicants <- tidyr::crossing(term = .ws_falls, .ws_seats) %>%
+  dplyr::filter(!is.na(hs)) %>%
+  dplyr::transmute(student_id = paste0("WS01-", seat, "-", term), high_school_cum_gpa = hs)
+ws_programs <- tidyr::crossing(term = .ws_falls, .ws_seats) %>%
+  dplyr::transmute(
+    student_id = paste0("WS01-", seat, "-", term), term,
+    pell_eligible = seat %in% c(paste0("L", 1:6), "H1", "H2", paste0("F", 1:4), "X1"),
+    first_gen = seat %in% paste0("F", 1:4),
+    gender = "Female",
+    ipeds_race = dplyr::case_when(grepl("^[LF]", seat) ~ "Hispanic", seat == "H8" ~ "Asian", TRUE ~ "White")
+  )
 
 # ── test-section-formats.R, test-course-formats.R ──────────────────────────────
 

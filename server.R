@@ -3783,7 +3783,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # Bird's Eye > DFW Rates (Shiny module); builds only while the tab is open
   # ===========================================================================
   dfwRatesServer("dfw_rates", attempts = data_objects[["cedar_attempts"]],
-                 student_terms = data_objects[["cedar_student_terms"]], dims = data_objects[["cedar_dims"]],
+                 student_terms = data_objects[["cedar_student_terms"]],
+                 applicants = data_objects[["cedar_applicants"]], programs = data_objects[["cedar_programs"]],
+                 dims = data_objects[["cedar_dims"]],
                  edges = data_objects[["cedar_edges"]],
                  active = reactive(identical(input$main_navbar, "DFW Rates")))
 
