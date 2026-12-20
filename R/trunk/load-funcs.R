@@ -294,6 +294,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/holds-leaving.R")  # Bird's Eye > Holds: At Registration, Holds and Leaving
     source_file("modules/holds.R")       # Bird's Eye > Holds
     source_file("modules/registration-watch.R")  # the screen cards and Worth a Look, for Regstats and College
+    source_file("modules/registration-screens.R")  # each screen's courses as a list, for College and Regstats
     source_file("modules/college.R")     # College: reads Retention's, DFW Rates' and Graduation's jobs
     source_file("modules/waitlist.R")
     source_file("modules/regstats.R")

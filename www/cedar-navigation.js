@@ -148,15 +148,19 @@
     if (card.dataset.cedarTab === value) card.setAttribute('aria-current', 'true');
     else card.removeAttribute('aria-current');
   });
+  // A card with data-cedar-tab-closed (College > This Term) closes its list
+  // on a second click: it shows the tabset's empty tab of that value.
   document.addEventListener('click', (event) => {
     const card = event.target.closest('[data-cedar-tabset][data-cedar-tab]');
     if (!card) return;
     const tabset = document.getElementById(card.dataset.cedarTabset);
+    const open = card.getAttribute('aria-current') === 'true';
+    const value = open && card.dataset.cedarTabClosed ? card.dataset.cedarTabClosed : card.dataset.cedarTab;
     const link = tabset && [...tabset.querySelectorAll('a[data-value]')]
-      .find((a) => a.getAttribute('data-value') === card.dataset.cedarTab);
+      .find((a) => a.getAttribute('data-value') === value);
     if (!link) return;
     link.click();
-    mark(card.dataset.cedarTabset, card.dataset.cedarTab);
+    mark(card.dataset.cedarTabset, value);
   });
   // A tab opened any other way: its own link, a restored link, the server.
   if (window.jQuery) {

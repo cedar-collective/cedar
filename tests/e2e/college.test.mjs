@@ -2,15 +2,16 @@
 // (R/modules/college.R over build_college_page()), under This Term
 // (build_this_term_signals()).
 //
-// This Term comes first: six cards, Regstats' screens in its order, each with
-// its count and at most three courses, each opening Regstats on its tab set to
-// the same college, term, levels and thresholds, where the same count stands;
+// This Term comes first: six cards, Regstats' screens in its order, three a
+// row, each in its own colour, with its count and at most three courses; no
+// list is open until a card is pressed, a card opens its own screen's list
+// under the cards and is marked open, and a second press closes it;
 // Worth a Look's three groups, each its count and, where it has courses, its
 // chart and list; its method filled; the scope bar naming the term and the
 // thresholds. Every college at once shows This Term alone, with at least as
 // many courses on each card as one college, and asks for one college for the
 // rest. A changed threshold is named on the settings' closed line and in the
-// scope bar, carried by the cards' links and by a copied link.
+// scope bar, and carried by a copied link.
 //
 // Asserts the page is on the navigation bar beside the Departments menu,
 // which holds Dept Dashboard and Dept Trends; it reads nothing until a
@@ -67,9 +68,11 @@ const waitShown = async () => {
 };
 // This Term's cards, as drawn.
 const readCards = (sel = `#${NS}tt_cards .link-card`) => page.$$eval(sel, (els) => els.map((a) => ({
-  tag: a.tagName, href: a.getAttribute('href') || '',
-  // How it is drawn: a link card keeps the card's look (no underline, its
-  // title greyer than its figure), as Regstats' button cards do.
+  tag: a.tagName, opens: a.dataset.cedarTab || '', current: a.getAttribute('aria-current') === 'true',
+  box: (({ top, left }) => ({ top: Math.round(top), left: Math.round(left) }))(a.getBoundingClientRect()),
+  stripe: getComputedStyle(a).borderLeftColor,
+  // How it is drawn: a card's look (no underline, its title greyer than its
+  // figure), as Regstats' button cards are.
   look: { underline: getComputedStyle(a).textDecorationLine,
           title: getComputedStyle(a.querySelector('.card-eyebrow')).color,
           figure: getComputedStyle(a.querySelector('.stat-num')).color },
@@ -85,7 +88,6 @@ const setNumber = (id, value) => page.evaluate((el, v) => {
   input.value = v;
   window.jQuery(input).trigger('change');
 }, id, String(value));
-const query = (h) => new URLSearchParams(h.replace(/^\?/, ''));
 // Every label the loading notice shows from now on.
 const recordLabels = () => page.evaluate((id) => {
   window.__collegeLabels = [];
@@ -150,13 +152,39 @@ try {
   ok(cards.map((c) => c.title).join(',') === SCREENS.join(','), `This Term has a card a screen, in Regstats' order (${cards.map((c) => c.title)})`);
   ok(cards.every((c) => c.top.length <= 3 && (c.courses === 0) === (c.top.length === 0)),
      `each card names at most three courses, and none when it has none (${cards.map((c) => `${c.courses}/${c.top.length}`)})`);
-  ok(cards.every((c) => {
-    const q = query(c.href);
-    return c.tag === 'A' && q.get('tab') === 'registration' && q.get('autorun') === 'true' && q.get('college') === college &&
-      q.get('level') === 'lower' && q.get('subtab') === c.title && /^\d{6}$/.test(q.get('term') || '') && q.get('min_wait');
-  }), `each card opens Regstats on its tab, set to the college, term, levels and thresholds (${cards[0]?.href.slice(0, 120)})`);
+  ok(cards.every((c) => c.tag === 'BUTTON' && c.opens === c.title), 'each card is a button that opens its screen\'s list, none a link to Regstats');
   ok(cards.every((c) => c.look.underline === 'none' && c.look.title !== c.look.figure),
      `the cards are drawn as cards, not underlined links (${JSON.stringify(cards[0]?.look)})`);
+  const rows = [...new Set(cards.map((c) => c.box.top))];
+  ok(rows.length === 2 && rows.every((t) => cards.filter((c) => c.box.top === t).length === 3),
+     `six cards, three a row (${cards.map((c) => `${c.box.top}/${c.box.left}`)})`);
+  ok(new Set(cards.map((c) => c.stripe)).size === 6, `each card keeps a colour of its own (${cards.map((c) => c.stripe)})`);
+  // The lists: none open at first; a card opens its own, the open card is
+  // marked, and a second click closes it.
+  const openList = () => page.evaluate((ns) => {
+    const shown = [...document.querySelectorAll(`#${ns}tt_lists .screen-list`)].filter((el) => el.offsetParent !== null);
+    return shown.map((el) => ({ title: el.querySelector('.cedar-dashboard-subsection-title')?.textContent.trim() || '',
+                                info: el.querySelector('.rt-page-info')?.textContent || '',
+                                rows: el.querySelectorAll('.rt-tbody .rt-tr:not(.rt-tr-pad)').length }));
+  }, NS);
+  ok((await openList()).length === 0 && cards.every((c) => !c.current), 'no list is open until a card is pressed');
+  const listed = cards.find((c) => c.courses > 0);
+  if (listed) {
+    const press = (title) => page.evaluate((ns, t) => [...document.querySelectorAll(`#${ns}tt_cards .link-card`)]
+      .find((a) => a.querySelector('.card-eyebrow')?.textContent.trim() === t).click(), NS, title);
+    await press(listed.title);
+    await waitFor(page, (ns) => [...document.querySelectorAll(`#${ns}tt_lists .screen-list .rt-tbody .rt-tr`)]
+      .some((tr) => tr.offsetParent !== null), { timeout: 60000, args: [NS] });
+    const shown = await openList();
+    const of = Number(((shown[0]?.info || '').match(/of ([\d,]+)/) || [0, String(shown[0]?.rows || 0)])[1].replace(/,/g, ''));
+    ok(shown.length === 1 && shown[0].title.includes(listed.title) && of >= listed.courses,
+       `${listed.title}'s card opens its list, a row a course or more (${shown[0]?.title}: ${of} rows for ${listed.courses} courses)`);
+    ok((await readCards()).filter((c) => c.current).map((c) => c.title).join() === listed.title, 'and its card is marked open');
+    await press(listed.title);
+    await waitFor(page, (ns) => ![...document.querySelectorAll(`#${ns}tt_lists .screen-list`)].some((el) => el.offsetParent !== null),
+                  { timeout: 15000, args: [NS] });
+    ok((await openList()).length === 0 && (await readCards()).every((c) => !c.current), 'a second press closes it');
+  }
   const order = await page.evaluate((ns) => {
     const top = (id) => document.getElementById(`${ns}${id}`).getBoundingClientRect().top;
     return top('tt_cards') < top('majors_plot');
@@ -285,7 +313,6 @@ try {
   const every = await readCards();
   ok(every.length === cards.length && every.every((c, i) => c.courses >= cards[i].courses),
      `every college's cards hold at least the college's courses (${every.map((c) => c.courses)} against ${cards.map((c) => c.courses)})`);
-  ok(every.every((c) => !query(c.href).has('college')), 'every college\'s cards open Regstats on every college');
   const alone = await page.evaluate((ns) => ({
     hidden: document.getElementById(`${ns}majors_plot`).offsetParent === null,
     prompt: [...document.querySelectorAll('.empty-state')].some((el) => el.offsetParent !== null && /Pick one college/.test(el.textContent)) }), NS);
@@ -303,8 +330,8 @@ try {
                 { timeout: 300000, args: [`${NS}scope`] });
   await waitForIdle(page, { timeout: 300000 });
   const lowered = await readCards();
-  ok(lowered.find((c) => c.title === 'High Waitlists').courses >= waitsBefore && lowered.every((c) => query(c.href).get('min_wait') === '1'),
-     `with fewer waiting needed, as many courses or more are on High Waitlists, and the cards carry it (${waitsBefore} -> ${lowered.find((c) => c.title === 'High Waitlists').courses})`);
+  ok(lowered.find((c) => c.title === 'High Waitlists').courses >= waitsBefore,
+     `with fewer waiting needed, as many courses or more are on High Waitlists (${waitsBefore} -> ${lowered.find((c) => c.title === 'High Waitlists').courses})`);
 
   await connect(page, { tab: 'college', search: `tab=college&autorun=true&college=${college}`, expect: 'College' });
   await recordLabels();
@@ -324,19 +351,6 @@ try {
                                 { timeout: 300000, args: [`${NS}scope`] });
   ok(carried, 'a link with a changed threshold restores and runs it');
   await waitForIdle(page, { timeout: 300000 });
-
-  // A card's count is Regstats' own, for the same scope.
-  const card = cards.find((c) => c.courses > 0) || cards[0];
-  await connect(page, { tab: 'registration', search: card.href.replace(/^\?/, ''), expect: 'Regstats' });
-  await waitForSelector(page, '#regstats-rs_tab_highlights .link-card', { timeout: 300000 });
-  await waitForIdle(page, { timeout: 300000 });
-  const theirs = (await readCards('#regstats-rs_tab_highlights .link-card')).find((c) => c.title === card.title);
-  ok(theirs && JSON.stringify(theirs.look) === JSON.stringify(card.look),
-     `and looks the same as Regstats' card (${JSON.stringify(card.look)} / ${JSON.stringify(theirs?.look)})`);
-  ok(theirs && theirs.courses === card.courses && theirs.top.join('|') === card.top.join('|'),
-     `${card.title}'s card is Regstats' own (${card.courses}: ${card.top.join(', ')}; Regstats ${theirs?.courses}: ${theirs?.top.join(', ')})`);
-  const open = await page.evaluate(() => document.querySelector('#regstats-rs_tab_highlights .link-card[aria-current="true"] .card-eyebrow')?.textContent.trim());
-  ok(open === card.title, `and Regstats opens on its tab (${open})`);
 
   const inError = await outputsInError(page, NS);
   ok(inError.length === 0, `no output is in error (${inError.join('; ')})`);

@@ -89,7 +89,9 @@ this_term_scope <- function(college, term, campus, level, thresholds, standard) 
 #' @param dims `cedar_dims`, for the college's name.
 #' @return A list: `scope` (with `college_name`: NA for every college, or a
 #'   code the mapping files do not name; the page offers only named ones),
-#'   `cards` ([regstats_tab_highlights()]: one row a screen), `watch`
+#'   `cards` ([regstats_tab_highlights()]: one row a screen), `screens`
+#'   (each screen's rows from get_reg_stats(), named by the card's `key`: the
+#'   list a card opens), `watch`
 #'   ([build_registration_watch()]), `plot`
 #'   ([prepare_registration_watch_plot_data()]), `count_point` (where the
 #'   counts sit against census, a row per part of term), `baseline` (the
@@ -110,11 +112,31 @@ build_this_term_signals <- function(students, sections, course_terms, scope, dim
     scope = c(scope, list(college_name = if (is.null(scope$college)) NA_character_
                                          else unname(names_of[scope$college]))),
     cards = regstats_tab_highlights(flagged),
+    screens = this_term_screens(flagged),
     watch = watch,
     plot = prepare_registration_watch_plot_data(watch),
     count_point = flagged$count_point,
     baseline = list(n_hist_terms = base$n_hist_terms, scope = base$scope, coverage_note = base$coverage_note),
     course_key_note = flagged$course_key_info$note)
+}
+
+#' Each screen's courses, as the list under its card
+#'
+#' A card counts its screen's courses (regstats_tab_highlights()); its list is
+#' the same screen's rows, ungrouped. High Waitlists' card reads its students
+#' by course and its list by course title, so a topics course is one count on
+#' the card and a row a title in the list.
+#'
+#' @param flagged get_reg_stats() output.
+#' @return A named list of tibbles, one a REGSTATS_TAB_HIGHLIGHTS key.
+this_term_screens <- function(flagged) {
+  keys <- REGSTATS_TAB_HIGHLIGHTS$key
+  missing <- keys[!vapply(keys, function(k) is.data.frame(flagged[[k]]), logical(1))]
+  if (length(missing) > 0L) {
+    stop("[this-term-signals.R] this_term_screens(): flagged has no ", paste(missing, collapse = ", "), " table",
+         call. = FALSE)
+  }
+  stats::setNames(lapply(keys, function(k) dplyr::ungroup(flagged[[k]])), keys)
 }
 
 #' The screens' thresholds in words

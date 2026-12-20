@@ -62,160 +62,11 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
 
     # ── Helpers ────────────────────────────────────────────────────────────────
 
-    # Every colour on this page is a token, so the tables read in light and
-    # dark mode (ISSUES M58): a pill is cedar_tone_pill(), a shaded cell an
-    # alert surface, a bar a brand colour that is the same in both.
-    tier_badge <- function(value) {
-      cfg <- switch(value,
-        critical_high   = list(tone = "critical",     lbl = "Critical ↑"),
-        critical_low    = list(tone = "critical",     lbl = "Critical ↓"),
-        moderate_high   = list(tone = "warning",      lbl = "Moderate ↑"),
-        moderate_low    = list(tone = "warning",      lbl = "Moderate ↓"),
-        marginally_high = list(tone = "warning-soft", lbl = "Marginal ↑"),
-        marginally_low  = list(tone = "warning-soft", lbl = "Marginal ↓"),
-        normal          = list(tone = "success",      lbl = "Normal"),
-        list(tone = "neutral", lbl = value)
-      )
-      cedar_tone_pill(cfg$lbl, cfg$tone)
-    }
-
-    fill_bar <- function(value) {
-      if (is.na(value)) return("")
-      pct  <- round(value * 100)
-      col  <- if (value >= CEDAR_NEAR_FULL_FILL) "var(--danger-red)"
-              else if (value >= 0.75) "var(--lichen-gold)" else "var(--cedar-green-light)"
-      htmltools::div(
-        style = "display:flex;align-items:center;gap:6px",
-        htmltools::div(
-          style = "flex:0 0 56px;background:var(--border-warm);border-radius:3px;overflow:hidden",
-          htmltools::div(style = paste0("width:", pct, "%;height:8px;background:", col, ";border-radius:3px"))
-        ),
-        htmltools::span(style = "font-size:0.82rem;color:var(--text-muted)", paste0(pct, "%"))
-      )
-    }
-
-    # A cell shaded by how many standard deviations its value sits from the
-    # course's usual one. sd_style() shades either direction; Saturation's
-    # column passes the signed value, so only a course above its usual is shaded.
-    sd_shade <- function(sds) {
-      if (is.na(sds)) return(list())
-      if (sds >= 1.5) list(background = "var(--alert-critical-bg)", fontWeight = "600")
-      else if (sds >= 1.0) list(background = "var(--alert-warning-bg)", fontWeight = "600")
-      else if (sds >= 0.5) list(background = "var(--surface-warm)")
-      else list()
-    }
-    sd_style <- function(value) sd_shade(abs(value))
-
-    # trend_cell_html() (with trend_slope/fmt_slope) lives in modules/ui-helpers.R
-    # so the waitlists course overview can render the same enrollment sparkline;
-    # create_regstats_reactable() and the saturation table use it unchanged.
-
-    # The report keys every table on course_id and names the codes a course
-    # used to carry in former_codes (NA when one code); the Course cell shows
-    # them beneath the code through the shared course_code_cell().
-    former_codes_at <- function(df, i) {
-      if ("former_codes" %in% names(df)) df$former_codes[[i]] else NA_character_
-    }
-
-    # A count column named by where its counts sat against census
-    # (registration_watch.R, shared with the College page's This Term).
-    count_coldef <- .registration_watch_count_coldef
-
     # Each screen tab's card (registration_watch_card()): a click opens the
     # tab and the open tab's card is marked, both in the browser
     # (www/cedar-navigation.js), so a tab change never waits on the server.
     tab_card <- function(h, selected) registration_watch_card(h, selected = selected, tabset = ns("rs_tabs"))
 
-    create_regstats_reactable <- function(table_data) {
-      if (is.null(table_data) || nrow(table_data) == 0) return(NULL)
-      table_data <- dplyr::ungroup(table_data)
-
-      # Trend sparkline of the flagged metric across the course's same-term-type history
-      # (the report attaches trend_hist / trend_terms). Precompute the HTML via the shared
-      # trend_cell_html (pct = FALSE → counts), then drop the list-columns before reactable.
-      if (all(c("trend_hist", "trend_terms") %in% names(table_data))) {
-        mean_col <- intersect(c("dr_early_mean", "dr_late_mean", "census_enrl_mean"), names(table_data))[1]
-        table_data$trend <- vapply(seq_len(nrow(table_data)),
-          function(i) trend_cell_html(table_data$trend_hist[[i]], table_data$trend_terms[[i]],
-                                      table_data$term[i], pct = FALSE,
-                                      baseline_mean = table_data[[mean_col]][i],
-                                      baseline_n = table_data$n_hist_terms[i]),
-          character(1))
-        table_data <- dplyr::select(table_data, -dplyr::any_of(c("trend_hist", "trend_terms")))
-      }
-
-      # Consistent column order across every regstats table: Term, College, Course,
-      # Title lead, then PoT and Tier; Trend then Hist Terms are always last. Remaining
-      # columns keep their relative order.
-      table_data <- table_data %>%
-        dplyr::relocate(dplyr::any_of(c("term", "college", "subject_course", "course_title",
-                                        "part_term", "concern_tier"))) %>%
-        dplyr::relocate(dplyr::any_of("n_hist_terms"), .after = dplyr::last_col())
-      if ("trend" %in% names(table_data))
-        table_data <- dplyr::relocate(table_data, dplyr::any_of("trend"),
-                                      .before = dplyr::any_of("n_hist_terms"))
-
-      drop_col <- intersect(c("drop_early", "drop_late"), names(table_data))
-      mean_col <- intersect(c("dr_early_mean", "dr_late_mean"), names(table_data))
-      wording <- regstats_count_wording(table_data$at_census)
-
-      col_defs <- list(
-        concern_tier   = reactable::colDef(name = "Tier",       width = 105, cell = tier_badge),
-        subject_course = reactable::colDef(name = "Course",     minWidth = 90,
-          cell = function(v, index) course_code_cell(v, former_codes_at(table_data, index))),
-        former_codes   = reactable::colDef(show = FALSE),
-        course_title   = reactable::colDef(name = "Title",      minWidth = 130,
-          cell = function(v) if (!is.na(v)) htmltools::span(class = "text-sub", v) else ""),
-        part_term      = cedar_pot_coldef(),
-        college        = reactable::colDef(name = "College",    maxWidth = 80),
-        term           = reactable::colDef(name = "Term",       maxWidth = 75),
-        term_type      = reactable::colDef(show = FALSE),
-        campus         = reactable::colDef(show = FALSE),
-        pop_sd         = reactable::colDef(name = "Hist SD",   maxWidth = 75, align = "right", format = reactable::colFormat(digits = 2)),
-        trend          = reactable::colDef(name = "Trend", minWidth = 108, maxWidth = 150,
-          align = "left", html = TRUE),
-        n_hist_terms   = reactable::colDef(name = "Hist Terms", maxWidth = 85, align = "right"),
-        census_enrl      = count_coldef(table_data, if (wording$point == "census") "Enrolled" else wording$column),
-        census_enrl_mean = reactable::colDef(name = if (wording$point == "census") "Hist Avg" else "Hist Avg at census",
-                                             maxWidth = 90, align = "right", format = reactable::colFormat(digits = 1)),
-        at_census        = reactable::colDef(show = FALSE),
-        drop_denominator = reactable::colDef(name = "Rate N",    maxWidth = 70, align = "right"),
-        drop_rate        = reactable::colDef(name = "Drop Rate", maxWidth = 85, align = "right",
-          format = reactable::colFormat(percent = TRUE, digits = 1)),
-        drop_rate_mean   = reactable::colDef(name = "Rate Hist", maxWidth = 85, align = "right",
-          format = reactable::colFormat(percent = TRUE, digits = 1)),
-        drop_rate_change_pp = reactable::colDef(name = "Rate Delta", maxWidth = 88,
-          align = "right", format = reactable::colFormat(digits = 1, suffix = " pp")),
-        rate_hist_terms  = reactable::colDef(name = "Rate Terms", maxWidth = 88, align = "right"),
-        sd_deviation    = reactable::colDef(name = "SDs",       maxWidth = 65, align = "right",
-          format = reactable::colFormat(digits = 2), style = sd_style),
-        impacted        = reactable::colDef(name = "Outside SD",  maxWidth = 100, align = "right",
-          format = reactable::colFormat(digits = 1),
-          style = function(v) {
-            if (is.na(v) || v <= 0) list(color = "var(--text-muted)")
-            else list(color = "var(--text-critical)", fontWeight = "600")
-          })
-      )
-
-      if (length(drop_col) > 0)
-        col_defs[[drop_col]] <- reactable::colDef(name = "Drops",      maxWidth = 70, align = "right")
-      if (length(mean_col) > 0)
-        col_defs[[mean_col]] <- reactable::colDef(name = "Drops Hist", maxWidth = 85, align = "right", format = reactable::colFormat(digits = 1))
-
-      col_defs <- col_defs[intersect(names(col_defs), names(table_data))]
-
-      reactable::reactable(
-        table_data,
-        theme               = cedar_tbl_theme,
-        striped             = TRUE,
-        highlight           = TRUE,
-        compact             = TRUE,
-        defaultPageSize     = 10,
-        showPageSizeOptions = TRUE,
-        pageSizeOptions     = c(10, 25, 50),
-        columns             = col_defs
-      )
-    }
 
     build_opt <- function() {
       opt <- list(
@@ -578,7 +429,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               tabPanel("Saturation",
                 info_panel("About saturation",
                   tags$p(sprintf(
-                    "We divide the students at census by the seats on the schedule. Full now means at least %s%% of the seats are taken. Chronically full means that was true in at least %s earlier terms, even if the course is not full now. Running hot means it is fuller than it usually is.",
+                    "We divide the students at census by the seats on the schedule. Full now means at least %s%% of the seats are taken. Usually full means that was true in at least %s earlier terms, even if the course is not full now. Fuller than usual means it is fuller than it usually is.",
                     chronic_fill_pct, min_cap_terms
                   )),
                   cedar_definition_note("regstats"),
@@ -590,7 +441,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               ),
 
               tabPanel("Early Drops",
-                tags$p("Courses with many more early drops than usual, or many fewer. Drop Rate divides the drops by everyone who ever registered for the course that term, so you can tell whether more students dropped only because more enrolled. An early drop leaves no grade and is not a DFW."),
+                tags$p("Courses with many more early drops than usual, or many fewer. The drop rate divides the drops by everyone who ever registered for the course that term, so you can tell whether more students dropped only because more enrolled. An early drop leaves no grade and is not a DFW."),
                 cedar_definition_panel(c("regstats"), "About early drops"),
                 if (early_drops_count > 0) reactable::reactableOutput(ns("rs_early_drops_table"))
                 else div(class = "alert alert-info mt-2",
@@ -598,7 +449,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               ),
 
               tabPanel("Late Drops",
-                tags$p("Courses with many more late drops (withdrawals) than usual, or many fewer. Drop Rate divides the drops by the students in the course at census, so you can tell whether more students withdrew only because more enrolled."),
+                tags$p("Courses with many more late drops (withdrawals) than usual, or many fewer. The drop rate divides the drops by the students in the course at census, so you can tell whether more students withdrew only because more enrolled."),
                 cedar_definition_panel(c("regstats"), "About late drops"),
                 if (late_drops_count > 0) reactable::reactableOutput(ns("rs_late_drops_table"))
                 else div(class = "alert alert-info mt-2",
@@ -713,232 +564,23 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
       # The tab open now (until the browser reports it, the one the tabs were
       # drawn on); a later change is marked in the browser.
       selected <- isolate(input$rs_tabs %||% rs_selected_tab())
-      cedar_card_row(compact = TRUE, role = "group", `aria-label` = "What each screen flagged",
+      cedar_card_row(compact = TRUE, three = TRUE, role = "group", `aria-label` = "What each screen flagged",
           lapply(seq_len(nrow(highlights)), function(i) tab_card(highlights[i, ], selected)))
     })
 
     # ── Data tables ────────────────────────────────────────────────────────────
 
-    output$rs_bumps_table <- reactable::renderReactable({
-      data <- regstats_data()
-      if (!is.null(data) && "bumps" %in% names(data$flagged))
-        create_regstats_reactable(data$flagged$bumps)
+    # Each screen's courses, drawn as College > This Term draws them
+    # (registration_screen_table(), R/modules/registration-screens.R).
+    lapply(c("bumps", "dips", "waits", "sat", "early_drops", "late_drops"), function(key) {
+      output[[paste0("rs_", key, "_table")]] <- reactable::renderReactable({
+        data <- regstats_data()
+        if (is.null(data) || !key %in% names(data$flagged)) return(NULL)
+        registration_screen_table(data$flagged[[key]], key,
+                                  nav = list(dept_code = data$opt$dept_code, level = data$opt$level))
+      })
     })
 
-    output$rs_dips_table <- reactable::renderReactable({
-      data <- regstats_data()
-      if (!is.null(data) && "dips" %in% names(data$flagged))
-        create_regstats_reactable(data$flagged$dips)
-    })
-
-    output$rs_early_drops_table <- reactable::renderReactable({
-      data <- regstats_data()
-      if (!is.null(data) && "early_drops" %in% names(data$flagged))
-        create_regstats_reactable(data$flagged$early_drops)
-    })
-
-    output$rs_late_drops_table <- reactable::renderReactable({
-      data <- regstats_data()
-      if (!is.null(data) && "late_drops" %in% names(data$flagged))
-        create_regstats_reactable(data$flagged$late_drops)
-    })
-
-    output$rs_waits_table <- reactable::renderReactable({
-      data <- regstats_data()
-      if (is.null(data) || !"waits" %in% names(data$flagged)) return(NULL)
-      df <- data$flagged$waits %>%
-        dplyr::ungroup() %>%   # else select() below re-adds grouping vars (campus)
-        # Explicit display columns in the shared lead order (Term · College · Course ·
-        # Title · PoT · …). Drops get_enrl's leaked extras (sections, xl_sections,
-        # reg_sections, avg_size, total_enrl, enrolled, avail) so only the waitlist view
-        # shows, matching the other regstats tables.
-        dplyr::select(dplyr::any_of(c("term", "campus", "college", "subject_course", "former_codes",
-                                      "course_title", "part_term", "gen_ed_area", "waiting")))
-      reactable::reactable(
-        df,
-        theme               = cedar_tbl_theme,
-        striped             = TRUE,
-        highlight           = TRUE,
-        compact             = TRUE,
-        defaultPageSize     = 10,
-        showPageSizeOptions = TRUE,
-        pageSizeOptions     = c(10, 25, 50),
-        columns = local({
-          defs <- list(
-            campus         = reactable::colDef(name = "Campus", maxWidth = 80),
-            subject_course = reactable::colDef(name = "Course",   minWidth = 90,
-              cell = function(v, index) course_code_cell(v, former_codes_at(df, index))),
-            former_codes   = reactable::colDef(show = FALSE),
-            course_title   = reactable::colDef(name = "Title",    minWidth = 130,
-              cell = function(v) if (!is.na(v)) htmltools::span(class = "text-sub", v) else ""),
-            college        = reactable::colDef(name = "College",  maxWidth = 80),
-            part_term      = cedar_pot_coldef(),
-            term           = reactable::colDef(name = "Term",     maxWidth = 75),
-            gen_ed_area    = reactable::colDef(name = "Gen Ed",   maxWidth = 90),
-            waiting        = reactable::colDef(name = "Waiting",  maxWidth = 80,
-              align = "right", cell = function(v, i) {
-                if (is.na(v) || v <= 0) return(v)
-
-                # This row is calculated at course-title, campus, college, term,
-                # and part-of-term grain. Carry that scope to Waitlists so the
-                # linked count cannot silently broaden after navigation.
-                nav <- list(
-                  course  = as.character(df$subject_course[i]),
-                  course_title = as.character(df$course_title[i]),
-                  term    = as.character(df$term[i]),
-                  campus  = as.character(df$campus[i]),
-                  college = as.character(df$college[i]),
-                  pt      = as.character(df$part_term[i]),
-                  dept    = data$opt$dept_code,
-                  level   = data$opt$level
-                )
-                nav <- lapply(nav, function(x) {
-                  x <- as.character(x)
-                  if (length(x) == 0 || all(is.na(x))) return("")
-                  x[is.na(x)] <- ""
-                  x
-                })
-                payload <- jsonlite::toJSON(nav, auto_unbox = TRUE)
-
-                htmltools::tags$a(
-                  href = "javascript:void(0)",
-                  onclick = sprintf(
-                    "Shiny.setInputValue('waitlist-wl_navigate',%s,{priority:'event'})",
-                    payload
-                  ),
-                  v
-                )
-              })
-          )
-          defs[intersect(names(defs), names(df))]
-        })
-      )
-    })
-
-    output$rs_sat_table <- reactable::renderReactable({
-      data <- regstats_data()
-      if (is.null(data) || !"sat" %in% names(data$flagged)) return(NULL)
-      df <- data$flagged$sat
-      # Precompute the Fill Trend sparkline HTML from the per-course history list-columns
-      # (attached in the report) via the shared trend_cell_html (pct = TRUE → census fill
-      # rate), then let the display-order select drop the list-columns so they never reach
-      # reactable's JSON serializer.
-      df$fill_trend <- if (all(c("fill_hist", "fill_hist_terms") %in% names(df)))
-        vapply(seq_len(nrow(df)),
-               function(i) trend_cell_html(df$fill_hist[[i]], df$fill_hist_terms[[i]], df$term[i], pct = TRUE,
-                                           baseline_mean = df$fill_rate_mean[i], baseline_n = df$n_hist_terms[i]),
-               character(1))
-      else rep("", nrow(df))
-
-      # Status badges from the report's saturation flags. A course can be full right now,
-      # chronically full (historically, even if soft this term), and/or running hot — shown
-      # together so each row's saturation type is obvious at a glance. These are visual
-      # tags; sort by Term Fill for "full now" and Hist Fill for "historically full".
-      sat_badge <- function(txt, tone) as.character(cedar_tone_pill(txt, tone, compact = TRUE))
-      flag_col <- function(nm) if (nm %in% names(df)) as.logical(df[[nm]]) else rep(FALSE, nrow(df))
-      .full_now <- flag_col("is_full_now")
-      .chr_hist <- flag_col("is_chronic_hist")
-      .running_hot <- flag_col("is_running_hot")
-      df$status <- vapply(seq_len(nrow(df)), function(i) {
-        b <- character(0)
-        if (isTRUE(.full_now[i])) b <- c(b, sat_badge("Full now", "critical"))
-        if (isTRUE(.chr_hist[i])) b <- c(b, sat_badge("Chronically full", "warning"))
-        if (isTRUE(.running_hot[i])) b <- c(b, sat_badge("Running hot", "info"))
-        paste(b, collapse = "")
-      }, character(1))
-
-      # Select only what the table shows, in display order (Term · College · Course ·
-      # Title · Status lead, Hist Terms last). Three fill columns: Term Fill (current
-      # term), Hist Fill (historic mean), and Fill Trend (the historic series). The DESR
-      # snapshot fill and late-drop count are kept for the Term Fill tooltip/chip.
-      # Everything else get_enrl or the history join leaked (xl_sections, reg_sections,
-      # avg_size, total_enrl, waiting, avail, campus, the is_* flag + fill_hist columns)
-      # is dropped here.
-      display_order <- c(
-        "term", "college", "subject_course", "former_codes", "course_title", "part_term", "status",
-        "census_enrl", "capacity", "sections",
-        "fill_rate", "fill_rate_mean", "fill_trend", "sd_above_mean", "n_chronic_terms", "n_hist_terms",
-        "enrolled", "desr_snapshot_fill", "dr_late", "at_census"
-      )
-      sat_point <- regstats_count_wording(df$at_census)$row
-      df <- df[, intersect(display_order, names(df)), drop = FALSE]
-
-      sat_wording <- regstats_count_wording(df$at_census)
-      sat_col_defs <- list(
-        enrolled        = reactable::colDef(show = FALSE),
-        desr_snapshot_fill = reactable::colDef(show = FALSE),
-        dr_late         = reactable::colDef(show = FALSE),
-        subject_course  = reactable::colDef(name = "Course", minWidth = 82,
-          cell = function(v, index) course_code_cell(v, former_codes_at(df, index))),
-        former_codes    = reactable::colDef(show = FALSE),
-        course_title    = reactable::colDef(name = "Title", minWidth = 150,
-          cell = function(v) if (!is.na(v)) htmltools::span(class = "text-sub", v) else ""),
-        college         = reactable::colDef(name = "College", maxWidth = 64, align = "center"),
-        part_term       = cedar_pot_coldef(),
-        term            = reactable::colDef(name = "Term", maxWidth = 64, align = "center"),
-        status          = reactable::colDef(name = "Status", minWidth = 132, align = "left",
-          html = TRUE, sortable = FALSE),
-        census_enrl     = count_coldef(df, sat_wording$column, maxWidth = 96),
-        at_census       = reactable::colDef(show = FALSE),
-        capacity        = reactable::colDef(name = "Cap", maxWidth = 56, align = "right"),
-        sections        = reactable::colDef(name = "Sects", maxWidth = 58, align = "right"),
-        # The class-list census proxy is the headline numerator. Hover shows the
-        # independently timed DESR snapshot fill; the chip reports late drops
-        # included in the class-list census proxy.
-        fill_rate       = reactable::colDef(name = "Term Fill", minWidth = 140, maxWidth = 178,
-          align = "left",
-          cell = function(value, index) {
-            if (is.na(value)) return("")
-            snapshot <- if ("desr_snapshot_fill" %in% names(df)) df$desr_snapshot_fill[index] else NA_real_
-            late <- if ("dr_late" %in% names(df)) df$dr_late[index] else NA_real_
-            snapshot_txt <- if (!is.na(snapshot))
-              paste0("DESR snapshot fill ", round(snapshot * 100), "%; extract timing can differ")
-            else "No DESR snapshot fill"
-            htmltools::div(
-              title = paste0(if (sat_point[index] == "at census") "Students at census"
-                             else "Students registered so far",
-                             " divided by the scheduled seats. ", snapshot_txt),
-              style = "display:flex;align-items:center;gap:6px",
-              fill_bar(value),
-              if (!is.na(late) && late >= 5)
-                cedar_tone_pill(paste0("▾", late), "warning", compact = TRUE,
-                                title = paste0(late, " of them withdrew later"))
-              else NULL
-            )
-          }),
-        fill_rate_mean  = reactable::colDef(name = "Hist Fill", minWidth = 96, maxWidth = 120,
-          align = "left",
-          # Historic mean census fill — "how full is this course usually", independent of
-          # this term. Same bar as Term Fill so the two read side by side; sort desc to
-          # bring perennially-packed courses to the top even when they're soft right now.
-          cell = function(value) if (is.na(value)) "" else fill_bar(value)),
-        fill_trend      = reactable::colDef(name = "Fill Trend", minWidth = 108, maxWidth = 150,
-          align = "left", html = TRUE),
-        sd_above_mean   = reactable::colDef(name = "SDs Hist", maxWidth = 78, align = "right",
-          format = reactable::colFormat(digits = 2),
-          style = sd_shade),
-        n_chronic_terms = reactable::colDef(name = "Terms at Cap", maxWidth = 92, align = "right",
-          style = function(v) {
-            if (is.na(v)) return(list())
-            if (v >= 5) list(color = "var(--text-critical)", fontWeight = "700")
-            else if (v >= 3) list(color = "var(--status-warning)", fontWeight = "600")
-            else list()
-          }),
-        n_hist_terms    = reactable::colDef(name = "Hist Terms", maxWidth = 78, align = "right")
-      )
-      reactable::reactable(
-        df,
-        theme               = cedar_tbl_theme,
-        striped             = TRUE,
-        highlight           = TRUE,
-        compact             = TRUE,
-        defaultPageSize     = 10,
-        showPageSizeOptions = TRUE,
-        pageSizeOptions     = c(10, 25, 50),
-        defaultSorted       = list(fill_rate = "desc"),
-        columns             = sat_col_defs[intersect(names(sat_col_defs), names(df))]
-      )
-    })
 
     output$rs_signals_downstream_table <- reactable::renderReactable({
       signals <- signals_data()

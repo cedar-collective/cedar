@@ -16,12 +16,24 @@
 #' One screen's card: its count of courses and the courses with the most
 #' behind its flag
 #'
+#' Each card keeps its screen's colour (REGISTRATION_SCREEN_SERIES), on
+#' Regstats and on College.
+#'
 #' @param h One row of [regstats_tab_highlights()].
 #' @param selected The tab open now (Regstats), or NULL.
-#' @param tabset The tabset a click opens the screen's tab in (Regstats: the
-#'   browser opens it, www/cedar-navigation.js), or NULL.
-#' @param href Where a click goes instead (the College page), or NULL.
-registration_watch_card <- function(h, selected = NULL, tabset = NULL, href = NULL) {
+#' @param tabset The tabset a click opens the screen's tab in (the browser
+#'   opens it, www/cedar-navigation.js), or NULL.
+#' @param href Where a click goes instead, or NULL.
+#' @param closed With a tabset, the value of its empty tab: a click on the
+#'   card already open shows it, closing the screen's list (College > This
+#'   Term), or NULL.
+# Each screen's colour, a --series-* token: no two cards beside or above one
+# another in a grid of three a row are hard to tell apart (the palette
+# validator, in light and dark mode), and none is the rust or the blue of
+# Worth a Look's groups, so a card does not read as one of its charts.
+REGISTRATION_SCREEN_SERIES <- c(bumps = 1L, dips = 2L, waits = 5L, sat = 7L, early_drops = 8L, late_drops = 6L)
+
+registration_watch_card <- function(h, selected = NULL, tabset = NULL, href = NULL, closed = NULL) {
   if (is.null(tabset) == is.null(href)) stop("registration_watch_card(): give a tabset or an href, one of them")
   top <- h$top[[1]]
   value_text <- function(v) {
@@ -33,9 +45,10 @@ registration_watch_card <- function(h, selected = NULL, tabset = NULL, href = NU
     cedar_card_label(if (nrow(top) > 0) h$caption else "None flagged"),
     if (nrow(top) > 0) cedar_card_list(top$label, vapply(top$value, value_text, character(1))),
     href = href,
-    button = if (!is.null(tabset)) list(`data-cedar-tabset` = tabset, `data-cedar-tab` = h$tab),
+    button = if (!is.null(tabset)) c(list(`data-cedar-tabset` = tabset, `data-cedar-tab` = h$tab),
+                                     if (!is.null(closed)) list(`data-cedar-tab-closed` = closed)),
     current = identical(selected, h$tab),
-    compact = TRUE, empty = h$courses == 0,
+    compact = TRUE, stripe = REGISTRATION_SCREEN_SERIES[[h$key]], empty = h$courses == 0,
     attrs = list(`data-screen` = h$key))
 }
 

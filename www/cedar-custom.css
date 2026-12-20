@@ -2343,6 +2343,9 @@ h4.cedar-section-heading {
 }
 .card-row--compact > .stat-card,
 .card-row--compact > .link-card { max-width: none; min-width: 0; }
+.card-row--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .card-row--three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .card-row--three { grid-template-columns: minmax(0, 1fr); } }
 
 /* A link card: a link or a button, drawn the same either way. */
 .link-card {
@@ -2430,7 +2433,24 @@ h4.cedar-section-heading {
   .link-card--icon > .link-card-arrow { grid-column: 2; }
 }
 /* A coloured rule down the left, where a page sets its link cards apart. */
-.link-card--stripe { border-left: 4px solid var(--juniper-blue); }
+.link-card--stripe { border-left: 4px solid var(--card-stripe, var(--juniper-blue)); }
+/* The stripe keeps its colour on hover, and an open card is ringed in it. */
+.link-card--stripe:hover,
+.link-card--stripe:focus-visible { border-left-color: var(--card-stripe, var(--juniper-blue)); }
+.link-card--stripe[aria-current="true"] {
+  border-color: var(--card-stripe, var(--cedar-green-mid));
+  box-shadow: inset 0 3px 0 var(--card-stripe, var(--cedar-green-mid));
+}
+/* A card that keeps a colour of its own (cedar_link_card(stripe = n)): a
+   series token, the same in light and dark mode. */
+.link-card--series-1 { --card-stripe: var(--series-1); }
+.link-card--series-2 { --card-stripe: var(--series-2); }
+.link-card--series-3 { --card-stripe: var(--series-3); }
+.link-card--series-4 { --card-stripe: var(--series-4); }
+.link-card--series-5 { --card-stripe: var(--series-5); }
+.link-card--series-6 { --card-stripe: var(--series-6); }
+.link-card--series-7 { --card-stripe: var(--series-7); }
+.link-card--series-8 { --card-stripe: var(--series-8); }
 
 /* ── Finding figures: the bar and its parts ──────────────────────────────── */
 /* The part colours, shared by a bar's segments, its legend swatches and any
@@ -2518,6 +2538,20 @@ h4.cedar-section-heading {
 }
 .meter-bar-track { fill: #d5deeb; }
 .meter-bar-fill  { fill: var(--juniper-blue); }
+.meter-bar-fill--full { fill: var(--danger-red); }
+
+/* A Regstats screen's list, opened under its card on College > This Term
+   (registration_screen_list()): a rule in the card's own colour over it. */
+.screen-list { border-top: 3px solid var(--border-warm); margin: var(--space-2) 0 var(--space-3); padding-top: var(--space-2); }
+.screen-list--series-1 { border-top-color: var(--series-1); }
+.screen-list--series-2 { border-top-color: var(--series-2); }
+.screen-list--series-5 { border-top-color: var(--series-5); }
+.screen-list--series-6 { border-top-color: var(--series-6); }
+.screen-list--series-7 { border-top-color: var(--series-7); }
+.screen-list--series-8 { border-top-color: var(--series-8); }
+/* A seat fill in a screen's list: the meter bar, its percentage beside it. */
+.screen-fill-cell { align-items: center; display: flex; gap: var(--space-2); }
+.screen-fill-cell .meter-bar { flex: 0 0 56px; }
 .meter-bar-mark  { fill: var(--charcoal-soil); }
 .meter-list-figure { display: block; margin-top: 2px; }
 /* A group beside what was expected of it (cedar_compare_bars()). */

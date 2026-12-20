@@ -412,9 +412,12 @@ cedar_finding_card <- function(title, ..., scope = NULL, headline = NULL,
 }
 
 # Cards side by side: findings two to a row where they fit, compact cards
-# (figure cards one of a row, link cards holding a figure) as many as fit.
-cedar_card_row <- function(..., compact = FALSE) {
-  div(class = paste(c("card-row", if (isTRUE(compact)) "card-row--compact"), collapse = " "), ...)
+# (figure cards one of a row, link cards holding a figure) as many as fit;
+# `three` sets compact cards three to a row (two, then one, as the page
+# narrows), for a set of six that should not end on a short row.
+cedar_card_row <- function(..., compact = FALSE, three = FALSE) {
+  div(class = paste(c("card-row", if (isTRUE(compact)) "card-row--compact", if (isTRUE(three)) "card-row--three"),
+                    collapse = " "), ...)
 }
 
 # One line that sends the reader to another page for more: what they will
@@ -449,7 +452,9 @@ cedar_stat_row <- function(label, ..., code = NULL, reference = FALSE, below = N
 #   icon      an icon name: drawn in a box before the words, with `arrow`
 #             (TRUE for an arrow, or text with one) after them.
 #   compact   closer set, for a card holding a figure.
-#   stripe    a coloured rule down the left, where a page sets its cards apart.
+#   stripe    a coloured rule down the left, where a page sets its cards apart:
+#             TRUE for the page's own colour, or a series number (1-8, the
+#             --series-* tokens) where each card keeps a colour of its own.
 #   empty     its figure is zero: drawn quieter.
 #   hook      a page's own class for its script (cedar-spotlight-link),
 #             never a card class.
@@ -460,8 +465,13 @@ cedar_link_card <- function(..., href = NULL, button = NULL, current = FALSE, ic
   if (!is.null(hook) && any(grepl("card", hook, fixed = TRUE))) {
     stop("cedar_link_card(): a hook is a page's own class, never a card class.", call. = FALSE)
   }
+  series <- if (is.numeric(stripe)) {
+    if (length(stripe) != 1L || !stripe %in% 1:8) stop("cedar_link_card(): a stripe's series is 1 to 8.", call. = FALSE)
+    paste0("link-card--series-", stripe)
+  }
   class <- paste(c("link-card", if (!is.null(icon)) "link-card--icon", if (isTRUE(compact)) "link-card--compact",
-                   if (isTRUE(stripe)) "link-card--stripe", if (isTRUE(empty)) "link-card--empty", hook),
+                   if (isTRUE(stripe) || !is.null(series)) "link-card--stripe", series,
+                   if (isTRUE(empty)) "link-card--empty", hook),
                  collapse = " ")
   body <- if (is.null(icon)) tagList(...) else tagList(
     div(class = "link-card-icon", shiny::icon(icon)),

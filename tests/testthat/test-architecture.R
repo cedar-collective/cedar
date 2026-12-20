@@ -615,7 +615,6 @@ test_that("inline styles given a fixed string do not grow, and the backlog shrin
     "R/modules/gen-ed.R" = 3L,
     "R/modules/headcount.R" = 2L,
     "R/modules/pathways.R" = 3L,
-    "R/modules/regstats.R" = 4L,
     "R/modules/retention.R" = 3L,
     "R/modules/ui-helpers.R" = 2L,
     "server.R" = 50L
@@ -654,7 +653,7 @@ test_that("the stylesheet's card classes are the helpers' (M115)", {
   styled <- regmatches(css, gregexpr(paste0("\\.", architecture_card_class_body), css, perl = TRUE))[[1]]
   styled <- sort(unique(sub("^\\.", "", styled)))
   drawn <- sort(unique(c(
-    "card-eyebrow", "card-scope", "card-row", "card-row--compact",
+    "card-eyebrow", "card-scope", "card-row", "card-row--compact", "card-row--three",
     "stat-card", "stat-num", "stat-unit", "stat-lbl", "stat-headline",
     "stat-compare", paste0("stat-compare--", CEDAR_CARD_NOTE_TONES),
     "stat-list", "stat-list-label", "stat-list-value",
@@ -663,11 +662,13 @@ test_that("the stylesheet's card classes are the helpers' (M115)", {
     paste0("stat-card--", CEDAR_CARD_TONES),
     "finding-card", "takeaway-card", "takeaway-parts", "takeaway-part-value", "takeaway-part-label",
     "link-card", "link-card--compact", "link-card--empty", "link-card--icon", "link-card--stripe",
+    paste0("link-card--series-", 1:8),
     "link-card-title", "link-card-text", "link-card-meta", "link-card-copy", "link-card-icon", "link-card-arrow")))
   expect_equal(styled, drawn)
   # Each is one the helpers write.
   helpers <- read_code(file.path(cedar_base_dir, "R", "modules", "ui-helpers.R"))
-  pasted <- c(paste0("stat-card--", CEDAR_CARD_TONES), paste0("stat-compare--", CEDAR_CARD_NOTE_TONES))
+  pasted <- c(paste0("stat-card--", CEDAR_CARD_TONES), paste0("stat-compare--", CEDAR_CARD_NOTE_TONES),
+              paste0("link-card--series-", 1:8))
   for (class in setdiff(drawn, pasted)) {
     expect_true(grepl(paste0("\"[^\"]*\\b", class, "\\b"), helpers, perl = TRUE),
                 info = paste(class, "is styled but no helper in R/modules/ui-helpers.R writes it"))
@@ -688,7 +689,6 @@ test_that("a colour set by a style built from a value does not grow (M115)", {
   # Measured 2026-12-19. Lower a number when you move one to a class or a token; never raise one.
   allowance <- c(
     "R/modules/dept-trends.R" = 1L,
-    "R/modules/regstats.R" = 1L,
     "R/modules/seatfinder.R" = 1L,
     "server.R" = 11L
   )

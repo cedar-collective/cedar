@@ -38,10 +38,10 @@ The thresholds sit under **Adjust thresholds**, below the filters. Closed, that 
 
 | Field | What it controls |
 |---|---|
-| **Min Impacted** | **Outside SD** must exceed this count for a course to appear in the bumps, dips, and drop tables. In Saturation, it is also the minimum class-list census enrollment for both target and historical course groups to be included. |
+| **Min Impacted** | **Students past the usual range** must exceed this count for a course to appear in the bumps, dips, and drop tables. In Saturation, it is also the minimum class-list census enrollment for both target and historical course groups to be included. |
 | **Min SDs** | Sets the width of that noise band, in standard deviations of the course's historical mean. Higher values require a larger deviation before any student counts as "outside," so fewer courses clear Min Impacted. |
-| **Chronic Fill Rate** | The reconstructed fill a course must reach to count as "full." One control drives both the **Full now** label (this term) and the count of a course's prior **Terms at Cap**. Default 90%. |
-| **Min Terms at Cap** | How many prior same-type terms at or above the Chronic Fill Rate a course needs before it's tagged **Chronically full**. Default 3. |
+| **Chronic Fill Rate** | The reconstructed fill a course must reach to count as "full." One control drives both the **Full now** label (this term) and the count of a course's prior **Terms full**. Default 90%. |
+| **Min Terms at Cap** | How many prior same-type terms at or above the Chronic Fill Rate a course needs before it's tagged **Usually full**. Default 3. |
 | **Min Waiting** | Minimum class-list true-demand count to appear in the High Waitlists tab. The threshold is inclusive. |
 
 ---
@@ -51,15 +51,15 @@ The thresholds sit under **Adjust thresholds**, below the filters. Closed, that 
 {% include definition-summary.html id="regstats" %}
 {% include definition-summary.html id="census-enrollment" %}
 
-For enrollment and drop screens, **SDs from mean** is the deviation from the
-comparison mean divided by the calculated spread. **Outside SD** subtracts
+For enrollment and drop screens, **Off usual (SDs)** is the deviation from the
+comparison mean divided by the calculated spread. **Students past the usual range** subtracts
 `Min SDs × spread` from the directional enrollment deviation (or the absolute
-drop-count deviation). Rows appear when Outside SD exceeds **Min Impacted**.
+drop-count deviation). Rows appear when Students past the usual range exceeds **Min Impacted**.
 These are descriptive screening thresholds, not statistical significance tests.
 
 Drop alerts are deliberately selected by **counts**, because the operational
 question is how many students are affected beyond the course's usual count
-variation. The tables also show **Drop Rate**, **Rate Hist**, and **Rate Delta**
+variation. The tables also show **Drop rate**, **Usual rate**, and **Rate change, points**
 so a larger course can be distinguished from a higher probability of dropping.
 Those rates provide context; they do not independently admit or remove a row.
 
@@ -77,7 +77,7 @@ Two observations permit a calculation but are still a small evidence base.
 A course is followed across the codes it has carried. When the institution's
 code history records that one code succeeded another (a subject renamed, a
 course renumbered), the earlier offerings count as the same course's history:
-its comparison means, its spread, and its Terms at Cap include them, and the
+its comparison means, its spread, and its Terms full include them, and the
 Course column names the former code with the terms it covered ("also HIST 320
 (Spring 2020 to Fall 2020)"). A succession nobody has confirmed keeps the two
 codes as two courses. The scope bar says how many flagged courses ran under
@@ -142,12 +142,12 @@ course in its group**, ranked by pattern, then by the students behind it, ten
 to a page.
 
 "Near full" is not "full": CEDAR calls a course full at 98% of its seats on the
-first day. The Saturation tab's **Full now** and **Chronically full** badges
+first day. The Saturation tab's **Full now** and **Usually full** badges
 use the same 90% line (ISSUES.md M51).
 
 ## Signal categories
 
-Most tables include a **Trend** sparkline of the flagged metric across matching
+Most tables include a **Earlier terms** sparkline of the flagged metric across matching
 offerings, with the selected term dotted in place. When reviewing an older term,
 the line can include later offerings as context; they do not affect its flag.
 A **▲/▼** chip describes the trend heading *into* the selected term. The tooltip
@@ -159,8 +159,8 @@ comparison, including its number of earlier terms.
 Courses with reconstructed census enrollment higher than their historical average for the same term type. The key column calculations:
 
 - **census_enrl_mean** — mean reconstructed census enrollment across strictly earlier matching offerings
-- **SDs from mean** — (census_enrl − census_enrl_mean) ÷ pop_sd
-- **Outside SD** — (census_enrl − census_enrl_mean) − (Min SDs × pop_sd)
+- **Off usual (SDs)** — (census_enrl − census_enrl_mean) ÷ pop_sd
+- **Students past the usual range** — (census_enrl − census_enrl_mean) − (Min SDs × pop_sd)
 
 Bumps are most important to inspect when the course is near capacity or when downstream demand (Downstream Concerns tab) suggests possible pressure next term based on courses typically taken after the bumped course.
 
@@ -171,8 +171,8 @@ Bumps are most important to inspect when the course is near capacity or when dow
 Courses with reconstructed census enrollment **below** their historical average for the same term type — the mirror image of Enrollment Bumps. A dip can signal shifting student interest, a competing option, a scheduling or format change, or an instructor change that hasn't been widely noticed.
 
 - **census_enrl_mean** — mean reconstructed census enrollment across strictly earlier matching offerings
-- **SDs from mean** — (census_enrl − census_enrl_mean) ÷ pop_sd (negative for a dip)
-- **Outside SD** — (census_enrl_mean − census_enrl) − (Min SDs × pop_sd)
+- **Off usual (SDs)** — (census_enrl − census_enrl_mean) ÷ pop_sd (negative for a dip)
+- **Students past the usual range** — (census_enrl_mean − census_enrl) − (Min SDs × pop_sd)
 
 The concern tier reflects the severity of the shortfall (a `_low`-direction tier).
 
@@ -207,22 +207,22 @@ capacity, and groups below Min Impacted.
 Every flagged course gets a **Status** tag for each signal it trips (a course can carry more than one):
 
 - **Full now** — this term's fill is at or above the **Chronic Fill Rate** (default 90%).
-- **Chronically full** — the course reached that ceiling in **Min Terms at Cap** or more prior same-type terms (default 3), *even if it's soft this term*.
-- **Running hot** — fill is at least Min SDs above its prior mean, using population SD from at least two earlier matching offerings with positive variation. This describes occupancy above its usual level, not registration speed.
+- **Usually full** — the course reached that ceiling in **Min Terms at Cap** or more prior same-type terms (default 3), *even if it's soft this term*.
+- **Fuller than usual** — fill is at least Min SDs above its prior mean, using population SD from at least two earlier matching offerings with positive variation. This describes occupancy above its usual level, not registration speed.
 
-Only **Running hot** or **Chronically full** admits a course to this table.
+Only **Fuller than usual** or **Usually full** admits a course to this table.
 **Full now** is an additional label on those rows, not an independent entry rule.
 
 Columns:
 
-- **Term Fill** (drives flagging) = class-list census proxy ÷ DESR scheduled capacity. Shown as the bar.
-- **Hist Fill** = the same source-aligned fill measure averaged over earlier matching offerings. Read it next to Term Fill to compare the selected term with its prior pattern.
-- **DESR snapshot fill** = DESR enrolled ÷ capacity, shown on hover as secondary source context. It represents final enrollment only when pulled after term end. A **▾N** marker shows the late drops included in the class-list census proxy when N is at least 5.
-- **Fill Trend** = a sparkline of the same fill measure across matching offerings. Later terms can appear when reviewing an older target. Hover for the full-arc trend and the strictly prior comparison average.
-- **SDs Hist** (`sd_above_mean`) = SDs above the course's own historical mean census fill — the Running hot signal (blank when there isn't enough history).
-- **Terms at Cap** (`n_chronic_terms`) = prior same-type terms with census fill at or above the Chronic Fill Rate; **Min Terms at Cap** or more earns the Chronically full tag.
+- **Filled** (drives flagging) = class-list census proxy ÷ DESR scheduled capacity. Shown as the bar.
+- **Usually filled** = the same source-aligned fill measure averaged over earlier matching offerings. Read it next to Filled to compare the selected term with its prior pattern.
+- **Schedule's own fill** = DESR enrolled ÷ capacity, shown on hover as secondary source context. It represents final enrollment only when pulled after term end. A **▾N** marker shows the late drops included in the class-list census proxy when N is at least 5.
+- **Earlier terms** = a sparkline of the same fill measure across matching offerings. Later terms can appear when reviewing an older target. Hover for the full-arc trend and the strictly prior comparison average.
+- **Above usual (SDs)** (`sd_above_mean`) = SDs above the course's own historical mean census fill — the Fuller than usual signal (blank when there isn't enough history).
+- **Terms full** (`n_chronic_terms`) = prior same-type terms with census fill at or above the Chronic Fill Rate; **Min Terms at Cap** or more earns the Usually full tag.
 
-Sort by **Term Fill** for the highest selected-term fill, by **Hist Fill** or **Terms at Cap** for historically high fill, or by **SDs Hist** for fill furthest above its prior pattern.
+Sort by **Filled** for the highest selected-term fill, by **Usually filled** or **Terms full** for historically high fill, or by **Above usual (SDs)** for fill furthest above its prior pattern.
 
 Class-list statuses reconstruct who remained through census; they do not recover
 a frozen census roster or peak occupancy. Capacity still comes from DESR, so
@@ -241,13 +241,13 @@ with a low-direction concern tier.
 
 Column calculations follow the same pattern as Enrollment Bumps:
 - **dr_early_mean** — mean early-drop counts across strictly earlier matching offerings
-- **SDs from mean** — (drop_early − dr_early_mean) ÷ pop_sd
-- **Outside SD** — `abs(drop_early − dr_early_mean) − (Min SDs × pop_sd)`, flagged in either direction
-- **Rate N** — class-list first-day proxy: still registered plus all early and late drops
-- **Drop Rate** — early drops ÷ Rate N
-- **Rate Hist** — mean Drop Rate across usable strictly earlier matching offerings
-- **Rate Delta** — Drop Rate minus Rate Hist, in percentage points
-- **Rate Terms** — prior offerings with a usable rate behind Rate Hist
+- **Off usual (SDs)** — (drop_early − dr_early_mean) ÷ pop_sd
+- **Students past the usual range** — `abs(drop_early − dr_early_mean) − (Min SDs × pop_sd)`, flagged in either direction
+- **Students counted** — class-list first-day proxy: still registered plus all early and late drops
+- **Drop rate** — early drops ÷ Students counted
+- **Usual rate** — mean Drop rate across usable strictly earlier matching offerings
+- **Rate change, points** — Drop rate minus Usual rate, in percentage points
+- **Terms with a rate** — prior offerings with a usable rate behind Usual rate
 
 ---
 
@@ -259,9 +259,9 @@ section context, and student support conditions. Unusually low counts can also
 appear and are labeled with a low-direction concern tier.
 
 The count-screen calculations are identical in structure to Early Drops. For
-rate context, **Rate N** is reconstructed census enrollment (`registered + late
-drops`), **Drop Rate** is late drops ÷ Rate N, and **Rate Hist** is the mean of
-usable prior offering rates. **Rate Delta** is their percentage-point difference.
+rate context, **Students counted** is reconstructed census enrollment (`registered + late
+drops`), **Drop rate** is late drops ÷ Students counted, and **Usual rate** is the mean of
+usable prior offering rates. **Rate change, points** is their percentage-point difference.
 The early and late denominators differ because they describe different points
 in the registration lifecycle.
 
@@ -291,10 +291,10 @@ Downstream analysis is most meaningful when run without a department filter, sin
 
 A course with very low historical variance has a narrow noise band, so even a modest change can land outside it. **Min Impacted** is the backstop — the minimum number of students beyond the band — so raising it filters out small-scale signals regardless of variance; raising **Min SDs** widens the band itself.
 
-**What's the difference between the Running hot, Chronically full, and Full now tags?**
+**What's the difference between the Fuller than usual, Usually full, and Full now tags?**
 
-**Running hot** means fill is above its earlier pattern by the chosen SD threshold.
-**Chronically full** means it reached the Chronic Fill Rate in enough earlier
+**Fuller than usual** means fill is above its earlier pattern by the chosen SD threshold.
+**Usually full** means it reached the Chronic Fill Rate in enough earlier
 matching terms, even if current fill is lower. Either signal admits a row to the
 table. **Full now** additionally labels a displayed row at or above the fill
 ceiling in the selected term.

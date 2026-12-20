@@ -12,6 +12,14 @@ test_that("This Term is Regstats' own screens for the scope, cards and Worth a L
                            course_terms = test_course_terms_regstats)
   expect_identical(payload$cards, regstats_tab_highlights(flagged))
   expect_identical(payload$watch, build_registration_watch(flagged))
+  # Each card opens its screen's list: the same screen's rows, a course each
+  # where the card counts one.
+  expect_identical(names(payload$screens), payload$cards$key)
+  for (k in payload$cards$key) expect_identical(payload$screens[[k]], dplyr::ungroup(flagged[[k]]), info = k)
+  listed <- vapply(payload$screens, function(df) {
+    nrow(dplyr::distinct(df, term, campus, college, subject_course, part_term))
+  }, integer(1))
+  expect_equal(unname(listed), payload$cards$courses)
   expect_identical(payload$count_point, flagged$count_point)
   # Fall 2020 at ABQ and EA: four courses raised, every screen but waitlists.
   expect_equal(payload$cards$courses, c(3L, 1L, 0L, 4L, 1L, 1L))
@@ -40,6 +48,7 @@ test_that("This Term reads one college's courses, named, and keeps no file of it
                                 this_term_scope("AS", 202080L, c("ABQ", "EA"), NULL, th, th), test_dims)
   expect_equal(as$scope$college_name, unname(college_code_names(test_dims)[["AS"]]))
   expect_equal(as$cards$courses, rep(0L, 6))
+  expect_true(all(vapply(as$screens, nrow, integer(1)) == 0L))
   expect_equal(as$watch$meta$n_listed, 0L)
 })
 

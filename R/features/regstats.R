@@ -663,15 +663,17 @@ regstats_count_point_fact <- function(count_point) {
 
 # Each screen tab's card: the table it reads, the measure it ranks by and
 # what that measure counts. High Waitlists reads its students by course (a
-# topics course has a `waits` row per title, each student once here).
+# topics course has a `waits` row per title, each student once here). The
+# drop screens flag a course with more drops than usual or fewer, so their
+# measure is the drops past the usual range either way.
 REGSTATS_TAB_HIGHLIGHTS <- tibble::tribble(
   ~key,          ~tab,               ~frame,            ~measure,    ~caption,
   "bumps",       "Enrollment Bumps", "bumps",           "impacted",  "Students above the usual range",
   "dips",        "Enrollment Dips",  "dips",            "impacted",  "Students below the usual range",
   "waits",       "High Waitlists",   "waits_by_course", "waiting",   "Students waiting",
   "sat",         "Saturation",       "sat",             "fill_rate", "Seats filled",
-  "early_drops", "Early Drops",      "early_drops",     "impacted",  "Early drops above the usual range",
-  "late_drops",  "Late Drops",       "late_drops",      "impacted",  "Late drops above the usual range"
+  "early_drops", "Early Drops",      "early_drops",     "impacted",  "Early drops outside the usual range",
+  "late_drops",  "Late Drops",       "late_drops",      "impacted",  "Late drops outside the usual range"
 )
 
 #' What each screen tab holds, for its card

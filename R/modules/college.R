@@ -34,6 +34,9 @@
 # The college box's value for every college at once: This Term alone.
 COLLEGE_PAGE_ALL <- "all"
 
+# The value of This Term's empty list tab: no screen's list open.
+THIS_TERM_LIST_CLOSED <- "closed"
+
 # This Term's three groups of Worth a Look: each one's subsection, chart and
 # list (ids written out, so the browser suites' selector check finds them).
 COLLEGE_THIS_TERM_FAMILIES <- list(
@@ -104,6 +107,7 @@ collegeUI <- function(id, choices, thresholds) {
         "What is unusual in its courses' registration for the term students are registering for, each course set against its own earlier terms.",
         concept = "college.this-term", method = uiOutput(ns("method_this_term")),
         uiOutput(ns("tt_cards")),
+        uiOutput(ns("tt_lists")),
         info_panel("How to read these charts",
                    description = "Where a course sits, and its colour, shape and size.",
                    uiOutput(ns("tt_guide"))),
@@ -381,18 +385,31 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
 
     # ── This Term ─────────────────────────────────────────────────────────────
 
-    # Each screen's card opens Regstats on the screen's tab, set to the same
-    # college, term, levels and thresholds, where the screen's courses are
-    # listed in full.
+    # Each screen's card opens the screen's courses in a list under the cards,
+    # and a second click closes it (www/cedar-navigation.js): the lists are
+    # a hidden tabset (tt_screens, inside tt_lists) whose first tab is empty,
+    # so the page opens with none.
     output$tt_cards <- renderUI({
-      tp <- term_page()
-      t <- tp$scope
-      href <- function(tab) paste0("?", cedar_share_query("registration", c(
-        list(campus = t$campus, college = t$college, term = t$term, level = t$level),
-        t$thresholds, list(subtab = tab))))
-      cards <- tp$cards
-      cedar_card_row(compact = TRUE, role = "group", `aria-label` = "What each list holds",
-          lapply(seq_len(nrow(cards)), function(i) registration_watch_card(cards[i, ], href = href(cards$tab[i]))))
+      cards <- term_page()$cards
+      cedar_card_row(compact = TRUE, three = TRUE, role = "group", `aria-label` = "What each list holds",
+          lapply(seq_len(nrow(cards)), function(i) {
+            registration_watch_card(cards[i, ], tabset = session$ns("tt_screens"), closed = THIS_TERM_LIST_CLOSED)
+          }))
+    })
+    output$tt_lists <- renderUI({
+      cards <- term_page()$cards
+      do.call(tabsetPanel, c(
+        list(id = session$ns("tt_screens"), type = "hidden", selected = THIS_TERM_LIST_CLOSED,
+             tabPanelBody(THIS_TERM_LIST_CLOSED)),
+        lapply(seq_len(nrow(cards)), function(i) {
+          tabPanelBody(cards$tab[i], registration_screen_list(cards[i, ], session$ns(paste0("tt_list_", cards$key[i]))))
+        })))
+    })
+    lapply(REGSTATS_TAB_HIGHLIGHTS$key, function(key) {
+      output[[paste0("tt_list_", key)]] <- reactable::renderReactable({
+        tp <- term_page()
+        registration_screen_table(tp$screens[[key]], key, nav = list(dept_code = NULL, level = tp$scope$level))
+      })
     })
     output$tt_guide <- renderUI(registration_watch_guide(term_page()$plot))
     output$method_this_term <- renderUI(do.call(cedar_method_notes, this_term_method_notes(term_page())))
