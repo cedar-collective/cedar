@@ -47,14 +47,14 @@ describe_course_pairs_scope <- function(payload) {
 #'
 #' @param payload build_course_pairs() output.
 #' @return One row a side: `side`, `label`, `n_pairs`, `n_hold` (still listed
-#'   with the students who passed nothing set aside), `n_beyond_usual` (past
-#'   the other course's students' usual), `n_courses` and `n_by_chance` (what
+#'   without the students who failed every course), `n_both` (and past what
+#'   their other courses predict too), `n_courses` and `n_by_chance` (what
 #'   chance alone would list).
 course_pairs_findings <- function(payload) {
   .course_pairs_check(payload)
   payload$summary %>%
     mutate(label = unname(COURSE_PAIRS_SIDES[side]), n_by_chance = payload$n_by_chance) %>%
-    select(side, label, n_pairs, n_hold, n_beyond_usual, n_courses, n_by_chance)
+    select(side, label, n_pairs, n_hold, n_both, n_courses, n_by_chance)
 }
 
 #' The share of every DFW grade read that is a student who passed nothing
@@ -77,9 +77,9 @@ course_pairs_passed_none_pct <- function(payload) {
 #'   the terms with enough students to count), `dfw_with_pct`,
 #'   `dfw_expected_pct`, `gap_pts`, `n_beyond` (the DFW grades the gap comes
 #'   to, more than expected on one list and fewer on the other, as a count),
-#'   `dfw_usual_pct` (the rate at the other course's students' usual),
-#'   `beyond_usual_pts` (the rate past it), `past_usual` ("Yes", "No", or
-#'   "—" with no usual to set it against), `passed_none_pct`, `gap_rest_pts`
+#'   `dfw_usual_pct` (the rate expected from how the students who took both
+#'   do in their other courses), `beyond_usual_pts` (the rate past it),
+#'   `past_usual` ("Yes", "No", or "—" with nothing to expect), `passed_none_pct`, `gap_rest_pts`
 #'   and `holds` ("Yes" or "No").
 course_pairs_table <- function(payload, side) {
   .course_pairs_check(payload)
@@ -125,32 +125,32 @@ prepare_course_pairs_range_plot_data <- function(payload, side, n = COURSE_PAIRS
   pct <- function(x) ifelse(is.na(x), "—", sprintf("%.1f%%", x))
   without <- ifelse(
     rows$n_student_terms_rest > 0L & !is.na(rows$gap_rest_pts),
-    paste0("With students who passed nothing set aside: ", fmt_points(rows$gap_rest_pts),
-           if_else(rows$holds, ", still listed", ", no longer listed")),
-    "With students who passed nothing set aside: no one left to read")
-  usual <- ifelse(is.na(rows$beyond_usual), paste0(rows$other_course, "'s students' usual: too few to tell"),
-                  paste0(fmt_points(rows$beyond_usual_pts), " against ", rows$other_course, "'s students' usual",
-                         ifelse(rows$beyond_usual %in% TRUE, ", past it", ", not past it")))
+    paste0("Without students who failed every course that term: ", fmt_points(rows$gap_rest_pts),
+           if_else(rows$holds, ", still listed", ", off the list")),
+    "Without students who failed every course that term: no one left")
+  usual <- ifelse(is.na(rows$beyond_usual), "Too few to tell what their other courses predict",
+                  paste0(fmt_points(rows$beyond_usual_pts), " against what their other courses predict",
+                         ifelse(rows$beyond_usual %in% TRUE, ", beyond chance", ", within chance")))
   tibble::tibble(
     row = paste0(rows$course, " with ", rows$other_course, " (", rows$campus, ")"),
     dfw_with_pct = rows$dfw_with_pct, dfw_expected_pct = rows$dfw_expected_pct,
     gap = fmt_points(rows$gap_pts), holds = rows$holds, dfw_usual_pct = rows$dfw_usual_pct,
     hover_with = paste0(rows$course, " with ", rows$other_course, "<br>", fmt_count(rows$n_student_terms),
                         " took both: ", pct(rows$dfw_with_pct), " got a D, F or withdrawal<br>",
-                        fmt_points(rows$gap_pts), " against like students without it<br>", usual, "<br>", without),
-    hover_expected = paste0("Like students who took ", rows$course, " without ", rows$other_course, ": ",
+                        fmt_points(rows$gap_pts), " against similar students without it<br>", usual, "<br>", without),
+    hover_expected = paste0("Similar students who took ", rows$course, " without ", rows$other_course, ": ",
                             pct(rows$dfw_expected_pct), " got a D, F or withdrawal"),
-    hover_usual = paste0("If ", rows$other_course, "'s students did here as they usually do in their other courses: ",
+    hover_usual = paste0("Expected from how the students who took both do in their other courses: ",
                          pct(rows$dfw_usual_pct), " would get a D, F or withdrawal in ", rows$course)
   )
 }
 
 # What the chart's marks are called, in its legend.
 COURSE_PAIRS_RANGE_MARKS <- c(
-  like = "Like students who took it without the other course",
-  usual = "At the other course's students' usual",
+  like = "Similar students without the second course",
+  usual = "Expected from their other courses",
   both = "Took both",
-  rests = "Took both: the pair is not listed once students who passed nothing are set aside"
+  rests = "Took both; off the list without students who failed every course that term"
 )
 
 #' A list's first pairs, each a row with its two rates
@@ -226,18 +226,23 @@ plot_course_pairs_ranges <- function(plot_data, side) {
   )
 }
 
-#' How a list's chart is read
+#' How a list's chart is read, in the fewest plain words
 #'
-#' @return One paragraph, for the fold under the first chart.
-course_pairs_chart_reading <- function() {
-  paste0("Each row is a pair. The course named first is the one whose grades we look at. One dot is its DFW rate among similar ",
-         "students who took it without the other course. The other dot is its rate among the students who took both. The ",
-         "number at the end of the row is the gap between them. The blue tick is where the rate would be if the other ",
-         "course's students did as much worse, or better, than similar students here as they usually do in their other ",
-         "courses. A dot well past the tick is a pair worth a closer look; a dot near it, or short of it, is mostly about who ",
-         "takes the other course. A hollow dot means the pair drops off the list when we leave ",
-         "out the students who passed nothing that term. The chart shows the first ", COURSE_PAIRS_CHART_N,
-         " pairs, the ones whose gaps add up to the most DFW grades. The table under it has every pair.")
+#' The key over a list's chart; the user guide reads it at length.
+#' @param side "more" or "less".
+#' @return One paragraph.
+course_pairs_chart_key <- function(side) {
+  if (length(side) != 1L || !side %in% names(COURSE_PAIRS_SIDES)) {
+    stop("[course-pairs-view.R] side is one of ", paste(names(COURSE_PAIRS_SIDES), collapse = ", "), ".", call. = FALSE)
+  }
+  if (side == "less") {
+    return(paste("Read it as the chart above, with green for the students who took both. A green dot well to the left of",
+                 "the blue tick is worth a closer look."))
+  }
+  paste("Each row names two courses taken in the same term. The dots are the first course's DFW rate: gray for similar",
+        "students who did not take the second course, red for students who took both. The blue tick is the rate expected",
+        "for the students who took both, from how they do in their other courses. A red dot well past the tick is worth a",
+        "closer look; one near the tick, or short of it, is mostly about who takes the second course.")
 }
 
 #' The height of a list's chart, by its rows
@@ -286,7 +291,7 @@ course_pair_from_key <- function(key) {
 # The two lines of a pair's chart: the course's students who took both, and
 # like students who took the course without the other.
 .course_pair_lines <- function(detail) {
-  c(paste("With", detail$pair$other_course), "Like students without it")
+  c(paste("With", detail$pair$other_course), "Similar students without it")
 }
 
 #' A pair's chart rows: the course's DFW rate with the other course and without
@@ -306,7 +311,7 @@ prepare_course_pair_term_plot_data <- function(detail) {
                    sprintf("%.1f%%", rows$dfw_with_pct), " DFW (", fmt_count(rows$n_student_terms), " students)"))
   without <- tibble::tibble(
     line = lines[[2]], term = rows$term, pct = rows$dfw_expected_pct, everyone = TRUE,
-    hover = paste0(vapply(rows$term, fmt_term, character(1)), "<br>", course, ", like students without ",
+    hover = paste0(vapply(rows$term, fmt_term, character(1)), "<br>", course, ", similar students without ",
                    detail$pair$other_course, ": ", sprintf("%.1f%%", rows$dfw_expected_pct), " DFW"))
   bind_rows(with_it, without) %>%
     mutate(line = factor(line, levels = lines), term_label = term_axis_factor(term)) %>%
@@ -407,7 +412,7 @@ course_pairs_method_notes <- function(payload, which) {
     paste0("For each pair we compare two groups of the course's students: those who took the other course in the same term, and ",
            "similar students who did not. ", .course_pairs_like_note(m)),
     paste0("We take the DFW rate of the students who did not take the other course, and adjust it to the same mix of GPAs as those who ",
-           "did. That is the rate we would expect. The gap is the actual rate minus the expected one."))
+           "did. That is the rate of similar students. The gap is the rate of the students who took both minus it."))
   listed <- paste0("We list a pair when the gap is larger than we would expect from chance alone (", m$z_min, " or more standard errors). It must also go ",
                    "the same way in at least ", m$min_terms, " terms with ", m$min_term_n, " or more students who took both, and in most such terms.")
   many <- paste0("We made ", fmt_count(payload$n_pairs_read), " of these comparisons. With that many, chance alone would put about ", fmt_count(payload$n_by_chance),
@@ -422,20 +427,21 @@ course_pairs_method_notes <- function(payload, which) {
                   all = "")),
     "Courses dropped early, and courses with no grade yet.")
   nothing <- paste0(
-    "Some students passed nothing at all that term. They had two or more graded courses, on any campus, and passed none. They account for ",
+    "Some students failed every course that term: they had two or more graded courses, on any campus, and a D, F or withdrawal in each. They account for ",
     sprintf("%.1f%%", course_pairs_passed_none_pct(payload)), " of the DFW grades here. They would have failed this course whatever they took with it, so ",
     "we also make each comparison without them. A pair is still listed then only if it passes the same tests again.")
   not_cause <- "Students who take two courses together may differ from those who do not in ways a GPA does not show. A gap does not show that one course makes the other harder."
   usual <- c(
-    paste0("Some courses' students get more D, F and withdrawal grades in all their courses than similar students do, so the ",
-           "course turns up beside many others on the first list. For each pair we also work out how the second course's students ",
-           "usually do: how much more, or less, often they got a D, F or withdrawal than similar students in their other courses ",
-           "that term, leaving out the first course and its lab. Carried over to the first course, that gives the rate at their ",
-           "usual. We carry it over in proportion to the odds, not point for point, so a course where few students fail is not ",
-           "expected to show the gap of one where many do."),
-    paste0("A pair is past their usual when its rate is further from that rate than chance gives (", m$z_min, " or more ",
-           "standard errors), on the side of its list. When fewer than ", m$min_n, " of their attempts in other courses can be ",
-           "compared, or the comparison holds no failing grade on one side, we cannot tell their usual and the table shows a dash."))
+    paste0("Some students get more D, F and withdrawal grades in all their courses than similar students do, so a course they ",
+           "take turns up beside many others on the first list. So for each pair we also work out what to expect of the students ",
+           "who took both: how much more, or less, often they got a D, F or withdrawal than similar students in their other ",
+           "courses that term, leaving out the first course and its lab, carried over to the first course. We carry it over in ",
+           "proportion to the odds, not point for point, so a course few students fail is not expected to show the gap of one ",
+           "many fail."),
+    paste0("A pair goes past what their other courses predict when its rate is further from that than chance explains (",
+           m$z_min, " or more standard errors), in the list's direction. When fewer than ", m$min_n, " of their attempts in ",
+           "other courses can be compared, or none of them failed on one side, there is nothing to expect and the table shows ",
+           "a dash."))
   switch(
     which,
     count = list(start = start, count = c(pair, METHOD_DFW_WORDS, nothing), compare = c(expected, listed, many, usual),
@@ -464,10 +470,8 @@ course_pairs_method_notes <- function(payload, which) {
 
 #' Why a listed pair is not a finding about the pairing
 #'
-#' @return One paragraph.
+#' @return One line, shown open over the lists.
 course_pairs_caveat <- function() {
-  paste("A pair on this list is a place to look more closely. It does not show that one course makes the other harder or",
-        "easier. We compare students by GPA only, and students who take the second course may differ in other ways. Support and",
-        "stretch courses are for students with a lower placement. A course most students take earlier may be taken late by",
-        "students who are off the usual path. A lecture and its lab are usually taken together by students who are on it.")
+  paste("A pair on these lists is a place to look, not proof that taking one course makes the other harder or easier:",
+        "students who take both may differ in ways their GPA does not show.")
 }

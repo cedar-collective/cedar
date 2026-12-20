@@ -4,8 +4,8 @@
 //
 // Asserts the tab opens built, with no click, on every student, fall terms,
 // ABQ and EA; a card a side whose count is its list's length, with how many
-// stay listed without the students who passed nothing and how many go past
-// the other course's students' usual, and a line to DFW Rates set to the same
+// stay listed without the students who failed every course and how many go past
+// what their other courses predict, and a line to DFW Rates set to the same
 // term type and campuses; each list leads with a chart of its first pairs (a
 // row a pair, two dots, a tick at the usual and the gap), its full table
 // folded under it; each list's gaps run its own way, a pair past its usual is
@@ -75,11 +75,18 @@ try {
   const cards = await page.$$eval(`#${NS}findings .finding-card`, (els) => els.map((el) => ({
     title: el.querySelector('.card-eyebrow')?.innerText.trim(),
     headline: el.querySelector('.stat-headline .stat-num')?.innerText.trim() || '',
-    text: el.innerText.replace(/\s+/g, ' ') })));
+    text: el.innerText.replace(/\s+/g, ' '),
+    steps: [...el.querySelectorAll('.compare-bars .meter-list-figure')].map((f) => f.innerText.trim()) })));
   ok(cards.length === 2 && /more together/i.test(cards[0]?.title) && /less together/i.test(cards[1]?.title),
      `a card a side, failed more first (${cards.map((c) => c.title)})`);
-  ok(cards.every((c) => /still listed/.test(c.text) && /past it/.test(c.text) && /Chance alone would list about/.test(c.text)),
-     'each says how many stay listed without the students who passed nothing, how many go past the usual, and what chance would list');
+  ok(cards.every((c) => /than their other courses predict/.test(c.text) && /Still listed without students who failed every course/.test(c.text) &&
+                        /Chance alone would put about/.test(c.text)),
+     'each says how many go past what their other courses predict, how many stay listed without students who failed every course, and what chance would list');
+  // Two steps, each a part of the one above: still listed without them, and
+  // of those, past what their other courses predict.
+  const steps = cards.map((c) => c.steps.map((t) => t.match(/^([\d,]+) of ([\d,]+)$/)).map((m) => m && [num(m[1]), num(m[2])]));
+  ok(steps.every((st, i) => st.length === 2 && st.every((m) => m && m[1] === num(cards[i].headline)) && st[1][0] <= st[0][0]),
+     `each card's two steps are out of its count and the second is never more than the first (${cards.map((c) => c.steps.join(' > '))})`);
   const link = await page.$eval(`#${NS}struggle_link a`, (a) => ({ href: a.getAttribute('href'), text: a.innerText }));
   ok(/dfw-rates/.test(link.href) && /term_type=fall/.test(link.href) && /ABQ/.test(link.href) && /DFW Rates/.test(link.text),
      `a line leads to DFW Rates, set to the same term type and campuses (${link.href})`);
@@ -88,7 +95,7 @@ try {
   ok(num(cards[0]?.headline) === moreRows && num(cards[1]?.headline) === lessRows,
      `each card's count is its list's length (${cards.map((c) => c.headline)} against ${moreRows}, ${lessRows})`);
 
-  // Each list leads with its first pairs drawn: a row a pair, like students'
+  // Each list leads with its first pairs drawn: a row a pair, similar students'
   // rate and the rate of those who took both, the gap written beside.
   for (const [side, rows, sign] of [['more', moreRows, /^\+/], ['less', lessRows, /^\u2212/]]) {
     const chart = await plot(`${side}_plot`);
@@ -96,20 +103,33 @@ try {
     ok(chart && chart.rows.length === drawn && chart.rows.every((r) => / with /.test(r)),
        `failed ${side} together: the list's first ${drawn} pairs are drawn, a row a pair (${chart?.rows.length})`);
     const marks = chart ? chart.names.slice(2).filter(Boolean) : [];
-    ok(chart && /^Like students/.test(chart.names[1]) && /^At the other course's students' usual$/.test(marks[0]) &&
+    ok(chart && /^Similar students/.test(chart.names[1]) && /^Expected from their other courses$/.test(marks[0]) &&
        marks.slice(1).every((n) => /^Took both/.test(n)),
-       `its marks are like students, the other course's students' usual and the students who took both (${marks})`);
+       `its marks are similar students, what their other courses predict and the students who took both (${marks})`);
     const gaps = chart ? chart.text[chart.text.length - 1].map((t) => t.trim()) : [];
     ok(gaps.length === drawn && gaps.every((g) => sign.test(g) && / points$/.test(g)), `each row ends with its gap, signed (${gaps.slice(0, 3)})`);
     const folded = await page.$eval(`#${NS}${side}_table`, (el) => { const d = el.closest('details'); return !!d && !d.open; });
     ok(folded, `and the full list is folded under the chart`);
   }
   const reading = await page.$$eval('.tab-pane.active details.cedar-fold-info summary', (els) => els.map((el) => el.innerText.trim()));
-  ok(reading.some((t) => /How to read the chart/.test(t)), 'how to read the chart is a folded note');
+  ok(!reading.some((t) => /How to read the chart/.test(t)), 'no fold under a chart says how to read it: the key is over it');
+  // Over each chart, its key with a link to the guide; over the first, the
+  // caveat, open, in one line.
+  const keys = await page.evaluate((ns) => ['more', 'less'].map((side) => {
+    const chart = document.getElementById(`${ns}${side}_chart`);
+    const key = chart?.previousElementSibling;
+    return { text: key?.innerText || '', href: key?.querySelector('a')?.getAttribute('href') || '',
+             caveat: key?.previousElementSibling?.classList.contains('alert-box--warning')
+               ? key.previousElementSibling.innerText : '' };
+  }), NS);
+  ok(keys.every((k) => /blue tick/.test(k.text) && /course-pairs#reading-the-chart/.test(k.href)),
+     `each chart has its key over it, linked to the guide (${keys.map((k) => k.text.slice(0, 40))})`);
+  ok(/a place to look/.test(keys[0].caveat) && keys[1].caveat === '',
+     `the caveat is open over the first list, once (${keys[0].caveat.slice(0, 60)})`);
 
   const more = await readReactable(page, `${NS}more_table`, { limit: 15 });
   ok(more.rows?.length >= 3 && more.rows.every((r) => r.length === 15), `failed more together lists pairs with fifteen columns (${more.rows?.length} shown)`);
-  ok(more.rows?.every((r) => /^\+/.test(r[7]) && num(r[5]) > num(r[6])), 'every gap on it is above like students\' rate, signed');
+  ok(more.rows?.every((r) => /^\+/.test(r[7]) && num(r[5]) > num(r[6])), 'every gap on it is above similar students\' rate, signed');
   ok(more.rows?.every((r) => /^\d+ of \d+$/.test(r[4])), `terms read as "5 of 6" (${more.rows?.[0]?.[4]})`);
   ok(more.rows?.every((r) => r[14] === 'Yes' || r[14] === 'No'), 'each row says whether it is still listed without them');
   // Against the other course's students' usual: the rate past it is the rate
@@ -123,16 +143,16 @@ try {
   ok(beyond.every((v, i) => i === 0 || v <= beyond[i - 1]), `largest count of DFW grades first (${beyond.slice(0, 4)})`);
   const moreBands = await readBands(page, `${NS}more_table`);
   ok(bandsFault(moreBands) === '', `its grouped columns are tinted (${bandsFault(moreBands)})`);
-  ok(moreBands?.groups.some((g) => /DFW rate/.test(g.name)) && moreBands?.groups.some((g) => /usually do/.test(g.name)) &&
-     moreBands?.groups.some((g) => /passed nothing/.test(g.name)),
-     `under the rate, the other course's students' usual and the students who passed nothing (${moreBands?.groups.map((g) => g.name)})`);
-  ok(colIndex(more.headers || [], 'DFW grades beyond expected') === 8, 'it counts the DFW grades beyond expected');
+  ok(moreBands?.groups.some((g) => /DFW rate/.test(g.name)) && moreBands?.groups.some((g) => /other courses/.test(g.name)) &&
+     moreBands?.groups.some((g) => /failed every course/.test(g.name)),
+     `under the rate, what their other courses predict and the students who failed every course (${moreBands?.groups.map((g) => g.name)})`);
+  ok(colIndex(more.headers || [], 'More DFW grades than similar students') === 8, 'it counts the DFW grades more than similar students');
 
   const less = await readReactable(page, `${NS}less_table`, { limit: 15 });
   ok(less.rows?.length >= 3 && less.rows.every((r) => num(r[7]) < 0 && num(r[5]) < num(r[6])),
      `failed less together lists the pairs that run the other way (${less.rows?.length} shown)`);
-  ok(colIndex(less.headers || [], 'DFW grades fewer than expected') === 8 && less.rows?.every((r) => num(r[8]) >= 0),
-     'and counts the DFW grades fewer than expected');
+  ok(colIndex(less.headers || [], 'Fewer DFW grades than similar students') === 8 && less.rows?.every((r) => num(r[8]) >= 0),
+     'and counts the DFW grades fewer than similar students');
   ok(!usualFault(less.rows, false), `on it, past the usual means below (${usualFault(less.rows, false)})`);
   const lessBands = await readBands(page, `${NS}less_table`);
   ok(bandsFault(lessBands) === '', `its grouped columns are tinted too (${bandsFault(lessBands)})`);
@@ -140,8 +160,6 @@ try {
   const methods = await page.evaluate((ns) => ['count', 'more', 'less', 'closer']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
-  const caveat = await page.$$eval('.tab-pane.active details.cedar-fold-warning summary', (els) => els.map((el) => el.innerText.trim()));
-  ok(caveat.some((t) => /a place to look/.test(t)), 'the caveat is a folded note titled with the caveat');
 
   // One pair, closer: a prompt until a pair is picked.
   const prompt = await page.$eval(`#${NS}detail`, (el) => el.innerText.trim());
@@ -153,7 +171,7 @@ try {
   await waitForIdle(page, { timeout: 300000 });
   const lines = await plot('term_plot');
   ok(lines && lines.names.length === 2 && /^With /.test(lines.names[0]) && /without/.test(lines.names[1]),
-     `term by term: the course with the other, beside like students without it (${lines?.names})`);
+     `term by term: the course with the other, beside similar students without it (${lines?.names})`);
   ok(lines && lines.names.every((n) => !LEGEND_TREND_WORD.test(n)), 'each line named for what it is, with no trend word');
   const figure = await readTakeaways(page, `${NS}term_figure`, `${NS}term_plot`);
   ok(figure.length === 1 && /points/.test(`${figure[0]?.unit} ${figure[0]?.text}`) && !TREND_WORDS.test(figure[0]?.reading || ''),

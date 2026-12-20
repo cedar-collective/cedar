@@ -363,20 +363,21 @@ concepts:
     Some courses seem to go worse when a student takes them in the same term as
     another particular course, and some seem to go better. We check every pair
     of courses that enough students took together, and count the pairs where
-    the difference is larger than chance would explain. The second bar on each
-    card leaves out students who passed nothing at all that term, because they
-    would have failed the course whatever they took with it. The third counts
-    the pairs that go further than the second course's students usually do in
-    all their courses.
+    the difference is larger than chance would explain. The first bar on each
+    card counts the pairs still listed without students who failed every
+    course that term, because they would have failed the course whatever they
+    took with it. The second counts those of them that also go further than
+    the students who took both usually do in their other courses: the pairs
+    most worth a look.
   course-pairs.more: >-
     In these pairs, students got more D, F and withdrawal grades in a course
     when they also took the second one, compared with similar students who took
     the course without it. Some courses' students struggle in every course, so
-    those courses turn up beside many others; the blue tick shows where the
-    rate would be if the second course's students did here as they usually do.
+    those courses turn up beside many others; the blue tick shows the rate
+    expected from how the students who took both do in their other courses.
     The chart shows the pairs where the difference adds up to the most DFW
     grades, and the table lists every pair, with what is left without the
-    students who passed nothing that term.
+    students who failed every course that term.
   course-pairs.less: >-
     In these pairs, students got fewer D, F and withdrawal grades in a course
     when they also took the second one. Many are a lecture with its lab, or two

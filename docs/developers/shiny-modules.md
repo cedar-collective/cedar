@@ -610,6 +610,10 @@ fold whose colour says what it holds (`info_panel(tone =)`):
   Open Seats' sections and the Course Report's lists are the result, not detail
   behind a chart.
 - Method stays behind its link (above); folds are for what sits under a result.
+- **One exception, under review:** Course Pairs puts its charts' key over them,
+  in a few plain sentences with a link to the user guide's reading section
+  (`course_pairs_chart_key()`), and its caveat open in one line under the
+  section's sentence (the user's request, 2026-12-20; ROADMAP Inbox).
 - **No sentence reads the chart, and no trend word is put on it.** A computed
   sentence over or under a chart says what the chart already shows, so it
   goes. A line's trend verdict (rising, falling, steady, up and down) is not
@@ -959,6 +963,7 @@ A card's parts are the same in every kind, each from its own helper:
 - **Label** `cedar_card_label()`: what a figure counts, on its own line.
 - **Note** `cedar_card_note(..., tone, inline)`: a line under the figure; tone `better` / `worse` for a comparison with a direction, `caution` for a caveat, `link` for where to read more.
 - **List** `cedar_card_list(labels, values)`: a short ranked list, a label and its value a row.
+- **Bars** `cedar_compare_bars(bars)`: a few values on one scale, a label and its bar a row (`reference` greys a bar something is set against); a bar whose label alone would not say what it counts carries a `note`, a few plain words under the label (Course Pairs' cards).
 - **Link card's words** `cedar_link_card_title()`, `cedar_link_card_text()`, `cedar_link_card_meta()`: a title (a span, never a heading: the group's heading names the cards), a sentence, and where it leads.
 
 **Tones** (`CEDAR_CARD_TONES`, refused if unknown): `critical`, `warning`, `info`, `success`, `neutral` take a band's tint, for a card that counts one band; `reference` is the card the others are read against (a level's total, Gen Ed's all-unit row); `alert` (a finding's `warn = TRUE`) asks for action; `part` is a part under its total, quieter. A tone says what the card is to the page, never a colour chosen for looks.

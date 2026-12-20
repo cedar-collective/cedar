@@ -555,7 +555,9 @@ cedar_meter_list <- function(meters) {
 
 # Two or more values set side by side as bars on one scale, one per row:
 # `bars` has `label`, `share` (the value over the scale's end, 0-1), `text`
-# (the value in words) and `reference` (TRUE draws the comparison's grey).
+# (the value in words) and `reference` (TRUE draws the comparison's grey),
+# and may have `note`: a few plain words under a label saying what its bar
+# counts (NA or "" for none), which lets the labels wrap.
 # For a finding card that sets a group beside what was expected of it.
 cedar_compare_bars <- function(bars) {
   required <- c("label", "share", "text", "reference")
@@ -563,11 +565,13 @@ cedar_compare_bars <- function(bars) {
     stop("cedar_compare_bars(): bars needs ", paste(required, collapse = ", "), ".", call. = FALSE)
   }
   pct <- function(x) paste0(round(100 * min(max(x, 0), 1), 3), "%")
+  notes <- if ("note" %in% names(bars)) as.character(bars$note) else rep(NA_character_, nrow(bars))
+  noted <- !is.na(notes) & nzchar(notes)
   tags$dl(
-    class = "meter-list compare-bars",
+    class = paste(c("meter-list compare-bars", if (any(noted)) "compare-bars--noted"), collapse = " "),
     lapply(seq_len(nrow(bars)), function(i) {
       tagList(
-        tags$dt(bars$label[[i]]),
+        tags$dt(bars$label[[i]], if (noted[[i]]) tags$span(class = "meter-list-note", notes[[i]])),
         tags$dd(
           tags$svg(
             class = "meter-bar", role = "img", `aria-label` = paste0(bars$label[[i]], ": ", bars$text[[i]]),

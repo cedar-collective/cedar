@@ -50,26 +50,28 @@ coursePairsUI <- function(id, campuses) {
       loading_label = "Reading every course beside the courses taken with it…",
       dashboard_section(
         "How Many Pairs Stand Out",
-        "The pairs where a course's DFW rate is higher, or lower, with the other course alongside than chance gives.",
+        "How many pairs of courses taken in the same term went worse, or better, together than chance would explain.",
         method = uiOutput(ns("method_count")), concept = "course-pairs.count",
         uiOutput(ns("findings")),
         uiOutput(ns("struggle_link"))
       ),
       dashboard_section(
         "Failed More Together",
-        "The pairs where a course's students end with more D, F and withdrawal grades when they also take the other course.",
+        paste("Pairs of courses taken in the same term where students who took both got more D, F and withdrawal grades in",
+              "the first course than similar students who did not take the second."),
         method = uiOutput(ns("method_more")), concept = "course-pairs.more",
+        div(class = "alert-box alert-box--warning", course_pairs_caveat()),
+        .course_pairs_key("more"),
         uiOutput(ns("more_chart")),
         cedar_data_panel(reactable::reactableOutput(ns("more_table")), title = "Every pair on this list",
-                         description = .course_pairs_list_fold),
-        info_panel("How to read the chart", p(course_pairs_chart_reading())),
-        info_panel("A pair on this list is a place to look, not a finding about the pairing", tone = "warning",
-                   p(course_pairs_caveat()))
+                         description = .course_pairs_list_fold)
       ),
       dashboard_section(
         "Failed Less Together",
-        "The pairs where a course's students end with fewer D, F and withdrawal grades when they also take the other course.",
+        paste("Pairs of courses taken in the same term where students who took both got fewer D, F and withdrawal grades in",
+              "the first course than similar students who did not take the second."),
         method = uiOutput(ns("method_less")), concept = "course-pairs.less",
+        .course_pairs_key("less"),
         uiOutput(ns("less_chart")),
         cedar_data_panel(reactable::reactableOutput(ns("less_table")), title = "Every pair on this list",
                          description = .course_pairs_list_fold)
@@ -88,41 +90,48 @@ coursePairsUI <- function(id, campuses) {
 
 # What the fold under a list's chart holds.
 .course_pairs_list_fold <- paste(
-  "Each pair's students, terms, rates and the DFW grades its gap comes to, how it compares with the other course's",
-  "students' usual, and how much of it is students who passed nothing that term. Search for a course to see its pairs.")
+  "Each pair's students, terms and rates, what their other courses predict, and how much of it is students who failed",
+  "every course that term. Search for a course to see its pairs.")
+
+# The key over a list's chart, with the user guide's longer reading a link away.
+.course_pairs_key <- function(side) {
+  p(class = "cedar-body", course_pairs_chart_key(side), " ",
+    cedar_docs_link("users/course-pairs#reading-the-chart", "More on reading the chart \u2192"))
+}
 
 # One list of pairs. `side` names the column of terms and of DFW grades.
 .course_pairs_list_reactable <- function(rows, side) {
   more <- side == "more"
   rate <- function(name, ...) .dfw_rates_rate_coldef(name, ...)
   .dfw_rates_table(rows, list(
-    course = reactable::colDef(name = "Course", minWidth = 105),
-    other_course = reactable::colDef(name = "Taken alongside", minWidth = 105),
+    course = reactable::colDef(name = "First course", minWidth = 105),
+    other_course = reactable::colDef(name = "Second course", minWidth = 105),
     campus = reactable::colDef(name = "Campus", minWidth = 75),
     n_student_terms = cedar_count_coldef("Took both", minWidth = 75),
     terms = reactable::colDef(name = if (more) "Terms higher" else "Terms lower", minWidth = 75, align = "right"),
     dfw_with_pct = rate("With it", minWidth = 70),
-    dfw_expected_pct = rate("Like students without it", minWidth = 95),
+    dfw_expected_pct = rate("Similar students without it", minWidth = 95),
     gap_pts = cedar_points_coldef("Gap, points", minWidth = 70),
-    n_beyond = reactable::colDef(name = if (more) "DFW grades beyond expected" else "DFW grades fewer than expected",
+    n_beyond = reactable::colDef(name = if (more) "More DFW grades than similar students" else "Fewer DFW grades than similar students",
                                  minWidth = 95, align = "right", format = reactable::colFormat(digits = 0)),
-    dfw_usual_pct = rate("At their usual", minWidth = 75),
+    dfw_usual_pct = rate("Expected", minWidth = 75),
     beyond_usual_pts = cedar_points_coldef("Past it, points", minWidth = 70),
-    past_usual = reactable::colDef(name = "Past it beyond chance", minWidth = 85, align = "center"),
-    passed_none_pct = rate("Share of the DFW grades", minWidth = 85),
+    past_usual = reactable::colDef(name = "Beyond chance", minWidth = 80, align = "center"),
+    passed_none_pct = rate("Their share of the DFW grades", minWidth = 85),
     gap_rest_pts = cedar_points_coldef("Gap without them, points", minWidth = 90),
     holds = reactable::colDef(name = "Still listed without them", minWidth = 90, align = "center")
   ), page_size = 15L, searchable = TRUE, columnGroups = list(
-    reactable::colGroup(name = "The course's DFW rate", columns = c("dfw_with_pct", "dfw_expected_pct", "gap_pts")),
-    reactable::colGroup(name = "Against how the other course's students usually do",
+    reactable::colGroup(name = "DFW rate in the first course", columns = c("dfw_with_pct", "dfw_expected_pct", "gap_pts")),
+    reactable::colGroup(name = "Expected from their other courses",
                         columns = c("dfw_usual_pct", "beyond_usual_pts", "past_usual")),
-    reactable::colGroup(name = "Students who passed nothing that term",
+    reactable::colGroup(name = "Without students who failed every course that term",
                         columns = c("passed_none_pct", "gap_rest_pts", "holds"))))
 }
 
-# One side's count as a card: the pairs listed, and beside it how many are
-# still listed with the students who passed nothing set aside, and how many
-# are past the other course's students' usual.
+# One side's count as a card: the pairs listed, then two steps, each a part
+# of the one above: how many are still listed without the students who failed
+# every course that term, and how many of those also go past what the
+# students' other courses predict.
 .course_pairs_finding_card <- function(f) {
   if (f$n_pairs == 0L) {
     return(cedar_finding_card(f$label, headline = "0", caption = "pairs"))
@@ -132,13 +141,14 @@ coursePairsUI <- function(id, campuses) {
     caption = paste0("pair", if (f$n_pairs != 1L) "s", ", over ", fmt_count(f$n_courses), " course",
                      if (f$n_courses != 1L) "s"),
     cedar_compare_bars(tibble::tibble(
-      label = c("Every student read", "With students who passed nothing set aside",
-                "Past the other course's students' usual"),
-      share = c(1, f$n_hold / f$n_pairs, f$n_beyond_usual / f$n_pairs),
-      text = c(paste(fmt_count(f$n_pairs), "listed"), paste(fmt_count(f$n_hold), "still listed"),
-               paste(fmt_count(f$n_beyond_usual), "past it")),
-      reference = c(FALSE, TRUE, TRUE))),
-    tags$p(class = "text-note", paste0("Chance alone would list about ", fmt_count(f$n_by_chance), ".")))
+      label = c("Still listed without students who failed every course",
+                paste("And", if (f$side == "more") "worse" else "better", "than their other courses predict")),
+      note = c("Those students would have failed whatever they took with it.",
+               "Set against how the students who took both do in their other courses: the pairs most worth a look."),
+      share = c(f$n_hold / f$n_pairs, f$n_both / f$n_pairs),
+      text = paste(fmt_count(c(f$n_hold, f$n_both)), "of", fmt_count(f$n_pairs)),
+      reference = c(TRUE, FALSE))),
+    tags$p(class = "text-note", paste0("Chance alone would put about ", fmt_count(f$n_by_chance), " on this list.")))
 }
 
 # ── Shared results ───────────────────────────────────────────────────────────
@@ -334,7 +344,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
         dashboard_subsection(
           "Term by Term",
           paste0(d$pair$course, "'s DFW rate among its students who also took ", d$pair$other_course,
-                 ", beside like students who took it without."),
+                 ", beside similar students who took it without."),
           if (nrow(lines) == 0L) empty_state("No term has enough students who took both to draw a line.") else
             div(class = "trend-row trend-row--takeaway", uiOutput(ns("term_figure")),
                 plotly::plotlyOutput(ns("term_plot"), height = "360px")),
@@ -343,7 +353,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
         ),
         dashboard_subsection(
           "By Group of Students",
-          "The same comparison within each group: a group's students who took both beside like students of the same group.",
+          "The same comparison within each group: a group's students who took both beside similar students of the same group.",
           reactable::reactableOutput(ns("group_table"))
         ),
         dashboard_subsection(
@@ -371,7 +381,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
         term = reactable::colDef(name = "Term", minWidth = 110),
         n_student_terms = cedar_count_coldef("Took both"),
         dfw_with_pct = .dfw_rates_rate_coldef(paste("With", d$pair$other_course)),
-        dfw_expected_pct = .dfw_rates_rate_coldef("Like students without it"),
+        dfw_expected_pct = .dfw_rates_rate_coldef("Similar students without it"),
         gap_pts = cedar_points_coldef("Gap, points"),
         in_line = reactable::colDef(name = "In the line", minWidth = 170)
       ), page_size = 25L)
@@ -383,7 +393,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
         group = reactable::colDef(name = "Group", minWidth = 180),
         took_both = reactable::colDef(name = "Took both", minWidth = 110, align = "right"),
         dfw_with_pct = .dfw_rates_rate_coldef(paste("With", d$pair$other_course)),
-        dfw_expected_pct = .dfw_rates_rate_coldef("Like students without it"),
+        dfw_expected_pct = .dfw_rates_rate_coldef("Similar students without it"),
         gap_pts = cedar_points_coldef("Gap, points")
       ), page_size = 30L)
     })
@@ -393,7 +403,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
         third_course = reactable::colDef(name = "Third course", minWidth = 130),
         n_student_terms = cedar_count_coldef("Took all three"),
         dfw_with_pct = .dfw_rates_rate_coldef("With both"),
-        dfw_expected_pct = .dfw_rates_rate_coldef("Like students without both"),
+        dfw_expected_pct = .dfw_rates_rate_coldef("Similar students without both"),
         gap_pts = cedar_points_coldef("Gap, points"),
         beyond_chance = reactable::colDef(name = "Beyond chance", minWidth = 110, align = "center")
       ), page_size = 15L)

@@ -50,14 +50,42 @@ COURSE_PAIRS_GROUP_MIN_N <- 20L
 #'   aside) and `n_beyond` (DFW grades more, or fewer, than expected), and
 #'   the cone's reading against the other course's usual (`dfw_usual_pct`,
 #'   `beyond_usual_pts`, `z_usual`, `beyond_usual`); most such grades first
-#'   within a side. `by_term`: their terms. `summary`: one row a side with
-#'   `n_pairs`, `n_hold`, `n_courses`, `n_beyond_usual` (past the other
-#'   course's students' usual on that side) and `n_usual_unknown` (with no
-#'   usual to set them against). `n_pairs_read`,
+#'   within a side. `by_term`: their terms. `summary`:
+#'   course_pairs_summary()'s. `n_pairs_read`,
 #'   `n_by_chance` (pairs chance alone would list on each side) and
 #'   `totals` (the student-terms graded, read and left out, the DFW grades
 #'   read and how many are from students who passed nothing). `meta`: the
 #'   cone's.
+#' How many listed pairs pass each check, a side a row
+#'
+#' The two checks are separate: a pair can stay listed without the students
+#' who failed every course and not go past what its students' other courses
+#' predict, or the other way round. So the count that passes both is its own
+#' column, never read off the other two.
+#'
+#' @param listed The listed pairs: `side`, `campus`, `course`, `holds` and
+#'   `beyond_usual` (NA with nothing to expect).
+#' @return One row a side, both sides always: `n_pairs`, `n_hold` (still
+#'   listed without the students who failed every course), `n_courses`,
+#'   `n_beyond_usual` (past what their other courses predict, on that side),
+#'   `n_both` (both), and `n_usual_unknown` (nothing to expect).
+course_pairs_summary <- function(listed) {
+  needed <- c("side", "campus", "course", "holds", "beyond_usual")
+  missing <- setdiff(needed, names(listed))
+  if (length(missing) > 0L) {
+    stop("[course-pairs.R] course_pairs_summary() needs ", paste(missing, collapse = ", "), ".", call. = FALSE)
+  }
+  counted <- c("n_pairs", "n_hold", "n_courses", "n_beyond_usual", "n_both", "n_usual_unknown")
+  tibble::tibble(side = names(COURSE_PAIRS_SIDES)) %>%
+    left_join(listed %>%
+                group_by(side) %>%
+                summarize(n_pairs = n(), n_hold = sum(holds), n_courses = n_distinct(paste(campus, course)),
+                          n_beyond_usual = sum(beyond_usual %in% TRUE), n_both = sum(holds & beyond_usual %in% TRUE),
+                          n_usual_unknown = sum(is.na(beyond_usual)), .groups = "drop"),
+              by = "side") %>%
+    mutate(across(all_of(counted), ~ coalesce(.x, 0L)))
+}
+
 build_course_pairs <- function(attempts, student_terms, applicants, opt = list()) {
   students <- opt$students %||% COURSE_PAIRS_OPENING_STUDENTS
   screen <- get_course_pair_dfw(attempts, student_terms, c(
@@ -70,15 +98,7 @@ build_course_pairs <- function(attempts, student_terms, applicants, opt = list()
            holds = if_else(harder_together, harder_together_rest, easier_together_rest),
            n_beyond = n_student_terms * gap_pts / 100) %>%
     arrange(match(side, names(COURSE_PAIRS_SIDES)), desc(abs(n_beyond)), campus, course, other_course)
-  counted <- c("n_pairs", "n_hold", "n_courses", "n_beyond_usual", "n_usual_unknown")
-  summary <- tibble::tibble(side = names(COURSE_PAIRS_SIDES)) %>%
-    left_join(listed %>%
-                group_by(side) %>%
-                summarize(n_pairs = n(), n_hold = sum(holds), n_courses = n_distinct(paste(campus, course)),
-                          n_beyond_usual = sum(beyond_usual %in% TRUE), n_usual_unknown = sum(is.na(beyond_usual)),
-                          .groups = "drop"),
-              by = "side") %>%
-    mutate(across(all_of(counted), ~ coalesce(.x, 0L)))
+  summary <- course_pairs_summary(listed)
   counts <- screen$meta$counts
   structure(
     list(
@@ -241,16 +261,16 @@ course_pairs_page_opt <- function(scope, edges) {
 .course_pairs_line <- function(r) {
   held <- if (r$side == "more") r$n_terms_worse else r$n_terms_better
   paste0("  ", r$course, " with ", r$other_course, " (", r$campus, "): ", .course_pairs_pct(r$dfw_with_pct),
-         " against ", .course_pairs_pct(r$dfw_expected_pct), " expected, ", fmt_points(r$gap_pts), "; ",
+         " against ", .course_pairs_pct(r$dfw_expected_pct), " for similar students, ", fmt_points(r$gap_pts), "; ",
          fmt_count(r$n_student_terms), " took both; ", if (r$side == "more") "higher" else "lower", " in ", held, " of ",
          r$n_terms_read, " terms; ", .course_pairs_pct(r$passed_none_pct),
-         " of its DFW grades from students who passed nothing; without them ", fmt_points(r$gap_rest_pts),
+         " of its DFW grades from students who failed every course; without them ", fmt_points(r$gap_rest_pts),
          if (isTRUE(r$holds)) " (still listed)" else " (no longer listed)", "; ",
          if (is.na(r$beyond_usual)) {
-           paste0(r$other_course, "'s students' usual unknown")
+           "too few to tell what their other courses predict"
          } else {
-           paste0(.course_pairs_pct(r$dfw_usual_pct), " at ", r$other_course, "'s students' usual, ",
-                  fmt_points(r$beyond_usual_pts), if (r$beyond_usual) " (past it)" else " (not past it)")
+           paste0(.course_pairs_pct(r$dfw_usual_pct), " expected from their other courses, ",
+                  fmt_points(r$beyond_usual_pts), if (r$beyond_usual) " (beyond chance)" else " (within chance)")
          })
 }
 
@@ -266,7 +286,7 @@ format_course_pairs <- function(payload, n = 10L) {
     paste0("Course Pairs: ", paste(names(facts), facts, sep = ": ", collapse = "; ")),
     paste0("Pairs read: ", fmt_count(payload$n_pairs_read), ". By chance alone about ",
            fmt_count(payload$n_by_chance), " would be listed on each side."),
-    paste0("DFW grades read: ", fmt_count(t$n_dfw), "; from students who passed nothing that term: ",
+    paste0("DFW grades read: ", fmt_count(t$n_dfw), "; from students who failed every course that term: ",
            fmt_count(t$n_dfw_passed_none), " (", .course_pairs_pct(course_pairs_passed_none_pct(payload)), ").")
   )
   for (side in names(COURSE_PAIRS_SIDES)) {
@@ -274,9 +294,10 @@ format_course_pairs <- function(payload, n = 10L) {
     rows <- payload$pairs[payload$pairs$side == side, , drop = FALSE]
     lines <- c(lines, paste0(COURSE_PAIRS_SIDES[[side]], ": ", .course_pairs_n(s$n_pairs, "pair"), " over ",
                              .course_pairs_n(s$n_courses, "course"), "; ", fmt_count(s$n_hold),
-                             " still listed with students who passed nothing set aside; ", fmt_count(s$n_beyond_usual),
-                             " past the other course's students' usual",
-                             if (s$n_usual_unknown > 0L) paste0(" (", fmt_count(s$n_usual_unknown), " with no usual)"),
+                             " still listed without students who failed every course, ", fmt_count(s$n_both),
+                             " of them also past what their other courses predict; ", fmt_count(s$n_beyond_usual),
+                             " past it in all",
+                             if (s$n_usual_unknown > 0L) paste0(" (", fmt_count(s$n_usual_unknown), " with too few to tell)"),
                              "."))
     for (i in seq_len(min(n, nrow(rows)))) lines <- c(lines, .course_pairs_line(rows[i, ]))
     if (nrow(rows) > n) lines <- c(lines, paste0("  … and ", fmt_count(nrow(rows) - n), " more."))
@@ -293,7 +314,7 @@ format_course_pair_detail <- function(detail) {
   lines <- c(
     paste0(p$course, " with ", p$other_course, " (", p$campus, "): ",
            if (is.na(p$side)) "on neither list" else COURSE_PAIRS_SIDES[[p$side]], "."),
-    paste0("  ", .course_pairs_pct(p$dfw_with_pct), " against ", .course_pairs_pct(p$dfw_expected_pct), " expected, ",
+    paste0("  ", .course_pairs_pct(p$dfw_with_pct), " against ", .course_pairs_pct(p$dfw_expected_pct), " for similar students, ",
            fmt_points(p$gap_pts), "; ", fmt_count(p$n_student_terms), " took both."),
     "Term by term:"
   )
@@ -312,7 +333,7 @@ format_course_pair_detail <- function(detail) {
       r <- rows[i, ]
       lines <- c(lines, if (r$shown) {
         paste0("  ", r$group, ": ", .course_pairs_pct(r$dfw_with_pct), " against ", .course_pairs_pct(r$dfw_expected_pct),
-               " expected, ", fmt_points(r$gap_pts), "; ", fmt_count(r$n_student_terms), " took both")
+               " for similar students, ", fmt_points(r$gap_pts), "; ", fmt_count(r$n_student_terms), " took both")
       } else {
         paste0("  ", r$group, ": fewer than ", detail$meta$group_min_n, " took both")
       })
@@ -323,7 +344,7 @@ format_course_pair_detail <- function(detail) {
   for (i in seq_len(nrow(detail$thirds))) {
     r <- detail$thirds[i, ]
     lines <- c(lines, paste0("  and ", r$third_course, ": ", .course_pairs_pct(r$dfw_with_pct), " against ",
-                             .course_pairs_pct(r$dfw_expected_pct), " expected, ", fmt_points(r$gap_pts), "; ",
+                             .course_pairs_pct(r$dfw_expected_pct), " for similar students, ", fmt_points(r$gap_pts), "; ",
                              fmt_count(r$n_student_terms), " took all three"))
   }
   paste(lines, collapse = "\n")

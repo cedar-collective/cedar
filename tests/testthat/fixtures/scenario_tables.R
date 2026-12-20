@@ -786,6 +786,26 @@ pd03 <- local({
 
 # ── test-course-pairs.R ─────────────────────────────────────────────────────────
 
+# PS01: five listed pairs, as course_pairs_summary() reads them, every way
+# the two checks can fall. On the failed-more side:
+#   CHEM 121 still listed and past what its other courses predict (both),
+#   MATH 162 still listed, within it,
+#   PHYS 160 off the list without the students who failed every course,
+#     and past it,
+#   BIOL 201 still listed, nothing to expect.
+# On the failed-less side, ENGL 220 still listed and past it.
+# So more: 4 pairs over 4 courses, 3 still listed, 2 past, 1 both, 1 unknown;
+# less: 1, 1, 1, 1, 0. A count of both read off either check alone is 2 or 3,
+# and one that takes nothing to expect as past it is 2.
+ps01 <- tibble::tribble(
+  ~side,  ~campus, ~course,    ~holds, ~beyond_usual,
+  "more", "ABQ",   "CHEM 121", TRUE,   TRUE,
+  "more", "ABQ",   "MATH 162", TRUE,   FALSE,
+  "more", "ABQ",   "PHYS 160", FALSE,  TRUE,
+  "more", "ABQ",   "BIOL 201", TRUE,   NA,
+  "less", "ABQ",   "ENGL 220", TRUE,   TRUE
+)
+
 # PG01: the declarations of three students in Fall 2022, as far as
 # student_term_group_tables() reads them.
 #   S1 has two rows (two majors): Pell eligible on one and not on the other

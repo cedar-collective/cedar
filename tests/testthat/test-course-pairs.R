@@ -56,10 +56,28 @@ test_that("PD03: each list says which pairs go past the other course's students'
   less <- course_pairs_table(p, "less")
   expect_equal(less$beyond_usual_pts, c(-40, 10, 10))
   expect_identical(less$past_usual, c("Yes", "No", "No"))
-  expect_equal(course_pairs_findings(p)$n_beyond_usual, c(1L, 1L))
+  expect_equal(course_pairs_findings(p)$n_both, c(1L, 1L))
   expect_equal(p$summary$n_usual_unknown, c(0L, 0L))
   bars <- prepare_course_pairs_range_plot_data(p, "more")
   expect_equal(bars$dfw_usual_pct, c(40, 60, 60))
+})
+
+test_that("PS01: the cards' second step counts the pairs that pass both checks, not either one", {
+  s <- course_pairs_summary(ps01)
+  expect_identical(s$side, c("more", "less"))
+  expect_equal(s$n_pairs, c(4L, 1L))
+  expect_equal(s$n_courses, c(4L, 1L))
+  expect_equal(s$n_hold, c(3L, 1L))
+  expect_equal(s$n_beyond_usual, c(2L, 1L))
+  expect_equal(s$n_both, c(1L, 1L))
+  expect_equal(s$n_usual_unknown, c(1L, 0L))
+  # The steps narrow: no side passes both more often than it passes either.
+  expect_true(all(s$n_both <= pmin(s$n_hold, s$n_beyond_usual)))
+  # A side with no listed pair is still a row, of zeros.
+  none <- course_pairs_summary(ps01[ps01$side == "more", ])
+  expect_equal(unlist(none[none$side == "less", -1]), c(n_pairs = 0L, n_hold = 0L, n_courses = 0L, n_beyond_usual = 0L,
+                                                         n_both = 0L, n_usual_unknown = 0L))
+  expect_error(course_pairs_summary(ps01[, c("side", "campus", "course", "holds")]), "needs beyond_usual")
 })
 
 test_that("PD02: the page's tables and picker arrange what the payload holds", {
@@ -143,7 +161,7 @@ test_that("PD02: a picked pair is read term by term, by group and with a third c
   expect_equal(c(third$n_student_terms, third$dfw_with_pct, third$dfw_expected_pct), c(6, 50, 100 * 2 / 6))
 
   lines <- prepare_course_pair_term_plot_data(d)
-  expect_identical(levels(lines$line), c("With MATH 162", "Like students without it"))
+  expect_identical(levels(lines$line), c("With MATH 162", "Similar students without it"))
   expect_equal(lines$pct, c(rep(100 * 2 / 3, 3), rep(20, 3)))
   expect_identical(lines$everyone, rep(c(FALSE, TRUE), each = 3))
   figure <- course_pair_term_takeaway(d)
@@ -178,7 +196,9 @@ test_that("PD02: the page's words", {
     expect_snapshot(writeLines(unlist(course_pairs_method_notes(p, section))))
   }
   expect_snapshot(writeLines(course_pairs_caveat()))
-  expect_snapshot(writeLines(course_pairs_chart_reading()))
+  expect_snapshot(writeLines(course_pairs_chart_key("more")))
+  expect_snapshot(writeLines(course_pairs_chart_key("less")))
+  expect_error(course_pairs_chart_key("both"), "side is one of")
   expect_snapshot(writeLines(gsub("<br>", "\n", unlist(
     prepare_course_pairs_range_plot_data(p, "more")[c("hover_with", "hover_expected")]), fixed = TRUE)))
   # With the other course's usual known, past it and within it.
