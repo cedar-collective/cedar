@@ -62,6 +62,31 @@
         value                       label series
       1     8 of 13 who did not come back      1
 
+# RR01: with a college chosen, the page reads its students beside UNM's line, its departments as groups
+
+    Code
+      writeLines(gsub("<br>", "\n  ", rows$hover[rows$term == 202380L], fixed = TRUE))
+    Output
+      College of Arts and Sciences, Fall 2023
+        85.0% came back: 34 of 40
+        6 did not come back
+      UNM, every college, Fall 2023
+        81.7% came back: 49 of 60
+        11 did not come back
+    Code
+      str(took[c("figure", "unit", "reading")])
+    Output
+      List of 3
+       $ figure : chr "+3.3"
+       $ unit   : chr "points"
+       $ reading: chr "Came back more often"
+    Code
+      as.data.frame(took$parts)
+    Output
+        value                        label series
+      1 85.0% College of Arts and Sciences      1
+      2 81.7%           UNM, every college     NA
+
 # RT01: the dashboard as text carries each semester's line and who has none
 
     Code

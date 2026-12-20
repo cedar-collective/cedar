@@ -76,7 +76,7 @@ CEDAR_SHARE_SPECS <- list(
   # module's namespace is the prefix, and their run button is "button".
   "Retention" = list(
     slug = "retention", prefix = "retention_dashboard", sep = "-", run = "button",
-    fields = c("campus", "level", "term_type"),
+    fields = c("campus", "college", "level", "term_type"),
     types = list(term_type = "radio"),
     overlay = "retention_dashboard-load-loading-overlay"
   ),

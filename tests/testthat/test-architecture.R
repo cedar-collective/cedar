@@ -934,9 +934,8 @@ test_that("a student scope written by hand does not grow (M76)", {
     "R/branches/retention-context.R" = 2L,
     "R/cones/course-cohort-effect.R" = 1L,
     "R/cones/course-similar-students.R" = 1L,
-    "R/cones/return-rates.R" = 2L,
     "R/features/course-cohort-context.R" = 2L,
-    "R/features/retention-dashboard.R" = 2L
+    "R/features/retention-dashboard.R" = 1L
   )
   architecture_expect_ratchet(measured, allowance, "level or home-campus scope(s) written by hand")
 })

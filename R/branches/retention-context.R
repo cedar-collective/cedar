@@ -182,7 +182,9 @@ between_term_finishers <- function(anchors, degrees, degree_edge) {
 #' @param programs `cedar_programs`, for `entry` other than `"all"`.
 #' @param edge The settled enrollment edge.
 #' @param opt `entry`, `student_level`, `term_type`, `campus` (home campus in
-#'   the entering term), `time_status`; NULL keeps all. A `classification` is
+#'   the entering term), `college` (the college of the primary major in the
+#'   entering term: a class is the students who entered majoring in it),
+#'   `time_status`; NULL keeps all. A `classification` is
 #'   refused: an entering term is a first term, which has none (ISSUES I92).
 #' @return list(`entering` (one student-term row a student: their entering
 #'   term's row), `enrolled` (every enrolled student-term to the edge),
@@ -232,6 +234,13 @@ entering_students <- function(student_terms, programs, edge, opt = list()) {
   if (!is.null(opt$term_type)) entering <- entering %>% filter(get_term_type(term) %in% opt$term_type)
   entering <- entering %>% filter(get_term_type(term) %in% c("fall", "spring", "summer"))
   if (!is.null(opt$campus)) entering <- entering %>% filter(student_campus %in% opt$campus)
+  if (!is.null(opt$college)) {
+    if (!"primary_college_code" %in% names(entering)) {
+      stop("[retention-context.R] entering_students: opt$college needs primary_college_code (the loader attaches it).",
+           call. = FALSE)
+    }
+    entering <- entering %>% filter(primary_college_code %in% opt$college)
+  }
   if (!is.null(opt$time_status)) entering <- entering %>% filter(time_status %in% opt$time_status)
   list(entering = entering, enrolled = enrolled, first_term = first_term, n_first_term = n_first_term,
        n_summer_starts = n_summer_starts)

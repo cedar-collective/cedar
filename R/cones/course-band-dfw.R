@@ -31,8 +31,9 @@
 # two rates of one band as unrelated; it is a floor. Each course is read on
 # the campus that taught it; a student's other courses count wherever taught.
 #
-# Whose attempts (`opt$student_level`, `opt$student_campus`): the students
-# enrolled that term at that level and home campus (scope_student_terms()).
+# Whose attempts (`opt$student_level`, `opt$student_campus`,
+# `opt$student_college`): the students enrolled that term at that level and
+# home campus, majoring in that college (scope_student_terms()).
 # A student-term is in or out whole, so "their other courses" stays every
 # course of the term, and "the course's other students" are the others in the
 # same scope. This is not `opt$campus`, which is the campus that taught the
@@ -51,9 +52,9 @@
 #'   for the student scope.
 #' @param opt `data_edges` (required; its `last_graded`), `term` (terms to
 #'   read; NULL reads every graded term), `campus` (delivery campuses; NULL
-#'   reads every campus, each apart), `student_level` and `student_campus`
-#'   (the students to read, by their level and home campus that term; NULL
-#'   reads everyone), `band_by` (`"entering"`, the default,
+#'   reads every campus, each apart), `student_level`, `student_campus` and
+#'   `student_college` (the students to read, by their level, home campus and
+#'   major's college that term; NULL reads everyone), `band_by` (`"entering"`, the default,
 #'   or `"hs"`), `min_n` (attempts a course needs in the lowest band and in
 #'   the others; default 30), `z_min` (how far beyond chance; default 2).
 #' @param applicants `cedar_applicants`, for `band_by = "hs"`.
@@ -66,7 +67,7 @@
 #'   `"no_difference"`), widest gap first. `meta`: `edge`, `terms`,
 #'   `band_by`, `low_band` (the first band of the scale, whether or not it
 #'   has a student), `min_n`, `z_min`, the scope read (`campus`,
-#'   `student_level`, `student_campus`), and the student-terms read and left
+#'   `student_level`, `student_campus`, `student_college`), and the student-terms read and left
 #'   out (`n_banded`, `n_no_band`, `n_invalid`, `n_out_of_scope`,
 #'   `n_courses_small`). A scope with no student is an empty result.
 get_course_band_dfw <- function(attempts, student_terms, opt = list(), applicants = NULL) {
@@ -95,8 +96,8 @@ get_course_band_dfw <- function(attempts, student_terms, opt = list(), applicant
 
   # ── Whose attempts: the students of the level and home campus asked for ───
   n_out_of_scope <- 0L
-  if (!is.null(opt$student_level) || !is.null(opt$student_campus)) {
-    in_scope <- scope_student_terms(student_terms, opt$student_level, opt$student_campus) %>%
+  if (!is.null(opt$student_level) || !is.null(opt$student_campus) || !is.null(opt$student_college)) {
+    in_scope <- scope_student_terms(student_terms, opt$student_level, opt$student_campus, opt$student_college) %>%
       transmute(student_id, term = as.integer(term))
     n_all <- nrow(distinct(graded, student_id, term))
     graded <- graded %>% semi_join(in_scope, by = c("student_id", "term"))
@@ -176,7 +177,7 @@ get_course_band_dfw <- function(attempts, student_terms, opt = list(), applicant
        meta = list(edge = edge, terms = terms, band_by = band_by, low_band = low_band,
                    min_n = min_n, z_min = z_min, campus = opt$campus,
                    student_level = opt$student_level, student_campus = opt$student_campus,
-                   n_banded = nrow(banded), n_no_band = n_no_band, n_invalid = n_invalid,
+                   student_college = opt$student_college, n_banded = nrow(banded), n_no_band = n_no_band, n_invalid = n_invalid,
                    n_out_of_scope = n_out_of_scope,
                    n_courses_small = nrow(both) - nrow(read)))
 }

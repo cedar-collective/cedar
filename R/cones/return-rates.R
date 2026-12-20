@@ -13,8 +13,11 @@
 # that summer's degrees are not posted, an application to graduate stands in
 # and is counted apart again.
 #
+# The scope is scope_student_terms()'s: level, home campus and, for one
+# college, the students whose major that term is in it.
+#
 # Groups are the table's own descriptions (home campus, classification,
-# primary college), how the student arrived and their semester since
+# primary college and department), how the student arrived and their semester since
 # (`entry_type`, `semester_here`: columns the caller attaches from
 # student_term_semesters(), branches/population.R), and five warning signs
 # known by the end of the term (RETURN_RATE_SIGNS), each TRUE, FALSE or
@@ -38,12 +41,13 @@
 # under the full-time load, and a student who passed none often holds a DFW
 # grade. A caller that counts a student's signs says so.
 #
-# Depends on: get_term_type() (trunk/utils.R), between_term_finishers() (branches/retention-context.R),
+# Depends on: get_term_type() (trunk/utils.R), scope_student_terms() (branches/student-terms.R),
+#             between_term_finishers() (branches/retention-context.R),
 #             student_term_gpa_entering() (branches/gpa-timeline.R),
 #             FULL_TIME_TERM_CREDITS, EXIT_GPA_FLOOR (lists/aid_progress.R)
 
 RETURN_RATE_SIGNS <- c("late_withdrawal", "dfw", "passed_none", "light_load", "low_gpa")
-RETURN_RATE_GROUPS <- c("student_campus", "student_classification", "primary_college_code",
+RETURN_RATE_GROUPS <- c("student_campus", "student_classification", "primary_college_code", "primary_dept_code",
                         "entry_type", "semester_here", RETURN_RATE_SIGNS)
 # The student-term columns each sign reads.
 RETURN_RATE_SIGN_COLUMNS <- list(
@@ -60,7 +64,9 @@ RETURN_RATE_SIGN_COLUMNS <- list(
 #' @param opt `data_edges` (required: `last_enrolled_complete`, and
 #'   `last_graded` for a sign that reads a grade), `term_type` (anchor term types; NULL
 #'   keeps every type), `student_level` (level codes; NULL keeps every level),
-#'   `campus` (home campuses; NULL keeps every campus), `group_cols` (any of
+#'   `campus` (home campuses; NULL keeps every campus), `college` (college
+#'   codes, read off the term's `primary_college_code`: the students whose
+#'   major that term is in the college; NULL keeps every college), `group_cols` (any of
 #'   `RETURN_RATE_GROUPS`; empty for one row a term), `min_n` (observable
 #'   student-terms a row needs for a rate; default 10).
 #' @param degrees `cedar_degrees`, or NULL: then only a degree in the term
@@ -81,7 +87,8 @@ get_return_rates <- function(student_terms, opt = list(), degrees = NULL) {
          "; not ", paste(bad, collapse = ", "), call. = FALSE)
   }
   signs <- intersect(RETURN_RATE_SIGNS, group_cols)
-  needed <- unique(c(needed, setdiff(group_cols, RETURN_RATE_SIGNS), unlist(RETURN_RATE_SIGN_COLUMNS[signs])))
+  needed <- unique(c(needed, setdiff(group_cols, RETURN_RATE_SIGNS), unlist(RETURN_RATE_SIGN_COLUMNS[signs]),
+                     if (!is.null(opt$college)) "primary_college_code"))
   missing <- setdiff(needed, names(student_terms))
   if (length(missing) > 0L) {
     stop("[return-rates.R] student_terms lacks ", paste(missing, collapse = ", "), call. = FALSE)
@@ -100,8 +107,8 @@ get_return_rates <- function(student_terms, opt = list(), degrees = NULL) {
   # A first term is the group "First term here" (shown_classification(), ISSUES I92).
   if ("student_classification" %in% group_cols) rows <- with_shown_classification(rows)
   if (!is.null(opt$term_type)) rows <- rows %>% filter(get_term_type(term) %in% opt$term_type)
-  if (!is.null(opt$student_level)) rows <- rows %>% filter(student_level %in% opt$student_level)
-  if (!is.null(opt$campus)) rows <- rows %>% filter(student_campus %in% opt$campus)
+  # The scope picks the students; their return is read UNM-wide.
+  rows <- scope_student_terms(rows, opt$student_level, opt$campus, opt$college)
   if ("late_withdrawal" %in% signs) rows <- rows %>% mutate(late_withdrawal = late_withdrawals > 0L)
   if ("dfw" %in% signs) {
     rows <- rows %>% mutate(dfw = if_else(term <= graded_edge & graded_rows > 0L, dfw_grades > 0L, NA))
@@ -147,6 +154,6 @@ get_return_rates <- function(student_terms, opt = list(), degrees = NULL) {
 
   list(rates = rates,
        meta = list(term_type = opt$term_type, student_level = opt$student_level, campus = opt$campus,
-                   group_cols = group_cols, min_n = min_n, edge = edge, graded_edge = graded_edge,
+                   college = opt$college, group_cols = group_cols, min_n = min_n, edge = edge, graded_edge = graded_edge,
                    between_terms = !is.null(degrees)))
 }

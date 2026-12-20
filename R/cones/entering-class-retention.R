@@ -101,7 +101,8 @@
 #' @param opt `term_type` (the entering classes' term type; NULL keeps every
 #'   regular term type), `student_level` (level codes; NULL keeps every
 #'   level, each student entering once), `campus` (home campuses in the
-#'   entering term; NULL keeps every campus), `n_terms` (steps followed;
+#'   entering term; NULL keeps every campus), `college` (colleges of the
+#'   primary major in the entering term; NULL keeps every college), `n_terms` (steps followed;
 #'   default 4), `min_n` (smallest entering class given a rate; default 30),
 #'   `data_edges` (`cedar_data_edges()` output, required), `entry` (`"all"`,
 #'   the default, `"first_time"` or `"transfer"`: see the header; the last
@@ -137,7 +138,7 @@ get_entering_class_retention <- function(student_terms, degrees = NULL, opt = li
   }
   needed <- c("student_id", "term", "enrolled", "student_level", "student_campus",
               if (!is.null(pace)) c("cumulative_completed_unm_credits", "completed_unm_credits", "timeline_valid"),
-              if (!is.null(opt$time_status)) "time_status")
+              if (!is.null(opt$time_status)) "time_status", if (!is.null(opt$college)) "primary_college_code")
   missing <- setdiff(needed, names(student_terms))
   if (length(missing) > 0L) {
     stop("[entering-class-retention.R] student_terms lacks ", paste(missing, collapse = ", "), call. = FALSE)
@@ -154,7 +155,7 @@ get_entering_class_retention <- function(student_terms, degrees = NULL, opt = li
 
   found <- entering_students(student_terms, programs, edge, list(
     entry = entry, student_level = opt$student_level, term_type = opt$term_type, campus = opt$campus,
-    classification = opt$classification, time_status = opt$time_status))
+    college = opt$college, classification = opt$classification, time_status = opt$time_status))
   enrolled <- found$enrolled
   entering <- found$entering
   first_term <- found$first_term

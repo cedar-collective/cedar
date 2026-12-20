@@ -94,10 +94,11 @@ GRADUATION_PACE_PARTS <- c(
 #' with `DEGREE_PACE_TERM_CREDITS`.
 #'
 #' @param student_terms,degrees,programs The loaded tables.
-#' @param opt `data_edges` (required), `student_level`, `campus`, `min_n`.
+#' @param opt `data_edges` (required), `student_level`, `campus`, `college`
+#'   (of the major in the entering term), `min_n`.
 #' @return list(`pace` (the first-time classes), `transfer` (named by band)).
 build_class_pace <- function(student_terms, degrees, programs, opt = list()) {
-  scope <- list(term_type = "fall", student_level = opt$student_level, campus = opt$campus,
+  scope <- list(term_type = "fall", student_level = opt$student_level, campus = opt$campus, college = opt$college,
                 n_terms = GRADUATION_PACE_TERMS, min_n = as.integer(opt$min_n %||% 30L),
                 data_edges = opt$data_edges, pace = DEGREE_PACE_TERM_CREDITS)
   pace <- get_entering_class_retention(student_terms, degrees, c(scope, list(entry = "first_time")), programs)

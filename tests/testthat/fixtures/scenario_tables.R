@@ -896,6 +896,9 @@ bd01 <- local({
 #   attempts at 60% against 5% (excess 55): gap -15, inside chance
 #   (se = 100 * sqrt(.6*.4/30 + .2*.8/30 + .6*.4/60 + .05*.95/60) = 13.5).
 # No seat is a law student, and no graduate student-term is a first term.
+# Colleges (`primary_college_code`): every home-campus-ABQ seat (BD01's, G01-G10
+# and S1) majors in AS, T01-T10 in EN. So AS's undergraduates are the
+# undergraduates of home campus ABQ, and EN's are T01-T10 alone.
 bd02 <- local({
   more <- tidyr::crossing(
     term = c(202080L, 202180L, 202280L),
@@ -919,14 +922,17 @@ bd02 <- local({
                    subject_course = c("OTHR 200", "SEMR 600"), outcome = "pass")
   )
   student_terms <- dplyr::bind_rows(
-    bd01$student_terms %>% dplyr::mutate(enrolled = TRUE, student_level = "UG", student_campus = "ABQ"),
+    bd01$student_terms %>% dplyr::mutate(enrolled = TRUE, student_level = "UG", student_campus = "ABQ",
+                                         primary_college_code = "AS"),
     tibble::tibble(student_id = more$student_id, term = more$term, quality_points = 36, graded_hours = 12,
                    cumulative_quality_points = 36 + 30 * more$gpa, cumulative_graded_hours = 42,
                    timeline_valid = TRUE, enrolled = TRUE,
-                   student_level = more$student_level, student_campus = more$student_campus),
+                   student_level = more$student_level, student_campus = more$student_campus,
+                   primary_college_code = ifelse(more$student_campus == "EA", "EN", "AS")),
     tibble::tibble(student_id = "BD02-S1", term = c(202080L, 202180L), quality_points = 36, graded_hours = 12,
                    cumulative_quality_points = c(36, 72), cumulative_graded_hours = c(12, 24),
-                   timeline_valid = TRUE, enrolled = TRUE, student_level = c("UG", "GR"), student_campus = "ABQ")
+                   timeline_valid = TRUE, enrolled = TRUE, student_level = c("UG", "GR"), student_campus = "ABQ",
+                   primary_college_code = "AS")
   )
   list(attempts = attempts, student_terms = student_terms, applicants = bd01$applicants, edges = bd01$edges)
 })
@@ -3526,6 +3532,10 @@ population_group_rename_successions <- data.frame(
 # Fall 2021 class (F1 F2 F3 S, by first enrolled term S is a summer entrant
 # and not in it): Spring 2022  F1 15: four-year; F3 12: six-year; F2: gone.
 #   Fall 2022  F3 15 of 20 for six years: slower; F1, F2: gone.
+# Colleges (`primary_college_code`): EC-A, B and C enter majoring in AS and
+# EC-D, E and G in EN; EC-A moves to EN from Fall 2021. Everyone else is AS.
+# So the Fall 2020 class is AS's A B C (3, 2, 1, 1 here) and EN's D E G (1,
+# 2, 1, 1), which add to the class's 4, 4, 2, 2.
 ec01 <- local({
   terms <- list(
     `EC-P` = c(201980L, 202080L),
@@ -3543,7 +3553,11 @@ ec01 <- local({
   student_terms <- dplyr::bind_rows(lapply(names(terms), function(id) tibble::tibble(
     student_id = id, term = terms[[id]], enrolled = TRUE,
     student_level = if (id == "EC-X") "GR" else "UG", student_campus = "ABQ",
-    student_classification = if (id == "EC-E") "Sophomore, 2nd Yr" else "Freshman, 1st Yr, 1st Sem")))
+    student_classification = if (id == "EC-E") "Sophomore, 2nd Yr" else "Freshman, 1st Yr, 1st Sem",
+    primary_college_code = if (id %in% c("EC-D", "EC-E", "EC-G") || (id == "EC-A")) "EN" else "AS"))) %>%
+    # EC-A entered majoring in AS.
+    dplyr::mutate(primary_college_code = dplyr::if_else(student_id == "EC-A" & term < 202180L, "AS",
+                                                        primary_college_code))
   # Who the record calls new, in the declarations table's shape. First-time in
   # Fall 2020: A, B, C, D (E is a new transfer, G is not called new). EC-P is
   # called first-time in Fall 2019, the table's first term. EC-S starts in
@@ -3553,7 +3567,8 @@ ec01 <- local({
   student_terms <- dplyr::bind_rows(
     student_terms %>% dplyr::mutate(time_status = "FT"),
     tibble::tibble(student_id = "EC-S", term = c(202160L, 202180L), enrolled = TRUE, student_level = "UG",
-                   student_campus = "ABQ", student_classification = "Freshman, 1st Yr, 1st Sem", time_status = "PT"))
+                   student_campus = "ABQ", student_classification = "Freshman, 1st Yr, 1st Sem", time_status = "PT",
+                   primary_college_code = "AS"))
   programs <- tibble::tibble(
     student_id = c("EC-P", "EC-A", "EC-B", "EC-C", "EC-D", "EC-E", "EC-F1", "EC-F2", "EC-F3", "EC-S", "EC-N", "EC-A"),
     term = c(201980L, rep(202080L, 5), rep(202180L, 3), 202160L, 202180L, 202110L),
@@ -3908,11 +3923,17 @@ cc01 <- local({
 # So a freshman's signs number: A01..A28 none, A29..A30 one, A31..A34 two,
 # A35..A40 three or more. With the 20 EA sophomores (none), each graded fall
 # holds 48, 2, 4 and 6 students by count.
+# Departments (`primary_dept_code`): the odd-numbered freshmen major in ENGL
+# and the even in HIST, so each department has 20 and 14, 15, 16, 17 come
+# back; the seniors and graduate students are HIST, the sophomores CE.
+# `college_dashboard` is the dashboard for college AS: its 40 freshmen
+# (28, 30, 32, 34 back: 70, 75, 80, 85%) beside UNM's 60 (43, 45, 47, 49).
 rr01 <- local({
   falls <- c(202080L, 202180L, 202280L, 202380L)
   one <- function(term, k) {
     a <- tibble::tibble(i = 1:40, id = sprintf("RR01-A%02d", 1:40), student_campus = "ABQ",
                         student_classification = "Freshman, 1st Yr, 1st Sem", primary_college_code = "AS",
+                        primary_dept_code = ifelse((1:40) %% 2 == 1, "ENGL", "HIST"),
                         returned = (1:40) <= 26 + 2 * k, late_withdrawals = as.integer((1:40) >= 35),
                         dfw_grades = as.integer((1:40) >= 31 & (1:40) <= 37),
                         graded_rows = ifelse((1:40) == 38, 0L, 1L),
@@ -3924,13 +3945,15 @@ rr01 <- local({
                         entering_hours = ifelse((1:40) == 2, 0, 30), timeline_valid = (1:40) != 1)
     e <- tibble::tibble(i = 1:20, id = sprintf("RR01-E%02d", 1:20), student_campus = "EA",
                         student_classification = ifelse(k <= 2 & (1:20) <= 6, "Junior, 3rd Yr", "Sophomore, 2nd Yr"),
-                        primary_college_code = "EN",
+                        primary_college_code = "EN", primary_dept_code = "CE",
                         returned = (1:20) <= 15, late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 1L)
     s <- tibble::tibble(i = 1:2, id = sprintf("RR01-S%02d", 1:2), student_campus = "ABQ",
                         student_classification = "Senior, 4th Yr", primary_college_code = "AS",
+                        primary_dept_code = "HIST",
                         returned = FALSE, late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 1L)
     g <- tibble::tibble(i = 1:5, id = sprintf("RR01-G%02d", 1:5), student_campus = "ABQ",
                         student_classification = "Graduate, First Masters", primary_college_code = "AS",
+                        primary_dept_code = "HIST",
                         returned = TRUE, late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 1L)
     dplyr::bind_rows(a, e, s, g) %>%
       dplyr::mutate(term = term, student_id = paste0(id, "-", term), enrolled = TRUE,
@@ -3946,14 +3969,15 @@ rr01 <- local({
   unsettled <- tibble::tibble(
     id = sprintf("RR01-A%02d", 1:10), term = 202480L, student_id = paste0(id, "-", term), enrolled = TRUE,
     student_level = "UG", student_campus = "ABQ", student_classification = "Freshman, 1st Yr, 1st Sem",
-    primary_college_code = "AS", returned = NA, late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 0L,
+    primary_college_code = "AS", primary_dept_code = ifelse((1:10) %% 2 == 1, "ENGL", "HIST"),
+    returned = NA, late_withdrawals = 0L, dfw_grades = 0L, graded_rows = 0L,
     return_observable = FALSE, degree_awarded = FALSE, attempted_unm_credits = 15, withdrawn_unm_credits = 0,
     completed_unm_credits = 0, entering_gpa = 3, entering_hours = 0, timeline_valid = TRUE)
   # The term's own grades are 15 graded hours at a 3.0; the running sums hold
   # them and the hours and points the student entered with.
   student_terms <- dplyr::bind_rows(rows, unsettled) %>%
     dplyr::transmute(student_id, term, enrolled, student_level, student_campus, student_classification,
-                     primary_college_code, late_withdrawals, dfw_grades, graded_rows,
+                     primary_college_code, primary_dept_code, late_withdrawals, dfw_grades, graded_rows,
                      attempted_unm_credits, withdrawn_unm_credits, completed_unm_credits,
                      quality_points = 45, graded_hours = 15,
                      cumulative_quality_points = 45 + entering_gpa * entering_hours,
@@ -3969,7 +3993,11 @@ rr01 <- local({
   dashboard <- build_retention_dashboard(student_terms, attempts, NULL, list(
     term_type = "fall", student_level = "UG", data_edges = rr01_edges,
     min_n = 5L, course_min_n = 10L, course_min_dfw_n = 5L))
-  list(student_terms = student_terms, attempts = attempts, dashboard = dashboard)
+  college_dashboard <- build_retention_dashboard(student_terms, attempts, NULL, list(
+    term_type = "fall", student_level = "UG", college = "AS", data_edges = rr01_edges,
+    min_n = 5L, course_min_n = 10L, course_min_dfw_n = 5L), dims = test_dims)
+  list(student_terms = student_terms, attempts = attempts, dashboard = dashboard,
+       college_dashboard = college_dashboard)
 })
 
 # RT01: the return rate after each semester since arrival (test-return-rates.R).

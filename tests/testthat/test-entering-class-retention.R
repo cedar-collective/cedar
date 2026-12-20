@@ -48,6 +48,23 @@ test_that("EC01: without the degrees a graduate reads as gone, and the scope nar
                                                  list(term_type = "spring", data_edges = ec01$edges))), 0L)
 })
 
+test_that("EC01: a college's class is the students who entered majoring in it, followed wherever they go", {
+  read <- function(college) {
+    r <- get_entering_class_retention(ec01$student_terms, ec01$degrees, list(
+      term_type = "fall", student_level = "UG", college = college, min_n = 1L, data_edges = ec01$edges))
+    r[r$term == 202080L, ]
+  }
+  as <- read("AS")
+  en <- read("EN")
+  expect_equal(as$n_entering[[1]], 3L)
+  # EC-A moved to EN and is still AS's: a class keeps the college it entered in.
+  expect_equal(as$n_here, c(3L, 2L, 1L, 1L))
+  expect_equal(en$n_here, c(1L, 2L, 1L, 1L))
+  expect_equal(as$n_here + en$n_here, read(NULL)$n_here)
+  expect_error(get_entering_class_retention(dplyr::select(ec01$student_terms, -primary_college_code), ec01$degrees,
+                                            list(college = "AS", data_edges = ec01$edges)), "primary_college_code")
+})
+
 test_that("EC01: a first-time class is who the record calls new, with summer starters in the fall class", {
   ft <- get_entering_class_retention(ec01$student_terms, ec01$degrees,
                                      list(term_type = "fall", student_level = "UG", min_n = 1L, entry = "first_time",

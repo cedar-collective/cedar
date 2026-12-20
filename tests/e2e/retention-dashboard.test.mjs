@@ -27,6 +27,12 @@
 // each summer section beside the other); and the old ?tab=first-year link
 // opening this page, with no First Year page or card left.
 //
+// A college (AS where offered): the College box opens empty; a link restores
+// a college, the scope bar names it, Coming Back draws its students beside
+// UNM's dotted line with the gap in points on the card, the fold carries UNM's
+// rate and the gap, By College becomes By Department, and a line leads to the
+// College page set to it.
+//
 //   node tests/e2e/retention-dashboard.test.mjs
 
 import { launch, connect, setInput, waitFor, waitForIdle, requireIds, waitForSelector,
@@ -61,7 +67,7 @@ const waitBuilt = async () => {
 try {
   await connect(page, { tab: 'retention', expect: 'Retention' });
   await waitBuilt();
-  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}return_plot`, `${NS}return_latest`, `${NS}overall_plot`, `${NS}sign_count_plot`, `${NS}sign_entry`, `${NS}sign_stage`, `${NS}sign_stage_plot`, `${NS}sign_stage_latest`, `${NS}sign_reach_plot`, `${NS}sign_reach_latest`, `${NS}sign_reach_table`, `${NS}sign_plot`, `${NS}sign`, `${NS}signs_table`,
+  await requireIds(page, [`${NS}term_type`, `${NS}level`, `${NS}campus`, `${NS}college`, `${NS}stage_entry`, `${NS}stage_started`, `${NS}return_plot`, `${NS}return_latest`, `${NS}overall_plot`, `${NS}sign_count_plot`, `${NS}sign_entry`, `${NS}sign_stage`, `${NS}sign_stage_plot`, `${NS}sign_stage_latest`, `${NS}sign_reach_plot`, `${NS}sign_reach_latest`, `${NS}sign_reach_table`, `${NS}sign_plot`, `${NS}sign`, `${NS}signs_table`,
                           `${NS}college_table`, `${NS}courses_table`]);
   const termType = await page.$eval(`input[name="${NS}term_type"]:checked`, (el) => el.value);
   ok(termType === 'fall', `the page opens on fall terms (${termType})`);
@@ -69,6 +75,10 @@ try {
   ok(level === 'UG', `the page opens on undergraduates (${level})`);
   const campus = await page.$eval(`#${NS}campus`, (el) => (el.selectize ? el.selectize.getValue() : [...el.selectedOptions].map((o) => o.value)));
   ok(JSON.stringify(campus) === '["ABQ"]', `the page opens on the main home campus (${campus})`);
+  const collegeBox = await page.$eval(`#${NS}college`, (el) => ({
+    value: el.selectize ? el.selectize.getValue() : [], options: el.selectize ? Object.values(el.selectize.options) : [] }));
+  ok(collegeBox.value.length === 0 && collegeBox.options.length > 1,
+     `the page opens on every college, the box offering each (${collegeBox.options.length})`);
 
   // Who is counted, as facts under the controls.
   const readScope = () => page.evaluate((ns) => [...document.querySelectorAll(`#${ns}scope .scope-chip`)].map((c) => ({
@@ -739,6 +749,50 @@ try {
       return (p?.data?.[0]?.x || []).map(String);
     }, `${NS}overall_plot`);
     ok(springX.length > 0 && springX.every((x) => /^Spring \d{4}$/.test(x)), `the restored page reads spring terms (${springX.slice(0, 3)})`);
+  }
+
+  // One college: its students beside UNM's, its departments where the colleges were.
+  const pick = collegeBox.options.find((o) => o.value === 'AS') || collegeBox.options[0];
+  // The box offers "Name (CODE)"; the page names the college alone.
+  const pickName = pick.label.replace(/ \([^()]*\)$/, '');
+  await connect(page, { tab: 'retention', search: `tab=retention&autorun=true&campus=ABQ&college=${pick.value}&level=UG&term_type=fall`,
+                        expect: 'Retention' });
+  const collegePicked = await waitFor(page, (ns, c) =>
+    (document.getElementById(`${ns}college`)?.selectize?.getValue() || []).join(',') === c, { timeout: 60000, args: [NS, pick.value] });
+  ok(collegePicked, `a link restores the college (${pick.value})`);
+  if (collegePicked) {
+    await waitBuilt();
+    await waitFor(page, (ns) => document.getElementById(`${ns}groups_title`)?.textContent.trim() === 'By Department',
+                  { timeout: 120000, args: [NS] });
+    const collegeScope = await readScope();
+    ok(collegeScope[0]?.key === "Their major's college" && collegeScope[0]?.val === pickName,
+       `the scope bar names the college first (${collegeScope[0]?.key}: ${collegeScope[0]?.val})`);
+    const twoLines = await page.evaluate((id) => {
+      const r = document.getElementById(id);
+      const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+      return (p?.data || []).map((t) => ({ name: t.name, dash: t.line?.dash || 'solid', n: (t.y || []).length }));
+    }, `${NS}return_plot`);
+    ok(twoLines.length === 2 && twoLines[0].name === pickName && twoLines[1].name === 'UNM, every college' &&
+       twoLines[1].dash === 'dot' && twoLines[0].dash !== 'dot',
+       `Coming Back draws the college beside UNM's dotted line (${twoLines.map((t) => `${t.name} ${t.dash}`)})`);
+    const gapCards = await readTakeaways(page, `${NS}return_latest`, `${NS}return_plot`);
+    const gapCard = gapCards[0];
+    const partPcts = (gapCard?.parts || []).map((x) => parseFloat(x.value));
+    ok(gapCards.length === 1 && /^[+−-]\d+\.\d$|^0\.0$/.test(gapCard.figure || '') && gapCard.unit === 'points' && partPcts.length === 2 &&
+       Math.abs(Math.abs(partPcts[0] - partPcts[1]) - Math.abs(parseFloat((gapCard.figure || '').replace('−', '-')))) <= 0.11,
+       `its card is the gap from UNM in points, the two rates under it (${gapCard?.figure} ${gapCard?.unit}: ${gapCard?.parts?.map((x) => x.value)})`);
+    await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}return_table`);
+    await waitForSelector(page, `#${NS}return_table .rt-tbody .rt-tr`, { timeout: 60000 });
+    const gapTable = await readReactable(page, `${NS}return_table`, { limit: 3 });
+    ok(colIndex(gapTable.headers || [], 'UNM, every college') === 5 && colIndex(gapTable.headers || [], 'Gap from UNM, points') === 6,
+       `the fold carries UNM's rate and the gap (${gapTable.headers})`);
+    const depts = await readReactable(page, `${NS}college_table`, { limit: 40 });
+    ok(depts.rows?.length > 1 && depts.rows.every((r) => r[0] && !collegeBox.options.some((o) => o.label.replace(/ \([^()]*\)$/, '') === r[0])),
+       `its departments stand where the colleges were (${depts.rows?.length}: ${depts.rows?.slice(0, 3).map((r) => r[0])})`);
+    const toCollege = await page.$eval(`#${NS}college_link a`, (a) => a.getAttribute('href')).catch(() => '');
+    ok(/tab=college\b/.test(toCollege) && toCollege.includes(`college=${pick.value}`),
+       `a line leads to the College page set to it (${toCollege})`);
+    ok((await outputsInError(page, NS)).length === 0, `no section is in error with a college picked (${await outputsInError(page, NS)})`);
   }
 
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);

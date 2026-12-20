@@ -1779,7 +1779,8 @@ nav_panel(
     nav_panel(
       title = "Retention",
       icon = icon("user-check"),
-      retentionDashboardUI("retention_dashboard", cedar_home_campuses)
+      retentionDashboardUI("retention_dashboard", cedar_home_campuses,
+                           graduation_college_choices(data_objects[["cedar_student_terms"]], cedar_dims))
     ), # end Retention nav_panel
 
     nav_panel(

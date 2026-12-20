@@ -89,14 +89,14 @@ retention_entering_jobs <- function(tables, scope, entry) {
          paste(names(RETENTION_ENTRY_OPTIONS), collapse = ", "), call. = FALSE)
   }
   option <- RETENTION_ENTRY_OPTIONS[[entry]]
-  opt <- list(term_type = scope$term_type, student_level = scope$level, campus = scope$campus,
+  opt <- list(term_type = scope$term_type, student_level = scope$level, campus = scope$campus, college = scope$college,
               data_edges = tables$edges, entry = option$entry, entry_time_status = option$time_status)
   list(
     milestones = list(
-      key = list("retention_milestones", scope$term_type, scope$level, scope$campus, entry),
+      key = list("retention_milestones", scope$term_type, scope$level, scope$campus, scope$college, entry),
       build = function() retention_dashboard_milestones(tables$student_terms, tables$degrees, opt, tables$programs)),
     summer = list(
-      key = list("first_year_summer", scope$term_type, scope$level, scope$campus, entry),
+      key = list("first_year_summer", scope$term_type, scope$level, scope$campus, scope$college, entry),
       build = function() build_first_year_summer(tables$student_terms, tables$attempts, tables$degrees,
                                                  tables$programs, opt)))
 }

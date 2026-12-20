@@ -294,6 +294,8 @@ try {
   const returning = await page.$$eval(`#${NS}returning_link a`, (els) => els.map((a) => a.getAttribute('href')));
   ok(returning.some((h) => /tab=graduation(&|$)/.test(h) && new RegExp(`college=${college}`).test(h)),
      `coming back also links to Graduation set to the college (${returning.length} links)`);
+  ok(returning.some((h) => /tab=retention(&|$)/.test(h) && new RegExp(`college=${college}`).test(h)),
+     'coming back links to Retention set to the college');
   ok(new RegExp(`college=${college}`).test(await href('gen_ed_link')), 'the Gen Ed courses link to Gen Ed set to the college');
   ok(new RegExp(`college=${college}`).test(await href('dfw_link')), 'the DFW rate links to DFW Rates set to the college');
 

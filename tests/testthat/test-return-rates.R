@@ -278,6 +278,61 @@ test_that("RR01: each college is its own series, and without the declarations th
   expect_equal(rr01$dashboard$meta$n_groups_past, 0L)
 })
 
+test_that("RR01: a college chosen reads its own students, and their return is read UNM-wide", {
+  r <- get_return_rates(rr01$student_terms, list(term_type = "fall", student_level = "UG", college = "AS",
+                                                 data_edges = rr01_edges, min_n = 5L))
+  # Fall 2024's return cannot be read yet: 0 observable.
+  read <- function(x) x$rates[x$rates$n_observable > 0L, ]
+  expect_equal(read(r)$n_observable, rep(40L, 4))
+  expect_equal(read(r)$n_returned, c(28L, 30L, 32L, 34L))
+  expect_equal(r$meta$college, "AS")
+  en <- get_return_rates(rr01$student_terms, list(term_type = "fall", student_level = "UG", college = "EN",
+                                                  data_edges = rr01_edges, min_n = 5L))
+  expect_equal(read(en)$n_returned, rep(15L, 4))
+  # Both colleges are every undergraduate.
+  both <- get_return_rates(rr01$student_terms, list(term_type = "fall", student_level = "UG", college = c("AS", "EN"),
+                                                    data_edges = rr01_edges, min_n = 5L))
+  expect_equal(read(both)$n_observable, rr01$dashboard$series$n_observable)
+  expect_error(get_return_rates(dplyr::select(rr01$student_terms, -primary_college_code),
+                                list(college = "AS", data_edges = rr01_edges)), "primary_college_code")
+})
+
+test_that("RR01: with a college chosen, the page reads its students beside UNM's line, its departments as groups", {
+  testthat::local_edition(3)
+  p <- rr01$college_dashboard
+  name <- unname(college_code_names(test_dims)[["AS"]])
+  expect_equal(p$meta$college_name, name)
+  expect_equal(p$series$n_returned, c(28L, 30L, 32L, 34L))
+  # UNM's own line is the page without a college.
+  expect_equal(p$university, rr01$dashboard$series)
+  # Its departments stand where the colleges were.
+  g <- p$groups
+  expect_setequal(paste(g$dimension, g$group), c("department ENGL", "department HIST"))
+  expect_equal(g$returned[g$group == "ENGL"][[1]], c(14L, 15L, 16L, 17L))
+
+  rows <- prepare_return_plot_data(p)
+  expect_equal(levels(rows$line), c(name, RETENTION_UNIVERSITY_LINE))
+  expect_equal(rows$everyone, rep(c(FALSE, TRUE), each = 4))
+  expect_equal(rows$k[rows$everyone], c(43L, 45L, 47L, 49L))
+  # The card is the gap from UNM's rate in the latest term, in points.
+  took <- retention_return_takeaway(p)
+  expect_equal(c(took$term, took$value), c(202380, 100 * 34 / 40 - 100 * 49 / 60))
+  expect_equal(took$unit, "points")
+  terms <- retention_return_table(p)
+  expect_equal(terms$term, c(202380L, 202280L, 202180L, 202080L))
+  expect_equal(terms$unm_pct, 100 * c(49, 47, 45, 43) / 60)
+  expect_equal(terms$gap, terms$pct - terms$unm_pct)
+  expect_null(retention_return_table(rr01$dashboard)$unm_pct)
+
+  expect_error(build_retention_dashboard(rr01$student_terms, rr01$attempts, NULL, list(
+    term_type = "fall", student_level = "UG", college = "AS", data_edges = rr01_edges)), "needs dims")
+  expect_snapshot({
+    writeLines(gsub("<br>", "\n  ", rows$hover[rows$term == 202380L], fixed = TRUE))
+    str(took[c("figure", "unit", "reading")])
+    as.data.frame(took$parts)
+  })
+})
+
 test_that("RT02: a semester counts the regular terms since the latest arrival, enrolled or not", {
   s <- student_term_semesters(rt02$student_terms, rt02$programs)
   got <- stats::setNames(s$semester_here, paste(s$student_id, s$term))
@@ -628,6 +683,19 @@ test_that("RR01: the dashboard describes the latest term it reads, when it has t
   expect_true(all(paste0("  ", names(described), ": ", described) %in% format_retention_dashboard(p)))
   # Without them the payload says nothing of who, as before.
   expect_null(rr01$dashboard$who)
+
+  # A college chosen is named first, and only its students are counted: AS's
+  # 40 freshmen and 2 seniors, and its 5 graduate students another level.
+  as <- build_retention_dashboard(rr01$student_terms, rr01$attempts, NULL, list(
+    term_type = "fall", student_level = "UG", college = "AS", data_edges = rr01_edges, min_n = 5L,
+    courses = FALSE, milestones = FALSE), programs = rs01$programs, dims = test_dims)
+  expect_equal(c(as$who$n_counted, as$who$other_levels$n), c(42L, 5L))
+  described <- describe_retention_scope(as$who)
+  expect_equal(names(described)[[1]], "Their major's college")
+  expect_equal(unname(described[[1]]), unname(college_code_names(test_dims)[["AS"]]))
+  broken <- as$who
+  broken$college_name <- NULL
+  expect_error(describe_retention_scope(broken), "must name each college")
 })
 
 test_that("RR01: the courses read the latest graded falls' students", {

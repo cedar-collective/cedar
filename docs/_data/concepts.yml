@@ -40,9 +40,10 @@ concepts:
     groups students by how many of the five they had, and shows how often each
     group came back.
   retention.groups: >-
-    The same return rate, worked out separately for each college. Use it to see
-    whether a change is happening everywhere or in one place. The small line in
-    each row is that college's own history.
+    The same return rate, worked out separately for each college, or with a
+    college chosen for each of its departments. Use it to see whether a change
+    is happening everywhere or in one place. The small line in each row is
+    that group's own history.
   retention.class-pace: >-
     Some students stay enrolled but do not earn credits fast enough to finish
     on time. This chart takes each fall's new students and, at the start of

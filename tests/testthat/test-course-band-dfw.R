@@ -106,6 +106,14 @@ test_that("BD02: the students read are those of the level and home campus asked 
   expect_equal(c(gate$rest_attempts, gate$rest_dfw_pct, gate$rest_other_dfw_pct, gate$gap_pts), c(60, 60, 5, -15))
   expect_equal(gate$verdict, "no_difference")
 
+  # A college's students: AS's undergraduates are those of home campus ABQ,
+  # the same reading; EN's never reach GATE 101's lowest band.
+  as <- band_dfw(list(student_level = "UG", student_college = "AS"))
+  expect_equal(gate_of(as), gate_of(page))
+  expect_equal(as$meta$n_out_of_scope, page$meta$n_out_of_scope)
+  expect_equal(as$meta$student_college, "AS")
+  expect_equal(nrow(gate_of(band_dfw(list(student_level = "UG", student_college = "EN")))), 0L)
+
   # A scope with no student is an empty result over the same terms and scale.
   nobody <- band_dfw(list(student_level = "LW"))
   expect_equal(c(nrow(nobody$courses), nrow(nobody$bands), nobody$meta$n_banded), c(0L, 0L, 0L))

@@ -29,14 +29,15 @@ SUMMER_PACE_YEAR_DEFAULT <- names(SUMMER_PACE_YEARS)[[1]]
 #'
 #' @param student_terms,attempts,degrees,programs The loaded tables.
 #' @param opt `data_edges` (required), `term_type`, `student_level`, `campus`,
-#'   `entry`, `entry_time_status`, `min_n` (students a listed course needs).
+#'   `college` (of the major in the entering term), `entry`,
+#'   `entry_time_status`, `min_n` (students a listed course needs).
 #' @return get_summer_after_spring()'s list; `group` is the entering term.
 build_first_year_summer <- function(student_terms, attempts, degrees, programs, opt = list()) {
   edge <- cedar_longitudinal_edge(opt$data_edges)
   if (is.null(edge)) stop("[summer-sections.R] opt$data_edges has no settled enrollment edge.", call. = FALSE)
   found <- entering_students(student_terms, programs, edge, list(
     entry = opt$entry %||% "first_time", student_level = opt$student_level, term_type = opt$term_type,
-    campus = opt$campus, time_status = opt$entry_time_status))
+    campus = opt$campus, college = opt$college, time_status = opt$entry_time_status))
   springs <- found$entering %>%
     transmute(student_id, group = as.character(term),
               term = if_else(get_term_type(term) == "spring", as.integer(term), advance_term(term, 1L))) %>%
@@ -56,7 +57,8 @@ build_first_year_summer <- function(student_terms, attempts, degrees, programs, 
 #' that spring, so each spring is one entering class.
 #'
 #' @param opt `data_edges` (required), `year` (default
-#'   `SUMMER_PACE_YEAR_DEFAULT`), `student_level`, `campus`, `min_n`.
+#'   `SUMMER_PACE_YEAR_DEFAULT`), `student_level`, `campus`, `college` (of
+#'   the major in the entering term), `min_n`.
 #' @return get_summer_after_spring()'s list with the pace reading; `group` and
 #'   `meta$year` are the year label, and the courses are those of the students
 #'   behind.
@@ -64,7 +66,8 @@ build_pace_summer <- function(student_terms, attempts, degrees, programs, opt = 
   edge <- cedar_longitudinal_edge(opt$data_edges)
   if (is.null(edge)) stop("[summer-sections.R] opt$data_edges has no settled enrollment edge.", call. = FALSE)
   found <- entering_students(student_terms, programs, edge, list(
-    entry = "first_time", student_level = opt$student_level, term_type = "fall", campus = opt$campus))
+    entry = "first_time", student_level = opt$student_level, term_type = "fall", campus = opt$campus,
+    college = opt$college))
   year <- opt$year %||% SUMMER_PACE_YEAR_DEFAULT
   springs <- pace_summer_springs(found$entering, year) %>%
     semi_join(found$enrolled, by = c("student_id", "term"))

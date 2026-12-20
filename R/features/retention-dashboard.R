@@ -60,6 +60,9 @@ RETENTION_SIGN_REACH <- c(one = "Had at least one sign", two = "Had two or more"
 # The line of every student the page counts, whatever their semester here: At
 # a Glance's first line, and the dotted line behind the semesters.
 RETENTION_EVERYONE_LINE <- "Every student together"
+# With a college chosen, the line its students' are set against: DFW Rates'
+# name for the same line.
+RETENTION_UNIVERSITY_LINE <- "UNM, every college"
 
 # The level of the chi-squared test a course's gap must pass to be listed.
 RETENTION_COURSE_ALPHA <- 0.05
@@ -71,13 +74,17 @@ RETENTION_COURSE_ALPHA <- 0.05
 #' @param degrees `cedar_degrees`, so a degree counts as completion there.
 #' @param opt `term_type` (one anchor term type; required), `student_level`
 #'   (level codes; NULL keeps every level), `campus` (home campuses; NULL
-#'   keeps every campus), `data_edges` (required), `min_n` (observable
+#'   keeps every campus), `college` (college codes: the students whose major
+#'   that term is in one of them; NULL keeps every college, and needs `dims`
+#'   otherwise), `data_edges` (required), `min_n` (observable
 #'   student-terms a group-term needs for a rate; default 30), `course_terms`
 #'   (how many of the latest anchor terms the courses section reads; default
 #'   3), `course_min_n` / `course_min_dfw_n` (get_stopout()'s guards; default
 #'   100 and 20).
 #' @param programs `cedar_programs`, or NULL: then `who` and `milestones`
 #'   (which read how the record says a student arrived) are left out.
+#' @param dims The dimension tables, to name the colleges chosen
+#'   (`meta$college_name`); required with `opt$college`.
 #' @return A `retention_dashboard` list: `meta`; `who` (retention_scope_facts()
 #'   for the latest term read: the students counted, how they started, and
 #'   the levels left out); `series` (one row per anchor
@@ -98,27 +105,43 @@ RETENTION_COURSE_ALPHA <- 0.05
 #'   `college_stages` (the same lines for each college's students, by their
 #'   primary major's college in the term read: retention_college_stages(),
 #'   which the College page reads; NULL without `programs`); `groups` (each college read
-#'   in the latest term: its series and trend; `meta$n_groups_past` counts
-#'   the others); `courses`
+#'   in the latest term, or with `opt$college` each of its departments, by
+#'   the primary major's department: its series and trend, `dimension`
+#'   "college" or "department"; `meta$n_groups_past` counts the others);
+#'   `university` (with `opt$college`, UNM's own `series` for the same
+#'   level, campuses and term type, every college together; NULL
+#'   otherwise); `courses`
 #'   (get_stopout()'s `by_course` over the latest `course_terms` anchors with
 #'   posted grades, its `terms` and coverage, and `listed`: the 25 gaps beyond
 #'   chance that stand for the most students, `excess_not_back`);
 #'   `milestones` (get_entering_class_retention() for the scope's entering
 #'   classes, four steps). A scope
 #'   with no readable return has an empty `series` and NULL elsewhere.
-build_retention_dashboard <- function(student_terms, attempts, degrees, opt = list(), programs = NULL) {
+build_retention_dashboard <- function(student_terms, attempts, degrees, opt = list(), programs = NULL, dims = NULL) {
   term_type <- opt$term_type
   if (length(term_type) != 1L || is.na(term_type)) {
     stop("[retention-dashboard.R] opt$term_type (one term type) is required.", call. = FALSE)
   }
+  if (!is.null(opt$college) && is.null(dims)) {
+    stop("[retention-dashboard.R] a college chosen (opt$college) needs dims, to name it.", call. = FALSE)
+  }
   min_n <- as.integer(opt$min_n %||% 30L)
   scope <- list(term_type = term_type, student_level = opt$student_level, campus = opt$campus,
-                data_edges = opt$data_edges, min_n = min_n)
+                college = opt$college, data_edges = opt$data_edges, min_n = min_n)
   rates <- function(group_cols) get_return_rates(student_terms, c(scope, list(group_cols = group_cols)), degrees)
 
   overall <- rates(character(0))
   series <- overall$rates %>% filter(n_observable > 0L)
+  # With a college chosen, UNM's own line for the same students otherwise:
+  # what the college's line is set against.
+  university <- if (is.null(opt$college)) NULL else {
+    get_return_rates(student_terms, c(scope[setdiff(names(scope), "college")], list(group_cols = character(0))),
+                     degrees)$rates %>% filter(n_observable > 0L)
+  }
   meta <- list(term_type = term_type, student_level = opt$student_level, campus = opt$campus,
+               college = opt$college,
+               college_name = if (is.null(opt$college)) NULL
+                              else dplyr::coalesce(unname(college_code_names(dims)[opt$college]), opt$college),
                min_n = min_n, edge = overall$meta$edge, graded_edge = overall$meta$graded_edge,
                n_enrolled = sum(overall$rates$n_enrolled), n_graduated = sum(overall$rates$n_graduated),
                n_finished_between = sum(overall$rates$n_finished_between),
@@ -129,7 +152,8 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
   # A scope with no student whose return can be read (a campus with none at
   # this level, say) is an answer, not an error: an empty payload says so.
   if (nrow(series) == 0L) {
-    return(structure(list(meta = meta, who = NULL, series = series, trend = NULL, signs = NULL, signs_latest = NULL,
+    return(structure(list(meta = meta, who = NULL, series = series, university = university, trend = NULL,
+                          signs = NULL, signs_latest = NULL,
                           sign_counts = NULL, sign_count_trend = NULL, sign_stages = NULL,
                           stages = NULL, college_stages = NULL, groups = NULL,
                           courses = list(terms = integer(0), by_course = NULL, listed = NULL),
@@ -196,7 +220,10 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
   # Each college: its series (rates and their counts) and trend, over the
   # terms it had min_n observable. A college not read in the latest term
   # (merged, say) is left out and counted. The College page reads its line.
-  groups <- bind_rows(lapply(c(college = "primary_college_code"), function(col) {
+  # With a college chosen, each of its departments instead.
+  by <- if (is.null(opt$college)) c(college = "primary_college_code") else c(department = "primary_dept_code")
+  groups <- bind_rows(lapply(names(by), function(dimension) {
+    col <- by[[dimension]]
     r <- rates(col)$rates %>%
       filter(!is.na(.data[[col]]), nzchar(.data[[col]]), n_observable >= min_n) %>%
       transmute(group = .data[[col]], term, n_observable, n_returned, return_pct)
@@ -206,7 +233,7 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
       summarize(terms = list(term), rates = list(return_pct), observable = list(n_observable),
                 returned = list(n_returned), .groups = "drop") %>%
       inner_join(tr, by = "group") %>%
-      mutate(dimension = "college")
+      mutate(dimension = dimension)
   }))
   meta$n_groups_past <- sum(groups$last_term < latest)
   groups <- groups %>% filter(last_term == latest)
@@ -216,8 +243,9 @@ build_retention_dashboard <- function(student_terms, attempts, degrees, opt = li
 
   structure(list(
     meta = meta,
-    who = if (is.null(programs)) NULL else retention_scope_facts(student_terms, programs, opt, latest),
-    series = series, trend = trend, signs = signs,
+    who = if (is.null(programs)) NULL
+          else retention_scope_facts(student_terms, programs, c(opt, list(college_name = meta$college_name)), latest),
+    series = series, university = university, trend = trend, signs = signs,
     signs_latest = signs %>% group_by(sign) %>% filter(term == max(term)) %>% ungroup(),
     sign_counts = sign_counts, sign_count_trend = sign_count_trend, sign_stages = sign_stages,
     stages = stages, college_stages = college_stages, groups = groups, courses = courses,
@@ -556,23 +584,26 @@ RETENTION_ARRIVALS <- c(first_time = "First-time students", transfer = "Transfer
 #'
 #' @param student_terms `cedar_student_terms`.
 #' @param programs `cedar_programs`, for `student_population`.
-#' @param opt The dashboard's scope: `student_level`, `campus`.
+#' @param opt The dashboard's scope: `student_level`, `campus`, `college`
+#'   (with `college_name`, its names).
 #' @param term The term to describe (the latest the page reads).
-#' @return list(`term`, `student_level`, `campus`, `n_counted`, `arrivals`
+#' @return list(`term`, `student_level`, `campus`, `college`, `college_name`,
+#'   `n_counted`, `arrivals`
 #'   (a count for each of `RETENTION_ARRIVALS`, adding to `n_counted`: how
 #'   each student started, in this term or an earlier one), `new_arrivals`
 #'   (the first-time and transfer students whose 1st semester is `term`: who
 #'   arrived in it, or for a fall in the summer before; part of `arrivals`),
-#'   `other_levels` (`student_level`, `n`; largest first, empty when the scope
-#'   names no level)).
+#'   `other_levels` (`student_level`, `n`: the same term, campuses and
+#'   colleges at another level; largest first, empty when the scope names no
+#'   level)).
 retention_scope_facts <- function(student_terms, programs, opt = list(), term) {
   missing <- setdiff(c("student_id", "term", "enrolled", "student_level", "student_campus"), names(student_terms))
   if (length(missing) > 0L) {
     stop("[retention-dashboard.R] student_terms lacks ", paste(missing, collapse = ", "), call. = FALSE)
   }
   as_of <- as.integer(term)
-  in_term <- student_terms %>% filter(enrolled, term == as_of) %>% select(student_id, term, student_level, student_campus)
-  if (!is.null(opt$campus)) in_term <- in_term %>% filter(student_campus %in% opt$campus)
+  in_term <- scope_student_terms(student_terms %>% filter(term == as_of), NULL, opt$campus, opt$college) %>%
+    select(student_id, term, student_level, student_campus)
   at_level <- if (is.null(opt$student_level)) rep(TRUE, nrow(in_term)) else in_term$student_level %in% opt$student_level
   counted <- in_term[at_level, ] %>% distinct(student_id, term, student_level)
   arrived <- counted %>%
@@ -582,8 +613,8 @@ retention_scope_facts <- function(student_terms, programs, opt = list(), term) {
   arrivals <- vapply(names(RETENTION_ARRIVALS), function(a) sum(arrived$arrival == a), integer(1))
   new_arrivals <- vapply(c("first_time", "transfer"),
                          function(a) sum(arrived$arrival == a & arrived$semester_here %in% 1L), integer(1))
-  list(term = as_of, student_level = opt$student_level, campus = opt$campus,
-       n_counted = nrow(counted), arrivals = arrivals, new_arrivals = new_arrivals,
+  list(term = as_of, student_level = opt$student_level, campus = opt$campus, college = opt$college,
+       college_name = opt$college_name, n_counted = nrow(counted), arrivals = arrivals, new_arrivals = new_arrivals,
        other_levels = in_term[!at_level, ] %>%
          distinct(student_id, student_level) %>%
          count(student_level, name = "n") %>%
@@ -593,7 +624,9 @@ retention_scope_facts <- function(student_terms, programs, opt = list(), term) {
 #' Who the page counts, as short labelled facts for its data scope bar
 #'
 #' @param who retention_scope_facts() output.
-#' @return A named character vector, in display order: the students counted;
+#' @return A named character vector, in display order: the college chosen
+#'   (absent when none is);
+#'   the students counted;
 #'   of them, the first-time and transfer students new that term, those who
 #'   started before it, and those with no start on record (the three add to
 #'   the students counted; the first two absent when no student counted has a
@@ -615,6 +648,12 @@ describe_retention_scope <- function(who) {
   names(described) <- c(paste0("Counted, ", term), paste0("New in ", term), paste0("Started before ", term),
                         unname(RETENTION_ARRIVALS[["not_recorded"]]))
   if (sum(a[c("first_time", "transfer")]) == 0L) described <- described[c(1L, 4L)]
+  if (!is.null(who$college)) {
+    if (length(who$college_name) != length(who$college)) {
+      stop("[retention-dashboard.R] describe_retention_scope(): who$college_name must name each college chosen.", call. = FALSE)
+    }
+    described <- c(c("Their major's college" = paste(who$college_name, collapse = ", ")), described)
+  }
   if (nrow(who$other_levels) > 0L) {
     described[["Not counted"]] <- paste0(
       "students at another level: ",
@@ -697,12 +736,12 @@ retention_dashboard_course_list <- function(student_terms, attempts, degrees, se
 #' without rebuilding the rest (`opt$milestones = FALSE` leaves it out of
 #' build_retention_dashboard()).
 #'
-#' @param opt The dashboard's scope (`term_type`, `student_level`, `campus`,
+#' @param opt The dashboard's scope (`term_type`, `student_level`, `campus`, `college`,
 #'   `data_edges`, `min_n`), with `entry` and `entry_time_status`.
 #' @return get_entering_class_retention()'s rows, four semesters on.
 retention_dashboard_milestones <- function(student_terms, degrees, opt = list(), programs = NULL) {
   get_entering_class_retention(student_terms, degrees, list(
-    term_type = opt$term_type, student_level = opt$student_level, campus = opt$campus,
+    term_type = opt$term_type, student_level = opt$student_level, campus = opt$campus, college = opt$college,
     data_edges = opt$data_edges, min_n = as.integer(opt$min_n %||% 30L), n_terms = 4L,
     entry = opt$entry %||% "all", time_status = opt$entry_time_status), programs)
 }
@@ -716,7 +755,7 @@ retention_dashboard_courses <- function(student_terms, attempts, degrees, series
   graded_edge <- opt$data_edges[["last_graded"]]
   terms <- utils::tail(sort(series$term[series$term <= graded_edge]), as.integer(opt$course_terms %||% 3L))
   if (length(terms) == 0L) return(list(terms = integer(0), by_course = NULL, observation_info = NULL))
-  members <- scope_student_terms(student_terms, opt$student_level, opt$campus) %>% filter(term %in% terms)
+  members <- scope_student_terms(student_terms, opt$student_level, opt$campus, opt$college) %>% filter(term %in% terms)
   population <- members %>% distinct(student_id) %>% mutate(population_label = "Population")
   # The population's own outcome rows in those terms (its membership window).
   window <- attempts %>% semi_join(members %>% select(student_id, term), by = c("student_id", "term"))
@@ -880,13 +919,15 @@ format_retention_dashboard <- function(payload) {
 #'
 #' The page's own series (`payload$series`), one line: the students whose
 #' return can be read each term and how many came back, whatever their
-#' semester here.
+#' semester here. With a college chosen, that line is the college's students,
+#' named for it, and UNM's own (`payload$university`) is dotted beside it.
 #'
 #' @param payload `build_retention_dashboard()` output.
-#' @return plot_rate_lines()'s rows, one line (RETENTION_EVERYONE_LINE):
-#'   `line`, `term`, `term_label`, `pct`, `k` (came back), `n` (the students
-#'   read), `everyone` (FALSE: it is the line drawn, not one others are set
-#'   against) and `hover`. A term under `meta$min_n` students has no row.
+#' @return plot_rate_lines()'s rows: `line`, `term`, `term_label`, `pct`, `k`
+#'   (came back), `n` (the students read), `everyone` (TRUE on UNM's dotted
+#'   line, the one the college's is set against) and `hover`. The page's line
+#'   is RETENTION_EVERYONE_LINE, or the colleges' names; UNM's is
+#'   RETENTION_UNIVERSITY_LINE. A term under `meta$min_n` students has no row.
 prepare_return_plot_data <- function(payload) {
   s <- payload$series
   missing <- setdiff(c("term", "n_observable", "n_returned", "return_pct"), names(s))
@@ -896,22 +937,55 @@ prepare_return_plot_data <- function(payload) {
   }
   s <- s[!is.na(s$return_pct), , drop = FALSE]
   if (nrow(s) == 0L) stop("[retention-dashboard.R] prepare_return_plot_data(): no term has a return rate.", call. = FALSE)
-  s %>%
+  own <- retention_return_line_name(payload)
+  u <- payload$university
+  # Two lines drawn: each hover names its line.
+  lines <- function(rows, name, everyone) {
+    rows %>%
+      transmute(line = name, term, pct = return_pct, k = n_returned, n = n_observable, everyone = everyone,
+                hover = paste0(if (!is.null(u)) paste0(name, ", "), vapply(term, fmt_term, character(1)), "<br>",
+                               sprintf("%.1f%%", pct), " came back: ", fmt_count(k), " of ", fmt_count(n), "<br>",
+                               fmt_count(n - k), " did not come back"))
+  }
+  drawn <- lines(s, own, FALSE)
+  if (!is.null(u)) {
+    # UNM's terms are drawn where the college's are, so the two share an axis.
+    u <- u[!is.na(u$return_pct) & u$term %in% s$term, , drop = FALSE]
+    drawn <- bind_rows(drawn, lines(u, RETENTION_UNIVERSITY_LINE, TRUE))
+  }
+  drawn %>%
     arrange(term) %>%
-    transmute(line = factor(RETENTION_EVERYONE_LINE), term, term_label = term_axis_factor(term),
-              pct = return_pct, k = n_returned, n = n_observable, everyone = FALSE,
-              hover = paste0(vapply(term, fmt_term, character(1)), "<br>", sprintf("%.1f%%", pct), " came back: ",
-                             fmt_count(k), " of ", fmt_count(n), "<br>", fmt_count(n - k), " did not come back"))
+    mutate(line = factor(line, levels = unique(c(own, if (!is.null(u)) RETENTION_UNIVERSITY_LINE))),
+           term_label = term_axis_factor(term), .after = term) %>%
+    arrange(line, term)
+}
+
+#' The page's own line's name: every student, or the colleges chosen
+#'
+#' @param payload `build_retention_dashboard()` output.
+retention_return_line_name <- function(payload) {
+  if (is.null(payload$meta$college)) return(RETENTION_EVERYONE_LINE)
+  if (length(payload$meta$college_name) != length(payload$meta$college)) {
+    stop("[retention-dashboard.R] meta$college_name must name each college chosen.", call. = FALSE)
+  }
+  paste(payload$meta$college_name, collapse = " and ")
 }
 
 #' The one figure beside it: the latest term's return rate
 #'
+#' With a college chosen, its gap from UNM's rate instead, in points, in the
+#' latest term both have, the two rates its parts.
+#'
 #' @param payload `build_retention_dashboard()` output.
 #' @return rate_lines_takeaway()'s list (features/dfw-dashboard-view.R): the
-#'   latest term's rate with the count behind it.
+#'   latest term's rate with the count behind it, or the gap.
 retention_return_takeaway <- function(payload) {
-  rate_lines_takeaway(prepare_return_plot_data(payload), "figure", reading = "Came back the next term",
-                      of = "students")
+  d <- prepare_return_plot_data(payload)
+  if (is.null(payload$university)) {
+    return(rate_lines_takeaway(d, "figure", reading = "Came back the next term", of = "students"))
+  }
+  rate_lines_takeaway(d, "gap", reading = "came back", lines = c(retention_return_line_name(payload),
+                                                                 RETENTION_UNIVERSITY_LINE))
 }
 
 #' The terms behind Coming Back, newest first
@@ -919,11 +993,17 @@ retention_return_takeaway <- function(payload) {
 #' @param payload `build_retention_dashboard()` output.
 #' @return One row a term with a rate: `term`, `n` (the students read), `k`
 #'   (came back), `pct` and `n_left` (did not come back: the students How
-#'   Much of the Loss Showed a Sign is a share of).
+#'   Much of the Loss Showed a Sign is a share of); with a college chosen,
+#'   also `unm_pct` (UNM's rate that term) and `gap` (`pct` less it, points).
 retention_return_table <- function(payload) {
-  prepare_return_plot_data(payload) %>%
-    transmute(term, n, k, pct, n_left = n - k) %>%
-    arrange(desc(term))
+  d <- prepare_return_plot_data(payload)
+  rows <- d[!d$everyone, , drop = FALSE] %>% transmute(term, n, k, pct, n_left = n - k)
+  if (!is.null(payload$university)) {
+    unm <- d[d$everyone, , drop = FALSE]
+    rows <- rows %>%
+      mutate(unm_pct = unm$pct[match(term, unm$term)], gap = pct - unm_pct)
+  }
+  rows %>% arrange(desc(term))
 }
 
 # ── Plot preparation: the warning signs ──────────────────────────────────────
@@ -1243,9 +1323,10 @@ RETENTION_BAND_WORDS <- c(
 #' page's term type, for the page's students, with the two lists the page
 #' shows and how many courses chance alone would put on each.
 #'
-#' @param opt The dashboard's scope: `term_type` (required), `student_level`
-#'   and `campus` (the students' level and home campus that term, as every
-#'   section of the page reads them; NULL reads everyone), `data_edges`
+#' @param opt The dashboard's scope: `term_type` (required), `student_level`,
+#'   `campus` and `college` (the students' level, home campus and major's
+#'   college that term, as every section of the page reads them; NULL reads
+#'   everyone), `data_edges`
 #'   (required). Each course is read on every campus that taught it to those
 #'   students, each apart. Also `band_by` (`"entering"` or `"hs"`),
 #'   `band_terms` (terms pooled; default 5), `min_n`, `z_min`.
@@ -1267,7 +1348,8 @@ retention_dashboard_band_courses <- function(attempts, student_terms, applicants
   # campus that taught the course: the cone is given it as the student scope.
   r <- get_course_band_dfw(attempts, student_terms,
                            c(opt[intersect(names(opt), c("student_level", "data_edges", "band_by", "min_n", "z_min"))],
-                             list(term = terms, student_campus = opt$campus)), applicants)
+                             list(term = terms, student_campus = opt$campus, student_college = opt$college)),
+                           applicants)
   r$harder <- retention_band_course_list(r$courses, "harder")
   r$easier <- retention_band_course_list(r$courses, "easier")
   r$meta$n_harder <- nrow(r$harder)

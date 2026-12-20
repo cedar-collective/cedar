@@ -233,8 +233,8 @@ COLLEGE_PAGE_READING <- c(this_term = "what is unusual this term", majors = "its
   enrolled <- college_line_latest(page, "enrollment")
   list(
     majors = paste0("?", cedar_share_query("headcount", list(), autorun = FALSE)),
-    returning = paste0("?", cedar_share_query("retention", list(campus = r$campus, level = r$level,
-                                                                term_type = r$term_type))),
+    returning = paste0("?", cedar_share_query("retention", list(campus = r$campus, college = page$college,
+                                                                level = r$level, term_type = r$term_type))),
     leaving = paste0("?", cedar_share_query("graduation", list(campus = g$campus, college = page$college,
                                                                level = g$level))),
     enrollment = paste0("?", cedar_share_query("enrollment", list(
@@ -255,7 +255,8 @@ COLLEGE_PAGE_READING <- c(this_term = "what is unusual this term", majors = "its
 # reads the students who left without a degree.
 COLLEGE_PAGE_LINKS <- list(
   majors = c("Every department and program, by level:", "Bird's Eye > Headcount"),
-  returning = c("Every college's line, and who came back semester by semester:", "Bird's Eye > Retention"),
+  returning = c("Its students beside UNM's, each of its departments, and who came back semester by semester:",
+                "Bird's Eye > Retention, set to this college"),
   leaving = c("Its students who left without a degree, by the credits they had:",
               "Bird's Eye > Graduation, set to this college"),
   enrollment = c("Its courses and sections in the latest of these terms:", "Bird's Eye > Enrollment"),
@@ -290,7 +291,7 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
     tables <- list(
       headcount = list(programs = programs, dims = dims),
       retention = list(student_terms = student_terms, attempts = attempts, degrees = degrees, programs = programs,
-                       applicants = applicants, edges = edges),
+                       applicants = applicants, edges = edges, dims = dims),
       census = list(course_terms = course_terms, edges = edges, courses = courses, course_codes = course_codes),
       dfw = list(attempts = attempts, student_terms = student_terms, applicants = applicants, programs = programs,
                  dims = dims, edges = edges),
