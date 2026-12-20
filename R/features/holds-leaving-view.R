@@ -77,12 +77,23 @@ HOLDS_LEAVING_TERM_TYPES <- c(fall = "Fall to spring", spring = "Spring to fall"
 #' The Holds and Leaving payload's data scope, as facts
 #'
 #' @param payload build_holds_leaving() output.
+#' @param college_names College code to name (college_code_names()), needed
+#'   when the payload reads chosen colleges: they are named first.
 #' @return Named character vector, one fact each.
-describe_holds_leaving_scope <- function(payload) {
+describe_holds_leaving_scope <- function(payload, college_names = NULL) {
   r <- payload$return
   pop <- r$population
   terms <- pop$opens$term
-  c(Students = unname(CEDAR_STUDENT_LEVEL_LABELS[payload$level]),
+  college <- if (!is.null(payload$college)) {
+    named <- unname(college_names[payload$college])
+    if (length(named) != length(payload$college) || anyNA(named)) {
+      stop("[holds-leaving-view.R] describe_holds_leaving_scope(): college_names must name each college chosen (",
+           paste(payload$college, collapse = ", "), ").", call. = FALSE)
+    }
+    c(`Their major's college` = paste(named, collapse = ", "))
+  }
+  c(college,
+    Students = unname(CEDAR_STUDENT_LEVEL_LABELS[payload$level]),
     `Terms read` = if (length(terms) > 1L) {
       paste0(fmt_count(length(terms)), ", ", fmt_term(min(terms)), " to ", fmt_term(max(terms)))
     } else if (length(terms) == 1L) fmt_term(terms) else "none",

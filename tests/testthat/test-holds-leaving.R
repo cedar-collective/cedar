@@ -107,6 +107,48 @@ test_that("each student who could come back gets one group, the first that appli
                "registration_opens")
 })
 
+test_that("a college's students are read alone, every count and reason left out among them", {
+  codes <- validate_hold_codes(hold_codes_hr01)
+  p <- holds_next_term_population(student_terms_hr01, cedar_holds_hr01, codes, terms_hr01, degrees_hr01,
+                                  list(level = "UG", college = "EN", data_edges = hr01_edges))
+  group <- setNames(as.character(p$rows$group), p$rows$student_id)
+  expect_setequal(names(group), c("HR-04", "HR-07", "HR-12", "HR-13", "HR-15", "HR-16"))
+  expect_equal(unname(group[c("HR-13", "HR-15", "HR-16")]), rep("blocking", 3))
+  expect_equal(p$rows$student_id[p$rows$withdrew_all], "HR-12")
+  expect_equal(setNames(p$left_out$n, p$left_out$reason),
+               c(degree = 1L, finished = 0L, not_observable = 0L, no_opening = 0L, not_pulled = 0L))
+  # No EN student is in Fall 2024 or Spring 2026: a term none of the
+  # college's students is in is not a term not read.
+  expect_equal(nrow(p$terms_not_read), 0L)
+  # Both colleges together are every student.
+  both <- holds_next_term_population(student_terms_hr01, cedar_holds_hr01, codes, terms_hr01, degrees_hr01,
+                                     list(level = "UG", college = c("AS", "EN"), data_edges = hr01_edges))
+  every <- holds_next_term_population(student_terms_hr01, cedar_holds_hr01, codes, terms_hr01, degrees_hr01,
+                                      list(level = "UG", data_edges = hr01_edges))
+  expect_equal(both$rows, every$rows)
+  expect_error(holds_next_term_population(dplyr::select(student_terms_hr01, -primary_college_code), cedar_holds_hr01,
+                                          codes, terms_hr01, degrees_hr01,
+                                          list(level = "UG", college = "EN", data_edges = hr01_edges)),
+               "primary_college_code")
+  # The payload reads the college's students throughout, and says which.
+  en <- build_holds_leaving(student_terms_hr01, cedar_holds_hr01, codes, terms_hr01, degrees_hr01, registrations_hr01,
+                            sections = section_starts_hr01, attempts = attempts_hr01,
+                            opt = list(level = "UG", college = "EN", min_band_n = 2L, min_n = 2L, data_edges = hr01_edges))
+  expect_equal(en$college, "EN")
+  expect_null(holds_leaving_hr01$college)
+  o <- en$return$overall
+  expect_equal(o$students, c(3L, 0L, 0L, 0L, 2L))
+  expect_equal(o$returned, c(3L, 0L, 0L, 0L, 2L))
+  expect_equal(c(en$return$population$n_counted, en$return$population$n_withdrew_all), c(5L, 1L))
+  # The scope bar names the college first, and needs its name.
+  names <- college_code_names(test_dims)
+  facts <- describe_holds_leaving_scope(en, names)
+  expect_equal(names(facts)[[1]], "Their major's college")
+  expect_equal(unname(facts[[1]]), unname(names[["EN"]]))
+  expect_error(describe_holds_leaving_scope(en), "must name each college")
+  expect_equal(describe_holds_leaving_scope(holds_leaving_hr01, names), describe_holds_leaving_scope(holds_leaving_hr01))
+})
+
 test_that("a spring student who finished a degree in the summer is left out, never counted as leaving (I142)", {
   # HR-08 (no hold, did not come back) made a Spring 2025 student whose
   # degree came in Summer 2025, with a pull of Spring 2025's holds dated

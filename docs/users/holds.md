@@ -29,6 +29,15 @@ kind of hold and what it stops, and the offices that place them.
 A chart with a switch above it keeps one scale for every choice, so moving the
 switch moves the bars or lines, never the axis under them.
 
+**College**, above the tabs, reads one college's students: pick one or more
+and press **Show Holds**. A student's college is the college of their main
+major that term. At a Glance, At Registration, Holds and Leaving and By Office
+then count only those students, every one left out is one of theirs, and
+students with no hold are compared with students of the same colleges.
+Coming back is still to any college. The downloads of the report and the
+hold codes on Codes and Offices stay whole. It opens on every college, or on
+the college picked on the last page that had one.
+
 ## At a Glance
 
 Three rows, each one figure to watch beside its lines, term by term. A switch

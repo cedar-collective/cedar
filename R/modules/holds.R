@@ -21,7 +21,7 @@
 # result already made.
 #
 # Exported functions:
-#   holdsUI(id)
+#   holdsUI(id, colleges)
 #   holdsServer(id, holds, codes, dims, active, leaving_tables)
 #   holds_codes_job(holds, codes), holds_preload_jobs(holds, codes, leaving_tables)
 
@@ -37,12 +37,22 @@ holds_preload_jobs <- function(holds, codes, leaving_tables) {
   c(list(holds_codes_job(holds, codes)), holds_leaving_preload_jobs(leaving_tables))
 }
 
-holdsUI <- function(id) {
+# colleges  the colleges to offer (graduation_college_choices(): a student's
+#           college is their major's); none picked reads every college. With
+#           one or more, At a Glance, At Registration, Holds and Leaving and By
+#           Office read their students; the pulls and the codes stay whole.
+holdsUI <- function(id, colleges) {
   ns <- NS(id)
   tagList(
     filter_bar(
       "Holds",
       "Which holds stop students registering, and do the students they stop come back?",
+      fluidRow(
+        cedar_rate_scope_inputs(ns, NULL, "college", choices = list(college = colleges),
+                                widths = c(college = 4)),
+        column(3, filter_actions(actionButton(ns("button"), "Show Holds", class = "btn-primary", icon = icon("play")),
+                                 cedar_link_menu(ns("copy_url"))))
+      ),
       # What the pulls cover, or on the two tabs that read holds against
       # coming back, what they count, as facts (describe_holds_scope(),
       # describe_holds_leaving_scope()).
@@ -50,7 +60,7 @@ holdsUI <- function(id) {
     ),
     # Open while the two tabs' payload is first built in this process: the
     # preload has usually built it already.
-    cedar_loading_overlay(NS(ns("leaving"))("load"), run_button = NULL, open_on_show = TRUE, emoji = "\U0001f332",
+    cedar_loading_overlay(NS(ns("leaving"))("load"), run_button = ns("button"), open_on_show = TRUE, emoji = "\U0001f332",
                           loading_label = "Reading holds against coming back\u2026",
     navset_tab(
       id = ns("view"),
@@ -101,9 +111,18 @@ holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
     # The three analysis tabs show the payload's scope on the bar; Codes and
     # Offices reads the payload too, for By Office, under the pulls' scope.
     leaving_open <- reactive(isTRUE(active()) && isTRUE(input$view %in% c("glance", "registration", "leaving")))
+    # The colleges shown: those the control held when the tab first opened
+    # (none, the payload built at start), then at each press of Show Holds or
+    # a link's run.
+    cedar_copy_url_observer(input, session, "copy_url", spec_title = "Holds",
+                            values_fn = function() list(college = input$college))
+    run <- cedar_run_trigger(input, session, "button", spec_title = "Holds")
+    shown <- cedar_shown_scope(input, session, run, active, "college", spec_title = "Holds")
     leaving <- holdsLeavingServer("leaving", leaving_tables,
                                   reactive(isTRUE(active()) &&
-                                             isTRUE(input$view %in% c("glance", "registration", "leaving", "codes"))))
+                                             isTRUE(input$view %in% c("glance", "registration", "leaving", "codes"))),
+                                  scope = reactive({ s <- shown(); req(s); s }))
+    college_names <- college_code_names(dims)
 
     # Shared by every session: the tables and the file are fixed for the life
     # of the process.
@@ -123,7 +142,7 @@ holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
     output$scope <- renderUI({
       if (leaving_open()) {
         lp <- leaving(); req(lp)
-        return(headcount_scope_bar(describe_holds_leaving_scope(lp)))
+        return(headcount_scope_bar(describe_holds_leaving_scope(lp, college_names)))
       }
       p <- page(); req(p)
       headcount_scope_bar(describe_holds_scope(p))

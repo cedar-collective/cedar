@@ -26,6 +26,9 @@ changelog:
         text: "Retention reads one college. Pick a college and every section reads the students whose main major is in it: how often they came back, with UNM's line dotted beside theirs and the gap in points on the card, its departments where the colleges were, its entering classes, and its courses. Coming back is still counted anywhere at UNM, so a student who moves to another college's major and enrolls is back. The College page's Coming Back opens Retention set to that college, and a line under Coming Back leads back."
         tab: "retention"
       - kind: new
+        text: "Holds reads one college. Pick a college and press Show Holds: At a Glance, At Registration, Holds and Leaving and By Office count the students whose main major is in it, and students with a hold are set against students of the same college with none. The college picked on another page comes along."
+        tab: "holds"
+      - kind: new
         text: "DFW Rates shows who struggles in every course. A new section, Who Struggles in Every Course, takes groups known when students register (Pell eligibility, first generation, race and ethnicity, and a first-term student's high-school GPA) and shows how many more of each group's grades over the last three terms were a D, F or W than everyone else's, then than those of students who came in with the same GPA, so a gap the GPA does not account for stands out. Under it, the courses whose students get D, F and W grades in more of their other courses than students with their GPA: where students who need more support are gathered. The groups overlap and the page says so; it shows where support is needed, not why."
         tab: "dfw-rates"
       - kind: deeper

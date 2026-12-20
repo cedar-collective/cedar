@@ -21,8 +21,11 @@
 // one table row a code with the codes not decided first, every decided code
 // with its source, every row's link to its line of the file (or to the file,
 // for a code it lacks), the lead's counts agreeing with the table; By Office,
-// here and on neither other tab; and every method slot filled. Reads
-// institutional data: the synthetic institution has no holds report.
+// here and on neither other tab; and every method slot filled. Last, a
+// college (AS where offered): the College box opens on every college, a link
+// restores one, the bar names it first and counts fewer students who could
+// come back, and At a Glance draws its rows. Reads institutional data: the
+// synthetic institution has no holds report.
 //
 //   node tests/e2e/holds.test.mjs
 
@@ -93,6 +96,10 @@ try {
      `a row a topic (${glanceHeadings.join(' | ')})`);
   const glanceBar = await readChips(page);
   ok(!!glanceBar['Could come back'] && !!glanceBar['Terms read'], `the bar gives the students the rows count (${Object.keys(glanceBar)})`);
+  const collegeBox = await page.$eval(`#${NS}college`, (el) => ({
+    value: el.selectize ? el.selectize.getValue() : [], options: el.selectize ? Object.values(el.selectize.options) : [] }));
+  ok(collegeBox.value.length === 0 && collegeBox.options.length > 1 && !glanceBar["Their major's college"],
+     `the page opens on every college, the box offering each (${collegeBox.options.length})`);
 
   const fall = {};
   for (const t of TOPICS) fall[t] = { plot: await glancePlot(t), cards: await glanceCards(t) };
@@ -501,6 +508,27 @@ try {
 
   const errored = await outputsInError(page, NS);
   ok(errored.length === 0, `no output shows an error (${errored.join('; ')})`);
+
+  // One college: its students only, named on the bar.
+  const pick = collegeBox.options.find((o) => o.value === 'AS') || collegeBox.options[0];
+  const pickName = pick.label.replace(/ \([^()]*\)$/, '');
+  await connect(page, { tab: 'holds', search: `tab=holds&autorun=true&college=${pick.value}`, expect: 'Holds' });
+  const collegePicked = await waitFor(page, (ns, c) =>
+    (document.getElementById(`${ns}college`)?.selectize?.getValue() || []).join(',') === c, { timeout: 60000, args: [NS, pick.value] });
+  ok(collegePicked, `a link restores the college (${pick.value})`);
+  if (collegePicked) {
+    await waitFor(page, (ns) => [...document.querySelectorAll(`#${ns}scope .scope-chip-key`)]
+      .some((k) => k.textContent.trim() === "Their major's college"), { timeout: 300000, args: [NS] });
+    ok(await glanceDrawn('Fa'), 'At a Glance draws its three rows for the college');
+    await waitForIdle(page);
+    const collegeBar = await readChips(page);
+    ok(Object.keys(collegeBar)[0] === "Their major's college" && collegeBar["Their major's college"] === pickName,
+       `the bar names the college first (${Object.keys(collegeBar)[0]}: ${collegeBar["Their major's college"]})`);
+    ok(num(collegeBar['Could come back']) > 0 && num(collegeBar['Could come back']) < num(glanceBar['Could come back']),
+       `fewer students could come back than at every college (${collegeBar['Could come back']} of ${glanceBar['Could come back']})`);
+    const collegeErrors = await outputsInError(page, NS);
+    ok(collegeErrors.length === 0, `no output shows an error with a college picked (${collegeErrors.join('; ')})`);
+  }
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);
 } catch (e) {
   fail.push(String(e));

@@ -19,8 +19,8 @@
 # Exported functions:
 #   holdsGlanceTab(id), holdsRegistrationTab(id), holdsLeavingTab(id)   the three nav panels
 #   holdsOfficeSection(id)                          By Office, on Codes and Offices
-#   holds_leaving_job(tables, level), holds_leaving_preload_jobs(tables)
-#   holdsLeavingServer(id, tables, active)          returns the payload reactive
+#   holds_leaving_job(tables, level, college), holds_leaving_preload_jobs(tables)
+#   holdsLeavingServer(id, tables, active, scope)   returns the payload reactive
 
 # The switch's choices: its labels as names, the term types as values.
 .holds_term_type_choices <- stats::setNames(names(HOLDS_LEAVING_TERM_TYPES), HOLDS_LEAVING_TERM_TYPES)
@@ -177,18 +177,21 @@ holdsOfficeSection <- function(id) {
 HOLDS_LEAVING_TABLES <- c("student_terms", "codes", "terms", "degrees", "registrations", "programs", "sections",
                           "attempts", "edges")
 
-# The payload for one student level, as the page and the preload ask for it.
-holds_leaving_job <- function(tables, level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]) {
+# The payload for one student level and the colleges chosen (NULL, every
+# college: what the page opens on and the preload builds), as the page and the
+# preload ask for it. One result whatever order the colleges were picked in.
+holds_leaving_job <- function(tables, level = names(CEDAR_STUDENT_LEVEL_LABELS)[[1]], college = NULL) {
+  college <- if (length(college) > 0L) sort(as.character(college)) else NULL
   missing <- setdiff(HOLDS_LEAVING_TABLES, names(tables)[!vapply(tables, is.null, logical(1))])
   if (length(missing) > 0L) {
     stop("[holds-leaving.R] Holds and Leaving needs: ", paste(missing, collapse = ", "), call. = FALSE)
   }
-  list(key = list("holds_leaving", level),
+  list(key = list("holds_leaving", level, college),
        build = function() build_holds_leaving(
          tables$student_terms, tables$holds, tables$codes, tables$terms, tables$degrees, tables$registrations,
          tables$programs,
          sections = tables$sections, attempts = tables$attempts,
-         opt = list(level = level, data_edges = tables$edges)))
+         opt = list(level = level, college = college, data_edges = tables$edges)))
 }
 
 # What the preload builds: the payload the page opens on, when the report is loaded.
@@ -200,7 +203,10 @@ holds_leaving_preload_jobs <- function(tables) {
 # ── Server ───────────────────────────────────────────────────────────────────
 
 # active   reactive: TRUE while a tab that reads the payload is open.
-holdsLeavingServer <- function(id, tables, active) {
+# scope    reactive: the scope the page shows, list(college = the codes
+#          chosen, NULL for every college) (cedar_shown_scope()); it waits
+#          (req()) until the page has one.
+holdsLeavingServer <- function(id, tables, active, scope) {
   moduleServer(id, function(input, output, session) {
     n <- fmt_count
     pct <- function(x) ifelse(is.na(x), "—", sprintf("%.1f%%", x))
@@ -217,7 +223,7 @@ holdsLeavingServer <- function(id, tables, active) {
 
     payload <- reactive({
       req(isTRUE(active()), !is.null(tables$holds))
-      job <- holds_leaving_job(tables)
+      job <- holds_leaving_job(tables, college = scope()$college)
       cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "holds_leaving", function() {
         tryCatch(job$build(), error = function(e) {
           cedar_notify_caught("Holds and Leaving", e)
@@ -524,7 +530,9 @@ holds_leaving_methods <- function(output, payload) {
   # The students of every section, and the holds in front of them.
   who <- function(p) text(
     "We start with the registration records: every ", tolower(unname(CEDAR_STUDENT_LEVEL_LABELS[p$level])),
-    " student enrolled in a fall or spring who could have come back the next term. A student counts once for each ",
+    " student enrolled in a fall or spring",
+    if (!is.null(p$college)) " whose main major that term was in the colleges chosen",
+    " who could have come back the next term (to any college). A student counts once for each ",
     "term, so one student can count several times. That makes ", n(p$return$population$n_counted), " in all.")
   held_on <- text(
     "Then we look at the holds report and find the holds each student had on the day the next term's registration ",

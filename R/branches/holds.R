@@ -226,7 +226,10 @@ hold_group_each <- function(blocks, kind, status) {
 #' @param opt `level` (required: a student level code, as student_levels.csv
 #'   names them); `data_edges` (required: its `last_degree` says how far
 #'   degrees are posted); `terms`, the term codes to read (default every term
-#'   that qualifies).
+#'   that qualifies); `college`, college codes: only the student-terms whose
+#'   main major that term (`primary_college_code`, attached at load) is in
+#'   one of them are read, every count and reason left out among them
+#'   (default every college). Coming back is still to any college.
 #' @return A list: `rows`, one row per student-term counted (`student_id`,
 #'   `term`, `next_term`, `opens`, `returned`, `withdrew_all`, `group`);
 #'   `in_force`, one row per hold in force for a counted student-term
@@ -250,7 +253,8 @@ holds_next_term_population <- function(student_terms, holds, codes, terms, degre
          call. = FALSE)
   }
   need_st <- c("student_id", "term", "enrolled", "student_level", "degree_awarded", "return_observable",
-               "returned_next_regular_term", "next_regular_term", "registered_courses")
+               "returned_next_regular_term", "next_regular_term", "registered_courses",
+               if (!is.null(opt$college)) "primary_college_code")
   missing <- setdiff(need_st, names(student_terms))
   if (length(missing)) {
     stop("[holds.R] holds_next_term_population() needs cedar_student_terms column(s): ",
@@ -271,7 +275,9 @@ holds_next_term_population <- function(student_terms, holds, codes, terms, degre
 
   regular <- as.integer(terms$term[terms$is_regular %in% TRUE])
   at_level <- student_terms %>%
-    dplyr::filter(enrolled %in% TRUE, student_level == level, as.integer(term) %in% regular) %>%
+    dplyr::filter(enrolled %in% TRUE, student_level == level, as.integer(term) %in% regular)
+  if (!is.null(opt$college)) at_level <- dplyr::filter(at_level, primary_college_code %in% opt$college)
+  at_level <- at_level %>%
     dplyr::transmute(student_id, term = as.integer(term), next_term = as.integer(next_regular_term),
                      degree_awarded, return_observable, returned = returned_next_regular_term,
                      withdrew_all = registered_courses %in% 0L)

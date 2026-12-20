@@ -1793,7 +1793,7 @@ nav_panel(
     nav_panel(
       title = "Holds",
       icon = icon("hand"),
-      holdsUI("holds")
+      holdsUI("holds", graduation_college_choices(data_objects[["cedar_student_terms"]], cedar_dims))
     ) # end Holds nav_panel
 
   ), # end Bird's Eye nav_menu

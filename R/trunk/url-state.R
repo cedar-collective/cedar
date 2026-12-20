@@ -80,6 +80,11 @@ CEDAR_SHARE_SPECS <- list(
     types = list(term_type = "radio"),
     overlay = "retention_dashboard-load-loading-overlay"
   ),
+  "Holds" = list(
+    slug = "holds", prefix = "holds", sep = "-", run = "button",
+    fields = "college",
+    overlay = "holds-leaving-load-loading-overlay"
+  ),
   "Graduation" = list(
     slug = "graduation", prefix = "graduation", sep = "-", run = "button",
     fields = c("campus", "college", "level"),

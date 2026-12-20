@@ -44,10 +44,12 @@
 #'   a student's first class began.
 #' @param attempts `cedar_attempts`: the next term's grades.
 #' @param opt `level` (default the first level of student_levels.csv);
-#'   `terms`, `min_band_n` and `data_edges`, as get_holds_return() (the
-#'   edges are required: the grades are read to the graded edge); `min_n`,
-#'   as get_late_registration_outcomes().
-#' @return A list: `level`, `return` (get_holds_return()), `clearing`
+#'   `college` (college codes: the students whose main major that term is in
+#'   one, holds_next_term_population(); default every college); `terms`,
+#'   `min_band_n` and `data_edges`, as get_holds_return() (the edges are
+#'   required: the grades are read to the graded edge); `min_n`, as
+#'   get_late_registration_outcomes().
+#' @return A list: `level`, `college` (NULL for every college), `return` (get_holds_return()), `clearing`
 #'   (get_hold_clearing()), `late` (get_late_registration_outcomes()),
 #'   `glance` (build_holds_glance() of the first two),
 #'   `names` (each code the file lists and its name, `hold_code` and `hold`).
@@ -64,6 +66,7 @@ build_holds_leaving <- function(student_terms, holds, codes, terms, degrees, reg
                           withdrew_on = withdrawal_dates(registrations, terms = regular), opt = opt)
   clearing <- get_hold_clearing(student_terms, holds, codes, terms, degrees, registered_on, opt)
   list(level = opt$level,
+       college = opt$college,
        return = ret,
        clearing = clearing,
        late = get_late_registration_outcomes(student_terms, holds, codes, terms, degrees, registered_on, attempts, opt),

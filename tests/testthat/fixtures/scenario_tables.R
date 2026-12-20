@@ -3092,8 +3092,16 @@ student_terms_hr01 <- local({
     "HR-29",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       0L,                  "B",   TRUE,
     "HR-30",     202580L, 202610L,            "UG",           TRUE,      FALSE,           TRUE,               FALSE,                       0L,                  "A",   TRUE)
   values <- do.call(rbind, lapply(rows$cell, cell))
+  # Colleges (`primary_college_code`): HR-04, HR-07, HR-09, HR-12, HR-13,
+  # HR-15 and HR-16 major in EN, everyone else in AS. So EN's students who
+  # could come back are blocking 3 (HR-13, HR-15, HR-16, all back) and none 2
+  # (HR-04, HR-07, both back), with HR-12 apart (withdrew from every course)
+  # and HR-09 left out (a degree); no EN student is in Fall 2024 or Spring
+  # 2026, so EN has no term not read.
   dplyr::bind_cols(dplyr::select(rows, -cell), tibble::as_tibble(values)) %>%
-    dplyr::mutate(cumulative_attempted_unm_credits = unm_credits_entering + 15)
+    dplyr::mutate(cumulative_attempted_unm_credits = unm_credits_entering + 15,
+                  primary_college_code = ifelse(student_id %in% c("HR-04", "HR-07", "HR-09", "HR-12", "HR-13", "HR-15",
+                                                                  "HR-16"), "EN", "AS"))
 })
 
 degrees_hr01 <- tibble::tibble(student_id = "HR-09", term = 202580L, graduation_status = "Awarded")
