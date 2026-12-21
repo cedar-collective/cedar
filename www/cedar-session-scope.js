@@ -1,13 +1,18 @@
 // The session's college (cedar_carried_input() in R/modules/ui-helpers.R).
 //
-// The College a reader picks on one page is preselected on the next page they
-// open that has a College control. It is a default and behaves like one:
+// The College a reader picks on one page is put into the next page they open
+// that has a College control, and that page runs with it:
 //   - It is set when a page is shown, never on a hidden one, so no page does
 //     work for a reader who has not opened it.
-//   - Preselected only. Nothing runs until the reader presses the page's
-//     button; until then a line under the controls says where it came from.
-//   - A control the reader set themselves is theirs and is never changed, and
-//     a page they ran with a carried college keeps it.
+//   - Put in, it runs the page: its run button is pressed for the reader, so
+//     what the page shows always matches its controls (user, 2026-12-21: a
+//     College box holding a college over a page of every college's data was
+//     the bug). A button still waiting for another choice is left alone, and
+//     a line under the controls says where the college came from and what to
+//     press.
+//   - A control the reader set themselves is theirs and is never changed, nor
+//     is a page the reader ran with a carried college. A page run for them
+//     takes the next college carried to it, and runs again.
 //   - A department picked in the same filter bar is the narrower scope: the
 //     carried college is taken out, and it is not put into a bar that already
 //     holds a department.
@@ -17,12 +22,18 @@
   // page's own messages (which tab is open, which outputs are on show) on the
   // next tick, and the server answers each message before reading the next. A
   // choice sent after them reaches the server after a page built ahead has
-  // opened on its ready result (cedar_shown_scope()), so it is a preselection
-  // there too and never what the page opens on.
+  // opened on its ready result (cedar_shown_scope()), which the run then
+  // replaces.
   const AFTER_SHOWN_MS = 200;
+  // How long after the choice is put in its page's button is pressed: the
+  // control's new value goes to the server first, and a button that waits for
+  // its inputs (cedar_requires()) has been enabled.
+  const RUN_AFTER_MS = 60;
   const chosen = {};            // what -> { values, labels, from }
   const own = new Set();        // ids of controls the reader set, or ran with
-  const carried = new Set();    // ids of controls holding a carried, unused choice
+  const carried = new Set();    // ids of controls holding a carried choice not yet run
+  const ran = new Map();        // id -> the carried choice its page was run with for the reader, as a key
+  let autoRun = false;          // a run this script pressed, not the reader
   const seen = new Map();       // id -> the value last seen there, as a key
   let applying = false;
 
@@ -98,7 +109,18 @@
       .some((s) => valuesOf(s).length > 0);
   };
 
-  // Put the session's choice into the controls now on show.
+  // Run the page a carried choice was put into, as the reader would: press its
+  // button. The click below makes the choice the page's own and takes the line
+  // away; a button that is disabled, or a bar with none, keeps the line.
+  const run = (select) => setTimeout(() => {
+    const button = runButton(barOf(select));
+    if (!button || button.disabled || !visible(button) || !carried.has(select.id)) return;
+    autoRun = true;
+    try { button.click(); } finally { autoRun = false; }
+  }, RUN_AFTER_MS);
+
+  // Put the session's choice into the controls now on show, and run each page
+  // not already showing it.
   const apply = () => {
     document.querySelectorAll('[data-cedar-carry] select').forEach((select) => {
       const holder = select.closest('[data-cedar-carry]');
@@ -107,9 +129,18 @@
       if (narrowerHolds(select, holder.getAttribute('data-cedar-carry'))) return;
       const offered = toLocal(select, choice.values)
         .filter((v) => Object.prototype.hasOwnProperty.call(select.selectize.options, v));
-      if (key(offered) !== key(valuesOf(select))) set(select, offered);
-      if (offered.length > 0) { carried.add(select.id); writeNote(select, choice, offered); }
-      else { carried.delete(select.id); removeNote(select); }
+      const now = key(offered);
+      if (now !== key(valuesOf(select))) set(select, offered);
+      // Run unless the page already shows this choice: run with it for the
+      // reader, or (a cleared choice) never run with one.
+      if (ran.get(select.id) === now || (now === '' && !ran.has(select.id))) {
+        carried.delete(select.id);
+        removeNote(select);
+        return;
+      }
+      carried.add(select.id);
+      if (offered.length > 0) writeNote(select, choice, offered); else removeNote(select);
+      run(select);
     });
   };
 
@@ -141,7 +172,8 @@
     });
   });
 
-  // Running a page with a carried choice makes it that page's own.
+  // A run takes the line away. The reader's own run with a carried choice
+  // makes it that page's own; a run pressed for them notes what it ran with.
   document.addEventListener('click', (event) => {
     const button = event.target.closest && event.target.closest('.filter-actions .btn-primary');
     const bar = button && barOf(button);
@@ -149,7 +181,7 @@
     bar.querySelectorAll('[data-cedar-carry] select').forEach((select) => {
       if (!carried.has(select.id)) return;
       carried.delete(select.id);
-      own.add(select.id);
+      if (autoRun) ran.set(select.id, key(valuesOf(select))); else own.add(select.id);
       removeNote(select);
     });
   });

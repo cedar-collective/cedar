@@ -45,6 +45,8 @@ changelog:
       - kind: easier
         text: "Catalog Issues is in the Admin menu, after Data & Usage: it is the list CEDAR works through to settle its degree maps, beside the mappings that need a decision. The Pathways menu keeps Student Pathways and Degree Explorer, and a link to Catalog Issues still opens it."
         tab: "catalog-issues"
+      - kind: easier
+        text: "A college chosen on one page is used on the next straight away: the page runs for that college as it opens, so what it shows always matches its College box, with no button to press. A page that still needs another choice first, such as a term, keeps the college, says where it came from and waits for that choice. Clearing the college reruns a page that was showing one."
 
   - version: "v2.6.0"
     date: "2026-12-12"

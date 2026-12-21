@@ -24,7 +24,7 @@ headcountUI <- function(id, college_names) {
                          options = list(placeholder = "Every home campus"))
         ),
         column(4,
-          # The session's college is preselected here (cedar_carried_input()).
+          # The session's college is put in here and runs the page (cedar_carried_input()).
           # Its departments and programs narrow to it, as for a college picked here.
           cedar_carried_input(selectizeInput(ns("college"), "College", multiple = TRUE, choices = NULL), "college",
                               values = college_names)
@@ -201,7 +201,7 @@ headcountServer <- function(id, programs, dims, in_progress_terms, error_handler
                  ignoreInit = TRUE, ignoreNULL = FALSE)
 
     # A dozen colleges: the browser holds the list, so the session's college
-    # can be preselected from it (www/cedar-session-scope.js).
+    # can be put in from it (www/cedar-session-scope.js).
     updateSelectizeInput(session, "college",
                          choices = sort(unique(programs$student_college[!is.na(programs$student_college) & programs$student_college != ""])))
     updateSelectizeInput(session, "dept",
@@ -229,7 +229,7 @@ headcountServer <- function(id, programs, dims, in_progress_terms, error_handler
 
       # What the run counted, in words, and what was picked for it -- both read
       # off the result, not the inputs: a control changed since (or a college
-      # preselected from another page) is not part of what is on show.
+      # put in from another page, before its run) is not part of what is on show.
       described <- describe_headcount_scope(result$scope, in_progress_terms)
       selected <- result$selected
 

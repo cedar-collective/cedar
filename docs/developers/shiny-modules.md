@@ -757,9 +757,10 @@ term, department, method, level.
 
 ### The session's college
 
-The College a reader picks on one page is preselected on the next page they
-open that has a College control, for as long as the page stays loaded. It is
-browser-side only (`www/cedar-session-scope.js`); the server never sets it.
+The College a reader picks on one page is put into the next page they open
+that has a College control, and that page runs with it, for as long as the
+page stays loaded. It is browser-side only (`www/cedar-session-scope.js`); the
+server never sets it.
 
 - **A College control is wrapped in `cedar_carried_input(input, "college")`**
   (`ui-helpers.R`). The two filter-bar builders do it
@@ -768,14 +769,21 @@ browser-side only (`www/cedar-session-scope.js`); the server never sets it.
   A control that holds something else says which of its values is which code
   (`values =`: Headcount holds college names and passes
   `college_code_names(dims)`). A college a page does not offer is left out.
-- **It is a preselection, never a run.** It is put in when the page is shown,
-  a moment after (`AFTER_SHOWN_MS`), so a page built ahead has already opened
-  on its ready result (`cedar_shown_scope()`). A line under the controls says
-  where it came from and which button uses it; the line goes when the reader
-  presses that button or changes the control.
-- **A page's own choice wins.** A control the reader set, a page they ran with
-  a carried college, and a college a link restored are that page's own and
-  are not changed. The latest of them is what the next page opens with;
+- **Put in, it runs the page.** It is put in when the page is shown, a moment
+  after (`AFTER_SHOWN_MS`), and the page's run button is pressed for the
+  reader a moment later (`RUN_AFTER_MS`), so a page never shows one scope
+  under controls that say another (user, 2026-12-21: a College box holding a
+  college over a page of every college's data was the bug this replaced, when
+  the carried college was only preselected). A page built ahead opens on its
+  ready result first and the run replaces it. A button still waiting for
+  another choice (`cedar_requires()`) is not pressed: a line under the
+  controls then says where the college came from and which button uses it.
+  A page already run with the college carried to it is not run again; a
+  cleared college reruns a page that was run with one.
+- **A page's own choice wins.** A control the reader set, a page they ran
+  themselves with a carried college, and a college a link restored are that
+  page's own and are not changed. A page run for the reader is not its own:
+  it takes the next college carried to it, and runs again. The latest of them is what the next page opens with;
   clearing it clears it.
 - **A narrower choice on the page wins too.** A picker wrapped with
   `role = "narrower"` (the builders' Department; Enrollment's Subject and
@@ -785,8 +793,8 @@ browser-side only (`www/cedar-session-scope.js`); the server never sets it.
   rewrites: an unmarked one can lose what the reader chose.
 - **A page reads its College control only on its run** (a run observer, or
   the scope `cedar_shown_scope()` holds). A reactive that reads the control
-  directly would turn the preselection into a run, and a scope bar that reads
-  it would state a college the result does not have: Headcount's "Selected"
+  directly would run before the button and outside its overlay, and a scope
+  bar that reads it would state a college the result does not have: Headcount's "Selected"
   fact is stored with the run for that reason.
 - Not carried: Degree Explorer's college (it narrows a list of degrees) and
   the "Their college" option on a course's entering-students comparison (an

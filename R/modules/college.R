@@ -70,7 +70,7 @@ collegeUI <- function(id, choices, thresholds) {
       "College",
       "One college at a glance: what is unusual in its courses this term, then its students and its courses, term by term.",
       fluidRow(
-        # The session's college is preselected here; the page reads it on its run.
+        # The session's college is put in here and runs the page; the page reads it on its run.
         column(4, cedar_carried_input(
           selectizeInput(ns("cp_college"), "College",
                          choices = c("Pick a college" = "", "All colleges" = COLLEGE_PAGE_ALL, choices)),

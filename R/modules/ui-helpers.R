@@ -1035,11 +1035,12 @@ filter_actions <- function(..., class = NULL) {
 }
 
 # ── A choice that follows the reader to the next page ────────────────────────
-# The College a reader picks on one page is preselected on the next page they
-# open that has a College control, for as long as the session lasts
-# (www/cedar-session-scope.js). It is a default and behaves like one:
-#   - preselected only: nothing runs until the reader presses that page's
-#     button, and a line under the controls says where the choice came from;
+# The College a reader picks on one page is put into the next page they open
+# that has a College control, for as long as the session lasts, and runs that
+# page (www/cedar-session-scope.js presses its button), so what a page shows
+# matches its controls:
+#   - a button still waiting for another choice is not pressed, and a line
+#     under the controls says where the choice came from;
 #   - never over a College the reader set on that page themselves;
 #   - it gives way to a Department picked on that page, the narrower scope, so
 #     a default cannot empty a page by disagreeing with a department.
