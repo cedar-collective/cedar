@@ -156,6 +156,7 @@ For one course's history, see **Courses → Course Dynamics**.
 | Tab | What it answers |
 |-----|----------------|
 | **Data & Usage** | What data snapshot is loaded, which mappings need a decision, and how is CEDAR being used? [Guide →](data-usage) |
+| **Catalog Issues** | Where is a program's catalog page unclear or does it contradict itself, and where does each problem stand for CEDAR's degree maps and in the catalog? |
 | **Changelog** | What changed in recent releases? |
 
 ---

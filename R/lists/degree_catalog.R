@@ -32,7 +32,7 @@ CATALOG_PROBLEM_KINDS <- c(numbers = "Numbers that disagree", courses = "Courses
 # that repeats another names it in `same_as`.
 CATALOG_TRIAGE_FIELDS <- c("item", "same_as", "headline", "problem", "why", "on_map", "scan_total")
 
-# Where each catalog issue stands, two ways (Pathways > Catalog Issues). The
+# Where each catalog issue stands, two ways (Admin > Catalog Issues). The
 # codes, and what each means, are shown on the page. An issue's status is a
 # row of catalog_interpretations/catalog_issue_status.csv
 # (read_catalog_issue_status()); an issue with no row is open, or CEDAR's

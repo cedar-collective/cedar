@@ -19,7 +19,7 @@
 #                written beside the boards (degree_reading_questions.csv) with
 #                their passages and the write-up of each issue (the reading's
 #                triage), and the catalog's words behind each issue
-#                (degree_reading_quotes.csv): Pathways > Catalog Issues. So is
+#                (degree_reading_quotes.csv): Admin > Catalog Issues. So is
 #                every issue an earlier reading raised that the status table
 #                (catalog_interpretations/catalog_issue_status.csv) names, and
 #                the table is checked against the readings.

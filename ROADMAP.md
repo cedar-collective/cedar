@@ -34,9 +34,9 @@ moving toward:
 
 Supported surfaces: Dept Dashboard, Dept Trends; Course Dynamics, Regstats,
 Open Seats, Waitlists, Projections, Low Enrollment, Cancellations (Courses);
-Student Pathways, Degree Explorer, Catalog Issues (Pathways); Enrollment,
+Student Pathways, Degree Explorer (Pathways); Enrollment,
 Headcount, Gen Ed, DFW Rates, Retention, Graduation, Holds (Bird's Eye);
-Data & Usage, Changelog (Admin).
+Data & Usage, Catalog Issues, Changelog (Admin).
 Course-anchored retention across courses is built but hidden.
 
 ---
@@ -269,7 +269,7 @@ Built: an illustrative semester board for about two dozen programs from the
 2026–27 catalog, with math/English starting points, prerequisite links,
 15/16-credit budgeting, annual shared University/Gen Ed/college rules, course
 popups with seats and first-day pressure, Pathways > Course paths, the offline
-catalog scanner, Pathways > Catalog Issues, reviewed AI-assisted draft
+catalog scanner, Admin > Catalog Issues, reviewed AI-assisted draft
 interpretations, and the population course pressure text preview
 (`scripts/population-course-pressure.R`: for a named population group and its
 plans, each shared course's uptake and timing, DFW against everyone, retake
@@ -324,7 +324,7 @@ contracts: [degree-requirements.md](docs/developers/degree-requirements.md),
   Chemical and Computer Engineering, Journalism, Liberal Arts & Integrative
   Studies, Secondary Ed B.A.Ed. and B.S.Ed., Civil Engineering and
   Elementary Ed have drafts.
-  Every reading's issues are on Pathways > Catalog Issues, a card each with
+  Every reading's issues are on Admin > Catalog Issues, a card each with
   the catalog's words and where it stands, for CEDAR and in the catalog,
   from a status table beside the readings (user 2026-12-05: statuses are
   decided by editing that file, not in the app; no password, asked or

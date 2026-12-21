@@ -161,10 +161,25 @@ try {
     campusRef.includes('ABQ') && /in default scope/i.test(campusRef));
   await page.screenshot({ path: '/tmp/cedar-admin-mappings.png', fullPage: true });
 
-  // Catalog Issues is a Pathways page (Catalog Readings until 2026-12; Admin >
-  // Data & Usage > Catalog Review until 2026-11); the names it had still open it.
-  // It is one list since 2026-12-05: Draft interpretations and Visualization
-  // rules were retired, and a map's rules are in Degree Explorer.
+  // Catalog Issues is an Admin page, after Data & Usage, since 2026-12-21: the
+  // work list for whoever maintains the degree maps, beside Mappings. It was a
+  // Pathways page before (Catalog Readings until 2026-12; Admin > Data & Usage
+  // > Catalog Review until 2026-11); the names it had still open it. It is one
+  // list since 2026-12-05: Draft interpretations and Visualization rules were
+  // retired, and a map's rules are in Degree Explorer.
+  const menus = await page.evaluate(() => Object.fromEntries(
+    [...document.querySelectorAll('.navbar .nav-item.dropdown')].map((d) => [
+      d.querySelector('.dropdown-toggle')?.textContent.trim(),
+      [...d.querySelectorAll('.dropdown-menu a[data-value]')].map((a) => a.getAttribute('data-value'))])));
+  const adminItems = menus.Admin || [];
+  check(`the Admin menu lists Catalog Issues after Data & Usage, and Pathways does not (${adminItems.join(', ')} | ${(menus.Pathways || []).join(', ')})`,
+    adminItems.indexOf('Catalog Issues') === adminItems.indexOf('Data & Usage') + 1 && adminItems.includes('Data & Usage') &&
+    !(menus.Pathways || []).includes('Catalog Issues') && (menus.Pathways || []).includes('Degree Explorer'));
+  for (const slug of ['catalog-issues', 'catalog-review']) {
+    await connect(page, { tab: slug, expect: 'Catalog Issues' });
+    check(`?tab=${slug} opens Catalog Issues`,
+      await page.evaluate(() => !!document.querySelector('.tab-pane.active[data-value="Catalog Issues"]')));
+  }
   await connect(page, { tab: 'catalog-readings', expect: 'Catalog Issues' });
   check('Catalog Issues is one list, with no Draft interpretations or Visualization rules tab',
     !await page.$('#catalog_review-mode') && !await page.$('#catalog_review-normalization-program') &&

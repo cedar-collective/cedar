@@ -1,4 +1,4 @@
-// Live check: every quote on Pathways > Catalog Issues is on the catalog page
+// Live check: every quote on Admin > Catalog Issues is on the catalog page
 // its link opens.
 //
 //   node tests/e2e/check-catalog-quotes.mjs [path/to/degree_reading_quotes.csv]

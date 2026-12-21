@@ -14,7 +14,7 @@
 # stops startup. The authored files are never edited; they stay the baseline
 # the compiler is compared with.
 #
-# A draft shows as reviewed only when Pathways > Catalog Issues holds a complete
+# A draft shows as reviewed only when Admin > Catalog Issues holds a complete
 # sign-off of that exact reading. Anything else (no review store, the reading
 # not staged, not signed off, or signed off after edits the board was not
 # recompiled from) shows it as a draft, saying which.

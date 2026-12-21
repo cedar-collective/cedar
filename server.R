@@ -5299,7 +5299,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # its clear and reset buttons are locked behind CEDAR_ADMIN_PASSWORD.
   # ===========================================================================
   cacheServer("cache", password = trimws(Sys.getenv("CEDAR_ADMIN_PASSWORD", unset = "")))
-  # Pathways > Catalog Issues (Catalog Readings until 2026-12; Admin > Data & Usage > Catalog Review until 2026-11).
+  # Admin > Catalog Issues (Pathways until 2026-12-21, as Catalog Readings until 2026-12;
+  # Admin > Data & Usage > Catalog Review until 2026-11).
   catalogReviewServer("catalog_review", drafts = CEDAR_DEGREE_DRAFTS, boards = CEDAR_DEGREE_BOARDS)
 
   # =============================================================================

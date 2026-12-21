@@ -12,5 +12,5 @@ latest reading, board or not, with its catalog passage and its write-up (the
 reading's `triage`), and every issue an earlier reading raised that the status
 table (`../catalog_interpretations/catalog_issue_status.csv`) names.
 `degree_reading_quotes.csv` holds the catalog's words behind each issue.
-Pathways > Catalog Issues shows them, with where each stands. See
+Admin > Catalog Issues shows them, with where each stands. See
 [Open questions](../../../docs/developers/catalog-normalization.md#open-questions-and-where-each-issue-stands).

@@ -12,7 +12,7 @@
 # (catalog_interpretations/catalog_issue_status.csv, read_catalog_issue_status()):
 # an issue CEDAR has settled stays listed, drawn from the reading that raised
 # it (carry_catalog_issues()). read_degree_drafts() reads all three.
-# catalog_issue_rows() makes one row per issue for Pathways > Catalog Issues
+# catalog_issue_rows() makes one row per issue for Admin > Catalog Issues
 # (R/modules/catalog-issues.R), and format_catalog_issues() is the same list
 # as text.
 

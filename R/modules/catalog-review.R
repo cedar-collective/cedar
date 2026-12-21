@@ -1,4 +1,5 @@
-# Pathways > Catalog Issues (Catalog Readings until 2026-12): one list, every
+# Admin > Catalog Issues (Pathways > Catalog Readings, then Catalog Issues, until
+# 2026-12-21): one list, every
 # issue in the catalog and where it stands (catalog-issues.R). Sources and decisions remain
 # files. Its Extraction diagnostics tab (the older parser's flags) was retired
 # on 2026-11-27, and its Draft interpretations and Visualization rules tabs on

@@ -42,6 +42,9 @@ changelog:
       - kind: easier
         text: "Regstats gives its results in a few seconds, where every college at once could take a minute. It reads each course's earlier terms in one pass, and its numbers are the same as before."
         tab: "registration"
+      - kind: easier
+        text: "Catalog Issues is in the Admin menu, after Data & Usage: it is the list CEDAR works through to settle its degree maps, beside the mappings that need a decision. The Pathways menu keeps Student Pathways and Degree Explorer, and a link to Catalog Issues still opens it."
+        tab: "catalog-issues"
 
   - version: "v2.6.0"
     date: "2026-12-12"

@@ -1482,22 +1482,6 @@ nav_panel(
   icon = icon("graduation-cap"),
   degreeExplorerUI("degree_explorer", CEDAR_DEGREE_BOARDS$catalog, CEDAR_DEGREE_BOARDS$roadmaps, CEDAR_DEGREE_BOARDS$status,
     CEDAR_DEGREE_BOARDS$colleges)
-),
-
-# Where the catalog is unclear or contradicts itself, as CEDAR's readings of it
-# found, beside the readings Degree Explorer's maps are compiled from. Catalog
-# Readings until 2026-12; in Admin > Data & Usage as Catalog Review until 2026-11.
-nav_panel(
-  title = "Catalog Issues",
-  icon = icon("book-open"),
-  div(class = "filters-compact",
-    h1("Catalog Issues")
-  ),
-  div(class = "text-hint",
-    "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and where it stands."
-  ),
-  br(),
-  catalogReviewUI("catalog_review", CEDAR_DEGREE_DRAFTS, CEDAR_DEGREE_BOARDS)
 )
 
 ), # end Pathways nav_menu
@@ -2010,7 +1994,25 @@ nav_panel(
       )
     ) # end navset_tab
   ), # end data & usage nav_panel
-  
+
+  # Where the catalog is unclear or contradicts itself, as CEDAR's readings of
+  # it found: the work list for whoever maintains Degree Explorer's maps, beside
+  # Mappings. In Admin since 2026-12-21; Pathways > Catalog Issues before that
+  # (Catalog Readings until 2026-12), and Admin > Data & Usage > Catalog Review
+  # until 2026-11. A map with open issues links here (Degree Explorer).
+  nav_panel(
+    title = "Catalog Issues",
+    icon = icon("book-open"),
+    div(class = "filters-compact",
+      h1("Catalog Issues")
+    ),
+    div(class = "text-hint",
+      "Places where a program's page in the catalog is unclear or contradicts itself, each with the catalog's own words and where it stands."
+    ),
+    br(),
+    catalogReviewUI("catalog_review", CEDAR_DEGREE_DRAFTS, CEDAR_DEGREE_BOARDS)
+  ),
+
 nav_panel(
     title = "Changelog",
     icon = icon("history"),

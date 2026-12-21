@@ -201,7 +201,7 @@ CEDAR_TAB_SLUGS <- c(
   "course-dynamics"    = "Course Dynamics",
   "gen-ed"             = "Gen Ed",
   "degree-explorer"    = "Degree Explorer",
-  "catalog-issues"     = "Catalog Issues",    # Pathways; Catalog Readings until 2026-12, Admin's Catalog Review before that
+  "catalog-issues"     = "Catalog Issues",    # Admin; Pathways until 2026-12-21 (Catalog Readings until 2026-12), Admin's Catalog Review before that
   "pathways"           = "Student Pathways",  # the Pathways menu's first page (was its own tab)
   "registration"       = "Regstats",
   "open-seats"         = "Open Seats",

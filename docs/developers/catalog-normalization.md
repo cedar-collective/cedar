@@ -6,7 +6,7 @@ nav_order: 34
 
 # Catalog interpretation and review
 
-Pathways > Catalog Issues lists every problem the readings found in the
+Admin > Catalog Issues lists every problem the readings found in the
 catalog, one card each. This document describes how a reading is prepared,
 written, checked, staged and compiled into a Degree Explorer map, and what a
 sign-off means. The page's **Draft interpretations** tab, a reviewer's
@@ -549,7 +549,7 @@ compile lists every issue of an earlier reading the status table names
 reading still leaves the same item open on the same passage. "Not an issue"
 needs no new reading: it only takes a flag off the list.
 
-**Pathways > Catalog Issues > Issues** shows the list, written for a reader
+**Admin > Catalog Issues > Issues** shows the list, written for a reader
 who has never read a catalog (`R/features/catalog-questions.R` builds the rows
 and the document, `R/modules/catalog-issues.R` lays them out; one row per
 issue, `catalog_issue_rows()`):

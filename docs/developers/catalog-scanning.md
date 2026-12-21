@@ -231,7 +231,8 @@ source bytes; `scripts/sync-catalog-store.sh` copies the archive to production.
 
 ## Reviewing inside CEDAR
 
-Pathways > Catalog Issues (Catalog Readings until 2026-12) is one list: every
+Admin > Catalog Issues (under Pathways until 2026-12-21, as Catalog Readings
+until 2026-12) is one list: every
 problem a reading found in the catalog, with the catalog's words and where it
 stands for CEDAR and in the catalog. Its **Draft interpretations** and **Visualization rules** tabs were
 retired on 2026-12-05. The readings are written and checked in a development
@@ -311,7 +312,7 @@ review rows and program reference scopes; `R/features/catalog-review.R` discover
 local analyses, verifies their artifacts and sources, and retrieves complete source
 sections. `catalogReviewUI(id, drafts, boards)` / `catalogReviewServer(id, drafts, boards)` in
 `R/modules/catalog-review.R` mounts the Issues list (`catalog-issues.R`) at
-Pathways > Catalog Issues; the scanner's analyses are read from the console
+Admin > Catalog Issues; the scanner's analyses are read from the console
 (above). Nothing there approves
 rules or edits source or runtime files. Extracted rules remain unreviewed.
 

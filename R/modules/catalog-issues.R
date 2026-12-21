@@ -1,4 +1,4 @@
-# Pathways > Catalog Issues > Issues: every place the catalog is unclear or
+# Admin > Catalog Issues > Issues: every place the catalog is unclear or
 # contradicts itself, as CEDAR's readings found them, one card per issue, and
 # where each stands: for CEDAR, and in the catalog. Built for someone who has
 # never read a catalog: each card opens on the problem in a line and its

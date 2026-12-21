@@ -259,7 +259,7 @@ receipts and JSON pointers, including embedded concentrations. Review artifacts
 are verified before cache lookup; original source blobs are verified on Inspect.
 The read-only
 `catalogReviewUI(id, drafts, boards)` / `catalogReviewServer(id, drafts, boards)` module mounts
-`catalogIssuesUI/Server` at Pathways > Catalog Issues, one list (its Extraction
+`catalogIssuesUI/Server` at Admin > Catalog Issues, one list (its Extraction
 diagnostics tab was retired on 2026-11-27, its Draft interpretations and
 Visualization rules tabs on 2026-12-05). `build_degree_plan_rules(catalog,
 roadmaps, view)` is shown by Degree Explorer's **Rules behind this plan**. `features/catalog-normalization.R`
