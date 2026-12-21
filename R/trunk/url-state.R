@@ -47,6 +47,13 @@ CEDAR_SHARE_SPECS <- list(
     slug = "degree-explorer", prefix = "degree_explorer-dx", sep = "_", run = NULL,
     fields = c("catalog_id", "math_start", "english_start", "start_season")
   ),
+  # A Degree Explorer map with unsettled issues links here, set to its
+  # program by id (catalog_issue_map_note()). Nothing to run: the list follows
+  # its controls.
+  "Catalog Issues" = list(
+    slug = "catalog-issues", prefix = "catalog_review-issues", sep = "-", run = NULL,
+    fields = "program"
+  ),
   "Open Seats" = list(
     slug = "open-seats", prefix = "seatfinder-sf", sep = "_", run = "button",
     fields = c("campus", "college", "dept", "term", "pt", "im", "level"),

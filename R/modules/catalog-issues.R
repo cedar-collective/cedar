@@ -149,7 +149,11 @@ catalogIssuesServer <- function(id, drafts, issues, boards) {
     })
     output$download <- downloadHandler(
       filename = function() "catalog-issues.md",
-      content = function(file) writeLines(format_catalog_issues(shown(),
-        catalog_issue_scope(input$program %||% "", input$problem %||% "", input$cedar %||% "", search())), file))
+      content = function(file) {
+        program <- input$program %||% ""
+        title <- if (nzchar(program)) listed$program[match(program, listed$program_id)] else ""
+        writeLines(format_catalog_issues(shown(),
+          catalog_issue_scope(title, input$problem %||% "", input$cedar %||% "", search())), file)
+      })
   })
 }

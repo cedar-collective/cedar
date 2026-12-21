@@ -296,7 +296,10 @@ earlier reading raised and the table decided, kept on the list);
 write-up, where it stands for CEDAR and in the catalog, its program's map and
 the catalog's words, programs sorted by subject), `catalog_issue_listed()`
 (all but those found to be no issue),
-`filter_catalog_issues(issues, program, problem, cedar, search)`,
+`filter_catalog_issues(issues, program, problem, cedar, search)` (a program by
+its id), `catalog_issues_by_map(issues)` (each Degree Explorer map's issues
+open or CEDAR's guess, counted) and `catalog_issue_map_note(maps, catalog_id)`
+(the map's line linking them, for Degree Explorer),
 `catalog_issue_program_choices()` / `catalog_issue_kind_counts()` /
 `catalog_issue_status_counts()` (the pickers, with counts),
 `catalog_issue_scope()`, `format_catalog_issues(issues, scope)` (the issues as

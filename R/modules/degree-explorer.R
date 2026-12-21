@@ -32,8 +32,10 @@ degreeExplorerUI <- function(id, catalog, roadmaps, status = NULL, colleges = NU
     tags$p(class = "text-hint", "Want to see what students actually take? Open Pathways → Course paths."))
 }
 
+# `catalog_issues`: catalog_issues_by_map() over Catalog Issues' rows, or NULL
+# with no readings compiled; a map with unsettled issues links to them.
 degreeExplorerServer <- function(id, catalog, roadmaps, sections, course_terms, edges, shared = NULL, status = NULL,
-                                 colleges = NULL) {
+                                 colleges = NULL, catalog_issues = NULL) {
   if (!nrow(catalog$catalogs)) return(invisible(NULL))
   moduleServer(id, function(input, output, session) {
     # A college narrows the degree list; the degree in view stays when it is
@@ -76,7 +78,8 @@ degreeExplorerServer <- function(id, catalog, roadmaps, sections, course_terms, 
       current <- view()
       if (is.null(current)) return(empty_state("This roadmap could not be built; the notification explains why."))
       degree_semester_board(current, session$ns("semester_board"), select_id = session$ns("course_node"),
-        board = if (!is.null(status)) status[status$catalog_id == current$catalog$catalog_id, ])
+        board = if (!is.null(status)) status[status$catalog_id == current$catalog$catalog_id, ],
+        issues_line = catalog_issue_map_note(catalog_issues, current$catalog$catalog_id))
     })
 
     observeEvent(input$show_rules, {
@@ -151,7 +154,9 @@ degree_plan_rules_table <- function(rows) {
 #' skeleton and the JSON payload cedar-roadmap.js reads.
 #' `board` is the board's row of `publish_degree_drafts()$status`: a board
 #' compiled from the catalog says so, and whether its reading is reviewed.
-degree_semester_board <- function(view, id, select_id = paste0(id, "-select"), board = NULL) {
+#' `issues_line` is catalog_issue_map_note()'s: where the map's catalog page is
+#' unclear and CEDAR has not settled it, linked to Catalog Issues; NULL for none.
+degree_semester_board <- function(view, id, select_id = paste0(id, "-select"), board = NULL, issues_line = NULL) {
   legend <- c(green = "0 prerequisite courses", yellow = "1–2 prerequisite courses",
               red = "3+ prerequisite courses", unresolved = "Choice: prerequisites vary",
               conditional = "◇ Coursework / permission condition", suggested = "Suggested Gen Ed course")
@@ -165,6 +170,8 @@ degree_semester_board <- function(view, id, select_id = paste0(id, "-select"), b
         if (is.null(board) || !nrow(board) || board$source == "authored") "Planning prototype"
         else if (board$review == "reviewed") "Planning prototype · from the catalog, reviewed"
         else "Planning prototype · draft from the catalog, not yet reviewed")),
+    if (!is.null(issues_line))
+      cedar_page_link_line(issues_line$href, issues_line$words, "Admin > Catalog Issues, set to this program"),
     # Condensed until cedar-roadmap.js reads the viewer's remembered choice.
     div(id = id, class = "cedar-roadmap cedar-roadmap--condensed", `data-roadmap` = "true",
       `data-view` = "condensed", `data-select-input` = select_id,

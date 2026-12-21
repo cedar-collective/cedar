@@ -50,6 +50,9 @@ changelog:
       - kind: clearer
         text: "On the College page's This Term and on Regstats, each course on the Worth a Look charts is drawn in the colour of the card that counts its students: a course with fewer students than usual in Enrollment Dips' colour, one with students waiting in High Waitlists', and so on. The list of a chart's courses is folded under it, as Data behind the chart, so the three charts sit together."
         tab: "college"
+      - kind: clearer
+        text: "A Degree Explorer map whose catalog page is unclear in places CEDAR has not settled now says how many, under the bar at the top, with a link to Catalog Issues set to that program, where each is set out in the catalog's own words."
+        tab: "degree-explorer"
 
   - version: "v2.6.0"
     date: "2026-12-12"

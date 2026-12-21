@@ -1,3 +1,14 @@
+# a map's unsettled issues are counted for Degree Explorer, and its line opens them
+
+    Code
+      cat(one$words, "\n")
+    Output
+      Its catalog page is unclear in 1 place CEDAR has not settled: 
+    Code
+      cat(two$words, "\n")
+    Output
+      Its catalog page is unclear in 2 places CEDAR has not settled: 
+
 # the issues read as a document
 
     Code

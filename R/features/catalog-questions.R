@@ -233,7 +233,8 @@ carry_catalog_issues <- function(status, latest, earlier, earlier_quotes) {
 #'   is hand-built, a draft, or signed off.
 #' @param issue_status `read_degree_drafts()$issue_status`.
 #' @return Tibble, by program and then the reading's order: `program_id`,
-#'   `program`, `catalog_url`, `reading`, `issue`, `problem` ("" when not
+#'   `program`, `catalog_url`, `catalog_id` (the map compiled from the
+#'   reading, "" for none), `reading`, `issue`, `problem` ("" when not
 #'   sorted), `problem_label`, `headline`, `why`, `on_map`, `cedar_status`,
 #'   `cedar_label`, `cedar_note` (the status table's note, else `on_map`),
 #'   `catalog_status`, `catalog_label`, `catalog_note`, `decided`, `map` (the
@@ -261,7 +262,7 @@ catalog_issue_rows <- function(questions, quotes, status, issue_status) {
   catalog <- ifelse(nzchar(pick("catalog_status")), pick("catalog_status"), "unclear")
   label <- function(codes, table) table$label[match(codes, table$code)]
   tibble::tibble(program_id = lead$program_id, program = lead$program_title, catalog_url = lead$catalog_url,
-    reading = lead$reading, issue = lead$issue, problem = lead$problem,
+    catalog_id = lead$catalog_id, reading = lead$reading, issue = lead$issue, problem = lead$problem,
     problem_label = ifelse(unsorted, CATALOG_QUESTION_NOT_SORTED, unname(CATALOG_PROBLEM_KINDS[lead$problem])),
     headline = headline, why = lead$why, on_map = lead$on_map,
     cedar_status = cedar, cedar_label = label(cedar, CATALOG_ISSUE_CEDAR_STATUSES),
@@ -295,11 +296,14 @@ catalog_issue_map_label <- function(catalog_id, reading, status) {
 }
 
 #' The program picker: every program with an issue, in the list's order, with its count
+#'
+#' A program is picked by its id, named by its title: a title may hold a
+#' comma, and a link's values are split on commas (cedar_restore_item()).
 catalog_issue_program_choices <- function(issues) {
-  programs <- unique(issues$program)
-  n <- vapply(programs, function(p) sum(issues$program == p), 1L)
-  c(stats::setNames("", paste0("All programs (", length(programs), ")")),
-    stats::setNames(programs, paste0(programs, " (", n, ")")))
+  ids <- unique(issues$program_id)
+  n <- vapply(ids, function(p) sum(issues$program_id == p), 1L)
+  c(stats::setNames("", paste0("All programs (", length(ids), ")")),
+    stats::setNames(ids, paste0(issues$program[match(ids, issues$program_id)], " (", n, ")")))
 }
 
 #' The kind-of-problem picker: every kind first, then each kind, with its count
@@ -330,7 +334,7 @@ catalog_issue_listed <- function(issues) issues[issues$cedar_status != "not_an_i
 #' The issues a reader asked for
 #'
 #' @param issues `catalog_issue_listed()` output.
-#' @param program "" or a program's name.
+#' @param program "" or a program's id (`program_id`), one of `issues`'.
 #' @param problem "" or a `CATALOG_PROBLEM_KINDS` name.
 #' @param cedar "" or a status for CEDAR (a `CATALOG_ISSUE_CEDAR_STATUSES` code).
 #' @param search Words that must all appear in the issue's program, headline,
@@ -339,8 +343,9 @@ catalog_issue_listed <- function(issues) issues[issues$cedar_status != "not_an_i
 filter_catalog_issues <- function(issues, program = "", problem = "", cedar = "", search = "") {
   if (!problem %in% c("", names(CATALOG_PROBLEM_KINDS))) stop("[catalog-questions.R] Unknown problem: ", problem)
   if (!cedar %in% c("", CATALOG_ISSUE_CEDAR_STATUSES$code)) stop("[catalog-questions.R] Unknown status: ", cedar)
+  if (nzchar(program) && !program %in% issues$program_id) stop("[catalog-questions.R] Unknown program: ", program)
   keep <- rep(TRUE, nrow(issues))
-  if (nzchar(program)) keep <- keep & issues$program == program
+  if (nzchar(program)) keep <- keep & issues$program_id == program
   if (nzchar(problem)) keep <- keep & issues$problem == problem
   if (nzchar(cedar)) keep <- keep & issues$cedar_status == cedar
   words <- strsplit(tolower(trimws(search)), "[[:space:]]+")[[1]]
@@ -353,12 +358,49 @@ filter_catalog_issues <- function(issues, program = "", problem = "", cedar = ""
 }
 
 #' What a filtered list holds, in words, for the document's opening line
+#'
+#' @param program "" or the program's title.
 catalog_issue_scope <- function(program = "", problem = "", cedar = "", search = "") {
   parts <- c(if (nzchar(problem)) paste0("Kind of problem: ", CATALOG_PROBLEM_KINDS[[problem]]),
              if (nzchar(cedar)) paste0("Status: ", CATALOG_ISSUE_CEDAR_STATUSES$label[CATALOG_ISSUE_CEDAR_STATUSES$code == cedar]),
              if (nzchar(program)) paste0("Program: ", program),
              if (nzchar(trimws(search))) paste0("Matching: “", trimws(search), "”"))
   if (length(parts)) paste(parts, collapse = ". ") else "Every issue"
+}
+
+#' Each Degree Explorer map's unsettled catalog issues, counted
+#'
+#' Unsettled is open for CEDAR, or CEDAR's guess (the map reads it one way,
+#' unconfirmed): the issues a reader of the map should know of. An issue is
+#' counted against the map compiled from its reading (`catalog_id`); one whose
+#' reading drew no map is counted against none.
+#'
+#' @param issues `catalog_issue_rows()` output.
+#' @return Tibble, one row per map with an unsettled issue, in the list's
+#'   order: `catalog_id`, `program_id`, `program`, `n_unsettled`.
+catalog_issues_by_map <- function(issues) {
+  absent <- setdiff(c("catalog_id", "program_id", "program", "cedar_status"), names(issues))
+  if (length(absent)) stop("[catalog-questions.R] issues lacks: ", paste(absent, collapse = ", "))
+  open <- issues[nzchar(issues$catalog_id) & issues$cedar_status %in% c("open", "provisional"), , drop = FALSE]
+  ids <- unique(open$catalog_id)
+  at <- match(ids, open$catalog_id)
+  tibble::tibble(catalog_id = ids, program_id = open$program_id[at], program = open$program[at],
+                 n_unsettled = vapply(ids, function(id) sum(open$catalog_id == id), 1L, USE.NAMES = FALSE))
+}
+
+#' The line under a Degree Explorer map with unsettled catalog issues
+#'
+#' @param maps `catalog_issues_by_map()` output, or NULL (no readings compiled).
+#' @param catalog_id The map on show.
+#' @return NULL when the map has none, else a list: `words` (the sentence
+#'   before the link) and `href` (Catalog Issues set to the program, by its id).
+catalog_issue_map_note <- function(maps, catalog_id) {
+  if (is.null(maps) || is.null(catalog_id) || !catalog_id %in% maps$catalog_id) return(NULL)
+  row <- maps[maps$catalog_id == catalog_id, , drop = FALSE]
+  n <- row$n_unsettled[1]
+  list(words = paste0("Its catalog page is unclear in ", n, if (n == 1L) " place" else " places",
+                      " CEDAR has not settled:"),
+       href = paste0("?", cedar_share_query("catalog-issues", list(program = row$program_id[1]), autorun = FALSE)))
 }
 
 #' The compiled boards, whether each reading is signed off, and what each board leaves out

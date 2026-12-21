@@ -21,6 +21,11 @@ function check(ok, message) {
   if (ok) passed++; else failures.push(message);
   console.log(`${ok ? 'PASS' : 'FAIL'} ${message}`);
 }
+// The line under a map whose catalog page CEDAR has not settled, or null.
+const issuesLine = () => page.evaluate(() => {
+  const a = document.querySelector('#degree_explorer-roadmap a[href*="tab=catalog-issues"]');
+  return a ? { words: a.closest('p').innerText.trim(), href: a.getAttribute('href') } : null;
+});
 const choose = async (id, value) => {
   await page.evaluate((id, value) => document.getElementById(id).selectize.setValue(value), id, value);
   const rendered = await waitFor(page, () => {
@@ -550,6 +555,7 @@ const checkDegreeExplorer = async () => {
     await semester('calc1') === 3 && await semester('engl2') === 1 &&
     await page.$eval('[data-roadmap]', el => el.dataset.startSeason === 'spring'),
     'deep links restore the degree, both starting points and starting season without a run button');
+  check((await issuesLine()) === null, "Biology's map, with no unsettled catalog issue, has no line to Catalog Issues");
   // Capture what the copy button writes instead of reading the system clipboard.
   await page.evaluate(() => {
     window.cedarCopiedLink = null;
@@ -698,6 +704,28 @@ const checkDegreeExplorer = async () => {
     await page.evaluate(() => document.body.innerText.includes('This math starting point adds no math course to the plan.')) &&
     await page.$eval('#degree_explorer-dx_math_start', el => el.selectize.getValue()) === 'algebra',
     'college-algebra placement remains selected; History shows no example math course, and its math is a Gen Ed card');
+  // A map whose catalog page CEDAR has not settled says so, and its link opens
+  // Catalog Issues set to the program (in a page of its own: this one goes on).
+  const historyLine = await issuesLine();
+  check(/unclear in \d+ places? CEDAR has not settled/.test(historyLine?.words || '') &&
+    /Admin > Catalog Issues, set to this program/.test(historyLine?.words || ''),
+    `History's map names its unsettled catalog issues, linked (${historyLine?.words})`);
+  if (historyLine) {
+    const issuesPage = await browser.newPage();
+    await issuesPage.setViewport({ width: 1440, height: 1000 });
+    await connect(issuesPage, { search: historyLine.href });
+    const opened = await waitFor(issuesPage, () => {
+      const programs = [...document.querySelectorAll('#catalog_review-issues-list .catalog-issues-program-title')].map((h) => h.innerText.trim());
+      return programs.length === 1 && /History/.test(programs[0]) &&
+        /History/.test(document.querySelector('#catalog_review-issues-program')?.selectize?.getItem(
+          document.querySelector('#catalog_review-issues-program').selectize.getValue())?.text() || '');
+    }, { timeout: 30000 });
+    const said = Number((historyLine.words.match(/in (\d+) place/) || [])[1]);
+    const cards = await issuesPage.evaluate(() => document.querySelectorAll('#catalog_review-issues-list details.catalog-issue').length);
+    check(opened, 'the link opens Catalog Issues set to History, listing its issues alone');
+    check(cards >= said, `and lists at least the ${said} the line names (${cards})`);
+    await issuesPage.close();
+  }
   check(await page.$eval('[data-node="engl2"]', el => el.dataset.basis === 'general' &&
     el.innerText.includes('Suggested Gen Ed') && getComputedStyle(el).borderTopStyle === 'dashed' && getComputedStyle(el).opacity === '1'),
     'a Gen Ed suggestion is visibly labelled and lighter with readable text');

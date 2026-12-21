@@ -213,6 +213,14 @@ These groups describe coursework, not Gen Ed eligibility or completion. This
 view does not infer individual transition paths or impose today's degree rules
 on historical students. Neither prototype changes enrollment forecasts.
 
+## Where the catalog is unclear
+
+When CEDAR has found a place where the degree's catalog page is unclear or
+contradicts itself, and has not settled how to read it, a line under the bar
+at the top of the map says how many such places there are. Its link opens
+**Admin > Catalog Issues** set to the program, where each one is set out with
+the catalog's own words and where it stands. A map with none has no line.
+
 ## See the rules behind the picture
 
 Choose **Rules behind this plan** above the roadmap. Generated from the same

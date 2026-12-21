@@ -275,8 +275,11 @@ test_that("an issue CEDAR resolved stays on the list, from the reading that rais
 test_that("the issues filter by program, by kind, by where they stand for CEDAR and by the words in them", {
   # Change: no status is decided yet, so every issue is listed.
   issues <- catalog_issue_rows(catalog_questions_designed, catalog_quotes_designed, degree_board_status_demo, catalog_issue_status_designed[0, ])
-  expect_equal(unname(catalog_issue_program_choices(issues)), c("", "Bachelor of Science in Biology", "Bachelor of Arts in History"))
-  expect_equal(names(catalog_issue_program_choices(issues))[1], "All programs (2)")
+  # A program is picked by its id: a program's name may hold a comma, and a
+  # link's values are split on commas.
+  expect_equal(unname(catalog_issue_program_choices(issues)), c("", "biology", "history"))
+  expect_equal(names(catalog_issue_program_choices(issues)),
+               c("All programs (2)", "Bachelor of Science in Biology (2)", "Bachelor of Arts in History (1)"))
   kinds <- catalog_issue_kind_counts(issues)
   expect_equal(kinds$value, c("", "numbers", "courses", "wording", "elsewhere"))
   # "Every kind" counts every issue listed, the unsorted one included.
@@ -286,7 +289,8 @@ test_that("the issues filter by program, by kind, by where they stand for CEDAR 
   expect_equal(statuses$n, c(3L, 2L, 1L, 0L))
   expect_equal(filter_catalog_issues(issues, problem = "wording")$issue, c("rule:combined-scope", "passage:b-hist-pool"))
   expect_equal(filter_catalog_issues(issues, cedar = "provisional")$issue, "passage:b-hist-pool")
-  expect_equal(filter_catalog_issues(issues, program = "Bachelor of Arts in History")$issue, "passage:b-hist-pool")
+  expect_equal(filter_catalog_issues(issues, program = "history")$issue, "passage:b-hist-pool")
+  expect_error(filter_catalog_issues(issues, program = "Bachelor of Arts in History"), "Unknown program")
   # The words may come from the catalog's quote or the status's note, in any case, all of them.
   expect_equal(filter_catalog_issues(issues, search = "combined BIOLOGY (4)")$issue, "rule:combined-scope")
   expect_equal(filter_catalog_issues(issues, search = "interview")$issue, "question:1")
@@ -297,6 +301,42 @@ test_that("the issues filter by program, by kind, by where they stand for CEDAR 
   expect_equal(catalog_issue_scope(), "Every issue")
   expect_equal(catalog_issue_scope("Bachelor of Science in Biology", "wording", "provisional", " lab "),
                "Kind of problem: Wording that reads two ways. Status: CEDAR's guess. Program: Bachelor of Science in Biology. Matching: \u201clab\u201d")
+})
+
+test_that("a map's unsettled issues are counted for Degree Explorer, and its line opens them", {
+  testthat::local_edition(3)
+  issues <- catalog_issue_rows(catalog_questions_designed, catalog_quotes_designed, degree_board_status_demo,
+                               catalog_issue_status_designed)
+  expect_equal(issues$catalog_id, c("demo-biology-draft", "demo-biology-draft", ""))
+  maps <- catalog_issues_by_map(issues)
+  # Biology's rule is open and its question was found to be no issue; History's
+  # passage is CEDAR's guess, but History's reading drew no map.
+  expect_equal(maps$catalog_id, "demo-biology-draft")
+  expect_equal(maps$program_id, "biology")
+  expect_equal(maps$n_unsettled, 1L)
+  # Change: no status is decided, so Biology's question is open too.
+  open <- catalog_issues_by_map(catalog_issue_rows(catalog_questions_designed, catalog_quotes_designed,
+                                                   degree_board_status_demo, catalog_issue_status_designed[0, ]))
+  expect_equal(open$n_unsettled, 2L)
+  # Change: CEDAR resolves Biology's rule, so its map has nothing unsettled.
+  settled <- issues
+  settled$cedar_status[1] <- "resolved"
+  expect_equal(nrow(catalog_issues_by_map(settled)), 0L)
+  # CEDAR's guess is unsettled too: the map reads it one way, unconfirmed.
+  guess <- issues
+  guess$catalog_id[3] <- "demo-history-ba-2026"
+  expect_equal(catalog_issues_by_map(guess)$n_unsettled, c(1L, 1L))
+  expect_error(catalog_issues_by_map(issues[, setdiff(names(issues), "catalog_id")]), "catalog_id")
+  # The line names how many, and opens Catalog Issues set to the program, by its id.
+  one <- catalog_issue_map_note(maps, "demo-biology-draft")
+  two <- catalog_issue_map_note(open, "demo-biology-draft")
+  expect_equal(one$href, "?tab=catalog-issues&program=biology")
+  expect_snapshot({
+    cat(one$words, "\n")
+    cat(two$words, "\n")
+  })
+  expect_null(catalog_issue_map_note(maps, "demo-history-ba-2026"))
+  expect_null(catalog_issue_map_note(NULL, "demo-biology-draft"))
 })
 
 test_that("the issues read as a document", {

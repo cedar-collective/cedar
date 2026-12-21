@@ -5317,8 +5317,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                  courses = data_objects[["cedar_courses"]], course_codes = data_objects[["cedar_course_codes"]],
                  boards = CEDAR_DEGREE_BOARDS)
 
+  # A map with unsettled catalog issues links to them (Admin > Catalog Issues).
   degreeExplorerServer("degree_explorer", CEDAR_DEGREE_BOARDS$catalog, CEDAR_DEGREE_BOARDS$roadmaps, status = CEDAR_DEGREE_BOARDS$status,
     colleges = CEDAR_DEGREE_BOARDS$colleges,
+    catalog_issues = if (!is.null(CEDAR_DEGREE_DRAFTS))
+      catalog_issues_by_map(catalog_review_issues(CEDAR_DEGREE_DRAFTS, CEDAR_DEGREE_BOARDS)),
     sections = cedar_sections, course_terms = data_objects[["cedar_course_terms"]],
     edges = data_objects[["cedar_edges"]], shared = CEDAR_SHARED_REQUIREMENTS)
 
