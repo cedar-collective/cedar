@@ -126,8 +126,10 @@ into a band at the top: read its percentages off its own scale. Courses short
 of seats sit near the top, left of usual when they shrank and right of it when
 they grew; courses with room sit below the line.
 
-- **Colour:** the group: short of seats (rust), demand moving with seats to
-  spare (blue), or another flag (gray).
+- **Colour:** the tab card that counts the course's students, in that card's
+  colour: Enrollment Bumps, Enrollment Dips, High Waitlists, Early Drops or
+  Late Drops, or Saturation for a course listed for how full it is. A course
+  with both early and late drops takes the colour of the one with more.
 - **Shape:** the pattern. Triangles point down for fewer students than usual
   and up for more.
 - **Size:** the students behind the flag: those beyond the usual range, those
@@ -137,9 +139,9 @@ they grew; courses with room sit below the line.
 A course more than four times or less than a quarter of its usual is drawn at
 the chart's edge, and its hover gives its actual multiple. A course with no
 earlier offering, or no usable seat count, can't be placed, so it is left off
-the chart. The method panel counts both. **The list under each chart has every
-course in its group**, ranked by pattern, then by the students behind it, ten
-to a page.
+the chart. The method panel counts both. **The list folded under each chart (Data
+behind the chart) has every course in its group**, ranked by pattern, then by
+the students behind it, ten to a page.
 
 "Near full" is not "full": CEDAR calls a course full at 98% of its seats on the
 first day. The Saturation tab's **Full now** and **Usually full** badges

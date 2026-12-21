@@ -47,6 +47,9 @@ changelog:
         tab: "catalog-issues"
       - kind: easier
         text: "A college chosen on one page is used on the next straight away: the page runs for that college as it opens, so what it shows always matches its College box, with no button to press. A page that still needs another choice first, such as a term, keeps the college, says where it came from and waits for that choice. Clearing the college reruns a page that was showing one."
+      - kind: clearer
+        text: "On the College page's This Term and on Regstats, each course on the Worth a Look charts is drawn in the colour of the card that counts its students: a course with fewer students than usual in Enrollment Dips' colour, one with students waiting in High Waitlists', and so on. The list of a chart's courses is folded under it, as Data behind the chart, so the three charts sit together."
+        tab: "college"
 
   - version: "v2.6.0"
     date: "2026-12-12"

@@ -720,8 +720,9 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       // The summary bar says where the counts sat against census (ISSUES I121).
       assert.match(await page.$eval('#regstats-rs_filter_summary', el => el.innerText),
         /COUNTS:\s*(at census|registered so far)/i);
-      // Worth a Look opens first: the screens read together, a chart and a
-      // ranked list for each group of patterns (features/registration-watch.R).
+      // Worth a Look opens first: the screens read together, a chart for each
+      // group of patterns and its ranked list in the data fold under it
+      // (features/registration-watch.R).
       await page.waitForFunction(() => {
         const drawn = ['short', 'moving', 'other']
           .some((f) => document.querySelector(`#regstats-rs_watch_plot_${f} .main-svg`));
@@ -733,6 +734,9 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         document.querySelectorAll('#regstats-rs_tab_highlights .link-card').length === 6,
         { timeout: STEP_TIMEOUT, polling: 500 });
       if (synthetic) {
+        // The lists are folded closed: open them to read.
+        await page.evaluate(() => document.querySelectorAll('[id^="regstats-rs_watch_table_"]')
+          .forEach((el) => { const d = el.closest('details'); if (d) d.open = true; }));
         await page.waitForFunction(() =>
           [...document.querySelectorAll('[id^="regstats-rs_watch_table_"]')]
             .some((el) => /SOCI 100/.test(el.innerText)),

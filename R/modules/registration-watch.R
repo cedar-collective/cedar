@@ -16,8 +16,9 @@
 #' One screen's card: its count of courses and the courses with the most
 #' behind its flag
 #'
-#' Each card keeps its screen's colour (REGISTRATION_SCREEN_SERIES), on
-#' Regstats and on College.
+#' Each card keeps its screen's colour (REGISTRATION_SCREEN_SERIES,
+#' features/registration-watch.R), on Regstats and on College, the colour of
+#' its courses' marks on Worth a Look's charts.
 #'
 #' @param h One row of [regstats_tab_highlights()].
 #' @param selected The tab open now (Regstats), or NULL.
@@ -27,12 +28,6 @@
 #' @param closed With a tabset, the value of its empty tab: a click on the
 #'   card already open shows it, closing the screen's list (College > This
 #'   Term), or NULL.
-# Each screen's colour, a --series-* token: no two cards beside or above one
-# another in a grid of three a row are hard to tell apart (the palette
-# validator, in light and dark mode), and none is the rust or the blue of
-# Worth a Look's groups, so a card does not read as one of its charts.
-REGISTRATION_SCREEN_SERIES <- c(bumps = 1L, dips = 2L, waits = 5L, sat = 7L, early_drops = 8L, late_drops = 6L)
-
 registration_watch_card <- function(h, selected = NULL, tabset = NULL, href = NULL, closed = NULL) {
   if (is.null(tabset) == is.null(href)) stop("registration_watch_card(): give a tabset or an href, one of them")
   top <- h$top[[1]]
@@ -52,7 +47,8 @@ registration_watch_card <- function(h, selected = NULL, tabset = NULL, href = NU
     attrs = list(`data-screen` = h$key))
 }
 
-#' One group of Worth a Look: its count, then its chart and ranked list
+#' One group of Worth a Look: its count, then its chart, and its ranked list
+#' folded under it (the data behind the chart)
 #'
 #' @param watch [build_registration_watch()].
 #' @param family A `.REGISTRATION_WATCH_FAMILIES` name.
@@ -65,7 +61,8 @@ registration_watch_family_ui <- function(watch, family, plot_id, table_id) {
            REGISTRATION_WATCH_FAMILY_SENTENCES[[family]], "."),
     if (n > 0) tagList(
       plotly::plotlyOutput(plot_id, height = "420px"),
-      reactable::reactableOutput(table_id))
+      cedar_data_panel(reactable::reactableOutput(table_id),
+                       description = "Every course in the group, ranked by pattern, then by the students behind it."))
     else empty_state(paste0("No course in this scope was ", tolower(.REGISTRATION_WATCH_FAMILIES[[family]]), "."))
   )
 }
@@ -133,9 +130,11 @@ registration_watch_guide <- function(plot_data) {
            "number. Half as many and twice as many are the same distance from the middle."),
     tags$p("Bottom to top: how much of its seats are taken. The dashed line marks near full. The three charts share the same ",
            "left-to-right scale, but each has its own bottom-to-top scale, so read the percentages on each chart's own axis."),
-    tags$p("Color shows the kind of list: short of seats in rust, demand changing in blue, and anything else in gray. The shape ",
-           "points down for fewer students than usual and up for more. A larger mark means more students are behind it: ",
-           "outside the usual range, waiting, or dropping. A course listed only for being full has the smallest mark."),
+    tags$p("Color matches the cards above: each course is drawn in the color of the card that counts its students ",
+           "(Enrollment Bumps, Enrollment Dips, High Waitlists, Early Drops or Late Drops), or Saturation's for a course ",
+           "listed for how full it is. A course with both early and late drops takes the color of the one with more. ",
+           "The shape points down for fewer students than usual and up for more. A larger mark means more students are ",
+           "behind it: outside the usual range, waiting, or dropping. A course listed only for being full has the smallest mark."),
     if (plot_data$wording$point != "census")
       tags$p("Before census, the number is the students registered so far. Point to a mark to see which it is.")
   )

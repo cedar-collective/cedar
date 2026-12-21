@@ -118,7 +118,31 @@ test_that("the chart places each listed course by its usual and its fill", {
   expect_false(any(wide$points$off_scale))
 })
 
-test_that("colour says the family, the shape the pattern, the size the students", {
+test_that("each row names the screen that counts its students, and a drop row the screen with more", {
+  x <- watch_payload$courses
+  screen <- function(course, campus = "ABQ") x$screen[x$subject_course == course & x$campus == campus]
+  expect_equal(screen("SPAN 1110"), "dips")           # seats cut: the dip's students
+  expect_equal(screen("SPAN 1110", "EA"), "waits")    # students waiting, though it bumped too
+  expect_equal(screen("BIOL 2305"), "bumps")
+  expect_equal(screen("HIST 1110"), "dips")
+  expect_equal(screen("PSYC 1110"), "bumps")
+  expect_equal(screen("CHEM 1215"), "early_drops")    # churn with early drops alone
+  expect_equal(screen("MATH 1215"), "late_drops")     # 4 early, 18 late
+  expect_equal(screen("ARTH 1120"), "sat")            # fill alone
+  expect_true(all(x$screen %in% names(REGISTRATION_SCREEN_SERIES)))
+  expect_setequal(names(REGISTRATION_SCREEN_SERIES), REGSTATS_TAB_HIGHLIGHTS$key)
+  # MATH 1215 with as many early drops as late: the late drops, withdrawals.
+  tie <- watch_flagged
+  tie$early_drops$impacted[tie$early_drops$subject_course == "MATH 1215"] <- 18
+  tied <- build_registration_watch(tie)$courses
+  expect_equal(tied$screen[tied$subject_course == "MATH 1215"], "late_drops")
+  # One more early drop than late: the early drops.
+  tie$early_drops$impacted[tie$early_drops$subject_course == "MATH 1215"] <- 19
+  more_early <- build_registration_watch(tie)$courses
+  expect_equal(more_early$screen[more_early$subject_course == "MATH 1215"], "early_drops")
+})
+
+test_that("colour says the card, the shape the pattern, the size the students", {
   expect_setequal(.REGISTRATION_WATCH_MARKS$pattern, REGISTRATION_WATCH_PATTERNS$pattern)
   marks <- dplyr::distinct(.REGISTRATION_WATCH_MARKS, family, symbol)
   expect_equal(nrow(marks), nrow(.REGISTRATION_WATCH_MARKS))   # each pattern its own mark
@@ -145,7 +169,14 @@ test_that("each family is its own chart, on the same across axis and the same to
   trace_names <- function(b) vapply(b$x$data, function(t) t$name, character(1))
   expect_equal(trace_names(built$short), c("Seats cut", "Students waiting", "Growth near capacity"))
   expect_equal(trace_names(built$moving), c("Falling demand", "Rising demand"))
-  expect_equal(trace_names(built$other), c("Drop spike", "Fuller than usual"))
+  expect_equal(trace_names(built$other), c("Drop spike, late drops", "Fuller than usual"))
+  # Each mark is in its card's colour: dips, waits and bumps; late drops and
+  # saturation; never a colour of its own.
+  trace_colors <- function(b) vapply(b$x$data, function(t) t$marker$color, character(1))
+  series <- function(...) unname(CEDAR_PALETTE[REGISTRATION_SCREEN_SERIES[c(...)]])
+  expect_equal(trace_colors(built$short), series("dips", "waits", "bumps"))
+  expect_equal(trace_colors(built$moving), series("dips", "bumps"))
+  expect_equal(trace_colors(built$other), series("late_drops", "sat"))
   # Each chart holds its own family's courses and no other's.
   for (f in names(built)) {
     drawn <- unlist(lapply(built[[f]]$x$data, function(t) t$x))

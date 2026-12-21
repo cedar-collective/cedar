@@ -2545,7 +2545,7 @@ h4.cedar-section-heading {
 .screen-list { border-top: 3px solid var(--border-warm); margin: var(--space-2) 0 var(--space-3); padding-top: var(--space-2); }
 .screen-list--series-1 { border-top-color: var(--series-1); }
 .screen-list--series-2 { border-top-color: var(--series-2); }
-.screen-list--series-5 { border-top-color: var(--series-5); }
+.screen-list--series-3 { border-top-color: var(--series-3); }
 .screen-list--series-6 { border-top-color: var(--series-6); }
 .screen-list--series-7 { border-top-color: var(--series-7); }
 .screen-list--series-8 { border-top-color: var(--series-8); }

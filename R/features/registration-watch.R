@@ -29,6 +29,10 @@
 # course's usual range (Regstats' `impacted`); for a waitlist, the students
 # waiting; for drops, the drops beyond the usual range. Fill-only patterns
 # have no student count (NA) and rank after the rest of their pattern by fill.
+# `screen` names that screen (a REGSTATS_TAB_HIGHLIGHTS key): its card's
+# colour is the row's mark on the chart. Drops are early and late together;
+# a row with both is the screen with more drops beyond its range, late on a
+# tie (a late drop is a withdrawal).
 #
 # "Near full" is Regstats' saturation screen: census fill at or above the
 # run's Chronic Fill Rate (CEDAR_NEAR_FULL_FILL, 90%, unless the user changed
@@ -45,7 +49,7 @@
 # under its new code and no current rows under its old, so neither is flagged.
 #
 # Depends on: get_reg_stats() output (features/regstats.R)
-#             fmt_term() (trunk/utils.R), CEDAR_SEMANTIC_COLORS (trunk/utils.R)
+#             fmt_term(), CEDAR_SEMANTIC_COLORS, CEDAR_PALETTE (trunk/utils.R)
 
 REGISTRATION_WATCH_PATTERNS <- tibble::tribble(
   ~pattern,             ~label,                 ~sentence,
@@ -186,7 +190,17 @@ build_registration_watch <- function(flagged, opt = list()) {
         pattern == "unmet_demand"                                  ~ as.numeric(waiting),
         pattern %in% c("growth_at_capacity", "rising_demand")      ~ as.numeric(bump_beyond),
         pattern %in% c("churn", "drop_spike")                      ~ drops_beyond,
-        TRUE                                                       ~ NA_real_)
+        TRUE                                                       ~ NA_real_),
+      screen = dplyr::case_when(
+        pattern %in% c("seats_cut", "falling_demand")              ~ "dips",
+        pattern == "unmet_demand"                                  ~ "waits",
+        pattern %in% c("growth_at_capacity", "rising_demand")      ~ "bumps",
+        pattern %in% c("churn", "drop_spike") & !late_drops        ~ "early_drops",
+        pattern %in% c("churn", "drop_spike") & !early_drops       ~ "late_drops",
+        pattern %in% c("churn", "drop_spike") ~
+          dplyr::if_else(dplyr::coalesce(as.numeric(early_beyond), 0) > dplyr::coalesce(as.numeric(late_beyond), 0),
+                         "early_drops", "late_drops"),
+        pattern %in% c("fuller_than_usual", "usually_full")        ~ "sat")
     )
   if (any(is.na(courses$pattern))) {
     stop("[registration-watch.R] a flagged row matched no pattern: ",
@@ -198,7 +212,7 @@ build_registration_watch <- function(flagged, opt = list()) {
     dplyr::arrange(.rank, dplyr::desc(dplyr::coalesce(students, -1)), dplyr::desc(n_screens),
                    dplyr::desc(fill_rate), subject_course, campus) %>%
     dplyr::select(dplyr::all_of(key), course_title, bump, dip, waitlist, full_now, usually_full,
-                  running_hot, early_drops, late_drops, n_screens, pattern, family, label, sentence,
+                  running_hot, early_drops, late_drops, n_screens, pattern, family, screen, label, sentence,
                   students, census_enrl, census_enrl_mean, enrl_ratio, waiting, capacity, fill_rate,
                   drops_beyond, at_census)
   n_usually_full <- sum(courses$pattern == "usually_full")
@@ -306,11 +320,12 @@ format_registration_watch <- function(payload, n_per_pattern = 5L) {
 # The three families (short of seats, demand moving with seats to spare,
 # other flags) are three charts, so a family's courses are not lost among
 # the others'. They share the across axis and the top; each up axis starts
-# just under its own lowest course. Each keeps its family's colour, the one the
-# single chart used: rust, blue and a neutral that reads as gray on purpose.
-# The shape names the pattern, pointing down for fewer students than usual
-# and up for more; the legend and the hover name it in words, and each
-# family's ranked list under its chart is its table.
+# just under its own lowest course. A mark takes the colour of the screen
+# whose count sizes it (`screen`, REGISTRATION_SCREEN_SERIES), the colour of
+# that screen's card above the charts, so a card and its courses read as one
+# (user, 2026-12-21). The shape names the pattern, pointing down for fewer
+# students than usual and up for more; the legend and the hover name it in
+# words, and each family's ranked list under its chart is its table.
 
 .REGISTRATION_WATCH_MARKS <- tibble::tribble(
   ~pattern,             ~family,  ~symbol,
@@ -336,10 +351,29 @@ REGISTRATION_WATCH_FAMILY_SENTENCES <- c(
   other  = "with more drops than usual, or fuller than their usual pattern"
 )
 
-.registration_watch_family_colors <- function() {
-  c(short  = unname(CEDAR_SEMANTIC_COLORS["negative"]),
-    moving = unname(CEDAR_SEMANTIC_COLORS["neutral"]),
-    other  = unname(CEDAR_SEMANTIC_COLORS["reference"]))
+# Each screen's colour, a CEDAR_PALETTE slot (a --series-* token in CSS): its
+# card's stripe (registration_watch_card()), the rule over its list
+# (registration_screen_list()) and its courses' marks on Worth a Look's charts.
+# Checked with the palette validator, in light and dark mode: no two cards
+# beside or above one another in a grid of three a row (bumps, dips, waits;
+# sat, early, late), and no two colours in one chart (dips, waits, bumps;
+# early, late, sat), are hard to tell apart. Waits took series 3 on
+# 2026-12-21: series 5, its colour before, is too near the bumps' green for
+# one chart.
+REGISTRATION_SCREEN_SERIES <- c(bumps = 1L, dips = 2L, waits = 3L, sat = 7L, early_drops = 8L, late_drops = 6L)
+
+# The colour a row's mark takes: its screen's.
+.registration_watch_screen_color <- function(screen) {
+  unknown <- setdiff(screen, names(REGISTRATION_SCREEN_SERIES))
+  if (length(unknown)) stop("[registration-watch.R] no colour for screen ", unknown[1], call. = FALSE)
+  unname(CEDAR_PALETTE[REGISTRATION_SCREEN_SERIES[screen]])
+}
+
+# A drop pattern's legend names its screen, since one chart can hold both.
+.registration_watch_trace_name <- function(pattern, screen) {
+  paste0(.registration_watch_label(pattern),
+         dplyr::case_when(screen == "early_drops" ~ ", early drops",
+                          screen == "late_drops" ~ ", late drops", TRUE ~ ""))
 }
 
 .registration_watch_multiple <- function(x) {
@@ -379,7 +413,7 @@ prepare_registration_watch_plot_data <- function(payload, opt = list()) {
   }
   near_full <- .registration_watch_near_full(payload$meta)
   courses <- payload$courses
-  missing <- setdiff(c("pattern", "family", "enrl_ratio", "fill_rate", "students", "at_census"),
+  missing <- setdiff(c("pattern", "family", "screen", "enrl_ratio", "fill_rate", "students", "at_census"),
                      names(courses))
   if (length(missing)) {
     stop("[registration-watch.R] payload$courses lacks ", paste(missing, collapse = ", "), call. = FALSE)
@@ -433,7 +467,7 @@ prepare_registration_watch_plot_data <- function(payload, opt = list()) {
     dplyr::mutate(label = .registration_watch_names(x, y, students, .nameable, max_ratio, n_labels)) %>%
     dplyr::ungroup() %>%
     dplyr::select(dplyr::all_of(.REGISTRATION_WATCH_KEY), pattern, label_text = subject_course,
-                  family, symbol, x, y, size, off_scale, label, hover, students)
+                  family, screen, symbol, x, y, size, off_scale, label, hover, students)
 
   y_floor <- vapply(names(.REGISTRATION_WATCH_FAMILIES), function(f) {
     y <- points$y[points$family == f]
@@ -515,7 +549,6 @@ plot_registration_watch <- function(plot_data, family) {
   if (is.null(pts) || nrow(pts) == 0) {
     stop("[registration-watch.R] no course to draw; show the list alone", call. = FALSE)
   }
-  color <- unname(.registration_watch_family_colors()[family])
   ink <- unname(CEDAR_COLORS["text"])
   guide <- unname(CEDAR_SEMANTIC_COLORS["reference"])
   span <- log10(plot_data$max_ratio)
@@ -524,16 +557,20 @@ plot_registration_watch <- function(plot_data, family) {
   tick_text <- ifelse(steps == 1, "usual", ifelse(steps > 1, paste0(steps, "\u00d7"),
                                                   paste0("1/", 1 / steps, "\u00d7")))
 
-  patterns <- REGISTRATION_WATCH_PATTERNS$pattern[REGISTRATION_WATCH_PATTERNS$pattern %in% pts$pattern]
+  # One trace a pattern and screen, in the watch's order of patterns, then
+  # the screens' order of cards.
+  traces <- dplyr::distinct(pts, pattern, screen) %>%
+    dplyr::arrange(match(pattern, REGISTRATION_WATCH_PATTERNS$pattern),
+                   match(screen, names(REGISTRATION_SCREEN_SERIES)))
   p <- plotly::plot_ly()
-  for (pat in patterns) {
-    d <- pts[pts$pattern == pat, ]
+  for (i in seq_len(nrow(traces))) {
+    d <- pts[pts$pattern == traces$pattern[i] & pts$screen == traces$screen[i], ]
     p <- plotly::add_trace(
       p, data = d, x = ~x, y = ~y, type = "scatter", mode = "markers",
-      name = .registration_watch_label(pat),
+      name = .registration_watch_trace_name(traces$pattern[i], traces$screen[i]),
       text = ~hover, hovertemplate = "%{text}<extra></extra>",
-      marker = list(color = color, symbol = d$symbol[1], size = ~size,
-                    opacity = 0.85, line = list(color = "#ffffff", width = 1.5))
+      marker = list(color = .registration_watch_screen_color(traces$screen[i]), symbol = d$symbol[1],
+                    size = ~size, opacity = 0.85, line = list(color = "#ffffff", width = 1.5))
     )
   }
   lab <- pts[pts$label, ]

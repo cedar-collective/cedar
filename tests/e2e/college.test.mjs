@@ -7,7 +7,8 @@
 // list is open until a card is pressed, a card opens its own screen's list
 // under the cards and is marked open, and a second press closes it;
 // Worth a Look's three groups, each its count and, where it has courses, its
-// chart and list; its method filled; the scope bar naming the term and the
+// chart, every mark in one of the cards' colours, and its list in the closed
+// data fold under it; its method filled; the scope bar naming the term and the
 // thresholds. Every college at once shows This Term alone, with at least as
 // many courses on each card as one college, and asks for one college for the
 // rest. A changed threshold is named on the settings' closed line and in the
@@ -190,18 +191,38 @@ try {
     return top('tt_cards') < top('majors_plot');
   }, NS);
   ok(order, 'This Term comes before the college\'s students and courses');
+  // Each card's colour, as its stripe is drawn.
+  const cardColors = await page.evaluate((ns) => [...document.querySelectorAll(`#${ns}tt_cards [data-screen]`)]
+    .map((c) => getComputedStyle(c).getPropertyValue('--card-stripe').trim().toUpperCase()), NS);
+  ok(cardColors.length === 6 && cardColors.every((c) => /^#[0-9A-F]{6}$/.test(c)), `each card has its colour (${cardColors})`);
   for (const f of FAMILIES) {
     const said = await text(`tt_${f}`);
     const n = Number(((said.match(/([\d,]+) courses? /) || [])[1] || 'NaN').replace(/,/g, ''));
     ok(Number.isFinite(n), `Worth a Look's ${f} group says how many courses it holds (${said.slice(0, 80)})`);
     if (n > 0) {
-      await waitForSelector(page, `#${NS}tt_table_${f} .rt-tbody .rt-tr`, { timeout: 60000 });
-      const drawnPlot = await page.evaluate((id) => {
+      await waitFor(page, (id) => {
         const el = document.getElementById(id);
-        return !!el?.classList.contains('js-plotly-plot') || !!el?.querySelector('.js-plotly-plot') ||
-          /No course in this group/.test(el?.textContent || '');
+        return !!el && (el.classList.contains('js-plotly-plot') || !!el.querySelector('.js-plotly-plot') ||
+                        /No course in this group/.test(el.textContent || ''));
+      }, { timeout: 60000, args: [`${NS}tt_plot_${f}`] });
+      const drawn = await page.evaluate((id) => {
+        const el = document.getElementById(id);
+        const gd = el?.classList.contains('js-plotly-plot') ? el : el?.querySelector('.js-plotly-plot');
+        return { plot: !!gd, why: /No course in this group/.test(el?.textContent || ''),
+                 colors: gd ? gd.data.map((t) => String(t.marker?.color || '').toUpperCase()) : [] };
       }, `${NS}tt_plot_${f}`);
-      ok(drawnPlot, `Worth a Look's ${f} group draws its chart, or says why not`);
+      ok(drawn.plot || drawn.why, `Worth a Look's ${f} group draws its chart, or says why not`);
+      if (drawn.plot) {
+        ok(drawn.colors.length > 0 && drawn.colors.every((c) => cardColors.includes(c)),
+           `Worth a Look's ${f} marks are in the cards' colours (${drawn.colors})`);
+      }
+      const fold = await page.evaluate((id) => {
+        const d = document.getElementById(id).closest('details');
+        return d ? { open: d.open, data: d.classList.contains('cedar-fold-data') } : null;
+      }, `${NS}tt_table_${f}`);
+      ok(fold?.data && !fold.open, `Worth a Look's ${f} list is in the closed data fold under its chart`);
+      await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}tt_table_${f}`);
+      await waitForSelector(page, `#${NS}tt_table_${f} .rt-tbody .rt-tr`, { timeout: 60000 });
     }
   }
   // The guide is in a closed fold, so its words are read, not its drawn text.
