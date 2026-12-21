@@ -1438,6 +1438,21 @@ it was killed in `reports-smoke`'s `all` scope at Course Dynamics Retention
 Drops and 3.02 to 3.06 GiB after: inside the spread between starts above, so
 they do not show what Who Drops' count adds.
 
+Seen again 2026-12-20, in the end-of-day run, on `main` with the College
+controls and College > This Term (48 results built ahead, seventeen of them
+the College page's This Term, one a college). **Now `downstream-glance` alone
+is enough:** on a process just started, as the first suite after the
+build-ahead, it was killed after its last check (all 39 passed, then
+"Execution context was destroyed"); it had been killed the same way an hour
+earlier, third in a batch. The two suites run after each kill met the new
+process and each failed one check that reads a table after changing a control
+(`enrollment-projections`' "zero growth is flat", `later-course`'s "every term
+type ticked"), the pattern seen 2026-12-17; on a fresh process both passed
+(68 and 29 checks). After the build-ahead the app held 3.42 GiB on one start
+and 3.08 GiB on another after six sessions; the full `all` tour passed on a
+fresh process and left it at 3.44. Production, before that day's deploy, held
+3.37 of its 7.75 GiB. The Docker machine on this Mac has 4.1 GB in all.
+
 ### Reproduction
 
 Start the local app, wait for `[preload] 25 of 25`, then run the suites above
