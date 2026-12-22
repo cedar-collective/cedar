@@ -34,6 +34,30 @@ read down (each format adds to 100%), and the table of colleges across (each col
 
 In code: `R/branches/section-formats.R`, `R/features/course-formats.R`.
 
+## Majors by format {#majors}
+
+**The unit is an attempt,** as above, in the latest term read. Each attempt is set under the student's
+primary major for that term (`cedar_student_terms$primary_major_code`); a pre-major is a group of its
+own, and a student with none on record is *No major on record*.
+
+For each kind of section other than the usual one (full term; in person):
+
+```
+share           = the major's attempts in the kind ÷ all attempts in the kind
+usual share     = the major's attempts in the usual kind ÷ all attempts in the usual kind
+difference      = share − usual share, in points
+```
+
+A major with fewer than 10 attempts in the kind is counted in *All other majors* there, on both
+sides, so each share column adds to 100%. A kind with fewer than 30 attempts that term, or with no
+major of 10 attempts, is not shown, and nor are sections whose code is *Not classified*. The chart
+draws the ten majors with the most attempts.
+
+**Limits.** The major is the student's, not the course's. A difference in shares says who is in a
+kind of section, not why they chose it.
+
+In code: `R/features/course-formats-view.R` (`course_format_major_table()`).
+
 ## Rate by format {#rate}
 
 The [DFW rate](dfw-rates#rate) of each format's attempts, with the [shared trend rule](statistics#trends).

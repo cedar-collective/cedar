@@ -826,6 +826,70 @@ name_program_codes <- function(codes, dims, is_pre_major = NULL) {
   labels
 }
 
+#' A student-term with no primary major on record, as a page names its group.
+STUDENT_TERM_NO_MAJOR <- "No major on record"
+
+#' The major each row's student held in the row's term
+#'
+#' The student-term's primary major (`primary_major_code`), as the group a
+#' page reads by major: the code itself, so two majors of one name stay two
+#' (name_major_groups() names them), and STUDENT_TERM_NO_MAJOR for a student
+#' with none on record. Courses > Drops and Course Formats read their majors
+#' here.
+#'
+#' @param rows Rows with `student_id` and the term in `term_col`.
+#' @param student_terms `cedar_student_terms`, with `primary_major_code`.
+#' @param term_col The column of `rows` that holds the term.
+#' @return Character, parallel to `rows`. A row with no student-term stops
+#'   the call.
+student_term_major <- function(rows, student_terms, term_col = "term") {
+  if (is.null(student_terms)) {
+    stop("[student-terms.R] student_term_major() reads cedar_student_terms. Pass student_terms = cedar_student_terms.")
+  }
+  missing <- c(setdiff(c("student_id", "term", "primary_major_code"), names(student_terms)),
+               setdiff(c("student_id", term_col), names(rows)))
+  if (length(missing) > 0L) {
+    stop("[student-terms.R] student_term_major(): missing column(s): ", paste(missing, collapse = ", "))
+  }
+  # Only the rows' students are copied out of the table.
+  st <- student_terms[student_terms$student_id %in% rows$student_id, c("student_id", "term", "primary_major_code")]
+  at <- match(paste(rows$student_id, as.integer(rows[[term_col]])), paste(st$student_id, as.integer(st$term)))
+  if (anyNA(at)) {
+    stop("[student-terms.R] student_term_major(): ", sum(is.na(at)), " row(s) have no row on ",
+         "cedar_student_terms; the two tables were not built from the same class lists.")
+  }
+  code <- as.character(st$primary_major_code[at])
+  ifelse(is.na(code) | !nzchar(code), STUDENT_TERM_NO_MAJOR, code)
+}
+
+#' Name the major groups a page reads by
+#'
+#' Each major as student_term_major() groups it, by its name_program_codes()
+#' name and its code, so two majors of one name are told apart
+#' ("Psychology (PSY)"); a pre-major is said to be one by the mapping file's
+#' flag ("Anthropology (pre-major, FANT)"); a code programs.csv does not name
+#' is its code alone; STUDENT_TERM_NO_MAJOR keeps its own name.
+#'
+#' @param codes Major groups (student_term_major() output); NA and blanks are
+#'   dropped.
+#' @param dims The dimension tables (`build_cedar_dims()`); `programs` is read.
+#' @return Named character vector, group to label, one entry per distinct group.
+name_major_groups <- function(codes, dims) {
+  codes <- unique(as.character(codes))
+  codes <- codes[!is.na(codes) & nzchar(codes)]
+  none <- codes == STUDENT_TERM_NO_MAJOR
+  majors <- codes[!none]
+  pre <- majors %in% dims$programs$program_code[dims$programs$is_pre_major %in% TRUE]
+  labels <- name_program_codes(majors, dims, is_pre_major = pre)
+  coded <- labels != names(labels)
+  pre_named <- endsWith(labels, " (pre-major)")
+  labels[coded] <- ifelse(pre_named[coded],
+                          paste0(sub(" \\(pre-major\\)$", "", labels[coded]), " (pre-major, ", names(labels)[coded], ")"),
+                          paste0(labels[coded], " (", names(labels)[coded], ")"))
+  if (any(none)) labels[[STUDENT_TERM_NO_MAJOR]] <- STUDENT_TERM_NO_MAJOR
+  labels
+}
+
 # What a page groups and filters a student-term by when it reads
 # classification (ISSUES I92): the term's classification where it has one,
 # "First term here" on the first term at the level of a student whose record

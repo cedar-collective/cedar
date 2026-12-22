@@ -2,8 +2,8 @@
 #
 # One term type at a time (a Fall's students are not a Spring's), for UNM as
 # a whole or by a grouping (campus, college, department, where each student stood when
-# the term began, or the format of the section: how long it ran and how it was
-# delivered): each term's DFW rate and what
+# the term began, the student's major, or the format of the section: how long
+# it ran and how it was delivered): each term's DFW rate and what
 # its DFW grades were (W, F, D, C-, other; NRs apart), and a verdict on the
 # line through the terms, judged against chance and the terms' own scatter
 # (compute_rate_trend()). A term with fewer than `min_term_n` attempts in a
@@ -22,11 +22,13 @@
 #'   columns of the attempts (`"campus"`, `"college"`, `"department"`: the
 #'   unit that offers the course), `"student_group"`,
 #'   where each student stood when the term began (a first term here, then the
-#'   class standings: student_term_group()'s "classification" split), or the
-#'   section's format, `"length_format"` and `"delivery_format"`
-#'   (attach_section_format()). Several read each combination apart.
+#'   class standings: student_term_group()'s "classification" split),
+#'   `"major"`, the student's primary major that term (student_term_major():
+#'   its code, or STUDENT_TERM_NO_MAJOR), or the section's format,
+#'   `"length_format"` and `"delivery_format"` (attach_section_format()).
+#'   Several read each combination apart.
 #' @param student_terms `cedar_student_terms`; read, and required, only for
-#'   `"student_group"`.
+#'   `"student_group"` and `"major"`.
 #' @param sections,formats `cedar_sections` and `CEDAR_SECTION_FORMATS`; read,
 #'   and required, only for a format column.
 #' @return A list: `terms` (one row per group and term:
@@ -37,7 +39,7 @@
 #'   the format columns grouped on).
 get_dfw_term_series <- function(attempts, opt = list(), group_cols = character(), student_terms = NULL,
                                 sections = NULL, formats = NULL) {
-  allowed <- c("campus", "college", "department", "student_group", unname(SECTION_FORMAT_COLS))
+  allowed <- c("campus", "college", "department", "student_group", "major", unname(SECTION_FORMAT_COLS))
   if (length(setdiff(group_cols, allowed))) {
     stop("[dfw-term-series.R] group_cols may hold only ", paste(allowed, collapse = ", "), call. = FALSE)
   }
@@ -59,6 +61,11 @@ get_dfw_term_series <- function(attempts, opt = list(), group_cols = character()
     rows$student_group <- rows$group
     rows$group <- NULL
     attr(rows, "graded_edge") <- graded_edge
+  }
+  if ("major" %in% group_cols) {
+    # The major each attempt's student held that term, off the student-term
+    # table; a row with no student-term stops the call.
+    rows$major <- student_term_major(rows, student_terms)
   }
   format_gaps <- NULL
   if (length(intersect(group_cols, SECTION_FORMAT_COLS)) > 0L) {

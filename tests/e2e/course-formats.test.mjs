@@ -8,7 +8,11 @@
 // named with its trend; the latest term's table sets attempts beside DFW
 // grades; the same course taught two ways fills in after the page, a card a
 // format, its gap line named with its trend and a course table whose two
-// sides are tinted; length and delivery together, who takes each and where
+// sides are tinted; which majors take each kind of section, one kind at a
+// time by its own switch (never the full term), a pair of bars a major beside
+// the full term, its table's two sides tinted, another kind drawn on the same
+// scale and the delivery switch offering online; length and delivery
+// together, who takes each and where
 // each is taught are tables whose grouped columns are tinted and whose shares
 // add up;
 // the list of the schedule's codes; every method slot filled; the switch to
@@ -58,7 +62,8 @@ try {
   await waitBuilt();
   await requireIds(page, [`${NS}cf_level`, `${NS}cf_campus`, `${NS}cf_college`, `${NS}cf_from_term`, `${NS}cf_to_term`, `${NS}cf_term_type`,
                           `${NS}cf_button`, `${NS}cf_copy_url`, `${NS}cf_axis`, `${NS}share_plot`, `${NS}rate_plot`,
-                          `${NS}latest_table`, `${NS}crossed_table`, `${NS}who_table`, `${NS}where_table`, `${NS}code_table`]);
+                          `${NS}latest_table`, `${NS}crossed_table`, `${NS}who_table`, `${NS}where_table`, `${NS}code_table`,
+                          `${NS}majors_switch`, `${NS}majors_plot_ui`, `${NS}majors_table`]);
   const campuses = await page.$eval(`#${NS}cf_campus`, (el) => [...el.selectedOptions].map((o) => o.value).sort());
   ok(campuses.join(',') === 'ABQ,EA', `the page opens on ABQ and EA (${campuses})`);
   const level = await page.$eval(`#${NS}cf_level`, (el) => el.value);
@@ -129,7 +134,36 @@ try {
   ok(bandsFault(compareBands) === '' && compareBands?.groups.some((g) => g.name === 'Full term'),
      `course by course: each side's columns are one tinted block (${compareBands?.groups.map((g) => g.name)})`);
 
-  const methods = await page.evaluate((ns) => ['share', 'rate', 'crossed', 'who', 'where', 'codes', 'compare']
+  // Which majors take each: one kind of section at a time, beside the full term.
+  await waitForSelector(page, `#${NS}majors_plot.js-plotly-plot`, { timeout: 120000 });
+  const kinds = await page.$$eval(`input[name="${NS}cf_major_format"]`, (els) => els.map((el) => el.value));
+  ok(kinds.length >= 1 && !kinds.includes('Full term'), `the majors switch offers each kind but the full term (${kinds})`);
+  const majorsPlot = () => page.evaluate((el) => {
+    const p = document.querySelector(`#${el}.js-plotly-plot`);
+    return p?.data ? { names: p.data.map((t) => t.name), types: p.data.map((t) => t.type), majors: [...(p.data[0].y || [])].length,
+                       range: (p.layout?.xaxis?.range || []).map(Number) } : null;
+  }, `${NS}majors_plot`);
+  const firstKind = await majorsPlot();
+  ok(firstKind?.names.join('|') === `Full term sections|${kinds[0]} sections` && firstKind.types.every((t) => t === 'bar') &&
+     firstKind.majors >= 1 && firstKind.majors <= 10,
+     `a pair of bars a major, at most ten, the kind beside the full term (${firstKind?.names}; ${firstKind?.majors} majors)`);
+  const majorsBands = await readBands(page, `${NS}majors_table`);
+  ok(bandsFault(majorsBands) === '' && majorsBands?.groups.map((g) => g.name).join('|') === `${kinds[0]} sections|Full term sections`,
+     `its table's two sides are each one tinted block (${majorsBands?.groups.map((g) => g.name)})`);
+  const majorsRows = await readReactable(page, `${NS}majors_table`, { limit: 15 });
+  ok(/^major$/i.test(majorsRows.headers?.[0] || '') && majorsRows.rows?.length >= 1, `the table lists the majors (${majorsRows.rows?.length} rows)`);
+  if (kinds.length >= 2) {
+    await page.evaluate((ns, v) => document.querySelector(`input[name="${ns}cf_major_format"][value="${v}"]`).click(), NS, kinds[1]);
+    const switched = await waitFor(page, (ns, v) => document.querySelector(`#${ns}majors_plot.js-plotly-plot`)?.data?.[1]?.name === `${v} sections`,
+                                   { timeout: 60000, args: [NS, kinds[1]] });
+    ok(switched, `another kind redraws the chart (${kinds[1]})`);
+    await waitForIdle(page, { timeout: 60000 });
+    const secondKind = await majorsPlot();
+    ok(firstKind.range.length === 2 && firstKind.range.join() === secondKind?.range.join(),
+       `and keeps its scale (${firstKind.range} / ${secondKind?.range})`);
+  }
+
+  const methods = await page.evaluate((ns) => ['share', 'rate', 'crossed', 'who', 'majors', 'where', 'codes', 'compare']
     .map((m) => document.getElementById(`${ns}method_${m}`)?.textContent.trim().length || 0), NS);
   ok(methods.every((n) => n > 80), `every section's method is filled (${methods})`);
   ok(!(await page.$(`#${NS}delivery_note details`)), 'read by length, the page carries no note on delivery codes');
@@ -152,6 +186,10 @@ try {
   const online = await waitFor(page, (ns) => [...document.querySelectorAll(`#${ns}compare_cards .card-eyebrow`)]
     .some((el) => /online/i.test(el.innerText)), { timeout: 300000, args: [NS] });
   ok(online, 'read by delivery, online is set against in person');
+  const onlineMajors = await waitFor(page, (ns) => [...document.querySelectorAll(`input[name="${ns}cf_major_format"]`)]
+    .some((el) => el.value === 'Online') && ![...document.querySelectorAll(`input[name="${ns}cf_major_format"]`)].some((el) => el.value === 'In person'),
+    { timeout: 60000, args: [NS] });
+  ok(onlineMajors, 'and the majors switch offers online, never in person');
   await waitForIdle(page, { timeout: 300000 });
   const byDelivery = await readReactable(page, `${NS}compare_course_table`, { limit: 15 });
   ok(byDelivery.rows?.some((r) => r[2] === 'ABQ + EA'), `the main and online campuses are read together (${byDelivery.rows?.[0]?.slice(0, 3)})`);

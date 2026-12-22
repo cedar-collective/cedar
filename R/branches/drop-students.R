@@ -41,8 +41,9 @@
 
 DROP_STUDENT_SPLITS <- c("classification", "first_term", "load", "major")
 DROP_LOAD_OTHER_LEVELS <- "Every other level"
-# A major's group is its code; a student with no major on record is in this one.
-DROP_NO_MAJOR <- "No major on record"
+# A major's group is its code; a student with no major on record is in this
+# one (student_term_major()).
+DROP_NO_MAJOR <- STUDENT_TERM_NO_MAJOR
 
 #' The load bands' names, lightest first
 #'
@@ -107,8 +108,7 @@ drop_counts_by_student <- function(attempts, student_terms, opt = list()) {
                                       HEAVY_TERM_CREDITS, Inf), labels = bands, right = FALSE))
   keys$load <- factor(ifelse(st$student_level %in% main_level, band, DROP_LOAD_OTHER_LEVELS),
                       levels = c(bands, DROP_LOAD_OTHER_LEVELS))
-  keys$major <- ifelse(is.na(st$primary_major_code) | !nzchar(st$primary_major_code),
-                       DROP_NO_MAJOR, st$primary_major_code)
+  keys$major <- student_term_major(keys, student_terms)
   row_at <- match(paste(rows$student_id, rows$term), paste(keys$student_id, keys$term))
   for (split in DROP_STUDENT_SPLITS) rows[[split]] <- keys[[split]][row_at]
 

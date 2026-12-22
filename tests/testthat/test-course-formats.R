@@ -132,6 +132,50 @@ test_that("who takes each format is a share of the format's attempts, not of the
   expect_equal(folded$n_small, 2L)
 })
 
+test_that("which majors take each kind of section, beside the same majors in the usual kind", {
+  p <- df_formats()
+  # The series by major is the last term's, and adds to the series by format:
+  # nothing counted twice or dropped.
+  by_major <- p$by$length$major$terms
+  by_format <- p$by$length$format$terms[p$by$length$format$terms$term == 202280L, ]
+  expect_identical(unique(by_major$term), 202280L)
+  expect_equal(as.integer(tapply(by_major$n_attempts, by_major$length_format, sum)),
+               as.integer(tapply(by_format$n_attempts, by_format$length_format, sum)))
+  t <- course_format_major_table(p, "length")
+  # First half (ten attempts) is under the floor; the full term is the usual kind.
+  expect_identical(unname(t$formats), "Second half")
+  expect_identical(t$reference, "Full term")
+  expect_identical(t$n_reference, 90L)
+  expect_identical(t$rows$major_label, c("Psychology (PSY)", "Anthropology (pre-major, FANT)", COURSE_FORMAT_OTHER_MAJORS,
+                                         STUDENT_TERM_NO_MAJOR))
+  expect_identical(t$rows$n_attempts, c(26L, 10L, 4L, 0L))
+  # All other majors holds HIST (4) here and BIOL, ENGL and ANTH in the full term.
+  expect_identical(t$rows$n_reference, c(10L, 0L, 60L, 20L))
+  expect_equal(c(sum(t$rows$share), sum(t$rows$reference_share)), c(1, 1))
+  expect_equal(round(t$rows$gap, 1), c(53.9, 25, -56.7, -22.2))
+  # Under a lower floor HIST is a row of its own.
+  low <- course_format_major_table(p, "length", min_n = 4L)
+  expect_identical(low$rows$major, c("PSY", "FANT", "HIST", COURSE_FORMAT_OTHER_MAJORS, STUDENT_TERM_NO_MAJOR))
+  # By delivery, online beside in person; PSYC 1110's unclassified sections are no kind of section.
+  d <- course_format_major_table(p, "delivery")
+  expect_identical(c(unname(d$formats), d$reference), c("Online", "In person"))
+  expect_identical(d$rows$major, c("PSY", "ANTH", "FANT", COURSE_FORMAT_OTHER_MAJORS))
+  expect_identical(d$rows$n_attempts, c(26L, 10L, 10L, 4L))
+  expect_identical(d$rows$n_reference, c(0L, 0L, 0L, 50L))
+  # No major with thirty attempts: the second half would show one row of every major together, so it is not listed.
+  none <- course_format_major_table(p, "length", min_n = 30L)
+  expect_length(none$formats, 0L)
+  expect_identical(nrow(none$rows), 0L)
+  # The chart draws the majors on their own, in the share chart's colour, on one scale for every kind.
+  plot <- prepare_course_format_major_plot_data(p, "length", "Second half")
+  expect_identical(plot$rows$major, c("PSY", "FANT"))
+  shares <- prepare_course_format_share_plot_data(p, "length")
+  expect_identical(plot$colors[["format"]], unname(course_format_colors(levels(shares$format))[["Second half"]]))
+  expect_equal(plot$range, shared_axis_range(100 * c(plot$rows$share, plot$rows$reference_share), pad = 0.25,
+                                             limits = c(0, 100)))
+  expect_error(prepare_course_format_major_plot_data(p, "length", "First half"), "format is one of")
+})
+
 test_that("where each format is taught is a share of the college's attempts", {
   t <- course_format_where_table(df_formats(), "length")
   expect_equal(unname(t$formats), c("Full term", "First half", "Second half"))
@@ -309,7 +353,7 @@ test_that("the page's words", {
   p <- df_formats()
   expect_snapshot(cat(format_course_formats(p)))
   expect_snapshot(describe_course_formats_scope(p))
-  for (section in c("share", "rate", "crossed", "who", "where")) {
+  for (section in c("share", "rate", "crossed", "who", "majors", "where")) {
     expect_snapshot(writeLines(unlist(course_format_method_notes(p, section))))
   }
   for (axis in c("delivery", "length")) {

@@ -22,7 +22,7 @@
 # Depends on: get_drop_term_series() (cones/drop-term-series.R),
 #             get_drop_courses() (cones/drop-courses.R),
 #             drop_counts_by_student() (branches/drop-students.R),
-#             name_program_codes() (branches/student-terms.R),
+#             name_major_groups() (branches/student-terms.R),
 #             college_code_names() (branches/dims.R), section_format_name()
 #             (branches/section-formats.R), fmt_term() (trunk/utils.R)
 
@@ -87,17 +87,9 @@ build_drops <- function(course_terms, attempts, student_terms, dims, formats, op
          by = lapply(stats::setNames(unname(DROPS_WHO), unname(DROPS_WHO)),
                      function(col) get_drop_term_series(students, opt, group_cols = col)))
   }
-  majors <- setdiff(as.character(unique(who$by$major$terms$major)), DROP_NO_MAJOR)
   # A major's name with its code, so two majors of one name are two groups,
   # and a pre-major said to be one (the mapping file's flag).
-  pre <- majors %in% dims$programs$program_code[dims$programs$is_pre_major %in% TRUE]
-  major_names <- name_program_codes(majors, dims, is_pre_major = pre)
-  codes <- names(major_names)
-  coded <- major_names != codes
-  pre_named <- endsWith(major_names, " (pre-major)")
-  major_names[coded] <- ifelse(pre_named[coded],
-                               paste0(sub(" \\(pre-major\\)$", "", major_names[coded]), " (pre-major, ", codes[coded], ")"),
-                               paste0(major_names[coded], " (", codes[coded], ")"))
+  major_names <- name_major_groups(setdiff(as.character(unique(who$by$major$terms$major)), DROP_NO_MAJOR), dims)
   names <- college_code_names(dims)
   read <- unique(c(by$college$terms$college, courses$courses$college))
   read <- read[!is.na(read)]

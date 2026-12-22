@@ -8,8 +8,9 @@
 #
 # Nothing is counted here: every figure is get_dfw_term_series() grouped one
 # way (the format; the format and where each student stood when the term
-# began; the format and the college that offers the course; the two parts of
-# the format together), under DFW Rates' scope rules: one course level and one
+# began; the format and the student's major; the format and the college that
+# offers the course; the two parts of the format together), under DFW Rates'
+# scope rules: one course level and one
 # term type at a time, the teaching campus, graded terms only. The same course
 # taught two ways is a result of its own (get_course_format_comparison(), one
 # for each part; R/features/course-format-comparison-view.R draws it): it takes
@@ -36,25 +37,31 @@ COURSE_FORMAT_LEVELS <- c("Lower division" = "lower", "Upper division" = "upper"
 #' @param attempts The attempt measure table (`cedar_attempts`).
 #' @param sections `cedar_sections`, for each section's delivery method.
 #' @param student_terms `cedar_student_terms`, for where each student stood.
-#' @param dims The dimension tables (`cedar_dims`), for college names.
+#' @param dims The dimension tables (`cedar_dims`), for college and major names.
 #' @param formats `CEDAR_SECTION_FORMATS`.
 #' @param opt get_dfw_term_series()' options: `term_type`, `level`, `campus`,
 #'   `college` (the courses the colleges chosen offer; default every
 #'   college's), `from_term`, `to_term`, `data_edges`.
 #' @return A `course_formats` list: `overall` (the scope with no grouping),
-#'   `by` (named by axis, `length` and `delivery`, each a list of three
-#'   series: `format`, `who` (format and student group) and `where` (format
-#'   and college, with `college_name`; with `opt$college`, format and
+#'   `by` (named by axis, `length` and `delivery`, each a list of four
+#'   series: `format`, `who` (format and student group), `major` (format and
+#'   the student's major, student_term_major(), in the last term read only)
+#'   and `where` (format and
+#'   college, with `college_name`; with `opt$college`, format and
 #'   department, with `department_name`)), `crossed` (both parts of the
-#'   format together) and `meta` (the scope, `college` and `college_name`,
-#'   `graded_edge`, the series' floors and `format_gaps`).
+#'   format together), `major_names` (each major group read to its label,
+#'   name_major_groups()) and `meta` (the scope, `college` and
+#'   `college_name`, `graded_edge`, the series' floors and `format_gaps`).
 build_course_formats <- function(attempts, sections, student_terms, dims, formats, opt = list()) {
   opt$college <- .dfw_dash_colleges(opt$college)
-  series <- function(group_cols) {
-    get_dfw_term_series(attempts, opt, group_cols, student_terms = student_terms,
+  series <- function(group_cols, o = opt) {
+    get_dfw_term_series(attempts, o, group_cols, student_terms = student_terms,
                         sections = sections, formats = formats)
   }
   overall <- series(character())
+  # The majors are read in the page's last term alone, the one its section
+  # shows: a series of every term by format and major is a quarter of the build.
+  latest_opt <- utils::modifyList(opt, list(from_term = dplyr::last(overall$terms$term)))
   # Where each format is taught: each college's part of it, or with colleges
   # chosen each of their departments', the level below (as DFW Rates does).
   by <- lapply(SECTION_FORMAT_COLS, function(col) {
@@ -67,12 +74,14 @@ build_course_formats <- function(attempts, sections, student_terms, dims, format
       w$terms$department_name <- .dfw_dash_department_names(w$terms$department, dims)
       w
     }
-    list(format = series(col), who = series(c(col, "student_group")), where = where)
+    list(format = series(col), who = series(c(col, "student_group")), major = series(c(col, "major"), latest_opt),
+         where = where)
   })
   crossed <- series(unname(SECTION_FORMAT_COLS))
+  majors <- unique(unlist(lapply(by, function(b) as.character(b$major$terms$major))))
   cedar_debug("[course-formats.R] ", nrow(overall$terms), " terms, ", nrow(crossed$terms), " format-terms")
   structure(list(
-    overall = overall, by = by, crossed = crossed,
+    overall = overall, by = by, crossed = crossed, major_names = name_major_groups(majors, dims),
     meta = list(term_type = opt$term_type, level = overall$meta$level, campus = opt$campus,
                 college = opt$college,
                 college_name = if (is.null(opt$college)) NULL else .dfw_dash_college_names(opt$college, dims),
@@ -133,6 +142,7 @@ format_course_formats <- function(payload) {
     col <- SECTION_FORMAT_COLS[[axis]]
     who <- course_format_who_table(payload, axis)
     where <- course_format_where_table(payload, axis)
+    majors <- course_format_major_table(payload, axis)
     wide <- function(t, first) {
       keys <- names(t$formats)
       apply(as.data.frame(t$rows), 1, function(r) {
@@ -151,6 +161,13 @@ format_course_formats <- function(payload) {
       paste0("  Who takes each, ", fmt_term(who$term), " (share of the format's attempts): ",
              paste(who$formats, collapse = " | ")),
       wide(who, "student_group"),
+      paste0("  Which majors take each, ", fmt_term(majors$term), " (share of the kind's attempts, then of ",
+             tolower(majors$reference), " attempts)"),
+      unlist(lapply(majors$formats, function(f) {
+        r <- majors$rows[majors$rows$format == f, , drop = FALSE]
+        c(paste0("    ", f, ", ", fmt_count(sum(r$n_attempts)), " attempts"),
+          sprintf("      %-46s %6s  %6s", substr(r$major_label, 1, 46), pct(100 * r$share), pct(100 * r$reference_share)))
+      })),
       paste0("  Where each is taught, ", fmt_term(where$term), " (share of the ", where$unit, "'s attempts): ",
              paste(where$formats, collapse = " | ")),
       wide(where, "unit_name"))

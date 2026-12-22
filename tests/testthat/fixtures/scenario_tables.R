@@ -3495,15 +3495,57 @@ standardize_large_cells <- tibble::tibble(cell = "all", group = c("focal", "refe
 # Read by length, each campus is its own: ENGL 1110 d (first half) and c
 # (second half) against a and b, 80 attempts with 17 DFW; MATH 1220 EA has no
 # full-term section on its campus.
+#
+# Each student's major (Which Majors Take Each), by section, every fall:
+#   MATH 1220 EA a    (second half, online)   01-20 PSY, 21-30 FANT (pre-major)
+#   ENGL 1110 ABQ c   (second half, online)   01-06 PSY, 07-10 HIST
+#   ENGL 1110 ABQ d   (first half, online)    ANTH
+#   MATH 1220 ABQ a-c (full term, in person)  BIOL
+#   ENGL 1110 ABQ a-b (full term, in person)  ENGL
+#   PSYC 1110 ABQ a   (full term, hybrid)     01-10 PSY, 11-20 ANTH, 21-40 none
+# Every other DF01 student (outside the dashboard's scope) has none. Fall
+# 2022 by length: full term 90 attempts (BIOL 30, ENGL 20, PSY 10, ANTH 10,
+# none 20); second half 40 (PSY 26, FANT 10, HIST 4); first half 10, under
+# the floor of 30. By delivery: in person 50 (BIOL 30, ENGL 20); online 50
+# (PSY 26, ANTH 10, FANT 10, HIST 4); PSYC 1110's 40 are not classified.
 df_format_student_terms <- local({
   number <- suppressWarnings(as.integer(sub(".*_", "", df_student_terms$student_id)))
   first <- df_student_terms$classification_source == "first_term_first_time"
   gpa <- dplyr::case_when(first ~ NA_real_, number %% 4L == 2L ~ 2.2, TRUE ~ 3.2)
+  id <- df_student_terms$student_id
+  section <- function(course, campus, sec) grepl(paste0("^DF_", course, "_", campus, "_[0-9]{6}_", sec, "_"), id)
+  major <- dplyr::case_when(
+    section("MATH1220", "EA", "a") & number <= 20L ~ "PSY",
+    section("MATH1220", "EA", "a")                 ~ "FANT",
+    section("ENGL1110", "ABQ", "c") & number <= 6L ~ "PSY",
+    section("ENGL1110", "ABQ", "c")                ~ "HIST",
+    section("ENGL1110", "ABQ", "d")                ~ "ANTH",
+    section("MATH1220", "ABQ", "[abc]")            ~ "BIOL",
+    section("ENGL1110", "ABQ", "[ab]")             ~ "ENGL",
+    section("PSYC1110", "ABQ", "a") & number <= 10L ~ "PSY",
+    section("PSYC1110", "ABQ", "a") & number <= 20L ~ "ANTH",
+    TRUE ~ NA_character_)
   dplyr::mutate(df_student_terms, quality_points = 36, graded_hours = 12,
                 cumulative_graded_hours = dplyr::if_else(first, 12, 36),
                 cumulative_quality_points = dplyr::if_else(first, 36, 36 + 24 * gpa),
-                timeline_valid = TRUE)
+                timeline_valid = TRUE, primary_major_code = major, is_pre_major = major %in% "FANT")
 })
+
+# ── test-student-terms.R ────────────────────────────────────────────────────────
+
+# SM01: the major each row's student held in the row's term
+# (student_term_major()). M-1 is a History major in Fall 2020 and a Psychology
+# major in Fall 2021, so a join on the student alone gives one of the two to
+# both rows; M-2's code is blank in Fall 2021 and M-3's is NA, both no major
+# on record; M-4 is a pre-major in Anthropology (FANT) in Fall 2021, and ZZZZ
+# is a code programs.csv does not name. M-5 has a row but no student-term.
+sm01 <- list(
+  rows = tibble::tibble(student_id = c("M-1", "M-1", "M-2", "M-3", "M-4", "M-1"),
+                        term = c(202080L, 202180L, 202180L, 202180L, 202180L, 202180L)),
+  student_terms = tibble::tibble(student_id = c("M-1", "M-1", "M-2", "M-3", "M-4", "M-6"),
+                                 term = c(202080L, 202180L, 202180L, 202180L, 202180L, 202180L),
+                                 primary_major_code = c("HIST", "PSY", "", NA, "FANT", "ZZZZ")),
+  orphan = tibble::tibble(student_id = "M-5", term = 202180L))
 
 # ── test-population-groups.R ────────────────────────────────────────────────────
 

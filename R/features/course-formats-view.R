@@ -10,17 +10,27 @@
 #   course_format_share_table(payload, axis)
 #   course_format_latest_table(payload, axis), course_format_trend_table(payload, axis)
 #   course_format_crossed_table(payload)
-#   course_format_who_table(payload, axis), course_format_where_table(payload, axis)
+#   course_format_who_table(payload, axis), course_format_major_table(payload, axis, min_n)
+#   course_format_where_table(payload, axis)
 #   course_format_code_table(formats, payload)
 #   course_format_delivery_notes(payload)
 #   course_format_caveat(), course_format_method_notes(payload, section, compare)
 # Plot prep and plots:
 #   prepare_course_format_share_plot_data(payload, axis), plot_course_format_shares(plot_data)
 #   prepare_course_format_rate_plot_data(payload, axis)
+#   prepare_course_format_major_plot_data(payload, axis, format, n_top), plot_course_format_majors(plot_data)
+#   course_format_colors(formats)
 
 #' A student group under this share of the latest term's attempts is listed
 #' with the other small groups, not on its own.
 COURSE_FORMAT_WHO_MIN_SHARE <- 0.01
+#' A major with fewer attempts than this in a kind of section is listed with
+#' the other small ones there (Which Majors Take Each).
+COURSE_FORMAT_MAJOR_MIN_N <- 10L
+#' The majors under that floor, together.
+COURSE_FORMAT_OTHER_MAJORS <- "All other majors"
+#' The chart of a kind of section's majors draws this many, the most attempts first.
+COURSE_FORMAT_MAJOR_TOP_N <- 10L
 
 .course_formats_check <- function(payload) {
   if (!inherits(payload, "course_formats")) {
@@ -173,6 +183,80 @@ course_format_who_table <- function(payload, axis, min_share = COURSE_FORMAT_WHO
   list(rows = rows, formats = w$formats, term = term, min_term_n = floor_n, n_small = sum(small))
 }
 
+#' Which majors take each kind of section, beside the usual kind
+#'
+#' For each kind of section other than the usual one (COURSE_FORMAT_REFERENCE:
+#' the full term, in person) with the series' floor of attempts in the page's
+#' last term and a major of `min_n` attempts in it, each major's share of its
+#' attempts beside the same major's share of the usual kind's attempts that
+#' term. A section whose code is not
+#' on the file's list is no kind of section here; the code table counts it.
+#'
+#' @param payload build_course_formats() output.
+#' @param axis "length" or "delivery".
+#' @param min_n A major with fewer attempts in a kind of section is in
+#'   COURSE_FORMAT_OTHER_MAJORS there.
+#' @return `rows`: per kind of section listed and major group, `format` (the
+#'   kind's label), `major` (a major code, STUDENT_TERM_NO_MAJOR or
+#'   COURSE_FORMAT_OTHER_MAJORS), `major_label`, `n_attempts` and `share`
+#'   (of the kind's attempts, 0 to 1), `n_reference` and `reference_share`
+#'   (the same students in the usual kind: for All other majors, every major
+#'   not listed on its own; `reference_share` NA when the usual kind has no
+#'   attempt) and `gap` (`share` less `reference_share`, in points). Within a
+#'   kind, the majors with the most attempts first, then All other majors,
+#'   then STUDENT_TERM_NO_MAJOR, so each of the two share columns adds to 1.
+#'   `formats`: the kinds listed, in display order, each named by its
+#'   attempts. `reference`: the usual kind's label; `n_reference`: its
+#'   attempts. `term`, `min_n`, `min_term_n`.
+course_format_major_table <- function(payload, axis, min_n = COURSE_FORMAT_MAJOR_MIN_N) {
+  a <- .course_formats_axis(payload, axis)
+  if (is.null(a$major) || is.null(payload$major_names)) {
+    stop("[course-formats-view.R] course_format_major_table(): the payload holds no series by major.", call. = FALSE)
+  }
+  term <- .course_formats_latest_term(payload)
+  floor_n <- a$major$meta$min_term_n
+  reference <- unname(CEDAR_SECTION_FORMAT_LABELS[[axis]][[COURSE_FORMAT_REFERENCE[[axis]]]])
+  long <- a$major$terms[a$major$terms$term == term, , drop = FALSE]
+  long$format <- as.character(long[[a$col]])
+  totals <- tapply(long$n_attempts, long$format, sum)
+  kinds <- setdiff(levels(droplevels(long[[a$col]])), c(reference, CEDAR_SECTION_FORMAT_NOT_CLASSIFIED))
+  kinds <- kinds[totals[kinds] >= floor_n]
+  usual <- long[long$format == reference, c("major", "n_attempts"), drop = FALSE]
+  n_usual <- sum(usual$n_attempts)
+  label <- function(major) dplyr::coalesce(unname(payload$major_names[major]), major)
+  one_kind <- function(kind) {
+    own <- long[long$format == kind, c("major", "n_attempts"), drop = FALSE]
+    # Every major on either side, so both share columns add to the whole.
+    both <- tibble::tibble(major = union(own$major, usual$major))
+    both$n_attempts <- dplyr::coalesce(own$n_attempts[match(both$major, own$major)], 0L)
+    both$n_reference <- dplyr::coalesce(usual$n_attempts[match(both$major, usual$major)], 0L)
+    none <- both$major == STUDENT_TERM_NO_MAJOR
+    listed <- !none & both$n_attempts >= min_n
+    listed_rows <- both[listed, , drop = FALSE]
+    listed_rows <- listed_rows[order(-listed_rows$n_attempts, label(listed_rows$major)), , drop = FALSE]
+    rest <- both[!listed & !none, , drop = FALSE]
+    others <- if (nrow(rest) > 0L) tibble::tibble(major = COURSE_FORMAT_OTHER_MAJORS, n_attempts = sum(rest$n_attempts),
+                                                n_reference = sum(rest$n_reference))
+    rows <- dplyr::bind_rows(listed_rows, others, both[none, , drop = FALSE])
+    rows$share <- rows$n_attempts / totals[[kind]]
+    rows$reference_share <- if (n_usual > 0L) rows$n_reference / n_usual else NA_real_
+    rows$gap <- 100 * (rows$share - rows$reference_share)
+    tibble::tibble(format = kind, major = rows$major, major_label = label(rows$major), n_attempts = rows$n_attempts,
+                   share = rows$share, n_reference = rows$n_reference, reference_share = rows$reference_share,
+                   gap = rows$gap)
+  }
+  rows <- dplyr::bind_rows(tibble::tibble(format = character(), major = character(), major_label = character(),
+                                          n_attempts = integer(), share = numeric(), n_reference = integer(),
+                                          reference_share = numeric(), gap = numeric()),
+                           lapply(kinds, one_kind))
+  # A kind whose every major is under the floor would show one row of all of
+  # them together: it is not listed.
+  kinds <- intersect(kinds, rows$format[!rows$major %in% c(COURSE_FORMAT_OTHER_MAJORS, STUDENT_TERM_NO_MAJOR)])
+  rows <- rows[rows$format %in% kinds, , drop = FALSE]
+  list(rows = rows, formats = stats::setNames(kinds, unname(totals[kinds])), reference = reference,
+       n_reference = n_usual, term = term, min_n = as.integer(min_n), min_term_n = floor_n)
+}
+
 #' Where each format is taught: its part of each college's attempts, or with
 #' colleges chosen each of their departments'
 #'
@@ -299,7 +383,7 @@ course_format_caveat <- function() {
 #' How a section of the page is counted
 #'
 #' @param payload build_course_formats() output.
-#' @param section "share", "rate", "crossed", "who", "where" or "compare".
+#' @param section "share", "rate", "crossed", "who", "majors", "where" or "compare".
 #' @param compare For "compare", get_course_format_comparison() output.
 #' @return The parts of the dialog, for cedar_method_notes().
 course_format_method_notes <- function(payload, section, compare = NULL) {
@@ -341,6 +425,25 @@ course_format_method_notes <- function(payload, section, compare = NULL) {
         paste0("A format with ", few, " that term has no column."),
         paste0("Groups with less than ", sprintf("%.0f%%", 100 * COURSE_FORMAT_WHO_MIN_SHARE), " of the term's attempts are added together in one row.")),
       current = latest, statistics = "course-formats#share"),
+    majors = list(
+      start = start,
+      count = c(format,
+                paste("A student's major is the primary major on their record for that term. A pre-major is its own group,",
+                      paste0("apart from the major it leads to. A student with no major on record is counted as ",
+                             STUDENT_TERM_NO_MAJOR, ".")),
+                paste("Each kind of section is set beside the usual kind: full-term sections when the page reads how long a",
+                      "section runs, and in-person sections when it reads how it is delivered."),
+                "Each major's two shares are its attempts in each kind, divided by all the attempts in that kind that term.",
+                paste0("The chart shows the ", COURSE_FORMAT_MAJOR_TOP_N, " majors with the most attempts. The table behind it ",
+                       "lists every major, and each of its two share columns adds to 100%.")),
+      left_out = c(
+        paste0("A major with fewer than ", COURSE_FORMAT_MAJOR_MIN_N, " attempts in a kind of section is counted in ",
+               COURSE_FORMAT_OTHER_MAJORS, " there."),
+        paste0("A kind of section with ", few, " that term, or with no major of ", COURSE_FORMAT_MAJOR_MIN_N,
+               " or more attempts, is not shown."),
+        "Sections whose code is not on our list are left out here. The list at the bottom of the page counts them."),
+      caution = "The major is the student's own: a student in another department's course is counted under their own major.",
+      current = latest, statistics = "course-formats#majors"),
     where = if (is.null(m$college)) list(
       start = start, count = c(format, "Each row is the college that offers the courses, and adds to 100%. It shows what share of the college's attempts are in each format."),
       caution = "The college is the one that teaches the course, which may not be the student's own.",
@@ -383,14 +486,52 @@ prepare_course_format_rate_plot_data <- function(payload, axis) {
   dfw_group_line_rows(a$format, a$col, groups, payload$overall)
 }
 
+#' One kind of section's majors, for plot_course_format_majors()
+#'
+#' The majors with the most attempts in the kind of section (All other majors
+#' and the students with no major on record are in the table only), on one
+#' scale for every kind the page's switch offers.
+#'
+#' @param payload build_course_formats() output.
+#' @param axis "length" or "delivery".
+#' @param format One of course_format_major_table()'s kinds of section.
+#' @param n_top How many majors to draw.
+#' @return list(`rows`: the majors drawn, course_format_major_table()'s
+#'   columns, the most attempts first; `format`, `reference`, `term`;
+#'   `colors`: the kind's colour, as the share chart draws it, and the usual
+#'   kind's; `range`: the share axis in percent, from every kind's majors
+#'   drawn, NULL when no kind has one).
+prepare_course_format_major_plot_data <- function(payload, axis, format, n_top = COURSE_FORMAT_MAJOR_TOP_N) {
+  t <- course_format_major_table(payload, axis)
+  if (length(format) != 1L || !format %in% t$formats) {
+    stop("[course-formats-view.R] prepare_course_format_major_plot_data(): format is one of: ",
+         paste(t$formats, collapse = ", "), ".", call. = FALSE)
+  }
+  drawn <- t$rows[!t$rows$major %in% c(COURSE_FORMAT_OTHER_MAJORS, STUDENT_TERM_NO_MAJOR), , drop = FALSE]
+  drawn <- dplyr::slice_head(dplyr::group_by(drawn, format), n = n_top) %>% dplyr::ungroup()
+  values <- 100 * c(drawn$share, drawn$reference_share)
+  colors <- course_format_colors(levels(prepare_course_format_share_plot_data(payload, axis)$format))
+  list(rows = drawn[drawn$format == format, , drop = FALSE], format = format, reference = t$reference, term = t$term,
+       colors = c(format = unname(colors[[format]]), reference = unname(CEDAR_SEMANTIC_COLORS[["reference"]])),
+       range = if (any(is.finite(values))) shared_axis_range(values, pad = 0.25, limits = c(0, 100)))
+}
+
 # ── Plots ────────────────────────────────────────────────────────────────────
 
 #' Each term's attempts as one bar, split by format
 #'
 #' @param plot_data prepare_course_format_share_plot_data() output.
+#' Each format's colour, as every chart on the page draws it
+#'
+#' @param formats The formats the share chart draws, in its order.
+#' @return Colours named by format.
+course_format_colors <- function(formats) {
+  stats::setNames(rep_len(unname(CEDAR_PALETTE), length(formats)), formats)
+}
+
 plot_course_format_shares <- function(plot_data) {
   formats <- levels(plot_data$format)
-  colors <- stats::setNames(rep_len(unname(CEDAR_PALETTE), length(formats)), formats)
+  colors <- course_format_colors(formats)
   p <- plotly::plot_ly()
   for (f in formats) {
     rows <- plot_data[plot_data$format == f, , drop = FALSE]
@@ -412,4 +553,38 @@ plot_course_format_shares <- function(plot_data) {
     # The legend in the bars' order, bottom to top, as the formats are listed.
     showlegend = TRUE, legend = c(.dfw_plot_legend, list(traceorder = "normal"))
   )
+}
+
+#' One kind of section's majors beside the usual kind
+#'
+#' A pair of bars a major: its share of the kind's attempts, and its share of
+#' the usual kind's (full term, in person) below it. Each bar is labelled with
+#' its share and its attempts.
+#'
+#' @param plot_data prepare_course_format_major_plot_data() output, with a
+#'   major to draw.
+plot_course_format_majors <- function(plot_data) {
+  rows <- plot_data$rows
+  if (nrow(rows) == 0L) stop("[course-formats-view.R] plot_course_format_majors(): no major to draw.", call. = FALSE)
+  majors <- factor(rows$major_label, levels = rev(rows$major_label))
+  bar <- function(p, share, n, name, color, side) {
+    label <- paste0(sprintf("%.1f%%", 100 * share), " \u00b7 ", fmt_count(n))
+    plotly::add_trace(
+      p, type = "bar", orientation = "h", y = majors, x = 100 * share, name = name, marker = list(color = color),
+      text = label, textposition = "outside", cliponaxis = FALSE,
+      hovertext = paste0(rows$major_label, "<br>", label, " of the attempts in ", side), hoverinfo = "text")
+  }
+  kind <- paste(plot_data$format, "sections")
+  usual <- paste(plot_data$reference, "sections")
+  # Plotly sets a horizontal group's first trace lowest: the usual kind goes
+  # first, so each major's own bar is on top and the legend reads it first.
+  p <- plotly::plot_ly()
+  p <- bar(p, rows$reference_share, rows$n_reference, usual, plot_data$colors[["reference"]], tolower(usual))
+  p <- bar(p, rows$share, rows$n_attempts, kind, plot_data$colors[["format"]], tolower(kind))
+  plotly::layout(
+    p, barmode = "group", bargap = 0.25,
+    xaxis = list(title = "Share of the attempts in that kind of section", ticksuffix = "%", range = plot_data$range),
+    yaxis = list(title = "", type = "category", automargin = TRUE),
+    # The key above the bars, clear of the axis title under them.
+    showlegend = TRUE, legend = list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom", traceorder = "reversed"))
 }

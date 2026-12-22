@@ -121,6 +121,16 @@ courseFormatsUI <- function(id, campuses, terms, colleges) {
                    p(course_format_compare_caveat()))
       ),
       dashboard_section(
+        "Which Majors Take Each",
+        "Which majors the students in each kind of section come from, beside the usual kind, in the latest term.",
+        method = uiOutput(ns("method_majors")), concept = "course-formats.majors",
+        # One kind of section at a time: the kinds the payload lists (the server writes them).
+        uiOutput(ns("majors_switch")),
+        uiOutput(ns("majors_plot_ui")),
+        cedar_data_panel(reactable::reactableOutput(ns("majors_table")),
+                         description = "Every major in the kind of section chosen, beside the same students in the usual kind.")
+      ),
+      dashboard_section(
         "Length and Delivery Together",
         "The DFW rate of each length of section, by how it is delivered, in the latest term.",
         method = uiOutput(ns("method_crossed")), concept = "course-formats.together",
@@ -430,6 +440,47 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
       p <- payload(); cmp <- compare(); req(p, cmp)
       .course_formats_notes(p, "compare", cmp)
     })
+
+    # ── Which Majors Take Each ──
+    # One kind of section at a time, by a switch the server writes: the kinds
+    # change with the part of the format read and the scope.
+    majors <- reactive({ p <- payload(); req(p); course_format_major_table(p, axis()) })
+    output$majors_switch <- renderUI({
+      t <- majors()
+      if (length(t$formats) == 0L) return(NULL)
+      kept <- isolate(input$cf_major_format)
+      radioButtons(session$ns("cf_major_format"), "Kind of section", choices = unname(t$formats), inline = TRUE,
+                   selected = if (isTRUE(kept %in% t$formats)) kept else t$formats[[1]])
+    })
+    major_format <- reactive({ f <- input$cf_major_format; req(isTRUE(f %in% majors()$formats)); f })
+    output$majors_plot_ui <- renderUI({
+      t <- majors()
+      if (length(t$formats) == 0L) {
+        return(empty_state(paste0("No kind of section other than ", tolower(t$reference), " has a major with ",
+                                  t$min_n, " attempts in ", fmt_term(t$term), ".")))
+      }
+      plotly::plotlyOutput(session$ns("majors_plot"), height = "500px")
+    })
+    output$majors_plot <- plotly::renderPlotly({
+      plot_course_format_majors(prepare_course_format_major_plot_data(payload(), axis(), major_format()))
+    })
+    output$majors_table <- reactable::renderReactable({
+      t <- majors(); f <- major_format()
+      rows <- t$rows[t$rows$format == f, c("major_label", "n_attempts", "share", "n_reference", "reference_share", "gap"),
+                     drop = FALSE]
+      rows$gap <- fmt_points(rows$gap, unit = FALSE)
+      .dfw_rates_table(rows, list(
+        major_label = reactable::colDef(name = "Major", minWidth = 260),
+        n_attempts = cedar_count_coldef("Attempts"),
+        share = cedar_share_coldef("Share"),
+        n_reference = cedar_count_coldef("Attempts"),
+        reference_share = cedar_share_coldef("Share"),
+        gap = reactable::colDef(name = "Difference, points", align = "right", minWidth = 110)
+      ), page_size = 15L, columnGroups = list(
+        reactable::colGroup(name = paste(f, "sections"), columns = c("n_attempts", "share")),
+        reactable::colGroup(name = paste(t$reference, "sections"), columns = c("n_reference", "reference_share"))))
+    })
+    output$method_majors <- renderUI({ p <- payload(); req(p); .course_formats_notes(p, "majors") })
 
     output$crossed_table <- reactable::renderReactable({
       p <- payload(); req(p)

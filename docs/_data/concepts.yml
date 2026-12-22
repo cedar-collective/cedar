@@ -355,6 +355,13 @@ concepts:
     shows where its students were when the term began: in their first term
     here, or sophomores, juniors or seniors. Compare each column with the first
     one, which is all sections together.
+  course-formats.majors: >-
+    Some kinds of section are taken mostly by the students of a few majors: a
+    program may put its own courses online or in half-terms. For each kind of
+    section other than the usual one, this shows the majors its students come
+    from, each beside the same major's share of the usual kind (full-term or
+    in-person sections), so you can see which majors are there more than
+    usual.
   course-formats.where: >-
     Some colleges teach much more online, or in half-terms, than others. For
     each college that offers courses at this level, or each department of the

@@ -523,6 +523,20 @@ test_that("name_program_codes reads programs.csv through dims, the every-college
   expect_equal(name_program_codes(c(NA, ""), test_dims), stats::setNames(character(0), character(0)))
 })
 
+test_that("SM01: each row's major is its student's in the row's term, and is named with its code", {
+  majors <- student_term_major(sm01$rows, sm01$student_terms)
+  # M-1 changed major: each term keeps its own.
+  expect_identical(majors, c("HIST", "PSY", STUDENT_TERM_NO_MAJOR, STUDENT_TERM_NO_MAJOR, "FANT", "PSY"))
+  expect_error(student_term_major(sm01$orphan, sm01$student_terms), "1 row\\(s\\) have no row")
+  expect_error(student_term_major(sm01$rows, sm01$student_terms[c("student_id", "term")]), "primary_major_code")
+  expect_error(student_term_major(sm01$rows, NULL), "Pass student_terms")
+  # Named with the code; a pre-major said to be one; an unnamed code is itself; no major keeps its name, last.
+  expect_identical(name_major_groups(c(majors, "ZZZZ"), test_dims),
+                   c(HIST = "History (HIST)", PSY = "Psychology (PSY)", FANT = "Anthropology (pre-major, FANT)",
+                     ZZZZ = "ZZZZ", "No major on record" = STUDENT_TERM_NO_MAJOR))
+  expect_identical(name_major_groups(character(0), test_dims), stats::setNames(character(0), character(0)))
+})
+
 test_that("the loaded class list carries no student description (ADR-001 step 5)", {
   # The saved fixture has every column; the loaded one, as global.R and setup.R
   # load it, has none of the student-term columns, which readers attach.

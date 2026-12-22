@@ -53,6 +53,9 @@ changelog:
       - kind: clearer
         text: "A Degree Explorer map whose catalog page is unclear in places CEDAR has not settled now says how many, under the bar at the top, with a link to Catalog Issues set to that program, where each is set out in the catalog's own words."
         tab: "degree-explorer"
+      - kind: new
+        text: "Course Formats shows which majors take each kind of section. A new section, Which Majors Take Each, picks one kind at a time (a half term, an intersession, online, hybrid) and draws the ten majors with the most attempts in it, each beside the same major's share of full-term or in-person sections, so a program that relies on online or half-term courses stands out. The table behind the chart lists every major with its attempts on both sides."
+        tab: "course-formats"
 
   - version: "v2.6.0"
     date: "2026-12-12"

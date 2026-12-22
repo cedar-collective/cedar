@@ -20,6 +20,12 @@
         Who takes each, Fall 2022 (share of the format's attempts): Full term | Second half
           First term here                 50.0%  50.0%
           Sophomore                       50.0%  50.0%
+        Which majors take each, Fall 2022 (share of the kind's attempts, then of full term attempts)
+          Second half, 40 attempts
+            Psychology (PSY)                                65.0%   11.1%
+            Anthropology (pre-major, FANT)                  25.0%    0.0%
+            All other majors                                10.0%   66.7%
+            No major on record                               0.0%   22.2%
         Where each is taught, Fall 2022 (share of the college's attempts): Full term | First half | Second half
           College of Arts and Sciences    70.0%   0.0%  30.0%
           University College              50.0%  25.0%  25.0%
@@ -36,6 +42,12 @@
         Who takes each, Fall 2022 (share of the format's attempts): In person | Online | Not classified
           First term here                 50.0%  50.0%  50.0%
           Sophomore                       50.0%  50.0%  50.0%
+        Which majors take each, Fall 2022 (share of the kind's attempts, then of in person attempts)
+          Online, 50 attempts
+            Psychology (PSY)                                52.0%    0.0%
+            Anthropology (ANTH)                             20.0%    0.0%
+            Anthropology (pre-major, FANT)                  20.0%    0.0%
+            All other majors                                 8.0%  100.0%
         Where each is taught, Fall 2022 (share of the college's attempts): In person | Online | Not classified
           College of Arts and Sciences    30.0%  30.0%  40.0%
           University College              50.0%  50.0%   0.0%
@@ -112,6 +124,24 @@
       Groups with less than 1% of the term's attempts are added together in one row.
       These figures are for Fall 2022, the latest term with grades.
       course-formats#share
+
+---
+
+    Code
+      writeLines(unlist(course_format_method_notes(p, section)))
+    Output
+      We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
+      We put each attempt in a format using the class schedule. Length comes from the part of the term the section is listed in, and delivery from its delivery code. The list of codes is at the bottom of the page. A code that is not on the list is counted as Not classified.
+      A student's major is the primary major on their record for that term. A pre-major is its own group, apart from the major it leads to. A student with no major on record is counted as No major on record.
+      Each kind of section is set beside the usual kind: full-term sections when the page reads how long a section runs, and in-person sections when it reads how it is delivered.
+      Each major's two shares are its attempts in each kind, divided by all the attempts in that kind that term.
+      The chart shows the 10 majors with the most attempts. The table behind it lists every major, and each of its two share columns adds to 100%.
+      A major with fewer than 10 attempts in a kind of section is counted in All other majors there.
+      A kind of section with fewer than 30 attempts that term, or with no major of 10 or more attempts, is not shown.
+      Sections whose code is not on our list are left out here. The list at the bottom of the page counts them.
+      The major is the student's own: a student in another department's course is counted under their own major.
+      These figures are for Fall 2022, the latest term with grades.
+      course-formats#majors
 
 ---
 
