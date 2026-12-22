@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | Defect | `test-ci.R`'s snapshot of `./run-tests.sh`'s "time by stage" masks each duration as `m:ss` but keeps the padding before it, so a stage of ten minutes or more (one more digit, one less space) fails the snapshot. Seen once on a loaded Mac; passes on a rerun. No number in the app is affected |
 | [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Defect | Course Dynamics run for a course with no students on the campus chosen (a branch course with Campus set to ABQ) draws its headings over empty sections, with one table in error, where it should say the course was not taught there. |
 | [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Defect | Some courses renumbered for Spring and Fall 2026 have no row in `code_history.csv` (Operations Management, `MGMT 300` to `BUSA 3001`, is one), so each is two courses to every analysis that follows a course across terms, and a degree plan that names the new number matches no student who took the old one. Of the 377 course numbers the degree plans name, 18 first appear after Fall 2025 with no confirmed rename behind them. Across the schedule, 41 renumberings (business, population health, four others) are drafted with their evidence and wait on a person's confirmation. Graduation > What They Took counts the plan numbers it could not have matched and says so. |
 | [I139](#i139--four-readers-do-not-yet-read-a-crosslisted-classs-listings-on-their-own-seats) | Defect | Enrollment > Courses and Course Topics leave a crosslisted section's fill blank on the older reading that its listings share one set of seats; Regstats' full-course screen leaves out a course that is only another class's partner code (12 to 15 a term would be listed, most with room under the class's other code, which the table cannot yet say); and the projections' history reads a class's scheduled seats under its home listing only (not measured). Each listing has its own limit (I138) |
@@ -176,6 +177,26 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I152 — The runner's timing snapshot fails when a stub stage takes ten minutes
+
+**Status:** open.
+**Found:** 2026-12-22, `./run-tests.sh --changed` on local main (the Course
+Formats program-only change): `test-ci.R:298` failed with "Snapshot of code
+has changed", the lines `app responds at http://localhost:3838/` and `in all`
+one space narrower than the snapshot. `testthat::test_file("tests/testthat/test-ci.R")`
+alone passed straight after (147 passed).
+**Severity:** low. A test fails for no fault; no number in the app is touched.
+**Cause:** `steady()` (`tests/testthat/test-ci.R`) rewrites each duration
+`[0-9]+:[0-9]{2}` to `m:ss` but leaves the spaces the runner pads it with, and
+the runner right-aligns its times: `   0:05` and `  10:05` both become `m:ss`
+with a different number of spaces in front.
+**Reproduce:** run the test while the machine is busy enough that the stub
+run's "app responds" stage passes ten minutes, or put a ten-minute stage in
+its history by hand.
+**Done when:** `steady()` masks the padding with the duration (for example
+`" *[0-9]+:[0-9]{2}"` to a fixed-width `m:ss`) and the snapshot is accepted
+once.
 
 ## I151 — Attempted credits added up here leave out courses a student withdrew from
 
