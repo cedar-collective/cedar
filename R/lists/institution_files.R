@@ -74,10 +74,13 @@ CEDAR_MAPPING_FILE_SPECS <- list(
                "status", "evidence", "notes"),
   # in_college: blank, or the one college where this row applies instead of the
   # code's every-college row. college_code: blank, or this program's college
-  # when it differs from its unit's.
+  # when it differs from its unit's. accelerated_online: TRUE for a program
+  # whose students take their classes in sections of their own, on a calendar
+  # of their own (an accelerated online program), stated per code like
+  # is_pre_major and read through accelerated_online_codes(); FALSE otherwise.
   programs = c("program_code", "in_college", "program_name", "unit_code",
-               "college_code", "is_pre_major", "leads_to", "basis", "status",
-               "evidence", "notes"),
+               "college_code", "is_pre_major", "leads_to", "accelerated_online",
+               "basis", "status", "evidence", "notes"),
   # Which code replaced which (ADR-001 step 4; ROADMAP "Code history"): one
   # row per succession. kind: subject (every course of the subject kept its
   # number: SOC 371 became SOCI 371), course (one course renumbered: MGMT 340
@@ -305,10 +308,12 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   hold_codes = c("hold_code", "hold", "blocks_registration", "kind", "source", "note"),
   # One row per code of a section's part of term (axis `length`) or delivery
   # method (axis `delivery`): which of the platform's formats the code is
-  # (CEDAR_SECTION_FORMAT_LABELS), and a note. The blank code is a section with
-  # nothing recorded on that axis. Read by R/lists/section_formats.R; Bird's
-  # Eye > Course Formats shows it.
-  section_formats = c("axis", "code", "format", "note")
+  # (CEDAR_SECTION_FORMAT_LABELS), whether the code marks a section kept for
+  # one program's own students (program_only, TRUE or FALSE: an accelerated
+  # online program's sections, left out where a page says so), and a note.
+  # The blank code is a section with nothing recorded on that axis. Read by
+  # R/lists/section_formats.R; Bird's Eye > Course Formats shows it.
+  section_formats = c("axis", "code", "format", "program_only", "note")
 )
 CEDAR_CAMPUS_KINDS <- c("main", "online", "branch")
 # Where a population group can be the preselected choice: the Pathways major
@@ -836,6 +841,10 @@ validate_mapping_files <- function(files) {
   add("unknown basis", setdiff(pr$basis, CEDAR_PROGRAM_BASES))
   add("unknown status", setdiff(pr$status, CEDAR_PROGRAM_STATUSES))
   add("is_pre_major must be TRUE or FALSE:", setdiff(pr$is_pre_major, c("TRUE", "FALSE")))
+  add("accelerated_online must be TRUE or FALSE:", setdiff(pr$accelerated_online, c("TRUE", "FALSE")))
+  # The flag is the program's, so every row of one code states the same one.
+  mixed <- tapply(pr$accelerated_online, pr$program_code, function(x) length(unique(x)) > 1L)
+  add("accelerated_online differs between the rows of", names(mixed)[mixed])
   add("unit_code not in units.csv:", setdiff(pr$unit_code[!blank(pr$unit_code)], files$units$unit_code))
   add("in_college not in colleges.csv:",
       setdiff(pr$in_college[!blank(pr$in_college)], files$colleges$college_code))

@@ -23,7 +23,7 @@ review_files <- list(
     program_code = c("NURS", "FRAD", "ZZZZ"), in_college = "",
     program_name = c("Nursing", "Radiologic Sciences", "Ghost"),
     unit_code = c("NURS", "RADS", ""), college_code = "", is_pre_major = c("FALSE", "TRUE", "FALSE"),
-    leads_to = "", basis = c("decided", "inherited", "unresolved"),
+    leads_to = "", accelerated_online = "FALSE", basis = c("decided", "inherited", "unresolved"),
     status = c("confirmed", "proposed", "proposed"), evidence = "", notes = ""),
   settings = data.frame(setting = c("mapping_files_url", "source_files_url"),
                         value = c("https://github.com/org/repo/blob/main/institution/x",
@@ -109,8 +109,8 @@ counting_rule_tables <- local({
 # test needs the file and nothing in particular in it.
 mapping_program_row <- data.frame(
   program_code = "HIST", in_college = "", program_name = "HIST", unit_code = "HIST",
-  college_code = "", is_pre_major = "FALSE", leads_to = "", basis = "decided",
-  status = "confirmed", evidence = "", notes = "")
+  college_code = "", is_pre_major = "FALSE", leads_to = "", accelerated_online = "FALSE",
+  basis = "decided", status = "confirmed", evidence = "", notes = "")
 
 mapping_subject_row <- data.frame(
   subject_code = "HIST", in_college = "AS", in_level = "", unit_code = "HIST",
@@ -171,7 +171,7 @@ mapping_programs <- local({
     "attach",     "FBCH",        "",          "HIST",     "",            "TRUE",        "BCHM",    "decided",       "confirmed",
     "attach",     "UNDC",        "",          "",         "AS",          "FALSE",       "",        "no_unit",       "confirmed"
   ) %>%
-    mutate(program_name = program_code, evidence = "", notes = "")
+    mutate(program_name = program_code, accelerated_online = "FALSE", evidence = "", notes = "")
   lapply(split(rows[names(mapping_program_row)], rows$table), as.data.frame)
 })
 
@@ -1262,7 +1262,7 @@ anomaly_ratio_degrees <- local({
 audit_files <- local({
   prog <- function(code, unit, pre = "FALSE") data.frame(
     program_code = code, in_college = "", program_name = code, unit_code = unit,
-    college_code = "", is_pre_major = pre, leads_to = "", basis = "decided",
+    college_code = "", is_pre_major = pre, leads_to = "", accelerated_online = "FALSE", basis = "decided",
     status = "confirmed", evidence = "", notes = "")
   list(
     colleges = data.frame(college_code = c("ARTS", "SOSC", "STEM", "NURS", "BUS"),
@@ -3398,7 +3398,7 @@ section_formats_sf <- validate_section_formats(data.frame(
   axis = c("length", "length", "length", "length", "delivery", "delivery", "delivery", "delivery"),
   code = c("1", "1H", "2H", "", "ENH", "", "ONL", "HYB"),
   format = c("full", "first_half", "second_half", "other", "in_person", "in_person", "online", "hybrid"),
-  note = "", stringsAsFactors = FALSE))
+  program_only = "FALSE", note = "", stringsAsFactors = FALSE))
 
 # attach_section_format()'s own input: five rows of a class list and the
 # schedule beside them. CRN 10001 is a full-term in-person section in Fall

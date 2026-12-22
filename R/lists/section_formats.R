@@ -6,7 +6,11 @@
 # read and validated here at load: one row per axis and code, naming one of
 # the platform's formats below. The blank code is a section with nothing
 # recorded on that axis. A code in the data with no row is not classified: it
-# is counted and shown as such, never taken for the commonest format.
+# is counted and shown as such, never taken for the commonest format. A row may
+# also say its code marks a section kept for one program's own students
+# (`program_only`): an accelerated online program's sections, which a page
+# that compares like with like leaves out. Only the file says so; a code it
+# does not hold is never program-only.
 # Bird's Eye > Course Formats reads the file (R/branches/section-formats.R).
 
 #' The two things that make a section's format.
@@ -31,11 +35,21 @@ CEDAR_SECTION_FORMAT_NOT_CLASSIFIED <- "Not classified"
 #' @param intersession The part-of-term codes settings.csv names as an
 #'   intersession: each must be an intersession here too, so the two files
 #'   cannot say different things about one code.
-#' @return The table with `line`, the file line of each row. Stops listing
-#'   every problem otherwise.
+#' @return The table with `line`, the file line of each row, and
+#'   `program_only` as logical. Stops listing every problem otherwise.
 validate_section_formats <- function(df, intersession = character(0)) {
   problems <- character(0)
   df$code <- trimws(df$code)
+  if (!"program_only" %in% names(df)) {
+    problems <- c(problems, "section_formats.csv: no program_only column")
+  } else {
+    flag <- .csv_flag(as.character(df$program_only))
+    if (anyNA(flag)) {
+      problems <- c(problems, paste0("section_formats.csv: program_only must be TRUE or FALSE, got ",
+                                     paste(unique(df$program_only[is.na(flag)]), collapse = ", ")))
+    }
+    df$program_only <- flag
+  }
   bad <- !df$axis %in% CEDAR_SECTION_FORMAT_AXES
   if (any(bad)) {
     problems <- c(problems, paste0("section_formats.csv: axis must be one of ",

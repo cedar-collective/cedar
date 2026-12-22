@@ -129,6 +129,11 @@ confirmed it (`status`).
   carries no associate degrees, so "no degrees" is no evidence there (ISSUES I18).
 - **`leads_to`** translates a pre-major to its major and nothing else. **Look
   for** a target whose name is not the pre-major's own degree.
+- **`accelerated_online`** marks a program whose students are taught in
+  sections of their own. **Look for** a proposal whose evidence share
+  ("N% of its students' registrations in program-only sections") is near the
+  half-way line, or a code marked by rule whose share is low (UNM's XPE).
+  Every row of one code must agree.
 - **`basis = no_unit`** — programs no department owns, such as Non-Degree and
   Undecided. **The bar is "nothing owns this", never "nobody has worked out
   what owns this."** A no_unit row may still name a college (Undecided: UC).
@@ -273,26 +278,32 @@ the code's row:
 | Choose another unit | `unit_code`, `basis` → `decided`, `status` → `confirmed` |
 | Say nothing owns it | `unit_code` blank, `basis` → `no_unit`, `status` → `confirmed` |
 | Mark a pre-major | `is_pre_major` → `TRUE`; `leads_to` → its own degree's program code, if it has one |
+| Mark an accelerated online program | `accelerated_online` → `TRUE` on every row of the code |
 | Credit a different college | `college_code` (a program's own college; a subject row's credited college) |
 
 **Write the reason in `notes`**, with the date. An unexplained mapping is the
 next person's unanswerable question. Commit on a branch, one decision per
 commit, through a pull request: the app never edits the files.
 
-### 3. Restart — nothing is rebuilt
+### 3. Restart, after the measure tables are rebuilt
 
 No saved table stores a unit or a college (ADR-001 step 3): the app attaches
 every one when it starts, from the files as deployed
 (`attach_default_units()`, `R/branches/dims.R`). A merged edit takes effect at
 the next start, and the deploy restarts the app. The running app keeps what it
 attached until it restarts: the morning job (`restart-cedar.sh --update`)
-restarts it, a bare `update-data.sh` run does not. Locally, restart the app or
-re-source `scripts/cedar-repl.R`. Admin > Data & Usage > Mappings states what
-was read at startup; there is no STALE state to clear.
+restarts it, a bare `update-data.sh` run does not. Admin > Data & Usage >
+Mappings states what was read at startup; there is no STALE state to clear.
 
-(`scripts/rebuild-programs-if-mappings-changed.R` still runs on every deploy
-and refresh, under its historical name, but builds only `cedar_student_terms`
-when that table is missing or stale.)
+**The measure tables are stamped with the mapping files**, so any edit to them,
+a note included, makes `cedar_attempts`, `cedar_course_terms` and
+`cedar_course_flows` stale, and the app refuses to start on stale ones. The
+deploy rebuilds them (`scripts/rebuild-programs-if-mappings-changed.R`, under
+its historical name, which also builds `cedar_student_terms` when that is
+missing or stale), in minutes, before the app starts. Locally, rebuild them
+before restarting the app (`Rscript --vanilla R/data-parsers/transform-to-cedar.R
+--tables measures`, or its Docker one-off over the data the local app reads), or
+re-source `scripts/cedar-repl.R` for a look that needs no measure table.
 
 ### 4. Verify
 

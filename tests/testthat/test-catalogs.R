@@ -326,6 +326,33 @@ test_that("a college-specific row wins in its college: the branch campuses", {
   expect_true(is.na(unit_of("XXXUNKNOWN", "ZZ")))
 })
 
+test_that("UNM's accelerated online programs are its X codes, stated in programs.csv", {
+  # The user's rule (2026-12-22): UNM's X codes are its accelerated online
+  # programs, whose students are taught in sections of their own. The file
+  # states it per code; accelerated_online_codes() reads the file, never the
+  # letter.
+  codes <- accelerated_online_codes(test_dims)
+  expect_setequal(codes, unique(unm_programs$program_code[startsWith(unm_programs$program_code, "X")]))
+  expect_length(codes, 33L)
+  # A pre-major of one is one too (XFBA leads to XBAD).
+  expect_true(all(c("XBAD", "XFBA") %in% codes))
+})
+
+test_that("the programs validator wants accelerated_online stated, the same on every row of a code", {
+  bad <- mapping_programs$colleges
+  bad$accelerated_online[bad$program_code == "GUES"] <- "maybe"
+  dir <- do.call(write_mapping_dir, c(one_unit, list(programs = bad)))
+  expect_error(read_institution_mappings(dir), "accelerated_online must be TRUE or FALSE: maybe")
+  # CRIM has an every-college row and a row for college AD: one program, one flag.
+  bad <- mapping_programs$colleges
+  bad$accelerated_online[bad$program_code == "CRIM" & bad$in_college == "AD"] <- "TRUE"
+  dir <- do.call(write_mapping_dir, c(one_unit, list(programs = bad)))
+  expect_error(read_institution_mappings(dir), "accelerated_online differs between the rows of CRIM")
+  bad$accelerated_online[bad$program_code == "CRIM"] <- "TRUE"
+  dir <- do.call(write_mapping_dir, c(one_unit, list(programs = bad)))
+  expect_equal(accelerated_online_codes(build_cedar_dims(read_institution_mappings(dir))), "CRIM")
+})
+
 test_that("major_to_dept and premajor_leads_to are read from programs.csv", {
   skip_if_no_lookups()
   pr <- unm_programs

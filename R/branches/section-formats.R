@@ -11,6 +11,12 @@
 # not hold, is "Not classified": counted and named as such
 # (section_format_gaps()), never folded into another format.
 #
+# A row is `program_only` when the file marks its part of term or its delivery
+# as a section kept for one program's own students (an accelerated online
+# program's sections). Only the file says so: a code it does not hold, or a
+# section the schedule does not hold, is not program-only, and stays visible
+# as "Not classified".
+#
 # Exported functions:
 #   attach_section_format(rows, sections, formats)
 #   section_format_name(axis, codes, formats)   a code's format, for a reader with no CRN
@@ -34,15 +40,19 @@ SECTION_FORMAT_COLS <- c(length = "length_format", delivery = "delivery_format")
 #' @param formats `CEDAR_SECTION_FORMATS` (validate_section_formats()).
 #' @return `rows` with `length_code` and `delivery_code` (the codes as
 #'   recorded; `delivery_code` NA where the schedule holds no row for the
-#'   section) and `length_format` and `delivery_format`: factors, the
-#'   platform's formats in display order and then "Not classified".
+#'   section), `length_format` and `delivery_format` (factors, the platform's
+#'   formats in display order and then "Not classified") and `program_only`
+#'   (TRUE where the file marks either code as a program's own section).
 attach_section_format <- function(rows, sections, formats) {
   missing <- setdiff(c("term", "crn", "part_term"), names(rows))
   if (length(missing)) stop("[section-formats.R] attach_section_format(): rows lack ", paste(missing, collapse = ", "), call. = FALSE)
   missing <- setdiff(c("term", "crn", "delivery_method"), names(sections))
   if (length(missing)) stop("[section-formats.R] attach_section_format(): sections lack ", paste(missing, collapse = ", "), call. = FALSE)
-  missing <- setdiff(c("axis", "code", "format"), names(formats))
+  missing <- setdiff(c("axis", "code", "format", "program_only"), names(formats))
   if (length(missing)) stop("[section-formats.R] attach_section_format(): formats lack ", paste(missing, collapse = ", "), call. = FALSE)
+  if (!is.logical(formats$program_only)) {
+    stop("[section-formats.R] attach_section_format(): pass formats as validate_section_formats() returns them.", call. = FALSE)
+  }
 
   key <- tibble::tibble(term = as.integer(sections$term), crn = as.character(sections$crn),
                         delivery_code = .section_format_code(sections$delivery_method)) %>%
@@ -58,6 +68,11 @@ attach_section_format <- function(rows, sections, formats) {
 
   rows$length_format <- section_format_name("length", rows$length_code, formats)
   rows$delivery_format <- section_format_name("delivery", rows$delivery_code, formats)
+  marked <- function(axis, codes) {
+    of_axis <- formats[formats$axis == axis & formats$program_only, , drop = FALSE]
+    !is.na(codes) & codes %in% of_axis$code
+  }
+  rows$program_only <- marked("length", rows$length_code) | marked("delivery", rows$delivery_code)
   rows
 }
 

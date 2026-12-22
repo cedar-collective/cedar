@@ -507,7 +507,7 @@ test_that("name_program_codes reads programs.csv through dims, the every-college
   dims$programs <- rbind(
     data.frame(program_code = "HIST", in_college = "AS", program_name = "History (A&S)",
                unit_code = "HIST", college_code = "", is_pre_major = "FALSE", leads_to = "",
-               basis = "override", status = "confirmed", evidence = "", notes = ""),
+               accelerated_online = "FALSE", basis = "override", status = "confirmed", evidence = "", notes = ""),
     dims$programs)
   expect_equal(name_program_codes("HIST", validate_cedar_dims(dims)), c(HIST = "History"))
 

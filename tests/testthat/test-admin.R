@@ -284,7 +284,7 @@ test_that("the mapping reference tables carry every confirmed row, with names", 
     program_code = c("NOND", "BADM"), in_college = c("", "AD"),
     program_name = c("Non-Degree", "Business Administration"),
     unit_code = c("", "BUSA"), college_code = "", is_pre_major = "FALSE", leads_to = "",
-    basis = c("no_unit", "decided"), status = "confirmed", evidence = "", notes = ""))
+    accelerated_online = "FALSE", basis = c("no_unit", "decided"), status = "confirmed", evidence = "", notes = ""))
   files$units <- data.frame(unit_code = c("NURS", "BUSA", "HLED", "HED"),
                             unit_name = c("Nursing", "Business (Branch)", "Health Ed (Branch)", "Health Education"),
                             college_code = c("NU", "AD", "AD", "EH"), kind = "department", notes = "")
@@ -324,7 +324,8 @@ test_that("a unit's scope names every confirmed subject and program row behind i
     program_code = c("FNRS", "BADM"), in_college = c("", "AD"),
     program_name = c("Pre-Nursing", "Business Administration"),
     unit_code = c("NURS", "BUSA"), college_code = "", is_pre_major = c("TRUE", "FALSE"),
-    leads_to = c("NURS", ""), basis = "decided", status = "confirmed", evidence = "", notes = ""))
+    leads_to = c("NURS", ""), accelerated_online = "FALSE", basis = "decided", status = "confirmed",
+    evidence = "", notes = ""))
   files$units <- data.frame(unit_code = c("NURS", "BUSA", "HLED"),
                             unit_name = c("Nursing", "Business (Branch)", "Health Ed (Branch)"),
                             college_code = c("NU", "AD", ""), kind = "department", notes = "")

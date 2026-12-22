@@ -410,6 +410,21 @@ college_choices <- function(codes, dims) {
   stats::setNames(codes[ord], ifelse(names_[ord] == codes[ord], codes[ord], paste0(names_[ord], " (", codes[ord], ")")))
 }
 
+#' The programs whose students are taught in sections of their own
+#'
+#' The program codes programs.csv marks `accelerated_online`: programs whose
+#' students take their classes in sections kept for them, on a calendar of
+#' their own. A reader that compares students who chose a kind of section with
+#' those who did not leaves these students out, since their program chose for
+#' them. Stated per code in the file, never inferred from a code's letters.
+#'
+#' @return A sorted character vector of program codes (empty when none).
+accelerated_online_codes <- function(dims) {
+  validate_cedar_dims(dims)
+  pr <- dims$programs
+  sort(unique(pr$program_code[pr$accelerated_online == "TRUE"]))
+}
+
 #' Which subjects each unit teaches
 #'
 #' One row per confirmed (subject, unit, college) in subjects.csv. A subject taught under two units (or credited to two colleges) has a row

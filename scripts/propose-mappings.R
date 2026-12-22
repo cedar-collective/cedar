@@ -25,6 +25,13 @@
 #      more than students overall do.
 # A minor or second major that is also someone's primary major needs no tier:
 # programs.csv is keyed by code, so it shares the primary major's row.
+#
+# accelerated_online is proposed from where the code's students are taught:
+# TRUE when at least half of their registrations are in sections that
+# section_formats.csv marks program_only (UNM's X codes: 69-97%; no other code
+# reaches 25%), with the share in the evidence. A code with fewer than 20
+# such registrations is proposed FALSE and its evidence says it was not
+# measured, for the reviewer to settle.
 
 args <- commandArgs(trailingOnly = TRUE)
 write_rows <- "--write" %in% args
@@ -125,6 +132,15 @@ course_lift <- enrolments %>% filter(code %in% new_codes) %>%
   inner_join(unit_base, by = "unit_code") %>% mutate(lift = share / base) %>%
   filter(n >= 5, lift > 1) %>% arrange(code, desc(lift))
 
+# Where each new code's students are taught: the share of their registrations
+# in sections kept for one program's own students.
+own_sections <- enrolments %>% filter(code %in% new_codes) %>%
+  inner_join(cedar_registrations %>% filter(registration_status_code %in% STATUS_REGISTERED) %>%
+               select(student_id, term, crn, part_term),
+             by = c("student_id", "term"), relationship = "many-to-many")
+own_sections <- attach_section_format(own_sections, cedar_sections, CEDAR_SECTION_FORMATS) %>%
+  group_by(code) %>% summarize(n = n(), share = mean(program_only), .groups = "drop")
+
 subject_units <- files$subjects %>% distinct(subject_code, unit_code) %>%
   group_by(subject_code) %>% filter(n() == 1) %>% ungroup()
 unit_by_name <- setNames(files$units$unit_code, norm_name(files$units$unit_name))
@@ -209,9 +225,16 @@ for (k in seq_len(nrow(proposals))) {
     ev <- c(ev, sprintf("majors in college %s on %.0f%% of %d rows, unlike its unit's %s",
                         college, 100 * cc$n[1] / sum(cc$n), sum(cc$n), unit_college))
   }
+  os <- own_sections[own_sections$code == p$code, ]
+  measured <- nrow(os) == 1L && os$n >= 20
+  online <- measured && os$share >= 0.5
+  ev <- c(ev, if (measured) sprintf("%.0f%% of its students' %d registrations in program-only sections",
+                                    100 * os$share, os$n)
+              else "accelerated_online not measured: under 20 registrations")
   rows_out[[k]] <- tibble(program_code = p$code, in_college = "", program_name = p$program_name,
          unit_code = res$unit, college_code = college, is_pre_major = ifelse(p$is_pre_major, "TRUE", "FALSE"),
-         leads_to = coalesce(p$leads_to, ""), basis = res$basis, status = "proposed",
+         leads_to = coalesce(p$leads_to, ""), accelerated_online = ifelse(online, "TRUE", "FALSE"),
+         basis = res$basis, status = "proposed",
          evidence = paste(c(ev, res$why), collapse = "; "), notes = "")
 }
 out <- bind_rows(rows_out)

@@ -304,7 +304,8 @@ test_that("a program's unit comes from programs.csv; anything unconfirmed has no
     program_name = c("Doctor of Pharmacy", "Forensic Anthropology", "History", "Art"),
     unit_code = c("PHRM", "ANTH", "HIST", "ARTS"), college_code = "",
     is_pre_major = c("TRUE", "FALSE", "FALSE", "FALSE"),
-    leads_to = "", basis = c("decided", "decided", "source_department", "course_taking"),
+    leads_to = "", accelerated_online = "FALSE",
+    basis = c("decided", "decided", "source_department", "course_taking"),
     status = c("confirmed", "confirmed", "confirmed", "proposed"), evidence = "", notes = "")
   # History names a major, so the name-to-code fill could reach EC14-C's
   # History concentration if it applied to concentrations (I21).

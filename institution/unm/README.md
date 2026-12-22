@@ -14,7 +14,7 @@ and the generated [2026–2027 rules](shared_requirements/2026-2027/RULES.md).
 | `colleges.csv` | college | `college_code`, `college_name`, `source_names` |
 | `units.csv` | unit (department) | `unit_code`, `unit_name`, `college_code`, `kind`, `notes` |
 | `subjects.csv` | course subject, optionally within a section college or level | `subject_code`, `in_college`, `in_level`, `unit_code`, `college_code`, `status`, `evidence`, `notes` |
-| `programs.csv` | program code (optionally within a college) | `program_code`, `in_college`, `program_name`, `unit_code`, `college_code`, `is_pre_major`, `leads_to`, `basis`, `status`, `evidence`, `notes` |
+| `programs.csv` | program code (optionally within a college) | `program_code`, `in_college`, `program_name`, `unit_code`, `college_code`, `is_pre_major`, `leads_to`, `accelerated_online`, `basis`, `status`, `evidence`, `notes` |
 | `code_history.csv` | a code that replaced another (a subject, a course or a program) | `kind`, `from_code`, `to_code`, `effective_term`, `scope`, `basis`, `status`, `evidence`, `notes` |
 | `source_departments.csv` | department name as Banner exports it | `source_name`, `unit_code`, `kind`, `notes` |
 | `settings.csv` | institution setting | `setting`, `value` |
@@ -32,7 +32,7 @@ and the generated [2026–2027 rules](shared_requirements/2026-2027/RULES.md).
 | `program_name_aliases.csv` | variant program name | `source_name`, `program_name` |
 | `topic_titles.csv` | section title merged into another topic of its course | `subject_course`, `title`, `topic`, `notes` |
 | `hold_codes.csv` | hold code of the Student Holds report | `hold_code`, `hold`, `blocks_registration`, `kind`, `source`, `note` |
-| `section_formats.csv` | part-of-term code or delivery code of a section | `axis`, `code`, `format`, `note` |
+| `section_formats.csv` | part-of-term code or delivery code of a section | `axis`, `code`, `format`, `program_only`, `note` |
 
 **Every row is one line.** No blank lines and no line breaks inside a field:
 Admin > Mappings links to rows by line number, and the loader refuses a file
@@ -134,6 +134,15 @@ class lists for `subjects.csv`, all four for `units.csv` or `colleges.csv`.
     `college_code`; the mapping assistant, which gives a pre-major its target's
     unit (`basis = inherited`); and the named population groups in Pathways and projections, which count a
     program's pre-majors through it.
+- **`accelerated_online` marks a program whose students are taught in
+  sections of their own** (`TRUE` / `FALSE`), on a calendar of their own: an
+  accelerated online program. Every row of one code says the same. Stated, not
+  read from the code's letters: at UNM it is every X code (decided
+  2026-12-22), each row's `notes` giving the share of its students'
+  registrations in MOPS sections. A page that compares students who chose a
+  kind of section with those who did not leaves these students out, since
+  their program chose for them (`accelerated_online_codes()`). The mapping
+  assistant proposes it from that share (`TRUE` at half or more).
 - **A code with no row gets no unit.** It is never reported under a department
   named after itself.
 - Concentrations have no rows: they take the unit of the student's primary
@@ -408,6 +417,11 @@ in the data with no row here is counted and shown as Not classified, never
 folded into another format; the page's last table lists each one with its
 attempts. Every code `settings.csv` names as an intersession part of term
 must be `intersession` here, and the app stops at start if one is not.
+`program_only` (`TRUE` / `FALSE`) marks a code whose sections are kept for one
+program's own students: at UNM, `MOPS`, the managed online programs' sections
+(the accelerated online programs in `programs.csv`), for a page that compares
+kinds of section to leave out (`attach_section_format()` gives each row
+`program_only`).
 
 Started 2026-12-12 from the codes in the schedules of Fall 2019 to Fall 2026.
 `1`, `1H`, `2H`, `INT`, `ONL`, `HYB` and `MOPS` are read from their names and

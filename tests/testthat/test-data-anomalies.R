@@ -313,8 +313,8 @@ test_that("the mapping audit lists a class-list major code no programs.csv row n
   files <- audit_files
   files$programs <- rbind(files$programs, data.frame(
     program_code = "SPAN", in_college = "", program_name = "Spanish", unit_code = "",
-    college_code = "", is_pre_major = "FALSE", leads_to = "", basis = "unresolved",
-    status = "proposed", evidence = "", notes = ""))
+    college_code = "", is_pre_major = "FALSE", leads_to = "", accelerated_online = "FALSE",
+    basis = "unresolved", status = "proposed", evidence = "", notes = ""))
   expect_false("SPAN" %in% audit_mapping_coverage(files, students = test_students_st)$value)
   # The class lists must carry the roster's name column to be checked.
   expect_error(audit_mapping_coverage(audit_files, students = dplyr::select(test_students_st, -major_name)),

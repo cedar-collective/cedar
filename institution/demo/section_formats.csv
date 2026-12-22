@@ -1,9 +1,9 @@
-axis,code,format,note
-length,1,full,The whole term.
-length,1H,first_half,The first half of the term.
-length,2H,second_half,The second half of the term.
-length,,other,No part of term recorded.
-delivery,ENH,in_person,Meets in person and has a course site.
-delivery,,in_person,No method recorded.
-delivery,ONL,online,Online.
-delivery,HYB,hybrid,Hybrid: part in person and part online.
+axis,code,format,program_only,note
+length,1,full,FALSE,The whole term.
+length,1H,first_half,FALSE,The first half of the term.
+length,2H,second_half,FALSE,The second half of the term.
+length,,other,FALSE,No part of term recorded.
+delivery,ENH,in_person,FALSE,Meets in person and has a course site.
+delivery,,in_person,FALSE,No method recorded.
+delivery,ONL,online,FALSE,Online.
+delivery,HYB,hybrid,FALSE,Hybrid: part in person and part online.
