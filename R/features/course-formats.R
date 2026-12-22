@@ -20,6 +20,12 @@
 # late-starting section is not known to be alike, and the formats hold
 # different courses (course_format_caveat()).
 #
+# The page leaves out the sections kept for one program's own students (an
+# accelerated online program's, marked program_only in section_formats.csv):
+# its students did not choose a kind of section, their program did. The same
+# course's other sections stay (course_formats_page_opt(); the user,
+# 2026-12-22).
+#
 # Exported functions:
 #   build_course_formats(attempts, sections, student_terms, dims, formats, opt)
 #   course_formats_default_scope(campuses, terms), course_formats_page_scope(...),
@@ -41,7 +47,8 @@ COURSE_FORMAT_LEVELS <- c("Lower division" = "lower", "Upper division" = "upper"
 #' @param formats `CEDAR_SECTION_FORMATS`.
 #' @param opt get_dfw_term_series()' options: `term_type`, `level`, `campus`,
 #'   `college` (the courses the colleges chosen offer; default every
-#'   college's), `from_term`, `to_term`, `data_edges`.
+#'   college's), `from_term`, `to_term`, `data_edges`, `program_only` (the
+#'   page leaves them out, course_formats_page_opt()).
 #' @return A `course_formats` list: `overall` (the scope with no grouping),
 #'   `by` (named by axis, `length` and `delivery`, each a list of four
 #'   series: `format`, `who` (format and student group), `major` (format and
@@ -51,7 +58,9 @@ COURSE_FORMAT_LEVELS <- c("Lower division" = "lower", "Upper division" = "upper"
 #'   department, with `department_name`)), `crossed` (both parts of the
 #'   format together), `major_names` (each major group read to its label,
 #'   name_major_groups()) and `meta` (the scope, `college` and
-#'   `college_name`, `graded_edge`, the series' floors and `format_gaps`).
+#'   `college_name`, `graded_edge`, the series' floors, `format_gaps` and
+#'   `program_only_left_out`, the attempts and sections left out over the
+#'   terms read, NULL when none are).
 build_course_formats <- function(attempts, sections, student_terms, dims, formats, opt = list()) {
   opt$college <- .dfw_dash_colleges(opt$college)
   series <- function(group_cols, o = opt) {
@@ -87,7 +96,7 @@ build_course_formats <- function(attempts, sections, student_terms, dims, format
                 college_name = if (is.null(opt$college)) NULL else .dfw_dash_college_names(opt$college, dims),
                 from_term = opt$from_term, to_term = opt$to_term, graded_edge = overall$meta$graded_edge,
                 min_term_n = overall$meta$min_term_n, min_trend_terms = overall$meta$min_trend_terms,
-                format_gaps = crossed$meta$format_gaps)
+                format_gaps = crossed$meta$format_gaps, program_only_left_out = overall$meta$program_only_left_out)
   ), class = "course_formats")
 }
 
@@ -122,9 +131,10 @@ course_formats_page_scope <- function(term_type, campus = NULL, from_term, to_te
 #'
 #' @param scope [course_formats_page_scope()].
 #' @param edges The data edges.
-#' @return The `opt` [build_course_formats()] takes.
+#' @return The `opt` [build_course_formats()] takes: the page leaves out the
+#'   sections kept for one program's own students.
 course_formats_page_opt <- function(scope, edges) {
-  c(dfw_rates_page_opt(scope, edges), list(level = scope$level))
+  c(dfw_rates_page_opt(scope, edges), list(level = scope$level, program_only = "leave_out"))
 }
 
 # ── Text preview ──────────────────────────────────────────────────────────────

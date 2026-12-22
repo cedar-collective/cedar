@@ -71,6 +71,10 @@ try {
   ok(level === 'lower' && axis === 'length', `it opens on lower division, read by length (${level}, ${axis})`);
   const opened = await scopeText();
   ok(/lower division/i.test(opened) && /Attempts/i.test(opened), `the scope bar says what was read (${opened.slice(0, 90)})`);
+  // The sections kept for accelerated online programs' students are left out,
+  // and the bar counts them (the opening scope has some on the online campus).
+  const leftOut = opened.match(/Left out\s*([\d,]+ attempts in [\d,]+ sections[^A-Z]*)/i);
+  ok(leftOut !== null, `the bar counts the program sections left out (${leftOut ? leftOut[1].trim() : opened.slice(-120)})`);
 
   const bars = await plot('share_plot');
   ok(bars && bars.types.every((t) => t === 'bar') && bars.names[0] === 'Full term' && bars.names.length >= 3,

@@ -56,7 +56,13 @@ COURSE_FORMAT_MAJOR_TOP_N <- 10L
 #' @return dfw_scope_facts()' named character vector.
 describe_course_formats_scope <- function(payload) {
   .course_formats_check(payload)
-  dfw_scope_facts(payload$meta, payload$overall$terms)
+  facts <- dfw_scope_facts(payload$meta, payload$overall$terms)
+  left <- payload$meta$program_only_left_out
+  if (!is.null(left) && left$n_attempts > 0L) {
+    facts[["Left out"]] <- paste0(fmt_count(left$n_attempts), " attempts in ", fmt_count(left$n_sections),
+                                  " sections of accelerated online programs")
+  }
+  facts
 }
 
 #' Each term's attempts, format by format
@@ -342,8 +348,9 @@ course_format_college_series <- function(payload, axis, college) {
 #' @return One row per row of the file, then one per unclassified code in
 #'   scope: `part` ("Length" or "Delivery"), `code` ("(none recorded)" for the
 #'   blank code, "(no schedule row)" for a section the schedule does not
-#'   hold), `format`, `note`, `n_unclassified` (attempts in scope; NA on a
-#'   row of the file).
+#'   hold), `format`, `note` (saying a program-only code's sections are left
+#'   out, when the payload leaves them out), `n_unclassified` (attempts in
+#'   scope; NA on a row of the file).
 course_format_code_table <- function(formats, payload) {
   .course_formats_check(payload)
   part <- c(length = "Length", delivery = "Delivery")
@@ -351,7 +358,10 @@ course_format_code_table <- function(formats, payload) {
     part = unname(part[formats$axis]),
     code = ifelse(nzchar(formats$code), formats$code, "(none recorded)"),
     format = unname(mapply(function(axis, key) CEDAR_SECTION_FORMAT_LABELS[[axis]][[key]], formats$axis, formats$format)),
-    note = formats$note, n_unclassified = NA_integer_)
+    note = ifelse(formats$program_only & !is.null(payload$meta$program_only_left_out),
+                  trimws(paste(formats$note, "Left out of this page: these sections are kept for accelerated online programs' students.")),
+                  formats$note),
+    n_unclassified = NA_integer_)
   gaps <- payload$meta$format_gaps
   missing <- tibble::tibble(
     part = unname(part[gaps$axis]), code = dplyr::coalesce(as.character(gaps$code), "(no schedule row)"),
@@ -393,6 +403,13 @@ course_format_method_notes <- function(payload, section, compare = NULL) {
   start <- paste0(
     "We start with the grades and late withdrawals in ", facts[["Courses"]], " courses taught at ", facts[["Campus"]], ", ",
     facts[["Terms read"]], ". Each one is an attempt: one student in one course in one term.")
+  left <- m$program_only_left_out
+  if (!is.null(left) && left$n_attempts > 0L) {
+    start <- c(start, paste0(
+      "We leave out the sections kept for the students of accelerated online programs: ", fmt_count(left$n_attempts),
+      " attempts in ", fmt_count(left$n_sections), " sections. Their program decides what kind of section they take, ",
+      "so these sections show no choice between kinds. The same course's other sections are kept."))
+  }
   format <- paste(
     "We put each attempt in a format using the class schedule. Length comes from the part of the term the section is listed in,",
     "and delivery from its delivery code. The list of codes is at the bottom of the page. A code that is not on the list is counted as Not classified.")

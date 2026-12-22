@@ -1,3 +1,36 @@
+# the page's words when a program's own sections are left out
+
+    Code
+      describe_course_formats_scope(p)
+    Output
+                                                          Courses 
+                                                 "lower division" 
+                                                           Campus 
+                                                   "every campus" 
+                                                       Terms read 
+                          "Fall 2019 to Fall 2022 (4 fall terms)" 
+                                                         Attempts 
+                                                            "440" 
+                                                   Grades through 
+                                                      "Fall 2022" 
+                                                         Left out 
+      "120 attempts in 3 sections of accelerated online programs" 
+
+---
+
+    Code
+      writeLines(course_format_method_notes(p, "share")$start)
+    Output
+      We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
+      We leave out the sections kept for the students of accelerated online programs: 120 attempts in 3 sections. Their program decides what kind of section they take, so these sections show no choice between kinds. The same course's other sections are kept.
+
+---
+
+    Code
+      writeLines(codes$note[codes$code == "HYB"])
+    Output
+      Left out of this page: these sections are kept for accelerated online programs' students.
+
 # the page's words
 
     Code

@@ -27,6 +27,13 @@ late withdrawal. One level of course and one type of term at a time.
 `section_formats.csv` gives the meaning of each code. A code that is not in it is *Not classified*,
 and is counted and shown.
 
+**Sections left out.** Some sections are kept for the students of an accelerated online program,
+who take their courses in their program's own sections, on its own calendar. Their program, not
+the student, picks the kind of section, so every number on the page leaves these sections out
+(`section_formats.csv` marks their code `program_only`: at UNM, the delivery code `MOPS`). The same
+course's sections open to everyone stay, and so does a student of such a program who takes one of
+them. The scope bar gives how many attempts and sections were left out.
+
 `share = the format's attempts ÷ all attempts that term`. The table of students by format is
 read down (each format adds to 100%), and the table of colleges across (each college adds to 100%).
 

@@ -16,8 +16,11 @@
 #'
 #' @param attempts The attempt measure table (`cedar_attempts`).
 #' @param opt prepare_dfw_attempts()' options (`term_type` required, `level`,
-#'   `campus`, `data_edges`), plus `min_term_n` (default 30) and
-#'   `min_trend_terms` (default 4).
+#'   `campus`, `data_edges`), plus `min_term_n` (default 30),
+#'   `min_trend_terms` (default 4) and `program_only` ("keep", the default, or
+#'   "leave_out": the sections the format file marks as a program's own are
+#'   left out, which reads the schedule and the format file whatever the
+#'   grouping; program_only_choice()).
 #' @param group_cols `character()` for UNM as a whole, or what to read apart:
 #'   columns of the attempts (`"campus"`, `"college"`, `"department"`: the
 #'   unit that offers the course), `"student_group"`,
@@ -34,9 +37,10 @@
 #' @return A list: `terms` (one row per group and term:
 #'   summarize_attempt_outcomes()' columns and `in_trend`), `trend` (one row per group: compute_rate_trend()'
 #'   columns), `meta` (`term_type`, `level`, `campus`, `group_cols`,
-#'   `graded_edge`, `min_term_n`, `min_trend_terms`, and with a format column
-#'   `format_gaps`: section_format_gaps() over the attempts in scope, for
-#'   the format columns grouped on).
+#'   `graded_edge`, `min_term_n`, `min_trend_terms`, `program_only`, with a
+#'   format column `format_gaps`: section_format_gaps() over the attempts in
+#'   scope, for the format columns grouped on, and with "leave_out"
+#'   `program_only_left_out`: leave_out_program_sections()' counts).
 get_dfw_term_series <- function(attempts, opt = list(), group_cols = character(), student_terms = NULL,
                                 sections = NULL, formats = NULL) {
   allowed <- c("campus", "college", "department", "student_group", "major", unname(SECTION_FORMAT_COLS))
@@ -45,6 +49,7 @@ get_dfw_term_series <- function(attempts, opt = list(), group_cols = character()
   }
   min_term_n <- as.integer(opt$min_term_n %||% 30L)
   min_trend_terms <- as.integer(opt$min_trend_terms %||% 4L)
+  program_only <- program_only_choice(opt$program_only)
   rows <- prepare_dfw_attempts(attempts, opt)
   if (nrow(rows) == 0L) {
     stop("[dfw-term-series.R] no ", opt$level %||% "lower", "-division ", opt$term_type,
@@ -68,15 +73,24 @@ get_dfw_term_series <- function(attempts, opt = list(), group_cols = character()
     rows$major <- student_term_major(rows, student_terms)
   }
   format_gaps <- NULL
-  if (length(intersect(group_cols, SECTION_FORMAT_COLS)) > 0L) {
+  left_out <- NULL
+  if (length(intersect(group_cols, SECTION_FORMAT_COLS)) > 0L || program_only == "leave_out") {
     # Each attempt under its section's format: the length from its own part of
     # term, the delivery from the schedule's row for its term and CRN.
     if (is.null(sections) || is.null(formats)) {
-      stop("[dfw-term-series.R] a format column reads the schedule and the format file. ",
-           "Pass sections = cedar_sections and formats = CEDAR_SECTION_FORMATS.", call. = FALSE)
+      stop("[dfw-term-series.R] a format column, or leaving out a program's own sections, reads the schedule and the ",
+           "format file. Pass sections = cedar_sections and formats = CEDAR_SECTION_FORMATS.", call. = FALSE)
     }
     graded_edge <- attr(rows, "graded_edge")
     rows <- attach_section_format(rows, sections, formats)
+    if (program_only == "leave_out") {
+      rows <- leave_out_program_sections(rows)
+      left_out <- attr(rows, "program_only_left_out")
+      if (nrow(rows) == 0L) {
+        stop("[dfw-term-series.R] every attempt in scope is in a section kept for one program's own students.",
+             call. = FALSE)
+      }
+    }
     # The gaps on the parts of the format this series reads.
     format_gaps <- section_format_gaps(rows)
     format_gaps <- format_gaps[SECTION_FORMAT_COLS[format_gaps$axis] %in% group_cols, , drop = FALSE]
@@ -95,6 +109,7 @@ get_dfw_term_series <- function(attempts, opt = list(), group_cols = character()
     trend = trend,
     meta = list(term_type = opt$term_type, level = opt$level %||% "lower", campus = opt$campus,
                 group_cols = group_cols, graded_edge = attr(rows, "graded_edge"),
-                min_term_n = min_term_n, min_trend_terms = min_trend_terms, format_gaps = format_gaps)
+                min_term_n = min_term_n, min_trend_terms = min_trend_terms, format_gaps = format_gaps,
+                program_only = program_only, program_only_left_out = left_out)
   )
 }

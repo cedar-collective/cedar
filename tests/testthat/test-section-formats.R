@@ -73,6 +73,18 @@ test_that("a row is a program's own section only where the file marks its code",
                "validate_section_formats")
 })
 
+test_that("leaving out a program's own sections counts each section by its term and CRN", {
+  # CRN 10001 is one section in Fall 2020 (ENH) and another in Fall 2021
+  # (ONL): with both codes marked, two sections are left out, not one.
+  marked <- transform(section_formats_sf, program_only = axis == "delivery" & code %in% c("ENH", "ONL"))
+  kept <- leave_out_program_sections(attach_section_format(sf01_rows, sf01_sections, marked))
+  expect_identical(kept$crn, c("10002", "10003", "10004"))
+  expect_identical(attr(kept, "program_only_left_out"), list(n_attempts = 2L, n_sections = 2L))
+  expect_error(leave_out_program_sections(sf01_rows), "attach_section_format")
+  expect_identical(program_only_choice(NULL), "keep")
+  expect_error(program_only_choice(c("keep", "leave_out")), "program_only must be one of")
+})
+
 test_that("the rows with no format are counted by the code that has none", {
   gaps <- section_format_gaps(attach_section_format(sf01_rows, sf01_sections, section_formats_sf))
   expect_equal(gaps$axis, c("length", "delivery", "delivery"))

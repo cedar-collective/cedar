@@ -21,6 +21,7 @@
 #   attach_section_format(rows, sections, formats)
 #   section_format_name(axis, codes, formats)   a code's format, for a reader with no CRN
 #   section_format_gaps(rows)
+#   program_only_choice(value), leave_out_program_sections(rows)
 
 SECTION_FORMAT_COLS <- c(length = "length_format", delivery = "delivery_format")
 
@@ -100,6 +101,46 @@ section_format_name <- function(axis, codes, formats) {
   label <- unname(labels[of_axis$format[match(trimws(as.character(codes)), of_axis$code)]])
   label[is.na(label)] <- CEDAR_SECTION_FORMAT_NOT_CLASSIFIED
   factor(label, levels = c(unname(labels), CEDAR_SECTION_FORMAT_NOT_CLASSIFIED))
+}
+
+#' What a reader does with sections kept for one program's own students
+CEDAR_PROGRAM_ONLY_CHOICES <- c("keep", "leave_out")
+
+#' A reader's choice about program-only sections, checked
+#'
+#' @param value `opt$program_only`: "keep" (the default: every section, as
+#'   DFW Rates reads them) or "leave_out" (the sections the format file marks
+#'   `program_only` are left out, as Course Formats reads them).
+#' @return The choice.
+program_only_choice <- function(value) {
+  value <- value %||% "keep"
+  if (length(value) != 1L || !value %in% CEDAR_PROGRAM_ONLY_CHOICES) {
+    stop("[section-formats.R] opt$program_only must be one of ", paste(CEDAR_PROGRAM_ONLY_CHOICES, collapse = ", "),
+         call. = FALSE)
+  }
+  value
+}
+
+#' The rows of sections kept for one program's own students, left out
+#'
+#' An accelerated online program's students are taught in sections of their
+#' own: a page that compares kinds of section leaves those sections out, and
+#' keeps the same course's other sections.
+#'
+#' @param rows attach_section_format() output.
+#' @return `rows` without its program-only rows, with the attribute
+#'   `program_only_left_out`: `n_attempts` (rows left out) and `n_sections`
+#'   (their sections, by term and CRN).
+leave_out_program_sections <- function(rows) {
+  if (!"program_only" %in% names(rows)) {
+    stop("[section-formats.R] leave_out_program_sections(): pass attach_section_format() output.", call. = FALSE)
+  }
+  out <- rows$program_only
+  left_out <- list(n_attempts = sum(out),
+                   n_sections = nrow(unique(as.data.frame(rows[out, c("term", "crn"), drop = FALSE]))))
+  kept <- rows[!out, , drop = FALSE]
+  attr(kept, "program_only_left_out") <- left_out
+  kept
 }
 
 #' The rows no format could be given to, by axis and code

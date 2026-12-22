@@ -348,6 +348,55 @@ test_that("the same course taught two ways: each card reads its closest match", 
   expect_error(course_format_compare_cards(df_formats()), "get_course_format_comparison")
 })
 
+test_that("the page leaves out the sections kept for a program's own students, and keeps the course's others", {
+  # The hybrid code marked as a program's own sections: PSYC 1110's section in
+  # Fall 2019, 2020 and 2021, 40 attempts each. Its Fall 2022 section carries
+  # SL, a code the file does not hold, and stays (Not classified).
+  marked <- transform(section_formats_sf, program_only = axis == "delivery" & code == "HYB")
+  opt <- c(df01_fall_opt, list(program_only = "leave_out"))
+  p <- build_course_formats(df_format_attempts, df_format_sections, df_format_student_terms, test_dims, marked, opt)
+  expect_identical(p$meta$program_only_left_out, list(n_attempts = 120L, n_sections = 3L))
+  expect_identical(p$overall$terms$n_attempts, c(100L, 100L, 100L, 140L))
+  delivery <- p$by$delivery$format$terms
+  expect_false("Hybrid" %in% as.character(delivery$delivery_format))
+  expect_identical(delivery$n_attempts[delivery$delivery_format == "Not classified" & delivery$term == 202280L], 40L)
+  # Every series of the payload reads the same attempts: no format, by length
+  # or by delivery, each adds to the same total a term.
+  by_length <- p$by$length$format$terms
+  expect_identical(as.integer(tapply(by_length$n_attempts, by_length$term, sum)), c(100L, 100L, 100L, 140L))
+  expect_identical(as.integer(tapply(delivery$n_attempts, delivery$term, sum)), c(100L, 100L, 100L, 140L))
+  # The same course compared two ways reads the same scope.
+  cmp <- get_course_format_comparison(df_format_attempts, df_format_sections, df_format_student_terms, marked,
+                                      c(opt, list(axis = "delivery")))
+  expect_identical(cmp$focal, "Online")
+  expect_identical(cmp$meta$program_only_left_out, list(n_attempts = 120L, n_sections = 3L))
+  # Read by default, as DFW Rates reads them, every section is kept.
+  kept <- df_formats()
+  expect_null(kept$meta$program_only_left_out)
+  expect_identical(kept$overall$terms$n_attempts, rep(140L, 4))
+  expect_false("Left out" %in% names(describe_course_formats_scope(kept)))
+  # The page's own options leave them out.
+  expect_identical(course_formats_page_opt(list(level = "lower"), df01_edges)$program_only, "leave_out")
+  # A scope with nothing but a program's own sections stops, and so does a
+  # choice the page does not know.
+  every <- transform(section_formats_sf, program_only = axis == "delivery")
+  expect_error(build_course_formats(df_format_attempts, df_format_sections, df_format_student_terms, test_dims, every,
+                                    modifyList(opt, list(level = "upper"))), "kept for one program's own students")
+  expect_error(build_course_formats(df_format_attempts, df_format_sections, df_format_student_terms, test_dims, marked,
+                                    c(df01_fall_opt, list(program_only = "drop"))), "program_only must be one of")
+})
+
+test_that("the page's words when a program's own sections are left out", {
+  testthat::local_edition(3)
+  marked <- transform(section_formats_sf, program_only = axis == "delivery" & code == "HYB")
+  p <- build_course_formats(df_format_attempts, df_format_sections, df_format_student_terms, test_dims, marked,
+                            c(df01_fall_opt, list(program_only = "leave_out")))
+  expect_snapshot(describe_course_formats_scope(p))
+  expect_snapshot(writeLines(course_format_method_notes(p, "share")$start))
+  codes <- course_format_code_table(marked, p)
+  expect_snapshot(writeLines(codes$note[codes$code == "HYB"]))
+})
+
 test_that("the page's words", {
   testthat::local_edition(3)
   p <- df_formats()

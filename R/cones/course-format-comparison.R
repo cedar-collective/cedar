@@ -79,7 +79,8 @@ COURSE_FORMAT_GPA_NOT_ON_RECORD <- "not on record"
 #'   format a cell needs to supply a rate (default 10); `min_term_n`, the
 #'   fewest attempts a term's same-course gap needs to be drawn (default 30);
 #'   `min_course_n`, the fewest attempts in each format a course needs for
-#'   its rates (default 20).
+#'   its rates (default 20); `program_only` (program_only_choice(): "keep",
+#'   the default, or "leave_out").
 #' @return A `course_format_comparison` list: `axis`; `reference` (the usual format's label); `focal`
 #'   (the other formats with attempts in scope, in display order);
 #'   `campus_pair` (the paired campuses as rows name them, "ABQ + EA", or NA
@@ -97,7 +98,8 @@ COURSE_FORMAT_GPA_NOT_ON_RECORD <- "not on record"
 #'   `dfw_focal`, `focal_pct`, `n_reference`, `dfw_reference`,
 #'   `reference_pct`, `gap`, `beyond_chance`; the rates NA under
 #'   `min_course_n`); `n_not_classified` (attempts in scope whose format is
-#'   not known); `meta`.
+#'   not known); `meta` (with "leave_out", `program_only_left_out`:
+#'   leave_out_program_sections()' counts).
 get_course_format_comparison <- function(attempts, sections, student_terms, formats, opt = list()) {
   axis <- opt$axis
   if (is.null(axis) || length(axis) != 1L || !axis %in% names(COURSE_FORMAT_REFERENCE)) {
@@ -111,6 +113,7 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
   min_band_n <- as.integer(opt$min_band_n %||% 10L)
   min_term_n <- as.integer(opt$min_term_n %||% 30L)
   min_course_n <- as.integer(opt$min_course_n %||% 20L)
+  program_only <- program_only_choice(opt$program_only)
 
   rows <- prepare_dfw_attempts(attempts, opt)
   if (nrow(rows) == 0L) {
@@ -122,6 +125,11 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
   labels <- CEDAR_SECTION_FORMAT_LABELS[[axis]]
   reference <- unname(labels[[COURSE_FORMAT_REFERENCE[[axis]]]])
   rows <- attach_section_format(rows, sections, formats)
+  left_out <- NULL
+  if (program_only == "leave_out") {
+    rows <- leave_out_program_sections(rows)
+    left_out <- attr(rows, "program_only_left_out")
+  }
   rows$format <- as.character(rows[[col]])
   rows$other_format <- as.character(rows[[SECTION_FORMAT_COLS[[COURSE_FORMAT_OTHER_AXIS[[axis]]]]]])
   n_not_classified <- sum(rows$format == CEDAR_SECTION_FORMAT_NOT_CLASSIFIED)
@@ -174,7 +182,8 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
        by_term = by_term, trend = trend, by_course = by_course, n_not_classified = n_not_classified,
        meta = list(term_type = opt$term_type, level = opt$level %||% "lower", campus = opt$campus,
                    graded_edge = graded_edge, min_band_n = min_band_n, min_term_n = min_term_n,
-                   min_course_n = min_course_n, min_covered = CEDAR_CLOSENESS_MIN_COVERED)),
+                   min_course_n = min_course_n, min_covered = CEDAR_CLOSENESS_MIN_COVERED,
+                   program_only = program_only, program_only_left_out = left_out)),
        class = "course_format_comparison")
 }
 

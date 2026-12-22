@@ -56,6 +56,9 @@ changelog:
       - kind: new
         text: "Course Formats shows which majors take each kind of section. A new section, Which Majors Take Each, picks one kind at a time (a half term, an intersession, online, hybrid) and draws the ten majors with the most attempts in it, each beside the same major's share of full-term or in-person sections, so a program that relies on online or half-term courses stands out. The table behind the chart lists every major with its attempts on both sides."
         tab: "course-formats"
+      - kind: deeper
+        text: "Course Formats leaves out the sections kept for the students of accelerated online programs. Those students take their courses in their program's own online, half-term sections, so the program chose the kind of section, not the student, and their sections made up much of the online and half-term figures. Every number on the page now compares sections open to everyone; the same course's open sections stay, and the bar at the top says how many attempts and sections were left out."
+        tab: "course-formats"
 
   - version: "v2.6.0"
     date: "2026-12-12"
