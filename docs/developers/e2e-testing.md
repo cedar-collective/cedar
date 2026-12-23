@@ -205,17 +205,23 @@ leaves out the warm-up, and runs `fresh-start.test.mjs` as the process's first
 six sessions. A suite named with it runs afterwards. **A restart runs the
 source the container was built with**, so the form that tests a diff is
 `--all --fresh`; `--changed` says so when `global.R` or `entrypoint.sh` is in
-the diff. The wait is 15 minutes at most (`CEDAR_BUILD_AHEAD_TIMEOUT`, in
-seconds).
+the diff. Each wait is 15 minutes at most: for the restarted app to answer
+(`CEDAR_APP_START_TIMEOUT`, in seconds; a container that stops fails at once)
+and for its build-ahead (`CEDAR_BUILD_AHEAD_TIMEOUT`). On the development Mac
+the app took about four minutes to answer, 241 and 242 s in December 2026,
+and more when the machine is busy, so the waits fail an app that does not
+come up, not a slow one.
 
 The suite holds two things for each of the first two sessions:
 
 - **An input set the moment `connect()` returns is still set once the page is
   idle** (I85).
 - **The server begins as soon after the connection as it does for the four
-  sessions after**, give or take a second. R compiles a function before
-  running it, so a session that meets the server function uncompiled waits
-  for the compiler in exactly this stretch.
+  sessions after**, give or take two seconds: enough for a busy development
+  machine (passing runs came within 0.7 s of the one second it used to
+  allow), and less than the 2.8 s an uncompiled server function adds. R
+  compiles a function before running it, so a session that meets the server
+  function uncompiled waits for the compiler in exactly this stretch.
 
 Measured 2026-11-25 in the development container (emulated), seconds:
 

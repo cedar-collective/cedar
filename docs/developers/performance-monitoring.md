@@ -252,7 +252,7 @@ rest is printed where the person making the change will see it.
 
 | What | Held or printed | Where |
 |:--|:--|:--|
-| A process's first two sessions meet a server that begins as soon as it does for the four after | held, to a second: `fresh-start.test.mjs` | [A process just started](e2e-testing.html#a-process-just-started), which has the last measurements |
+| A process's first two sessions meet a server that begins as soon as it does for the four after | held, to two seconds: `fresh-start.test.mjs` | [A process just started](e2e-testing.html#a-process-just-started), which has the last measurements |
 | A session's whole start | printed by the same run beside the last run on other code; sessions of one process differ by a second and a half, so no allowance would hold it | the same section |
 | A result every session shares is built once per process | held: `downstream-glance.test.mjs` opens a second session and compares how long each worked | [Results shared by every session](shiny-modules.html#results-shared-by-every-session-and-built-ahead) |
 | The memory the app's container has while the browser suites run | printed by the runner's resource check before the suites | [The browser stages are memory-bound](e2e-testing.html#the-browser-stages-are-memory-bound-and-running-out-does-not-look-like-it) |

@@ -13,8 +13,9 @@
 //      compiling the server function when the test took a quiet page for a
 //      started session (ISSUES I85).
 //   2. The server begins as soon after the connection as it does for the four
-//      sessions after. R compiles a function before it runs it, so a session
-//      that meets the server function uncompiled waits for the compiler here:
+//      sessions after, give or take two seconds. R compiles a function before
+//      it runs it, so a session that meets the server function uncompiled
+//      waits for the compiler here:
 //      2.8 seconds against 0.1 in the development container, once per restart
 //      (ISSUES I81). global.R compiles it at start and server.R's last line
 //      hands it to Shiny.
@@ -33,8 +34,10 @@ import {
 
 const SESSIONS = 6;
 // From the websocket opening to the page's first busy state, held to the
-// longest of the later four plus this.
-const WAIT_SECONDS = 1.0;
+// longest of the later four plus this. Two seconds, so a busy development
+// machine passes (passing runs came within 0.7 s of one second) and an
+// uncompiled server function (2.8 s against 0.1, I81) still fails.
+const WAIT_SECONDS = 2.0;
 const PICKED = 'HIST 1110';
 
 const fail = [];

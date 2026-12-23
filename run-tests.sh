@@ -465,14 +465,23 @@ run_stage() {
   stage "$@" || finish
 }
 
+# A restarted app on the development Mac takes about four minutes to answer,
+# and more when the machine is busy: the default wait, 15 minutes like the
+# build-ahead's, fails only an app that does not come up. A container that
+# stops while it starts fails at once.
 wait_for_app_response() {
   local url="${1:-http://localhost:3838/}"
-  local timeout="${2:-240}"
-  local start
+  local timeout="${2:-${CEDAR_APP_START_TIMEOUT:-900}}"
+  local start name=""
   start="$(date +%s)"
+  if type app_container >/dev/null 2>&1; then name="$(app_container)"; fi
   while true; do
     if curl --max-time 10 -sfI -o /dev/null "$url"; then
       return 0
+    fi
+    if [ -n "$name" ] && [ -z "$(docker ps -q --filter "name=^${name}$" --filter status=running 2>/dev/null)" ]; then
+      echo "the app's container ($name) stopped while it was starting" >&2
+      return 1
     fi
     if [ $(( $(date +%s) - start )) -ge "$timeout" ]; then
       return 1
@@ -706,7 +715,7 @@ if [ "$E2E" -eq 1 ]; then
     run_stage "restart app (a new process)" restart_app
   fi
   EXPLAIN_APP=1
-  run_stage "app responds at ${APP_URL}" wait_for_app_response "$APP_URL" 240
+  run_stage "app responds at ${APP_URL}" wait_for_app_response "$APP_URL"
 
   # Which data surface is actually answering? Both stacks serve the same port,
   # so the only reliable answer comes from the app itself. ui.R renders
