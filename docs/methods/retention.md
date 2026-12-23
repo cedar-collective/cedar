@@ -143,6 +143,70 @@ shows how many.
 In code: `retention_sign_counts()` in `R/features/retention-dashboard.R`; the signs are defined at
 the top of `R/cones/return-rates.R`.
 
+## After a drop {#after-a-drop}
+
+After Dropping a Class asks whether students who dropped a class and then took another kind of
+class came back more often than those who did not.
+
+**Who is read.** The page's students (level, home campus, college) enrolled in a term of the chosen
+type who dropped one or two full-term classes that term, both kinds of drop together, and still had
+a class other than an intersession class. A drop is early (status DR or DD: in the first weeks, no
+grade) or late (DG or DW: a withdrawal); each kind is read on its own, and a student with one of
+each is read in both. Left out, and counted in "How this is counted": students whose primary major
+that term is an accelerated online program (`accelerated_online` in `programs.csv`; their program
+decides the kind of section), students with three or more full-term drops, and students with no
+class left. The drops are read off `cedar_attempts`, so a student who moved to another section of
+the same course did not drop it.
+
+**The later class.**
+
+| Term | Later class | Counted when |
+|---|---|---|
+| Fall or spring | A second-half class | still registered at the end, with a status date on or after the student's first drop of that kind |
+| Fall | An intersession class | still registered at the end of the intersession, which is held under the fall term |
+| Spring | Summer classes | credits attempted here in the summer after |
+
+Banner keeps only the date of a row's current status, so a second-half class is "after the drop" by
+the day it was last changed. A term whose class list is not dated on every row has no second-half
+line and is named.
+
+**Back** is Retention's own (Coming back, above): enrolled the next fall or spring at UNM on any
+campus, read where that term is settled; a student awarded a degree that term, or between it and the
+next regular term, is left out of the rate.
+
+**Students alike.** The two groups are matched step by step, as on Course Formats' The Same Course,
+with `comparison_closeness()`:
+
+| Step | Cells |
+|---|---|
+| As they are | one cell |
+| The same term, and as many classes dropped | term × drops (1 or 2) |
+| The same standing | + standing as the term began (a first term here its own group) |
+| The same GPA coming in | + GPA band entering the term (no GPA yet, and a record that cannot be rebuilt, each a cell) |
+| As many full-term credits kept | + credits still taken in full-term classes: under 6, 6 to 8, 9 to 11, 12 or more |
+
+A cell supplies a rate only with at least 10 students who did not take the later class. The
+expected rate for those who took one is the rate of the students alike in their cells, weighted to
+their own mix of cells (direct standardization). The closest step is the last that keeps at least
+half of those who took one; each term's gap is read there, with its standard error, and drawn when
+at least 30 are kept. The chart's two lines are those two rates term by term: the students who took
+one and have students alike, and the rate expected of them. A term not drawn breaks both lines. The
+plain rates of everyone, as they are, are in the table behind the chart:
+
+```
+gap = 100 × (came back, of those kept) / kept − expected
+se² = Σ n_f p_f (1 − p_f) / (Σ n_f)² + Σ (n_f / Σ n_f)² p_r (1 − p_r) / n_r
+```
+
+**How to read it.** A student who signs up for a later class has usually already decided to stay,
+and that choice is the largest difference between the groups; nothing measured beforehand removes
+it. The gap says how differently the two groups came back once standing, GPA and credits kept are
+alike, not that the class brought anyone back. A summer class after a spring and an intersession
+class in January are taken by students who are, by then, still here.
+
+In code: `get_return_after_drops()` in `R/cones/return-after-drops.R`; the page's words in
+`R/features/return-after-drops-view.R`.
+
 ## Pace {#pace}
 
 For each fall's first-time class, at the start of years 2, 3, 4 and 5, each student is placed in

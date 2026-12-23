@@ -194,6 +194,9 @@ try {
     .some((el) => el.value === 'Online') && ![...document.querySelectorAll(`input[name="${ns}cf_major_format"]`)].some((el) => el.value === 'In person'),
     { timeout: 60000, args: [NS] });
   ok(onlineMajors, 'and the majors switch offers online, never in person');
+  // A line leads to Retention's After Dropping a Class, set to the term type.
+  const toRetention = await page.$eval(`#${NS}retention_link a`, (a) => a.getAttribute('href')).catch(() => '');
+  ok(/tab=retention\b/.test(toRetention) && /term_type=fall\b/.test(toRetention), `a line leads to Retention set to falls (${toRetention})`);
   await waitForIdle(page, { timeout: 300000 });
   const byDelivery = await readReactable(page, `${NS}compare_course_table`, { limit: 15 });
   ok(byDelivery.rows?.some((r) => r[2] === 'ABQ + EA'), `the main and online campuses are read together (${byDelivery.rows?.[0]?.slice(0, 3)})`);

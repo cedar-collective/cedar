@@ -3826,7 +3826,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
                            dims = data_objects[["cedar_dims"]], edges = data_objects[["cedar_edges"]],
                            active = reactive(identical(input$main_navbar, "Retention")),
                            course_dim = data_objects[["cedar_courses"]],
-                           course_codes = data_objects[["cedar_course_codes"]])
+                           course_codes = data_objects[["cedar_course_codes"]],
+                           registrations = data_objects[["cedar_registrations"]],
+                           sections = data_objects[["cedar_sections"]])
 
   # ===========================================================================
   # Bird's Eye > Graduation (Shiny module); builds only while the tab is open

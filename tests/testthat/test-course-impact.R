@@ -623,6 +623,18 @@ test_that("a large group's expected rate is computed, never lost to integer over
   expect_equal(c(rate$actual_pct, rate$expected_pct), c(10, 20))
 })
 
+test_that("a gap term by term reads only the cells with enough of the second group", {
+  g <- standardized_gap_by(gap_by_cells, "term", 5L)
+  expect_identical(g$term, c(202180L, 202280L))
+  expect_identical(g$n_covered, c(10L, 4L))
+  expect_equal(g$gap, c(0, -25))
+  expect_equal(g$se, 100 * sqrt(c(0.0375, 0.071875)))
+  loose <- standardized_gap_by(gap_by_cells, "term", 1L)
+  expect_equal(c(loose$actual_pct[[1]], loose$expected_pct[[1]]), c(65, 37.5))
+  expect_identical(nrow(standardized_gap_by(gap_by_cells, "term", 50L)), 0L)
+  expect_error(standardized_gap_by(gap_by_cells[-3], "term", 5L), "n_f")
+})
+
 test_that("an ACT window keeps both groups inside it and reports the students with no score", {
   result <- .run_sequence_bands(.sequence_band_fixture, course_y = "SEQ 201", act_min = 18)
   expect_equal(result$n_missing_act_excluded, 2L)

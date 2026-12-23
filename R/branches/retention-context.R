@@ -168,6 +168,42 @@ between_term_finishers <- function(anchors, degrees, degree_edge) {
     transmute(student_id, term, finish_term = degree_term, basis)
 }
 
+#' Whether each enrolled student-term's return can be read, and whether it happened
+#'
+#' Retention's one rule for coming back (get_return_rates(), After Dropping a
+#' Class): a student awarded a degree that term, or before the next regular
+#' term (between_term_finishers(), with `degrees`), completed rather than
+#' left and is out of the rate; any other student's return is read where the
+#' next regular term is settled (`return_observable`), and is
+#' `returned_next_regular_term`, at UNM on any campus.
+#'
+#' @param rows Enrolled student-terms: `student_id`, `term`,
+#'   `degree_awarded`, `return_observable`, `returned_next_regular_term`.
+#' @param degrees `cedar_degrees`, or NULL: then only a degree in the term
+#'   itself is completion.
+#' @param degree_edge `last_degree` (read with `degrees`).
+#' @return `rows` with `between` (NA, or between_term_finishers()'s
+#'   "awarded" or "applied"), `in_term` (a degree that term), `graduated`,
+#'   `observable` (not graduated, and the next term settled) and `returned`
+#'   (observable and back).
+return_observation <- function(rows, degrees, degree_edge) {
+  missing <- setdiff(c("student_id", "term", "degree_awarded", "return_observable", "returned_next_regular_term"),
+                     names(rows))
+  if (length(missing)) {
+    stop("[retention-context.R] return_observation(): rows lack ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  rows$between <- NA_character_
+  if (!is.null(degrees)) {
+    between <- between_term_finishers(rows %>% select(student_id, term), degrees, degree_edge)
+    rows$between <- between$basis[match(paste(rows$student_id, rows$term), paste(between$student_id, between$term))]
+  }
+  rows %>%
+    mutate(in_term = degree_awarded %in% TRUE,
+           graduated = in_term | !is.na(between),
+           observable = !graduated & return_observable %in% TRUE,
+           returned = observable & returned_next_regular_term %in% TRUE)
+}
+
 #' The students of each entering class
 #'
 #' Who is new, and in which term: the one definition the entering-class

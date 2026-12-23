@@ -648,7 +648,9 @@ cedar_preload_shared_results(c(
   retention_preload_jobs(
     list(student_terms = data_objects[["cedar_student_terms"]], attempts = data_objects[["cedar_attempts"]],
          degrees = data_objects[["cedar_degrees"]], programs = data_objects[["cedar_programs"]],
-         applicants = data_objects[["cedar_applicants"]], edges = data_objects[["cedar_edges"]]),
+         applicants = data_objects[["cedar_applicants"]], edges = data_objects[["cedar_edges"]],
+         registrations = data_objects[["cedar_registrations"]], sections = data_objects[["cedar_sections"]],
+         dims = data_objects[["cedar_dims"]]),
     cedar_home_campuses),
   dfw_rates_preload_jobs(
     list(attempts = data_objects[["cedar_attempts"]], student_terms = data_objects[["cedar_student_terms"]],

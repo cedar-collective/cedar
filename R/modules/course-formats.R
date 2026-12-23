@@ -128,7 +128,9 @@ courseFormatsUI <- function(id, campuses, terms, colleges) {
         uiOutput(ns("majors_switch")),
         uiOutput(ns("majors_plot_ui")),
         cedar_data_panel(reactable::reactableOutput(ns("majors_table")),
-                         description = "Every major in the kind of section chosen, beside the same students in the usual kind.")
+                         description = "Every major in the kind of section chosen, beside the same students in the usual kind."),
+        # Whether a later class goes with coming back: Retention's After Dropping a Class.
+        uiOutput(ns("retention_link"))
       ),
       dashboard_section(
         "Length and Delivery Together",
@@ -439,6 +441,17 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
     output$method_compare <- renderUI({
       p <- payload(); cmp <- compare(); req(p, cmp)
       .course_formats_notes(p, "compare", cmp)
+    })
+
+    # Retention's After Dropping a Class, set to the same term type where
+    # Retention has it (a fall or a spring).
+    output$retention_link <- renderUI({
+      p <- payload(); req(p)
+      type <- p$meta$term_type
+      href <- paste0("?", cedar_share_query("retention", if (isTRUE(type %in% RETENTION_TERM_TYPES)) list(term_type = type)))
+      cedar_page_link_line(href, paste("Whether students who dropped a class and then took a second-half, intersession",
+                                       "or summer class came back the next term: After Dropping a Class on"),
+                           "Bird's Eye > Retention")
     })
 
     # ── Which Majors Take Each ──

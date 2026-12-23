@@ -87,3 +87,8 @@ hr01_edges <- list(last_enrolled = 202680L, last_enrolled_complete = 202610L, la
 # EC-11 as Courses > Drops reads it: Fall 2020 is graded; Fall 2021 has
 # registrations and no grades, so its drops are counted so far.
 ec11_drops_edges <- list(last_enrolled = 202180L, last_enrolled_complete = 202180L, last_graded = 202080L)
+
+# RD01: every next regular term is settled (through Fall 2022); grades and
+# degrees are posted through Summer 2022.
+rd01_edges <- list(last_enrolled = 202280L, last_enrolled_complete = 202280L, last_graded = 202260L,
+                   last_degree = 202260L)

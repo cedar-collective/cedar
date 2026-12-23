@@ -59,6 +59,9 @@ changelog:
       - kind: deeper
         text: "Course Formats leaves out the sections kept for the students of accelerated online programs. Those students take their courses in their program's own online, half-term sections, so the program chose the kind of section, not the student, and their sections made up much of the online and half-term figures. Every number on the page now compares sections open to everyone; the same course's open sections stay, and the bar at the top says how many attempts and sections were left out."
         tab: "course-formats"
+      - kind: new
+        text: "Retention shows whether students who dropped a class and then took another kind came back more often. A new section, After Dropping a Class, follows the students who dropped one or two full-term classes (early in the term, or a late withdrawal) and still had a class: after a fall, those who signed up for a second-half class once they dropped, and those who took an intersession class; after a spring, a second-half class or summer classes. Each is drawn term by term beside students like them in standing, GPA and credits still taken who did not take one, with everyone's own rates in the table behind the chart. The students of the accelerated online programs are left out, and Course Formats links to the section."
+        tab: "retention"
 
   - version: "v2.6.0"
     date: "2026-12-12"

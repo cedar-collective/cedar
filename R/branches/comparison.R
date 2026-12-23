@@ -687,6 +687,85 @@ comparison_closeness <- function(rows, steps, measures, min_band_n, min_covered 
        min_band_n = min_band_n, min_covered = min_covered)
 }
 
+#' A focal group's rate against the reference's in each group of cells, with its standard error
+#'
+#' standardize_rate()'s reading for each value of `by` (each term, say): in
+#' the cells whose reference group has at least `min_band_n` students, the
+#' focal group's rate beside the rate it would have had at the reference
+#' group's rate in each cell, weighted by its own mix of cells. The standard
+#' error of the gap adds the focal group's binomial error and that of the
+#' expected rate, cell by cell. The Same Course (Course Formats) and After
+#' Dropping a Class (Retention) read their gaps term by term this way.
+#'
+#' @param cells One row per `by` value and cell: the `by` columns, `n_f` and
+#'   `k_f` (focal students and the events the rate counts), `n_r` and `k_r`
+#'   (the same for the reference group). A cell with no focal student gives
+#'   nothing.
+#' @param by The columns a gap is read within.
+#' @param min_band_n The fewest reference students a cell needs.
+#' @return One row per `by` value with a usable cell: the `by` columns,
+#'   `n_covered` (focal students in usable cells), `n_reference`,
+#'   `actual_pct`, `expected_pct`, `gap` (the first less the second, points)
+#'   and `se` (points).
+standardized_gap_by <- function(cells, by, min_band_n) {
+  missing <- setdiff(c(by, "n_f", "k_f", "n_r", "k_r"), names(cells))
+  if (length(missing)) {
+    stop("[comparison.R] standardized_gap_by() needs column(s): ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  usable <- cells[cells$n_f > 0 & cells$n_r >= min_band_n, , drop = FALSE]
+  if (nrow(usable) == 0L) {
+    empty <- usable[0, by, drop = FALSE]
+    return(tibble::as_tibble(empty) %>%
+             mutate(n_covered = integer(), n_reference = integer(), actual_pct = numeric(), expected_pct = numeric(),
+                    gap = numeric(), se = numeric()))
+  }
+  usable %>%
+    mutate(p_f = k_f / n_f, p_r = k_r / n_r) %>%
+    summarize(
+      n_covered = as.integer(sum(n_f)), n_reference = as.integer(sum(n_r)),
+      actual_pct = 100 * sum(n_f * p_f) / sum(n_f),
+      expected_pct = 100 * sum(n_f * p_r) / sum(n_f),
+      se = 100 * sqrt(sum(n_f * p_f * (1 - p_f)) / sum(n_f)^2 +
+                        sum((n_f / sum(n_f))^2 * p_r * (1 - p_r) / n_r)),
+      .by = all_of(by)) %>%
+    mutate(gap = actual_pct - expected_pct, .before = se) %>%
+    tibble::as_tibble()
+}
+
+# Where a student stood as a term began, as the like-with-like comparisons
+# match on it: standing (student_term_group()'s classification split, a
+# first term here its own group) and the GPA brought into the term, banded,
+# with a cell for no GPA yet and one for a record that cannot be rebuilt.
+CEDAR_NO_GPA_ENTERING <- "no GPA entering the term"
+CEDAR_GPA_NOT_ON_RECORD <- "not on record"
+
+#' Each row's student as the term began: standing and GPA coming in
+#'
+#' @param rows Rows with `student_id` and `term`.
+#' @param student_terms `cedar_student_terms`, whole (student_term_group()
+#'   and build_gpa_timeline() read each student's history).
+#' @return `rows` with `standing` (character), `first_term` (logical: a
+#'   first term here), `gpa_entering` (NA where none, or where the running
+#'   record cannot be rebuilt) and `gpa_band` (entering_gpa_band()'s band,
+#'   CEDAR_NO_GPA_ENTERING or CEDAR_GPA_NOT_ON_RECORD; never NA).
+attach_term_start_position <- function(rows, student_terms) {
+  rows <- student_term_group(rows, student_terms, by = "classification")
+  # The first group is a first term here (student_term_group()'s order).
+  rows$first_term <- as.integer(rows$group) == 1L
+  rows$standing <- as.character(rows$group)
+  rows$group <- NULL
+  timeline <- build_gpa_timeline(student_terms, opt = list(student_ids = unique(rows$student_id)))
+  rows <- attach_gpa_position(rows, timeline)
+  band <- rep(CEDAR_GPA_NOT_ON_RECORD, nrow(rows))
+  valid <- rows$timeline_valid %in% TRUE
+  band[valid] <- CEDAR_NO_GPA_ENTERING
+  known <- valid & !is.na(rows$gpa_entering)
+  band[known] <- as.character(entering_gpa_band(rows$gpa_entering[known]))
+  rows$gpa_band <- band
+  rows$gpa_entering[!valid] <- NA_real_
+  rows
+}
+
 #' How far chance alone could move a rate counted from `n` students
 #'
 #' The 95% range of a share of `n_events` in `n` (Wilson's interval: it stays

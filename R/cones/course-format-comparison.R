@@ -33,9 +33,9 @@
 #
 # Depends on: prepare_dfw_attempts() (branches/dfw-scope.R),
 # attach_section_format() (branches/section-formats.R), student_term_group()
-# (branches/student-terms.R), build_gpa_timeline(), attach_gpa_position()
-# (branches/gpa-timeline.R), entering_gpa_band(), comparison_closeness()
-# (branches/comparison.R), compute_rate_trend() (trunk/utils.R).
+# (branches/student-terms.R), attach_term_start_position(),
+# comparison_closeness(), standardized_gap_by() (branches/comparison.R),
+# compute_rate_trend() (trunk/utils.R).
 
 #' Each part's usual format: the one every other format is read against.
 COURSE_FORMAT_REFERENCE <- c(length = "full", delivery = "in_person")
@@ -59,8 +59,6 @@ COURSE_FORMAT_OTHER_AXIS <- c(length = "delivery", delivery = "length")
 # What the ladder reports at every step, each group's value and how far apart.
 COURSE_FORMAT_COMPARISON_MEASURES <- c(gpa_entering = "mean", first_term = "share")
 
-COURSE_FORMAT_NO_GPA <- "no GPA entering the term"
-COURSE_FORMAT_GPA_NOT_ON_RECORD <- "not on record"
 
 # The two-sided 95% bound a gap between two rates must pass to be more than
 # chance gives (a two-proportion test).
@@ -136,7 +134,7 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
   rows <- rows[rows$format != CEDAR_SECTION_FORMAT_NOT_CLASSIFIED, , drop = FALSE]
   focal <- intersect(setdiff(unname(labels), reference), unique(rows$format))
 
-  rows <- .course_format_students(rows, student_terms)
+  rows <- attach_term_start_position(rows, student_terms)
   # A DFW attempt as summarize_attempt_outcomes() counts one: failed or a
   # late withdrawal.
   rows$event <- rows$is_failed_legacy | rows$is_late_withdrawal
@@ -205,27 +203,6 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
   list(campuses = ifelse(campus %in% paired, pair, campus), pair = pair)
 }
 
-# Each attempt's student as the term began: their standing (a first term here
-# is its own group) and the GPA they brought into it, banded. A student whose
-# running record cannot be rebuilt is "not on record", a cell of its own.
-.course_format_students <- function(rows, student_terms) {
-  rows <- student_term_group(rows, student_terms, by = "classification")
-  # The first group is a first term here (student_term_group()'s order).
-  rows$first_term <- as.integer(rows$group) == 1L
-  rows$standing <- as.character(rows$group)
-  rows$group <- NULL
-  timeline <- build_gpa_timeline(student_terms, opt = list(student_ids = unique(rows$student_id)))
-  rows <- attach_gpa_position(rows, timeline)
-  band <- rep(COURSE_FORMAT_GPA_NOT_ON_RECORD, nrow(rows))
-  valid <- rows$timeline_valid %in% TRUE
-  band[valid] <- COURSE_FORMAT_NO_GPA
-  known <- valid & !is.na(rows$gpa_entering)
-  band[known] <- as.character(entering_gpa_band(rows$gpa_entering[known]))
-  rows$gpa_band <- band
-  rows$gpa_entering[!valid] <- NA_real_
-  rows
-}
-
 # The two tables with no rows, every column typed.
 .course_format_no_terms <- function() {
   tibble::tibble(format = character(), term = integer(), n_covered = integer(), n_reference = integer(),
@@ -240,26 +217,17 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
 # The same-course gap term by term: in each term, the format's attempts in
 # courses also taught the usual way that term, on the same campuses, against
 # the usual format's rate in each course, weighted to the format's own mix of
-# courses. Its standard error adds the format's binomial error and that of
-# the expected rate, cell by cell.
+# courses (standardized_gap_by()).
 .course_format_gap_by_term <- function(counts, focal, reference, min_band_n) {
   cells_of <- function(g, n, k) {
     dplyr::filter(counts, format == g) %>%
       dplyr::select(term, course_key, {{ n }} := n_attempts, {{ k }} := n_dfw)
   }
-  both <- dplyr::inner_join(cells_of(focal, n_f, k_f), cells_of(reference, n_r, k_r), by = c("term", "course_key")) %>%
-    dplyr::filter(n_r >= min_band_n)
-  if (nrow(both) == 0L) return(.course_format_no_terms())
-  both %>%
-    dplyr::mutate(p_f = k_f / n_f, p_r = k_r / n_r) %>%
-    dplyr::summarize(
-      n_covered = sum(n_f), n_reference = sum(n_r),
-      actual_pct = 100 * sum(n_f * p_f) / sum(n_f),
-      expected_pct = 100 * sum(n_f * p_r) / sum(n_f),
-      se = 100 * sqrt(sum(n_f * p_f * (1 - p_f)) / sum(n_f)^2 +
-                        sum((n_f / sum(n_f))^2 * p_r * (1 - p_r) / n_r)),
-      .by = term) %>%
-    dplyr::mutate(format = focal, term = as.integer(term), gap = actual_pct - expected_pct, .before = 1L) %>%
+  both <- dplyr::inner_join(cells_of(focal, n_f, k_f), cells_of(reference, n_r, k_r), by = c("term", "course_key"))
+  gaps <- standardized_gap_by(both, "term", min_band_n)
+  if (nrow(gaps) == 0L) return(.course_format_no_terms())
+  gaps %>%
+    dplyr::mutate(format = focal, term = as.integer(term), .before = 1L) %>%
     dplyr::select(format, term, n_covered, n_reference, actual_pct, expected_pct, gap, se) %>%
     dplyr::arrange(term)
 }

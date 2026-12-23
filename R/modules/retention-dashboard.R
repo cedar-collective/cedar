@@ -26,7 +26,7 @@
 #
 # Exported functions:
 #   retentionDashboardUI(id, campuses, colleges)
-#   retentionDashboardServer(id, student_terms, attempts, degrees, dims, edges, active)
+#   retentionDashboardServer(id, student_terms, attempts, degrees, dims, edges, active, ..., registrations, sections)
 
 RETENTION_TERM_TYPES <- c(Fall = "fall", Spring = "spring")
 
@@ -148,6 +148,8 @@ retentionDashboardUI <- function(id, campuses, colleges) {
         cedar_data_panel(reactable::reactableOutput(ns("signs_table")),
                          description = "Every sign, term by term: the students with it, how many came back, and its share of those who did not."))
     ),
+    # Of the students who dropped a class, did those who took a later one come back more often?
+    retentionAfterDropsUI(ns("after_drops")),
     dashboard_section(
       "Still Here, and Moving Forward?",
       "As each year begins, are the students still enrolled from each fall's class earning credits fast enough to finish?",
@@ -384,8 +386,8 @@ retention_pace_summer_job <- function(tables, scope, year = SUMMER_PACE_YEAR_DEF
 # during which the loading notice closed after the first part and R answered
 # no one.
 retention_preload_jobs <- function(tables, campuses) {
-  # The page opens on every college, so the preload needs no dimension
-  # tables (tables$dims names a college chosen).
+  # The page opens on every college; the dimension tables name the
+  # accelerated online programs After Dropping a Class leaves out.
   .retention_check_tables(tables)
   opens_on <- retention_default_scope(campuses)
   types <- c(opens_on$term_type, setdiff(unname(RETENTION_TERM_TYPES), opens_on$term_type))
@@ -402,16 +404,18 @@ retention_preload_jobs <- function(tables, campuses) {
       retention_entering_jobs(tables, scope, opens_on$entry),
       list(retention_bands_job(tables, scope, opens_on$band_by),
            retention_class_pace_job(tables, scope),
-           retention_pace_summer_job(tables, scope)))
+           retention_pace_summer_job(tables, scope),
+           retention_after_drops_job(tables, scope)))
   })))
 }
 
 # ── Server ───────────────────────────────────────────────────────────────────
 
 # student_terms, attempts, degrees, dims, edges   the loaded tables and edges.
+# registrations, sections   the class list and the schedule (After Dropping a Class).
 # active   reactive: TRUE while the tab is open.
 retentionDashboardServer <- function(id, student_terms, attempts, degrees, programs, applicants, dims, edges, active,
-                                     course_dim, course_codes) {
+                                     course_dim, course_codes, registrations, sections) {
   moduleServer(id, function(input, output, session) {
     college_names <- college_code_names(dims)
     units <- unit_names(dims)
@@ -453,6 +457,9 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
     retentionEnteringClassesServer(
       "classes", student_terms, degrees, programs, attempts, course_dim, course_codes, edges,
       scope = scope, shared = shared)
+    # After Dropping a Class reads the class list's dates and the schedule too.
+    retentionAfterDropsServer("after_drops", c(tables, list(registrations = registrations, sections = sections)),
+                              scope = scope, shared = shared)
     # Shared by every session (cedar_shared_result()): the tables are fixed for
     # the life of the process. The opening scope is built at start; another is
     # built by its first reader.

@@ -291,6 +291,51 @@ try {
   await setInput(page, `${NS}sign_entry`, 'first_time');
   await waitForIdle(page, { timeout: 120000 });
 
+  // After Dropping a Class: in a fall, a second-half class and an
+  // intersession class, each two lines (took one, did not) with the gap among
+  // students alike on a card; the switch to late withdrawals moves the lines,
+  // never the scale.
+  const AD = `${NS}after_drops-`;
+  const laterHeadings = await page.evaluate((ns) => [1, 2].map((i) => document.getElementById(`${ns}heading_${i}`)?.textContent.trim()), AD);
+  ok(laterHeadings.join('|') === 'A Second-Half Class|An Intersession Class', `a fall offers a second-half and an intersession class (${laterHeadings})`);
+  await waitFor(page, lineYs, { timeout: 300000, args: [`${AD}plot_1`] });
+  const dropScale = (id) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return p ? { names: p.data.map((t) => t.name), y: p.data.map((t) => t.y), range: p.layout.yaxis.range } : null;
+  };
+  const early = await page.evaluate(dropScale, `${AD}plot_1`);
+  ok(early.names.join('|') === 'Took one|Students like them who did not' && early.y.every((y) => y.length >= 3),
+     `two lines, took one and students like them who did not, over several falls (${early.names}; ${early.y.map((y) => y.length)})`);
+  const dropCards = await readTakeaways(page, `${AD}card_1`, `${AD}plot_1`);
+  const dropCard = dropCards[0];
+  ok(dropCards.length === 1 && dropCard.unit === 'points' && /^Came back (more|less|as) often than students like them/.test(dropCard.reading) &&
+     dropCard.parts.length === 2 && /cedar-series-1\b/.test(dropCard.parts[0].key) && /cedar-series-2\b/.test(dropCard.parts[1].key),
+     `the card is the gap among students alike, its two rates keyed to the lines (${dropCard?.figure} ${dropCard?.unit}: ${dropCard?.reading})`);
+  ok(!TREND_WORDS.test(dropCard.text), 'the card words no trend');
+  // The card's two rates are the lines' latest points: it reads the chart beside it.
+  const latest = early.y.map((y) => y.filter((v) => v !== null && v !== undefined).at(-1));
+  ok(dropCard.parts.every((x, i) => Math.abs(parseFloat(x.value) - latest[i]) <= 0.051),
+     `the card's rates are the lines' latest points (${dropCard.parts.map((x) => x.value)}; ${latest.map((v) => v?.toFixed(1))})`);
+  await setInput(page, `${AD}kind`, 'late');
+  await waitFor(page, (id, before) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return p?.data?.length === 2 && JSON.stringify(p.data.map((t) => t.y)) !== before;
+  }, { timeout: 120000, args: [`${AD}plot_1`, JSON.stringify(early.y)] });
+  const late = await page.evaluate(dropScale, `${AD}plot_1`);
+  ok(JSON.stringify(late.range) === JSON.stringify(early.range), `late withdrawals redraw the lines on the same scale (${late.range} / ${early.range})`);
+  await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${AD}terms_1`);
+  await waitForSelector(page, `#${AD}terms_1 .rt-tbody .rt-tr`, { timeout: 60000 });
+  const dropTables = await page.evaluate((ids) => ids.map((id) => document.querySelectorAll(`#${id} .rt-tbody .rt-tr`).length),
+                                         [`${AD}terms_1`, `${AD}counts_1`, `${AD}steps_1`]);
+  ok(dropTables.every((n) => n > 0) && dropTables[2] === 5, `the fold holds the terms, the counts and the five steps (${dropTables})`);
+  const dropMethod = await page.$eval(`#${AD}method`, (el) => el.textContent);
+  ok(/accelerated online programs/.test(dropMethod) && /more than two full-term classes/.test(dropMethod),
+     'its method says who is left out');
+  await setInput(page, `${AD}kind`, 'early');
+  await waitForIdle(page, { timeout: 120000 });
+
   // At a Glance: the page's first section holds its two headline figures,
   // each beside its line. Coming Back is every student together: one line on
   // a 0 to 100 scale, the latest term's rate on the card with its counts, and
@@ -647,7 +692,8 @@ try {
      at('By College') === 3 && at("Who Isn't Coming Back") === 4,
      `At a Glance first, then each class followed over time right under the chart that is not one, then the colleges (${headings.join(' | ')})`);
   ok(at('Summer and Staying on Pace') === at('The Summer After the First Spring') + 1, 'the two summer sections sit together');
-  ok(new Set(headings).size === headings.length && headings.length === 10, `ten sections, each heading once (${headings.length})`);
+  ok(at('After Dropping a Class') === at("Who Isn't Coming Back") + 1, 'After Dropping a Class follows the warning signs');
+  ok(new Set(headings).size === headings.length && headings.length === 11, `eleven sections, each heading once (${headings.length})`);
 
   await setInput(page, `${CL}entry`, 'transfer');
   const classesReread = await waitFor(page, (id, before) => {

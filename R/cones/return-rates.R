@@ -42,7 +42,7 @@
 # grade. A caller that counts a student's signs says so.
 #
 # Depends on: get_term_type() (trunk/utils.R), scope_student_terms() (branches/student-terms.R),
-#             between_term_finishers() (branches/retention-context.R),
+#             return_observation() (branches/retention-context.R),
 #             student_term_gpa_entering() (branches/gpa-timeline.R),
 #             FULL_TIME_TERM_CREDITS, EXIT_GPA_FLOOR (lists/aid_progress.R)
 
@@ -129,15 +129,7 @@ get_return_rates <- function(student_terms, opt = list(), degrees = NULL) {
   }
   cedar_debug("[return-rates.R] ", nrow(rows), " enrolled student-terms to ", fmt_term(edge))
 
-  rows$between <- NA_character_
-  if (!is.null(degrees)) {
-    between <- between_term_finishers(rows %>% select(student_id, term), degrees, opt$data_edges[["last_degree"]])
-    rows$between <- between$basis[match(paste(rows$student_id, rows$term), paste(between$student_id, between$term))]
-  }
-  rates <- rows %>%
-    mutate(in_term = degree_awarded %in% TRUE,
-           graduated = in_term | !is.na(between),
-           observable = !graduated & return_observable %in% TRUE) %>%
+  rates <- return_observation(rows, degrees, opt$data_edges[["last_degree"]]) %>%
     group_by(term, across(all_of(group_cols))) %>%
     summarize(
       n_enrolled = n(),
@@ -146,7 +138,7 @@ get_return_rates <- function(student_terms, opt = list(), degrees = NULL) {
       n_applied_between = sum(!in_term & between %in% "applied"),
       n_unobservable = sum(!graduated & !observable),
       n_observable = sum(observable),
-      n_returned = sum(observable & returned_next_regular_term %in% TRUE),
+      n_returned = sum(returned),
       .groups = "drop"
     ) %>%
     mutate(return_pct = if_else(n_observable >= min_n, 100 * n_returned / n_observable, NA_real_)) %>%

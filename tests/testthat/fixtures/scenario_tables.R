@@ -3473,6 +3473,15 @@ df_format_sections <- df_attempts %>%
 standardize_large_cells <- tibble::tibble(cell = "all", group = c("focal", "reference"),
                                           n = c(60000L, 300000L), n_events = c(6000L, 60000L))
 
+# standardized_gap_by()'s own input: two terms' cells, a group's students and
+# events beside the other's. In Fall 2021 cell b's 4 in the second group are
+# under a floor of 5, so its 10 are left out: 10 covered, 50% against 50%, a
+# gap of 0 (standard error 100 x sqrt(0.0375) = 19.4). In Fall 2022 cell c
+# alone: 4 covered, 25% against 50%, -25 (100 x sqrt(0.071875) = 26.8). With
+# no floor Fall 2021 reads cell b too: 13 of 20 (65%) against 37.5%.
+gap_by_cells <- tibble::tibble(term = c(202180L, 202180L, 202280L), cell = c("a", "b", "c"),
+                               n_f = c(10L, 10L, 4L), k_f = c(5L, 8L, 1L), n_r = c(20L, 4L, 10L), k_r = c(10L, 1L, 5L))
+
 # DF01's student-terms with a GPA coming in (the same course in two formats,
 # test-course-format-comparison.R). A first-term student (odd number) has
 # none; a sophomore numbered 02, 06 or 10 brings 2.2 (below 2.5), one
@@ -4950,4 +4959,114 @@ dw01 <- local({
     student_classification = c("Junior, 3rd Yr", NA, "Senior, 4th Yr", "Graduate, First Masters", NA, NA,
                                "Junior, 3rd Yr"))
   list(attempts = attempts, student_terms = student_terms)
+})
+
+# ── test-return-after-drops.R ───────────────────────────────────────────────────
+
+# RD01: students who dropped a full-term class, what they took after, and
+# whether they came back (get_return_after_drops()). Every term has sections
+# F1-F5 full term (part of term "1"), H1 first half ("1H"), S1 second half
+# ("2H") and I1 intersession ("INT"), each 3 credits and in person. Fall
+# 2021 and Spring 2022 carry status dates; Fall 2020's class list has none.
+# Every student is an undergraduate sophomore at ABQ with a 3.0 GPA coming
+# in, majoring in PSY (A10 in XPRG, the program the tests leave out); every
+# next term is settled, and A11 was awarded a degree that term.
+#   Fall 2021  drops (full term)            kept, full-term credits  later class          back
+#   A1         early F1 08-30               F2-F4, 9                 S1 10-05             yes
+#   A2         early F1 08-30               F2-F5, 12                S1 04-10 (before)    yes
+#   A3         early F1 08-30               F2-F4, 9                 none                 no
+#   A4         early F1, F2 08-30           F3-F4, 6                 S1 09-15             yes
+#   A5         late F1 10-20                F2-F4, 9                 I1                   yes
+#   A6         late F1 10-20                F2-F4, 9                 none                 no
+#   A7         early F1 08-28, late F2 10-25  F3-F4, 6               S1 09-20             yes
+#   A8         early F1-F3                  F4                       (three drops: out)
+#   A9         early F1                     I1 only                  (no class kept: out)
+#   A10 XPRG   early F1                     F2-F4                    (program left out)
+#   A11        early F1                     F2-F4, 9                 none                 degree
+#   A12        early H1 (first half)        F1-F4                    (no full-term drop)
+#   A13        none                         F1-F4
+#   A14        early F1 08-30               F2-F4, 9                 S1 10-01             no
+#   A15        late F1 10-10                F2-F4, 9                 S1 10-12             yes
+#   A16        early F1, F2; late F3        F4                       (three drops: out)
+#   Fall 2020, undated
+#   B1         early F1                     F2-F4, 9                 S1, I1               yes
+#   B2         early F1                     F2-F5, 12                none                 no
+#   Spring 2022
+#   C1         early F1 01-25               F2-F4, 9                 summer, 3 credits    yes
+#   C2         early F1 01-25               F2-F4, 9                 none                 no
+#   C3         late F1 03-20                F2-F3, 6                 summer, 6 credits    yes
+# With every floor at 1, fall:
+#   early, second half, Fall 2021: took A1 A4 A7 A14, 3 of 4 back (75%); did
+#     not A2 A3 (1 of 2, 50%) and A11 (a degree). Fall 2020 has no line.
+#     Matched: as they are +25 points; the same term and as many drops 0
+#     (A1 and A14 against A2 and A3; A4 and A7 dropped two, against no one);
+#     standing and GPA alike change nothing; as many full-term credits kept
+#     +50 (A1 and A14 against A3, 9 to 11 credits): the closest, keeping 2
+#     of 4. Its Fall 2021 gap: +50, standard error 35.4.
+#   early, intersession: Fall 2021 none took one (4 of 6 back); Fall 2020
+#     B1 took one and came back, B2 did not.
+#   late, second half, Fall 2021: took A15 (back); did not A5 A6 A7 (2 of 3).
+#   late, intersession, Fall 2021: took A5 (back); did not A6 A7 A15 (2 of 3).
+#   left out: 1 in the program, 2 with more than two drops, 1 with no class.
+# Spring: early, second half: no one took one, C1 and C2 1 of 2; early,
+# summer: C1 took one (back), C2 did not; late, summer: C3 took one, and no
+# one is set against them.
+rd01_classes <- local({
+  row <- function(student, term, crn, status, date = NA_character_) {
+    tibble::tibble(student_id = paste0("RD01-", student), term = term, crn = crn, status = status, date = date)
+  }
+  f21 <- 202180L; f20 <- 202080L; s22 <- 202210L
+  # A class kept carries the date it was signed up for, where the term is dated.
+  kept <- function(student, term, crns) {
+    row(student, term, crns, "RE", switch(as.character(term), "202080" = NA_character_, "202180" = "2021-04-01",
+                                          "202210" = "2021-11-01"))
+  }
+  dplyr::bind_rows(
+    row("A1", f21, "F1", "DR", "2021-08-30"), kept("A1", f21, c("F2", "F3", "F4")), row("A1", f21, "S1", "RE", "2021-10-05"),
+    row("A2", f21, "F1", "DR", "2021-08-30"), kept("A2", f21, c("F2", "F3", "F4", "F5")), row("A2", f21, "S1", "RE", "2021-04-10"),
+    row("A3", f21, "F1", "DR", "2021-08-30"), kept("A3", f21, c("F2", "F3", "F4")),
+    row("A4", f21, c("F1", "F2"), "DR", "2021-08-30"), kept("A4", f21, c("F3", "F4")), row("A4", f21, "S1", "RE", "2021-09-15"),
+    row("A5", f21, "F1", "DW", "2021-10-20"), kept("A5", f21, c("F2", "F3", "F4")), row("A5", f21, "I1", "RE", "2021-11-01"),
+    row("A6", f21, "F1", "DW", "2021-10-20"), kept("A6", f21, c("F2", "F3", "F4")),
+    row("A7", f21, "F1", "DR", "2021-08-28"), row("A7", f21, "F2", "DW", "2021-10-25"), kept("A7", f21, c("F3", "F4")),
+    row("A7", f21, "S1", "RE", "2021-09-20"),
+    row("A8", f21, c("F1", "F2", "F3"), "DR", "2021-08-30"), kept("A8", f21, "F4"),
+    row("A9", f21, "F1", "DR", "2021-08-30"), row("A9", f21, "I1", "RE", "2021-11-01"),
+    row("A10", f21, "F1", "DR", "2021-08-30"), kept("A10", f21, c("F2", "F3", "F4")),
+    row("A11", f21, "F1", "DR", "2021-08-30"), kept("A11", f21, c("F2", "F3", "F4")),
+    row("A12", f21, "H1", "DR", "2021-08-30"), kept("A12", f21, c("F1", "F2", "F3", "F4")),
+    kept("A13", f21, c("F1", "F2", "F3", "F4")),
+    row("A14", f21, "F1", "DR", "2021-08-30"), kept("A14", f21, c("F2", "F3", "F4")), row("A14", f21, "S1", "RE", "2021-10-01"),
+    row("A15", f21, "F1", "DW", "2021-10-10"), kept("A15", f21, c("F2", "F3", "F4")), row("A15", f21, "S1", "RE", "2021-10-12"),
+    row("A16", f21, c("F1", "F2"), "DR", "2021-08-30"), row("A16", f21, "F3", "DW", "2021-10-20"), kept("A16", f21, "F4"),
+    row("B1", f20, "F1", "DR"), kept("B1", f20, c("F2", "F3", "F4")), row("B1", f20, c("S1", "I1"), "RE"),
+    row("B2", f20, "F1", "DR"), kept("B2", f20, c("F2", "F3", "F4", "F5")),
+    row("C1", s22, "F1", "DR", "2022-01-25"), kept("C1", s22, c("F2", "F3", "F4")),
+    row("C2", s22, "F1", "DR", "2022-01-25"), kept("C2", s22, c("F2", "F3", "F4")),
+    row("C3", s22, "F1", "DW", "2022-03-20"), kept("C3", s22, c("F2", "F3")))
+})
+rd01_attempts <- dplyr::transmute(
+  rd01_classes, student_id, term, crn, registration_status_code = status,
+  part_term = c(F = "1", H = "1H", S = "2H", I = "INT")[substr(crn, 1L, 1L)])
+rd01_registrations <- dplyr::transmute(rd01_classes, student_id, term, crn, registration_status_code = status,
+                                       registration_date = as.Date(date), credits = 3)
+rd01_sections <- dplyr::distinct(rd01_classes, term, crn) %>% dplyr::mutate(delivery_method = "ENH")
+rd01_formats <- validate_section_formats(data.frame(
+  axis = c("length", "length", "length", "length", "delivery"), code = c("1", "1H", "2H", "INT", "ENH"),
+  format = c("full", "first_half", "second_half", "intersession", "in_person"), program_only = "FALSE", note = "",
+  stringsAsFactors = FALSE))
+rd01_student_terms <- local({
+  terms <- dplyr::distinct(rd01_classes, student_id, term)
+  summer <- tibble::tibble(student_id = c("RD01-C1", "RD01-C3"), term = 202260L, attempted_unm_credits = c(3, 6))
+  back <- c("A1", "A2", "A4", "A5", "A7", "A15", "B1", "C1", "C3", "A13", "A12")
+  dplyr::bind_rows(terms %>% dplyr::mutate(attempted_unm_credits = 12), summer) %>%
+    dplyr::mutate(
+      enrolled = TRUE, student_level = "UG", student_campus = "ABQ",
+      primary_major_code = dplyr::if_else(student_id == "RD01-A10", "XPRG", "PSY"),
+      degree_awarded = student_id == "RD01-A11" & term == 202180L,
+      return_observable = TRUE,
+      returned_next_regular_term = sub("^RD01-", "", student_id) %in% back,
+      classification_source = "previous_term", student_classification = "Sophomore",
+      quality_points = 36, graded_hours = 12, cumulative_quality_points = 126, cumulative_graded_hours = 42,
+      timeline_valid = TRUE)
 })
