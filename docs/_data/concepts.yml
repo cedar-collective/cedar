@@ -22,10 +22,12 @@ concepts:
     fall.
   retention.glance: >-
     The two numbers to check first. Coming Back is the share of students who
-    were enrolled again the next fall or spring. How Much of the Loss Showed a
-    Sign looks at the students who were not, and shows how many of them had
-    already had at least one of five warning signs, such as a failed course or
-    a late withdrawal, by the end of the term.
+    were enrolled again the next fall or spring. Warning Signs Among Those Who
+    Left shows how many of the students who were not had at least one of five
+    warning signs by the end of the term, such as a failed course or a late
+    withdrawal, beside the same share among the students who came back. Signs
+    are common among students who stay too, so the gap between the two lines
+    is what says how much more often the students who left had one.
   retention.return-rate: >-
     Of the students in each semester of their time here, what share were
     enrolled again the next fall or spring? A student's first semester is the

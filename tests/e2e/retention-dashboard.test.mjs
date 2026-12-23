@@ -350,7 +350,7 @@ try {
              range: (plot.classList.contains('js-plotly-plot') ? plot : plot.querySelector('.js-plotly-plot'))?.layout?.yaxis?.range };
   }, NS);
   ok(glance.first === 'At a Glance' && glance.own === 'At a Glance' && glance.holdsReach && glance.aboveStages,
-     `the page opens on At a Glance, holding Coming Back and How Much of the Loss Showed a Sign (${glance.first}; ${glance.own})`);
+     `the page opens on At a Glance, holding Coming Back and Warning Signs Among Those Who Left (${glance.first}; ${glance.own})`);
   const backLines = await page.evaluate(lineYs, `${NS}return_plot`);
   ok(backLines.length === 1 && backLines[0].name === 'Every student together' && backLines[0].y.length >= 3 &&
      glance.range[0] === 0 && glance.range[1] === 100,
@@ -373,35 +373,60 @@ try {
   ok(backTable.rows?.length === backLines[0].y.length && colIndex(backTable.headers || [], 'Did not come back') === 4,
      `the fold lists each term's students, those who came back and those who did not (${backTable.rows?.[0]})`);
 
-  // How Much of the Loss Showed a Sign: the same counts from the side of the
-  // students who did not come back, a line for at least one sign and one for
-  // two or more, with the first line's latest share on the card.
+  // Warning Signs Among Those Who Left: what a sign is, open under the
+  // question; the share with a sign among those who did not come back beside
+  // the same share among those who did; the gap on the card; a switch to two
+  // or more signs that moves the lines on the same scale.
+  const signDefined = await page.evaluate((id) => {
+    const sub = document.getElementById(id).closest('.cedar-dashboard-subsection') || document.getElementById(id).parentElement.parentElement;
+    return [...sub.querySelectorAll('p.cedar-body')].map((x) => x.textContent).join(' ');
+  }, `${NS}sign_reach_plot`);
+  ok(/^A warning sign is any one of these five/.test(signDefined.trim()) && /fewer than 12 credits/.test(signDefined) && /GPA under 2\.0/.test(signDefined),
+     `what a sign is, with its cutoffs, is on the page (${signDefined.slice(0, 80)}…)`);
   await waitFor(page, lineYs, { timeout: 120000, args: [`${NS}sign_reach_plot`] });
   const reach = await page.evaluate(lineYs, `${NS}sign_reach_plot`);
-  ok(reach.map((t) => t.name).join('|') === 'Had at least one sign|Had two or more',
-     `of those who did not come back, a line for at least one sign and one for two or more (${reach.map((t) => t.name)})`);
-  ok(reach[0].y.every((v, i) => v >= reach[1].y[i] && v <= 100),
-     `at least one sign is never the smaller share (${reach.map((t) => t.y[t.y.length - 1].toFixed(1))})`);
+  ok(reach.map((t) => t.name).join('|') === 'Did not come back|Came back',
+     `a line for those who did not come back and one for those who did (${reach.map((t) => t.name)})`);
   const reachCards = await readTakeaways(page, `${NS}sign_reach_latest`, `${NS}sign_reach_plot`);
   const reachCard = reachCards[0];
-  ok(reachCards.length === 1 && /%$/.test(reachCard.figure) &&
-     Math.abs(parseFloat(reachCard.figure) - reach[0].y[reach[0].y.length - 1]) <= 0.051 && reachCard.reading === 'Had at least one sign',
-     `its one figure is the latest share with a sign (${reachCard?.figure}, ${reachCard?.reading})`);
-  const behind = (reachCard.parts[0]?.label.match(/^of ([\d,]+) who did not come back$/) || [])[1];
-  ok(reachCard.parts.length === 1 && behind && /cedar-series-1\b/.test(reachCard.parts[0].key) &&
-     Math.abs(100 * Number(reachCard.parts[0].value.replace(/,/g, '')) / Number(behind.replace(/,/g, '')) - parseFloat(reachCard.figure)) <= 0.051,
-     `with the count behind it, keyed to its line (${reachCard.parts.map((x) => `${x.value} ${x.label}`)})`);
+  const reachLatest = reach.map((t) => t.y.filter((v) => v !== null && v !== undefined).at(-1));
+  ok(reachCards.length === 1 && reachCard.unit === 'points' && /^Those who left had at least one sign (more|less|as) often (than|as) those who came back$/.test(reachCard.reading) &&
+     Math.abs(parseFloat(reachCard.figure) - (reachLatest[0] - reachLatest[1])) <= 0.051,
+     `its one figure is the latest gap between the two lines (${reachCard?.figure} ${reachCard?.unit}: ${reachCard?.reading})`);
+  ok(reachCard.parts.length === 2 && /cedar-series-1\b/.test(reachCard.parts[0].key) && /cedar-series-2\b/.test(reachCard.parts[1].key) &&
+     reachCard.parts.every((x, i) => Math.abs(parseFloat(x.value) - reachLatest[i]) <= 0.051),
+     `with both shares under it, keyed to their lines (${reachCard.parts.map((x) => `${x.value} ${x.label}`)})`);
   ok(!TREND_WORDS.test(reachCard.text) && Math.abs(reachCard.height - reachCard.beside) <= 4,
      `it words no trend and fills the space beside the chart (${Math.round(reachCard.height)} / ${Math.round(reachCard.beside)})`);
-  // The card and the first chart agree: those with no sign are the rest.
+  // The fold: both sides' students, those with a sign, the shares and the gap.
   await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}sign_reach_table`);
   await waitForSelector(page, `#${NS}sign_reach_table .rt-tbody .rt-tr`, { timeout: 60000 });
   const reachTable = await readReactable(page, `${NS}sign_reach_table`, { limit: 3 });
-  ok(reachTable.rows?.length > 0 && reachTable.rows[0].length === 6,
-     `the fold lists each term's students who did not come back and the two shares (${reachTable.rows?.[0]})`);
+  ok(reachTable.rows?.length > 0 && reachTable.rows[0].length === 8,
+     `the fold lists each term's students on both sides, those with a sign, the shares and the gap (${reachTable.rows?.[0]})`);
   const leftOf = Object.fromEntries(backTable.rows.map((r) => [r[0], r[4]]));
   ok(reachTable.rows.every((r) => leftOf[r[0]] === r[1]),
-     `the students it is a share of are the ones Coming Back counts as not back, term for term (${reachTable.rows[0][0]}: ${reachTable.rows[0][1]} / ${leftOf[reachTable.rows[0][0]]})`);
+     `the students who left are the ones Coming Back counts as not back, term for term (${reachTable.rows[0][0]}: ${reachTable.rows[0][1]} / ${leftOf[reachTable.rows[0][0]]})`);
+  const reachRange = await page.evaluate((id) => {
+    const r = document.getElementById(id);
+    return (r.classList.contains('js-plotly-plot') ? r : r.querySelector('.js-plotly-plot')).layout.yaxis.range;
+  }, `${NS}sign_reach_plot`);
+  await setInput(page, `${NS}sign_reach_from`, 'two');
+  const reachMoved = await waitFor(page, (id, before) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return p?.data?.length === 2 && JSON.stringify(p.data.map((t) => t.y)) !== before;
+  }, { timeout: 60000, args: [`${NS}sign_reach_plot`, JSON.stringify(reach.map((t) => t.y))] });
+  const reachTwo = reachMoved ? await page.evaluate((id) => {
+    const r = document.getElementById(id);
+    const p = r.classList.contains('js-plotly-plot') ? r : r.querySelector('.js-plotly-plot');
+    return { y: p.data.map((t) => t.y), range: p.layout.yaxis.range };
+  }, `${NS}sign_reach_plot`) : null;
+  ok(reachTwo && JSON.stringify(reachTwo.range) === JSON.stringify(reachRange) &&
+     reachTwo.y.every((ys, i) => ys.every((v, j) => v === null || v <= reach[i].y[j] + 1e-9)),
+     `two or more signs redraws both lines, never above at least one, on the same scale (${reachTwo?.range})`);
+  await setInput(page, `${NS}sign_reach_from`, 'one');
+  await waitForIdle(page, { timeout: 60000 });
 
   // Each Sign on Its Own: one chart, three lines, redrawn by the Sign control
   // on one scale.

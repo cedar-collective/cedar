@@ -62,7 +62,7 @@ retentionDashboardUI <- function(id, campuses, colleges) {
     # under it read each in full.
     dashboard_section(
       "At a Glance",
-      "Term by term: how many students came back, and of those who did not, how many had shown a warning sign?",
+      "Term by term: how many students came back, and did those who did not show a warning sign more often than those who did?",
       method = uiOutput(ns("method_glance")), concept = "retention.glance",
       dashboard_subsection(
         "Coming Back",
@@ -74,14 +74,19 @@ retentionDashboardUI <- function(id, campuses, colleges) {
                          description = "Each term's students, how many came back, and how many did not."),
         uiOutput(ns("college_link"))),
       dashboard_subsection(
-        "How Much of the Loss Showed a Sign",
-        "Of the students who did not come back, how many had at least one warning sign by the end of the term?",
+        "Warning Signs Among Those Who Left",
+        "Did the students who did not come back have a warning sign by the end of the term more often than the students who came back?",
         method = uiOutput(ns("method_sign_reach")),
+        # What a sign is, open: every number here reads by it.
+        p(class = "cedar-body", retention_sign_definition()),
+        radioButtons(ns("sign_reach_from"), "Count the students who had",
+                     choices = stats::setNames(names(RETENTION_SIGN_REACH), tolower(unname(RETENTION_SIGN_REACH))),
+                     selected = "one", inline = TRUE),
         div(class = "trend-row trend-row--takeaway",
             uiOutput(ns("sign_reach_latest")),
             plotly::plotlyOutput(ns("sign_reach_plot"), height = "320px")),
         cedar_data_panel(reactable::reactableOutput(ns("sign_reach_table")),
-                         description = "Each term's students who did not come back, and how many of them had a sign."))
+                         description = "Each term's students who did not come back and who came back, how many of each had the signs, and the gap."))
     ),
     dashboard_section(
       "How Often Students Come Back",
@@ -836,48 +841,60 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
           "For Coming Back, we check whether each student was enrolled in the next fall or spring, at any college of UNM. The line is the share who were.",
           if (!is.null(p$meta$college)) paste0("The dotted line is every student at the same level and home campus, from every college, ",
                                                "counted the same way. The card is the gap between the two lines in the latest term."),
-          "For How Much of the Loss Showed a Sign, we take the students who were not, and count how many had at least one warning sign."),
+          "For Warning Signs Among Those Who Left, we count how many of the students who were not had a warning sign, and how many of those who were had one too."),
         left_out = paste0("We leave out students who finished a degree. A term needs at least ", p$meta$min_n, " students to have a point on the chart."),
         caution = "Both charts run from 0 to 100%, so small changes look small. The sections below show the same numbers in more detail.",
         current = paste0("Registration records are complete through ", fmt_term(p$meta$edge), "."),
         statistics = "retention#coming-back")
     })
-    # The same counts from the side of the students who did not come back.
+    # The same counts read by the signs: those who left beside those who came back.
+    # How many signs a student had to be counted: the switch redraws the two
+    # lines on the same 0 to 100 scale.
+    reach_from <- reactive({ req(input$sign_reach_from %in% names(RETENTION_SIGN_REACH)); input$sign_reach_from })
     output$sign_reach_latest <- renderUI({
       p <- payload(); req(p, NROW(p$sign_counts) > 0L)
-      cedar_takeaway(retention_sign_reach_takeaway(p),
-                     absent = paste0("No term has ", p$meta$min_n, " students who did not come back."))
+      cedar_takeaway(retention_sign_reach_takeaway(p, reach_from()),
+                     absent = paste0("No term has ", p$meta$min_n, " students who did not come back and ",
+                                     p$meta$min_n, " who did."))
     })
     output$sign_reach_plot <- plotly::renderPlotly({
       p <- payload(); req(p, NROW(p$sign_counts) > 0L)
-      plotly::layout(plot_rate_lines(prepare_sign_reach_plot_data(p), "Of those who did not come back"),
+      plotly::layout(plot_rate_lines(prepare_sign_reach_plot_data(p, reach_from()),
+                                     paste("Had", tolower(RETENTION_SIGN_REACH[[reach_from()]]))),
                      yaxis = list(range = c(0, 100)))
     })
     output$sign_reach_table <- reactable::renderReactable({
       p <- payload(); req(p, NROW(p$sign_counts) > 0L)
-      rows <- as.data.frame(retention_sign_reach_table(p))
+      rows <- as.data.frame(retention_sign_reach_table(p, reach_from()))
       rows$term <- vapply(rows$term, fmt_term, character(1))
-      lines <- unname(RETENTION_SIGN_REACH)
+      had <- paste("Had", tolower(RETENTION_SIGN_REACH[[reach_from()]]))
+      sides <- unname(RETENTION_SIGN_REACH_LINES)
       reactable::reactable(rows, theme = cedar_tbl_theme, compact = TRUE, defaultPageSize = 20,
         columns = list(
-          term = reactable::colDef(name = "Term"), n = cedar_count_coldef("Did not come back"),
-          one_k = cedar_count_coldef("Students"), one_pct = .retention_rate_coldef("Share"),
-          two_k = cedar_count_coldef("Students"), two_pct = .retention_rate_coldef("Share")),
-        columnGroups = list(reactable::colGroup(name = lines[[1]], columns = c("one_k", "one_pct")),
-                            reactable::colGroup(name = lines[[2]], columns = c("two_k", "two_pct"))))
+          term = reactable::colDef(name = "Term"),
+          left_n = cedar_count_coldef("Students"), left_k = cedar_count_coldef(had), left_pct = .retention_rate_coldef("Share"),
+          back_n = cedar_count_coldef("Students"), back_k = cedar_count_coldef(had), back_pct = .retention_rate_coldef("Share"),
+          gap = cedar_points_coldef("Gap, points")),
+        columnGroups = list(reactable::colGroup(name = sides[[1]], columns = c("left_n", "left_k", "left_pct")),
+                            reactable::colGroup(name = sides[[2]], columns = c("back_n", "back_k", "back_pct"))))
     })
     output$method_sign_reach <- renderUI({
       p <- payload(); req(p)
       cedar_method_notes(
-        start = "We start with the students who were enrolled in a term, did not finish a degree, and were not enrolled in the next fall or spring.",
+        start = paste("We start with the students who were enrolled in a term and did not finish a degree, and split them",
+                      "into those who were enrolled in the next fall or spring and those who were not."),
         count = c(
-          paste0("For each of them we check five things that were known by the end of the term: ",
-                 .retention_and(unname(RETENTION_SIGN_WORDS)), ". Who Isn't Coming Back, below, says exactly what each one means."),
-          "One line is the share who had at least one of the five. The other is the share who had two or more."),
-        left_out = paste0("A term needs at least ", p$meta$min_n, " students who did not come back to have a point on the chart."),
+          paste0("For each student we check five things that were known by the end of the term: ",
+                 .retention_and(unname(RETENTION_SIGN_WORDS)), "."),
+          paste("One line is the share of the students who did not come back who had at least one of the five (or two or more,",
+                "with the switch). The other is the same share among the students who came back."),
+          "The card is the gap between the two lines in the latest term, in points, with both shares under it."),
+        left_out = paste0("A term needs at least ", p$meta$min_n, " students on each side to have a point on its line."),
         caution = c(
+          paste("Many students who come back have a sign too. The line for those who came back shows how common,",
+                "so it is the gap, not the first line alone, that says how much more often the students who left had one."),
           "When we cannot tell whether a student had a sign, we count it as not present, so the true shares may be higher.",
-          "Many students with a sign do come back. Who Isn't Coming Back shows how many."),
+          "A sign goes with leaving here; it does not show that the sign made anyone leave."),
         current = paste0("Only terms with grades are shown. Grades are in through ", fmt_term(p$meta$graded_edge), "."),
         statistics = "retention#warning-signs")
     })

@@ -53,9 +53,12 @@ RETENTION_SIGN_COUNTS <- c("No sign", "One sign", "Two signs", "Three or more")
 # of the group that did not come back carried it.
 RETENTION_SIGN_LINES <- c(with = "With the sign", without = "Without it",
                           share = "Of those who did not come back, had it")
-# The students who did not come back, read by the signs they had: the lines of
-# How Much of the Loss Showed a Sign, each from that many signs up.
-RETENTION_SIGN_REACH <- c(one = "Had at least one sign", two = "Had two or more")
+# Warning Signs Among Those Who Left: how many signs a student had to be
+# counted (the section's switch), and its two lines, the students who did not
+# come back and, for how common the signs are anyway, those who did.
+RETENTION_SIGN_REACH <- c(one = "At least one sign", two = "Two or more signs")
+RETENTION_SIGN_REACH_FROM <- c(one = 1L, two = 2L)
+RETENTION_SIGN_REACH_LINES <- c(left = "Did not come back", back = "Came back")
 
 # The line of every student the page counts, whatever their semester here: At
 # a Glance's first line, and the dotted line behind the semesters.
@@ -858,10 +861,12 @@ format_retention_dashboard <- function(payload) {
                              pct(g$left_share_pct), " of those who did not return."))
   }
   if (NROW(payload$sign_counts) > 0L) {
-    reach <- retention_sign_reach_table(payload)[1L, , drop = FALSE]
-    lines <- c(lines, paste0("Of the ", n(reach$n), " who did not return in ", fmt_term(reach$term), ": ",
-                             n(reach$one_k), " had at least one sign, ", pct(reach$one_pct), "; ",
-                             n(reach$two_k), " had two or more, ", pct(reach$two_pct), "."))
+    for (from in names(RETENTION_SIGN_REACH)) {
+      reach <- retention_sign_reach_table(payload, from)[1L, , drop = FALSE]
+      lines <- c(lines, paste0(RETENTION_SIGN_REACH[[from]], ", ", fmt_term(reach$term), ": ",
+                               n(reach$left_k), " of the ", n(reach$left_n), " who did not return, ", pct(reach$left_pct), "; ",
+                               n(reach$back_k), " of the ", n(reach$back_n), " who returned, ", pct(reach$back_pct), "."))
+    }
   }
   staged <- payload$sign_stages
   if (NROW(staged) > 0L) {
@@ -1073,67 +1078,105 @@ prepare_sign_plot_data <- function(payload, sign) {
     arrange(line, term)
 }
 
-#' Of the students who did not come back, the share who had a sign, for plot_rate_lines()
+#' What a warning sign is, in one line under the section's question
 #'
-#' The signs counted (retention_sign_counts()), read from the side of the
-#' students who did not come back: how much of a term's loss carried a sign
-#' by the end of it. No student is counted again here; each line adds up the
-#' counts' own rows.
+#' The five signs as RETENTION_SIGN_WORDS words them, each with its cutoff:
+#' the same words the method note and Who Isn't Coming Back use.
+#'
+#' @return One sentence.
+retention_sign_definition <- function() {
+  words <- unname(RETENTION_SIGN_WORDS[names(RETENTION_SIGNS)])
+  paste0("A warning sign is any one of these five, known by the end of the term: ",
+         paste(words[-length(words)], collapse = "; "), "; or ", words[[length(words)]], ".")
+}
+
+.retention_sign_reach_from <- function(from) {
+  if (length(from) != 1L || !from %in% names(RETENTION_SIGN_REACH)) {
+    stop("[retention-dashboard.R] Warning Signs Among Those Who Left counts students from ",
+         paste(names(RETENTION_SIGN_REACH), collapse = " or "), " sign up.", call. = FALSE)
+  }
+  RETENTION_SIGN_REACH_FROM[[from]]
+}
+
+#' The share with a sign, among those who left and those who came back, for plot_rate_lines()
+#'
+#' The signs counted (retention_sign_counts()), read from both sides: of the
+#' students who did not come back, the share who had `from` signs or more by
+#' the end of the term, and the same share among the students who came back,
+#' which says how common the signs are among students who stay. No student is
+#' counted again here; each line adds up the counts' own rows.
 #'
 #' @param payload `build_retention_dashboard()` output.
-#' @return plot_rate_lines()'s rows, a line each of RETENTION_SIGN_REACH:
-#'   `line`, `term`, `term_label`, `pct`, `k` (the students who
-#'   did not come back and had that many signs), `n` (everyone who did not
-#'   come back), `everyone` (FALSE) and `hover`. A term's share needs
-#'   `meta$min_n` students who did not come back.
-prepare_sign_reach_plot_data <- function(payload) {
+#' @param from "one" (at least one sign) or "two" (two or more): a name of
+#'   RETENTION_SIGN_REACH.
+#' @return plot_rate_lines()'s rows, a line each of RETENTION_SIGN_REACH_LINES:
+#'   `line`, `term`, `term_label`, `pct`, `k` (the students on that side with
+#'   that many signs), `n` (every student on that side), `everyone` (FALSE)
+#'   and `hover`. A term's share needs `meta$min_n` students on its side.
+prepare_sign_reach_plot_data <- function(payload, from = "one") {
+  at_least <- .retention_sign_reach_from(from)
   s <- payload$sign_counts
   if (NROW(s) == 0L) stop("[retention-dashboard.R] prepare_sign_reach_plot_data(): no term has its signs counted.", call. = FALSE)
   min_n <- payload$meta$min_n
   if (is.null(min_n) || is.na(min_n)) stop("[retention-dashboard.R] prepare_sign_reach_plot_data(): payload$meta lacks min_n.", call. = FALSE)
   terms <- s %>%
     group_by(term) %>%
-    summarize(n = sum(n_left), one = sum(n_left[n_signs >= 1L]), two = sum(n_left[n_signs >= 2L]), .groups = "drop")
-  rows <- bind_rows(lapply(names(RETENTION_SIGN_REACH), function(from) {
-    tibble::tibble(key = from, term = terms$term, k = terms[[from]], n = terms$n)
+    summarize(left_n = sum(n_left), left_k = sum(n_left[n_signs >= at_least]),
+              back_n = sum(n_returned), back_k = sum(n_returned[n_signs >= at_least]), .groups = "drop")
+  rows <- bind_rows(lapply(names(RETENTION_SIGN_REACH_LINES), function(s) {
+    k <- terms[[paste0(s, "_k")]]
+    n <- terms[[paste0(s, "_n")]]
+    tibble::tibble(side = s, term = terms$term, k = k, n = n)
   })) %>%
     mutate(pct = if_else(n >= min_n, 100 * k / n, NA_real_))
+  had <- tolower(RETENTION_SIGN_REACH[[from]])
   rows %>%
-    transmute(line = factor(unname(RETENTION_SIGN_REACH[key]), levels = unname(RETENTION_SIGN_REACH)),
+    transmute(line = factor(unname(RETENTION_SIGN_REACH_LINES[side]), levels = unname(RETENTION_SIGN_REACH_LINES)),
               term, term_label = term_axis_factor(term), pct, k, n, everyone = FALSE,
-              hover = paste0(unname(RETENTION_SIGN_REACH[key]), ", ", vapply(term, fmt_term, character(1)), "<br>",
+              hover = paste0(unname(RETENTION_SIGN_REACH_LINES[side]), ", ", vapply(term, fmt_term, character(1)), "<br>",
                              ifelse(is.na(pct), "too few students for a share", sprintf("%.1f%%", pct)), ": ",
-                             fmt_count(k), " of ", fmt_count(n), " who did not come back")) %>%
+                             fmt_count(k), " of ", fmt_count(n), " had ", had)) %>%
     arrange(line, term)
 }
 
-#' The one figure beside it: of those who did not come back, the share with a sign
+#' The one figure beside it: how much more often those who left had a sign
+#'
+#' The gap between the two lines in the latest term both have a share, in
+#' points, with the two shares under it.
 #'
 #' @param payload `build_retention_dashboard()` output.
-#' @return rate_lines_takeaway()'s list (features/dfw-dashboard-view.R): the
-#'   first line's latest term with the count behind it, or NULL when no term
-#'   has a share.
-retention_sign_reach_takeaway <- function(payload) {
-  rate_lines_takeaway(prepare_sign_reach_plot_data(payload), "figure", reading = function(line) line,
-                      lines = RETENTION_SIGN_REACH[["one"]], of = "who did not come back")
+#' @param from As prepare_sign_reach_plot_data().
+#' @return rate_lines_takeaway()'s list (features/dfw-dashboard-view.R), or
+#'   NULL when no term has both shares.
+retention_sign_reach_takeaway <- function(payload, from = "one") {
+  lines <- unname(RETENTION_SIGN_REACH_LINES)
+  card <- rate_lines_takeaway(prepare_sign_reach_plot_data(payload, from), "gap",
+                              reading = paste("had", tolower(RETENTION_SIGN_REACH[[from]])), lines = lines)
+  if (is.null(card)) return(NULL)
+  # Who had the signs, named: those who left, against those who came back.
+  often <- sub("^.* ((more|less|as) often)$", "\\1", card$reading)
+  card$reading <- paste0("Those who left had ", tolower(RETENTION_SIGN_REACH[[from]]), " ", often,
+                         if (often == "as often") " as" else " than", " those who came back")
+  card
 }
 
-#' The terms behind How Much of the Loss Showed a Sign, newest first
+#' The terms behind Warning Signs Among Those Who Left, newest first
 #'
 #' @param payload `build_retention_dashboard()` output.
-#' @return One row a term: `term`, `n` (the students who did not come back),
-#'   and for each line of RETENTION_SIGN_REACH `<key>_k` and `<key>_pct` (NA
-#'   under `meta$min_n` students who did not come back).
-retention_sign_reach_table <- function(payload) {
-  rows <- prepare_sign_reach_plot_data(payload)
-  keys <- stats::setNames(names(RETENTION_SIGN_REACH), unname(RETENTION_SIGN_REACH))
-  out <- rows %>% distinct(term, n) %>% arrange(desc(term))
-  for (l in names(keys)) {
-    one <- rows[as.character(rows$line) == l, c("term", "k", "pct"), drop = FALSE]
-    names(one)[-1] <- paste0(keys[[l]], c("_k", "_pct"))
+#' @param from As prepare_sign_reach_plot_data().
+#' @return One row a term: `term`, and for each side of
+#'   RETENTION_SIGN_REACH_LINES `<side>_n` (its students), `<side>_k` (those
+#'   with the signs) and `<side>_pct` (NA under `meta$min_n` students), then
+#'   `gap` (the first share less the second, in points; NA without both).
+retention_sign_reach_table <- function(payload, from = "one") {
+  rows <- prepare_sign_reach_plot_data(payload, from)
+  out <- rows %>% distinct(term) %>% arrange(desc(term))
+  for (side in names(RETENTION_SIGN_REACH_LINES)) {
+    one <- rows[as.character(rows$line) == RETENTION_SIGN_REACH_LINES[[side]], c("term", "n", "k", "pct"), drop = FALSE]
+    names(one)[-1] <- paste0(side, c("_n", "_k", "_pct"))
     out <- left_join(out, one, by = "term", relationship = "one-to-one")
   }
-  out
+  out %>% mutate(gap = left_pct - back_pct)
 }
 
 #' The one figure beside the signs counted

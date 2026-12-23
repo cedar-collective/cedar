@@ -48,19 +48,25 @@
       1 25.0% With the sign      1
       2 90.4%    Without it      2
 
-# RR01: of the students who did not come back, the share who had a sign, term by term
+# RR01: the share with a sign among those who left, beside the same share among those who came back
 
     Code
-      str(card[c("figure", "reading")])
+      str(card[c("figure", "unit", "reading")])
     Output
-      List of 2
-       $ figure : chr "61.5%"
-       $ reading: chr "Had at least one sign"
+      List of 3
+       $ figure : chr "+53.0"
+       $ unit   : chr "points"
+       $ reading: chr "Those who left had at least one sign more often than those who came back"
     Code
       as.data.frame(card$parts)
     Output
-        value                       label series
-      1     8 of 13 who did not come back      1
+        value             label series
+      1 61.5% Did not come back      1
+      2  8.5%         Came back      2
+    Code
+      retention_sign_definition()
+    Output
+      [1] "A warning sign is any one of these five, known by the end of the term: a late withdrawal; a D, an F or another grade that does not count as passing; no courses passed at all; fewer than 12 credits; or a GPA under 2.0 coming into the term."
 
 # RR01: with a college chosen, the page reads its students beside UNM's line, its departments as groups
 
@@ -228,7 +234,8 @@
       One sign, Fall 2022: 2 of 2 returned, —; 0 did not, 0.0% of those who did not return.
       Two signs, Fall 2022: 2 of 4 returned, —; 2 did not, 15.4% of those who did not return.
       Three or more, Fall 2022: 0 of 6 returned, 0.0%; 6 did not, 46.2% of those who did not return.
-      Of the 13 who did not return in Fall 2022: 8 had at least one sign, 61.5%; 8 had two or more, 61.5%.
+      At least one sign, Fall 2022: 8 of the 13 who did not return, 61.5%; 4 of the 47 who returned, 8.5%.
+      Two or more signs, Fall 2022: 8 of the 13 who did not return, 61.5%; 2 of the 47 who returned, 4.3%.
       College AS: 85.0% in Fall 2023; steady.
       College EN: 75.0% in Fall 2023; steady.
       Entered Fall 2021 (62): 0.0% 2nd semester (spring); 0.0% 3rd semester (fall); 0.0% 4th semester (spring); 0.0% 5th semester (fall).

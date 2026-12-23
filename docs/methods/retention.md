@@ -127,11 +127,18 @@ lower bound. Counts are grouped as 0, 1, 2, and 3 or more. Only terms with poste
 repeats it for one semester since arrival. Each Sign on Its Own compares students with a sign with
 students known not to have it.
 
-**How Much of the Loss Showed a Sign** turns the count around:
+**Warning Signs Among Those Who Left** turns the count around, for each side of the return, with
+*m* = 1 (at least one sign) or 2 (two or more, the section's switch):
 
 ```
-share = 100 × non-returning students with at least one sign / non-returning students
+left share = 100 × non-returning students with m or more signs / non-returning students
+back share = 100 × returning students with m or more signs / returning students
+gap        = left share − back share, in points
 ```
+
+The back share is the base rate: how common the signs are among students who stay. The left share
+alone cannot be read without it. Each share needs 30 students on its side. The card is the gap in
+the latest term both shares have.
 
 **How to read it.** The signs overlap by construction. A late withdrawal lowers the credits a
 student finishes with, and a student who passes nothing usually has a failing grade. The groups

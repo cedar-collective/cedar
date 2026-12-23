@@ -117,15 +117,16 @@ test_that("RR01: At a Glance's first line is every student together, its one fig
   expect_equal(c(took$term, took$value), c(202380, 100 * 49 / 60))
   expect_identical(took$parts$series, 1L)
 
-  # The fold's terms, newest first. Those who did not come back are the
-  # students How Much of the Loss Showed a Sign is a share of, in the terms
-  # with posted grades (Fall 2023 has a return rate and no grades yet).
+  # The fold's terms, newest first. Those who did not come back and those who
+  # did are the students Warning Signs Among Those Who Left reads, in the
+  # terms with posted grades (Fall 2023 has a return rate and no grades yet).
   terms <- retention_return_table(p)
   expect_equal(terms$term, c(202380L, 202280L, 202180L, 202080L))
   expect_equal(terms$n_left, c(11L, 13L, 15L, 17L))
   reach <- retention_sign_reach_table(p)
   expect_equal(reach$term, c(202280L, 202180L, 202080L))
-  expect_equal(terms$n_left[match(reach$term, terms$term)], reach$n)
+  expect_equal(terms$n_left[match(reach$term, terms$term)], reach$left_n)
+  expect_equal(terms$k[match(reach$term, terms$term)], reach$back_n)
 
   # A term with too few students for a rate is no point on the line.
   thin <- p
@@ -217,33 +218,44 @@ test_that("RR01: each signs chart has one figure, the gap between two of its lin
   })
 })
 
-test_that("RR01: of the students who did not come back, the share who had a sign, term by term", {
+test_that("RR01: the share with a sign among those who left, beside the same share among those who came back", {
   testthat::local_edition(3)
   p <- rr01$dashboard
   # Fall 2020: 17 did not come back, 5 of them with no sign, 2 with one, 4
-  # with two and 6 with three or more.
+  # with two and 6 with three or more; the 43 who came back had none. Fall
+  # 2021: 2 of the 45 who came back had one sign; Fall 2022: 2 of 47 had one
+  # and 2 had two.
   reach <- prepare_sign_reach_plot_data(p)
-  expect_equal(levels(reach$line), unname(RETENTION_SIGN_REACH))
+  expect_equal(levels(reach$line), unname(RETENTION_SIGN_REACH_LINES))
   fall20 <- reach[reach$term == 202080L, ]
-  expect_equal(fall20$n, c(17L, 17L))
-  expect_equal(fall20$k, c(12L, 10L))
-  expect_equal(fall20$pct, 100 * c(12, 10) / 17)
-  # The fold's table: a row a term, newest first.
+  expect_equal(fall20$n, c(17L, 43L))
+  expect_equal(fall20$k, c(12L, 0L))
+  expect_equal(fall20$pct, c(100 * 12 / 17, 0))
+  # Two or more signs: the same students, a higher bar.
+  two <- prepare_sign_reach_plot_data(p, "two")
+  expect_equal(two$k[two$term == 202080L], c(10L, 0L))
+  expect_equal(two$k[two$term == 202280L], c(8L, 2L))
+  expect_error(prepare_sign_reach_plot_data(p, "three"), "counts students from")
+  # The fold's table: a row a term, newest first, both sides and the gap.
   shown <- retention_sign_reach_table(p)
   expect_equal(shown$term, c(202280L, 202180L, 202080L))
-  expect_equal(c(shown$n[[1]], shown$one_k[[1]], shown$two_k[[1]]), c(13L, 8L, 8L))
-  # The card is the first line's latest term, with the count behind it.
+  expect_equal(unlist(shown[1, c("left_n", "left_k", "back_n", "back_k")]),
+               c(left_n = 13L, left_k = 8L, back_n = 47L, back_k = 4L))
+  expect_equal(shown$gap, c(100 * 8 / 13 - 100 * 4 / 47, 100 * 10 / 15 - 100 * 2 / 45, 100 * 12 / 17))
+  # The card is the gap in the latest term, with both shares under it.
   card <- retention_sign_reach_takeaway(p)
-  expect_equal(c(card$term, card$value), c(202280, 100 * 8 / 13))
-  expect_identical(card$parts$series, 1L)
-  # A term with too few students who did not come back has no share.
+  expect_equal(c(card$term, card$value), c(202280, 100 * 8 / 13 - 100 * 4 / 47))
+  expect_identical(card$parts$series, 1:2)
+  # A term with too few students on a side has no share there, and the card
+  # moves to the latest term with both.
   few <- p
   few$meta$min_n <- 14L
-  expect_equal(is.na(prepare_sign_reach_plot_data(few)$pct), rep(c(FALSE, FALSE, TRUE), 2))
+  expect_equal(is.na(prepare_sign_reach_plot_data(few)$pct), c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
   expect_equal(retention_sign_reach_takeaway(few)$term, 202180)
   expect_snapshot({
-    str(card[c("figure", "reading")])
+    str(card[c("figure", "unit", "reading")])
     as.data.frame(card$parts)
+    retention_sign_definition()
   })
 })
 

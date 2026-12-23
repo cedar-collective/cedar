@@ -62,6 +62,9 @@ changelog:
       - kind: new
         text: "Retention shows whether students who dropped a class and then took another kind came back more often. A new section, After Dropping a Class, follows the students who dropped one or two full-term classes (early in the term, or a late withdrawal) and still had a class: after a fall, those who signed up for a second-half class once they dropped, and those who took an intersession class; after a spring, a second-half class or summer classes. Each is drawn term by term beside students like them in standing, GPA and credits still taken who did not take one, with everyone's own rates in the table behind the chart. The students of the accelerated online programs are left out, and Course Formats links to the section."
         tab: "retention"
+      - kind: clearer
+        text: "Retention's At a Glance says what a warning sign is and how common the signs are among students who stay. The section now called Warning Signs Among Those Who Left names the five signs and their cutoffs under its question, and draws the share with a sign among the students who did not come back beside the same share among those who did, so the gap between them shows how much more often the students who left had one. A switch counts the students with two or more signs instead."
+        tab: "retention"
 
   - version: "v2.6.0"
     date: "2026-12-12"
