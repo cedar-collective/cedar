@@ -766,6 +766,44 @@ attach_term_start_position <- function(rows, student_terms) {
   rows
 }
 
+#' How far chance alone could move the gap between two rates
+#'
+#' The one way every page says it (the user, 2026-12-23: "make sure we
+#' consistently report gaps with chance"): two standard errors of the
+#' difference, unpooled (docs/methods/statistics.md#two-rates), in points as the
+#' gap is. A gap no larger than that is one chance alone could make. The
+#' formula treats each student as independent, as the methods page says.
+#'
+#' @param k1,n1 The first rate's events and the students it counts (vectors).
+#' @param k2,n2 The second's, the same length.
+#' @return A tibble, a row for each: `gap` (first rate minus second, points),
+#'   `chance` (two standard errors, points) and `beyond` (TRUE when the gap is
+#'   larger than chance). All NA where either side counts no one.
+rate_gap_chance <- function(k1, n1, k2, n2) {
+  lens <- lengths(list(k1, n1, k2, n2))
+  if (length(unique(lens)) != 1L) stop("[comparison.R] rate_gap_chance() needs the four counts the same length.", call. = FALSE)
+  if (any(k1 > n1 | k1 < 0 | k2 > n2 | k2 < 0, na.rm = TRUE)) {
+    stop("[comparison.R] rate_gap_chance(): events must be between 0 and the students counted.", call. = FALSE)
+  }
+  some <- !is.na(n1) & !is.na(n2) & n1 > 0 & n2 > 0
+  p1 <- ifelse(some, k1 / n1, NA_real_)
+  p2 <- ifelse(some, k2 / n2, NA_real_)
+  gap <- 100 * (p1 - p2)
+  chance <- 100 * 2 * sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)
+  tibble::tibble(gap = gap, chance = chance, beyond = abs(gap) > chance)
+}
+
+#' The words for a gap's chance, the same on every card and table
+#'
+#' "Chance alone: ±3.1 points", and where the gap is no larger, that it could
+#' be chance. NA for a gap with no chance read.
+#' @param chance,beyond As rate_gap_chance() gives them.
+rate_gap_chance_words <- function(chance, beyond) {
+  ifelse(is.na(chance), NA_character_,
+         paste0("Chance alone: \u00b1", sprintf("%.1f", chance), " points",
+                ifelse(beyond %in% TRUE, "", ", so this gap could be chance")))
+}
+
 #' How far chance alone could move a rate counted from `n` students
 #'
 #' The 95% range of a share of `n_events` in `n` (Wilson's interval: it stays

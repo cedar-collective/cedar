@@ -103,7 +103,7 @@ test_that("each later class's two lines, its card and its tables", {
   expect_identical(card$term, 202180L)
   expect_equal(card$value, 50)
   expect_identical(card$parts$series, c(1L, 2L))
-  expect_snapshot(str(card[c("figure", "unit", "reading")]))
+  expect_snapshot(str(card[c("figure", "unit", "reading", "chance")]))
   expect_null(return_after_drops_takeaway(r, "early", "intersession"))
   # One scale for both kinds of drop: a second-half class's reads early
   # drops' 0% and late withdrawals' 100%; an intersession class's only late
@@ -112,12 +112,18 @@ test_that("each later class's two lines, its card and its tables", {
   expect_equal(return_after_drops_range(r, "intersession"), c(47.5, 100))
   t <- return_after_drops_term_table(r, "early", "second_half")
   expect_identical(t$term, 202180L)
-  expect_identical(t$like_gap, "+50.0")
+  expect_equal(t$like_gap, 50)
+  g <- r$gaps[r$gaps$kind == "early" & r$gaps$option == "second_half", ]
+  expect_equal(t$like_chance, 2 * g$se)
+  expect_equal(t$chance, rate_gap_chance(t$took_pct / 100 * t$took_n, t$took_n, t$did_not_pct / 100 * t$did_not_n,
+                                         t$did_not_n)$chance)
   # A gap the chart does not draw (Fall 2020's, no spread to read a standard
-  # error from) is a dash in the table too.
+  # error from) is missing in the table too, its chance with it (the column
+  # shows a dash).
   undrawn <- return_after_drops_term_table(r, "early", "intersession")
   expect_identical(undrawn$term, c(202180L, 202080L))
-  expect_identical(undrawn$like_gap, rep("\u2014", 2))
+  expect_identical(undrawn$like_gap, rep(NA_real_, 2))
+  expect_identical(undrawn$like_chance, rep(NA_real_, 2))
   expect_error(prepare_return_after_drops_plot_data(r, "early", "summer"), "this term type")
 })
 

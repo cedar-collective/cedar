@@ -1005,8 +1005,14 @@ retention_return_table <- function(payload) {
   rows <- d[!d$everyone, , drop = FALSE] %>% transmute(term, n, k, pct, n_left = n - k)
   if (!is.null(payload$university)) {
     unm <- d[d$everyone, , drop = FALSE]
+    # How far chance alone could move the gap (rate_gap_chance()). UNM's
+    # students include the college's, so the two are not quite apart and the
+    # range is a little wider than the overlap warrants.
+    at <- match(rows$term, unm$term)
+    read <- rate_gap_chance(rows$k, rows$n, unm$k[at], unm$n[at])
     rows <- rows %>%
-      mutate(unm_pct = unm$pct[match(term, unm$term)], gap = pct - unm_pct)
+      mutate(unm_pct = unm$pct[at], gap = pct - unm_pct,
+             chance = ifelse(is.na(gap), NA_real_, read$chance), beyond = ifelse(is.na(gap), NA, read$beyond))
   }
   rows %>% arrange(desc(term))
 }
@@ -1176,7 +1182,9 @@ retention_sign_reach_table <- function(payload, from = "one") {
     names(one)[-1] <- paste0(side, c("_n", "_k", "_pct"))
     out <- left_join(out, one, by = "term", relationship = "one-to-one")
   }
-  out %>% mutate(gap = left_pct - back_pct)
+  read <- rate_gap_chance(out$left_k, out$left_n, out$back_k, out$back_n)
+  out %>% mutate(gap = left_pct - back_pct,
+                 chance = ifelse(is.na(gap), NA_real_, read$chance), beyond = ifelse(is.na(gap), NA, read$beyond))
 }
 
 #' The one figure beside the signs counted

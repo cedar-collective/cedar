@@ -754,7 +754,9 @@ rate_lines_latest <- function(plot_data, y = "pct") {
 #'   has, added together, a part a line (no parts past `max_parts` lines:
 #'   the chart has them);
 #' - `"gap"`: one line's rate less another's, in points, in the latest term
-#'   both have, the two rates its parts (gap_takeaway()).
+#'   both have, the two rates its parts (gap_takeaway()), and, where
+#'   `plot_data` has each rate's `k` and `n`, how far chance alone could move
+#'   it (rate_gap_chance()).
 #'
 #' @param plot_data plot_rate_lines()'s rows, with `term`; a rate's `k` and
 #'   `n` for the count behind a `"figure"`.
@@ -775,7 +777,8 @@ rate_lines_latest <- function(plot_data, y = "pct") {
 #'   count, the total or the gap, unrounded); `figure` (as shown) and `unit`
 #'   ("points" for a gap, NULL otherwise); `reading`; `parts` (NULL, or a row
 #'   each: `value` as shown, `label`, and `series`, the line's colour on the
-#'   chart, NA for the dotted line the others are set against).
+#'   chart, NA for the dotted line the others are set against); for a gap,
+#'   `chance` (rate_gap_chance_words(), NULL where the counts are not there).
 rate_lines_takeaway <- function(plot_data, kind, reading, lines = NULL, of = NULL, y = "pct", percent = TRUE,
                                 max_parts = 4L) {
   if (length(kind) != 1L || !kind %in% c("figure", "total", "gap")) {
@@ -827,7 +830,18 @@ rate_lines_takeaway <- function(plot_data, kind, reading, lines = NULL, of = NUL
   if (length(both) == 0L) return(NULL)
   term <- max(both)  # MAX-TERM-OK: the latest term both lines drawn have, for the chart's own figure
   rates <- vapply(at, function(a) a[[y]][a$term == term][[1L]], numeric(1))
-  gap_takeaway(term, rates[[1L]] - rates[[2L]], rates, lines, latest$series[match(lines, latest$line)], words(lines))
+  chance <- NULL
+  if (all(c("k", "n") %in% names(rows))) {
+    kn <- lapply(at, function(a) a[a$term == term, c("k", "n"), drop = FALSE][1L, ])
+    drawn <- vapply(kn, function(x) 100 * x$k / x$n, numeric(1))
+    if (any(!is.na(drawn) & abs(drawn - rates) > 1e-6)) {
+      stop("[dfw-dashboard-view.R] rate_lines_takeaway(): a gap's k and n must be the counts of the rate drawn.",
+           call. = FALSE)
+    }
+    chance <- rate_gap_chance(kn[[1L]]$k, kn[[1L]]$n, kn[[2L]]$k, kn[[2L]]$n)
+  }
+  gap_takeaway(term, rates[[1L]] - rates[[2L]], rates, lines, latest$series[match(lines, latest$line)], words(lines),
+               chance = chance)
 }
 
 #' A gap between two rates as the one figure beside their chart
@@ -839,8 +853,12 @@ rate_lines_takeaway <- function(plot_data, kind, reading, lines = NULL, of = NUL
 #' @param labels Their lines' names.
 #' @param series Their lines' colours on the chart (NA for a dotted line).
 #' @param counted What the rates are rates of ("came back").
-#' @return rate_lines_takeaway()'s list, `value` the gap.
-gap_takeaway <- function(term, gap, rates, labels, series, counted) {
+#' @param chance NULL, or how far chance alone could move the gap: a row of
+#'   rate_gap_chance() (`chance`, `beyond`), from the two rates' counts or, for
+#'   a gap among students alike, from its own standard error.
+#' @return rate_lines_takeaway()'s list, `value` the gap, `chance` its words
+#'   (rate_gap_chance_words()) or NULL.
+gap_takeaway <- function(term, gap, rates, labels, series, counted, chance = NULL) {
   if (length(rates) != 2L || length(labels) != 2L || length(series) != 2L) {
     stop("[dfw-dashboard-view.R] gap_takeaway(): a gap has two rates, two labels and two series.", call. = FALSE)
   }
@@ -850,7 +868,10 @@ gap_takeaway <- function(term, gap, rates, labels, series, counted) {
   list(term = term, value = gap, figure = fmt_points(gap, unit = FALSE), unit = "points",
        reading = paste0(toupper(substr(counted, 1L, 1L)), substring(counted, 2L), " ", often),
        parts = tibble::tibble(value = sprintf("%.1f%%", rates), label = as.character(labels),
-                              series = as.integer(series)))
+                              series = as.integer(series)),
+       chance = if (!is.null(chance) && !is.na(chance$chance[[1L]])) {
+         rate_gap_chance_words(chance$chance[[1L]], chance$beyond[[1L]])
+       })
 }
 
 #' A rate (or a count) term by term, a line a group, and the line they are set against

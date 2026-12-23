@@ -242,10 +242,18 @@ test_that("RR01: the share with a sign among those who left, beside the same sha
   expect_equal(unlist(shown[1, c("left_n", "left_k", "back_n", "back_k")]),
                c(left_n = 13L, left_k = 8L, back_n = 47L, back_k = 4L))
   expect_equal(shown$gap, c(100 * 8 / 13 - 100 * 4 / 47, 100 * 10 / 15 - 100 * 2 / 45, 100 * 12 / 17))
+  # Each gap's chance from its own term's counts (Fall 2020's returners had no
+  # sign at all: a share of 0, not one withheld).
+  chance <- rate_gap_chance(c(8L, 10L, 12L), c(13L, 15L, 17L), c(4L, 2L, 0L), c(47L, 45L, 43L))
+  expect_equal(shown$chance, chance$chance)
+  expect_identical(shown$beyond, chance$beyond)
   # The card is the gap in the latest term, with both shares under it.
   card <- retention_sign_reach_takeaway(p)
   expect_equal(c(card$term, card$value), c(202280, 100 * 8 / 13 - 100 * 4 / 47))
   expect_identical(card$parts$series, 1:2)
+  # How far chance alone could move it, from that term's counts on each side.
+  reach_chance <- rate_gap_chance(8L, 13L, 4L, 47L)
+  expect_identical(card$chance, rate_gap_chance_words(reach_chance$chance, reach_chance$beyond))
   # A term with too few students on a side has no share there, and the card
   # moves to the latest term with both.
   few <- p
@@ -334,7 +342,10 @@ test_that("RR01: with a college chosen, the page reads its students beside UNM's
   expect_equal(terms$term, c(202380L, 202280L, 202180L, 202080L))
   expect_equal(terms$unm_pct, 100 * c(49, 47, 45, 43) / 60)
   expect_equal(terms$gap, terms$pct - terms$unm_pct)
-  expect_false(any(c("unm_pct", "gap") %in% names(retention_return_table(rr01$dashboard))))
+  # The college's gap from UNM, and how far chance alone could move it.
+  expect_equal(terms$chance, rate_gap_chance(terms$k, terms$n, c(49L, 47L, 45L, 43L), rep(60L, 4))$chance)
+  expect_equal(took$chance, rate_gap_chance_words(terms$chance[[1]], terms$beyond[[1]]))
+  expect_false(any(c("unm_pct", "gap", "chance") %in% names(retention_return_table(rr01$dashboard))))
 
   expect_error(build_retention_dashboard(rr01$student_terms, rr01$attempts, NULL, list(
     term_type = "fall", student_level = "UG", college = "AS", data_edges = rr01_edges)), "needs dims")

@@ -110,6 +110,12 @@ adjustment for who each college admits.
 
 ## Warning signs {#warning-signs}
 
+Every gap on this page's cards and in its tables (the gap between those who left and those who came back, between
+students with the most signs and those with none, between a college and UNM) is shown with how far chance alone could
+move it: two standard errors of the difference from the two rates' counts
+([statistics](statistics.md#two-rates)).
+
+
 Each sign is true, false or unknown for each student-term.
 
 | Sign | True when | Unknown when |
@@ -151,6 +157,10 @@ In code: `retention_sign_counts()` in `R/features/retention-dashboard.R`; the si
 the top of `R/cones/return-rates.R`.
 
 ## After a drop {#after-a-drop}
+
+The gap among students alike is shown with two of its own standard errors (`standardized_gap_by()`); the gap between
+everyone as they are, with two standard errors from the two rates' counts ([statistics](statistics.md#two-rates)).
+
 
 After Dropping a Class asks whether students who dropped a class and then took another kind of
 class came back more often than those who did not.

@@ -127,15 +127,19 @@ retentionAfterDropsServer <- function(id, tables, scope, shared) {
       output[[paste0("terms_", i)]] <- reactable::renderReactable({
         r <- result(); req(r)
         shown <- return_after_drops_term_table(r, kind(), option()); req(nrow(shown) > 0L)
+        like_notes <- cedar_chance_notes(shown$like_beyond)
+        notes <- cedar_chance_notes(shown$beyond)
+        shown$like_beyond <- NULL
+        shown$beyond <- NULL
         reactable::reactable(shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, columns = list(
           term = term_col, matched_pct = pct_col("Took one"), like_pct = pct_col("Students like them"),
-          like_gap = reactable::colDef(name = "Gap, in points", align = "right"),
+          like_gap = cedar_points_coldef("Gap, in points", notes = like_notes), like_chance = cedar_chance_coldef(),
           took_n = count_col("Took one"), took_pct = pct_col("Came back"),
           did_not_n = count_col("Did not"), did_not_pct = pct_col("Came back"),
-          gap = reactable::colDef(name = "Gap, in points", align = "right")),
+          gap = cedar_points_coldef("Gap, in points", notes = notes), chance = cedar_chance_coldef()),
           columnGroups = list(
-            reactable::colGroup(name = "Among students alike, as drawn", columns = c("matched_pct", "like_pct", "like_gap")),
-            reactable::colGroup(name = "Everyone, as they are", columns = c("took_n", "took_pct", "did_not_n", "did_not_pct", "gap"))))
+            reactable::colGroup(name = "Among students alike, as drawn", columns = c("matched_pct", "like_pct", "like_gap", "like_chance")),
+            reactable::colGroup(name = "Everyone, as they are", columns = c("took_n", "took_pct", "did_not_n", "did_not_pct", "gap", "chance"))))
       })
       output[[paste0("counts_", i)]] <- reactable::renderReactable({
         r <- result(); req(r)

@@ -313,6 +313,8 @@ try {
      dropCard.parts.length === 2 && /cedar-series-1\b/.test(dropCard.parts[0].key) && /cedar-series-2\b/.test(dropCard.parts[1].key),
      `the card is the gap among students alike, its two rates keyed to the lines (${dropCard?.figure} ${dropCard?.unit}: ${dropCard?.reading})`);
   ok(!TREND_WORDS.test(dropCard.text), 'the card words no trend');
+  ok(/^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(dropCard.chance || ''),
+     `the gap among students alike says how far chance alone could move it (${dropCard.chance})`);
   // The card's two rates are the lines' latest points: it reads the chart beside it.
   const latest = early.y.map((y) => y.filter((v) => v !== null && v !== undefined).at(-1));
   ok(dropCard.parts.every((x, i) => Math.abs(parseFloat(x.value) - latest[i]) <= 0.051),
@@ -396,14 +398,16 @@ try {
   ok(reachCard.parts.length === 2 && /cedar-series-1\b/.test(reachCard.parts[0].key) && /cedar-series-2\b/.test(reachCard.parts[1].key) &&
      reachCard.parts.every((x, i) => Math.abs(parseFloat(x.value) - reachLatest[i]) <= 0.051),
      `with both shares under it, keyed to their lines (${reachCard.parts.map((x) => `${x.value} ${x.label}`)})`);
+  ok(/^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(reachCard.chance || ''),
+     `the gap says how far chance alone could move it (${reachCard.chance})`);
   ok(!TREND_WORDS.test(reachCard.text) && Math.abs(reachCard.height - reachCard.beside) <= 4,
      `it words no trend and fills the space beside the chart (${Math.round(reachCard.height)} / ${Math.round(reachCard.beside)})`);
   // The fold: both sides' students, those with a sign, the shares and the gap.
   await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}sign_reach_table`);
   await waitForSelector(page, `#${NS}sign_reach_table .rt-tbody .rt-tr`, { timeout: 60000 });
   const reachTable = await readReactable(page, `${NS}sign_reach_table`, { limit: 3 });
-  ok(reachTable.rows?.length > 0 && reachTable.rows[0].length === 8,
-     `the fold lists each term's students on both sides, those with a sign, the shares and the gap (${reachTable.rows?.[0]})`);
+  ok(reachTable.rows?.length > 0 && reachTable.rows[0].length === 9 && /^\d+\.\d$/.test(reachTable.rows[0][8]),
+     `the fold lists each term's students on both sides, those with a sign, the shares, the gap and its chance (${reachTable.rows?.[0]})`);
   const leftOf = Object.fromEntries(backTable.rows.map((r) => [r[0], r[4]]));
   ok(reachTable.rows.every((r) => leftOf[r[0]] === r[1]),
      `the students who left are the ones Coming Back counts as not back, term for term (${reachTable.rows[0][0]}: ${reachTable.rows[0][1]} / ${leftOf[reachTable.rows[0][0]]})`);

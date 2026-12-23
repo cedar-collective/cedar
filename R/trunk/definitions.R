@@ -141,6 +141,14 @@ cedar_classification_note <- function() {
         "Not known means we have no record of the previous term.")
 }
 
+# What "Chance alone" means wherever a page shows a gap between two rates
+# (rate_gap_chance(), R/branches/comparison.R), for the section's "How this is
+# counted". Full sentences.
+cedar_gap_chance_note <- function() {
+  paste("Chance alone is how far a gap could move just from which students happened to be counted",
+        "(two standard errors of the difference). A gap no larger than that is marked as one that could be chance.")
+}
+
 # How far the records go, for the "How current this is" part of a dialog.
 method_records_through <- function(edges) {
   paste0("Registration records are complete through ", fmt_term(edges[["last_enrolled_complete"]]), ".")

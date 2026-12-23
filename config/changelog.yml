@@ -74,6 +74,9 @@ changelog:
       - kind: clearer
         text: "One set of words for how students came to UNM, on every page: New first-time students and New transfer students in their first term, Continuing students after it, Started first-time or Started as a transfer for how a student first came, and Start not on record. On Retention's entering classes, full-time is a box that narrows any group, not a choice beside First-time."
         tab: "retention"
+      - kind: clearer
+        text: "Every gap on Retention says how far chance alone could move it: on its card (\"Chance alone: ±3.1 points\") and in a column beside it in its table, where a gap no larger is marked as one that could be chance. The other pages follow, one at a time."
+        tab: "retention"
 
   - version: "v2.6.0"
     date: "2026-12-12"

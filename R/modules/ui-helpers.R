@@ -323,7 +323,9 @@ cedar_stat_card <- function(value = NULL, label = NULL, note = NULL, ..., eyebro
 #            colour so the part is read with its line: CEDAR_SERIES_KEYS, the
 #            --series-* tokens; NA for the dotted line the others are set
 #            against).
-cedar_takeaway_card <- function(term, figure, reading, unit = NULL, parts = NULL) {
+#   chance   NULL, or how far chance alone could move a gap, in its words
+#            (rate_gap_chance_words()), under what the figure counts.
+cedar_takeaway_card <- function(term, figure, reading, unit = NULL, parts = NULL, chance = NULL) {
   if (!is.null(parts)) {
     missing <- setdiff(c("value", "label", "series"), names(parts))
     if (length(missing)) stop("cedar_takeaway_card(): parts lacks ", paste(missing, collapse = ", "), ".")
@@ -335,6 +337,7 @@ cedar_takeaway_card <- function(term, figure, reading, unit = NULL, parts = NULL
       cedar_card_eyebrow(term),
       p(class = "stat-num", figure, if (!is.null(unit)) span(class = "stat-unit", unit)),
       cedar_card_label(reading),
+      .cedar_card_notes(chance),
       if (NROW(parts) > 0L) div(class = "takeaway-parts", lapply(seq_len(nrow(parts)), function(i) {
         key <- if (is.na(parts$series[[i]])) "stat-key stat-key--reference"
                else paste0("stat-key cedar-series-", parts$series[[i]])
@@ -350,7 +353,8 @@ cedar_takeaway_card <- function(term, figure, reading, unit = NULL, parts = NULL
 #   absent  what to say where there is none.
 cedar_takeaway <- function(found, absent = "There is no figure here.") {
   if (is.null(found)) return(p(class = "text-note", absent))
-  cedar_takeaway_card(fmt_term(found$term), found$figure, found$reading, unit = found$unit, parts = found$parts)
+  cedar_takeaway_card(fmt_term(found$term), found$figure, found$reading, unit = found$unit, parts = found$parts,
+                      chance = found$chance)
 }
 
 # How many of a chart's line colours have a key (the --series-1 ... tokens in
@@ -1744,6 +1748,18 @@ cedar_points_coldef <- function(name, notes = NULL, tones = NULL, ...) {
     },
     ...)
 }
+
+# How far chance alone could move the gap in the column beside it, in points
+# at one decimal with no sign (rate_gap_chance()'s `chance`): the same column
+# on every table that shows a gap. Pair it with cedar_points_coldef(notes =)
+# saying "could be chance" where the gap is no larger (cedar_chance_notes()).
+cedar_chance_coldef <- function(name = "Chance alone, \u00b1", ...) {
+  reactable::colDef(name = name, align = "right", na = "\u2014",
+                    cell = function(v) if (is.na(v)) "\u2014" else sprintf("%.1f", v), ...)
+}
+
+# The gap column's note where chance alone could make the gap, NA elsewhere.
+cedar_chance_notes <- function(beyond) ifelse(beyond %in% FALSE, "could be chance", NA_character_)
 
 # A rate (0-100, unrounded) shown with the count beside it: "76.0% (45)", or
 # with `of = TRUE` its denominator, "76.0% of 45". `counts` is that count's

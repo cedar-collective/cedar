@@ -691,6 +691,8 @@ export function readTakeaways(page, cardsId, plotId) {
         figure: c.querySelector('.stat-num')?.firstChild?.textContent.trim(),
         unit: c.querySelector('.stat-unit')?.textContent.trim() || null,
         reading: c.querySelector(':scope > .stat-lbl')?.textContent.trim(),
+        // How far chance alone could move a gap (rate_gap_chance_words()), or null.
+        chance: c.querySelector(':scope > .stat-compare')?.textContent.trim() || null,
         parts: [...c.querySelectorAll('.takeaway-part-value')].map((v) => ({
           value: v.textContent.trim(), label: v.nextElementSibling?.textContent.trim(),
           key: v.previousElementSibling?.className || '',

@@ -65,6 +65,18 @@ A difference is called larger than chance when it is more than about two standar
 zero. Pages use `z = 2` or `z = 1.96` as noted; under a normal approximation those are two-sided
 levels of 4.6% and 5%.
 
+**How a page shows it.** A gap between two rates is shown with **Chance alone: ±x points**, `x`
+being two standard errors of the difference: on its card, under what the figure counts, and in a
+*Chance alone, ±* column beside the gap in its table, where a gap no larger than that is marked
+*could be chance* (`rate_gap_chance()` and `rate_gap_chance_words()` in
+`R/branches/comparison.R`; the user asked on 2026-12-23 that every page report a gap with its
+chance, the same way). A gap between two separate groups takes its standard error from the two
+rates' counts, as above. A gap among students alike (matched or standardized) takes the gap's own
+standard error (`standardized_gap_by()`). A college set against UNM shares its students with UNM's
+line, so the two are not separate and the range is a little wider than it needs to be. Pages are
+moving to this one form page by page; until a page has, its older wording is noted on its methods
+page.
+
 Where a page asks one yes-or-no question of a two-by-two table, it uses Pearson's chi-squared test
 with Yates' continuity correction (R's `chisq.test()` default). The correction makes the test
 slightly conservative.

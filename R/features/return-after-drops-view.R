@@ -143,9 +143,12 @@ return_after_drops_takeaway <- function(result, kind, option) {
                    drop = FALSE]
   if (nrow(g) == 0L) return(NULL)
   g <- g[which.max(g$term), , drop = FALSE]
+  # Its chance is two of the gap's own standard errors (standardized_gap_by()):
+  # each rate's error among students alike, not two separate groups' counts.
   found <- gap_takeaway(g$term, g$gap, c(g$actual_pct, g$expected_pct),
                         unname(RETURN_AFTER_DROP_LINES), c(1L, 2L),
-                        counted = "came back")
+                        counted = "came back",
+                        chance = tibble::tibble(chance = 2 * g$se, beyond = abs(g$gap) > 2 * g$se))
   # Who came back, named: the students who took one (the first rate under the
   # card), against students like them who did not.
   often <- sub("^.* ((more|less|as) often)$", "\\1", found$reading)
@@ -161,11 +164,12 @@ return_after_drops_takeaway <- function(result, kind, option) {
 #' @param result get_return_after_drops() output.
 #' @param kind,option As prepare_return_after_drops_plot_data().
 #' @return One row a term: first what the chart draws, among students
-#'   alike: `matched_pct`, `like_pct` and `like_gap` (signed text; NA and a
-#'   dash where the term's gap is not drawn); then everyone as they are:
-#'   `took_n`, `took_pct`, `did_not_n`, `did_not_pct` (students whose return
-#'   is read, and the share back) and `gap` (the two rates' difference,
-#'   signed text).
+#'   alike: `matched_pct`, `like_pct`, `like_gap` (points; NA where the
+#'   term's gap is not drawn) and `like_chance`, `like_beyond` (two of its
+#'   standard errors, and whether the gap is larger); then everyone as they
+#'   are: `took_n`, `took_pct`, `did_not_n`, `did_not_pct` (students whose
+#'   return is read, and the share back), `gap` (the two rates' difference,
+#'   points) and `chance`, `beyond` (rate_gap_chance(), from the counts).
 return_after_drops_term_table <- function(result, kind, option) {
   .rad_check(result, kind, option)
   r <- result$rates[result$rates$kind == kind & result$rates$option == option, , drop = FALSE]
@@ -173,10 +177,12 @@ return_after_drops_term_table <- function(result, kind, option) {
   g <- result$gaps[result$gaps$kind == kind & result$gaps$option == option & result$gaps$in_trend %in% TRUE, ,
                    drop = FALSE]
   at <- match(w$term, g$term)
+  read <- rate_gap_chance(w$took_pct / 100 * w$took_n, w$took_n, w$did_not_pct / 100 * w$did_not_n, w$did_not_n)
   w %>%
-    dplyr::transmute(term, matched_pct = g$actual_pct[at], like_pct = g$expected_pct[at],
-                     like_gap = fmt_points(g$gap[at], unit = FALSE),
-                     took_n, took_pct, did_not_n, did_not_pct, gap = fmt_points(took_pct - did_not_pct, unit = FALSE)) %>%
+    dplyr::transmute(term, matched_pct = g$actual_pct[at], like_pct = g$expected_pct[at], like_gap = g$gap[at],
+                     like_chance = 2 * g$se[at], like_beyond = abs(like_gap) > like_chance,
+                     took_n, took_pct, did_not_n, did_not_pct, gap = read$gap, chance = read$chance,
+                     beyond = read$beyond) %>%
     dplyr::arrange(dplyr::desc(term))
 }
 
@@ -275,7 +281,8 @@ return_after_drops_method_notes <- function(result) {
              "in, then as many credits still taken in full-term classes. A group of students who did not take one ",
              "needs at least ", m$min_band_n, " in a step to be used."),
       paste0("The chart and the card read the last step that keeps at least half of those who took one; the steps ",
-             "table shows every step and what each one keeps.")),
+             "table shows every step and what each one keeps."),
+      cedar_gap_chance_note()),
     left_out = c(
       paste0("We leave out ", fmt_count(o$n_majors), " student-terms in the accelerated online programs, ",
              fmt_count(o$n_too_many), " in which the student dropped more than two full-term classes, and ",
@@ -315,7 +322,8 @@ format_return_after_drops <- function(result) {
     lines <- c(lines, "", paste0(RETURN_AFTER_DROP_HEADINGS[[option]], " — ", RETURN_AFTER_DROP_KINDS[[kind]]),
                sprintf("  %-8s took %6s back %6s  did not %6s back %6s  gap %6s  alike %6s vs %6s gap %6s",
                        t$term, fmt_count(t$took_n), .rad_pct(t$took_pct), fmt_count(t$did_not_n), .rad_pct(t$did_not_pct),
-                       t$gap, .rad_pct(t$matched_pct), .rad_pct(t$like_pct), t$like_gap))
+                       fmt_points(t$gap, unit = FALSE), .rad_pct(t$matched_pct), .rad_pct(t$like_pct),
+                       fmt_points(t$like_gap, unit = FALSE)))
     s <- return_after_drops_steps(result, kind, option)
     closest <- endsWith(s$label, " (closest)")
     lines <- c(lines, sprintf("  step %-56s kept %-12s gap %6s%s", sub(" \\(closest\\)$", "", s$label), s$kept, s$gap,

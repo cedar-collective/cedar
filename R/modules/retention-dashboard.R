@@ -242,8 +242,7 @@ RETENTION_BAND_CHOICES <- c("Continuing students, by GPA entering the term" = "e
     rest_other = cedar_percent_coldef("DFW in their other courses", minWidth = 100),
     rest_more = cedar_points_coldef("More here (points)", minWidth = 85),
     gap = cedar_points_coldef("Gap (points)", minWidth = 80),
-    chance = reactable::colDef(name = "Chance alone, up to", align = "right", minWidth = 85,
-                               format = reactable::colFormat(digits = 1)),
+    chance = cedar_chance_coldef(minWidth = 85),
     grades = reactable::colDef(name = "Extra DFW grades", align = "right", minWidth = 105,
                                cell = function(v) sprintf("%+.0f", v))),
     columnGroups = list(
@@ -774,6 +773,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
           "When we cannot tell whether a student had a sign, for example because a grade is missing, we count it as not present. The true number of signs may be higher.",
           "Students with more signs come back less often, but this does not tell us why any one of them left."),
         current = paste0("Only terms with grades are shown. Grades are in through ", fmt_term(p$meta$graded_edge), "."),
+        compare = cedar_gap_chance_note(),
         statistics = "retention#warning-signs")
     })
     # The same lines for the students in one semester since they arrived. The
@@ -825,6 +825,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
           "Students whose start here is not in the records (for example, those who were readmitted or moved from another level) are in no semester. The semesters therefore add up to fewer students than the chart above.",
           "We skip a term when our records of new students do not go back far enough to find everyone who would be in that semester."),
         caution = "A semester marked \"(spring start)\" holds the students who started here in a spring.",
+        compare = cedar_gap_chance_note(),
         statistics = "retention#warning-signs")
     })
     # At a Glance: every student together, then (below) the students who did
@@ -842,13 +843,16 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
       p <- payload(); req(p, any(!is.na(p$series$return_pct)))
       rows <- as.data.frame(retention_return_table(p))
       rows$term <- vapply(rows$term, fmt_term, character(1))
+      gap_notes <- cedar_chance_notes(rows$beyond)
+      rows$beyond <- NULL
       # With colleges chosen, UNM's rate beside theirs and the gap.
       reactable::reactable(rows, theme = cedar_tbl_theme, compact = TRUE, defaultPageSize = 20, columns = list(
         term = reactable::colDef(name = "Term"), n = cedar_count_coldef("Students"),
         k = cedar_count_coldef("Came back"), pct = .retention_rate_coldef("Came back, share"),
         n_left = cedar_count_coldef("Did not come back"),
         unm_pct = .retention_rate_coldef("UNM, every college"),
-        gap = cedar_points_coldef("Gap from UNM, points"))[c("term", "n", "k", "pct", "n_left", intersect(c("unm_pct", "gap"), names(rows)))])
+        gap = cedar_points_coldef("Gap from UNM, points", notes = gap_notes),
+        chance = cedar_chance_coldef())[c("term", "n", "k", "pct", "n_left", intersect(c("unm_pct", "gap", "chance"), names(rows)))])
     })
     output$method_glance <- renderUI({
       p <- payload(); req(p)
@@ -864,6 +868,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
         left_out = paste0("We leave out students who finished a degree. A term needs at least ", p$meta$min_n, " students to have a point on the chart."),
         caution = "Both charts run from 0 to 100%, so small changes look small. The sections below show the same numbers in more detail.",
         current = paste0("Registration records are complete through ", fmt_term(p$meta$edge), "."),
+        compare = if (!is.null(p$meta$college)) cedar_gap_chance_note(),
         statistics = "retention#coming-back")
     })
     # The same counts read by the signs: those who left beside those who came back.
@@ -893,7 +898,8 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
           term = reactable::colDef(name = "Term"),
           left_n = cedar_count_coldef("Students"), left_k = cedar_count_coldef(had), left_pct = .retention_rate_coldef("Share"),
           back_n = cedar_count_coldef("Students"), back_k = cedar_count_coldef(had), back_pct = .retention_rate_coldef("Share"),
-          gap = cedar_points_coldef("Gap, points")),
+          gap = cedar_points_coldef("Gap, points", notes = cedar_chance_notes(rows$beyond)),
+          chance = cedar_chance_coldef(), beyond = reactable::colDef(show = FALSE)),
         columnGroups = list(reactable::colGroup(name = sides[[1]], columns = c("left_n", "left_k", "left_pct")),
                             reactable::colGroup(name = sides[[2]], columns = c("back_n", "back_k", "back_pct"))))
     })
@@ -915,6 +921,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
           "When we cannot tell whether a student had a sign, we count it as not present, so the true shares may be higher.",
           "A sign goes with leaving here; it does not show that the sign made anyone leave."),
         current = paste0("Only terms with grades are shown. Grades are in through ", fmt_term(p$meta$graded_edge), "."),
+        compare = cedar_gap_chance_note(),
         statistics = "retention#warning-signs")
     })
     one_sign <- reactive({ p <- payload(); req(p, NROW(p$signs) > 0L, input$sign); prepare_sign_plot_data(p, input$sign) })
@@ -958,7 +965,8 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
                     "The courses the student was still in at the end of the term add up to less than a full-time load. Courses they withdrew from are not included."),
             tags$li(tags$strong(paste0("GPA under ", formatC(EXIT_GPA_FLOOR, format = "f", digits = 1), " coming in. ")),
                     "The student's grades here before this term average below that."))),
-        compare = "For each sign we show three lines: how often students with the sign came back, how often students without it came back, and, of the students who did not come back, the share who had it.",
+        compare = c("For each sign we show three lines: how often students with the sign came back, how often students without it came back, and, of the students who did not come back, the share who had it.",
+                    cedar_gap_chance_note()),
         left_out = c(
           "A student is left out of a sign's lines when we cannot tell whether they had it. That happens when no grade was recorded, or, for GPA, in a student's first graded term or when they started here before our records begin.",
           paste0("A group needs at least ", p$meta$min_n, " students in a term to have a point on the chart.")),
