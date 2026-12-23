@@ -546,7 +546,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         ),
         dashboard_subsection(
           paste0("Teaching Units, ", latest_label),
-          "Who taught these majors in the latest term, one chart per teaching campus.",
+          "These majors' registrations in the latest term, grouped by the unit that taught the course, one chart per teaching campus.",
           method = cedar_method_notes(
             count = c(
               paste0("Each bar is a department, and shows how many of these majors' course registrations it taught. Their own department comes first, then the ", meta$n_top, " others that taught the most. The rest of each college's departments are together in one paler bar."),
@@ -779,7 +779,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
             column(12,
               dashboard_section(
                 "Majors and Minors",
-                "How many students hold this department's majors and minors each term?",
+                "Students who hold one of the department's programs each term, a line a program, undergraduate and graduate apart.",
                 method = cedar_method_notes(count = cedar_definition_plain("program-headcount"), statistics = "enrollment#majors", definition = "program-headcount"),
                 fluidRow(
                   column(6,
@@ -792,7 +792,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Undergraduate Minors",
-                      "Undergraduate minor declarations connected to this department.",
+                      "Students holding the department's undergraduate minors each term, one color per program.",
                       plotlyOutput(ns("hc_progs_under_long_minors_plot"))
                     )
                   )
@@ -808,7 +808,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Graduate Minors",
-                      "Graduate minor program headcount where available.",
+                      "Students holding the department's graduate minors each term, one color per program, where there are any.",
                       plotlyOutput(ns("hc_progs_grad_long_minors_plot"))
                     )
                   )
@@ -820,8 +820,9 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         tabPanel("Course Demand",
           subtab_header(
             "Course Demand",
-            "Long-run course demand for this department: how much teaching it carries, ",
-            "how that compares with its college, and which courses drive the change."
+            "Students and credit hours in the department's own sections, term by term, by course level ",
+            "and course: how much teaching does it carry, how does that compare with its college, and ",
+            "which courses drive the change?"
           ),
           fluidRow(
             column(12,
@@ -848,14 +849,14 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Average Section Size",
-                      "Average enrollment per active section, useful for separating growth from scheduling changes.",
+                      "Students per active home-department section each term, by course level: growth told apart from scheduling changes.",
                       plotlyOutput(ns("enrl_term_avg_size_plot"), height = "320px")
                     )
                   ),
                   column(6,
                     dashboard_subsection(
                       "Section Size Distribution",
-                      "How large the department's courses usually are, over the terms in the report.",
+                      "The department's courses grouped by their average section size over the terms in the report.",
                       plotlyOutput(ns("highest_mean_histo_plot"), height = "320px")
                     )
                   )
@@ -863,7 +864,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
               ),
               dashboard_section(
                 "College Context",
-                "Indexed comparisons show whether the department is growing faster or slower than its college peers. Each line starts at 100 in the first term, so the shape matters more than raw size.",
+                "The department's credit hours and Gen Ed enrollment beside its college's, each term: is it growing faster or slower than its college? Each line starts at 100 in the first term, so the shape matters more than raw size.",
                 fluidRow(
                   column(6,
                     dashboard_subsection(
@@ -899,7 +900,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
               ),
               dashboard_section(
                 "Course Portfolio",
-                "Which courses account for the department's long-run enrollment load.",
+                "Students in each of the department's courses, added up over the terms in the report: which courses carry its long-run enrollment?",
                 fluidRow(
                   column(6,
                     dashboard_subsection(
@@ -911,7 +912,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Highest Mean Section Size",
-                      "Courses with the largest typical section size when offered.",
+                      "Courses by their students per section, averaged over the terms each was offered.",
                       plotlyOutput(ns("highest_mean_enrl_plot"), height = "340px")
                     )
                   )
@@ -919,7 +920,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
               ),
               dashboard_section(
                 "Course Trajectories",
-                "Which courses have grown or shrunk most over the terms in the report.",
+                "Each course's students in its first two terms in the report against its latest two: which have grown or shrunk most?",
                 method = cedar_method_notes(
                   count = "For each course we average its enrollment over its first two terms in the report and over its latest two, and subtract.",
                   left_out = c("A course needs at least four terms.", "Each title of a topics course is compared only with itself, so different topics under one number are not mixed."),
@@ -945,7 +946,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(12,
                     dashboard_subsection(
                       "Repeated Topics With History",
-                      "Recurring T: topics with enough offerings to show a trend as a course-title-specific pattern.",
+                      "Students in each recurring topics title, offering by offering, where a title has enough offerings to show a trend.",
                       reactable::reactableOutput(ns("enrl_repeated_topics_table"))
                     )
                   )
@@ -953,12 +954,12 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
               ),
               dashboard_section(
                 "Students Served",
-                "Current-term audience context for the long-run enrollment patterns: who takes the department's courses and how department programs overlap with others.",
+                "Students in the department's own sections in the term you picked, grouped by their major and their class standing, and the other programs its majors and minors hold.",
                 fluidRow(
                   column(6,
                     dashboard_subsection(
                       "Lower-Division Audience by Major",
-                      "Selected-term lower-division home-department sections.",
+                      "Students in the department's lower-division sections in the term you picked, grouped by their major.",
                       plotlyOutput(ns("enrl_lower_major_current"), height = "280px"),
                       cedar_data_panel(uiOutput(ns("enrl_lower_major_table")), description = "Each major's students and share.")
                     )
@@ -966,7 +967,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Upper-Division Audience by Major",
-                      "Selected-term upper-division home-department sections.",
+                      "Students in the department's upper-division sections in the term you picked, grouped by their major.",
                       plotlyOutput(ns("enrl_upper_major_current"), height = "280px"),
                       cedar_data_panel(uiOutput(ns("enrl_upper_major_table")), description = "Each major's students and share.")
                     )
@@ -976,7 +977,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Lower-Division Audience by Class Standing",
-                      "Selected-term lower-division home-department sections.",
+                      "Students in the department's lower-division sections in the term you picked, grouped by their class standing.",
                       plotlyOutput(ns("enrl_lower_class_current"), height = "280px"),
                       cedar_data_panel(uiOutput(ns("enrl_lower_class_table")), description = "Each class standing's students and share.")
                     )
@@ -984,7 +985,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
                   column(6,
                     dashboard_subsection(
                       "Upper-Division Audience by Class Standing",
-                      "Selected-term upper-division home-department sections.",
+                      "Students in the department's upper-division sections in the term you picked, grouped by their class standing.",
                       plotlyOutput(ns("enrl_upper_class_current"), height = "280px"),
                       cedar_data_panel(uiOutput(ns("enrl_upper_class_table")), description = "Each class standing's students and share.")
                     )
@@ -1009,12 +1010,12 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
               ),
               dashboard_section(
                 "Historical Signals for Review",
-                "Long-run patterns that help distinguish structural enrollment issues from one unusual semester.",
+                "The department's courses over the terms in the report, by how often an offering had few students or a waitlist: what recurs, told apart from one unusual semester.",
                 fluidRow(
                   column(6,
                     dashboard_subsection(
                       "Repeated Low Enrollment",
-                      "Courses that often have few students.",
+                      "Courses by the share of their offerings with few students.",
                       reactable::reactableOutput(ns("enrl_perennial_low_table"))
                     )
                   ),
@@ -1076,7 +1077,7 @@ deptTrendsServer <- function(id, data_objects, dept_choices, current_term,
         tabPanel("Demographics",
           subtab_header(
             "Demographics",
-            "Who enters this department's programs, and how that mix has shifted."
+            "Students entering the department's majors and pre-majors, each counted once in their first term, grouped by how they came: who enters, and how has that mix shifted?"
           ),
           fluidRow(
             column(12,
@@ -1520,7 +1521,7 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
       column(12,
         dashboard_section(
         "Credit Hour Production",
-        "How much the department teaches over time, by subject code and course level, against its college.",
+        "Credit hours at census in the department's courses each term, by subject code and course level, against its college: how much does it teach?",
         dashboard_subsection(
           "At Census and End of Term",
           "Credit hours at census (solid) and still registered at the end of term (dashed); the gap is students who withdrew after census.",
@@ -1544,7 +1545,7 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
         ),
         dashboard_subsection(
           "By Subject Code",
-          "Same SCH data collapsed across course levels.",
+          "Credit hours at census in the department's courses each term, grouped by subject code, every level together.",
           plotlyOutput(ns("chd_by_year_subj_plot"))
         ),
         dashboard_subsection(
@@ -1601,14 +1602,14 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
           column(6,
             dashboard_subsection(
               "Lower-Division SCH Over Time",
-              "Term-by-term SCH for the top outside-major groups plus an Other stack.",
+              "Credit hours in the department's lower-division courses each term, grouped by the student's major: the top outside majors and an Other stack.",
               plotlyOutput(ns("sch_top_majors_lower_plot"))
             )
           ),
           column(6,
             dashboard_subsection(
               "Upper-Division SCH Over Time",
-              "Term-by-term SCH for the top outside-major groups plus an Other stack.",
+              "Credit hours in the department's upper-division courses each term, grouped by the student's major: the top outside majors and an Other stack.",
               plotlyOutput(ns("sch_top_majors_upper_plot"))
             )
           )
@@ -1617,14 +1618,14 @@ deptTrendsCreditHoursUI <- function(ns, home_major_code_label) {
           column(6,
             dashboard_subsection(
               "Lower-Division Trend Cards",
-              "Top outside-major groups ranked by absolute SCH change.",
+              "The top outside majors in the department's lower-division courses, ranked by how many credit hours they gained or lost.",
               uiOutput(ns("sch_trends_lower"))
             )
           ),
           column(6,
             dashboard_subsection(
               "Upper-Division Trend Cards",
-              "Top outside-major groups ranked by absolute SCH change.",
+              "The top outside majors in the department's upper-division courses, ranked by how many credit hours they gained or lost.",
               uiOutput(ns("sch_trends_upper"))
             )
           )

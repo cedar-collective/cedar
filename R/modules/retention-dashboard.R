@@ -205,11 +205,11 @@ retentionDashboardUI <- function(id, campuses, colleges) {
                  description = "What each column says, and one course worked through."),
       dashboard_subsection(
         "Harder on Them",
-        "They fail this course more often than their other courses that term, by a wider margin than the course's other students do. That margin is the Gap, the widest first.",
+        "A row a course where students with lower GPAs fail it more often than their other courses that term, by a wider margin than the course's other students do. That margin is the Gap, the widest first.",
         reactable::reactableOutput(ns("bands_harder"))),
       dashboard_subsection(
         "Where They Hold Their Own",
-        "They do about as well here as in their other courses that term, or better, where the course's other students do worse. The Gap is in their favour, the widest first.",
+        "A row a course where students with lower GPAs do about as well as in their other courses that term, or better, while the course's other students do worse. The Gap is in their favour, the widest first.",
         reactable::reactableOutput(ns("bands_easier")))
     ))
   )

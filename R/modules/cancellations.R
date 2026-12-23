@@ -418,11 +418,11 @@ cancellationsServer <- function(id, sections, error_handler = NULL) {
                 caution = "A department that offers more sections has more to cancel. This is a count, and does not show how often a department cancels.")),
             uiOutput(session$ns("cn_dept_term_ui"))),
           tabPanel("Timing",
-            subtab_header("Timing", "How long before the start of term each department cancelled.",
+            subtab_header("Timing", "Cancelled sections grouped by department: how long before the start of term was each cancelled?",
               method = uiOutput(session$ns("cn_timing_method"))),
             plotOutput(session$ns("cn_timing_plot"))),
           tabPanel("Common Courses",
-            subtab_header("Common Courses", "Which courses are cancelled term after term.",
+            subtab_header("Common Courses", "Cancelled sections added up by course, campus and college over the terms you chose: which courses are cancelled term after term?",
               method = cedar_method_notes(
                 count = "We count each course's cancelled sections over the terms you chose, separately for each campus and college. Courses with the most cancelled sections come first. When two are equal, the one cancelled in more terms comes first.")),
             reactable::reactableOutput(session$ns("cn_common_courses"))),

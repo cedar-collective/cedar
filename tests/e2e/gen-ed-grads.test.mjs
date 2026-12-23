@@ -275,6 +275,9 @@ try {
 
   ok(jsErrors.length === 0, `no uncaught JS errors (${jsErrors.join(' ; ') || 'none'})`);
 } catch (error) {
+  // The error first: a page that has gone (a crashed tab has no width) fails
+  // the state read and the screenshot below, and must not hide what failed.
+  console.error('Gen Ed failure:', error?.message || error);
   // Capture the actual scope and errors, not a silent timeout or a stale table.
   console.error('Gen Ed failure state:', await page.evaluate(() => ({
     department: document.getElementById('dept_trends-dept')?.selectize?.getValue(),
@@ -285,7 +288,8 @@ try {
     errors: [...document.querySelectorAll('.shiny-output-error')]
       .filter(el => el.checkVisibility()).map(el => el.innerText),
   })));
-  await page.screenshot({ path: `/tmp/cedar-gen-ed-grads-${DEPT}-failure.png`, fullPage: true });
+  await page.screenshot({ path: `/tmp/cedar-gen-ed-grads-${DEPT}-failure.png`, fullPage: true })
+    .catch((e) => console.error('No screenshot:', e.message));
   throw error;
 } finally {
   await browser.close();

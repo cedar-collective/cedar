@@ -80,6 +80,9 @@ changelog:
       - kind: clearer
         text: "DFW Rates says how far chance alone could move each gap: a college's beside UNM's on its card, and every group's in Who Struggles in Every Course, beside the gap in its table."
         tab: "dfw-rates"
+      - kind: clearer
+        text: "Under every section's title, a few words now say who is counted and how they are grouped, on every page: Dept Trends, Gen Ed, DFW Rates, Holds, Course Dynamics, Course Formats and the rest. The full counting is still behind How this is counted."
+        tab: "dept-trends"
 
   - version: "v2.6.0"
     date: "2026-12-12"

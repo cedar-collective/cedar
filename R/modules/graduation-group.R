@@ -47,11 +47,11 @@ graduationGroupUI <- function(id, group, concept) {
       if (g$basis == "attempted") "Which colleges, departments and majors were the students who left in this group in?"
       else "Set against the students who finished a degree in the same college, department or major, what share left in this group?",
       method = uiOutput(ns("method_groups")), concept = "graduation.college-major",
-      dashboard_subsection("College", "The college of the student's primary major in their last term.",
+      dashboard_subsection("College", "The students who left, grouped by the college of their primary major in their last term.",
                            reactable::reactableOutput(ns("college_table"))),
-      dashboard_subsection("Department", "The department of the student's primary major in their last term.",
+      dashboard_subsection("Department", "The students who left, grouped by the department of their primary major in their last term.",
                            reactable::reactableOutput(ns("department_table"))),
-      dashboard_subsection("Major", "The student's primary major in their last term, with its code: two majors may share a name.",
+      dashboard_subsection("Major", "The students who left, grouped by their primary major in their last term, with its code: two majors may share a name.",
                            reactable::reactableOutput(ns("major_table")))
     ),
     dashboard_section(

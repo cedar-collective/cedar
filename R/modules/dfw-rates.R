@@ -63,7 +63,7 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
     dashboard_section(
       # "How UNM Is Doing", or the college picked: the server names it.
       tags$span(id = ns("overall_title"), class = "shiny-text-output", "How UNM Is Doing"),
-      "Is the DFW rate going up or down, term after term?",
+      "Every grade and late withdrawal in the courses your filters pick, one rate a term: is the DFW rate going up or down?",
       method = uiOutput(ns("method_overall")),
       uiOutput(ns("overall_finding")),
       plotly::plotlyOutput(ns("overall_plot"), height = "360px"),
@@ -83,7 +83,7 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
     ),
     dashboard_section(
       "What Is Changing",
-      "Which courses are getting worse or better, and which swing from term to term more than courses usually do.",
+      "Each course listed above, its DFW rate term by term: which are getting worse or better, and which swing more than courses usually do.",
       method = uiOutput(ns("method_changing")),
       uiOutput(ns("change_cards")),
       dashboard_subsection(
@@ -114,10 +114,10 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
     ),
     dashboard_section(
       "By Campus, College and Department",
-      "Whether each campus is moving the same way, and each college, or each department of the college picked.",
+      "The same grades, grouped by the campus that taught the course and by the college that offers it, or with a college picked its departments: is each moving the same way?",
       method = uiOutput(ns("method_groups")),
       fluidRow(
-        column(6, dashboard_subsection("Campus", "Every campus, whichever the Campus filter picks: the campus that taught the course.",
+        column(6, dashboard_subsection("Campus", "Grouped by the campus that taught the course: every campus, whichever the Campus filter picks.",
                                        reactable::reactableOutput(ns("campus_table")))),
         # College, or with a college picked its departments: the server says which.
         column(6, uiOutput(ns("unit_panel")))
@@ -147,7 +147,7 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
       method = uiOutput(ns("method_struggle")),
       dashboard_subsection(
         "Groups Known When They Register",
-        "How many more of each group's attempts got a D, F or W than everyone else's, and than those of students who came in with the same GPA.",
+        "Grades grouped by what is known of a student when they register (Pell eligibility, first generation, race and ethnicity, high-school GPA): how many more of each group's got a D, F or W than everyone else's, and than those of students who came in with the same GPA.",
         uiOutput(ns("struggle_groups")),
         cedar_data_panel(reactable::reactableOutput(ns("struggle_table")),
                          description = "Each group's rates and both gaps, and its gap term by term."),
@@ -742,10 +742,10 @@ dfwRatesServer <- function(id, attempts, student_terms, applicants, programs, di
       p <- payload()
       req(p)
       if (is.null(p$by_department)) {
-        dashboard_subsection("College", "The college that offers the course.",
+        dashboard_subsection("College", "Grouped by the college that offers the course.",
                              reactable::reactableOutput(session$ns("college_table")))
       } else {
-        dashboard_subsection("Department", "The department that offers the course, in the college you chose.",
+        dashboard_subsection("Department", "Grouped by the department that offers the course, in the college you chose.",
                              reactable::reactableOutput(session$ns("college_table")))
       }
     })

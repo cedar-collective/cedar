@@ -904,7 +904,7 @@ nav_panel(
         column(6,
           dashboard_subsection(
             "Above Average This Term",
-            "Courses running higher than the recent average.",
+            "Students in each of the department's courses this term, against the same term's average over the last three years: courses running higher.",
             uiOutput("dashboard_above_avg_courses"),
             tone = "text-success"
           )
@@ -912,7 +912,7 @@ nav_panel(
         column(6,
           dashboard_subsection(
             "Below Average This Term",
-            "Courses running lower than the recent average.",
+            "Students in each of the department's courses this term, against the same term's average over the last three years: courses running lower.",
             uiOutput("dashboard_below_avg_courses"),
             tone = "text-amber"
           )
@@ -950,7 +950,7 @@ nav_panel(
 
     dashboard_section(
       "Low Enrollment Review",
-      "Sections this term small enough for a chair or associate dean to review.",
+      "Every section the department teaches this term, its students against the target for its course level: sections small enough for a chair or associate dean to review.",
       method = cedar_method_notes(
         start = "We take every section the department is teaching this term.",
         compare = c(
@@ -971,7 +971,7 @@ nav_panel(
 
     dashboard_section(
       "Course Activity",
-      "Quick flags for new, missing, and recurring offerings in the selected term.",
+      "The department's courses in the selected term, by course and title against earlier terms: quick flags for new, missing and recurring offerings.",
       fluidRow(
         column(6,
           dashboard_subsection(
@@ -1002,7 +1002,7 @@ nav_panel(
 
     dashboard_section(
       "Audience Shifts",
-      "Changes this term in who takes the department's courses and which programs its majors pair with.",
+      "The department's students this term, grouped by classification, major and second program, each share against the last three terms of the same season: what changed?",
       method = cedar_method_notes(
         count = "We work out what share of the department's students are in each group this term, such as a classification, a major or a second program.",
         compare = "We compare each share with its average over the last three terms of the same season. A share is listed when it is at least 10 percentage points away.",
@@ -1131,7 +1131,7 @@ nav_panel(
         ),
         dashboard_subsection(
           "Latest-Term Snapshot",
-          "The latest term beside the same term in the three years before it, one table per campus.",
+          "The course's students at the first day, census and the end of the term, its drops and sections: the latest term beside the same term in the three years before it, one table per campus.",
           method = cedar_method_notes(
             count = "Each column counts the same things: the first day, census, the end of the term, drops and sections.",
             caution = "If the class is listed under more than one code, the table also shows the students under each. Point at an earlier year to see its split.",
@@ -1272,7 +1272,7 @@ nav_panel(
         concurrentByMajorUI("cr_concurrent"),
         dashboard_subsection(
           "Before and After",
-          "Immediate prior-term and next-term pathways, shown separately by term type."
+          "The courses this course's students took the term before and the term after, each term type on its own."
         ),
         uiOutput("cr_flow_plots_ui")
       ),
@@ -1697,7 +1697,7 @@ nav_panel(
 
         subtab_header(
           "Trend Explorer",
-          "Which courses in your current filters are growing or shrinking?",
+          "Students in each course your filters pick, over its last six terms: which courses are growing or shrinking?",
           method = cedar_method_notes(
             count = "We draw a straight line through each course's last six terms. Its slope is how many students the course gains or loses each term. A course is listed when that is more than one student a term.",
             left_out = "A course needs at least two terms.",

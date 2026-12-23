@@ -211,7 +211,7 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
       tagList(
         subtab_header(
           "Topics",
-          "How does each topic taught under this course number compare with the others?",
+          "Sections under this course number grouped by their title, counting the students registered under this number: how does each topic compare with the others?",
           method = cedar_method_notes(
             start = "We take every section taught under this course number, and group the sections by their title. Each title is a topic.",
             count = c(
@@ -223,7 +223,7 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
         tags$p(class = "text-note", course_topics_scope_note(p)),
         dashboard_subsection(
           "Topics by Term",
-          "How has each chosen topic done, term by term?",
+          "Each chosen topic, one point a term on the measure you pick: how has it done?",
           method = cedar_method_notes(
             count = "The chart shows one measure at a time. Each line is one topic. For a rate, the grey line is all the topics together.",
             caution = "Different students take the course in fall and in spring, so look at one of them at a time. The term types you choose here change every table on this tab.",
@@ -245,7 +245,7 @@ courseTopicsServer <- function(id, course, campus, sections, students, attempts,
         uiOutput(ns("gate")),
         dashboard_subsection(
           "Topics Side by Side",
-          "Each topic over its complete terms, beside all the topics together.",
+          "Each topic's complete terms added together, beside all the topics together.",
           method = cedar_method_notes(
             start = "We add together each topic's terms, for the term types you chose. The first row is all the topics together.",
             count = tags$ul(

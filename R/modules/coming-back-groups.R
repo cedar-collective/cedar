@@ -21,7 +21,7 @@ comingBackGroupsUI <- function(id, course) {
   splits <- COURSE_PERSISTENCE_SPLITS
   dashboard_subsection(
     "Group by Group",
-    paste0("Did some groups of ", course, "'s students come back more often than others?"),
+    paste0(course, "'s students grouped by the choice under Compare by: did some groups come back more often than others?"),
     method = cedar_method_notes(
       start = "We take the same students as Passed Against Did Not Pass. A student who took the course in two terms counts once for each. Students are counted by the campus that taught the course.",
       count = tagList(

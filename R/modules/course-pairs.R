@@ -78,7 +78,7 @@ coursePairsUI <- function(id, campuses) {
       ),
       dashboard_section(
         "One Pair, Closer",
-        "A listed pair term by term, within each group of students, and with a third course.",
+        "One listed pair: students who took both courses in the same term beside similar students who did not take the second, term by term, within each group of students, and with a third course.",
         method = uiOutput(ns("method_closer")), concept = "course-pairs.closer",
         fluidRow(column(6, selectizeInput(ns("cp_pair"), "Pair", choices = c("Pick a pair" = ""),
                                           options = list(placeholder = "Pick a pair from either list")))),
@@ -352,7 +352,7 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
         ),
         dashboard_subsection(
           "By Group of Students",
-          "The same comparison within each group: a group's students who took both beside similar students of the same group.",
+          "Students grouped by Pell eligibility, first generation, gender, and race and ethnicity: a group's students who took both beside similar students of the same group.",
           reactable::reactableOutput(ns("group_table"))
         ),
         dashboard_subsection(

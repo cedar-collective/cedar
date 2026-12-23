@@ -1283,6 +1283,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       ns <- NS(paste0("cr_projection_", outlook$meta$target_term))
       dashboard_subsection(
         paste(outlook$meta$target_term_label, "plan"),
+        "The course's published projection for the term: its projected demand and the sections planned.",
         projection_scope_bar(outlook$meta, course_count = FALSE),
         if (identical(outlook$status, "projected")) {
           projection_detail_ui(outlook$detail, ns)
@@ -2088,7 +2089,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       tagList(
         subtab_header(
           "DFW",
-          "How often do students not pass this course, and is that failing or leaving?",
+          "Every grade and late withdrawal in this course, one rate a term: how often do students not pass, and is that failing or leaving?",
           method = cedar_method_notes(
             count = cedar_definition_plain("dfw"),
             compare = "The chart shows three rates for each term: DFW, withdrawals and early drops. Together they show whether students are failing the course or leaving it.",
@@ -3001,7 +3002,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     tagList(
       dashboard_subsection(
         "Rates by Term Type",
-        "The rates for all fall classes together, all spring classes and all summer classes. They change less from year to year than any one term.",
+        "The course's students on each campus, every fall class together, every spring and every summer: what share were enrolled, or had graduated, one, two and more semesters later? These change less from year to year than any one term.",
         method = cedar_method_notes(
           count = tagList(
             tags$p("Each row adds together the fall, spring or summer classes in the terms you chose, on one campus."),
@@ -3562,7 +3563,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     tagList(
       dashboard_subsection(
         paste0("Passed ", x, " First, Against ", if (second_try) "a Second Try" else "Not"),
-        paste0("How often each group did not pass ", y_label, "."),
+        paste0("Students at ", if (second_try) "a try" else "their first try", " at ", y_label, ", those who passed ", x,
+               " first beside ", if (second_try) "those at a second try who had not" else "those who had not",
+               ": how often did each group not pass it?"),
         method = cedar_method_notes(
           start = if (second_try) c(
             paste0("A student who passed ", x, " first is counted at their first try at ", y_label, "."),
@@ -3593,7 +3596,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       ),
       if (!is.null(closeness)) dashboard_subsection(
         "How Close Can We Get",
-        paste0("Matched on more of what was known about them beforehand, how alike do the two groups get, and what happens to the gap in ",
+        paste0("The same two groups, matched step by step on more of what was known about them beforehand: how alike do they get, and what happens to the gap in ",
                y_label, "?"),
         concept = "course-dynamics.sequence-closeness",
         method = cedar_method_notes(
@@ -5521,8 +5524,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     # nine columns once the comparison is in.
     dashboard_subsection(
       "By Classification",
-      if (ready) paste0("Who takes ", course, " (", view$campus, "), and did each group come back the next semester?")
-      else paste0("Who takes ", course, ", and did each group come back the next semester?"),
+      if (ready) paste0(course, "'s students on ", view$campus, ", grouped by their classification that term: who takes it, and did each group come back the next semester?")
+      else paste0(course, "'s students, grouped by their classification that term: who takes it, and did each group come back the next semester?"),
       method = if (ready) cedar_method_notes(
         start = c(
           paste0("We take ", course, "'s students on ", view$campus, ", the same campus as the Coming Back card above, and put them in groups. ", cedar_classification_note()),

@@ -393,7 +393,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               tabPanel("Worth a Look",
                 dashboard_section(
                   "Worth a look",
-                  "Each flagged course by its count against its usual and how full its seats are, in three groups, each ranked under its chart.",
+                  "The courses the other tabs flag, a course on each campus once, in three groups by its count against its usual and how full its seats are, each ranked under its chart.",
                   method = uiOutput(ns("rs_watch_method")),
                   if (watch_listed > 0) tagList(
                     info_panel("How to read these charts",

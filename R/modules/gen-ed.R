@@ -173,10 +173,9 @@ genEdExploreUI <- function(id, sections, dept_choices, current_term = NULL, defa
       cedar_until_run(ns, "Choose the terms, and any campus, department or Gen Ed area, then press Show Gen Ed.",
       subtab_header(
         "Gen Ed Overview",
-        "The comparative view of Gen Ed: how one department's courses stack up ",
-        "against Gen Ed as a whole, and how peer departments compare with each ",
-        "other. Select departments to get a labelled card row for each, measured ",
-        "against the overall benchmark. For one department's own Gen Ed detail, ",
+        "Gen Ed courses, sections and section enrollment over the terms you chose, all Gen Ed ",
+        "together and a row for each department you pick: how do a department's Gen Ed ",
+        "courses compare with Gen Ed as a whole? For one department's own Gen Ed detail, ",
         "use Dept Trends > Gen Ed."
       ),
 
@@ -184,7 +183,7 @@ genEdExploreUI <- function(id, sections, dept_choices, current_term = NULL, defa
 
       dashboard_section(
         "Who Takes Gen Ed, and How",
-        "Delivery mode and the mix of majors sitting in Gen Ed courses across the selected terms.",
+        "Enrollment in Gen Ed courses over the terms you chose, grouped by how the section was delivered and by the student's major.",
         fluidRow(
           column(6,
             dashboard_subsection(
@@ -196,7 +195,7 @@ genEdExploreUI <- function(id, sections, dept_choices, current_term = NULL, defa
           column(6,
             dashboard_subsection(
               "Major Mix in Gen Ed Courses",
-              "Which majors the Gen Ed seats are serving.",
+              "Enrollments in Gen Ed courses grouped by the student's major: which majors are the Gen Ed seats serving?",
               plotlyOutput(ns("major_mix"), height = "300px")
             )
           )
@@ -253,10 +252,11 @@ deptProfileGenEdUI <- function(id, sections = NULL, current_term = NULL) {
     # below is drawn from.
     subtab_header(
       "Gen Ed",
-      "This department's Gen Ed courses across the available terms. ",
-      "Enrollment figures come from section records; outcome tables use ",
-      "class-list course attempts under the versioned DFW policy below, so their ",
-      "totals can run lower than the enrollment figures."
+      "Students in this department's Gen Ed courses across the available terms, ",
+      "by delivery, major and course: who takes them, and how often do they pass?",
+      method = cedar_method_notes(count = c(
+        "Enrollment comes from the section records.",
+        "The outcome tables count attempts from the class lists under the DFW policy, so their totals can run lower than enrollment."))
     ),
     div(class = "explore-filter-row",
       gen_ed_term_type_input(ns("term_type")),
@@ -272,14 +272,14 @@ deptProfileGenEdUI <- function(id, sections = NULL, current_term = NULL) {
         column(6,
           dashboard_subsection(
             "Enrollment by Modality",
-            "F2F and online enrollment patterns in the selected Gen Ed scope.",
+            "Students in this department's Gen Ed sections each term, grouped by how the section was delivered.",
             plotlyOutput(ns("enrl_modality"), height = "260px")
           )
         ),
         column(6,
           dashboard_subsection(
             "Major Mix",
-            "Majors represented in this department's Gen Ed courses.",
+            "Students in this department's Gen Ed courses, grouped by their major.",
             plotlyOutput(ns("major_mix"), height = "260px")
           )
         )
@@ -321,7 +321,7 @@ deptProfileGenEdUI <- function(id, sections = NULL, current_term = NULL) {
                "department does for its own majors.")),
       dashboard_subsection(
         "Who These Graduates Are",
-        "How much of each graduate's degree happened here, which decides how much of their Gen Ed CEDAR can see.",
+        "The department's graduates grouped by how far along they were when they first enrolled here, which decides how much of their Gen Ed CEDAR can see.",
         method = cedar_method_notes(
           count = "We group the graduates by how far along they were when they first enrolled here. The department's own Gen Ed courses are counted separately from other departments'.",
           caution = "A graduate who transferred in as a junior took most of their Gen Ed somewhere else, and we cannot see it. They show few courses here for that reason. Look at the averages above with this table in mind.",
@@ -388,7 +388,7 @@ deptProfileGenEdUI <- function(id, sections = NULL, current_term = NULL) {
     ),
     dashboard_section(
       "Course Outcomes",
-      "How often do students not pass this department's Gen Ed courses?",
+      "Attempts in this department's Gen Ed courses, a row a course on each campus: how often do students not pass?",
       method = cedar_method_notes(
         count = cedar_definition_plain("dfw"),
         left_out = paste0("A row needs at least ", GEN_ED_MIN_N, " attempts. Each campus has its own rows."),

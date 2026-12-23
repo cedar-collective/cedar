@@ -608,10 +608,9 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
         nav_panel("Course to Major",
           subtab_header(
             "Course to Major",
-            "Looks for courses near the doorway into the major \u2014 which course-and-instructor ",
-            "groups are most often followed by later entry into the department, and, in the ",
-            "heatmaps, what students took before they first entered the unit. Descriptive ",
-            "signals, not causal claims. ",
+            "The population's students grouped by the course and instructor they took: which are ",
+            "most often followed by entry into the department, and, in the heatmaps, what ",
+            "students took before they first entered it. Descriptive signals, not causal claims. ",
             pathways_guide_link("course-to-major")
           ),
           div(class = "filters-compact mt-filters",

@@ -174,8 +174,10 @@ try {
     ok(groups.rows.filter((r) => !/%/.test(r[6])).every((r) => r[6] === '\u2014' && r[7] === '\u2014' && r[8] === '\u2014'),
        'a group too small to compare shows dashes');
   }
-  ok(groups.sentence.includes(`(${cards[0].scope})`),
-     `By Classification reads the campus Coming Back reads (${cards[0].scope})`);
+  // The campus as a word of the sentence under the title, whatever its wording.
+  const campusWord = new RegExp(`(^|[^A-Za-z])${cards[0].scope.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-z]|$)`);
+  ok(campusWord.test(groups.sentence),
+     `By Classification reads the campus Coming Back reads (${cards[0].scope}: ${groups.sentence})`);
   const shares = groups.rows.map((r) => parseFloat(r[2]));
   ok(Math.abs(shares.reduce((a, b) => a + b, 0) - 100) <= 0.05 * shares.length + 0.01,
      `the groups' shares add to the whole (${shares.join(' + ')})`);

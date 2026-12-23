@@ -1467,7 +1467,8 @@ enrollmentProjectionsUI <- function(id) {
         subtab_header(
           "Plan",
           paste(
-            "One published projection per course, opening with the courses whose",
+            "A row a course: its projected demand beside its recent terms and the sections",
+            "planned, one published projection per course, opening with the courses whose",
             "plans add most to last year; click a header to sort by it instead."
           )
         ),
@@ -1507,8 +1508,8 @@ enrollmentProjectionsUI <- function(id) {
         subtab_header(
           "Population growth scenario",
           paste(
-            "Grows one student population and reads the effect on the courses",
-            "it takes. The first year is the published projection above;",
+            "One student population's registrations in the courses it takes, grown by the",
+            "share you set: the first year is the published projection above;",
             "later years are arithmetic on it, not forecasts."
           )
         ),

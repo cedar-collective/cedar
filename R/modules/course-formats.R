@@ -148,7 +148,7 @@ courseFormatsUI <- function(id, campuses, terms, colleges) {
         "Where Each Is Taught",
         # Each college, or with colleges chosen each of their departments: the server words it.
         tags$span(id = ns("where_question"), class = "shiny-text-output",
-                  "How much of each college's teaching is in each kind of section, in the latest term."),
+                  "Attempts in the latest term, grouped by the college that offers the course: how much of each college's teaching is in each kind of section?"),
         method = uiOutput(ns("method_where")), concept = "course-formats.where",
         reactable::reactableOutput(ns("where_table"))
       ),
@@ -532,8 +532,8 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
     })
     output$where_question <- renderText({
       p <- payload(); req(p)
-      if (is.null(p$meta$college)) "How much of each college's teaching is in each kind of section, in the latest term."
-      else "How much of each department's teaching is in each kind of section, in the latest term."
+      if (is.null(p$meta$college)) "Attempts in the latest term, grouped by the college that offers the course: how much of each college's teaching is in each kind of section?"
+      else "Attempts in the latest term, grouped by the department that offers the course: how much of each department's teaching is in each kind of section?"
     })
     output$method_where <- renderUI({ p <- payload(); req(p); .course_formats_notes(p, "where") })
 

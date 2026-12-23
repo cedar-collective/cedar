@@ -91,17 +91,17 @@ holdsRegistrationTab <- function(id) {
                        description = "Every group's counts, and its median days from the opening day."),
       dashboard_subsection(
         "When the Hold Ended",
-        "When the hold in front of them ended, against the same two days.",
+        "The students who came back with a hold the day registration opened, grouped by when it ended, against the same two days.",
         method = uiOutput(ns("method_ended")),
         uiOutput(ns("ended_cards"))),
       dashboard_subsection(
         "Did They Register When It Ended?",
-        "How soon after the hold ended they registered, for those who registered early and those who registered late.",
+        "The same students, those who registered early apart from those who registered late: how soon after the hold ended did they register?",
         method = uiOutput(ns("method_followed")),
         reactable::reactableOutput(ns("followed_table")))),
     dashboard_section(
       "Registering Late and the Term's Grades",
-      "The share of their graded courses that ended in a D, F or W in the term they registered for.",
+      "Every course they were graded in the term they registered for, the students who registered late beside those on time: what share ended in a D, F or W?",
       method = uiOutput(ns("method_late")), concept = "holds.late-grades",
       radioButtons(ns("late_gpa"), NULL, choices = holds_late_gpa_choices(), inline = TRUE),
       uiOutput(ns("late_status")),
@@ -139,7 +139,7 @@ holdsLeavingTab <- function(id) {
         uiOutput(ns("overall_meters")))),
     dashboard_section(
       "Term by Term",
-      "Each group's return rate, one term type at a time.",
+      "The same groups of students, by the hold they had, one point a term and one term type at a time: how often did each come back?",
       method = uiOutput(ns("method_terms")), concept = "holds.term-by-term",
       radioButtons(ns("return_type"), NULL, choices = .holds_term_type_choices, inline = TRUE),
       plotly::plotlyOutput(ns("return_plot"), height = "380px"),

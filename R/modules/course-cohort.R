@@ -468,7 +468,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
         ),
         if (nrow(s$by_term) > 0L) dashboard_subsection(
           "Over Time",
-          paste0("Has each gap grown or shrunk from one ", m$trend_term_type, " to the next?"),
+          paste0("The same students and similar students who did not take it, one ", m$trend_term_type, " at a time: has each gap grown or shrunk from one to the next?"),
           method = cedar_method_notes(
             start = paste0("We repeat the comparison above for each ", m$trend_term_type, " on its own: that term's students who took the course, and similar students in the same term."),
             count = "Each dot is one term's gap. The bar through it shows how far chance alone could move it (two standard errors each way).",

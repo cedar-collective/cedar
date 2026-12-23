@@ -346,7 +346,7 @@ later_course_view <- function(r, ns, access) {
     ),
     dashboard_subsection(
       "Over Time",
-      paste0("Have the two rates risen or fallen from one term of ", x, " to the next?"),
+      paste0("The same students grouped by the term they took ", x, ", each term type its own line: have the two rates risen or fallen from one term to the next?"),
       method = cedar_method_notes(
         start = paste0("We take the same students and group them by the term they took ", x, "."),
         count = "The two rates are worked out as above, one term at a time. Fall, spring and summer have their own lines, because different students take the course in each.",
@@ -363,8 +363,11 @@ later_course_view <- function(r, ns, access) {
     ),
     dashboard_subsection(
       paste0("Results in ", y, " by Grade in ", x),
-      paste0("The grade a student earned in ", x, " tells you more about how they did later than anything else here. Each rate shows how many students it is out of. A group needs at least ",
-             r$min_n, " students for a rate."),
+      paste0("Students who took ", y, " after ", x, ", grouped by the grade they earned in ", x,
+             ": the grade tells you more about how they did later than anything else here."),
+      method = cedar_method_notes(
+        count = "Each rate shows how many students it is out of.",
+        left_out = paste0("A group needs at least ", r$min_n, " students for a rate.")),
       .later_course_band_reactable(later_course_band_table(r), r)
     ),
     dashboard_subsection(
