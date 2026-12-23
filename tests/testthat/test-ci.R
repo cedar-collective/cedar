@@ -659,6 +659,20 @@ test_that("the count of courses built ahead is handed from the environment to th
   expect_length(grep('Sys.getenv("CEDAR_PRELOAD_COURSES", "10")', global, fixed = TRUE), 1L)
 })
 
+test_that("whether each college's Retention is built ahead is handed from the environment to the Shiny worker", {
+  # As the count of courses: Compose turns it on, and the entrypoint writes it
+  # where the worker's R reads it. Unset in R is off, so an image older than
+  # the setting (the local app's) builds no college ahead.
+  compose <- readLines(file.path(cedar_base_dir, "docker-compose.yml"))
+  expect_length(grep("^      CEDAR_PRELOAD_COLLEGES: \\$\\{CEDAR_PRELOAD_COLLEGES:-1\\}$", compose), 1L)
+  entrypoint <- readLines(file.path(cedar_base_dir, "entrypoint.sh"))
+  writes <- grep('printf "CEDAR_PRELOAD_COLLEGES=%s\\n"', entrypoint, fixed = TRUE)
+  expect_length(writes, 1L)
+  expect_lt(writes, grep("^exec /usr/bin/shiny-server", entrypoint))
+  global <- readLines(file.path(cedar_base_dir, "global.R"))
+  expect_length(grep('Sys.getenv("CEDAR_PRELOAD_COLLEGES", "0")', global, fixed = TRUE), 1L)
+})
+
 # ISSUES I81, M70. The R suite cannot start the app, so both ends of the
 # hand-over are read: Shiny runs the value of server.R's last line.
 test_that("global.R compiles the server function and server.R's last line hands it to Shiny", {

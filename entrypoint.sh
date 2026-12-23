@@ -43,6 +43,17 @@ if [ -n "${CEDAR_PRELOAD_COURSES:-}" ]; then
   esac
   printf "CEDAR_PRELOAD_COURSES=%s\n" "$CEDAR_PRELOAD_COURSES" >> "$worker_renviron"
 fi
+# Whether each college's Retention is built ahead, falls only (global.R; 1
+# when unset, 0 for none).
+if [ -n "${CEDAR_PRELOAD_COLLEGES:-}" ]; then
+  case "$CEDAR_PRELOAD_COLLEGES" in
+    0|1) ;;
+    *)
+      echo "[entrypoint.sh] CEDAR_PRELOAD_COLLEGES must be 1 or 0; it is '$CEDAR_PRELOAD_COLLEGES'." >&2
+      exit 1 ;;
+  esac
+  printf "CEDAR_PRELOAD_COLLEGES=%s\n" "$CEDAR_PRELOAD_COLLEGES" >> "$worker_renviron"
+fi
 
 # Forward shiny-server R process logs to Docker stdout as they appear.
 # Shiny Server writes each session's R stderr to a new timestamped file in

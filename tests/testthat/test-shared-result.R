@@ -84,6 +84,10 @@ test_that("a preload builds each job once, in order, and a job that fails stops 
     expect_equal(cedar_preload_shared_results(jobs, start_after = 10, gap = 1, schedule = at_once,
                                               cache = function() cache), 4L))
   expect_equal(ran, c("first", "empty", "last"))
+  # What the cache holds as the preload ends: the two results kept.
+  held <- cedar_cache_held(cache)
+  expect_equal(held$n, 2L)
+  expect_equal(held$mb, sum(vapply(list(1, 4), function(v) as.numeric(utils::object.size(v)), numeric(1))) / 1024^2)
   # The loop's start, the wait before the first job, then a gap before each later one.
   expect_equal(waits, c(0, 10, 1, 1, 1))
   # A page that asks afterwards reads what was built: its own build does not run.
@@ -93,7 +97,8 @@ test_that("a preload builds each job once, in order, and a job that fails stops 
   # page builds them when asked, and the failure is in the log.
   expect_equal(cedar_shared_result(list("page", "broken"), function() 2, cache), 2)
   expect_equal(cedar_shared_result(list("page", "empty"), function() 3, cache), 3)
-  expect_equal(grepl("no such table", log, fixed = TRUE), c(FALSE, TRUE, FALSE, FALSE))
+  # One line a job, then one for what the cache holds.
+  expect_equal(grepl("no such table", log, fixed = TRUE), c(FALSE, TRUE, FALSE, FALSE, FALSE))
 
   # A result someone already built is left as it is.
   ran <- character(0)
@@ -132,14 +137,14 @@ test_that("a preload makes a job when its turn comes, and stores what the job sa
     expect_equal(cedar_preload_shared_results(jobs, schedule = at_once, cache = function() cache), 7L))
   expect_equal(made, "B")
   expect_equal(cedar_shared_result(list("page", "B"), function() stop("built twice"), cache), "later")
-  expect_equal(grepl("nothing to build", log, fixed = TRUE), c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE))
-  expect_equal(grepl("failed: no such course", log, fixed = TRUE), c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
+  expect_equal(grepl("nothing to build", log, fixed = TRUE), c(FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE))
+  expect_equal(grepl("failed: no such course", log, fixed = TRUE), c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE))
   expect_equal(grepl("failed: the job made is not list(key, build)", log, fixed = TRUE),
-               c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE))
+               c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE))
   # A job that declines to keep its result stores nothing, and the log says so:
   # the page builds it.
   expect_equal(grepl("built without a part; not kept", log, fixed = TRUE),
-               c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE))
+               c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE))
   expect_match(log[[7]], "[preload] 7 of 7: page, whole: built (", fixed = TRUE)
   expect_equal(cedar_shared_result(list("page", "in part"), function() "built by the page", cache), "built by the page")
   expect_equal(cedar_shared_result(list("page", "whole"), function() stop("built twice"), cache), "all of it")

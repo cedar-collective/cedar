@@ -68,6 +68,9 @@ changelog:
       - kind: clearer
         text: "Retention's By College and By Department say who they count, under their titles: students grouped by the college or department of their own main major that term, coming back anywhere at UNM, not the students in a unit's classes."
         tab: "retention"
+      - kind: easier
+        text: "Retention for one college, on falls, opens at once: every college's page is made ahead each morning, where picking one used to mean a minute's wait."
+        tab: "retention"
 
   - version: "v2.6.0"
     date: "2026-12-12"

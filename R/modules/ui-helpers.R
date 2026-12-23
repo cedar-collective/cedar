@@ -2770,11 +2770,26 @@ cedar_preload_shared_results <- function(jobs, start_after = 10, gap = 1, schedu
     message(sprintf("[preload] %s: %s: %s (%.1fs)", place, label, outcome,
                     as.numeric(difftime(Sys.time(), started, units = "secs"))))
     if (i < length(jobs)) schedule(function() run(i + 1L), gap)
+    else {
+      held <- cedar_cache_held(cache())
+      message(sprintf("[preload] the cache holds %d results, %.0f MB; it keeps %.0f MB", held$n, held$mb, held$max_mb))
+    }
   }
   # A callback scheduled now runs when the event loop starts: the wait before
   # the first job is counted from there, not from this call during startup.
   schedule(function() schedule(function() run(1L), start_after), 0)
   invisible(length(jobs))
+}
+
+# What the app's cache holds, for the build-ahead's last line. Shiny's cache
+# (cachem::cache_mem()) keeps 200 MB, counting each value by object.size(),
+# and makes room by dropping the result read longest ago: a build-ahead
+# larger than that pushes out what it built first, which its page then
+# rebuilds for its first reader. The line shows how close it is.
+cedar_cache_held <- function(cache) {
+  keys <- cache$keys()
+  bytes <- sum(vapply(keys, function(k) as.numeric(utils::object.size(cache$get(k))), numeric(1)))
+  list(n = length(keys), mb = bytes / 1024^2, max_mb = cache$info()$max_size / 1024^2)
 }
 
 # An error a page caught: told to the reader and written to the log. The

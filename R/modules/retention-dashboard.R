@@ -398,21 +398,39 @@ retention_preload_jobs <- function(tables, campuses) {
   opens_on <- retention_default_scope(campuses)
   types <- c(opens_on$term_type, setdiff(unname(RETENTION_TERM_TYPES), opens_on$term_type))
   unname(do.call(c, lapply(types, function(type) {
-    scope <- retention_page_scope(type, opens_on$level, opens_on$campus, opens_on$college)
-    payload <- retention_payload_job(tables, scope)
-    c(list(payload,
-           # Made in its turn: it reads the payload the job before it built.
-           function() {
-             p <- cedar_shared_result(payload$key, payload$build)
-             if (is.null(p) || nrow(p$series) == 0L) return(NULL)
-             retention_courses_job(tables, scope, p$series)
-           }),
-      retention_entering_jobs(tables, scope, opens_on$entry),
-      list(retention_bands_job(tables, scope, opens_on$band_by),
-           retention_class_pace_job(tables, scope),
-           retention_pace_summer_job(tables, scope),
-           retention_after_drops_job(tables, scope)))
+    .retention_scope_jobs(tables, retention_page_scope(type, opens_on$level, opens_on$campus, opens_on$college),
+                          opens_on)
   })))
+}
+
+# Each college's page as Show Retention opens it with that one college picked
+# and everything else as the page opens: falls only (the user, 2026-12-23), a
+# minute or more each, which a reader waited through on every college's first
+# run. `colleges` are the codes the page offers (graduation_college_choices()).
+retention_college_preload_jobs <- function(tables, campuses, colleges) {
+  .retention_check_tables(tables)
+  opens_on <- retention_default_scope(campuses)
+  unname(do.call(c, lapply(unname(colleges), function(college) {
+    .retention_scope_jobs(tables, retention_page_scope("fall", opens_on$level, opens_on$campus, college), opens_on)
+  })))
+}
+
+# Every result the page reads for one scope, each section's own control as the
+# page opens (`opens_on`, retention_default_scope()).
+.retention_scope_jobs <- function(tables, scope, opens_on) {
+  payload <- retention_payload_job(tables, scope)
+  c(list(payload,
+         # Made in its turn: it reads the payload the job before it built.
+         function() {
+           p <- cedar_shared_result(payload$key, payload$build)
+           if (is.null(p) || nrow(p$series) == 0L) return(NULL)
+           retention_courses_job(tables, scope, p$series)
+         }),
+    retention_entering_jobs(tables, scope, opens_on$entry),
+    list(retention_bands_job(tables, scope, opens_on$band_by),
+         retention_class_pace_job(tables, scope),
+         retention_pace_summer_job(tables, scope),
+         retention_after_drops_job(tables, scope)))
 }
 
 # ── Server ───────────────────────────────────────────────────────────────────

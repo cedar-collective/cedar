@@ -251,7 +251,12 @@ How the runner behaves, and why:
   show yesterday's numbers; a result held in the process cannot be stale.
 - The log line for each job (its place in the run, `built`, `already built`,
   `built without a part; not kept`, its seconds) is the evidence that the
-  preload ran, and the last line (`12 of 12`) that it finished. A page build that still appears in
+  preload ran, and the last job's line (`12 of 12`) that it finished. A line
+  after it says what the cache holds (`the cache holds 50 results, 138 MB; it
+  keeps 200 MB`, `cedar_cache_held()`). Shiny's cache (`cachem::cache_mem()`)
+  counts each result by `object.size()` and makes room by dropping the one read
+  longest ago, so a build-ahead larger than its limit pushes out the pages it
+  built first. A page build that still appears in
   `report_timing.csv` under the opening scope means the key drifted.
 - **A job whose key waits on an earlier job's result is given as a function
   that returns the job**, and is made when its turn comes. A function that
@@ -386,6 +391,24 @@ opened Downstream in 10 to 11 seconds with one wait shown (the course's own
 outcomes) and no build in `report_timing.csv`; a course not built ahead took
 44.5 seconds behind its three labels. A course outside the list, another
 campus or a changed setting is built when first asked for, as before.
+
+### Retention, for each college
+
+A reader who picks one college on Retention waited about a minute while its
+sections were built. With `CEDAR_PRELOAD_COLLEGES=1`, the build-ahead ends with
+each college Retention offers (`graduation_college_choices()`), falls only (the
+user, 2026-12-23), every section as the page opens with that college picked
+(`retention_college_preload_jobs()`, which builds the jobs the page reads
+through `.retention_scope_jobs()`, as `retention_preload_jobs()` does).
+
+- `docker-compose.yml` sets it to 1 unless `.env` says 0, and `entrypoint.sh`
+  hands it to the worker (`test-ci.R`). Unset in R is 0: the local app runs an
+  image older than the setting, whose entrypoint does not hand it on, and
+  builds no college ahead.
+- Measured 2026-12-23 on local data, contended: the 16 colleges' 128 jobs took
+  553 seconds (35 a college). They are small: the cache held 50 results in 138
+  MB without them and 172 in 142 MB with them, so they push nothing out of
+  Shiny's 200 MB. The R process stood at 3.4 GB of the container's 3.8.
 
 ## URL deep links & shareable state
 

@@ -608,6 +608,21 @@ if (is.na(cedar_preload_course_count) || cedar_preload_course_count < 0L) {
 cedar_preload_courses <- downstream_courses_ahead(read_report_timings(), cedar_preload_course_count)
 message("[global.R] Downstream built ahead for: ",
         if (length(cedar_preload_courses) > 0L) paste(cedar_preload_courses, collapse = ", ") else "no course")
+# Retention for each college it offers, falls only, comes last: about a
+# minute a college, and a reader who picked one waited through it
+# (retention_college_preload_jobs()). CEDAR_PRELOAD_COLLEGES = 1 builds them
+# and docker-compose.yml sets it when .env does not; 0 is the setting for a
+# development machine. Unset here is 0: a process the entrypoint did not
+# start (an image older than the setting, a script) builds no college ahead.
+cedar_preload_colleges <- Sys.getenv("CEDAR_PRELOAD_COLLEGES", "0")
+if (!cedar_preload_colleges %in% c("0", "1")) {
+  stop("[global.R] CEDAR_PRELOAD_COLLEGES must be 1 (build each college's Retention ahead) or 0; it is '",
+       cedar_preload_colleges, "'.", call. = FALSE)
+}
+cedar_retention_colleges <- if (cedar_preload_colleges == "1") {
+  graduation_college_choices(data_objects[["cedar_student_terms"]], data_objects[["cedar_dims"]])
+}
+message("[global.R] Retention built ahead for ", length(cedar_retention_colleges), " colleges, falls only")
 # The colleges the College page offers, and what its This Term section reads:
 # the term being registered for, the campuses Regstats opens on and the
 # screens' standard thresholds. ui.R, server.R and the preload below read them.
@@ -682,8 +697,16 @@ cedar_preload_shared_results(c(
          applicants = data_objects[["cedar_applicants"]], programs = data_objects[["cedar_programs"]],
          edges = data_objects[["cedar_edges"]]),
     campuses = cedar_dfw_rates_offers$campuses),
-  # Last: half a minute or more in one piece, and no page waits for it.
-  catalog_review_preload_jobs(cedar_catalog_scan_root)))
+  # Half a minute or more in one piece, and no page waits for it.
+  catalog_review_preload_jobs(cedar_catalog_scan_root),
+  # Last: a quarter of an hour on production, each college's first run.
+  if (length(cedar_retention_colleges) > 0L) retention_college_preload_jobs(
+    list(student_terms = data_objects[["cedar_student_terms"]], attempts = data_objects[["cedar_attempts"]],
+         degrees = data_objects[["cedar_degrees"]], programs = data_objects[["cedar_programs"]],
+         applicants = data_objects[["cedar_applicants"]], edges = data_objects[["cedar_edges"]],
+         registrations = data_objects[["cedar_registrations"]], sections = data_objects[["cedar_sections"]],
+         dims = data_objects[["cedar_dims"]]),
+    cedar_home_campuses, cedar_retention_colleges)))
 
 message("[global.R] Loading ui.R and server.R...")
 source("ui.R")
