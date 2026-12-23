@@ -381,8 +381,8 @@ test_that("the term's D, F and W share by when students registered and their hol
 
 test_that("HR02: within each term's cells, held students are read against that term's students with no hold", {
   b <- holds_leaving_hr02$return$bands$by_term
-  expect_identical(names(b), c("term", "group", "students", "left_out", "returned", "return_pct", "expected_pct", "gap",
-                               "term_type"))
+  expect_identical(names(b), c("term", "group", "students", "left_out", "returned", "return_pct", "expected_pct", "se",
+                               "gap", "term_type"))
   blocking <- b[b$group == "blocking", ]
   expect_equal(blocking$term, c(202510L, 202580L))
   expect_identical(blocking$term_type, c("spring", "fall"))
@@ -445,7 +445,17 @@ test_that("HR02: At a Glance's lines, their gaps and their trends, a term type a
   gap <- function(topic) g$gaps$gap[g$gaps$topic == topic][order(g$gaps$term[g$gaps$topic == topic])]
   expect_equal(gap("late"), c(50, 10))
   expect_equal(gap("back"), c(50 - 200 / 3, 80 - 100 * (3 + 2 * 2 / 3) / 5))
-  expect_identical(names(g$gaps), c("topic", "term_type", "term", "pct", "reference_pct", "gap"))
+  expect_identical(names(g$gaps), c("topic", "term_type", "term", "pct", "reference_pct", "gap", "chance", "beyond"))
+  # How far chance alone could move each gap: Registering Late's from the two
+  # lines' counts; Coming Back's from the gap's own error among students alike.
+  late <- g$lines[g$lines$topic == "late", ]
+  late <- late[order(late$term), ]
+  held_late <- late[late$line == "blocking", ]
+  none_late <- late[late$line == "none", ]
+  late_gaps <- g$gaps[g$gaps$topic == "late", ]
+  late_gaps <- late_gaps[order(late_gaps$term), ]
+  expect_equal(late_gaps$chance, rate_gap_chance(held_late$k, held_late$n, none_late$k, none_late$n)$chance)
+  expect_identical(g$gaps$beyond, abs(g$gaps$gap) > g$gaps$chance)
   # A trend for every line that counts students, within its term type: none
   # for the students-alike line, a weighted rate, and none for a gap, which
   # the page words no trend for.
@@ -493,7 +503,7 @@ test_that("HR02: a topic's row as the page draws it: its lines, its figures, its
   expect_equal(holds_glance_range(holds_leaving_hr02, "late"), c(0, 100))
   expect_equal(holds_glance_range(holds_leaving_hr02, "held"), c(0, 37.5 * 1.1))
   shown <- holds_glance_table(holds_leaving_hr02, "late", "fall")
-  expect_identical(names(shown), c("term", "blocking", "step", "none", "gap"))
+  expect_identical(names(shown), c("term", "blocking", "step", "none", "gap", "chance"))
   expect_identical(names(holds_glance_table(holds_leaving_hr02, "held", "spring")), c("term", "blocking", "step"))
   expect_snapshot({
     str(held[c("figure", "reading")])
@@ -602,6 +612,11 @@ test_that("the comparison within cells", {
   # The card leads with the gap and draws the two rates it is the difference of.
   expect_identical(c(f$gap_figure, f$reading), c("\u22126.7 points", "came back less often than"))
   expect_equal(round(100 * f$meters$share, 1), c(80.0, 86.7))
+  # Under the gap, how far chance alone could move it: two of its standard
+  # errors over the cells compared.
+  band <- holds_leaving_hr01$return$bands$blocking
+  expect_true(band$se > 0)
+  expect_identical(f$chance, rate_gap_chance_words(2 * band$se, abs(band$actual_pct - band$expected_pct) > 2 * band$se))
   # A gap that shows as nothing is read as none, and one above as more often.
   level <- holds_leaving_hr01$return$bands$blocking
   level$actual_pct <- level$expected_pct + 0.04
@@ -614,6 +629,7 @@ test_that("the comparison within cells", {
   none$n_focal_covered <- 0L
   expect_false(holds_band_finding(none)$compared)
   expect_null(holds_band_finding(none)$meters)
+  expect_true(is.na(holds_band_finding(none)$chance))
 })
 
 test_that("the registration figures: when each group registered, when the hold ended, and the two together", {

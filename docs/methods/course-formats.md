@@ -107,17 +107,22 @@ SE  = √( Σ n_c p_c(1 − p_c) ÷ N²  +  Σ (n_c ÷ N)² · r_c(1 − r_c) ÷
 ```
 
 The standard error includes the chance error of both groups. The trend uses this error with the
-[shared rule](statistics#trends), on terms with at least 30 attempts.
+[shared rule](statistics#trends), on terms with at least 30 attempts. The table gives twice it as
+*Chance alone, ±* beside each term's gap, the gap marked *could be chance* when it is no larger
+([statistics](statistics.md#two-rates)); so do the steps of matching, each over the cells it keeps, and
+the card, at the step it reads.
 
 ### Course by course
 
-For each course, the terms when it was taught both ways are added together. *Beyond chance* is a
-two-proportion z test at the two-sided 5% level:
+For each course, the terms when it was taught both ways are added together. *Chance alone* is two
+standard errors of the difference between the two rates, as on every page
+([statistics](statistics.md#two-rates)):
 
 ```
-p  = (k₁ + k₂) ÷ (n₁ + n₂)
-SE = √( p(1 − p) · (1/n₁ + 1/n₂) )        beyond chance when |gap| > 1.96 · SE
+SE = √( p₁(1 − p₁) ÷ n₁  +  p₂(1 − p₂) ÷ n₂ )        could be chance when |gap| ≤ 2 · SE
 ```
+
+Until 2026-12-23 this table used a pooled error at 1.96 and said *Beyond chance*: Yes or No.
 
 Each format needs 20 attempts. The students are not matched here, and the terms are not weighted, so a
 course that moved from one format to the other over the years may show a change over time as a gap

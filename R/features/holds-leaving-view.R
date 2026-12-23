@@ -291,12 +291,14 @@ holds_withdrew_rows <- function(payload) {
 #'   no hold), `actual`, `expected` (each as "67.8%"), `gap` (points, signed,
 #'   as "-21.0 points"), the gap as a card leads with it (`gap_figure`, with a
 #'   minus sign, and `reading`, what it says: "came back less often than"),
-#'   `meters` (the two rates for cedar_meter_list(); NULL when not compared)
-#'   and `arithmetic` (the sentence that says how it was built).
+#'   `meters` (the two rates for cedar_meter_list(); NULL when not compared),
+#'   `chance` (how far chance alone could move the gap, two of its standard
+#'   errors, rate_gap_chance_words(); NA when not compared) and `arithmetic`
+#'   (the sentence that says how it was built).
 holds_band_finding <- function(band) {
   if (band$n_focal_covered == 0L) {
     return(list(compared = FALSE, actual = NA_character_, expected = NA_character_, gap = NA_character_,
-                gap_figure = NA_character_, reading = NA_character_, meters = NULL,
+                gap_figure = NA_character_, reading = NA_character_, meters = NULL, chance = NA_character_,
                 arithmetic = paste0("No cell had ", band$min_band_n, " students with no hold to compare against.")))
   }
   cells <- length(band$bands_used)
@@ -312,6 +314,7 @@ holds_band_finding <- function(band) {
     meters = data.frame(label = c("Students with these holds", "Students with no hold, alike in GPA and credits"),
                         share = c(band$actual_pct, band$expected_pct) / 100,
                         text = "came back", stringsAsFactors = FALSE),
+    chance = rate_gap_chance_words(2 * band$se, abs(band$actual_pct - band$expected_pct) > 2 * band$se),
     arithmetic = paste0(
       fmt_count(band$n_focal_covered), if (band$n_focal_covered == 1L) " student" else " students",
       " in ", fmt_count(cells), if (cells == 1L) " cell" else " cells",
@@ -625,7 +628,8 @@ holds_glance_takeaway <- function(payload, topic, term_type) {
   # The two rates the gap is the difference of: the first line, then the
   # line it is set against (a topic's last).
   gap_takeaway(last$term, last$gap, c(last$pct, last$reference_pct), c(lines[[1L]], lines[[length(lines)]]),
-               c(first$series, NA_integer_), counted)
+               c(first$series, NA_integer_), counted,
+               chance = tibble::tibble(chance = last$chance, beyond = last$beyond))
 }
 
 #' A topic's scale, the same for fall to spring and spring to fall
@@ -664,7 +668,9 @@ holds_glance_table <- function(payload, topic, term_type) {
   gaps <- g$gaps[g$gaps$topic == topic & g$gaps$term_type == term_type, , drop = FALSE]
   if (topic != "held") {
     at <- match(terms, gaps$term)
-    out$gap <- ifelse(is.na(at), "—", sub(" points$", "", .holds_gap_figure(gaps$gap[at])))
+    out$gap <- ifelse(is.na(at), "—", paste0(sub(" points$", "", .holds_gap_figure(gaps$gap[at])),
+                                             ifelse(gaps$beyond[at] %in% FALSE, " (could be chance)", "")))
+    out$chance <- ifelse(is.na(at) | is.na(gaps$chance[at]), "—", sprintf("%.1f", gaps$chance[at]))
   }
   out
 }

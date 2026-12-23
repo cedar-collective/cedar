@@ -3573,6 +3573,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             else paste0("Each student is counted once, at their first try at ", y_label, "."),
           count = paste0("We work out the share of each group who did not pass ", y_label, ". A through C and CR are passing. Every other grade, and a withdrawal after the drop deadline, is not."),
           left_out = "A try counts only if it has a grade or a late withdrawal. Courses dropped early do not count.",
+          compare = cedar_gap_chance_note(),
           statistics = "course-dynamics#passed-first"),
         cedar_finding_card(
           paste0("DFW rate in ", y_label),
@@ -3580,7 +3581,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             label = groups,
             share = rates$pct / 100,
             text = sprintf("%.1f%% (%s of %s)", rates$pct, n_fmt(rates$dfw), n_fmt(rates$total)),
-            reference = c(FALSE, TRUE)))
+            reference = c(FALSE, TRUE))),
+          # The two rates as the bars give them, treatment then control.
+          local({
+            chance <- rate_gap_chance(rates$dfw[[1]], rates$total[[1]], rates$dfw[[2]], rates$total[[2]])
+            cedar_card_note(rate_gap_chance_words(chance$chance, chance$beyond))
+          })
         ),
         # The bars give the two rates; what follows them says how alike the
         # groups were beforehand, which no chart on the page shows.
@@ -5479,15 +5485,17 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # One comparison: under a heading, with its verdict on the heading's line,
   # where the card holds several; the verdict under the bars where it holds
   # one.
+  # How far chance alone could move the gap goes under the bars.
   .downstream_glance_panel <- function(panel) {
     verdict <- if (!is.na(panel$verdict)) cedar_card_note(panel$verdict, tone = panel$tone, inline = TRUE)
+    chance <- if (!is.na(panel$chance)) cedar_card_note(panel$chance)
     if (is.na(panel$heading)) {
       return(tagList(if (!is.null(panel$bars)) cedar_compare_bars(panel$bars),
-                     if (!is.null(verdict)) tags$p(class = "downstream-glance-verdict", verdict)))
+                     if (!is.null(verdict)) tags$p(class = "downstream-glance-verdict", verdict), chance))
     }
     div(class = "downstream-glance-panel",
         tags$p(class = "downstream-glance-panel-heading", span(panel$heading), verdict),
-        if (!is.null(panel$bars)) cedar_compare_bars(panel$bars))
+        if (!is.null(panel$bars)) cedar_compare_bars(panel$bars), chance)
   }
 
   lapply(names(.downstream_glance_targets), function(step) {

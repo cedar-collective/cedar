@@ -560,6 +560,8 @@ test_that("how close the comparison gets as the groups are matched on more", {
   guarded <- .sequence_closeness(.sequence_cell_groups, .sequence_cell_outcomes, 2L)
   expect_equal(guarded$ladder$n_covered, c(5L, 4L, 3L, 0L))
   expect_true(is.na(guarded$ladder$gap[[4]]))
+  # A step with no gap has no standard error either.
+  expect_true(is.na(guarded$ladder$se[[4]]))
   expect_equal(guarded$closest, "credits")
 
   # The closest step is the last that keeps the share asked for: at 70%,
@@ -571,6 +573,13 @@ test_that("how close the comparison gets as the groups are matched on more", {
   steps <- list(as_is = character(0), gpa = "gpa", credits = c("gpa", "credits"), pell = c("gpa", "credits", "pell"))
   expect_equal(comparison_closeness(rows, steps, c(pell_eligible = "share"), 1L)$closest, "pell")
   expect_equal(comparison_closeness(rows, steps, c(pell_eligible = "share"), 1L, min_covered = 0.7)$closest, "credits")
+  # Each step's gap carries its standard error over the cells it kept. As
+  # they are, one cell, that is the two rates' own (statistics.md#two-rates).
+  ladder <- comparison_closeness(rows, steps, c(pell_eligible = "share"), 1L)$ladder
+  p_f <- mean(rows$event[rows$group == "treatment"])
+  p_r <- mean(rows$event[rows$group == "control"])
+  expect_equal(ladder$se[[1]], 100 * sqrt(p_f * (1 - p_f) / sum(rows$group == "treatment") +
+                                            p_r * (1 - p_r) / sum(rows$group == "control")))
   # A step can match only the students a column marks: on credits among
   # SC_T1, SC_T2, SC_C1 and SC_C2, two of the five are kept, the rest not.
   rows$marked <- rows$student_id %in% c("SC_T1", "SC_T2", "SC_C1", "SC_C2")
@@ -603,6 +612,10 @@ test_that("how close the comparison gets as the groups are matched on more", {
   expect_equal(view$closest$step, "aid")
   expect_equal(view$steps$apart[[3]], "Pell eligibility")
   expect_length(view$steps$apart[[4]], 0L)
+  # Each step's gap with how far chance alone could move it, two of its
+  # standard errors, and whether it is larger.
+  expect_equal(view$steps$chance, 2 * close$ladder$se)
+  expect_identical(view$steps$beyond, abs(close$ladder$gap) > 2 * close$ladder$se)
   testthat::local_edition(3)
   expect_snapshot(cat(format_course_sequence_closeness(result), sep = "\n"))
   # The verdict when matching on GPA alone keeps under half (say it kept two

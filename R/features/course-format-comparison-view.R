@@ -73,7 +73,8 @@ COURSE_FORMAT_MEASURE_LABELS <- c(gpa_entering = "GPA coming in", first_term = A
 #'   attempts), `headline` ("+4.1 points"; NA when not compared), `caption`,
 #'   `actual_pct`, `expected_pct`, `reference_label` (the bar's name for the
 #'   usual format's side: the same courses, or the students alike), `note` (how many the reading keeps, and the gap as they
-#'   are; or why there is no comparison).
+#'   are; or why there is no comparison), `chance` (how far chance alone could
+#'   move the gap read, rate_gap_chance_words(); NA when not compared).
 course_format_compare_cards <- function(cmp) {
   cmp <- .course_format_compare(cmp)
   axis <- cmp$axis
@@ -89,7 +90,8 @@ course_format_compare_cards <- function(cmp) {
     base <- tibble::tibble(format = f, compared = compared, partial = compared && partial,
                            headline = NA_character_, caption = NA_character_,
                            actual_pct = NA_real_, expected_pct = NA_real_,
-                           reference_label = paste0(cmp$reference, ", students alike"), note = NA_character_)
+                           reference_label = paste0(cmp$reference, ", students alike"), note = NA_character_,
+                           chance = NA_character_)
     if (!compared) {
       base$note <- paste0("None of its ", fmt_count(course$n_focal), " attempts is in a course that had ",
                           cmp$meta$min_band_n, " or more attempts in ", ref_words,
@@ -103,6 +105,7 @@ course_format_compare_cards <- function(cmp) {
     base$caption <- paste(reading, ref_words, .course_format_matched_words(k$step, axis))
     base$actual_pct <- k$actual_pct
     base$expected_pct <- k$expected_pct
+    base$chance <- rate_gap_chance_words(2 * k$se, abs(k$gap) > 2 * k$se)
     # At the course step the courses are matched, not the students.
     if (k$step == "course") base$reference_label <- paste0(cmp$reference, ", the same courses")
     as_they_are <- paste0(" As they are, every course together, the gap is ", .course_format_points(as_is$gap),
@@ -126,7 +129,8 @@ course_format_compare_cards <- function(cmp) {
 #' @param cmp get_course_format_comparison() output.
 #' @return One row per format and step: `format`, `step`, `label` (with
 #'   "(closest)" on the closest), `kept` ("39,163 of 72,627"), `actual_pct`,
-#'   `expected_pct`, `gap` (points, signed, as text), and for each measure
+#'   `expected_pct`, `gap` (points), `chance` (two of its standard errors)
+#'   and `beyond` (the gap is larger), and for each measure
 #'   its value in the format and among the students alike, as text
 #'   (`gpa_entering`, `first_term`: "3.25 / 3.29").
 course_format_compare_steps <- function(cmp) {
@@ -136,8 +140,8 @@ course_format_compare_steps <- function(cmp) {
   l <- cmp$ladder
   if (nrow(l) == 0L) {
     return(tibble::tibble(format = character(), step = character(), label = character(), kept = character(),
-                          actual_pct = numeric(), expected_pct = numeric(), gap = character(),
-                          gpa_entering = character(), first_term = character()))
+                          actual_pct = numeric(), expected_pct = numeric(), gap = numeric(), chance = numeric(),
+                          beyond = logical(), gpa_entering = character(), first_term = character()))
   }
   value <- function(measure) {
     b <- cmp$balance[cmp$balance$measure == measure, , drop = FALSE]
@@ -150,39 +154,37 @@ course_format_compare_steps <- function(cmp) {
     format = l$format, step = l$step,
     label = paste0(unname(labels[l$step]), ifelse(l$closest, " (closest)", "")),
     kept = paste(fmt_count(l$n_covered), "of", fmt_count(l$n_focal)),
-    actual_pct = l$actual_pct, expected_pct = l$expected_pct, gap = .course_format_points(l$gap),
-    gpa_entering = value("gpa_entering"), first_term = value("first_term"))
+    actual_pct = l$actual_pct, expected_pct = l$expected_pct, gap = l$gap, chance = 2 * l$se,
+    beyond = abs(l$gap) > 2 * l$se, gpa_entering = value("gpa_entering"), first_term = value("first_term"))
 }
 
 #' The same-course gap, term by term
 #'
 #' @param cmp get_course_format_comparison() output.
 #' @return One row per format and term: `format`, `term`, `n_covered`,
-#'   `actual_pct`, `expected_pct`, `gap` (signed text), `se` (points),
-#'   `in_line` ("Yes", or why not).
+#'   `actual_pct`, `expected_pct`, `gap` (points), `chance` (two of its
+#'   standard errors) and `beyond`, `in_line` ("Yes", or why not).
 course_format_compare_term_table <- function(cmp) {
   cmp <- .course_format_compare(cmp)
   t <- cmp$by_term
   if (nrow(t) == 0L) {
     return(tibble::tibble(format = character(), term = integer(), n_covered = integer(), actual_pct = numeric(),
-                          expected_pct = numeric(), gap = character(), se = numeric(), in_line = character()))
+                          expected_pct = numeric(), gap = numeric(), chance = numeric(), beyond = logical(),
+                          in_line = character()))
   }
   tibble::tibble(format = t$format, term = t$term, n_covered = t$n_covered, actual_pct = t$actual_pct,
-                 expected_pct = t$expected_pct, gap = .course_format_points(t$gap), se = t$se,
+                 expected_pct = t$expected_pct, gap = t$gap, chance = 2 * t$se, beyond = abs(t$gap) > 2 * t$se,
                  in_line = ifelse(t$in_trend, "Yes", paste("Under", cmp$meta$min_term_n, "attempts")))
 }
 
 #' Each course taught both ways
 #'
 #' @param cmp get_course_format_comparison() output.
-#' @return The comparison's `by_course` rows, with `gap` as signed text and
-#'   `beyond_chance` as "Yes", "No" or a dash (too few to tell).
+#' @return The comparison's `by_course` rows: the gap in points, how far
+#'   chance alone could move it (`chance`) and whether it is larger (`beyond`).
 course_format_compare_course_table <- function(cmp) {
   cmp <- .course_format_compare(cmp)
-  c <- cmp$by_course
-  c$gap <- .course_format_points(c$gap)
-  c$beyond_chance <- ifelse(is.na(c$beyond_chance), "—", ifelse(c$beyond_chance, "Yes", "No"))
-  c
+  cmp$by_course
 }
 
 #' How The Same Course, Taught Two Ways is counted
@@ -208,9 +210,8 @@ course_format_compare_method_notes <- function(cmp) {
              "match on ", other, "."),
       "Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.",
       "Term by Term compares the same courses but does not match the students.",
-      paste0("Course by Course adds together the terms when a course was taught both ways. \"Beyond chance\" means a gap that large would come up ",
-             "by chance less than one time in twenty (a two-proportion test at the 5% level). We check every course this way, so about one ",
-             "in twenty will pass by chance alone.")),
+      "Course by Course adds together the terms when a course was taught both ways.",
+      paste(cedar_gap_chance_note(), "We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.")),
     left_out = c(
       paste0("A group of similar students needs at least ", m$min_band_n, " attempts from ", ref, ". A term needs at least ", m$min_term_n,
              " attempts in courses taught both ways to be in the line."),
@@ -249,19 +250,21 @@ format_course_format_comparison <- function(cmp) {
     trend <- if (is.null(cmp$trend)) NULL else cmp$trend[cmp$trend$format == f, , drop = FALSE]
     c(paste0("    ", f, ": ", if (cards$compared[[i]]) paste(cards$headline[[i]], cards$caption[[i]]) else "not compared"),
       paste0("      ", cards$note[[i]]),
+      if (!is.na(cards$chance[[i]])) paste0("      ", cards$chance[[i]]),
       sprintf("      %-38s %16s  %6s against %6s  gap %5s  GPA %s  first term %s", s$label, s$kept,
-              .course_format_pct(s$actual_pct), .course_format_pct(s$expected_pct), s$gap, s$gpa_entering,
+              .course_format_pct(s$actual_pct), .course_format_pct(s$expected_pct), .course_format_points(s$gap), s$gpa_entering,
               s$first_term),
       if (!is.null(trend) && nrow(trend) == 1L) paste0("      Term by term: ", unname(DFW_DIRECTION_LABELS[dplyr::coalesce(trend$direction, "none")])))
   }))
   c(paste0("  The same course, taught two ways (against ", cmp$reference, ")"),
     per_format,
-    paste0("  Courses taught both ways: ", nrow(courses), "; beyond chance: ", sum(courses$beyond_chance == "Yes")),
+    paste0("  Courses taught both ways: ", nrow(courses), "; larger than chance alone: ", sum(courses$beyond %in% TRUE)),
     if (nrow(courses) > 0L) sprintf("    %-12s %-10s %-10s %6s of %6s against %6s of %6s  gap %5s %s",
                                     courses$format, courses$subject_course, courses$campuses,
                                     fmt_count(courses$dfw_focal), fmt_count(courses$n_focal),
                                     fmt_count(courses$dfw_reference), fmt_count(courses$n_reference),
-                                    courses$gap, courses$beyond_chance))
+                                    .course_format_points(courses$gap),
+                                    ifelse(is.na(courses$beyond), "\u2014", ifelse(courses$beyond, "", "could be chance"))))
 }
 
 # ── Plot prep ────────────────────────────────────────────────────────────────

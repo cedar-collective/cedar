@@ -137,6 +137,12 @@ try {
     ok(/cedar-series-1/.test(lead.parts[0].key) && /stat-key--reference/.test(lead.parts[1].key),
        `${t}: each rate is keyed to its line, the dotted one as dotted (${lead.parts.map((x) => x.key).join('; ')})`);
     ok(cards.length === 1, `${t}: the gap is the row's one figure; each line's own are in the chart's hover (${cards.length})`);
+    ok(/^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(lead.chance || ''),
+       `${t}: under the gap, how far chance alone could move it (${lead.chance})`);
+    const behind = await readReactable(page, `${L}glance_${t}_table`, { limit: 5 });
+    const gapAt = behind.headers.findIndex((h) => /^gap, in points$/i.test(h));
+    ok(gapAt > 0 && /^chance alone, \u00b1$/i.test(behind.headers[gapAt + 1] || ''),
+       `${t}: the table behind the chart gives each gap's chance beside it (${behind.headers.join(' | ')})`);
   }
   // A figure fills the space beside its chart and words no trend: the chart draws it.
   const figures = TOPICS.flatMap((t) => fall[t].cards);
@@ -198,10 +204,16 @@ try {
   };
   const opening = {};
   for (const type of ['fall', 'spring']) {
+    const season = type === 'fall' ? 'Fall' : 'Spring';
     await page.click(`#${L}opening_type input[value="${type}"]`);
+    // Until the table holds the season's terms: an idle page read straight
+    // after the click can still be the other season's table.
+    await waitFor(page, (id, s) => {
+      const rows = [...document.querySelectorAll(`#${id} .rt-tbody .rt-tr`)];
+      return rows.length > 0 && rows.every((r) => r.querySelector('.rt-td')?.textContent.trim().startsWith(s));
+    }, { timeout: 60000, args: [`${L}opening_table`, season] });
     await waitForIdle(page);
     const { t, at } = await readTerms(`${L}opening_table`);
-    const season = type === 'fall' ? 'Fall' : 'Spring';
     ok(t.rows?.length > 0 && t.rows.every((r) => r[at('Term')].startsWith(season)),
        `the ${season.toLowerCase()} switch shows ${season.toLowerCase()} terms only (${t.rows?.map((r) => r[at('Term')])})`);
     ok(GROUPS.every((g) => at(g) >= 0), `the opening table has a column a group (${t.headers})`);
@@ -277,7 +289,11 @@ try {
   const band = await page.$$eval(`#${L}late_gpa input`, (els) => els.map((el) => el.value));
   ok(band.length === 5 && band[0] === 'all', `the switch offers every student and four GPA bands (${band})`);
   const lateScale = await yRange(`${L}late_plot`);
+  const lateBefore = await page.$eval(`#${L}late_table`, (el) => el.innerText);
   await page.click(`#${L}late_gpa input[value="${band[1]}"]`);
+  // Until the table has redrawn for the band, not only until the page is idle.
+  await waitFor(page, (id, before) => document.getElementById(id)?.innerText !== before,
+                { timeout: 60000, args: [`${L}late_table`, lateBefore] });
   await waitForIdle(page);
   const lateBand = await readReactable(page, `${L}late_table`);
   const bandScale = await yRange(`${L}late_plot`);
@@ -302,6 +318,7 @@ try {
     gap: card.querySelector('.stat-headline .stat-num')?.innerText.trim() || '',
     reading: card.querySelector('.stat-headline .stat-lbl')?.innerText.trim() || '',
     rates: [...card.querySelectorAll('.meter-list-figure strong')].map((s) => parseFloat(s.innerText)),
+    chance: card.querySelector('.stat-compare')?.innerText.trim() || '',
   })));
   ok(alike.length === 2 && alike.every((c) => /^[+\u2212][0-9.]+ points$/.test(c.gap)),
      `each card leads with its gap in points (${alike.map((c) => c.gap).join(' | ')})`);
@@ -310,6 +327,8 @@ try {
      `the gap is the held students' rate less the rate expected of them (${alike.map((c) => c.rates.join(' and ')).join(' | ')})`);
   ok(alike.every((c) => /^came back (less often than|more often than|as often as) students with no hold alike in GPA and credits$/.test(c.reading)),
      `each gap says what it is a gap in (${alike[0]?.reading})`);
+  ok(alike.every((c) => /^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(c.chance)),
+     `each gap says how far chance alone could move it (${alike.map((c) => c.chance).join(' | ')})`);
 
   // By GPA and Credits: the cells behind the first card, a row each. Its held
   // students add to the card's (compared and not), each gap is the two rates

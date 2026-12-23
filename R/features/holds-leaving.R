@@ -106,7 +106,10 @@ HOLDS_GLANCE_TOPICS <- c("held", "late", "back")
 #'   `reference`, TRUE on the line the others are set against; a term with
 #'   no student on a line is not a row); `gaps` (`topic` "late" or "back",
 #'   `term_type`, `term`, `pct`, `reference_pct` and `gap`, in points: the
-#'   terms where both rates are known); `trend` (compute_rate_trend() within
+#'   terms where both rates are known; `chance`, how far chance alone could
+#'   move the gap, two standard errors, from the two lines' counts for "late"
+#'   and the gap's own standard error among students alike for "back", and
+#'   `beyond`, the gap is larger); `trend` (compute_rate_trend() within
 #'   `topic`, `term_type` and `line`, for each line that counts students,
 #'   with `verdict`, trend_verdict()).
 build_holds_glance <- function(ret, clearing) {
@@ -131,13 +134,16 @@ build_holds_glance <- function(ret, clearing) {
   # A gap is the first line's rate less the rate it is set against, in the
   # terms where both are known.
   late_gaps <- dplyr::inner_join(
-    dplyr::select(late[late$line == "blocking", , drop = FALSE], term_type, term, pct),
-    dplyr::select(late[late$line == "none", , drop = FALSE], term, reference_pct = pct),
+    dplyr::select(late[late$line == "blocking", , drop = FALSE], term_type, term, pct, k, n),
+    dplyr::select(late[late$line == "none", , drop = FALSE], term, reference_pct = pct, k_ref = k, n_ref = n),
     by = "term") %>%
-    dplyr::transmute(topic = "late", term_type, term, pct, reference_pct, gap = pct - reference_pct)
+    dplyr::mutate(.chance = rate_gap_chance(k, n, k_ref, n_ref)) %>%
+    dplyr::transmute(topic = "late", term_type, term, pct, reference_pct, gap = pct - reference_pct,
+                     chance = .chance$chance, beyond = .chance$beyond)
   back_gaps <- back[!back$reference, , drop = FALSE] %>%
-    dplyr::inner_join(dplyr::select(alike, term, reference_pct = expected_pct), by = "term") %>%
-    dplyr::transmute(topic = "back", term_type, term, pct, reference_pct, gap = pct - reference_pct)
+    dplyr::inner_join(dplyr::select(alike, term, reference_pct = expected_pct, se), by = "term") %>%
+    dplyr::transmute(topic = "back", term_type, term, pct, reference_pct, gap = pct - reference_pct,
+                     chance = 2 * se, beyond = abs(gap) > chance)
   gaps <- dplyr::bind_rows(late_gaps, back_gaps) %>% dplyr::arrange(match(topic, HOLDS_GLANCE_TOPICS), term)
 
   keys <- c("topic", "term_type", "line")
@@ -258,12 +264,14 @@ format_holds_leaving <- function(payload) {
       keys <- names(HOLDS_GLANCE_LINES[[topic]])
       heads <- c(blocking = "Stops", step = "Step", none = "No hold", alike = "Alike")[keys]
       found <- holds_glance_takeaway(payload, topic, term_type)
-      widths <- c(14, rep(24, length(keys)), if (topic != "held") 8)
+      widths <- c(14, rep(24, length(keys)), if (topic != "held") c(22, 8))
       c(paste0("  ", unname(HOLDS_LEAVING_TERM_TYPES[[term_type]]), ", ", HOLDS_GLANCE_COUNTED[[topic]], ":",
                if (!is.null(found)) paste0(" ", paste(c(found$figure, found$unit), collapse = " "), ". ", found$reading,
-                                           " (", paste(found$parts$value, found$parts$label, collapse = "; "), ")")),
-        do.call(row, c(list("Term"), as.list(unname(heads)), if (topic != "held") list("Gap"), list(widths = widths))),
-        do.call(row, c(list(t$term), lapply(keys, function(k) t[[k]]), if (topic != "held") list(t$gap),
+                                           " (", paste(found$parts$value, found$parts$label, collapse = "; "), ")",
+                                           if (!is.null(found$chance)) paste0(". ", found$chance))),
+        do.call(row, c(list("Term"), as.list(unname(heads)), if (topic != "held") list("Gap", "\u00b1"),
+                       list(widths = widths))),
+        do.call(row, c(list(t$term), lapply(keys, function(k) t[[k]]), if (topic != "held") list(t$gap, t$chance),
                        list(widths = widths))))
     }))
   }

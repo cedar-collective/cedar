@@ -63,8 +63,17 @@ DOWNSTREAM_GLANCE_LATER_COURSES <- 3L
 # One comparison on a card: its heading (NA for a card with one), its bars (a
 # tibble for cedar_compare_bars(), or NULL when there is nothing to draw), the
 # verdict the bars do not show and its tone ("better", "worse" or NA).
-.glance_panel <- function(heading = NA_character_, bars = NULL, verdict = NA_character_, tone = NA_character_) {
-  list(heading = heading, bars = bars, verdict = verdict, tone = tone)
+# A panel that reads a gap says how far chance alone could move it
+# (`chance`, rate_gap_chance_words()), NA when it reads none.
+.glance_panel <- function(heading = NA_character_, bars = NULL, verdict = NA_character_, tone = NA_character_,
+                          chance = NA_character_) {
+  list(heading = heading, bars = bars, verdict = verdict, tone = tone, chance = chance)
+}
+
+# Chance alone for the gap between two counted rates, in the page's words.
+.glance_chance <- function(k1, n1, k2, n2) {
+  r <- rate_gap_chance(k1, n1, k2, n2)
+  rate_gap_chance_words(r$chance, r$beyond)
 }
 
 .glance_semesters_on <- function(k) {
@@ -137,7 +146,8 @@ downstream_glance_campus <- function(persistence) {
     .glance_panel(
       .glance_semesters_on(k),
       bars = .glance_bars(c("Passed", "Did not pass"), 100 * c(p$back / p$n, f$back / f$n), c(p$back, f$back), c(p$n, f$n)),
-      verdict = sprintf("%+.1f points for passing", 100 * (p$back / p$n - f$back / f$n))
+      verdict = sprintf("%+.1f points for passing", 100 * (p$back / p$n - f$back / f$n)),
+      chance = .glance_chance(p$back, p$n, f$back, f$n)
     )
   }
   first <- panel(first_k)
@@ -215,7 +225,8 @@ downstream_glance_campus <- function(persistence) {
                             text = c(paste0(.glance_pct(r$taker), " of ", fmt_count(r$n)), .glance_pct(r$similar)),
                             reference = c(FALSE, TRUE)),
       verdict = .glance_similar_verdict(r$verdict, "card"),
-      tone = .glance_similar_verdict(r$verdict, "tone")
+      tone = .glance_similar_verdict(r$verdict, "tone"),
+      chance = rate_gap_chance_words(r$chance, abs(r$gap) > r$chance)
     )
   }
   .glance_row(
@@ -293,7 +304,8 @@ downstream_glance_campus <- function(persistence) {
     panels = list(.glance_panel(
       bars = .glance_bars(groups, rates$pct, rates$dfw, rates$total),
       verdict = if (abs(gap) < 0.05) "No gap in DFW" else sprintf("%+.1f points DFW", gap),
-      tone = if (abs(gap) < 0.05) NA_character_ else if (gap < 0) "better" else "worse")),
+      tone = if (abs(gap) < 0.05) NA_character_ else if (gap < 0) "better" else "worse",
+      chance = .glance_chance(rates$dfw[[1]], rates$total[[1]], rates$dfw[[2]], rates$total[[2]]))),
     before = if (differed$measured == 0L) {
       .glance_before(groups, note = "Nothing measured beforehand could be compared.")
     } else if (nrow(shown) == 0L) {

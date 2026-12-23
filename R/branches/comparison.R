@@ -523,7 +523,9 @@ CEDAR_CLOSENESS_MIN_COVERED <- 0.5
 #' @return A list: `matched_on` (the keys), `n_focal_covered`,
 #'   `n_focal_events` (those of them the rate counts), `n_focal_left_out`,
 #'   `bands_used` (the cells used, their keys joined by " · "), `min_band_n`,
-#'   `actual_pct` and `expected_pct` (NA when no focal student is covered).
+#'   `actual_pct` and `expected_pct` (NA when no focal student is covered),
+#'   and `se`, the gap's standard error in points over the cells used
+#'   (standardized_gap_by(); NA when none is covered).
 standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
   missing <- setdiff(c(keys, "group", "n", "n_events"), names(cells))
   if (length(missing)) {
@@ -538,6 +540,8 @@ standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
     mutate(across(c(n_focal, n_events_focal, n_reference, n_events_reference), ~ coalesce(.x, 0L)))
   usable <- wide %>% filter(n_focal > 0L, n_reference >= min_band_n)
   n_covered <- sum(usable$n_focal)
+  se <- standardized_gap_by(tibble::tibble(n_f = usable$n_focal, k_f = usable$n_events_focal, n_r = usable$n_reference,
+                                           k_r = usable$n_events_reference), character(0), min_band_n)$se
   list(
     matched_on       = keys,
     n_focal_covered  = n_covered,
@@ -550,7 +554,8 @@ standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
     # integer limit in a large cell, and the product is NA (I143).
     expected_pct     = if (n_covered > 0L) {
       100 * sum(usable$n_focal * (usable$n_events_reference / usable$n_reference)) / n_covered
-    } else NA_real_
+    } else NA_real_,
+    se               = if (length(se) == 1L) se else NA_real_
   )
 }
 
@@ -594,7 +599,8 @@ standardize_rate <- function(cells, keys, focal, reference, min_band_n) {
 #' @param focal,reference The two values of `group` compared.
 #' @return A list: `ladder` (one row a step: `step`, `n_focal`, `n_covered`,
 #'   `n_reference_used`, `actual_pct`, `expected_pct`, `gap` the focal rate
-#'   less the matched reference rate, NA with no focal student covered),
+#'   less the matched reference rate, NA with no focal student covered, and
+#'   `se`, the gap's standard error in points (standardize_rate())),
 #'   `balance` (one row a step and measure: `step`, `measure`, `kind`,
 #'   `n_focal_with`, `n_reference_with`, `focal_value`, `reference_value`,
 #'   `difference` on the measure's spread, `band`), `closest` (a step's
@@ -676,7 +682,7 @@ comparison_closeness <- function(rows, steps, measures, min_band_n, min_covered 
     }))
     list(ladder = tibble::tibble(step = step, n_focal = sum(f), n_covered = rate$n_focal_covered,
                                  n_reference_used = sum(matched), actual_pct = rate$actual_pct,
-                                 expected_pct = rate$expected_pct, gap = rate$actual_pct - rate$expected_pct),
+                                 expected_pct = rate$expected_pct, gap = rate$actual_pct - rate$expected_pct, se = rate$se),
          balance = balance)
   })
   ladder <- dplyr::bind_rows(lapply(per_step, `[[`, "ladder"))

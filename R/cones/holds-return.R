@@ -91,10 +91,10 @@ CEDAR_HOLD_WITHDRAWAL_TIMING <- c(
                           min_band_n)
     tibble::tibble(term = grid$term[[i]], group = grid$group[[i]], students = s$n_focal_covered,
                    left_out = s$n_focal_left_out, returned = s$n_focal_events, return_pct = s$actual_pct,
-                   expected_pct = s$expected_pct)
+                   expected_pct = s$expected_pct, se = s$se)
   })
   empty <- tibble::tibble(term = integer(), group = character(), students = integer(), left_out = integer(),
-                          returned = integer(), return_pct = numeric(), expected_pct = numeric())
+                          returned = integer(), return_pct = numeric(), expected_pct = numeric(), se = numeric())
   dplyr::bind_rows(c(list(empty), rows)) %>%
     dplyr::mutate(gap = return_pct - expected_pct) %>%
     add_term_type_col("term")

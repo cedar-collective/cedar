@@ -77,8 +77,13 @@ together.
 **When the hold ended** uses the last of the student's holds of that kind to end. **Within a week of
 it** counts days from that date to the first registration.
 
+**Chance alone.** At a Glance's *Registered late* gap, students with a hold that stops registration
+against students with no hold, says how far chance alone could move it: two standard errors for
+[two rates](statistics#two-rates), from the two groups' counts that term, with "could be chance" when the
+gap is no larger.
+
 **Limits.** These are shares of students who came back. They leave out anyone a hold kept from
-registering at all. No test is applied.
+registering at all. A gap larger than chance does not show that the hold made a student late.
 
 In code: `R/branches/registration-dates.R`, `R/cones/holds-clearing.R`.
 
@@ -122,8 +127,10 @@ its cells are smaller and more students are left out.
 students with no hold in the same way. Most of these holds are for money owed. If their gap is about
 the same size, the gap goes with owing money, and not only with being stopped from registering.
 
-**Uncertainty.** The page gives no standard error for the gap. The rows below it show each cell's
-rates with a [95% range](statistics#chance-range).
+**Uncertainty.** Under each gap the card says how far chance alone could move it: two of the
+standardized gap's standard errors over the cells used (the [matching](statistics#matching) error), with
+"could be chance" when the gap is no larger. At a Glance gives the same for each term's gap. The rows
+below the cards show each cell's rates with a [95% range](statistics#chance-range).
 
 **Limits.** Credits entering the term are credits attempted here, not counting courses a student
 withdrew from, plus transfer credit. Students whose earlier terms are not in the data are left out.

@@ -35,13 +35,15 @@
     Code
       print(shown)
     Output
-             term       blocking          step           none   gap
-      1 Fall 2025 2 of 4 · 50.0% 0 of 1 · 0.0% 2 of 5 · 40.0% +10.0
+             term       blocking          step           none                     gap
+      1 Fall 2025 2 of 4 · 50.0% 0 of 1 · 0.0% 2 of 5 · 40.0% +10.0 (could be chance)
+        chance
+      1   66.5
     Code
       print(holds_glance_table(holds_leaving_hr02, "back", "spring"))
     Output
-               term       blocking alike   gap
-      1 Spring 2025 1 of 2 · 50.0% 66.7% −16.7
+               term       blocking alike                     gap chance
+      1 Spring 2025 1 of 2 · 50.0% 66.7% −16.7 (could be chance)   89.2
 
 # the text preview says what was counted, and that it is not a cause
 
@@ -74,12 +76,12 @@
         Fall to spring, students: 37.5%. Had a hold that stops registering (6 of 16 students)
         Term                              Stops                     Step
         Fall 2025               6 of 16 · 37.5%           1 of 16 · 6.2%
-        Fall to spring, registered late: +10.0 points. Registered late more often (50.0% A hold that stops registering; 40.0% No hold)
-        Term                              Stops                     Step                  No hold      Gap
-        Fall 2025                2 of 4 · 50.0%            0 of 1 · 0.0%           2 of 5 · 40.0%    +10.0
-        Fall to spring, came back: −6.7 points. Came back less often (80.0% A hold that stops registering; 86.7% Students alike with no hold)
-        Term                              Stops                    Alike      Gap
-        Fall 2025                4 of 5 · 80.0%                    86.7%     −6.7
+        Fall to spring, registered late: +10.0 points. Registered late more often (50.0% A hold that stops registering; 40.0% No hold). Chance alone: ±66.5 points, so this gap could be chance
+        Term                              Stops                     Step                  No hold                    Gap        ±
+        Fall 2025                2 of 4 · 50.0%            0 of 1 · 0.0%           2 of 5 · 40.0% +10.0 (could be chance)     66.5
+        Fall to spring, came back: −6.7 points. Came back less often (80.0% A hold that stops registering; 86.7% Students alike with no hold). Chance alone: ±35.7 points, so this gap could be chance
+        Term                              Stops                    Alike                    Gap        ±
+        Fall 2025                4 of 5 · 80.0%                    86.7% −6.7 (could be chance)     35.7
       
       ## Among students alike in GPA and credits entering the term
         A hold that stops registering: 80.0% came back, against 86.7% for students with no hold in the same cells; 5 students in 2 cells, 1 in cells with fewer than 2 students with no hold to compare

@@ -105,6 +105,9 @@ try {
       ready: c.classList.contains('downstream-glance-step--ready'),
       bars: c.querySelectorAll('.compare-bars .meter-bar').length,
       panels: [...c.querySelectorAll('.downstream-glance-panel-heading > span:not(.stat-compare)')].map((h) => h.textContent.trim()),
+      // How far chance alone could move a comparison's gap, under its bars.
+      chances: [...c.querySelectorAll('p.stat-compare')].map((n) => n.textContent.trim())
+        .filter((t) => t.startsWith('Chance alone')),
       text: c.innerText,
     })));
   ok(cards.map((c) => c.title.replace(/^\d+\. /, '')).join('|') === STEPS.join('|'),
@@ -129,6 +132,9 @@ try {
     ok(!!c.scope, `${c.title} names the campus it reads (${c.scope})`);
   }
   ok(cards.every((c) => /\S/.test(c.text)), 'every step says something, ready or not');
+  // Coming Back's gap, passed against not, says how far chance alone could move it.
+  ok(cards[0].chances.length >= 1 && cards[0].chances.every((t) => /^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(t)),
+     `Coming Back says how far chance alone could move its gap (${cards[0].chances.join(' | ')})`);
 
   // Against Non-Takers covers the students its own page is set to, so its
   // card names them: a classification, a home campus and its terms (M94).

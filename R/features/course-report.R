@@ -1751,8 +1751,12 @@ course_sequence_closeness <- function(result) {
     dplyr::mutate(label = unname(COURSE_SEQUENCE_STEP_LABELS[step])) %>%
     dplyr::left_join(apart, by = "step") %>%
     dplyr::mutate(apart = lapply(apart, function(a) if (is.null(a)) character(0) else a),
-                  closest = !is.na(c$closest) & step == c$closest) %>%
-    dplyr::select(step, label, n_focal, n_covered, n_reference_used, actual_pct, expected_pct, gap, apart, closest)
+                  closest = !is.na(c$closest) & step == c$closest,
+                  # How far chance alone could move each step's gap: two of
+                  # its standard errors (statistics.md#two-rates).
+                  chance = 2 * se, beyond = abs(gap) > chance) %>%
+    dplyr::select(step, label, n_focal, n_covered, n_reference_used, actual_pct, expected_pct, gap, chance, beyond,
+                  apart, closest)
   list(steps = steps, measures = measures,
        closest = if (any(steps$closest)) steps[steps$closest, , drop = FALSE] else NULL,
        min_band_n = c$min_band_n, min_covered = c$min_covered)
@@ -1817,6 +1821,7 @@ format_course_sequence_closeness <- function(result) {
     r <- view$steps[i, ]
     paste0(r$label, if (r$closest) " (closest)" else "", ": ", fmt_count(r$n_covered), " of ", fmt_count(r$n_focal),
            " matched; DFW ", pct(r$actual_pct), " against ", pct(r$expected_pct), ", gap ", gap(r$gap),
+           if (!is.na(r$chance)) paste0(" (chance alone \u00b1", sprintf("%.1f", r$chance), if (!isTRUE(r$beyond)) ", could be chance", ")"),
            if (r$n_covered == 0L) "; no one kept" else paste0(
              "; still apart on ", if (length(r$apart[[1]]) == 0L) "nothing measured" else .closeness_and(r$apart[[1]])))
   }, character(1))

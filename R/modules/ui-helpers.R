@@ -2002,6 +2002,7 @@ cedar_closeness_block <- function(view, verdict, group_labels, outcome_course) {
         share = c(k$actual_pct, k$expected_pct) / 100,
         text = sprintf("%.1f%%", c(k$actual_pct, k$expected_pct)),
         reference = c(FALSE, TRUE))),
+      if (!is.na(k$chance)) cedar_card_note(rate_gap_chance_words(k$chance, k$beyond)),
       tags$p(class = "text-note", verdict)
     )
   } else tags$p(class = "text-note", verdict)
@@ -2012,7 +2013,8 @@ cedar_closeness_block <- function(view, verdict, group_labels, outcome_course) {
     Kept = paste0(n_fmt(steps$n_covered), " of ", n_fmt(steps$n_focal)),
     first = ifelse(is.na(steps$actual_pct), "—", sprintf("%.1f%%", steps$actual_pct)),
     like = ifelse(is.na(steps$expected_pct), "—", sprintf("%.1f%%", steps$expected_pct)),
-    `Gap, points` = ifelse(is.na(steps$gap), "—", ifelse(abs(steps$gap) < 0.05, "0.0", sprintf("%+.1f", steps$gap))),
+    `Gap, points` = steps$gap,
+    `Chance alone, ±` = steps$chance,
     `Still apart on` = ifelse(steps$n_covered == 0L, "No one kept", vapply(steps$apart, function(a)
       if (length(a) == 0L) "Nothing measured" else .closeness_sentence_case(paste(a, collapse = ", ")), character(1)))
   )
@@ -2034,6 +2036,8 @@ cedar_closeness_block <- function(view, verdict, group_labels, outcome_course) {
     card,
     reactable::reactable(ladder, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,
                          columns = list(`Matched on` = reactable::colDef(minWidth = 190),
+                                        `Gap, points` = cedar_points_coldef("Gap, points", notes = cedar_chance_notes(steps$beyond)),
+                                        `Chance alone, ±` = cedar_chance_coldef(),
                                         `Still apart on` = reactable::colDef(minWidth = 200))),
     cedar_data_panel(
       reactable::reactable(wide, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,

@@ -47,10 +47,10 @@
     Code
       cat(format_course_sequence_closeness(result), sep = "\n")
     Output
-      As they are: 5 of 5 matched; DFW 40.0% against 14.3%, gap +25.7; still apart on total credits entering, Pell eligibility and high-school GPA
-      Same high-school GPA: 5 of 5 matched; DFW 40.0% against 13.3%, gap +26.7; still apart on total credits entering and Pell eligibility
-      + same credits already taken: 4 of 5 matched; DFW 25.0% against 25.0%, gap +0.0; still apart on Pell eligibility
-      + same Pell and first-generation status (closest): 3 of 5 matched; DFW 33.3% against 33.3%, gap +0.0; still apart on nothing measured
+      As they are: 5 of 5 matched; DFW 40.0% against 14.3%, gap +25.7 (chance alone ±51.2, could be chance); still apart on total credits entering, Pell eligibility and high-school GPA
+      Same high-school GPA: 5 of 5 matched; DFW 40.0% against 13.3%, gap +26.7 (chance alone ±42.3, could be chance); still apart on total credits entering and Pell eligibility
+      + same credits already taken: 4 of 5 matched; DFW 25.0% against 25.0%, gap +0.0 (chance alone ±50.0, could be chance); still apart on Pell eligibility
+      + same Pell and first-generation status (closest): 3 of 5 matched; DFW 33.3% against 33.3%, gap +0.0 (chance alone ±0.0, could be chance); still apart on nothing measured
       Matched on high-school GPA, credits already taken, and Pell and first-generation status, 3 of the 5 who passed SEQ 101 first have like students on the other path: the closest match that keeps at least half of them. There the groups were close on everything measured.
 
 ---

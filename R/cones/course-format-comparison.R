@@ -60,10 +60,6 @@ COURSE_FORMAT_OTHER_AXIS <- c(length = "delivery", delivery = "length")
 COURSE_FORMAT_COMPARISON_MEASURES <- c(gpa_entering = "mean", first_term = "share")
 
 
-# The two-sided 95% bound a gap between two rates must pass to be more than
-# chance gives (a two-proportion test).
-.course_format_z <- stats::qnorm(0.975)
-
 #' The same course in two formats, read like with like
 #'
 #' @param attempts The attempt measure table (`cedar_attempts`).
@@ -94,8 +90,9 @@ COURSE_FORMAT_COMPARISON_MEASURES <- c(gpa_entering = "mean", first_term = "shar
 #'   on a campus: `format`, `subject_course`, `campuses` (the campus, or the
 #'   paired campuses), `terms`, `n_focal`,
 #'   `dfw_focal`, `focal_pct`, `n_reference`, `dfw_reference`,
-#'   `reference_pct`, `gap`, `beyond_chance`; the rates NA under
-#'   `min_course_n`); `n_not_classified` (attempts in scope whose format is
+#'   `reference_pct`, `gap`, `chance` (how far chance alone could move the
+#'   gap, rate_gap_chance()) and `beyond` (the gap is larger); the rates NA
+#'   under `min_course_n`); `n_not_classified` (attempts in scope whose format is
 #'   not known); `meta` (with "leave_out", `program_only_left_out`:
 #'   leave_out_program_sections()' counts).
 get_course_format_comparison <- function(attempts, sections, student_terms, formats, opt = list()) {
@@ -211,7 +208,8 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
 .course_format_no_courses <- function() {
   tibble::tibble(format = character(), subject_course = character(), campuses = character(), terms = integer(),
                  n_focal = integer(), dfw_focal = integer(), focal_pct = numeric(), n_reference = integer(),
-                 dfw_reference = integer(), reference_pct = numeric(), gap = numeric(), beyond_chance = logical())
+                 dfw_reference = integer(), reference_pct = numeric(), gap = numeric(), chance = numeric(),
+                 beyond = logical())
 }
 
 # The same-course gap term by term: in each term, the format's attempts in
@@ -260,10 +258,12 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
       focal_pct = dplyr::if_else(enough, pct_f, NA_real_),
       reference_pct = dplyr::if_else(enough, pct_r, NA_real_),
       gap = focal_pct - reference_pct,
-      pooled = (k_f + k_r) / (n_f + n_r),
-      se = 100 * sqrt(pooled * (1 - pooled) * (1 / n_f + 1 / n_r)),
-      beyond_chance = dplyr::if_else(enough, se > 0 & abs(gap) > .course_format_z * se, NA)) %>%
+      # Chance alone as every page gives it: two standard errors of the two
+      # rates' difference (statistics.md#two-rates).
+      .chance = rate_gap_chance(k_f, n_f, k_r, n_r),
+      chance = dplyr::if_else(enough, .chance$chance, NA_real_),
+      beyond = dplyr::if_else(enough, .chance$beyond, NA)) %>%
     dplyr::arrange(dplyr::desc(n_f), subject_course, campuses) %>%
     dplyr::select(format, subject_course, campuses, terms, n_focal = n_f, dfw_focal = k_f, focal_pct,
-                  n_reference = n_r, dfw_reference = k_r, reference_pct, gap, beyond_chance)
+                  n_reference = n_r, dfw_reference = k_r, reference_pct, gap, chance, beyond)
 }

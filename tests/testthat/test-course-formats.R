@@ -315,8 +315,14 @@ test_that("the same course taught two ways: each card reads its closest match", 
   closest <- cmp$ladder[cmp$ladder$format == "Online" & cmp$ladder$closest, ]
   expect_identical(closest$step, "gpa")
   expect_equal(c(cards$actual_pct[[1]], cards$expected_pct[[1]]), c(closest$actual_pct, closest$expected_pct))
+  # Its gap says how far chance alone could move it: two of the step's standard errors.
+  expect_identical(cards$chance[[1]], rate_gap_chance_words(2 * closest$se, abs(closest$gap) > 2 * closest$se))
+  expect_true(is.na(cards$chance[[2]]))
   # The steps name the other part of the format the last step holds.
   steps <- course_format_compare_steps(cmp)
+  online <- cmp$ladder[cmp$ladder$format == "Online", ]
+  expect_equal(steps$chance[steps$format == "Online"], 2 * online$se)
+  expect_identical(steps$beyond[steps$format == "Online"], abs(online$gap) > 2 * online$se)
   expect_identical(steps$label[steps$format == "Online"],
                    c("As they are", "Same course, same term", "+ same standing when the term began",
                      "+ same GPA coming in (closest)", "+ same length of section"))
@@ -336,10 +342,11 @@ test_that("the same course taught two ways: each card reads its closest match", 
   expect_identical(lines$term, c(201980L, 202080L, 202180L, 202280L))
   expect_identical(unique(lines$name), "Online")
   expect_identical(nrow(prepare_course_format_gap_plot_data(by_length)), 0L)
-  # Courses: the gap signed as text, and whether it passes chance.
+  # Courses: the gap, how far chance alone could move it, and whether it is larger.
   courses <- course_format_compare_course_table(cmp)
-  expect_identical(courses$gap, c("\u22122.5", "\u22127.0"))
-  expect_identical(courses$beyond_chance, c("No", "No"))
+  expect_equal(round(courses$gap, 1), c(-2.5, -7.0))
+  expect_identical(courses$beyond, c(FALSE, FALSE))
+  expect_true(all(courses$chance > abs(courses$gap)))
   # Upper division is all full term in person: nothing to compare, no error.
   upper <- df_format_compare("length", modifyList(df01_fall_opt, list(level = "upper")))
   expect_identical(nrow(course_format_compare_cards(upper)), 0L)

@@ -80,12 +80,16 @@ test_that("course by course, over the terms a course was taught both ways", {
   expect_identical(c(c$n_focal, c$dfw_focal), c(120L, 70L, 40L, 10L))
   expect_identical(c(c$n_reference, c$dfw_reference), c(120L, 80L, 43L, 17L))
   expect_equal(c$gap, c(100 * 40 / 120 - 100 * 43 / 120, 100 * 10 / 70 - 100 * 17 / 80))
-  expect_identical(c$beyond_chance, c(FALSE, FALSE))
+  # Chance alone as every page gives it: two standard errors of the gap,
+  # from 40 of 120 against 43 of 120, and 10 of 70 against 17 of 80.
+  expect_equal(c$chance, 200 * sqrt(c((40 / 120) * (80 / 120) / 120 + (43 / 120) * (77 / 120) / 120,
+                                      (10 / 70) * (60 / 70) / 70 + (17 / 80) * (63 / 80) / 80)))
+  expect_identical(c$beyond, c(FALSE, FALSE))
   # Under the floor each side needs, the counts stay and the rates go.
   few <- format_comparison(axis = "delivery", min_course_n = 75L)$by_course
   expect_identical(few$n_focal, c(120L, 70L))
   expect_false(is.na(few$gap[[1]]))
-  expect_true(is.na(few$focal_pct[[2]]) && is.na(few$gap[[2]]) && is.na(few$beyond_chance[[2]]))
+  expect_true(is.na(few$focal_pct[[2]]) && is.na(few$gap[[2]]) && is.na(few$chance[[2]]) && is.na(few$beyond[[2]]))
 })
 
 test_that("by length, a half-term section is read against the full term", {
