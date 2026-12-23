@@ -497,10 +497,17 @@ strips, open blue boxes, open definition notes, caveat lines), and by November
 
 1. **Title.**
 2. **One plain sentence: the question the section answers**, in words a chair
-   would use. It may carry the one scoping fact that changes how every number
-   reads ("credit hours in this department's courses, whoever takes them").
-   It never carries procedure: no DESR, class list, Academic Studies, census
-   proxy, SD, crosslist handling, threshold values or helper names.
+   would use, **with a very brief summary of how it is counted**: who is
+   counted and how they are grouped ("students grouped by their main major's
+   department, coming back anywhere at UNM"; "credit hours in this
+   department's courses, whoever takes them"). The user, 2026-12-23, after
+   asking whether Retention's By Department counted majors or students in
+   classes: "we always need very brief summaries from the how this is counted
+   box on the main page text under the title." A definition every number reads
+   by goes open on the page too, in one line (Retention's warning signs and
+   their cutoffs). The sentence never carries procedure: no DESR, class list,
+   Academic Studies, census proxy, SD, crosslist handling, tuning thresholds
+   or helper names.
 3. **The method slot, behind a link** (`method =` on the three section
    helpers, rendered by `cedar_method_panel()`): a small "How this is counted"
    link after the sentence that opens a dialog in reading-size type
@@ -527,8 +534,9 @@ Rules:
   window cut short), stated in one line. `test-architecture.R` ratchets open
   `alert alert-info` / `alert-box--info` boxes per file (M43); fold one into a
   method slot and lower the allowance.
-- **One explanation, once.** The visible sentence and the method panel never
-  repeat each other, and a page-level panel does not restate a section's. Two
+- **One explanation, once.** The visible sentence gives the method panel's
+  gist in a few words and never its detail; the panel never repeats the
+  sentence, and a page-level panel does not restate a section's. Two
   sections showing the same numbers is a bug; so is the same sentence twice.
 - **Tuning inputs are method too.** Thresholds and minimums a dean does not
   change (Regstats' anomaly settings, flow minimums) sit behind a disclosure,

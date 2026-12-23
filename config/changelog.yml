@@ -65,6 +65,9 @@ changelog:
       - kind: clearer
         text: "Retention's At a Glance says what a warning sign is and how common the signs are among students who stay. The section now called Warning Signs Among Those Who Left names the five signs and their cutoffs under its question, and draws the share with a sign among the students who did not come back beside the same share among those who did, so the gap between them shows how much more often the students who left had one. A switch counts the students with two or more signs instead."
         tab: "retention"
+      - kind: clearer
+        text: "Retention's By College and By Department say who they count, under their titles: students grouped by the college or department of their own main major that term, coming back anywhere at UNM, not the students in a unit's classes."
+        tab: "retention"
 
   - version: "v2.6.0"
     date: "2026-12-12"

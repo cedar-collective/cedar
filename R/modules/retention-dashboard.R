@@ -110,7 +110,8 @@ retentionDashboardUI <- function(id, campuses, colleges) {
       # "By College", or with colleges chosen "By Department": the server names it.
       tags$span(id = ns("groups_title"), class = "shiny-text-output", "By College"),
       tags$span(id = ns("groups_question"), class = "shiny-text-output",
-                "Is the return rate moving the same way in every college?"),
+                paste("Students grouped by the college of their main major that term, coming back anywhere at UNM:",
+                      "is the share who came back the next fall or spring moving the same way in every college?")),
       method = uiOutput(ns("method_groups")), concept = "retention.groups",
       reactable::reactableOutput(ns("college_table"))
     ),
@@ -953,10 +954,16 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
       p <- payload(); req(p)
       if (is.null(p$meta$college)) "By College" else "By Department"
     })
+    # How it is counted, in brief: students by their main major's unit, coming
+    # back anywhere at UNM; not students in a unit's classes.
     output$groups_question <- renderText({
       p <- payload(); req(p)
-      if (is.null(p$meta$college)) return("Is the return rate moving the same way in every college?")
-      paste0("Is the return rate moving the same way in every department of ",
+      if (is.null(p$meta$college)) {
+        return(paste("Students grouped by the college of their main major that term, coming back anywhere at UNM:",
+                     "is the share who came back the next fall or spring moving the same way in every college?"))
+      }
+      paste0("Students grouped by the department of their main major that term, coming back anywhere at UNM: ",
+             "is the share who came back the next fall or spring moving the same way in every department of ",
              if (length(p$meta$college) == 1L) "the college?" else "the colleges chosen?")
     })
     output$college_table <- reactable::renderReactable({
@@ -980,8 +987,10 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
         start = paste0("We start with the same students as the sections above: everyone at the chosen level and home campus",
                        if (!is.null(p$meta$college)) " whose main major that term was in the colleges chosen",
                        " who was enrolled that term, including transfer students."),
-        count = paste0("We group them by the ", unit, " of their main major that term, and work out the share of each group ",
-                       "who were enrolled the next fall or spring. The table starts with the lowest share."),
+        count = c(paste0("We group them by the ", unit, " of their main major that term, and work out the share of each group ",
+                         "who were enrolled the next fall or spring, at any college of UNM. The table starts with the lowest share."),
+                  paste0("The classes a student takes play no part: each student is counted once, under the ", unit,
+                         " of their own main major, whichever ", units, " teach their classes.")),
         left_out = paste0("A ", unit, " needs at least ", p$meta$min_n, " students in a term to have a rate. ",
                           if (p$meta$n_groups_past == 0L) paste0("Every ", unit, " that had one in the past has one in the latest term.")
                           else paste0(fmt_count(p$meta$n_groups_past), " ", if (p$meta$n_groups_past == 1L) unit else units, " that",
