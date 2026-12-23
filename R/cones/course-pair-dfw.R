@@ -151,13 +151,17 @@ COURSE_PAIR_STUDENTS <- c("continuing", "first_term", "all")
 }
 
 # A pair's gap, how far beyond chance it is, and whether it is a candidate
-# on either side.
+# on either side. `chance_pts` is how far chance alone could move the gap:
+# two of its standard errors, in points (the expected rate taken as known).
+# A pair is a candidate only past `z_min` standard errors (2 by default, 3 on
+# the Course Pairs page), so a candidate's gap is always larger.
 .course_pair_verdict <- function(pairs, min_terms, z_min) {
   pairs %>%
     mutate(
       gap_pts = 100 * (dfw_with - dfw_expected),
       se = sqrt(dfw_expected * (1 - dfw_expected) / n_student_terms),
       z = if_else(se > 0, (dfw_with - dfw_expected) / se, NA_real_),
+      chance_pts = 200 * se,
       harder_together = !is.na(z) & z >= z_min & n_terms_worse >= min_terms &
         n_terms_worse > n_terms_read / 2,
       easier_together = !is.na(z) & z <= -z_min & n_terms_better >= min_terms &
@@ -190,8 +194,8 @@ COURSE_PAIR_STUDENTS <- c("continuing", "first_term", "all")
 #'   who also took it), `n_terms`, `n_terms_read` (terms with `min_term_n`),
 #'   `n_terms_worse` and `n_terms_better` (of those, terms where A's rate
 #'   with it was above or below expected), `dfw_with_pct`,
-#'   `dfw_expected_pct`, `gap_pts`, `z`, `harder_together` and
-#'   `easier_together`; then how much of it is students who passed nothing:
+#'   `dfw_expected_pct`, `gap_pts`, `chance_pts` (two standard errors of the
+#'   gap, in points), `z`, `harder_together` and `easier_together`; then how much of it is students who passed nothing:
 #'   `n_dfw` (the co-takers' DFWs in A), `n_dfw_passed_none` (of them, the
 #'   students who passed none of two or more graded courses that term, on any
 #'   campus) and `passed_none_pct`; then the same screen with those students
@@ -201,7 +205,8 @@ COURSE_PAIR_STUDENTS <- c("continuing", "first_term", "all")
 #'   of them). Candidates first within a course, then by gap. Pairs under
 #'   `min_n` are left out and counted per campus and course in
 #'   `meta$counts$n_pairs_small`. `by_term`: each kept pair's terms
-#'   (`n_student_terms`, `dfw_with_pct`, `dfw_expected_pct`, `read`). `meta`:
+#'   (`n_student_terms`, `dfw_with_pct`, `dfw_expected_pct`, `chance_pts`,
+#'   `read`). `meta`:
 #'   the options, `edge`, `terms`, and per campus and course A's graded
 #'   student-terms (`n_graded`), continuing ones, first-term ones, ones with
 #'   an invalid timeline, the ones read (`n_read`) with their DFWs (`n_dfw`)
@@ -364,7 +369,7 @@ get_course_pair_dfw <- function(attempts, student_terms, opt = list(), applicant
            harder_together_rest = coalesce(harder_together_rest, FALSE),
            easier_together_rest = coalesce(easier_together_rest, FALSE)) %>%
     select(all_of(who), n_student_terms, n_terms, n_terms_read, n_terms_worse, n_terms_better,
-           dfw_with_pct, dfw_expected_pct, gap_pts, z, harder_together, easier_together,
+           dfw_with_pct, dfw_expected_pct, gap_pts, chance_pts, z, harder_together, easier_together,
            n_dfw, n_dfw_passed_none, passed_none_pct,
            n_student_terms_rest, dfw_with_rest_pct, dfw_expected_rest_pct, gap_rest_pts, z_rest,
            harder_together_rest, easier_together_rest) %>%
@@ -384,7 +389,8 @@ get_course_pair_dfw <- function(attempts, student_terms, opt = list(), applicant
   by_term <- everyone$by_term %>%
     semi_join(pairs, by = who) %>%
     transmute(across(all_of(who)), term, n_student_terms = n_ab,
-              dfw_with_pct = 100 * d_ab / n_ab, dfw_expected_pct = 100 * expected / n_ab, read) %>%
+              dfw_with_pct = 100 * d_ab / n_ab, dfw_expected_pct = 100 * expected / n_ab,
+              chance_pts = 200 * sqrt((expected / n_ab) * (1 - expected / n_ab) / n_ab), read) %>%
     arrange(across(all_of(c(who, "term"))))
 
   list(

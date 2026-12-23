@@ -92,6 +92,12 @@ changelog:
       - kind: clearer
         text: "Holds says how far chance alone could move each gap: students with a hold against students alike in GPA and credits, and At a Glance's registered-late and came-back gaps, on the card and in the table behind the chart."
         tab: "holds"
+      - kind: clearer
+        text: "Course Pairs says how far chance alone could move each pair's gap, in the lists and in One Pair, Closer: term by term, by group and with a third course."
+        tab: "course-pairs"
+      - kind: clearer
+        text: "Graduation says how far chance alone could move each gap: a program's share against every program's, and each course in What Took Them Past It. On Dept Trends' Graduation tab, so does the gap between majors carrying a course not passed and those carrying none."
+        tab: "graduation"
 
   - version: "v2.6.0"
     date: "2026-12-12"

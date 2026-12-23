@@ -111,6 +111,7 @@ coursePairsUI <- function(id, campuses) {
     dfw_with_pct = rate("With it", minWidth = 70),
     dfw_expected_pct = rate("Similar students without it", minWidth = 95),
     gap_pts = cedar_points_coldef("Gap, points", minWidth = 70),
+    chance_pts = cedar_chance_coldef(minWidth = 75),
     n_beyond = reactable::colDef(name = if (more) "More DFW grades than similar students" else "Fewer DFW grades than similar students",
                                  minWidth = 95, align = "right", format = reactable::colFormat(digits = 0)),
     dfw_usual_pct = rate("Expected", minWidth = 75),
@@ -120,7 +121,8 @@ coursePairsUI <- function(id, campuses) {
     gap_rest_pts = cedar_points_coldef("Gap without them, points", minWidth = 90),
     holds = reactable::colDef(name = "Still listed without them", minWidth = 90, align = "center")
   ), page_size = 15L, searchable = TRUE, columnGroups = list(
-    reactable::colGroup(name = "DFW rate in the first course", columns = c("dfw_with_pct", "dfw_expected_pct", "gap_pts")),
+    reactable::colGroup(name = "DFW rate in the first course",
+                        columns = c("dfw_with_pct", "dfw_expected_pct", "gap_pts", "chance_pts")),
     reactable::colGroup(name = "Expected from their other courses",
                         columns = c("dfw_usual_pct", "beyond_usual_pts", "past_usual")),
     reactable::colGroup(name = "Without students who failed every course that term",
@@ -376,35 +378,45 @@ coursePairsServer <- function(id, attempts, student_terms, applicants, programs,
       d <- detail(); req(d)
       rows <- course_pair_term_table(d)
       rows$term <- vapply(rows$term, fmt_term, character(1))
+      notes <- cedar_chance_notes(rows$beyond)
+      rows$beyond <- NULL
       .dfw_rates_table(rows, list(
         term = reactable::colDef(name = "Term", minWidth = 110),
         n_student_terms = cedar_count_coldef("Took both"),
         dfw_with_pct = .dfw_rates_rate_coldef(paste("With", d$pair$other_course)),
         dfw_expected_pct = .dfw_rates_rate_coldef("Similar students without it"),
-        gap_pts = cedar_points_coldef("Gap, points"),
+        gap_pts = cedar_points_coldef("Gap, points", notes = notes),
+        chance_pts = cedar_chance_coldef(),
         in_line = reactable::colDef(name = "In the line", minWidth = 170)
       ), page_size = 25L)
     })
     output$group_table <- reactable::renderReactable({
       d <- detail(); req(d)
-      .dfw_rates_table(course_pair_group_table(d), list(
+      rows <- course_pair_group_table(d)
+      notes <- cedar_chance_notes(rows$beyond)
+      rows$beyond <- NULL
+      .dfw_rates_table(rows, list(
         dimension = reactable::colDef(name = "Grouped by", minWidth = 140),
         group = reactable::colDef(name = "Group", minWidth = 180),
         took_both = reactable::colDef(name = "Took both", minWidth = 110, align = "right"),
         dfw_with_pct = .dfw_rates_rate_coldef(paste("With", d$pair$other_course)),
         dfw_expected_pct = .dfw_rates_rate_coldef("Similar students without it"),
-        gap_pts = cedar_points_coldef("Gap, points")
+        gap_pts = cedar_points_coldef("Gap, points", notes = notes),
+        chance_pts = cedar_chance_coldef()
       ), page_size = 30L)
     })
     output$third_table <- reactable::renderReactable({
       d <- detail(); req(d)
-      .dfw_rates_table(course_pair_third_table(d), list(
+      rows <- course_pair_third_table(d)
+      notes <- cedar_chance_notes(rows$beyond)
+      rows$beyond <- NULL
+      .dfw_rates_table(rows, list(
         third_course = reactable::colDef(name = "Third course", minWidth = 130),
         n_student_terms = cedar_count_coldef("Took all three"),
         dfw_with_pct = .dfw_rates_rate_coldef("With both"),
         dfw_expected_pct = .dfw_rates_rate_coldef("Similar students without both"),
-        gap_pts = cedar_points_coldef("Gap, points"),
-        beyond_chance = reactable::colDef(name = "Beyond chance", minWidth = 110, align = "center")
+        gap_pts = cedar_points_coldef("Gap, points", notes = notes),
+        chance_pts = cedar_chance_coldef()
       ), page_size = 15L)
     })
     output$method_closer <- renderUI({

@@ -71,6 +71,8 @@ test_that("the cards' numbers: shares of whole counts, the gap, and a group's ro
   expect_equal(f$now$meters$share, c(1, 0.5))
   expect_true(f$year_later$compared)
   expect_equal(f$year_later$meters$share, c(0.5, 0))
+  # 1 of 2 against 0 of 2: chance alone could make that gap.
+  expect_identical(f$year_later$chance, rate_gap_chance_words(200 * sqrt(0.25 / 2), FALSE))
   expect_equal(c(f$last_term$n_judged, f$last_term$n_passed_none), c(3L, 2L))
   expect_equal(f$last_term$meters$share, c(1, 0, 1, 0.5))
   expect_false(dept_courses_not_passed_findings(

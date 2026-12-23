@@ -85,7 +85,7 @@ test_that("PD02: the page's tables and picker arrange what the payload holds", {
     students = "all", campus = "ABQ", term_type = "fall", data_edges = pd01_edges, min_n = 5L, min_term_n = 3L))
   more <- course_pairs_table(p, "more")
   expect_identical(names(more), c("course", "other_course", "campus", "n_student_terms", "terms", "dfw_with_pct",
-                                  "dfw_expected_pct", "gap_pts", "n_beyond", "dfw_usual_pct", "beyond_usual_pts",
+                                  "dfw_expected_pct", "gap_pts", "chance_pts", "n_beyond", "dfw_usual_pct", "beyond_usual_pts",
                                   "past_usual", "passed_none_pct", "gap_rest_pts", "holds"))
   expect_identical(c(more$terms, more$holds, more$past_usual), c("3 of 3", "Yes", "—"))
   expect_equal(c(more$passed_none_pct, more$gap_rest_pts), c(25, 42))
@@ -93,6 +93,10 @@ test_that("PD02: the page's tables and picker arrange what the payload holds", {
   expect_identical(less$other_course, c("STAT 145", "STAT 145"))
   # Fewer than expected, as a count: 12 students at 75 and at 66.7 points.
   expect_equal(less$n_beyond, c(9, 8))
+  # How far chance alone could move each gap: two standard errors of the rate
+  # its students would have had at the expected rate. A listed gap is larger.
+  expect_equal(less$chance_pts, 200 * sqrt(less$dfw_expected_pct / 100 * (1 - less$dfw_expected_pct / 100) / less$n_student_terms))
+  expect_true(all(abs(c(more$gap_pts, less$gap_pts)) > c(more$chance_pts, less$chance_pts)))
 
   # A list's chart: its first pairs, in its order, each with its two rates.
   bars <- prepare_course_pairs_range_plot_data(p, "less")
@@ -155,9 +159,17 @@ test_that("PD02: a picked pair is read term by term, by group and with a third c
   expect_identical(by_group$dimension, rep("Pell eligibility", 2))
   expect_identical(by_group$took_both, c("6", "fewer than 5"))
   expect_equal(by_group$gap_pts, c(50, NA))
+  # The group shown has its chance, two standard errors at its expected rate
+  # for its 6 students; the one too small has none.
+  e <- by_group$dfw_expected_pct[[1]] / 100
+  expect_equal(by_group$chance_pts, c(200 * sqrt(e * (1 - e) / 6), NA))
+  expect_identical(by_group$beyond, c(50 > by_group$chance_pts[[1]], NA))
 
   third <- course_pair_third_table(d)
-  expect_identical(c(third$third_course, third$beyond_chance), c("PHYS 160", "No"))
+  # 50% of 6 against 33.3% expected: well within the ±38.5 points chance alone could move it.
+  expect_identical(third$third_course, "PHYS 160")
+  expect_equal(third$chance_pts, 200 * sqrt((1 / 3) * (2 / 3) / 6))
+  expect_false(third$beyond)
   expect_equal(c(third$n_student_terms, third$dfw_with_pct, third$dfw_expected_pct), c(6, 50, 100 * 2 / 6))
 
   lines <- prepare_course_pair_term_plot_data(d)
@@ -167,6 +179,10 @@ test_that("PD02: a picked pair is read term by term, by group and with a third c
   figure <- course_pair_term_takeaway(d)
   expect_equal(c(figure$term, figure$value), c(202280, 100 * 2 / 3 - 20))
   expect_identical(course_pair_term_table(d)$in_line, rep("Yes", 3))
+  # 2 of 3 against 20%: two standard errors at the expected rate.
+  terms <- course_pair_term_table(d)
+  expect_equal(terms$chance_pts, rep(200 * sqrt(0.2 * 0.8 / 3), 3))
+  expect_identical(figure$chance, rate_gap_chance_words(terms$chance_pts[[3]], terms$beyond[[3]]))
   # Under the page's own five a term, no term of PD02's three students counts.
   few <- build_course_pair_detail(pd02$attempts, pd02$student_terms, pd02$applicants, list(),
                                   utils::modifyList(opt, list(min_term_n = 5L)))

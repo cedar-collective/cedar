@@ -92,7 +92,8 @@ graduationPastTotalServer <- function(id, payload, dims, courses, course_codes) 
       shown <- data.frame(course = listed$subject_course,
                           title = titles$title[match(listed$subject_course, titles$subject_course)],
                           campus = listed$campus, n_top = listed$n_top, top = listed$top_share,
-                          rest = listed$rest_share, gap = listed$gap_pts, before = listed$n_before,
+                          rest = listed$rest_share, gap = listed$gap_pts, chance = listed$chance_pts,
+                          before = listed$n_before,
                           own = ifelse(listed$own_dept, "Yes", NA_character_), stringsAsFactors = FALSE)
       reactable::reactable(
         shown, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, searchable = TRUE, defaultPageSize = 10,
@@ -103,8 +104,8 @@ graduationPastTotalServer <- function(id, payload, dims, courses, course_codes) 
           n_top = cedar_count_coldef("Took it"),
           top = cedar_percent_coldef("Of those who finished with the most"),
           rest = cedar_percent_coldef("Of its other graduates"),
-          gap = reactable::colDef(name = "Difference (points)", align = "right",
-                                  format = reactable::colFormat(digits = 1)),
+          gap = cedar_points_coldef("Difference (points)", notes = cedar_chance_notes(listed$beyond)),
+          chance = cedar_chance_coldef(),
           before = cedar_count_coldef("Of them, before the program"),
           own = reactable::colDef(name = "The program's department", na = "—")))
     })
@@ -129,7 +130,8 @@ graduationPastTotalServer <- function(id, payload, dims, courses, course_codes) 
         compare = c(
           paste0("We list a course when at least ", m$min_n, " of those who finished with the most took it, and a larger share of ",
                  "them took it than of the others. The largest difference comes first."),
-          "We do not test whether a difference is larger than chance. With groups this small, a difference of a few graduates is not much evidence."),
+          cedar_gap_chance_note(),
+          "We check every course this way, so about one in twenty courses with no real difference would show a gap larger than chance alone. With groups this small, a difference of a few graduates is not much evidence."),
         left_out = c(
           paste0(n(m$n_not_readable), " graduates who studied here before our records begin, ", n(m$n_brought_more), " who brought ",
                  m$max_brought, " credits or more, and ", n(m$n_brought_unknown), " with no record of the credit they brought."),

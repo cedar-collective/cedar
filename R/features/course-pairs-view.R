@@ -75,7 +75,8 @@ course_pairs_passed_none_pct <- function(payload) {
 #'   or short of expected first): `course`, `other_course`, `campus`,
 #'   `n_student_terms`, `terms` ("5 of 6": the terms the gap ran that way, of
 #'   the terms with enough students to count), `dfw_with_pct`,
-#'   `dfw_expected_pct`, `gap_pts`, `n_beyond` (the DFW grades the gap comes
+#'   `dfw_expected_pct`, `gap_pts`, `chance_pts` (how far chance alone could
+#'   move the gap, in points), `n_beyond` (the DFW grades the gap comes
 #'   to, more than expected on one list and fewer on the other, as a count),
 #'   `dfw_usual_pct` (the rate expected from how the students who took both
 #'   do in their other courses), `beyond_usual_pts` (the rate past it),
@@ -92,7 +93,7 @@ course_pairs_table <- function(payload, side) {
     course = rows$course, other_course = rows$other_course, campus = rows$campus,
     n_student_terms = rows$n_student_terms, terms = paste(ran, "of", rows$n_terms_read),
     dfw_with_pct = rows$dfw_with_pct, dfw_expected_pct = rows$dfw_expected_pct, gap_pts = rows$gap_pts,
-    n_beyond = abs(rows$n_beyond), dfw_usual_pct = rows$dfw_usual_pct, beyond_usual_pts = rows$beyond_usual_pts,
+    chance_pts = rows$chance_pts, n_beyond = abs(rows$n_beyond), dfw_usual_pct = rows$dfw_usual_pct, beyond_usual_pts = rows$beyond_usual_pts,
     past_usual = .course_pairs_yes_no(rows$beyond_usual),
     passed_none_pct = rows$passed_none_pct, gap_rest_pts = rows$gap_rest_pts,
     holds = .course_pairs_yes_no(rows$holds)
@@ -137,7 +138,10 @@ prepare_course_pairs_range_plot_data <- function(payload, side, n = COURSE_PAIRS
     gap = fmt_points(rows$gap_pts), holds = rows$holds, dfw_usual_pct = rows$dfw_usual_pct,
     hover_with = paste0(rows$course, " with ", rows$other_course, "<br>", fmt_count(rows$n_student_terms),
                         " took both: ", pct(rows$dfw_with_pct), " got a D, F or withdrawal<br>",
-                        fmt_points(rows$gap_pts), " against similar students without it<br>", usual, "<br>", without),
+                        fmt_points(rows$gap_pts), " against similar students without it (",
+                        tolower(substr(rate_gap_chance_words(rows$chance_pts, abs(rows$gap_pts) > rows$chance_pts), 1, 1)),
+                        substring(rate_gap_chance_words(rows$chance_pts, abs(rows$gap_pts) > rows$chance_pts), 2),
+                        ")<br>", usual, "<br>", without),
     hover_expected = paste0("Similar students who took ", rows$course, " without ", rows$other_course, ": ",
                             pct(rows$dfw_expected_pct), " got a D, F or withdrawal"),
     hover_usual = paste0("Expected from how the students who took both do in their other courses: ",
@@ -328,22 +332,26 @@ course_pair_term_takeaway <- function(detail) {
   rows <- detail$by_term[detail$by_term$read, , drop = FALSE]
   if (nrow(rows) == 0L) return(NULL)
   last <- rows[which.max(rows$term), , drop = FALSE] # MAX-TERM-OK: the pair's own latest term read, not an edge
-  gap_takeaway(last$term, last$dfw_with_pct - last$dfw_expected_pct,
+  gap <- last$dfw_with_pct - last$dfw_expected_pct
+  gap_takeaway(last$term, gap,
                rates = c(last$dfw_with_pct, last$dfw_expected_pct), labels = .course_pair_lines(detail),
-               series = c(1L, NA_integer_), counted = "got a D, F or withdrawal")
+               series = c(1L, NA_integer_), counted = "got a D, F or withdrawal",
+               chance = tibble::tibble(chance = last$chance_pts, beyond = abs(gap) > last$chance_pts))
 }
 
 #' A pair's terms, as the table behind its chart
 #'
 #' @param detail build_course_pair_detail() output.
 #' @return One row a term: `term`, `n_student_terms`, `dfw_with_pct`,
-#'   `dfw_expected_pct`, `gap_pts` and `in_line` ("Yes", or why not).
+#'   `dfw_expected_pct`, `gap_pts`, `chance_pts` (how far chance alone could
+#'   move it), `beyond` (the gap is larger) and `in_line` ("Yes", or why not).
 course_pair_term_table <- function(detail) {
   .course_pair_detail_check(detail)
   rows <- detail$by_term
   tibble::tibble(
     term = rows$term, n_student_terms = rows$n_student_terms, dfw_with_pct = rows$dfw_with_pct,
     dfw_expected_pct = rows$dfw_expected_pct, gap_pts = rows$dfw_with_pct - rows$dfw_expected_pct,
+    chance_pts = rows$chance_pts, beyond = abs(gap_pts) > chance_pts,
     in_line = if_else(rows$read, "Yes", paste("No: fewer than", detail$meta$min_term_n, "took both"))
   )
 }
@@ -355,7 +363,8 @@ course_pair_term_table <- function(detail) {
 #' @param detail build_course_pair_detail() output.
 #' @return One row a group: `dimension` (its way of grouping, as the page
 #'   names it), `group`, `took_both` (the count as text, or "fewer than N"),
-#'   `dfw_with_pct`, `dfw_expected_pct` and `gap_pts` (NA where not shown).
+#'   `dfw_with_pct`, `dfw_expected_pct`, `gap_pts`, `chance_pts` and `beyond`
+#'   (each NA where not shown).
 course_pair_group_table <- function(detail) {
   .course_pair_detail_check(detail)
   g <- detail$groups
@@ -363,7 +372,8 @@ course_pair_group_table <- function(detail) {
   tibble::tibble(
     dimension = unname(STUDENT_GROUP_DIMENSIONS[g$dimension]), group = g$group,
     took_both = if_else(g$shown, fmt_count(g$n_student_terms), paste("fewer than", detail$meta$group_min_n)),
-    dfw_with_pct = hide(g$dfw_with_pct), dfw_expected_pct = hide(g$dfw_expected_pct), gap_pts = hide(g$gap_pts)
+    dfw_with_pct = hide(g$dfw_with_pct), dfw_expected_pct = hide(g$dfw_expected_pct), gap_pts = hide(g$gap_pts),
+    chance_pts = hide(g$chance_pts), beyond = if_else(g$shown, abs(g$gap_pts) > g$chance_pts, NA)
   )
 }
 
@@ -371,15 +381,16 @@ course_pair_group_table <- function(detail) {
 #'
 #' @param detail build_course_pair_detail() output.
 #' @return One row a third course, most students first: `third_course`,
-#'   `n_student_terms`, `dfw_with_pct`, `dfw_expected_pct`, `gap_pts` and
-#'   `beyond_chance` ("Higher", "Lower" or "No").
+#'   `n_student_terms`, `dfw_with_pct`, `dfw_expected_pct`, `gap_pts`,
+#'   `chance_pts` (how far chance alone could move it) and `beyond` (the gap
+#'   is larger).
 course_pair_third_table <- function(detail) {
   .course_pair_detail_check(detail)
   t <- detail$thirds
   tibble::tibble(
     third_course = t$third_course, n_student_terms = t$n_student_terms, dfw_with_pct = t$dfw_with_pct,
     dfw_expected_pct = t$dfw_expected_pct, gap_pts = t$gap_pts,
-    beyond_chance = case_when(t$side == "more" ~ "Higher", t$side == "less" ~ "Lower", TRUE ~ "No")
+    chance_pts = t$chance_pts, beyond = abs(t$gap_pts) > t$chance_pts
   )
 }
 
@@ -452,14 +463,15 @@ course_pairs_method_notes <- function(payload, which) {
       count = c(METHOD_DFW_WORDS,
                 "The pairs are listed by how many DFW grades the gap adds up to: the number of students who took both, times the gap. The largest comes first.",
                 nothing),
-      compare = c(expected, listed, many, usual), caution = not_cause, statistics = "course-pairs#the-comparison"),
+      compare = c(expected, listed, many, usual, cedar_gap_chance_note()), caution = not_cause, statistics = "course-pairs#the-comparison"),
     closer = list(
       start = "We take one pair and repeat the comparison in three ways.",
       count = METHOD_DFW_WORDS,
       compare = c(
         expected,
         paste0("By group: we compare a group's students who took both courses with similar students from the same group who did not."),
-        "With a third course: we compare the students who took both of the other courses with similar students who did not take both."),
+        "With a third course: we compare the students who took both of the other courses with similar students who did not take both.",
+        cedar_gap_chance_note()),
       left_out = c(
         paste0("A group with fewer than ", COURSE_PAIRS_GROUP_MIN_N, " students who took both shows no rate."),
         paste0("A third course is listed when at least ", m$min_n, " students took all three.")),

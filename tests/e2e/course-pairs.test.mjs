@@ -128,30 +128,34 @@ try {
      `the caveat is open over the first list, once (${keys[0].caveat.slice(0, 60)})`);
 
   const more = await readReactable(page, `${NS}more_table`, { limit: 15 });
-  ok(more.rows?.length >= 3 && more.rows.every((r) => r.length === 15), `failed more together lists pairs with fifteen columns (${more.rows?.length} shown)`);
+  ok(more.rows?.length >= 3 && more.rows.every((r) => r.length === 16), `failed more together lists pairs with sixteen columns (${more.rows?.length} shown)`);
   ok(more.rows?.every((r) => /^\+/.test(r[7]) && num(r[5]) > num(r[6])), 'every gap on it is above similar students\' rate, signed');
   ok(more.rows?.every((r) => /^\d+ of \d+$/.test(r[4])), `terms read as "5 of 6" (${more.rows?.[0]?.[4]})`);
-  ok(more.rows?.every((r) => r[14] === 'Yes' || r[14] === 'No'), 'each row says whether it is still listed without them');
+  ok(more.rows?.every((r) => r[15] === 'Yes' || r[15] === 'No'), 'each row says whether it is still listed without them');
+  // Beside the gap, how far chance alone could move it; a listed gap is past it.
+  ok(/^chance alone, \u00b1$/i.test(more.headers?.[8] || '') &&
+     more.rows?.every((r) => num(r[8]) > 0 && Math.abs(num(r[7])) > num(r[8])),
+     `beside each gap, how far chance alone could move it (${more.headers?.[8]}: ${more.rows?.[0]?.[8]})`);
   // Against the other course's students' usual: the rate past it is the rate
   // with it less the usual, and a pair past it beyond chance is above it.
-  const usualFault = (rows, above) => (rows || []).filter((r) => r[11] !== '—').find((r) =>
-    Math.abs(num(r[5]) - num(r[9]) - num(r[10])) > 0.15 || !['Yes', 'No'].includes(r[11]) ||
-    (r[11] === 'Yes' && (above ? num(r[10]) <= 0 : num(r[10]) >= 0)));
-  ok(!usualFault(more.rows, true) && more.rows?.some((r) => r[11] !== '—'),
+  const usualFault = (rows, above) => (rows || []).filter((r) => r[12] !== '—').find((r) =>
+    Math.abs(num(r[5]) - num(r[10]) - num(r[11])) > 0.15 || !['Yes', 'No'].includes(r[12]) ||
+    (r[12] === 'Yes' && (above ? num(r[11]) <= 0 : num(r[11]) >= 0)));
+  ok(!usualFault(more.rows, true) && more.rows?.some((r) => r[12] !== '—'),
      `each pair's rate past the usual is its rate less the usual, and past it means above (${usualFault(more.rows, true)})`);
-  const beyond = (more.rows || []).map((r) => num(r[8]));
+  const beyond = (more.rows || []).map((r) => num(r[9]));
   ok(beyond.every((v, i) => i === 0 || v <= beyond[i - 1]), `largest count of DFW grades first (${beyond.slice(0, 4)})`);
   const moreBands = await readBands(page, `${NS}more_table`);
   ok(bandsFault(moreBands) === '', `its grouped columns are tinted (${bandsFault(moreBands)})`);
   ok(moreBands?.groups.some((g) => /DFW rate/.test(g.name)) && moreBands?.groups.some((g) => /other courses/.test(g.name)) &&
      moreBands?.groups.some((g) => /failed every course/.test(g.name)),
      `under the rate, what their other courses predict and the students who failed every course (${moreBands?.groups.map((g) => g.name)})`);
-  ok(colIndex(more.headers || [], 'More DFW grades than similar students') === 8, 'it counts the DFW grades more than similar students');
+  ok(colIndex(more.headers || [], 'More DFW grades than similar students') === 9, 'it counts the DFW grades more than similar students');
 
   const less = await readReactable(page, `${NS}less_table`, { limit: 15 });
   ok(less.rows?.length >= 3 && less.rows.every((r) => num(r[7]) < 0 && num(r[5]) < num(r[6])),
      `failed less together lists the pairs that run the other way (${less.rows?.length} shown)`);
-  ok(colIndex(less.headers || [], 'Fewer DFW grades than similar students') === 8 && less.rows?.every((r) => num(r[8]) >= 0),
+  ok(colIndex(less.headers || [], 'Fewer DFW grades than similar students') === 9 && less.rows?.every((r) => num(r[9]) >= 0),
      'and counts the DFW grades fewer than similar students');
   ok(!usualFault(less.rows, false), `on it, past the usual means below (${usualFault(less.rows, false)})`);
   const lessBands = await readBands(page, `${NS}less_table`);
@@ -179,6 +183,11 @@ try {
   const termRows = await readReactable(page, `${NS}term_table`, { limit: 30 });
   ok(termRows.rows?.length >= 3 && /^(Fall|Spring|Summer) \d{4}$/.test(termRows.rows[0][0]),
      `the terms behind the chart are folded under it (${termRows.rows?.length} terms)`);
+  const termGap = (termRows.headers || []).findIndex((h) => /^gap, points$/i.test(h));
+  ok(termGap > 0 && /^chance alone, \u00b1$/i.test(termRows.headers[termGap + 1] || ''),
+     `each term's gap has its chance beside it (${termRows.headers?.join(' | ')})`);
+  ok(/^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(figure[0]?.chance || ''),
+     `the latest term's gap says how far chance alone could move it (${figure[0]?.chance})`);
   const groups = await readReactable(page, `${NS}group_table`, { limit: 40 });
   const ways = [...new Set((groups.rows || []).map((r) => r[0]))];
   ok(['Pell eligibility', 'First generation', 'Gender', 'Race and ethnicity'].every((w) => ways.includes(w)),

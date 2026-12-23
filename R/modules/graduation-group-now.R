@@ -285,6 +285,8 @@ graduationGroupNowServer <- function(id, group, tables, shown, active, overlay, 
       if (nrow(t) == 0L) return(nothing("No program has enough students in this group to list."))
       m <- p$meta
       shown <- as.data.frame(t)
+      notes <- cedar_chance_notes(shown$beyond)
+      shown$beyond <- NULL
       w <- 96
       table(shown, defaultPageSize = 15, searchable = TRUE, defaultSorted = list(share = "desc"), columns = list(
         label = reactable::colDef(name = "Program", minWidth = 200),
@@ -295,14 +297,19 @@ graduationGroupNowServer <- function(id, group, tables, shown, active, overlay, 
         all_share = reactable::colDef(show = FALSE),
         gap_pts = reactable::colDef(
           name = "Against every program", align = "right", minWidth = 120,
-          cell = function(value) if (is.na(value)) "—" else paste(sub("^-", "−", sprintf("%+.1f", value)), "points")),
+          cell = function(value, index) {
+            if (is.na(value)) return("—")
+            points <- paste(sub("^-", "−", sprintf("%+.1f", value)), "points")
+            if (is.na(notes[[index]])) points else htmltools::tagList(points, cedar_card_note(notes[[index]]))
+          }),
+        chance_pts = cedar_chance_coldef(minWidth = 80),
         n_then = cedar_count_coldef("Students", minWidth = w),
         degree_share = cedar_percent_coldef("Awarded a degree", minWidth = w),
         enrolled_share = cedar_percent_coldef("Still enrolled", minWidth = w),
         gone_share = cedar_percent_coldef("Not enrolled", minWidth = w)),
         columnGroups = list(
           reactable::colGroup(name = paste("Enrolled in", fmt_term(m$latest_term)),
-                              columns = c("n_group", "n_far", "share", "gap_pts")),
+                              columns = c("n_group", "n_far", "share", "gap_pts", "chance_pts")),
           reactable::colGroup(name = if (is.null(m$followed_term)) "A year later" else
                                 paste0("A year later (in the group in ", fmt_term(m$followed_term), ")"),
                               columns = c("n_then", "degree_share", "enrolled_share", "gone_share"))))
@@ -324,7 +331,8 @@ graduationGroupNowServer <- function(id, group, tables, shown, active, overlay, 
         compare = c(
           paste0("Across all programs, the share in this group is ", pct(all$share), ". The last column of that part is the ",
                  "program's share minus this one, in percentage points."),
-          "The table starts with the largest share. Sorting by the number of students would put the largest programs first."),
+          "The table starts with the largest share. Sorting by the number of students would put the largest programs first.",
+          paste(cedar_gap_chance_note(), "A program is one of every program, so its range is a little wider than it needs to be.")),
         left_out = c(
           paste0("A program is listed if it has at least ", m$min_list, " students in this group. Another ",
                  n(all$n_majors_unlisted), " programs, with ", n(all$n_students_unlisted), " of the group's ", n(all$n_group),

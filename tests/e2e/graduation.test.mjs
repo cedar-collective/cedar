@@ -373,8 +373,12 @@ try {
        (firstNone === -1 || shares.slice(firstNone).every((v) => v === null)),
        `${label}: Which Programs opens with the largest share first (${shares.slice(0, 5)})`);
     // The gap is signed points against one share for every program.
-    const gaps = shared.map((r) => parseFloat(r[shareAt]) - Number(r[gapAt].replace('−', '-').replace(/[^0-9.+-]/g, '')));
-    ok(shared.every((r) => /^[+−][\d.]+ points$/.test(r[gapAt])) &&
+    // A gap's first line is its figure; a second, "could be chance", where chance alone could make it.
+    const gapFigure = (r) => r[gapAt].split('\n')[0].trim();
+    const gaps = shared.map((r) => parseFloat(r[shareAt]) - Number(gapFigure(r).replace('−', '-').replace(/[^0-9.+-]/g, '')));
+    ok(/^chance alone, \u00b1$/i.test(which.headers[gapAt + 1] || ''),
+       `${label}: each gap has how far chance alone could move it beside it (${which.headers[gapAt + 1]})`);
+    ok(shared.every((r) => /^[+−][\d.]+ points$/.test(gapFigure(r))) &&
        gaps.every((v) => Math.abs(v - gaps[0]) <= 0.11),
        `${label}: each gap is the program's share less every program's (${shared.slice(0, 3).map((r) => r[gapAt])})`);
     const nowMethods = await page.evaluate((w) => ['method_sources', 'method_courses', 'method_programs']
@@ -458,7 +462,8 @@ try {
       const [tookAt, topAt, restAt, gapAt, beforeAt] = [at('Took it'), at('Of those who finished with the most'),
                                                          at('Of its other graduates'), at('Difference (points)'),
                                                          at('Of them, before the program')];
-      ok(pt.rows?.length > 0 && pt.rows[0].length === 9 && [tookAt, topAt, restAt, gapAt, beforeAt].every((k) => k > 2),
+      ok(pt.rows?.length > 0 && pt.rows[0].length === 10 && [tookAt, topAt, restAt, gapAt, beforeAt].every((k) => k > 2) &&
+         /^chance alone, \u00b1$/i.test(pt.headers[gapAt + 1] || ''),
          `${ptOffered[0]}'s courses are listed with both shares (${pt.headers?.join('|').slice(0, 120)})`);
       ok(pt.rows.every((r) => Math.abs(num(r[topAt]) - num(r[restAt]) - num(r[gapAt])) <= 0.15 && num(r[gapAt]) > 0),
          `the difference is the two shares apart, and every course listed was taken more often (${pt.rows.length} rows)`);

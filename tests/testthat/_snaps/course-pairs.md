@@ -77,6 +77,7 @@
       We made 10 of these comparisons. With that many, chance alone would put about 0 past the first test on each side.
       Some students get more D, F and withdrawal grades in all their courses than similar students do, so a course they take turns up beside many others on the first list. So for each pair we also work out what to expect of the students who took both: how much more, or less, often they got a D, F or withdrawal than similar students in their other courses that term, leaving out the first course and its lab, carried over to the first course. We carry it over in proportion to the odds, not point for point, so a course few students fail is not expected to show the gap of one many fail.
       A pair goes past what their other courses predict when its rate is further from that than chance explains (3 or more standard errors), in the list's direction. When fewer than 5 of their attempts in other courses can be compared, or none of them failed on one side, there is nothing to expect and the table shows a dash.
+      Chance alone is how far a gap could move just from which students happened to be counted (two standard errors of the difference). A gap no larger than that is marked as one that could be chance.
       Students who take two courses together may differ from those who do not in ways a GPA does not show. A gap does not show that one course makes the other harder.
       course-pairs#the-comparison
 
@@ -91,6 +92,7 @@
       We take the DFW rate of the students who did not take the other course, and adjust it to the same mix of GPAs as those who did. That is the rate of similar students. The gap is the rate of the students who took both minus it.
       By group: we compare a group's students who took both courses with similar students from the same group who did not.
       With a third course: we compare the students who took both of the other courses with similar students who did not take both.
+      Chance alone is how far a gap could move just from which students happened to be counted (two standard errors of the difference). A gap no larger than that is marked as one that could be chance.
       A group with fewer than 20 students who took both shows no rate.
       A third course is listed when at least 5 students took all three.
       Each way divides the students into smaller groups, so more of the differences will be chance.
@@ -126,7 +128,7 @@
     Output
       CHEM 121 with MATH 162
       18 took both: 66.7% got a D, F or withdrawal
-      +48.3 points against similar students without it
+      +48.3 points against similar students without it (chance alone: ±18.2 points)
       Too few to tell what their other courses predict
       Without students who failed every course that term: +42.0 points, still listed
       Similar students who took CHEM 121 without MATH 162: 18.3% got a D, F or withdrawal
@@ -156,12 +158,12 @@
     Output
       HIST 110 with ENGL 110X
       60 took both: 80.0% got a D, F or withdrawal
-      +60.0 points against similar students without it
+      +60.0 points against similar students without it (chance alone: ±10.3 points)
       +40.0 points against what their other courses predict, beyond chance
       Without students who failed every course that term: +60.0 points, still listed
       MATH 120 with ENGL 110X
       60 took both: 40.0% got a D, F or withdrawal
-      +20.0 points against similar students without it
+      +20.0 points against similar students without it (chance alone: ±10.3 points)
       −20.0 points against what their other courses predict, within chance
       Without students who failed every course that term: +20.0 points, still listed
       Expected from how the students who took both do in their other courses: 40.0% would get a D, F or withdrawal in HIST 110

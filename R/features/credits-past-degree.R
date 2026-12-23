@@ -270,7 +270,10 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
 # Which programs each group's students are in, this fall. A program's
 # students in a group are set against its students in any of the three, so a
 # large program is not listed first for its size: `share`, beside every
-# program's (`all_share`) and the gap between them in points. A program is
+# program's (`all_share`) and the gap between them in points, with how far
+# chance alone could move it (`chance_pts`, two standard errors from the two
+# counts; the program is one of every program, so the range is a little
+# wide, `beyond` the gap is larger). A program is
 # listed for a group at `min_list` of its students in it, and has a share at
 # `min_n` in the three. Beside them, last fall's students of the program in
 # the group, a year later (`count_outcomes`, the payload's).
@@ -291,7 +294,11 @@ build_credits_past_degree <- function(student_terms, programs, degrees, attempts
            share = ifelse(n_far >= min_n, n_group / n_far, NA_real_),
            all_share = every$share[match(group, every$group)],
            gap_pts = 100 * (share - all_share),
-           followed_enough = !is.na(n_followed) & n_followed >= min_n)
+           .chance = rate_gap_chance(n_group, n_far, every$n_group[match(group, every$group)], rep(nrow(far), dplyr::n())),
+           chance_pts = ifelse(is.na(share), NA_real_, .chance$chance),
+           beyond = ifelse(is.na(share), NA, abs(gap_pts) > chance_pts),
+           followed_enough = !is.na(n_followed) & n_followed >= min_n) %>%
+    select(-.chance)
   listed <- rows %>%
     filter(n_group >= min_list) %>%
     # The largest share first: a count alone lists the largest programs.
@@ -435,14 +442,15 @@ past_degree_program_table <- function(payload) {
 #'   `label`, `code`, `n_group` (its students in the group this fall),
 #'   `n_far` (its students in any of the three groups), `share` (the first
 #'   of the second; NA under the guard), `all_share` (every program's) and
-#'   `gap_pts` (the two apart, in points); then last fall's students of the
+#'   `gap_pts` (the two apart, in points), `chance_pts` (how far chance
+#'   alone could move it) and `beyond` (the gap is larger); then last fall's students of the
 #'   program in the group, a year later: `n_then`, `degree_share`,
 #'   `enrolled_share`, `gone_share` (NA under the guard).
 past_degree_group_program_table <- function(payload, group) {
   if (!group %in% GRADUATION_GROUPS$group) stop("[credits-past-degree.R] no such group: ", group, call. = FALSE)
   rows <- payload$group_programs$programs
   rows[rows$group == group, , drop = FALSE] %>%
-    transmute(label, code = primary_major_code, n_group, n_far, share, all_share, gap_pts,
+    transmute(label, code = primary_major_code, n_group, n_far, share, all_share, gap_pts, chance_pts, beyond,
               n_then = ifelse(followed_enough, n_followed, NA_integer_),
               degree_share = ifelse(followed_enough, n_degree / n_followed, NA_real_),
               enrolled_share = ifelse(followed_enough, n_enrolled / n_followed, NA_real_),
@@ -630,14 +638,15 @@ past_total_programs <- function(payload, dims) {
 #' @param major A major code from [past_total_programs()].
 #' @return list(`program` (its row of `past_total$majors`), `courses` (its
 #'   listed courses: `subject_course`, `campus`, `n_top`, `top_share` and
-#'   `rest_share` as fractions, `gap_pts`, `n_before`, `own_dept`), `min_n`).
+#'   `rest_share` as fractions, `gap_pts`, `chance_pts`, `beyond`, `n_before`,
+#'   `own_dept`), `min_n`).
 past_total_view <- function(payload, major) {
   pt <- payload$past_total
   program <- pt$majors[pt$majors$major_code == major, , drop = FALSE]
   if (nrow(program) != 1L) stop("[credits-past-degree.R] no program read for major ", major, call. = FALSE)
   courses <- pt$courses[pt$courses$major_code == major, , drop = FALSE] %>%
     transmute(subject_course, campus, n_top, top_share = pct_top / 100, rest_share = pct_rest / 100, gap_pts,
-              n_before, own_dept)
+              chance_pts, beyond, n_before, own_dept)
   list(program = program, courses = courses, min_n = pt$meta$min_n)
 }
 
@@ -719,9 +728,11 @@ format_credits_past_degree <- function(payload) {
       c(paste0("  ", graduation_group_words(g), ": ", fmt_count(all$n_group), " students, ", share(all$share),
                " of those in the three groups; ", nrow(gp), " programs listed, ", fmt_count(all$n_majors_unlisted),
                " more with ", fmt_count(all$n_students_unlisted), " students"),
-        if (nrow(gp) > 0L) sprintf("    %-30s %-6s %5s of %5s  %7s  %9s  a year later: %5s followed, degree %s, gone %s",
+        if (nrow(gp) > 0L) sprintf("    %-30s %-6s %5s of %5s  %7s  %9s %-23s a year later: %5s followed, degree %s, gone %s",
                                    substr(gp$label, 1, 30), gp$code, num(gp$n_group), num(gp$n_far), share(gp$share),
                                    ifelse(is.na(gp$gap_pts), "--", sprintf("%+.1f pts", gp$gap_pts)),
+                                   ifelse(is.na(gp$chance_pts), "", paste0("\u00b1", sprintf("%.1f", gp$chance_pts),
+                                                                           ifelse(gp$beyond %in% FALSE, " could be chance", ""))),
                                    num(gp$n_then), share(gp$degree_share), share(gp$gone_share)))
     })),
     "", paste0("PROGRAMS' GRADUATES (", nrow(t), " listed, ", fmt_count(m$n_with_total),
@@ -757,8 +768,9 @@ format_credits_past_degree <- function(payload) {
       c(sprintf("  %-6s %4s read, %3s from %s credits (%s with a second major); one major: middle %s against %s",
                 mj$major_code, num(mj$n_read), num(mj$n_top), sprintf("%.0f", mj$credits_from),
                 num(mj$n_top_two_majors), sprintf("%.0f", mj$median_top_one), sprintf("%.0f", mj$median_rest_one)),
-        if (nrow(cr) > 0L) sprintf("    %-12s %-4s %6s against %6s  %5.1f pts  before the major %s%s",
+        if (nrow(cr) > 0L) sprintf("    %-12s %-4s %6s against %6s  %5.1f pts \u00b1%4.1f%-17s  before the major %s%s",
                                    cr$subject_course, cr$campus, pct(cr$pct_top), pct(cr$pct_rest), cr$gap_pts,
+                                   cr$chance_pts, ifelse(cr$beyond %in% FALSE, " could be chance", ""),
                                    num(cr$n_before), ifelse(cr$own_dept, "  own department", "")))
     })),
     "", paste0("CREDITS AT GRADUATION (", fmt_count(g$n_graduates), " graduates; left out: ",

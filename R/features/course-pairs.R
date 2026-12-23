@@ -138,11 +138,11 @@ build_course_pairs <- function(attempts, student_terms, applicants, opt = list()
 #'   (get_course_pair_dfw()'s, with `side`, NA when it is on neither list).
 #'   `by_term`: its terms. `groups`: one row per way of grouping
 #'   (`dimension`) and `group` with `n_student_terms`, `n_dfw`,
-#'   `dfw_with_pct`, `dfw_expected_pct`, `gap_pts` and `shown` (has
+#'   `dfw_with_pct`, `dfw_expected_pct`, `gap_pts`, `chance_pts` and `shown` (has
 #'   `group_min_n` co-takers), largest group first; `no_group`:
 #'   per `dimension`, the course's student-terms with nothing on file.
 #'   `thirds`: the pair with each third course (`third_course`,
-#'   `n_student_terms`, the rates, `gap_pts`, `z`, `side`), most students
+#'   `n_student_terms`, the rates, `gap_pts`, `chance_pts`, `z`, `side`), most students
 #'   first. `meta`: the cone's, for the course alone, and `group_min_n`.
 build_course_pair_detail <- function(attempts, student_terms, applicants, group_tables, opt = list()) {
   course <- opt$course
@@ -181,7 +181,7 @@ build_course_pair_detail <- function(attempts, student_terms, applicants, group_
     list(
       rows = g$pairs %>%
         filter(other_course == .env$other) %>%
-        transmute(dimension = d, group, n_student_terms, n_dfw, dfw_with_pct, dfw_expected_pct, gap_pts,
+        transmute(dimension = d, group, n_student_terms, n_dfw, dfw_with_pct, dfw_expected_pct, gap_pts, chance_pts,
                   shown = n_student_terms >= group_min_n) %>%
         arrange(desc(n_student_terms), group),
       no_group = tibble::tibble(dimension = d, n_no_group = sum(g$meta$counts$n_no_group),
@@ -191,7 +191,7 @@ build_course_pair_detail <- function(attempts, student_terms, applicants, group_
   three <- read(alongside = other)$pairs
   thirds <- three %>%
     transmute(third_course = other_course, n_student_terms, n_terms_read, n_terms_worse, n_terms_better,
-              dfw_with_pct, dfw_expected_pct, gap_pts, z, side = side_of(three)) %>%
+              dfw_with_pct, dfw_expected_pct, gap_pts, chance_pts, z, side = side_of(three)) %>%
     arrange(desc(n_student_terms), third_course)
 
   structure(

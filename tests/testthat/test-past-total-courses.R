@@ -28,6 +28,10 @@ test_that("PT01: a course is listed by campus when more of the group furthest pa
   expect_equal(cr$pct_top, c(100, 100))
   expect_equal(cr$pct_rest, c(100 / 6, 50))
   expect_equal(cr$gap_pts, c(100 - 100 / 6, 50))
+  # Chance alone, from the two groups' counts: 2 of 2 has no spread, so it is
+  # the others' 1 of 6 and 3 of 6 alone, and both gaps are larger.
+  expect_equal(cr$chance_pts, 200 * sqrt(c((1 / 6) * (5 / 6), 0.25) / 6))
+  expect_identical(cr$beyond, c(TRUE, TRUE))
   expect_equal(cr$own_dept, c(FALSE, FALSE))
   # P-T2 took CHEM 1215 in Psychology, before History; P-T1 took it first in
   # the term they took the pre-major FHIS, which leads to History.

@@ -153,8 +153,9 @@ build_dept_courses_not_passed <- function(standing, exit, attempts, opt = list()
 #'
 #' @param payload A `build_dept_courses_not_passed()` result.
 #' @return list(`now` (`n`, `n_carrying`, `share`, `meters`), `year_later`
-#'   (`compared`, `gap_figure`, `reading`, `meters`, `n_carrying`,
-#'   `n_not_carrying`), `last_term` (`n_judged`, `n_passed_none`, `share`,
+#'   (`compared`, `gap_figure`, `reading`, `meters`, `chance` (how far chance
+#'   alone could move the gap, rate_gap_chance_words(); NA when not
+#'   compared), `n_carrying`, `n_not_carrying`), `last_term` (`n_judged`, `n_passed_none`, `share`,
 #'   `meters`)). Each `meters` is a cedar_meter_list() frame: a group's row
 #'   only when it has `min_n` students, and the share as a fraction.
 dept_courses_not_passed_findings <- function(payload) {
@@ -198,7 +199,12 @@ dept_courses_not_passed_findings <- function(payload) {
                       reading = if (!compared) NA_character_ else if (shown > 0) "more often not enrolled a year later"
                                 else if (shown < 0) "less often not enrolled a year later"
                                 else "as often not enrolled a year later",
-                      meters = year_meters, n_carrying = with$n_followed, n_not_carrying = without$n_followed),
+                      meters = year_meters,
+                      chance = if (!compared) NA_character_ else local({
+                        ch <- rate_gap_chance(with$n_gone, with$n_followed, without$n_gone, without$n_followed)
+                        rate_gap_chance_words(ch$chance, ch$beyond)
+                      }),
+                      n_carrying = with$n_followed, n_not_carrying = without$n_followed),
     last_term = list(n_judged = sum(judged), n_passed_none = sum(lt$n_passed_none),
                      share = .dcnp_pct(sum(lt$n_passed_none), sum(judged)), meters = last_meters))
 }

@@ -167,6 +167,9 @@ test_that("PC01: which programs each group's students are in, against the progra
   expect_equal(c(credits$code, credits$label), c("HIST", "History"))
   expect_equal(c(credits$n_group, credits$n_far), c(1L, 3L))
   expect_equal(c(credits$share, credits$all_share, credits$gap_pts), c(1 / 3, 1 / 3, 0))
+  # How far chance alone could move the gap: 1 of 3 against every program's 1 of 3.
+  expect_equal(credits$chance_pts, 200 * sqrt(2 * (1 / 3) * (2 / 3) / 3))
+  expect_false(credits$beyond)
   # Fall 2021's History students with the credits: C-B enrolled, C-C a degree
   # (C-E, past 160 attempted and gone, is the limit group's).
   expect_equal(c(credits$n_then, credits$degree_share, credits$enrolled_share, credits$gone_share), c(2, 1 / 2, 1 / 2, 0))

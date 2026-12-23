@@ -61,7 +61,9 @@ PAST_TOTAL_TOP_SHARE <- 0.25
 #'   `n_rest_two_majors`, `n_top_one`, `n_rest_one`, `median_top_one`,
 #'   `median_rest_one`; `courses` one row a program, course and campus listed:
 #'   `major_code`, `subject_course`, `campus`, `n_top`, `pct_top`, `pct_rest`,
-#'   `gap_pts`, `n_before`, `own_dept`, the largest gap first; `meta`).
+#'   `gap_pts`, `chance_pts` (how far chance alone could move the gap, two
+#'   standard errors, rate_gap_chance()), `beyond` (the gap is larger),
+#'   `n_before`, `own_dept`, the largest gap first; `meta`).
 get_past_total_courses <- function(graduates, attempts, student_terms, opt = list()) {
   need <- list(graduates = c("student_id", "term", "major_code", "credits", "dept_code", "readable", "n_majors",
                              "brought"),
@@ -137,8 +139,10 @@ get_past_total_courses <- function(graduates, attempts, student_terms, opt = lis
     inner_join(sizes, by = "major_code", relationship = "many-to-one") %>%
     mutate(pct_top = 100 * n_top / n_top_one, pct_rest = 100 * n_rest / n_rest_one, gap_pts = pct_top - pct_rest) %>%
     filter(n_top >= min_n, gap_pts > 0) %>%
+    mutate(.chance = rate_gap_chance(n_top, n_top_one, n_rest, n_rest_one),
+           chance_pts = .chance$chance, beyond = .chance$beyond) %>%
     arrange(major_code, desc(gap_pts), subject_course, campus) %>%
-    select(major_code, subject_course, campus, n_top, pct_top, pct_rest, gap_pts, n_before, own_dept)
+    select(major_code, subject_course, campus, n_top, pct_top, pct_rest, gap_pts, chance_pts, beyond, n_before, own_dept)
   cedar_debug("[past-total-courses.R] ", nrow(shown), " programs read; ", nrow(courses), " courses listed")
 
   list(majors = shown, courses = courses,

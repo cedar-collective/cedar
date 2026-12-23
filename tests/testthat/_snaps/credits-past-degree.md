@@ -19,9 +19,9 @@
       WHICH PROGRAMS, a group at a time (a program's students in the group, of its students in the three)
         90 to 119 earned credits and under 160 attempted: 0 students, 0.0% of those in the three groups; 0 programs listed, 0 more with 0 students
         120 earned credits or more and under 160 attempted: 1 students, 33.3% of those in the three groups; 1 programs listed, 0 more with 0 students
-          History                        HIST       1 of     3    33.3%   +0.0 pts  a year later:     2 followed, degree 50.0%, gone 0.0%
+          History                        HIST       1 of     3    33.3%   +0.0 pts ±77.0 could be chance  a year later:     2 followed, degree 50.0%, gone 0.0%
         160 attempted credits or more, whatever they earned: 2 students, 66.7% of those in the three groups; 1 programs listed, 0 more with 0 students
-          History                        HIST       2 of     3    66.7%   +0.0 pts  a year later:     1 followed, degree 0.0%, gone 100.0%
+          History                        HIST       2 of     3    66.7%   +0.0 pts ±77.0 could be chance  a year later:     1 followed, degree 0.0%, gone 100.0%
       
       PROGRAMS' GRADUATES (2 listed, 2 with a degree total on file)
         Program                            Code    Grads  Median  Brought   Asks for  Beyond    150+
