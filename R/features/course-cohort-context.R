@@ -305,7 +305,7 @@ course_cohort_context_defaults <- function(course, student_terms, attempts, edge
                 "student_campus")) {
     if (!col %in% names(student_terms)) stop("[course-cohort-context.R] student_terms lacks ", col, call. = FALSE)
   }
-  # A first term is its own group, "First term here", so a course taken in
+  # A first term is its own group, "New students", so a course taken in
   # students' first term opens on them (ISSUES I92).
   student_terms <- with_shown_classification(student_terms)
   edge <- cedar_longitudinal_edge(edges)

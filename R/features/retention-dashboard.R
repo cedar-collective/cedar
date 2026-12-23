@@ -399,7 +399,7 @@ RETENTION_SEMESTER_LAST <- 8L
 
 # How a stage's students started, as the page's control offers them and in
 # the sentence's words.
-RETENTION_STAGE_ENTRIES <- c(first_time = "First-time students", transfer = "Transfer students")
+RETENTION_STAGE_ENTRIES <- c(first_time = ARRIVAL_STARTED_FIRST_TIME, transfer = ARRIVAL_STARTED_TRANSFER)
 RETENTION_STAGE_WORDS <- c(first_time = "first-time students", transfer = "transfer students")
 
 .retention_ordinal <- function(k) {
@@ -565,8 +565,8 @@ retention_stage_entry <- function(stages, entry, started = NULL) {
   paste0(paste(x[-length(x)], collapse = ", "), " and ", x[[length(x)]])
 }
 
-RETENTION_ARRIVALS <- c(first_time = "First-time students", transfer = "Transfer students",
-                        not_recorded = "Start not on record")
+RETENTION_ARRIVALS <- c(first_time = ARRIVAL_STARTED_FIRST_TIME, transfer = ARRIVAL_STARTED_TRANSFER,
+                        not_recorded = ARRIVAL_START_NOT_ON_RECORD)
 
 # "1 transfer", "3,023 transfers".
 .retention_noun <- function(n, one, many = paste0(one, "s")) paste(fmt_count(n), if (n == 1L) one else many)

@@ -258,7 +258,7 @@ pulled after the term's grades places each student where they stood at its end, 
 them (Summer and Fall 2025's academic studies, the term in progress) at its start, a step lower.
 `cedar_student_terms` reads every term at its start, from the end of the student's previous term
 at the level, so its terms compare on one footing. A first term here has none: Pathways gives it a
-column of its own, and every grouping shows it as First term here (`shown_classification()`).
+column of its own, and every grouping shows it as New students (`shown_classification()`).
 
 **Every consumer has been migrated.** None of them falls back to the banned fields when
 `student_terms` is absent — they return NA and say so, because a missing number is visible downstream

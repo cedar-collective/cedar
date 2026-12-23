@@ -1189,8 +1189,8 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       // Compare by: each choice redraws the section with that split's groups,
       // or says why it draws nothing.
       for (const [by, known] of [
-        ['first_term', ['First term here, first-time', 'First term here, transfer', 'Continuing', 'Not known']],
-        ['arrival', ['Arrived first-time', 'Arrived as a transfer', 'Arrival not on record']],
+        ['first_term', ['New first-time students', 'New transfer students', 'Continuing students', 'Start not on record']],
+        ['arrival', ['Started first-time', 'Started as a transfer', 'Start not on record']],
       ]) {
         await setInput(page, 'cr_ret_groups-by', by);
         await waitForIdle(page, { timeout: 120000 }).catch(() => {});

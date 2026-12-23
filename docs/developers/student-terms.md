@@ -88,7 +88,7 @@ its term's grades when most of its rows for the term carry them: academic studie
 earned, the class list's final grades on registered rows. It is judged per pull, since one term can
 be pulled on two dates. The previous term is the one just before at the level, never an older one
 whose end is known: an older end misses a term's credits. A reader that groups or filters by
-classification shows a first term as **First term here** and an unknown start as **Not known**
+classification shows a first term as **New students** and an unknown start as **Not known**
 (`shown_classification()`, `with_shown_classification()`; `attach_student_descriptions()` does it
 for every page that attaches the column), so no group is dropped and none is blank: a previous
 term pulled with a blank classification is Not known too (ISSUES I130).
@@ -99,15 +99,15 @@ groups. A reader that wants a classification group's students, to run an analysi
 asks `classification_groups()` for the classifications in it: the same statement read the other
 way. `by` is one of `STUDENT_TERM_SPLITS`:
 
-- `"classification"`: First term here, then the stages of
+- `"classification"`: New students, then the stages of
   `institution/<id>/student_classifications.csv` in its order under its names (an institution with
   six freshman-to-senior codes, or a program classified by its own levels, says there which codes
   are one stage), then a classification in no stage under its own name, then Not known.
-- `"first_term"`: a first term here, apart for a student who arrived first-time and one who arrived
-  as a transfer; Continuing where an earlier term at the level is on record, graded or not; Not
-  known where none is and the record shows no arrival that term.
+- `"first_term"`: a first term here, apart as New first-time students and New transfer students;
+  Continuing students where an earlier term at the level is on record, graded or not; Start not on
+  record where none is and the record shows no arrival that term.
 - `"arrival"`: how the record says the student arrived at the level, carried to every later term
-  of theirs there. It is read from the student's first term at the level **on the table passed
+  of theirs there: Started first-time, Started as a transfer, or Start not on record. It is read from the student's first term at the level **on the table passed
   in**, so a student whose first term there shows no arrival (a record that begins before the
   table does, a readmission, a change of level) has none on record. The app trims the table to
   `cedar_min_term`, so a student who arrived before it is in that group.

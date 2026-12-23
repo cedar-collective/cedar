@@ -240,9 +240,9 @@ test_that("CB01: persistence by classification counts each course term in the gr
                                                     student_terms = cb01$student_terms))
   # The groups in the order a page lists them: a first term, the stages in the
   # file's order, an unknown start last.
-  expect_equal(levels(result$group), c("First term here", "Juniors", "Seniors", "Not known"))
+  expect_equal(levels(result$group), c("New students", "Juniors", "Seniors", "Not known"))
   expect_equal(paste(result$group, result$outcome),
-               c("First term here pass", "Juniors fail", "Juniors pass", "Seniors pass", "Not known early drop",
+               c("New students pass", "Juniors fail", "Juniors pass", "Seniors pass", "Not known early drop",
                  "Not known pass"))
   expect_equal(result$n_students, c(2L, 1L, 2L, 1L, 1L, 1L))
   expect_equal(result$n_returned, c(1L, 1L, 1L, 1L, 1L, 1L))
@@ -257,7 +257,7 @@ test_that("CB01: persistence by classification counts each course term in the gr
   guarded <- suppressMessages(get_course_persistence(test_students_rp, test_degrees_rp,
                                                      utils::modifyList(cb01$opt, list(min_n = 2L)),
                                                      student_terms = cb01$student_terms))
-  expect_equal(paste(guarded$group, guarded$outcome), c("First term here pass", "Juniors pass"))
+  expect_equal(paste(guarded$group, guarded$outcome), c("New students pass", "Juniors pass"))
 })
 
 test_that("CB01: a classification in no stage keeps its own name, after the stages", {
@@ -266,7 +266,7 @@ test_that("CB01: a classification in no stage keeps its own name, after the stag
   opt$stages <- cb01$stages[cb01$stages$classification != "Senior", ]
   result <- suppressMessages(get_course_persistence(test_students_rp, test_degrees_rp, opt,
                                                     student_terms = cb01$student_terms))
-  expect_equal(levels(result$group), c("First term here", "Juniors", "Senior", "Not known"))
+  expect_equal(levels(result$group), c("New students", "Juniors", "Senior", "Not known"))
   expect_equal(result$n_students[result$group == "Senior"], 1L)
   # A split needs the student-term table, names a split CEDAR has, and stops
   # on a course term with no student-term.
@@ -291,12 +291,12 @@ test_that("CB01: a first term here or a later one, apart by how a first term's s
     test_students_rp, test_degrees_rp, utils::modifyList(cb01$opt, list(split = "first_term")),
     student_terms = cb01$student_terms))
   expect_equal(levels(result$group),
-               c("First term here, first-time", "First term here, transfer", "Continuing", "Not known"))
+               c("New first-time students", "New transfer students", "Continuing students", "Start not on record"))
   # RP_EDROP's previous term has no graded report: it is an earlier term all
   # the same, so the student is continuing. RP_BACK has none and no arrival.
   expect_equal(paste(result$group, result$outcome),
-               c("First term here, first-time pass", "First term here, transfer pass", "Continuing early drop",
-                 "Continuing fail", "Continuing pass", "Not known pass"))
+               c("New first-time students pass", "New transfer students pass", "Continuing students early drop",
+                 "Continuing students fail", "Continuing students pass", "Start not on record pass"))
   expect_equal(result$n_students, c(1L, 1L, 1L, 1L, 3L, 1L))
   expect_equal(result$n_returned, c(0L, 1L, 1L, 1L, 2L, 1L))
   # A source the table does not define has no group, and stops the call.
@@ -311,12 +311,12 @@ test_that("CB01: how a student arrived is carried to every later term of theirs 
   opt <- utils::modifyList(cb01$opt, list(split = "arrival"))
   result <- suppressMessages(get_course_persistence(test_students_rp, test_degrees_rp, opt,
                                                     student_terms = cb01$student_terms))
-  expect_equal(levels(result$group), c("Arrived first-time", "Arrived as a transfer", "Arrival not on record"))
+  expect_equal(levels(result$group), c("Started first-time", "Started as a transfer", "Start not on record"))
   # RP_REP's Fall 2020 term is a continuing term of a student who arrived as
   # a transfer: both of their course terms are in that group.
   expect_equal(paste(result$group, result$outcome),
-               c("Arrived first-time pass", "Arrived as a transfer pass", "Arrival not on record early drop",
-                 "Arrival not on record fail", "Arrival not on record pass"))
+               c("Started first-time pass", "Started as a transfer pass", "Start not on record early drop",
+                 "Start not on record fail", "Start not on record pass"))
   expect_equal(result$n_students, c(1L, 2L, 1L, 1L, 3L))
   expect_equal(result$n_returned, c(0L, 2L, 1L, 1L, 2L))
   # The arrival is the one at the term's own level. Give RP_GONE an earlier

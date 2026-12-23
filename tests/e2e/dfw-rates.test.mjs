@@ -175,7 +175,7 @@ try {
   const standing = await plot('standing_plot');
   ok(standing && standing.names.length >= 3 && standing.names.length <= 9,
      `the classification chart draws a few groups, not every one (${standing?.names.length} lines)`);
-  ok(standing && /^Every student/.test(standing.names[standing.names.length - 1]) && /^First term here/.test(standing.names[0]),
+  ok(standing && /^Every student/.test(standing.names[standing.names.length - 1]) && /^New students/.test(standing.names[0]),
      `it runs from a first term here to every student's line (${standing?.names[0]} … ${standing?.names[standing.names.length - 1]})`);
   ok(standing && standing.names.every((n) => !LEGEND_TREND_WORD.test(n)), `each line is named for its group, with no trend word (${standing?.names.slice(0, 2)})`);
   const latest = await readReactable(page, `${NS}standing_table`, { limit: 30 });

@@ -106,7 +106,7 @@ get_course_cohort_effect <- function(student_terms, attempts, opt = list(),
   }
 
   # ── The population: every member, with its next-term outcomes ─────────────
-  # A first term is the group "First term here" (shown_classification(), ISSUES I92).
+  # A first term is the group "New students" (shown_classification(), ISSUES I92).
   members <- with_shown_classification(student_terms) %>%
     filter(enrolled, student_classification %in% classification, term <= edge)
   if (!is.null(opt$term)) members <- members %>% filter(term %in% as.integer(opt$term))

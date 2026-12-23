@@ -51,7 +51,7 @@
           Full term               17.8% ->  37.8%  Steady
           Second half             32.5% ->  25.0%  Steady
         Who takes each, Fall 2022 (share of the format's attempts): Full term | Second half
-          First term here                 50.0%  50.0%
+          New students                    50.0%  50.0%
           Sophomore                       50.0%  50.0%
         Which majors take each, Fall 2022 (share of the kind's attempts, then of full term attempts)
           Second half, 40 attempts
@@ -73,7 +73,7 @@
           Hybrid                  10.0% ->  10.0%  Too few terms
           Not classified          40.0% ->  40.0%  Too few terms
         Who takes each, Fall 2022 (share of the format's attempts): In person | Online | Not classified
-          First term here                 50.0%  50.0%  50.0%
+          New students                    50.0%  50.0%  50.0%
           Sophomore                       50.0%  50.0%  50.0%
         Which majors take each, Fall 2022 (share of the kind's attempts, then of in person attempts)
           Online, 50 attempts
@@ -152,7 +152,7 @@
       We start with the grades and late withdrawals in lower division courses taught at every campus, Fall 2019 to Fall 2022 (4 fall terms). Each one is an attempt: one student in one course in one term.
       We put each attempt in a format using the class schedule. Length comes from the part of the term the section is listed in, and delivery from its delivery code. The list of codes is at the bottom of the page. A code that is not on the list is counted as Not classified.
       Each column is one format and adds to 100%. It shows what share of the format's attempts came from each group of students. The first column is all sections together.
-      The group is where the student stood when the term began: the registrar's classification at the end of their previous term, which goes by credits earned and includes transfer credit. First term here is a student's first term at their level, whether they came straight from high school or transferred. Not known means we have no record of the previous term.
+      The group is where the student stood when the term began: the registrar's classification at the end of their previous term, which goes by credits earned and includes transfer credit. New students are in their first term at their level, whether they came straight from high school or transferred. Not known means we have no record of the previous term.
       A format with fewer than 30 attempts that term has no column.
       Groups with less than 1% of the term's attempts are added together in one row.
       These figures are for Fall 2022, the latest term with grades.

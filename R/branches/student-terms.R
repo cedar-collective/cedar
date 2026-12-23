@@ -892,14 +892,14 @@ name_major_groups <- function(codes, dims) {
 
 # What a page groups and filters a student-term by when it reads
 # classification (ISSUES I92): the term's classification where it has one,
-# "First term here" on the first term at the level of a student whose record
+# "New students" (ARRIVAL_NEW_STUDENTS) on the first term at the level of a student whose record
 # says they arrived that term (first-time or transfer, one group), and "Not known" where
 # the previous term has no graded pull or no earlier term is on record. The
 # table keeps NA and the reason (`classification_source`); a reader shows the
 # group rather than dropping the rows. A previous term whose pull left the
 # classification blank is not known either, never a group with no name
 # (ISSUES I130).
-CLASSIFICATION_FIRST_TERM <- "First term here"
+CLASSIFICATION_FIRST_TERM <- ARRIVAL_NEW_STUDENTS
 CLASSIFICATION_NOT_KNOWN  <- "Not known"
 
 shown_classification <- function(classification, source) {
@@ -937,17 +937,17 @@ shown_classification <- function(classification, source) {
 #                   record
 STUDENT_TERM_SPLITS <- c("classification", "first_term", "arrival")
 STUDENT_TERM_FIRST_TERM_GROUPS <- c(
-  first_term_first_time  = "First term here, first-time",
-  first_term_transfer    = "First term here, transfer",
-  previous_term          = "Continuing",
-  previous_term_ungraded = "Continuing",
-  no_earlier_term        = CLASSIFICATION_NOT_KNOWN)
+  first_term_first_time  = ARRIVAL_NEW_FIRST_TIME,
+  first_term_transfer    = ARRIVAL_NEW_TRANSFER,
+  previous_term          = ARRIVAL_CONTINUING,
+  previous_term_ungraded = ARRIVAL_CONTINUING,
+  no_earlier_term        = ARRIVAL_START_NOT_ON_RECORD)
 STUDENT_TERM_ARRIVAL_GROUPS <- c(
-  first_term_first_time  = "Arrived first-time",
-  first_term_transfer    = "Arrived as a transfer",
-  previous_term          = "Arrival not on record",
-  previous_term_ungraded = "Arrival not on record",
-  no_earlier_term        = "Arrival not on record")
+  first_term_first_time  = ARRIVAL_STARTED_FIRST_TIME,
+  first_term_transfer    = ARRIVAL_STARTED_TRANSFER,
+  previous_term          = ARRIVAL_START_NOT_ON_RECORD,
+  previous_term_ungraded = ARRIVAL_START_NOT_ON_RECORD,
+  no_earlier_term        = ARRIVAL_START_NOT_ON_RECORD)
 
 #' The group each row's student was in when its term began
 #'

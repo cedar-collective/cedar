@@ -626,7 +626,7 @@ test_that("unm_credit_band carries the same guard as the other credit axes", {
 test_that("classification axis reads the student-term table, not the course row", {
   # Every course row says Senior; the table keeps the fixture's progression,
   # and the axis follows the table. A first term has a column of its own (0,
-  # First term here): CHEM 1215 is every taker's first term (ISSUES I92).
+  # New students): CHEM 1215 is every taker's first term (ISSUES I92).
   rows <- dplyr::mutate(pathway_students, student_classification = "Senior")
   result <- suppressMessages(get_course_timing(
     rows, pathway_population,

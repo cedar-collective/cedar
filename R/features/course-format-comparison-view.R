@@ -37,7 +37,7 @@ COURSE_FORMAT_OTHER_STEP_LABELS <- c(delivery = "+ same length of section", leng
 COURSE_FORMAT_REFERENCE_WORDS <- c(delivery = "in-person sections", length = "full-term sections")
 
 #' The measures the steps table shows, each as it names them.
-COURSE_FORMAT_MEASURE_LABELS <- c(gpa_entering = "GPA coming in", first_term = "In their first term here")
+COURSE_FORMAT_MEASURE_LABELS <- c(gpa_entering = "GPA coming in", first_term = ARRIVAL_NEW_STUDENTS)
 
 # The comparison, checked.
 .course_format_compare <- function(cmp) {

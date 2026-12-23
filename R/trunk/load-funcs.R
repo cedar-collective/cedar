@@ -51,6 +51,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("lists/campuses.R")           # campus constants from campuses.csv, campus guards
   source_file("lists/campus_choices.R")     # the labelled list a campus box offers
   source_file("lists/student_levels.R")     # student level codes and their source spellings, from student_levels.csv
+  source_file("lists/student_arrivals.R")   # the words for how a student came to their level (first-time, transfer)
   source_file("lists/student_classifications.R")  # the stages of study classifications belong to, from student_classifications.csv
   source_file("lists/seat_fill.R")          # near full / full seat fill levels
   source_file("lists/trend_words.R")        # a trend verdict in a chart's legend

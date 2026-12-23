@@ -27,6 +27,7 @@ retentionEnteringClassesUI <- function(id) {
       method = uiOutput(ns("method_milestones")), concept = "retention.entering-classes",
       radioButtons(ns("entry"), "Entering students", choices = RETENTION_ENTRY_CHOICES,
                    selected = "first_time", inline = TRUE),
+      checkboxInput(ns("full_time"), FULL_TIME_FIRST_TERM_LABEL, value = FALSE),
       uiOutput(ns("milestones_status")),
       plotly::plotlyOutput(ns("milestones_plot"), height = "380px")
     ),
@@ -48,16 +49,24 @@ retentionEnteringClassesUI <- function(id) {
   )
 }
 
-# Who an entering class holds: the page's choices, and what each asks the cone
-# for. Full-time is the time status of the entering term.
-RETENTION_ENTRY_CHOICES <- c("First-time" = "first_time", "First-time, full-time" = "first_time_ft",
-                             "New transfer" = "transfer", "Everyone new at this level" = "all")
+# Who an entering class holds: the page's choices, in the words every page
+# uses (R/lists/student_arrivals.R), and what each asks the cone for. Full-time
+# narrows any of them, never a choice of its own (the user found "First-time"
+# beside "First-time, full-time" left the overlap unsaid): the time status of
+# the entering term, its option named with "_ft" (retention_entry_option()).
+RETENTION_ENTRY_CHOICES <- stats::setNames(c("first_time", "transfer", "all"),
+                                           c(ARRIVAL_NEW_FIRST_TIME, ARRIVAL_NEW_TRANSFER,
+                                             "Every new student at this level"))
 RETENTION_ENTRY_OPTIONS <- list(
   first_time = list(entry = "first_time", time_status = NULL),
   first_time_ft = list(entry = "first_time", time_status = "FT"),
   transfer = list(entry = "transfer", time_status = NULL),
-  all = list(entry = "all", time_status = NULL)
+  transfer_ft = list(entry = "transfer", time_status = "FT"),
+  all = list(entry = "all", time_status = NULL),
+  all_ft = list(entry = "all", time_status = "FT")
 )
+# The option a choice and the full-time box name: "first_time", "first_time_ft".
+retention_entry_option <- function(entry, full_time) paste0(entry, if (isTRUE(full_time)) "_ft")
 
 .retention_entry_note <- function(entry, type, n_summer_starts) {
   switch(entry,
@@ -66,7 +75,7 @@ RETENTION_ENTRY_OPTIONS <- list(
       "Students who took college courses in high school join the class of the term the registrar first calls them ",
       "first-time, which may be later than their first course here. Students who started in the summer and were enrolled ",
       "that fall are in the fall class, as federal reporting counts them (", fmt_count(n_summer_starts),
-      " across these classes). The full-time choice keeps only those who were full-time in their first term."),
+      " across these classes)."),
     transfer = paste0("We start with the students the registrar recorded as new transfers in each ", type,
                       " term who were enrolled in it."),
     all = paste0("We start with every student whose first term here at this level was a ", type,
@@ -114,7 +123,10 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
   moduleServer(id, function(input, output, session) {
     tables <- list(student_terms = student_terms, attempts = attempts, degrees = degrees, programs = programs,
                    edges = edges)
-    jobs <- reactive({ sc <- scope(); req(sc, input$entry); retention_entering_jobs(tables, sc, input$entry) })
+    jobs <- reactive({
+      sc <- scope(); req(sc, input$entry)
+      retention_entering_jobs(tables, sc, retention_entry_option(input$entry, input$full_time))
+    })
     # Each class in the summer after its first spring.
     summer <- reactive(shared(jobs()$summer, "Summer"))
     summer_rows <- reactive({ s <- summer(); req(s); summer_return_by_taking(s) })
@@ -168,7 +180,10 @@ retentionEnteringClassesServer <- function(id, student_terms, degrees, programs,
     output$method_milestones <- renderUI({
       ms <- milestones(); req(ms)
       cedar_method_notes(
-        start = .retention_entry_note(attr(ms, "entry"), tolower(names(RETENTION_TERM_TYPES)[RETENTION_TERM_TYPES == scope()$term_type]), attr(ms, "n_summer_starts")),
+        start = c(.retention_entry_note(attr(ms, "entry"), tolower(names(RETENTION_TERM_TYPES)[RETENTION_TERM_TYPES == scope()$term_type]), attr(ms, "n_summer_starts")),
+                  if (isTRUE(input$full_time)) paste0(
+                    "With ", tolower(FULL_TIME_FIRST_TERM_LABEL), " ticked, we keep only the students the registrar ",
+                    "recorded as full-time in their first term.")),
         count = c(
           "We follow each class and, one to four semesters later, count how many of its students were enrolled that term, on any campus, or had finished a degree by then. The share is out of everyone who started in the class.",
           "The entering term is the 1st semester, so the 3rd semester is one year later. That is the figure most people mean by retention. We skip summer.",

@@ -98,18 +98,18 @@
     Code
       cat(lines[grepl("semester|no start", lines)], sep = "\n")
     Output
-      First-time students, 1st semester, Fall 2022, returned by signs: no sign 78.0% (156 of 200); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
-      First-time students, 3rd semester, Fall 2022, returned by signs: no sign 85.0% (85 of 100); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
-      First-time students, 5th semester, Fall 2022, returned by signs: no sign 80.0% (80 of 100); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
-      First-time students, 8th semester (spring start), Fall 2022, returned by signs: no sign 83.3% (5 of 6); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
-      Transfer students, 1st semester, Fall 2022, returned by signs: no sign 75.0% (30 of 40); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
-      First-time students, 1st semester: 82.0% in Fall 2023; rising.
-      First-time students, 3rd semester: 85.0% in Fall 2023; steady.
-      First-time students, 5th semester: 74.0% in Fall 2023; falling.
-      First-time students, 8th semester (spring start): 83.3% in Fall 2023; steady.
-      Transfer students, 1st semester: 75.0% in Fall 2023; steady.
+      Started first-time, 1st semester, Fall 2022, returned by signs: no sign 78.0% (156 of 200); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      Started first-time, 3rd semester, Fall 2022, returned by signs: no sign 85.0% (85 of 100); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      Started first-time, 5th semester, Fall 2022, returned by signs: no sign 80.0% (80 of 100); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      Started first-time, 8th semester (spring start), Fall 2022, returned by signs: no sign 83.3% (5 of 6); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      Started as a transfer, 1st semester, Fall 2022, returned by signs: no sign 75.0% (30 of 40); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      Started first-time, 1st semester: 82.0% in Fall 2023; rising.
+      Started first-time, 3rd semester: 85.0% in Fall 2023; steady.
+      Started first-time, 5th semester: 74.0% in Fall 2023; falling.
+      Started first-time, 8th semester (spring start): 83.3% in Fall 2023; steady.
+      Started as a transfer, 1st semester: 75.0% in Fall 2023; steady.
       In no semester's line: 16 with no start on record, 24 after their 8th semester, 0 in a semester reaching back before the arrival records (Spring 2016).
-      First-time students, semesters not read in the latest term, left out: 1.
+      Started first-time, semesters not read in the latest term, left out: 1.
 
 # RT05: a semester's chart is its own students' lines, with one figure and no trend word
 
@@ -146,11 +146,11 @@
       cat(grep("returned by signs", format_retention_dashboard(p), value = TRUE),
       sep = "\n")
     Output
-      First-time students, 1st semester, Fall 2022, returned by signs: no sign 100.0% (150 of 150); one sign 20.0% (6 of 30); two signs 0.0% (0 of 14); three or more 0.0% (0 of 6).
-      First-time students, 3rd semester, Fall 2022, returned by signs: no sign 94.4% (85 of 90); one sign 0.0% (0 of 10); two signs — (0 of 0); three or more — (0 of 0).
-      First-time students, 5th semester, Fall 2022, returned by signs: no sign 80.0% (80 of 100); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
-      First-time students, 8th semester (spring start), Fall 2022, returned by signs: no sign 83.3% (5 of 6); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
-      Transfer students, 1st semester, Fall 2022, returned by signs: no sign 85.7% (30 of 35); one sign — (0 of 0); two signs 0.0% (0 of 5); three or more — (0 of 0).
+      Started first-time, 1st semester, Fall 2022, returned by signs: no sign 100.0% (150 of 150); one sign 20.0% (6 of 30); two signs 0.0% (0 of 14); three or more 0.0% (0 of 6).
+      Started first-time, 3rd semester, Fall 2022, returned by signs: no sign 94.4% (85 of 90); one sign 0.0% (0 of 10); two signs — (0 of 0); three or more — (0 of 0).
+      Started first-time, 5th semester, Fall 2022, returned by signs: no sign 80.0% (80 of 100); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      Started first-time, 8th semester (spring start), Fall 2022, returned by signs: no sign 83.3% (5 of 6); one sign — (0 of 0); two signs — (0 of 0); three or more — (0 of 0).
+      Started as a transfer, 1st semester, Fall 2022, returned by signs: no sign 85.7% (30 of 35); one sign — (0 of 0); two signs 0.0% (0 of 5); three or more — (0 of 0).
 
 # RS01: the page says who it counts: the level's students by how they started, other levels left out
 

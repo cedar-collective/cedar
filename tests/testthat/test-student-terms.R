@@ -347,7 +347,7 @@ test_that("ST02: a pull is after its term's grades only when most of its rows ca
     "sem_credits_earned")
 })
 
-test_that("ST02: a page shows a first term as First term here and an unknown start as Not known (I92)", {
+test_that("ST02: a page shows a first term as New students and an unknown start as Not known (I92)", {
   st <- st02()
   rows <- dplyr::distinct(test_students_st02, student_id, term) %>% dplyr::mutate(term = as.integer(term))
   shown <- attach_student_descriptions(rows, st, "student_classification")

@@ -18,7 +18,7 @@
 # with a stated start of term), next semester on ABQ:
 #
 #   group            students  share  passed / back  did not pass / back
-#   First term here      2      2/7       2 / 1            0
+#   New students      2      2/7       2 / 1            0
 #   Juniors              3      3/7       2 / 1            1 / 1
 #   Seniors              1      1/7       1 / 1            0
 #   Not known            1      1/7       1 / 1            0   (its early drop is in neither)
@@ -199,7 +199,7 @@ test_that("CB01: by classification sets each group's share of the course beside 
   expect_equal(downstream_glance(persistence = rows)[[1]]$scope, campus)
   view <- downstream_glance_by_classification(rows, campus, min_n = 1L)
   expect_equal(view$status, "ready")
-  expect_equal(view$rows$group, c("First term here", "Juniors", "Seniors", "Not known"))
+  expect_equal(view$rows$group, c("New students", "Juniors", "Seniors", "Not known"))
   expect_false(any(view$rows$combined))
   # A group's students are those who passed or did not pass: Not known's
   # early drop is in neither, so the group is one student and not two.
@@ -215,7 +215,7 @@ test_that("CB01: by classification sets each group's share of the course beside 
   # rows of their own: they are one last row together, with students and a
   # share and no rate, and the shares still add to the whole.
   guarded <- downstream_glance_by_classification(rows, campus, min_n = 2L)
-  expect_equal(guarded$rows$group, c("First term here", "Juniors", "2 smaller groups"))
+  expect_equal(guarded$rows$group, c("New students", "Juniors", "2 smaller groups"))
   expect_equal(guarded$rows$combined, c(FALSE, FALSE, TRUE))
   expect_equal(guarded$rows$n_students, c(2L, 3L, 2L))
   expect_equal(guarded$n_students, view$n_students)
@@ -244,7 +244,7 @@ test_that("CB01: by classification sets each group against similar students who 
   # The rest of the table is as it was without the comparison.
   expect_null(plain$similar)
   expect_equal(view$rows[names(plain$rows)], plain$rows)
-  expect_equal(view$rows$group, c("First term here", "Juniors", "Seniors", "Not known"))
+  expect_equal(view$rows$group, c("New students", "Juniors", "Seniors", "Not known"))
   # Juniors and Not known were compared; the other two groups have no taker.
   expect_equal(view$rows$similar_n, c(NA, 1L, NA, 2L))
   expect_equal(view$rows$similar_taker_rate, c(NA, 1, NA, 0))
@@ -260,7 +260,7 @@ test_that("CB01: by classification sets each group against similar students who 
   expect_equal(guarded$rows$similar_taker_rate, c(NA, NA, NA, 0))
   # The smaller groups together are no group's name: they have no comparison.
   combined <- downstream_glance_by_classification(rows, "ABQ", min_n = 2L, similar_groups = similar, similar_meta = meta)
-  expect_equal(combined$rows$group, c("First term here", "Juniors", "2 smaller groups"))
+  expect_equal(combined$rows$group, c("New students", "Juniors", "2 smaller groups"))
   expect_equal(combined$rows$similar_n, c(NA, 1L, NA))
   # Stated here: the Juniors' gap judged beyond chance, each way.
   judged <- function(verdict) {

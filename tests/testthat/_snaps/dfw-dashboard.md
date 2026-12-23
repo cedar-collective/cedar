@@ -167,10 +167,10 @@
         University College                    30.0% ->   7.5%  falling (better)
       
       7. By classification, where each student stood when the term began (first term -> last, trend)
-        First term here                       25.7% ->  34.3%  steady
+        New students                          25.7% ->  34.3%  steady
         Sophomore                             20.0% ->  30.0%  steady
         Fall 2022: share of attempts -> share of DFW grades
-          First term here                    50.0% of attempts (70), 53.3% of DFW grades (24)
+          New students                       50.0% of attempts (70), 53.3% of DFW grades (24)
           Sophomore                          50.0% of attempts (70), 46.7% of DFW grades (21)
 
 # who struggles in every course: the groups and courses on the page, and its text preview
@@ -185,8 +185,8 @@
           Race and ethnicity               Hispanic                28.1% of     96 attempts, others  16.7%:  +11.5; same GPA    —
           Race and ethnicity               White                   18.8% of     48 attempts, others  26.5%:   -7.7; same GPA   +7.1
           Race and ethnicity               Asian                    0.0% of      6 attempts, others  25.0%:    —; same GPA    —
-          High-school GPA, first term here 2.76 to 3.25            41.7% of     36 attempts, others   0.0%:  +41.7; same GPA    —
-          High-school GPA, first term here above 3.75               0.0% of     12 attempts, others  41.7%:  -41.7; same GPA    —
+          High-school GPA (new students)   2.76 to 3.25            41.7% of     36 attempts, others   0.0%:  +41.7; same GPA    —
+          High-school GPA (new students)   above 3.75               0.0% of     12 attempts, others  41.7%:  -41.7; same GPA    —
         Left out of the same-GPA gap: 6 of 150 attempts in these terms, with no GPA history we can rebuild.
         Courses whose students get DFW grades in more of their other courses than students with the same GPA (1 of 2 read; beyond chance in 3 or more terms):
           ENGL 1110X (ABQ)    75.0% in their other courses against  25.0% expected  +50.0  (12 students)

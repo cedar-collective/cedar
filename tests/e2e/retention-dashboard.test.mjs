@@ -620,6 +620,14 @@ try {
   await requireIds(page, [`${CL}entry`, `${CL}milestones_plot`, `${CL}summer_plot`, `${CL}summer_courses`]);
   const entry = await page.$eval(`input[name="${CL}entry"]:checked`, (el) => el.value);
   ok(entry === 'first_time', `the entering classes open on first-time students (${entry})`);
+  const entryWords = await page.evaluate((cl) => ({
+    choices: [...document.querySelectorAll(`input[name="${cl}entry"]`)].map((el) => el.parentElement.textContent.trim()),
+    fullTime: document.getElementById(`${cl}full_time`)?.closest('.checkbox')?.textContent.trim(),
+    ticked: document.getElementById(`${cl}full_time`)?.checked,
+  }), CL);
+  ok(entryWords.choices.join('|') === 'New first-time students|New transfer students|Every new student at this level' &&
+     entryWords.fullTime === 'Full-time in their first term only' && entryWords.ticked === false,
+     `the classes are named in the shared words, full-time a box of its own, not ticked (${entryWords.choices.join('|')}; ${entryWords.fullTime})`);
   const firstClasses = await classLines();
   ok(firstClasses && firstClasses.names.length === 4 && /2nd semester/.test(firstClasses.names[0]),
      `a line for each of four semesters (${firstClasses?.names.join(', ')})`);
@@ -732,6 +740,18 @@ try {
   ok(JSON.stringify(overallAfter?.y) === JSON.stringify(ln?.y), 'who a class holds changes the entering classes only: the return line is as it was');
   ok((await outputsInError(page, NS)).length === 0, `no output in error for transfer classes (${(await outputsInError(page, NS)).join('; ')})`);
   await setInput(page, `${CL}entry`, 'first_time');
+  await waitForIdle(page, { timeout: 300000 });
+  const firstTimeAgain = await classLines();
+  await setInput(page, `${CL}full_time`, true);
+  const fullTimeRead = await waitFor(page, (id, before) => {
+    const r = document.getElementById(id);
+    const p = r?.classList.contains('js-plotly-plot') ? r : r?.querySelector('.js-plotly-plot');
+    return !!p?.data?.length && JSON.stringify(p.data.map((d) => d.y)) !== before;
+  }, { timeout: 300000, args: [`${CL}milestones_plot`, firstTimeAgain?.y] });
+  await waitForIdle(page, { timeout: 300000 });
+  ok(fullTimeRead && (await outputsInError(page, NS)).length === 0,
+     'ticking full-time narrows the first-time classes, with no output in error');
+  await setInput(page, `${CL}full_time`, false);
   await waitForIdle(page, { timeout: 300000 });
   ok((await outputsInError(page, NS)).length === 0, `no output in error on fall terms (${(await outputsInError(page, NS)).join('; ')})`);
   await setInput(page, `${NS}term_type`, 'spring');

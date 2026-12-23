@@ -120,7 +120,7 @@ test_that("who takes each format is a share of the format's attempts, not of the
   t <- course_format_who_table(p, "length")
   # First half (ten attempts) is under the floor and has no column.
   expect_equal(unname(t$formats), c("Full term", "Second half"))
-  expect_equal(t$rows$student_group, c("First term here", "Sophomore"))
+  expect_equal(t$rows$student_group, c("New students", "Sophomore"))
   expect_equal(t$rows$all, c(0.5, 0.5))
   expect_equal(t$rows$f1, c(0.5, 0.5))
   expect_equal(t$rows$f2, c(0.5, 0.5))

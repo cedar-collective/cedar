@@ -34,7 +34,7 @@ RETURN_AFTER_DROP_STEP_LABELS <- c(
   gpa = "Also the same GPA coming in",
   credits = "Also as many credits still taken in full-term classes")
 # What the steps table reports for each measure.
-RETURN_AFTER_DROP_MEASURE_LABELS <- c(gpa_entering = "GPA coming in", first_term = "In their first term here",
+RETURN_AFTER_DROP_MEASURE_LABELS <- c(gpa_entering = "GPA coming in", first_term = ARRIVAL_NEW_STUDENTS,
                                       credits_kept = "Full-term credits kept")
 
 .rad_check <- function(result, kind = NULL, option = NULL) {

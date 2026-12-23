@@ -200,7 +200,7 @@ prepare_course_similar_students <- function(student_terms, attempts, applicants,
   }
 
   # ── The population, one row per member, with its three outcomes ───────────
-  # A first term is the group "First term here" (shown_classification(), ISSUES I92).
+  # A first term is the group "New students" (shown_classification(), ISSUES I92).
   members <- with_shown_classification(student_terms) %>%
     filter(enrolled, student_classification %in% classification, term <= edge)
   if (!is.null(opt$term)) members <- members %>% filter(term %in% as.integer(opt$term))

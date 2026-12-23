@@ -71,6 +71,9 @@ changelog:
       - kind: easier
         text: "Retention for one college, on falls, opens at once: every college's page is made ahead each morning, where picking one used to mean a minute's wait."
         tab: "retention"
+      - kind: clearer
+        text: "One set of words for how students came to UNM, on every page: New first-time students and New transfer students in their first term, Continuing students after it, Started first-time or Started as a transfer for how a student first came, and Start not on record. On Retention's entering classes, full-time is a box that narrows any group, not a choice beside First-time."
+        tab: "retention"
 
   - version: "v2.6.0"
     date: "2026-12-12"

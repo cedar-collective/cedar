@@ -131,7 +131,7 @@ In code: `R/cones/dfw-section-spread.R`.
 ## By student group {#by-group}
 
 Each attempt goes to the group its student was in when the term began: the registrar's
-classification at the end of the previous term, or *First term here*. A term's own classification is
+classification at the end of the previous term, or *New students*. A term's own classification is
 not used, because it changes when that term's grades are posted.
 
 The rate and the trend rule are the same as above. A group is drawn when it has at least 1% of the

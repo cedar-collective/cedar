@@ -233,11 +233,11 @@ test_that("who drops is counted off each registration, in the group its student 
   expect_equal(load$n[c(bands, DROP_LOAD_OTHER_LEVELS)], stats::setNames(c(3, 5, 6, 6, 3), c(bands, DROP_LOAD_OTHER_LEVELS)))
   expect_equal(load$late[c(bands, DROP_LOAD_OTHER_LEVELS)], stats::setNames(c(1, 0, 0, 1, 0), c(bands, DROP_LOAD_OTHER_LEVELS)))
   first <- sums(fall, "first_term")
-  expect_equal(first$n[["Continuing"]], 12)
-  expect_equal(first$late[["Continuing"]], 2)
-  expect_equal(first$n[["First term here, first-time"]], 5)
-  expect_equal(first$early[["First term here, first-time"]], 2)
-  expect_equal(first$n[["First term here, transfer"]], 6)
+  expect_equal(first$n[["Continuing students"]], 12)
+  expect_equal(first$late[["Continuing students"]], 2)
+  expect_equal(first$n[["New first-time students"]], 5)
+  expect_equal(first$early[["New first-time students"]], 2)
+  expect_equal(first$n[["New transfer students"]], 6)
   standing <- sums(fall, "classification")
   expect_equal(standing$n[["Juniors"]], 6)
   expect_equal(standing$n[["Seniors"]], 3)
@@ -249,7 +249,7 @@ test_that("who drops is counted off each registration, in the group its student 
   # A student in Fall 2019 is in that term's group: DW01-1 was in their
   # first term, then continuing.
   fall19 <- counts[counts$term == 201980L, , drop = FALSE]
-  expect_equal(sums(fall19, "first_term")$n[["First term here, first-time"]], 5)
+  expect_equal(sums(fall19, "first_term")$n[["New first-time students"]], 5)
   # A load on a band's edge is in the band it begins: 15 and 12 credits.
   expect_equal(sums(fall19, "load")$n[c("15 to 17 credits", "12 to 14 credits")],
                c(`15 to 17 credits` = 5, `12 to 14 credits` = 4))
@@ -298,7 +298,7 @@ test_that("Who Drops sets each group against every student, and reads credit loa
   expect_true(DROP_LOAD_OTHER_LEVELS %in% table$rows$group)
   # The figure: the group drawn with the highest share, against every student.
   found <- drops_where_takeaway(p, "first_term", "late")
-  expect_equal(found$parts$label, c("Continuing", DROPS_EVERY_STUDENT))
+  expect_equal(found$parts$label, c("Continuing students", DROPS_EVERY_STUDENT))
   expect_equal(found$value, 100 * 2 / 11 - 100 * 2 / 19)
   # A major is named with its code, a pre-major said to be one; a code the
   # mapping file has no row for is its code.

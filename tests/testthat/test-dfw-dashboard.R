@@ -32,7 +32,7 @@ test_that("the series reads campus and college apart", {
 
 test_that("the series reads each class standing apart, off the student-term table", {
   s <- get_dfw_term_series(df_attempts, df01_fall_opt, "student_group", student_terms = df_student_terms)
-  first <- s$terms[s$terms$student_group == "First term here", ]
+  first <- s$terms[s$terms$student_group == "New students", ]
   soph <- s$terms[s$terms$student_group == "Sophomore", ]
   expect_equal(first$term, c(201980L, 202080L, 202180L, 202280L))
   expect_equal(first$n_attempts, rep(70L, 4))
@@ -44,8 +44,8 @@ test_that("the series reads each class standing apart, off the student-term tabl
   expect_equal(first$n_dfw + soph$n_dfw, whole$n_dfw)
   expect_equal(first$n_attempts + soph$n_attempts, whole$n_attempts)
   # A first term here is listed before the standings.
-  expect_equal(levels(droplevels(s$terms$student_group)), c("First term here", "Sophomore"))
-  expect_setequal(as.character(s$trend$student_group), c("First term here", "Sophomore"))
+  expect_equal(levels(droplevels(s$terms$student_group)), c("New students", "Sophomore"))
+  expect_setequal(as.character(s$trend$student_group), c("New students", "Sophomore"))
 
   # The standing is the student-term table's: without it the call stops.
   expect_error(get_dfw_term_series(df_attempts, df01_fall_opt, "student_group"), "cedar_student_terms")
@@ -59,7 +59,7 @@ test_that("the dashboard's last term sets each standing's attempts beside its DF
   p <- build_dfw_dashboard(df_attempts, test_dims, df01_fall_opt, student_terms = df_student_terms)
   last <- dfw_standing_table(p)
   expect_equal(last$term, 202280L)
-  expect_equal(last$rows$student_group, c("First term here", "Sophomore"))
+  expect_equal(last$rows$student_group, c("New students", "Sophomore"))
   expect_equal(last$rows$n_attempts, c(70L, 70L))
   expect_equal(last$rows$share_attempts, c(0.5, 0.5))
   expect_equal(last$rows$n_dfw, c(24L, 21L))
@@ -79,18 +79,18 @@ test_that("the dashboard's last term sets each standing's attempts beside its DF
   expect_equal(nrow(dfw_standing_trend_table(small)), 0L)
 
   # The trend table lists the groups in their own order.
-  expect_equal(dfw_standing_trend_table(p)$label, c("First term here", "Sophomore"))
+  expect_equal(dfw_standing_trend_table(p)$label, c("New students", "Sophomore"))
 
   # The chart: a line a group and every student's, over the same falls.
   lines <- prepare_dfw_standing_plot_data(p)
-  expect_equal(levels(lines$line), c("First term here", "Sophomore", "Every student"))
+  expect_equal(levels(lines$line), c("New students", "Sophomore", "Every student"))
   expect_equal(lines$n_dfw[lines$line == "Every student"], c(32L, 44L, 32L, 45L))
   expect_equal(lines$n_dfw[lines$line == "Sophomore"], c(14L, 20L, 15L, 21L))
   expect_equal(unique(lines$everyone[lines$line == "Every student"]), TRUE)
   # A group under the chart's share of the latest term's attempts is not
   # drawn, nor is more than the largest `max_lines`.
   expect_equal(levels(prepare_dfw_standing_plot_data(p, min_share = 0.6)$line), "Every student")
-  expect_equal(levels(prepare_dfw_standing_plot_data(p, max_lines = 1L)$line), c("First term here", "Every student"))
+  expect_equal(levels(prepare_dfw_standing_plot_data(p, max_lines = 1L)$line), c("New students", "Every student"))
 
   # The one figure a chart of lines finds (rate_lines_takeaway()), over these
   # lines. A gap is read in the latest term both lines have: a first line
@@ -111,17 +111,17 @@ test_that("the dashboard's last term sets each standing's attempts beside its DF
                c(falls[[3]], before$dfw_pct[before$line == "Sophomore"] - before$dfw_pct[before$line == "Every student"]))
   # A figure is the first line drawn that has a value, named to its reading.
   first <- rate_lines_takeaway(lines, "figure", function(line) paste("DFW rate,", line), y = "dfw_pct")
-  expect_identical(first$reading, "DFW rate, First term here")
+  expect_identical(first$reading, "DFW rate, New students")
   expect_null(first$parts)
   # A total adds the coloured lines' counts, never the dotted line's.
   total <- rate_lines_takeaway(lines, "total", "DFW grades", y = "n_dfw", percent = FALSE)
   expect_equal(total$value, sum(last$n_dfw[!last$everyone]))
-  expect_identical(total$parts$label, c("First term here", "Sophomore"))
+  expect_identical(total$parts$label, c("New students", "Sophomore"))
   # A line that stopped before the latest term has no one to add in it.
   stopped <- lines
   stopped$n_dfw[stopped$line == "Sophomore" & stopped$term == falls[[4]]] <- NA_integer_
   alone <- rate_lines_takeaway(stopped, "total", "DFW grades", y = "n_dfw", percent = FALSE)
-  expect_equal(c(alone$term, alone$value), c(falls[[4]], last$n_dfw[last$line == "First term here"]))
+  expect_equal(c(alone$term, alone$value), c(falls[[4]], last$n_dfw[last$line == "New students"]))
   expect_null(alone$parts)
   # No parts past max_parts lines: the chart has them.
   expect_null(rate_lines_takeaway(lines, "total", "DFW grades", y = "n_dfw", percent = FALSE, max_parts = 1L)$parts)

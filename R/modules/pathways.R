@@ -518,8 +518,8 @@ pathwaysUI <- function(id, campus_choices, program_choices = character(),
                 selectizeInput(ns("ct_start_class"), "How they started here",
                               choices  = c(
                                 "All students" = "",
-                                "First-time"   = "Freshman",
-                                "Transfer"     = "Transfer"
+                                stats::setNames("Freshman", ARRIVAL_STARTED_FIRST_TIME),
+                                stats::setNames("Transfer", ARRIVAL_STARTED_TRANSFER)
                               ),
                               selected = "",
                               options  = list(allowEmptyOption = TRUE))

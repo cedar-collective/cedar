@@ -32,7 +32,7 @@ DROPS_BY <- c("College" = "college", "Course level" = "level", "Section length" 
               "Campus" = "campus")
 # What the Who section reads them apart by: groups of students
 # (drop_counts_by_student()'s columns).
-DROPS_WHO <- c("Class standing" = "classification", "First term or continuing" = "first_term",
+DROPS_WHO <- c("Class standing" = "classification", "New or continuing" = "first_term",
                "Credit load" = "load", "Major" = "major")
 
 DROPS_TERM_TYPES <- c(Fall = "fall", Spring = "spring", Summer = "summer")

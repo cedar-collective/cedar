@@ -32,13 +32,13 @@
       By class standing, Fall 2020:
         Juniors                             1 late (20.0% of 5 at census), 1 early drops
         Seniors                             1 late (33.3% of 3 at census), 0 early drops
-        First term here                     0 late (0.0% of 8 at census), 3 early drops
+        New students                        0 late (0.0% of 8 at census), 3 early drops
         Graduate, First Masters             0 late (0.0% of 3 at census), 0 early drops
       
-      By first term or continuing, Fall 2020:
-        Continuing                          2 late (18.2% of 11 at census), 1 early drops
-        First term here, first-time         0 late (0.0% of 3 at census), 2 early drops
-        First term here, transfer           0 late (0.0% of 5 at census), 1 early drops
+      By new or continuing, Fall 2020:
+        Continuing students                 2 late (18.2% of 11 at census), 1 early drops
+        New first-time students             0 late (0.0% of 3 at census), 2 early drops
+        New transfer students               0 late (0.0% of 5 at census), 1 early drops
       
       By credit load, Fall 2020:
         Under 12 credits                    1 late (33.3% of 3 at census)

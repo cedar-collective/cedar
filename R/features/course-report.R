@@ -897,7 +897,7 @@ COURSE_PERSISTENCE_GROUP_MIN_N <- 10L
 # section opens on.
 COURSE_PERSISTENCE_SPLITS <- list(
   classification = list(label = "Classification", column = "When the term began"),
-  first_term     = list(label = "First term here or continuing", column = "When the term began"),
+  first_term     = list(label = "New or continuing", column = "When the term began"),
   arrival        = list(label = "How they arrived", column = "How they arrived"))
 
 #' Coming Back's groups side by side: who passed and who did not, and who came back

@@ -104,7 +104,7 @@ get_return_rates <- function(student_terms, opt = list(), degrees = NULL) {
   min_n <- as.integer(opt$min_n %||% 10L)
 
   rows <- student_terms %>% filter(enrolled, term <= edge)
-  # A first term is the group "First term here" (shown_classification(), ISSUES I92).
+  # A first term is the group "New students" (shown_classification(), ISSUES I92).
   if ("student_classification" %in% group_cols) rows <- with_shown_classification(rows)
   if (!is.null(opt$term_type)) rows <- rows %>% filter(get_term_type(term) %in% opt$term_type)
   # The scope picks the students; their return is read UNM-wide.

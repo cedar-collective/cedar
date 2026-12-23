@@ -95,7 +95,7 @@ retentionDashboardUI <- function(id, campuses, colleges) {
             "over time; the next section follows each class."),
       method = uiOutput(ns("method_overall")), concept = "retention.return-rate",
       fluidRow(
-        column(6, radioButtons(ns("stage_entry"), "Students who started as",
+        column(6, radioButtons(ns("stage_entry"), "Students",
                                choices = stats::setNames(names(RETENTION_STAGE_ENTRIES), unname(RETENTION_STAGE_ENTRIES)),
                                selected = "first_time", inline = TRUE)),
         column(6, radioButtons(ns("stage_started"), "In",
@@ -131,7 +131,7 @@ retentionDashboardUI <- function(id, campuses, colleges) {
         "For the students at one point in their time here, such as their 1st semester, how often did those with none, one, two or more warning signs come back?",
         method = uiOutput(ns("method_sign_stage")),
         fluidRow(
-          column(6, radioButtons(ns("sign_entry"), "Students who started as",
+          column(6, radioButtons(ns("sign_entry"), "Students",
                                  choices = stats::setNames(names(RETENTION_STAGE_ENTRIES), unname(RETENTION_STAGE_ENTRIES)),
                                  selected = "first_time", inline = TRUE)),
           # Filled by the server with the semesters the scope reads.
@@ -161,10 +161,10 @@ retentionDashboardUI <- function(id, campuses, colleges) {
       "As each year begins, are the students still enrolled from each fall's class earning credits fast enough to finish?",
       method = uiOutput(ns("method_pace")), concept = "retention.class-pace",
       fluidRow(
-        column(7, radioButtons(ns("pace_started"), "Students who started as",
-                               choices = c("First-time students" = "first_time",
+        column(7, radioButtons(ns("pace_started"), "Students",
+                               choices = c(stats::setNames("first_time", ARRIVAL_STARTED_FIRST_TIME),
                                            stats::setNames(paste0("transfer:", exit_credit_band_labels(GRADUATION_ARRIVAL_BREAKS)),
-                                                           paste0("Transfer, brought ", tolower(exit_credit_band_labels(GRADUATION_ARRIVAL_BREAKS)), " credits"))),
+                                                           paste0(ARRIVAL_STARTED_TRANSFER, ", brought ", tolower(exit_credit_band_labels(GRADUATION_ARRIVAL_BREAKS)), " credits"))),
                                selected = "first_time", inline = TRUE)),
         column(5, radioButtons(ns("pace_step"), "At the start of their",
                                choices = stats::setNames(GRADUATION_PACE_STEPS, paste(names(GRADUATION_PACE_STEPS), "year here")),

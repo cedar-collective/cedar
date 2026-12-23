@@ -51,7 +51,7 @@ observedCoursePathsUI <- function(id, campuses) {
     cedar_loading_overlay(id, NS(id, "button"), report_type = "degree-paths", fresh_default = 5,
       uiOutput(ns("path_scope")),
       radioButtons(ns("entry"), "Students", inline = TRUE, selected = "first_time",
-                   choices = c("Started here first-time" = "first_time", "Transferred in" = "transfer")),
+                   choices = stats::setNames(c("first_time", "transfer"), c(ARRIVAL_STARTED_FIRST_TIME, ARRIVAL_STARTED_TRANSFER))),
       dashboard_section("Courses by term",
         "In each term, what share of these students took a course of each kind, and which courses they took most.",
         concept = "pathways.course-grid",

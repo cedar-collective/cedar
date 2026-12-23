@@ -47,7 +47,7 @@ DFW_NR_NOTE_SHARE <- 0.01
 # (student_term_group_tables()' groupings and the cone's own high-school GPA
 # bands), and for a grouping of two the group read against the other.
 DFW_STRUGGLE_GROUPINGS <- c(pell = "Pell eligibility", first_gen = "First generation",
-                            race = "Race and ethnicity", hs_gpa = "High-school GPA, first term here")
+                            race = "Race and ethnicity", hs_gpa = "High-school GPA (new students)")
 DFW_STRUGGLE_FOCAL <- list(pell = "Pell eligible", first_gen = "First generation")
 
 # if_else(), not ifelse(): no codes (a list with no course) stays character.

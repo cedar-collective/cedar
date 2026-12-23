@@ -28,8 +28,8 @@ comingBackGroupsUI <- function(id, course) {
         tags$p("Compare by puts each student in one group:"),
         tags$ul(
           tags$li(tags$strong("Classification. "), cedar_classification_note()),
-          tags$li(tags$strong("First term here or continuing. "), "First term here is a student's first term at their level, shown separately for first-time and transfer students. Any later term is Continuing. Not known is a student who was here before our records begin, was readmitted, or changed level."),
-          tags$li(tags$strong("How they arrived. "), "Whether the registrar recorded them as first-time or as a transfer when they first came. Arrival not on record is a student who was here before our records begin, was readmitted, or changed level.")),
+          tags$li(tags$strong("New or continuing. "), "New first-time students and New transfer students are in their first term at their level. Any later term is Continuing students. Start not on record is a student who was here before our records begin, was readmitted, or changed level."),
+          tags$li(tags$strong("How they arrived. "), "Started first-time or Started as a transfer, as the registrar recorded them when they first came. Start not on record is a student who was here before our records begin, was readmitted, or changed level.")),
         tags$p("For each group we work out how often the students who passed came back, and how often those who did not pass came back. What counts as passing is set in Settings. A late withdrawal counts as not passing. Came back means enrolled in the semester chosen above, or graduated before it.")),
       left_out = c(
         paste0("A rate needs at least ", COURSE_PERSISTENCE_GROUP_MIN_N, " students, and a difference needs both rates. Smaller groups have no bar. The table shows how many students they have."),

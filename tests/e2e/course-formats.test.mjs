@@ -109,7 +109,7 @@ try {
   const whoCols = (who.rows?.[0]?.length || 0) - 1;
   const whoSums = [...Array(Math.max(whoCols, 0)).keys()].map((k) => sum(percents((who.rows || []).map((r) => r[k + 1]))));
   ok(whoCols >= 3 && whoSums.every((s) => Math.abs(s - 100) < 1.5), `each format's column adds to 100% (${whoSums.map((s) => s.toFixed(1))})`);
-  ok(who.rows?.some((r) => /First term here/.test(r[0])), 'students are set in the group they began the term in');
+  ok(who.rows?.some((r) => /New students/.test(r[0])), 'students are set in the group they began the term in');
 
   const whereBands = await readBands(page, `${NS}where_table`);
   ok(bandsFault(whereBands) === '', `where each is taught: the formats' columns are one tinted block (${bandsFault(whereBands)})`);

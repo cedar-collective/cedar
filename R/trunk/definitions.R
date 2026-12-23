@@ -137,7 +137,7 @@ method_trend_words <- function(min_terms = 3L, line = "a line") {
 cedar_classification_note <- function() {
   paste("The group is where the student stood when the term began: the registrar's classification at the end of their",
         "previous term, which goes by credits earned and includes transfer credit.",
-        "First term here is a student's first term at their level, whether they came straight from high school or transferred.",
+        "New students are in their first term at their level, whether they came straight from high school or transferred.",
         "Not known means we have no record of the previous term.")
 }
 

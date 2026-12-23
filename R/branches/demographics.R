@@ -191,7 +191,7 @@ attach_student_descriptions <- function(rows, student_terms, cols) {
   # Only the key and the attached columns are copied out of the table.
   source <- student_terms[c("student_id", "term", unname(term_cols))]
   # A classification is what a page shows: a first term at the level is its
-  # own group, "First term here", and an unknown start is "Not known", never
+  # own group, "New students", and an unknown start is "Not known", never
   # a blank group (shown_classification(), ISSUES I92).
   if ("student_classification" %in% cols) {
     source$student_classification <- with_shown_classification(

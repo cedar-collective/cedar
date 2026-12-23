@@ -11,8 +11,8 @@
 schema_version: 1
 concepts:
   retention.entering-classes: >-
-    Take everyone who started here in the same term and follow them as one
-    class. Each line shows the share of a class that was still here one, two,
+    Take the students who started here in the same term, the new first-time
+    students unless you pick another group, and follow them as one class. Each line shows the share of a class that was still here one, two,
     three or four semesters later. Students who finished a degree count as
     still here. The space between two lines is the part of the class lost
     between those two semesters.
