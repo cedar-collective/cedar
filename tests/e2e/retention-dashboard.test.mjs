@@ -309,7 +309,7 @@ try {
      `two lines, took one and students like them who did not, over several falls (${early.names}; ${early.y.map((y) => y.length)})`);
   const dropCards = await readTakeaways(page, `${AD}card_1`, `${AD}plot_1`);
   const dropCard = dropCards[0];
-  ok(dropCards.length === 1 && dropCard.unit === 'points' && /^Came back (more|less|as) often than students like them/.test(dropCard.reading) &&
+  ok(dropCards.length === 1 && dropCard.unit === 'points' && /^Those who took one came back (more|less|as) often (than|as) students like them who did not$/.test(dropCard.reading) &&
      dropCard.parts.length === 2 && /cedar-series-1\b/.test(dropCard.parts[0].key) && /cedar-series-2\b/.test(dropCard.parts[1].key),
      `the card is the gap among students alike, its two rates keyed to the lines (${dropCard?.figure} ${dropCard?.unit}: ${dropCard?.reading})`);
   ok(!TREND_WORDS.test(dropCard.text), 'the card words no trend');

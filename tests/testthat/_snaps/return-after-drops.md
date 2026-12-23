@@ -1,3 +1,13 @@
+# each later class's two lines, its card and its tables
+
+    Code
+      str(card[c("figure", "unit", "reading")])
+    Output
+      List of 3
+       $ figure : chr "+50.0"
+       $ unit   : chr "points"
+       $ reading: chr "Those who took one came back more often than students like them who did not"
+
 # the section's words
 
     Code

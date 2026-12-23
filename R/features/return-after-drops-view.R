@@ -146,7 +146,11 @@ return_after_drops_takeaway <- function(result, kind, option) {
   found <- gap_takeaway(g$term, g$gap, c(g$actual_pct, g$expected_pct),
                         unname(RETURN_AFTER_DROP_LINES), c(1L, 2L),
                         counted = "came back")
-  found$reading <- paste(found$reading, "than students like them who did not take one")
+  # Who came back, named: the students who took one (the first rate under the
+  # card), against students like them who did not.
+  often <- sub("^.* ((more|less|as) often)$", "\\1", found$reading)
+  found$reading <- paste0("Those who took one came back ", often, if (often == "as often") " as" else " than",
+                          " students like them who did not")
   found
 }
 

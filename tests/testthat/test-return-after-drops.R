@@ -77,6 +77,7 @@ test_that("the scope and the edges are required, and the class list must hold ev
 })
 
 test_that("each later class's two lines, its card and its tables", {
+  testthat::local_edition(3)
   r <- run_return_after_drops("fall")
   # The two lines are the comparison among students alike, the card's own.
   d <- prepare_return_after_drops_plot_data(r, "early", "second_half")
@@ -102,6 +103,7 @@ test_that("each later class's two lines, its card and its tables", {
   expect_identical(card$term, 202180L)
   expect_equal(card$value, 50)
   expect_identical(card$parts$series, c(1L, 2L))
+  expect_snapshot(str(card[c("figure", "unit", "reading")]))
   expect_null(return_after_drops_takeaway(r, "early", "intersession"))
   # One scale for both kinds of drop: a second-half class's reads early
   # drops' 0% and late withdrawals' 100%; an intersession class's only late
