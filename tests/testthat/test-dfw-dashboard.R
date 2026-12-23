@@ -456,7 +456,11 @@ test_that("a college's page reads its own courses, beside UNM's line, by departm
   f <- dfw_overall_finding(as)
   expect_equal(f$university_pct, 100 * 45 / 140)
   expect_equal(f$gap_pts, 42 - 100 * 45 / 140)
+  # Chance alone: two standard errors of the gap, from 42 of 100 and 45 of 140.
+  expect_equal(f$chance$chance, 200 * sqrt(0.42 * 0.58 / 100 + (45 / 140) * (95 / 140) / 140))
+  expect_false(f$chance$beyond)
   expect_null(dfw_overall_finding(unm)$gap_pts)
+  expect_null(dfw_overall_finding(unm)$chance)
   # The level below a college is its departments, and they add up to it.
   expect_null(as$by_college)
   expect_null(unm$by_department)
@@ -681,6 +685,12 @@ test_that("who struggles in every course: the groups and courses on the page, an
   expect_identical(rows$group[rows$grouping == "race"], c("Hispanic", "White", "Asian"))
   expect_identical(rows$label[rows$grouping == "hs_gpa"][1], "High-school GPA 2.76 to 3.25")
   expect_equal(rows$series[rows$grouping == "pell"][[1]], rep(100 * 9 / 26 - 12.5, 3))
+  # Each gap's Chance alone is two of its standard errors, and the gap is
+  # marked as one that could be chance when it is no larger.
+  expect_equal(rows$chance, 2 * rows$gap_se)
+  expect_identical(rows$beyond, abs(rows$gap_pts) > rows$chance)
+  expect_identical(is.na(rows$same_gpa_chance), is.na(rows$gap_same_gpa_pts))
+  expect_identical(rows$same_gpa_beyond, abs(rows$gap_same_gpa_pts) > rows$same_gpa_chance)
   # The chart draws the groups with a gap, the open dot only where there is a same-GPA one.
   plot_data <- prepare_dfw_struggle_plot_data(p)
   expect_false("Asian" %in% plot_data$group)
@@ -695,6 +705,10 @@ test_that("who struggles in every course: the groups and courses on the page, an
                nrow(plot_data) - cumsum(rle(plot_data$grouping)$lengths)[-length(unique(plot_data$grouping))] - 0.5)
   bars <- prepare_dfw_struggle_course_bars(p)
   expect_identical(bars$label, "ENGL 1110X (ABQ)")
+  # A listed course's gap carries its standard error at the expected rate.
+  listed <- p$struggle$courses$courses[p$struggle$courses$courses$more, , drop = FALSE]
+  expect_equal(listed$se_pts, sqrt(listed$expected_pct * (100 - listed$expected_pct) / listed$n_other))
+  expect_true(all(abs(listed$gap_pts) > 2 * listed$se_pts))
   expect_identical(bars$college_name, unname(college_code_names(test_dims)["UC"]))
   expect_snapshot(cat(.dfw_dash_struggle(p, 15L), sep = "\n"))
 })

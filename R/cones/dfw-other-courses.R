@@ -61,7 +61,8 @@
 #'   scope), `n_other` (their other attempts), `n_other_fail` (of them, DFW),
 #'   `other_pct`, `expected_pct` (at the rates of the students of the same
 #'   term and band who did not take it), `gap_pts`, `excess` (DFW grades
-#'   beyond expected), `z`, `n_terms`, `n_terms_read`, `n_terms_worse`,
+#'   beyond expected), `se_pts` (the gap's standard error at the expected
+#'   rate, attempts taken as independent), `z`, `n_terms`, `n_terms_read`, `n_terms_worse`,
 #'   `n_terms_better`, `more` and `less` (beyond chance and holding, on each
 #'   side); `more` first, by gap. `by_term`: each course's terms
 #'   (`n_students`, `other_pct`, `expected_pct`, `gap_pts`, `read`). `meta`:
@@ -151,7 +152,7 @@ get_dfw_other_course_gaps <- function(attempts, student_terms, applicants, opt =
     ) %>%
     arrange(desc(more), desc(gap_pts)) %>%
     select(campus, course, college, n_students, n_other, n_other_fail, other_pct, expected_pct, gap_pts,
-           excess, z, n_terms, n_terms_read, n_terms_worse, n_terms_better, more, less)
+           excess, se_pts, z, n_terms, n_terms_read, n_terms_worse, n_terms_better, more, less)
   cedar_debug("[dfw-other-courses.R] ", nrow(courses), " courses read, ", sum(courses$more), " more and ",
               sum(courses$less), " less beyond chance")
   list(

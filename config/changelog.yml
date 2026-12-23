@@ -77,6 +77,9 @@ changelog:
       - kind: clearer
         text: "Every gap on Retention says how far chance alone could move it: on its card (\"Chance alone: ±3.1 points\") and in a column beside it in its table, where a gap no larger is marked as one that could be chance. The other pages follow, one at a time."
         tab: "retention"
+      - kind: clearer
+        text: "DFW Rates says how far chance alone could move each gap: a college's beside UNM's on its card, and every group's in Who Struggles in Every Course, beside the gap in its table."
+        tab: "dfw-rates"
 
   - version: "v2.6.0"
     date: "2026-12-12"

@@ -146,8 +146,10 @@ dfw_scope_facts <- function(m, terms) {
 #'   `direction`, `slope`, `sentence` (dfw_trend_sentence()), `nr_terms`
 #'   (the terms whose NR grades are DFW_NR_NOTE_SHARE or more of their
 #'   attempts: `term`, `n_nr`, `n_attempts`), and with a college
-#'   `university_pct` (UNM's rate that term) and `gap_pts` (the college's
-#'   rate less UNM's, in points); both NULL for UNM's own page.
+#'   `university_pct` (UNM's rate that term), `gap_pts` (the college's
+#'   rate less UNM's, in points) and `chance` (rate_gap_chance() from the
+#'   two rates' counts: UNM's include the college's, so it is a little wide);
+#'   all three NULL for UNM's own page.
 dfw_overall_finding <- function(payload) {
   .dfw_view_check(payload)
   s <- payload$overall
@@ -155,12 +157,14 @@ dfw_overall_finding <- function(payload) {
   last <- terms[nrow(terms), , drop = FALSE]
   tr <- s$trend[1, , drop = FALSE]
   u <- if (is.null(payload$university)) NULL else payload$university$terms
-  u_pct <- if (is.null(u)) NULL else u$dfw_pct[match(last$term, u$term)]
+  at <- if (is.null(u)) NULL else match(last$term, u$term)
+  u_pct <- if (is.null(u)) NULL else u$dfw_pct[at]
   list(term = last$term, dfw_pct = last$dfw_pct, n_dfw = last$n_dfw, n_attempts = last$n_attempts,
        direction = tr$direction, slope = tr$slope,
        sentence = dfw_trend_sentence(tr, s$meta$min_trend_terms),
        nr_terms = terms[terms$n_nr / terms$n_attempts >= DFW_NR_NOTE_SHARE, c("term", "n_nr", "n_attempts")],
-       university_pct = u_pct, gap_pts = if (is.null(u_pct)) NULL else last$dfw_pct - u_pct)
+       university_pct = u_pct, gap_pts = if (is.null(u_pct)) NULL else last$dfw_pct - u_pct,
+       chance = if (is.null(u_pct)) NULL else rate_gap_chance(last$n_dfw, last$n_attempts, u$n_dfw[at], u$n_attempts[at]))
 }
 
 #' The window's DFW grades split by how few courses hold them
@@ -947,7 +951,9 @@ plot_rate_lines <- function(plot_data, y_title, y = "pct", percent = TRUE) {
 #'   and the largest gap first within one: `grouping`, `grouping_label`,
 #'   `group`, `label` (the group as the chart names it: a high-school GPA
 #'   band says so), `n_attempts`, `n_dfw`, `dfw_pct`, `others_pct`,
-#'   `gap_pts`, `same_gpa_pct`, `gap_same_gpa_pts`, `gap_se`, and `series`
+#'   `gap_pts`, `same_gpa_pct`, `gap_same_gpa_pts`, `gap_se`, how far chance
+#'   alone could move each gap (`chance`, `same_gpa_chance`: two standard
+#'   errors) and whether it is larger (`beyond`, `same_gpa_beyond`), and `series`
 #'   (the raw gap each term of the scope, NA where a side was too small) with
 #'   `series_terms`.
 dfw_struggle_group_table <- function(payload) {
@@ -962,11 +968,14 @@ dfw_struggle_group_table <- function(payload) {
     dplyr::mutate(
       grouping_label = unname(DFW_STRUGGLE_GROUPINGS[grouping]),
       label = dplyr::if_else(grouping == DFW_GROUP_GAP_HS_GPA, paste0("High-school GPA ", group), group),
-      .order = match(grouping, order)
+      .order = match(grouping, order),
+      chance = 2 * gap_se, beyond = abs(gap_pts) > chance,
+      same_gpa_chance = 2 * gap_same_gpa_se, same_gpa_beyond = abs(gap_same_gpa_pts) > same_gpa_chance
     ) %>%
     dplyr::arrange(.order, dplyr::desc(dplyr::coalesce(gap_pts, -Inf))) %>%
     dplyr::select(grouping, grouping_label, group, label, n_attempts, n_dfw, dfw_pct, others_pct, gap_pts,
-                  same_gpa_pct, gap_same_gpa_pts, gap_se, series, series_terms)
+                  same_gpa_pct, gap_same_gpa_pts, gap_se, chance, beyond, same_gpa_chance, same_gpa_beyond,
+                  series, series_terms)
 }
 
 #' The groups the chart draws: those with a gap over the window
@@ -990,7 +999,7 @@ plot_dfw_struggle <- function(plot_data) {
   color <- unname(CEDAR_PALETTE[[3]])
   order <- rev(plot_data$label)
   chance <- ifelse(is.na(plot_data$gap_se), "",
-                   paste0("<br>Chance alone could move it about ", sprintf("%.1f", 2 * plot_data$gap_se), " points"))
+                   paste0("<br>", rate_gap_chance_words(2 * plot_data$gap_se, abs(plot_data$gap_pts) > 2 * plot_data$gap_se)))
   same <- plot_data[!is.na(plot_data$gap_same_gpa_pts), , drop = FALSE]
   segments <- lapply(seq_len(nrow(same)), function(i) {
     list(type = "line", xref = "x", yref = "y", x0 = same$gap_same_gpa_pts[[i]], x1 = same$gap_pts[[i]],
