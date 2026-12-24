@@ -251,8 +251,7 @@ holdsLeavingServer <- function(id, tables, active, scope) {
         p <- payload(); req(p, input$glance_type)
         found <- holds_glance_takeaway(p, topic, input$glance_type)
         if (is.null(found)) return(empty_state("No term of this type has been read."))
-        cedar_takeaway_card(fmt_term(found$term), found$figure, found$reading, unit = found$unit, parts = found$parts,
-                            chance = found$chance)
+        cedar_takeaway_card(fmt_term(found$term), found$figure, found$reading, unit = found$unit, parts = found$parts)
       })
       output[[paste0("glance_", topic, "_plot")]] <- plotly::renderPlotly({
         p <- payload(); req(p, input$glance_type)
@@ -268,9 +267,7 @@ holdsLeavingServer <- function(id, tables, active, scope) {
           stats::setNames(lapply(unname(lines), function(l) reactable::colDef(name = l, align = "right", minWidth = 170)),
                           names(lines)),
           if ("gap" %in% names(shown)) list(gap = reactable::colDef(name = "Gap, in points", align = "right",
-                                                                    minWidth = 110),
-                                            chance = reactable::colDef(name = "Chance alone, \u00b1", align = "right",
-                                                                       minWidth = 90))))
+                                                                    minWidth = 130))))
       })
     }
     glance_row("held", "Share of the term's students")
@@ -400,7 +397,6 @@ holdsLeavingServer <- function(id, tables, active, scope) {
           headline = if (f$compared) f$gap_figure else NULL,
           caption = if (f$compared) paste(f$reading, "students with no hold alike in GPA and credits") else NULL,
           if (f$compared) cedar_meter_list(f$meters),
-          if (!is.na(f$chance)) cedar_card_note(f$chance),
           tags$p(class = "text-note", f$arithmetic))
       }
       tagList(cedar_card_row(card("blocking"), card("not_blocking")),
@@ -602,7 +598,7 @@ holds_leaving_methods <- function(output, payload) {
       text("A student registered late if their first registration was in the ", CEDAR_REGISTRATION_LAST_DAYS,
            " days before their first class, or after it had begun. Each point is the share of the group who did."),
       registration_date),
-    compare = c(glance_gap, cedar_gap_chance_note()),
+    compare = c(glance_gap, cedar_plus_minus_note()),
     left_out = "Students with no registration date, or no start date for their courses.",
     caution = text("Students with a hold differ from other students in many ways, so this does not show that the hold made them ",
                    "late. When They Registered, on the next tab, compares the day each hold ended with the day the student registered."),
@@ -613,7 +609,7 @@ holds_leaving_methods <- function(output, payload) {
     cedar_method_notes(
       start = "We start with the students who had a hold that stops registration, and the students who had no hold, each term.",
       count = back,
-      compare = c(similar(p), glance_gap, cedar_gap_chance_note()),
+      compare = c(similar(p), glance_gap, cedar_plus_minus_note()),
       left_out = text(
         "A group of similar students needs at least ", b$blocking$min_band_n, " students with no hold that term. ",
         if (sum(held$left_out) == 0L) text("Every group had that many, so all ", n(sum(held$students)), " students with a hold are compared.")
@@ -692,7 +688,7 @@ holds_leaving_methods <- function(output, payload) {
       compare = c(
         similar(p),
         "We also compare students whose only holds do not stop registration. Most of those holds are for money owed, such as a hold on transcripts. If their gap is about as large, owing money goes with not coming back even when nothing stops a student from registering.",
-        cedar_gap_chance_note()),
+        cedar_plus_minus_note()),
       left_out = c(
         text("A group of similar students needs at least ", b$blocking$min_band_n, " students with no hold. Students with a hold in a smaller group are not compared."),
         text(n(b$n_left_out), " times, we could not add up a student's earlier credits, because they started before our records begin."),

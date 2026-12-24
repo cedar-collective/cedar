@@ -141,8 +141,8 @@ try {
        `${t}: the gap has its ± after it (${lead.figure})`);
     const behind = await readReactable(page, `${L}glance_${t}_table`, { limit: 5 });
     const gapAt = behind.headers.findIndex((h) => /^gap, in points$/i.test(h));
-    ok(gapAt > 0 && /^chance alone, \u00b1$/i.test(behind.headers[gapAt + 1] || ''),
-       `${t}: the table behind the chart gives each gap's chance beside it (${behind.headers.join(' | ')})`);
+    ok(gapAt > 0 && !behind.headers.some((h) => /chance alone/i.test(h)) && behind.rows.some((r) => / ± \d+\.\d$/.test(r[gapAt])),
+       `${t}: the table behind the chart gives each gap its ± in its own cell (${behind.headers.join(' | ')}: ${behind.rows[0]?.[gapAt]})`);
   }
   // A figure fills the space beside its chart and words no trend: the chart draws it.
   const figures = TOPICS.flatMap((t) => fall[t].cards);
@@ -320,15 +320,14 @@ try {
     rates: [...card.querySelectorAll('.meter-list-figure strong')].map((s) => parseFloat(s.innerText)),
     chance: card.querySelector('.stat-compare')?.innerText.trim() || '',
   })));
-  ok(alike.length === 2 && alike.every((c) => /^[+\u2212][0-9.]+ points$/.test(c.gap)),
-     `each card leads with its gap in points (${alike.map((c) => c.gap).join(' | ')})`);
+  ok(alike.length === 2 && alike.every((c) => /^[+\u2212][0-9.]+ ± \d+\.\d points$/.test(c.gap)),
+     `each card leads with its gap in points, its ± after it (${alike.map((c) => c.gap).join(' | ')})`);
   ok(alike.every((c) => c.rates.length === 2 &&
                         Math.abs(parseFloat(c.gap.replace('\u2212', '-')) - (c.rates[0] - c.rates[1])) < 0.11),
      `the gap is the held students' rate less the rate expected of them (${alike.map((c) => c.rates.join(' and ')).join(' | ')})`);
   ok(alike.every((c) => /^came back (less often than|more often than|as often as) students with no hold alike in GPA and credits$/.test(c.reading)),
      `each gap says what it is a gap in (${alike[0]?.reading})`);
-  ok(alike.every((c) => /^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(c.chance)),
-     `each gap says how far chance alone could move it (${alike.map((c) => c.chance).join(' | ')})`);
+  ok(alike.every((c) => !/chance/i.test(c.chance)), `and no line under it repeats it (${alike.map((c) => c.chance).join(' | ')})`);
 
   // By GPA and Credits: the cells behind the first card, a row each. Its held
   // students add to the card's (compared and not), each gap is the two rates

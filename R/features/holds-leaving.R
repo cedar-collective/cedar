@@ -264,13 +264,13 @@ format_holds_leaving <- function(payload) {
       keys <- names(HOLDS_GLANCE_LINES[[topic]])
       heads <- c(blocking = "Stops", step = "Step", none = "No hold", alike = "Alike")[keys]
       found <- holds_glance_takeaway(payload, topic, term_type)
-      widths <- c(14, rep(24, length(keys)), if (topic != "held") c(22, 8))
+      widths <- c(14, rep(24, length(keys)), if (topic != "held") 22)
       c(paste0("  ", unname(HOLDS_LEAVING_TERM_TYPES[[term_type]]), ", ", HOLDS_GLANCE_COUNTED[[topic]], ":",
                if (!is.null(found)) paste0(" ", paste(c(found$figure, found$unit), collapse = " "), ". ", found$reading,
                                            " (", paste(found$parts$value, found$parts$label, collapse = "; "), ")")),
-        do.call(row, c(list("Term"), as.list(unname(heads)), if (topic != "held") list("Gap", "\u00b1"),
+        do.call(row, c(list("Term"), as.list(unname(heads)), if (topic != "held") list("Gap"),
                        list(widths = widths))),
-        do.call(row, c(list(t$term), lapply(keys, function(k) t[[k]]), if (topic != "held") list(t$gap, t$chance),
+        do.call(row, c(list(t$term), lapply(keys, function(k) t[[k]]), if (topic != "held") list(t$gap),
                        list(widths = widths))))
     }))
   }

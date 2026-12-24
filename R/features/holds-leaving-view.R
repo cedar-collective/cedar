@@ -290,15 +290,14 @@ holds_withdrew_rows <- function(payload) {
 #' @return A list: `compared` (FALSE when no cell had enough students with
 #'   no hold), `actual`, `expected` (each as "67.8%"), `gap` (points, signed,
 #'   as "-21.0 points"), the gap as a card leads with it (`gap_figure`, with a
-#'   minus sign, and `reading`, what it says: "came back less often than"),
-#'   `meters` (the two rates for cedar_meter_list(); NULL when not compared),
-#'   `chance` (how far chance alone could move the gap, two of its standard
-#'   errors, rate_gap_chance_words(); NA when not compared) and `arithmetic`
-#'   (the sentence that says how it was built).
+#'   minus sign and its ± after it, two of the gap's standard errors:
+#'   "−6.7 ± 3.1 points"; and `reading`, what it says: "came back less often
+#'   than"), `meters` (the two rates for cedar_meter_list(); NULL when not
+#'   compared) and `arithmetic` (the sentence that says how it was built).
 holds_band_finding <- function(band) {
   if (band$n_focal_covered == 0L) {
     return(list(compared = FALSE, actual = NA_character_, expected = NA_character_, gap = NA_character_,
-                gap_figure = NA_character_, reading = NA_character_, meters = NULL, chance = NA_character_,
+                gap_figure = NA_character_, reading = NA_character_, meters = NULL,
                 arithmetic = paste0("No cell had ", band$min_band_n, " students with no hold to compare against.")))
   }
   cells <- length(band$bands_used)
@@ -308,13 +307,12 @@ holds_band_finding <- function(band) {
   list(
     compared = TRUE, actual = .holds_pct(band$actual_pct), expected = .holds_pct(band$expected_pct),
     gap = gap,
-    gap_figure = .holds_gap_figure(band$actual_pct - band$expected_pct),
+    gap_figure = fmt_points(band$actual_pct - band$expected_pct, chance = 2 * band$se),
     reading = if (shown < 0) "came back less often than" else if (shown > 0) "came back more often than"
               else "came back as often as",
     meters = data.frame(label = c("Students with these holds", "Students with no hold, alike in GPA and credits"),
                         share = c(band$actual_pct, band$expected_pct) / 100,
                         text = "came back", stringsAsFactors = FALSE),
-    chance = rate_gap_chance_words(2 * band$se, abs(band$actual_pct - band$expected_pct) > 2 * band$se),
     arithmetic = paste0(
       fmt_count(band$n_focal_covered), if (band$n_focal_covered == 1L) " student" else " students",
       " in ", fmt_count(cells), if (cells == 1L) " cell" else " cells",
@@ -652,7 +650,7 @@ holds_glance_range <- function(payload, topic) {
 #'   (named by HOLDS_GLANCE_LINES' keys: the count, of how many, and the
 #'   rate; the rate alone on the students-alike line; a dash for a term the
 #'   line has no student in) and, for a topic with a gap, `gap` (points,
-#'   signed).
+#'   signed, with its ± after it).
 holds_glance_table <- function(payload, topic, term_type) {
   g <- .holds_glance(payload, topic)
   keys <- names(HOLDS_GLANCE_LINES[[topic]])
@@ -668,9 +666,7 @@ holds_glance_table <- function(payload, topic, term_type) {
   gaps <- g$gaps[g$gaps$topic == topic & g$gaps$term_type == term_type, , drop = FALSE]
   if (topic != "held") {
     at <- match(terms, gaps$term)
-    out$gap <- ifelse(is.na(at), "—", paste0(sub(" points$", "", .holds_gap_figure(gaps$gap[at])),
-                                             ifelse(gaps$beyond[at] %in% FALSE, " (could be chance)", "")))
-    out$chance <- ifelse(is.na(at) | is.na(gaps$chance[at]), "—", sprintf("%.1f", gaps$chance[at]))
+    out$gap <- ifelse(is.na(at), "—", fmt_points(gaps$gap[at], unit = FALSE, chance = gaps$chance[at]))
   }
   out
 }

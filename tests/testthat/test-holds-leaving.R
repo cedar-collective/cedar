@@ -503,7 +503,7 @@ test_that("HR02: a topic's row as the page draws it: its lines, its figures, its
   expect_equal(holds_glance_range(holds_leaving_hr02, "late"), c(0, 100))
   expect_equal(holds_glance_range(holds_leaving_hr02, "held"), c(0, 37.5 * 1.1))
   shown <- holds_glance_table(holds_leaving_hr02, "late", "fall")
-  expect_identical(names(shown), c("term", "blocking", "step", "none", "gap", "chance"))
+  expect_identical(names(shown), c("term", "blocking", "step", "none", "gap"))
   expect_identical(names(holds_glance_table(holds_leaving_hr02, "held", "spring")), c("term", "blocking", "step"))
   expect_snapshot({
     str(held[c("figure", "reading")])
@@ -610,26 +610,26 @@ test_that("the comparison within cells", {
   f <- holds_band_finding(holds_leaving_hr01$return$bands$blocking)
   expect_identical(c(f$actual, f$expected, f$gap), c("80.0%", "86.7%", "-6.7 points"))
   # The card leads with the gap and draws the two rates it is the difference of.
-  expect_identical(c(f$gap_figure, f$reading), c("\u22126.7 points", "came back less often than"))
+  expect_identical(c(f$gap_figure, f$reading), c("\u22126.7 \u00b1 35.7 points", "came back less often than"))
   expect_equal(round(100 * f$meters$share, 1), c(80.0, 86.7))
   # Under the gap, how far chance alone could move it: two of its standard
   # errors over the cells compared.
   band <- holds_leaving_hr01$return$bands$blocking
   expect_true(band$se > 0)
-  expect_identical(f$chance, rate_gap_chance_words(2 * band$se, abs(band$actual_pct - band$expected_pct) > 2 * band$se))
+  expect_identical(f$gap_figure, fmt_points(band$actual_pct - band$expected_pct, chance = 2 * band$se))
   # A gap that shows as nothing is read as none, and one above as more often.
   level <- holds_leaving_hr01$return$bands$blocking
   level$actual_pct <- level$expected_pct + 0.04
   expect_identical(holds_band_finding(level)$reading, "came back as often as")
   level$actual_pct <- level$expected_pct + 2
   expect_identical(c(holds_band_finding(level)$gap_figure, holds_band_finding(level)$reading),
-                   c("+2.0 points", "came back more often than"))
+                   c("+2.0 \u00b1 35.7 points", "came back more often than"))
   # No cell with enough students with no hold: nothing is compared.
   none <- holds_leaving_hr01$return$bands$blocking
   none$n_focal_covered <- 0L
   expect_false(holds_band_finding(none)$compared)
   expect_null(holds_band_finding(none)$meters)
-  expect_true(is.na(holds_band_finding(none)$chance))
+  expect_true(is.na(holds_band_finding(none)$gap_figure))
 })
 
 test_that("the registration figures: when each group registered, when the hold ended, and the two together", {
