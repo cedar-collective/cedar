@@ -356,6 +356,8 @@ concepts:
     one kind of section got a D, an F or a withdrawal more often. Then it
     compares only students who were at the same point in college and came in
     with a similar GPA. Each step shows how many attempts are left to compare.
+    A table further down reads the same gap for one group of students at a
+    time, such as sophomores, or students who came in with a GPA under 2.5.
   course-formats.together: >-
     A section has a length and a way it is taught, and the two often go
     together: most half-term sections are online, and most in-person sections

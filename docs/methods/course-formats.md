@@ -112,6 +112,18 @@ the ± after each term's gap, a gap smaller than its ± being one that could be 
 ([statistics](statistics.md#two-rates)); so do the steps of matching, each over the cells it keeps, and
 the card, at the step it reads.
 
+### By standing and GPA coming in
+
+The gap at step 2 again, with a group of students in the term's place. A cell is a course in a term
+among one group, and the usual format's rate in the cell is that group's own. The groups are read one
+kind at a time: where the student stood when the term began (classification, with a first term here as
+its own group), then, separately, the GPA the student came in with (four ranges, "none yet" and "not
+on record"). The standing rows hold the same cells as step 3 and add up to its attempts; the GPA rows
+are matched on the course and the GPA range only, not on standing as step 4 is. The ± is twice the
+standard error above. A group with fewer than 30 attempts in courses taught both ways shows its count
+and no rate. Each group is tested on its own with no correction, so about one group in twenty with no
+difference would show a gap larger than its ±.
+
 ### Course by course
 
 For each course, the terms when it was taught both ways are added together. The ± after its gap is two

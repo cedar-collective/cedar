@@ -113,6 +113,12 @@ courseFormatsUI <- function(id, campuses, terms, colleges) {
                            description = "Each term's attempts in courses taught both ways, the two rates and the gap.")
         ),
         dashboard_subsection(
+          "By Standing and GPA Coming In",
+          paste("In the same courses, each kind of section's DFW rate beside the usual kind's, among one group of students",
+                "at a time: grouped by where they stood when the term began, then by the GPA they came in with."),
+          reactable::reactableOutput(ns("compare_band_table"))
+        ),
+        dashboard_subsection(
           "Course by Course",
           "Each course taught both ways, and its DFW rate in each over the terms it was.",
           reactable::reactableOutput(ns("compare_course_table"))
@@ -419,6 +425,21 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
         expected_pct = .dfw_rates_rate_coldef(paste(cmp$reference, "in the same courses")),
         gap = cedar_points_coldef("Gap, points", chance = chance),
         in_line = reactable::colDef(name = "In the line", minWidth = 130)
+      ), page_size = 25L)
+    })
+    output$compare_band_table <- reactable::renderReactable({
+      cmp <- compare(); req(cmp)
+      rows <- course_format_compare_band_table(cmp)
+      chance <- rows$chance
+      rows$chance <- rows$n_reference <- NULL
+      .dfw_rates_table(rows, list(
+        format = reactable::colDef(name = axis_name(), minWidth = 110),
+        kind = reactable::colDef(name = "Students grouped by", minWidth = 120),
+        band = reactable::colDef(name = "Group", minWidth = 150),
+        n_covered = cedar_count_coldef("Attempts in courses taught both ways"),
+        actual_pct = .dfw_rates_rate_coldef("DFW rate"),
+        expected_pct = .dfw_rates_rate_coldef(paste(cmp$reference, "in the same courses")),
+        gap = cedar_points_coldef("Gap, points", chance = chance)
       ), page_size = 25L)
     })
     output$compare_course_table <- reactable::renderReactable({

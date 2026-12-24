@@ -80,6 +80,9 @@ changelog:
       - kind: clearer
         text: "Every gap between two rates now comes with its ±, written right after it: \"+5.2 ± 3.1 points\" on a card, in the gap's own cell in a table and when you point at a chart. The ± is how far the gap could move just from which students happened to be counted, so a gap smaller than its ± could be chance. On Retention, DFW Rates, Course Formats, Course Dynamics, Holds, Course Pairs and Graduation; each section's How this is counted says what the ± is."
         tab: "retention"
+      - kind: deeper
+        text: "Course Formats reads the same course taught two ways for one group of students at a time. A new table, By Standing and GPA Coming In, takes the courses taught both ways in a term and sets each kind of section beside the usual kind among new students, sophomores, juniors and seniors, and then among students who came in with a GPA in the same range: the DFW rate in each, and the gap with its ±. A group with fewer than 30 attempts shows its count and no rate."
+        tab: "course-formats"
       - kind: clearer
         text: "Graduation says what its three groups are, on the page. Under The Three Groups, one line gives each group's credits: Close to a Degree is 90 to 119 earned credits, Has the Credits is 120 earned or more, and Past the Aid Limit is 160 attempted or more. The same line is on Dept Trends > Graduation. Before, the credits were only behind \"How this is counted\" and in a point's hover."
         tab: "graduation"

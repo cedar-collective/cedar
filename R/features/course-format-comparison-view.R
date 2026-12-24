@@ -8,7 +8,8 @@
 #
 # Calculation and tables (each takes `cmp`, the comparison):
 #   course_format_compare_cards(cmp), course_format_compare_steps(cmp)
-#   course_format_compare_term_table(cmp), course_format_compare_course_table(cmp)
+#   course_format_compare_term_table(cmp), course_format_compare_band_table(cmp)
+#   course_format_compare_course_table(cmp)
 #   course_format_compare_method_notes(cmp), course_format_compare_caveat()
 #   format_course_format_comparison(cmp)   (text preview lines)
 # Plot prep and plots:
@@ -35,6 +36,10 @@ COURSE_FORMAT_OTHER_STEP_LABELS <- c(delivery = "+ same length of section", leng
 
 #' The usual format, as a sentence names its sections.
 COURSE_FORMAT_REFERENCE_WORDS <- c(delivery = "in-person sections", length = "full-term sections")
+
+#' The kinds of group the gap is read within (COURSE_FORMAT_BANDS), as the table names them.
+# Short: the label is on every row, and the section says what standing is.
+COURSE_FORMAT_BAND_LABELS <- c(standing = "Standing", gpa = "GPA coming in")
 
 #' The measures the steps table shows, each as it names them.
 COURSE_FORMAT_MEASURE_LABELS <- c(gpa_entering = "GPA coming in", first_term = ARRIVAL_NEW_STUDENTS)
@@ -177,6 +182,23 @@ course_format_compare_term_table <- function(cmp) {
                  in_line = ifelse(t$in_trend, "Yes", paste("Under", cmp$meta$min_term_n, "attempts")))
 }
 
+#' The same-course gap among one group of students at a time
+#'
+#' @param cmp get_course_format_comparison() output.
+#' @return The comparison's `by_band` rows (a format, a kind of group and a
+#'   group each, in the order a page lists them), with `kind` as the table
+#'   names it (COURSE_FORMAT_BAND_LABELS).
+course_format_compare_band_table <- function(cmp) {
+  cmp <- .course_format_compare(cmp)
+  rows <- cmp$by_band
+  unknown <- setdiff(rows$kind, names(COURSE_FORMAT_BAND_LABELS))
+  if (length(unknown) > 0L) {
+    stop("[course-format-comparison-view.R] no name for the kind of group: ", paste(unknown, collapse = ", "), call. = FALSE)
+  }
+  rows$kind <- unname(COURSE_FORMAT_BAND_LABELS[rows$kind])
+  rows
+}
+
 #' Each course taught both ways
 #'
 #' @param cmp get_course_format_comparison() output.
@@ -210,11 +232,15 @@ course_format_compare_method_notes <- function(cmp) {
              "match on ", other, "."),
       "Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.",
       "Term by Term compares the same courses but does not match the students.",
+      paste("By Standing and GPA Coming In compares the same courses among one group of students at a time. First it takes students",
+            "who were at the same point when the term began. Then, separately, it takes students who came in with a GPA in the same range.",
+            "A first-term student has no GPA yet and is in a group of their own."),
       "Course by Course adds together the terms when a course was taught both ways.",
       paste(cedar_plus_minus_note(), "We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.")),
     left_out = c(
       paste0("A group of similar students needs at least ", m$min_band_n, " attempts from ", ref, ". A term needs at least ", m$min_term_n,
              " attempts in courses taught both ways to be in the line."),
+      paste0("A group of students with fewer than ", m$min_term_n, " attempts in courses taught both ways shows its count and no rate."),
       paste0("A course with fewer than ", m$min_course_n, " attempts in either format shows its counts and no rate.")),
     caution = c(
       if (!is.na(cmp$campus_pair)) paste0(
@@ -237,13 +263,15 @@ course_format_compare_caveat <- function() {
 #' The comparison for one part of the format, as text lines
 #'
 #' @param cmp get_course_format_comparison() output.
-#' @return Character lines: each format's card, its steps, its line, and the
-#'   courses taught both ways.
+#' @return Character lines: each format's card, its steps, its line, the
+#'   groups of students the gap is read within, and the courses taught both
+#'   ways.
 format_course_format_comparison <- function(cmp) {
   cmp <- .course_format_compare(cmp)
   cards <- course_format_compare_cards(cmp)
   steps <- course_format_compare_steps(cmp)
   courses <- course_format_compare_course_table(cmp)
+  bands <- course_format_compare_band_table(cmp)
   per_format <- unlist(lapply(seq_len(nrow(cards)), function(i) {
     f <- cards$format[[i]]
     s <- steps[steps$format == f, ]
@@ -257,6 +285,12 @@ format_course_format_comparison <- function(cmp) {
   }))
   c(paste0("  The same course, taught two ways (against ", cmp$reference, ")"),
     per_format,
+    paste0("  By standing and GPA coming in: ", nrow(bands), " groups; shown with a rate: ", sum(!is.na(bands$gap))),
+    if (nrow(bands) > 0L) sprintf("    %-12s %-14s %-28s %6s  %6s against %6s  gap %s",
+                                  bands$format, bands$kind, bands$band, fmt_count(bands$n_covered),
+                                  .course_format_pct(bands$actual_pct), .course_format_pct(bands$expected_pct),
+                                  paste0(.course_format_points(bands$gap),
+                                         ifelse(is.na(bands$chance), "", sprintf(" \u00b1 %.1f", bands$chance)))),
     paste0("  Courses taught both ways: ", nrow(courses), "; with a gap larger than its \u00b1: ", sum(courses$beyond %in% TRUE)),
     if (nrow(courses) > 0L) sprintf("    %-12s %-10s %-10s %6s of %6s against %6s of %6s  gap %s",
                                     courses$format, courses$subject_course, courses$campuses,

@@ -138,6 +138,16 @@ try {
   const gaps = await plot('compare_plot');
   ok(gaps && /^No gap/.test(gaps.names[0]) && gaps.dash[0] === 'dot' && gaps.names.length > 1 && gaps.names.slice(1).every((n) => !LEGEND_TREND_WORD.test(n)),
      `the gap line a format, each under its format's name, beside no gap (${gaps?.names})`);
+  // The same gap among one group of students at a time.
+  const groups = await readReactable(page, `${NS}compare_band_table`, { limit: 25 });
+  const kindsOfGroup = [...new Set(groups.rows.map((r) => r[1]))];
+  ok(groups.headers.join('|').toLowerCase() ===
+       'length|students grouped by|group|attempts in courses taught both ways|dfw rate|full term in the same courses|gap, points' &&
+     kindsOfGroup.join('|') === 'Standing|GPA coming in',
+     `by standing and GPA coming in: a row a group, by standing and then by GPA (${groups.headers}; ${kindsOfGroup})`);
+  ok(groups.rows.length >= 4 && groups.rows.every((r) => /^(—|[+−]?\d+\.\d ± \d+\.\d)$/.test(r[6])) &&
+     groups.rows.some((r) => / ± /.test(r[6])),
+     `each group's gap has its ± in the same cell, and a small group shows none (${groups.rows.slice(0, 4).map((r) => `${r[2]}: ${r[6]}`)})`);
   const compareBands = await readBands(page, `${NS}compare_course_table`);
   ok(bandsFault(compareBands) === '' && compareBands?.groups.some((g) => g.name === 'Full term'),
      `course by course: each side's columns are one tinted block (${compareBands?.groups.map((g) => g.name)})`);

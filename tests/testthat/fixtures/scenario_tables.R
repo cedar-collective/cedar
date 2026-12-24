@@ -3501,6 +3501,12 @@ gap_by_cells <- tibble::tibble(term = c(202180L, 202180L, 202280L), cell = c("a"
 # same keeps none. Over the four falls: MATH 1220 online 40 of 120, in person
 # 43 of 120; ENGL 1110 online 10 of 70, in person 17 of 80.
 #
+# The same gap among one group of students at a time (online attempts, DFW,
+# DFW expected at the in-person rate of the same group in each course). By
+# standing: new students 95, 27, 32; sophomores 95, 23, 25. By GPA coming in:
+# below 2.5 53, 15, 17.4; 3.0 to 3.49 28, 8, 7 (ENGL 1110's 14 left out, as
+# above); none yet 95, 27, 32, the new students again.
+#
 # Read by length, each campus is its own: ENGL 1110 d (first half) and c
 # (second half) against a and b, 80 attempts with 17 DFW; MATH 1220 EA has no
 # full-term section on its campus.

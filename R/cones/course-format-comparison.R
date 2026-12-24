@@ -21,6 +21,9 @@
 #   by_term    the same-course gap term by term, with its standard error,
 #              and the line through it (compute_rate_trend() on a value
 #              series).
+#   by_band    the same-course gap among one group of students at a time:
+#              each standing when the term began, and each band of GPA
+#              coming in, with how far chance alone could move it.
 #   by_course  each course taught both ways in a term: its attempts and DFW
 #              grades in each format over those terms, the gap, and whether
 #              chance alone could give a gap that size.
@@ -53,6 +56,10 @@ COURSE_FORMAT_COMPARISON_STEPS <- list(
   gpa      = c("course_key", "standing", "gpa_band"),
   other    = c("course_key", "standing", "gpa_band", "other_format"))
 
+# The groups of students the same-course gap is read within, one kind at a
+# time, each with the column that holds it (attach_term_start_position()).
+COURSE_FORMAT_BANDS <- c(standing = "standing", gpa = "gpa_band")
+
 # The part held the same at the ladder's last step, for each part read.
 COURSE_FORMAT_OTHER_AXIS <- c(length = "delivery", delivery = "length")
 
@@ -71,7 +78,8 @@ COURSE_FORMAT_COMPARISON_MEASURES <- c(gpa_entering = "mean", first_term = "shar
 #'   `campus`, `from_term`, `to_term`, `data_edges`), plus `axis` (required,
 #'   "length" or "delivery"); `min_band_n`, the fewest attempts in the usual
 #'   format a cell needs to supply a rate (default 10); `min_term_n`, the
-#'   fewest attempts a term's same-course gap needs to be drawn (default 30);
+#'   fewest attempts a term's same-course gap needs to be drawn, and a group
+#'   of students' to show its rates (default 30);
 #'   `min_course_n`, the fewest attempts in each format a course needs for
 #'   its rates (default 20); `program_only` (program_only_choice(): "keep",
 #'   the default, or "leave_out").
@@ -86,7 +94,12 @@ COURSE_FORMAT_COMPARISON_MEASURES <- c(gpa_entering = "mean", first_term = "shar
 #'   and term with any attempt in a course taught both ways: `format`, `term`,
 #'   `n_covered`, `n_reference`, `actual_pct`, `expected_pct`, `gap`, `se`,
 #'   `in_trend`); `trend` (one row per format: compute_rate_trend()' columns
-#'   over the terms in the line); `by_course` (one row per format and course
+#'   over the terms in the line); `by_band` (one row per format, kind of
+#'   group and group with an attempt in a course taught both ways: `format`,
+#'   `kind` (a name of COURSE_FORMAT_BANDS), `band`, in the order a page
+#'   lists them, `n_covered`, `n_reference`, `actual_pct`, `expected_pct`,
+#'   `gap` and `chance` (two standard errors of the gap); the rates NA under
+#'   `min_term_n` attempts); `by_course` (one row per format and course
 #'   on a campus: `format`, `subject_course`, `campuses` (the campus, or the
 #'   paired campuses), `terms`, `n_focal`,
 #'   `dfw_focal`, `focal_pct`, `n_reference`, `dfw_reference`,
@@ -166,6 +179,12 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
     compute_rate_trend(dplyr::transmute(in_line, format, term, value = gap, se), group_cols = "format")
   } else NULL
 
+  by_band <- dplyr::bind_rows(.course_format_no_bands(), lapply(focal, function(f) {
+    dplyr::bind_rows(lapply(names(COURSE_FORMAT_BANDS), function(kind) {
+      .course_format_gap_by_band(rows, kind, f, reference, min_band_n, min_term_n)
+    }))
+  }))
+
   by_course <- dplyr::bind_rows(.course_format_no_courses(),
                                 lapply(focal, function(f) .course_format_by_course(rows, counts, f, reference,
                                                                                    min_course_n)))
@@ -174,7 +193,8 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
               n_not_classified, " not classified; ", length(focal), " format(s) against ", reference)
   structure(list(axis = axis, reference = reference, focal = focal, campus_pair = pairing$pair, ladder = ladder,
        balance = balance,
-       by_term = by_term, trend = trend, by_course = by_course, n_not_classified = n_not_classified,
+       by_term = by_term, trend = trend, by_band = by_band, by_course = by_course,
+       n_not_classified = n_not_classified,
        meta = list(term_type = opt$term_type, level = opt$level %||% "lower", campus = opt$campus,
                    graded_edge = graded_edge, min_band_n = min_band_n, min_term_n = min_term_n,
                    min_course_n = min_course_n, min_covered = CEDAR_CLOSENESS_MIN_COVERED,
@@ -205,6 +225,11 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
   tibble::tibble(format = character(), term = integer(), n_covered = integer(), n_reference = integer(),
                  actual_pct = numeric(), expected_pct = numeric(), gap = numeric(), se = numeric())
 }
+.course_format_no_bands <- function() {
+  tibble::tibble(format = character(), kind = character(), band = character(), n_covered = integer(),
+                 n_reference = integer(), actual_pct = numeric(), expected_pct = numeric(), gap = numeric(),
+                 chance = numeric())
+}
 .course_format_no_courses <- function() {
   tibble::tibble(format = character(), subject_course = character(), campuses = character(), terms = integer(),
                  n_focal = integer(), dfw_focal = integer(), focal_pct = numeric(), n_reference = integer(),
@@ -217,17 +242,56 @@ get_course_format_comparison <- function(attempts, sections, student_terms, form
 # the usual format's rate in each course, weighted to the format's own mix of
 # courses (standardized_gap_by()).
 .course_format_gap_by_term <- function(counts, focal, reference, min_band_n) {
-  cells_of <- function(g, n, k) {
-    dplyr::filter(counts, format == g) %>%
-      dplyr::select(term, course_key, {{ n }} := n_attempts, {{ k }} := n_dfw)
-  }
-  both <- dplyr::inner_join(cells_of(focal, n_f, k_f), cells_of(reference, n_r, k_r), by = c("term", "course_key"))
-  gaps <- standardized_gap_by(both, "term", min_band_n)
+  gaps <- standardized_gap_by(.course_format_cells(counts, focal, reference, "term"), "term", min_band_n)
   if (nrow(gaps) == 0L) return(.course_format_no_terms())
   gaps %>%
     dplyr::mutate(format = focal, term = as.integer(term), .before = 1L) %>%
     dplyr::select(format, term, n_covered, n_reference, actual_pct, expected_pct, gap, se) %>%
     dplyr::arrange(term)
+}
+
+# The cells a same-course gap is read over: `counts` (a row for each course
+# key, format and `by`) as one row per course key and `by`, the format's
+# attempts and DFW grades (n_f, k_f) beside the usual format's (n_r, k_r).
+# A course key is a course on a campus, or the paired campuses, in a term.
+.course_format_cells <- function(counts, focal, reference, by) {
+  keys <- unique(c(by, "course_key"))
+  side <- function(g, n, k) {
+    counts[counts$format == g, c(keys, "n_attempts", "n_dfw"), drop = FALSE] %>%
+      dplyr::rename({{ n }} := n_attempts, {{ k }} := n_dfw)
+  }
+  dplyr::inner_join(side(focal, n_f, k_f), side(reference, n_r, k_r), by = keys)
+}
+
+# The groups of one kind, in the order a page lists them: standing as
+# classification_groups() orders it (a first term here first, a start not
+# known last); GPA coming in from the lowest band, then no GPA yet, then a
+# record that cannot be rebuilt.
+.course_format_band_order <- function(kind, values) {
+  switch(kind,
+    standing = classification_groups(values)$levels,
+    gpa = c(CEDAR_ENTERING_GPA_BANDS, CEDAR_NO_GPA_ENTERING, CEDAR_GPA_NOT_ON_RECORD),
+    stop("[course-format-comparison.R] not a kind of group: ", kind, call. = FALSE))
+}
+
+# The same-course gap among one group of students at a time: as the gap term
+# by term is read, with the group in the term's place. In each group, the
+# format's attempts in courses also taught the usual way that term, against
+# the usual format's rate among the same group in each course
+# (standardized_gap_by()). A group under `min_n` attempts keeps its counts
+# and shows no rate.
+.course_format_gap_by_band <- function(rows, kind, focal, reference, min_band_n, min_n) {
+  rows$band <- as.character(rows[[COURSE_FORMAT_BANDS[[kind]]]])
+  counts <- summarize_attempt_outcomes(rows[rows$format %in% c(focal, reference), , drop = FALSE],
+                                       c("course_key", "band", "format"))
+  gaps <- standardized_gap_by(.course_format_cells(counts, focal, reference, "band"), "band", min_band_n)
+  if (nrow(gaps) == 0L) return(.course_format_no_bands())
+  gaps <- gaps[order(match(gaps$band, .course_format_band_order(kind, gaps$band))), , drop = FALSE]
+  enough <- gaps$n_covered >= min_n
+  held <- function(x) dplyr::if_else(enough, x, NA_real_)
+  tibble::tibble(format = focal, kind = kind, band = gaps$band, n_covered = gaps$n_covered,
+                 n_reference = gaps$n_reference, actual_pct = held(gaps$actual_pct),
+                 expected_pct = held(gaps$expected_pct), gap = held(gaps$gap), chance = held(2 * gaps$se))
 }
 
 # Each course taught both ways: over the terms it was taught in both

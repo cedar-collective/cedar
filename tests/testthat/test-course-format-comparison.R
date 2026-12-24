@@ -73,6 +73,45 @@ test_that("the same-course gap term by term, with its line", {
   expect_null(few$trend)
 })
 
+test_that("the same-course gap among one group of students at a time: by standing, then by GPA coming in", {
+  r <- format_comparison(axis = "delivery")
+  b <- r$by_band
+  # Hybrid is never taught in person: no group to read.
+  expect_identical(unique(b$format), "Online")
+  standing <- b[b$kind == "standing", ]
+  expect_identical(standing$band, c("New students", "Sophomore"))
+  expect_identical(standing$n_covered, c(95L, 95L))
+  expect_equal(standing$actual_pct, 100 * c(27, 23) / 95)
+  expect_equal(standing$expected_pct, 100 * c(32, 25) / 95)
+  expect_equal(standing$gap, 100 * c(27 - 32, 23 - 25) / 95)
+  # Two standard errors of each gap, cell by cell as the term's is.
+  expect_equal(standing$chance, c(12.95493, 11.80951), tolerance = 1e-6)
+  # The groups are the cells of the standing step: together, its attempts.
+  kept <- r$ladder[r$ladder$format == "Online" & r$ladder$step == "standing", ]
+  expect_identical(sum(standing$n_covered), kept$n_covered)
+  expect_equal(sum(standing$n_covered * standing$actual_pct) / sum(standing$n_covered), kept$actual_pct)
+  # By GPA coming in, from the lowest range, with no GPA yet after them. A
+  # new student has none, so that row is the new students' again.
+  gpa <- b[b$kind == "gpa", ]
+  expect_identical(gpa$band, c("below 2.5", "3.0 to 3.49", CEDAR_NO_GPA_ENTERING))
+  expect_identical(gpa$n_covered, c(53L, 28L, 95L))
+  expect_equal(gpa$actual_pct[1:2], 100 * c(15 / 53, 8 / 28))
+  expect_equal(gpa$expected_pct[[2]], 25)
+  expect_equal(unlist(gpa[3, c("actual_pct", "expected_pct", "gap", "chance")]),
+               unlist(standing[1, c("actual_pct", "expected_pct", "gap", "chance")]))
+  # Under the floor of attempts a group needs, its count stays and its rates go.
+  few <- format_comparison(axis = "delivery", min_term_n = 55L)$by_band
+  expect_identical(few$n_covered, b$n_covered)
+  expect_identical(is.na(few$gap), c(FALSE, FALSE, TRUE, TRUE, FALSE))
+  expect_true(all(is.na(few$chance[is.na(few$gap)]) & is.na(few$actual_pct[is.na(few$gap)])))
+  # The table names each kind of group.
+  expect_identical(unique(course_format_compare_band_table(r)$kind), unname(COURSE_FORMAT_BAND_LABELS))
+  # By length, each half is read against the full term, group by group.
+  by_length <- format_comparison(axis = "length")$by_band
+  expect_identical(by_length$format, rep(c("First half", "Second half"), each = 4))
+  expect_identical(by_length$n_covered, rep(c(20L, 20L, 12L, 20L), 2))
+})
+
 test_that("course by course, over the terms a course was taught both ways", {
   c <- format_comparison(axis = "delivery")$by_course
   expect_identical(c$subject_course, c("MATH 1220", "ENGL 1110"))

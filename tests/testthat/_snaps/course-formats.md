@@ -200,9 +200,11 @@
       Then we make the two groups of students more alike, one step at a time. First we compare students who were at the same point when the term began (first term here, sophomore and so on). Then we also match them on the GPA they came in with. Then we also match on the section's length.
       Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.
       Term by Term compares the same courses but does not match the students.
+      By Standing and GPA Coming In compares the same courses among one group of students at a time. First it takes students who were at the same point when the term began. Then, separately, it takes students who came in with a GPA in the same range. A first-term student has no GPA yet and is in a group of their own.
       Course by Course adds together the terms when a course was taught both ways.
       The ± after a gap is how far the gap could move just from which students happened to be counted (two standard errors of the difference). A gap smaller than its ± could be chance. We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.
       A group of similar students needs at least 10 attempts from in-person sections. A term needs at least 30 attempts in courses taught both ways to be in the line.
+      A group of students with fewer than 30 attempts in courses taught both ways shows its count and no rate.
       A course with fewer than 20 attempts in either format shows its counts and no rate.
       Online courses here are taught by a separate online campus. To compare the same course online and in person, we put the two campuses together (ABQ + EA). Every other campus is kept apart.
       Students choose their sections, often for reasons we cannot see. A gap that remains after matching is a difference between similar students. It does not show what the format does.
@@ -229,6 +231,10 @@
             + same standing when the term began            0 of 120     — against    —  gap   —  GPA — / —  first term — / —
             + same GPA coming in                           0 of 120     — against    —  gap   —  GPA — / —  first term — / —
             + same length of section                       0 of 120     — against    —  gap   —  GPA — / —  first term — / —
+        By standing and GPA coming in: 3 groups; shown with a rate: 3
+          Online       Standing       New students                     95   28.4% against  33.7%  gap −5.3 ± 13.0
+          Online       Standing       Sophomore                        95   24.2% against  26.3%  gap −2.1 ± 11.8
+          Online       GPA coming in  no GPA entering the term         95   28.4% against  33.7%  gap −5.3 ± 13.0
         Courses taught both ways: 2; with a gap larger than its ±: 0
           Online       MATH 1220  ABQ + EA       40 of    120 against     43 of    120  gap −2.5 ± 12.3
           Online       ENGL 1110  ABQ + EA       10 of     70 against     17 of     80  gap −7.0 ± 12.4
@@ -245,9 +251,11 @@
       Then we make the two groups of students more alike, one step at a time. First we compare students who were at the same point when the term began (first term here, sophomore and so on). Then we also match them on the GPA they came in with. Then we also match on how the section is delivered.
       Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.
       Term by Term compares the same courses but does not match the students.
+      By Standing and GPA Coming In compares the same courses among one group of students at a time. First it takes students who were at the same point when the term began. Then, separately, it takes students who came in with a GPA in the same range. A first-term student has no GPA yet and is in a group of their own.
       Course by Course adds together the terms when a course was taught both ways.
       The ± after a gap is how far the gap could move just from which students happened to be counted (two standard errors of the difference). A gap smaller than its ± could be chance. We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.
       A group of similar students needs at least 10 attempts from full-term sections. A term needs at least 30 attempts in courses taught both ways to be in the line.
+      A group of students with fewer than 30 attempts in courses taught both ways shows its count and no rate.
       A course with fewer than 20 attempts in either format shows its counts and no rate.
       Students choose their sections, often for reasons we cannot see. A gap that remains after matching is a difference between similar students. It does not show what the format does.
       course-formats#same-course
@@ -272,6 +280,13 @@
             + same standing when the term began           40 of 160   15.0% against  21.2%  gap −6.2  GPA 2.60 / 2.60  first term 50.0% / 50.0%
             + same GPA coming in                          20 of 160   20.0% against  27.5%  gap −7.5  GPA — / —  first term 100.0% / 100.0%
             + same delivery                                0 of 160     — against    —  gap   —  GPA — / —  first term — / —
+        By standing and GPA coming in: 6 groups; shown with a rate: 0
+          First half   Standing       New students                     20     — against    —  gap —
+          First half   Standing       Sophomore                        20     — against    —  gap —
+          First half   GPA coming in  no GPA entering the term         20     — against    —  gap —
+          Second half  Standing       New students                     20     — against    —  gap —
+          Second half  Standing       Sophomore                        20     — against    —  gap —
+          Second half  GPA coming in  no GPA entering the term         20     — against    —  gap —
         Courses taught both ways: 2; with a gap larger than its ±: 0
           First half   ENGL 1110  ABQ             7 of     40 against     17 of     80  gap −3.8 ± 15.1
           Second half  ENGL 1110  ABQ             6 of     40 against     17 of     80  gap −6.2 ± 14.5
