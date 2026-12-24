@@ -54,7 +54,7 @@ not computed.
 
 **The order** is `N × gap`, the number of DFW grades the gap adds up to.
 
-**Chance alone.** Beside each gap the page gives how far chance alone could move it: two of its
+**The ± after a gap.** After each gap the page gives how far chance alone could move it: two of its
 standard errors, `2 √( expected · (1 − expected) ÷ N )`, in points, with the expected rate taken as
 known ([the page's convention](statistics#two-rates)). A listed pair is past three, so its gap is always
 larger.
@@ -118,6 +118,6 @@ In code: `R/cones/course-pair-dfw.R`, `R/features/course-pairs.R`.
 
 A group needs 20 students who took both, and a third course 30 who took all three. These views divide the same students more finely and no
 condition is applied to them, so more of what they show is chance. Each gap, term by term, by group and
-with a third course, has its chance alone beside it, the same two standard errors over its own students,
-with "could be chance" where the gap is no larger. Until 2026-12-23 the table with a third course said
+with a third course, has its ± after it, the same two standard errors over its own students: a gap
+smaller than its ± could be chance. Until 2026-12-23 the table with a third course said
 *Beyond chance*: Higher, Lower or No, by the three conditions above.
