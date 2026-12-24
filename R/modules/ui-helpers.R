@@ -2745,14 +2745,26 @@ cedar_shared_result_loading <- function(session, id, key, build, report_type = N
 # builds it when opened and shows the error there. The error is caught because
 # one that escapes a scheduled callback stops the app.
 # `schedule` and `cache` are arguments for the tests.
+#
+# `ahead = FALSE` builds nothing: a development machine's setting
+# (`cedar_preload_pages`, global.R), where a restart should be ready as soon
+# as the data is loaded and each page builds when first opened. It logs one
+# line, which tells whatever waits for the build-ahead that none is coming.
 cedar_preload_shared_results <- function(jobs, start_after = 10, gap = 1, schedule = later::later,
-                                         cache = function() shiny::getShinyOption("cache")) {
+                                         cache = function() shiny::getShinyOption("cache"), ahead = TRUE) {
+  if (!isTRUE(ahead) && !isFALSE(ahead)) {
+    stop("[ui-helpers.R] cedar_preload_shared_results(): `ahead` is TRUE or FALSE.", call. = FALSE)
+  }
   is_job <- function(job) is.list(job) && is.list(job$key) && length(job$key) > 0L && is.function(job$build)
   if (!all(vapply(jobs, function(job) is.function(job) || is_job(job), logical(1)))) {
     stop("[ui-helpers.R] cedar_preload_shared_results() takes jobs of list(key, build), ",
          "or functions that return one.", call. = FALSE)
   }
   if (length(jobs) == 0L) return(invisible(0L))
+  if (!ahead) {
+    message(sprintf("[preload] off: %d pages build when first opened", length(jobs)))
+    return(invisible(0L))
+  }
   run <- function(i) {
     # Each line says where the run is, so the log shows when it finished.
     place <- sprintf("%d of %d", i, length(jobs))

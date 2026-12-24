@@ -664,6 +664,12 @@ test_that("a fresh run restarts the app, waits for its build-ahead and times its
   expect_equal(building$status, 1)
   expect_length(browser_calls(building), 0)
 
+  # A machine that builds no page ahead says so in one line: nothing to wait for.
+  writeLines(c(built[[1]], "[preload] off: 50 pages build when first opened"), app_log)
+  none_ahead <- run(c("--e2e", "--fresh"))
+  expect_equal(none_ahead$status, 0)
+  expect_equal(browser_calls(none_ahead), first_sessions)
+
   # No container publishes the app's port: nothing to restart, and it says so
   # before any browser starts.
   writeLines(built, app_log)

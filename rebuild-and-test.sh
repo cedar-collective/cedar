@@ -78,23 +78,29 @@ done
 [ "${up}" -eq 1 ] || { echo "[local app] timed out waiting for the app"; docker logs --tail 40 cedar-shiny; exit 1; }
 
 # The shared pages built ahead log "[preload] N of M: …" as each finishes
-# (cedar_preload_shared_results()); wait for this start's last one.
-echo "[local app] answering; waiting for the pages it builds ahead…"
-done_preload=0
-for _ in $(seq 1 100); do
-  last="$(docker logs --since "$since" cedar-shiny 2>&1 | grep '\[preload\] [0-9]* of [0-9]*:' | tail -1 || true)"
-  n="$(printf '%s' "$last" | sed -n 's/.*\[preload\] \([0-9]*\) of \([0-9]*\):.*/\1 \2/p')"
-  if [ -n "$n" ] && [ "${n% *}" = "${n#* }" ]; then done_preload=1; break; fi
-  sleep 6
-done
-failed="$(docker logs --since "$since" cedar-shiny 2>&1 | grep '\[preload\]' | grep -ci 'fail' || true)"
-if [ "$done_preload" -eq 1 ]; then
-  echo "[local app] ready: ${n#* } pages built ahead, ${failed} failed."
+# (cedar_preload_shared_results()); wait for this start's last one. A machine
+# that builds none ahead (cedar_preload_pages <- FALSE in its
+# config/shiny_config.R) logs "[preload] off: …" as it starts, and is ready now.
+if docker logs --since "$since" cedar-shiny 2>&1 | grep -q '\[preload\] off:'; then
+  echo "[local app] ready: no page is built ahead on this machine (cedar_preload_pages is FALSE); each builds when first opened."
 else
-  echo "[local app] answering, but the pages built ahead had not all finished after 10 minutes."
-fi
-if [ "$failed" != "0" ]; then
-  docker logs --since "$since" cedar-shiny 2>&1 | grep '\[preload\]' | grep -i 'fail' | cut -c1-200
+  echo "[local app] answering; waiting for the pages it builds ahead…"
+  done_preload=0
+  for _ in $(seq 1 100); do
+    last="$(docker logs --since "$since" cedar-shiny 2>&1 | grep '\[preload\] [0-9]* of [0-9]*:' | tail -1 || true)"
+    n="$(printf '%s' "$last" | sed -n 's/.*\[preload\] \([0-9]*\) of \([0-9]*\):.*/\1 \2/p')"
+    if [ -n "$n" ] && [ "${n% *}" = "${n#* }" ]; then done_preload=1; break; fi
+    sleep 6
+  done
+  failed="$(docker logs --since "$since" cedar-shiny 2>&1 | grep '\[preload\]' | grep -ci 'fail' || true)"
+  if [ "$done_preload" -eq 1 ]; then
+    echo "[local app] ready: ${n#* } pages built ahead, ${failed} failed."
+  else
+    echo "[local app] answering, but the pages built ahead had not all finished after 10 minutes."
+  fi
+  if [ "$failed" != "0" ]; then
+    docker logs --since "$since" cedar-shiny 2>&1 | grep '\[preload\]' | grep -i 'fail' | cut -c1-200
+  fi
 fi
 
 if [ -n "${tab}" ]; then

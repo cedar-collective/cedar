@@ -108,6 +108,14 @@ test_that("a preload builds each job once, in order, and a job that fails stops 
   expect_equal(cedar_shared_result(list("page", "first"), function() 0, cache), 1)
 
   expect_equal(cedar_preload_shared_results(list(), schedule = function(...) stop("nothing to schedule")), 0L)
+  # A machine that builds nothing ahead: no job is scheduled or built, and one
+  # line says so, the line the restart script and the fresh-start check read.
+  off <- testthat::capture_messages(expect_equal(
+    cedar_preload_shared_results(list(job("first", 9), job("second", 9)), ahead = FALSE,
+                                 schedule = function(...) stop("nothing to schedule"), cache = function() cache), 0L))
+  expect_identical(off, "[preload] off: 2 pages build when first opened\n")
+  expect_equal(cedar_shared_result(list("page", "second"), function() 0, cache), 0)
+  expect_error(cedar_preload_shared_results(list(job("first", 9)), ahead = NA), "TRUE or FALSE")
   expect_error(cedar_preload_shared_results(list(list(key = "page", build = function() 1)), schedule = at_once),
                "jobs of list(key, build)", fixed = TRUE)
 })

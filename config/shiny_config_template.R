@@ -64,6 +64,12 @@ cedar_regstats_thresholds[["min_wait"]] <- 20 # min number of students on waitli
 # name or explicit color vector for local experiments.
 cedar_report_palette <- NULL
 
+# Whether the app builds its shared pages ahead as it starts (Graduation,
+# Retention, DFW Rates and the rest: global.R). TRUE on production, where the
+# first reader should not wait. FALSE on a development machine: a restart is
+# ready as soon as the data is loaded, and each page builds when first opened.
+cedar_preload_pages <- TRUE
+
 # Logging configuration
 cedar_logging_enabled <- TRUE
 cedar_log_dir <- file.path(cedar_data_dir, "logs")

@@ -192,6 +192,14 @@ input that changes the result, with the result's name first. Only a built
 value is stored; a build that fails stores nothing and is tried again
 (ISSUES I75 is what `bindCache(cache = "app")` did instead).
 
+**A development machine builds nothing ahead.** `cedar_preload_pages <- FALSE`
+in its `config/shiny_config.R` (the file is each machine's own; the template
+documents the setting) hands `ahead = FALSE` to
+`cedar_preload_shared_results()`: the app is ready once the data is loaded,
+about two minutes on a laptop where the fifty jobs made it ten, and each page
+builds when first opened. Production leaves it unset and builds ahead. To
+check a change to a job or its key locally, set it to TRUE for that restart.
+
 A result that depends on what the reader picked is shared the same way, with
 the pick in the key. Course Dynamics > Downstream keeps each course's three
 comparisons (`course_cohort`, `later_course`, `course_sequence`: the course,

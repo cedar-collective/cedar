@@ -656,6 +656,16 @@ if (!grepl("^[0-9]+$", cedar_shared_cache_mb) || as.numeric(cedar_shared_cache_m
        cedar_shared_cache_mb, "'.", call. = FALSE)
 }
 shiny::shinyOptions(cache = cachem::cache_mem(max_size = as.numeric(cedar_shared_cache_mb) * 1024^2))
+# A development machine builds no page ahead: `cedar_preload_pages <- FALSE`
+# in its config/shiny_config.R. The fifty jobs take about seven and a half
+# minutes of a ten-minute restart there, and leave the small container near
+# its memory limit (ISSUES I128); without them the app is ready once the data
+# is loaded and each page builds when first opened, as any scope not built
+# ahead does. Unset is TRUE, production's setting.
+cedar_preload_pages <- get0("cedar_preload_pages", ifnotfound = TRUE)
+if (!isTRUE(cedar_preload_pages) && !isFALSE(cedar_preload_pages)) {
+  stop("[global.R] cedar_preload_pages (config/shiny_config.R) must be TRUE or FALSE.", call. = FALSE)
+}
 # Holds' three tabs come early: together they take under half a minute, and
 # behind Graduation's and Retention's builds a reader who opened Holds in the
 # first minutes after a start waited for the queue (five minutes on production).
@@ -721,7 +731,7 @@ cedar_preload_shared_results(c(
          applicants = data_objects[["cedar_applicants"]], edges = data_objects[["cedar_edges"]],
          registrations = data_objects[["cedar_registrations"]], sections = data_objects[["cedar_sections"]],
          dims = data_objects[["cedar_dims"]]),
-    cedar_home_campuses, cedar_retention_colleges)))
+    cedar_home_campuses, cedar_retention_colleges)), ahead = cedar_preload_pages)
 
 message("[global.R] Loading ui.R and server.R...")
 source("ui.R")

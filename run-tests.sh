@@ -823,11 +823,13 @@ if [ "$E2E" -eq 1 ]; then
   # (cedar_preload_shared_results()), one job at a time on its one R process,
   # and logs "[preload] 3 of 15: ...: built (2.8s)" as each ends. A session
   # opened meanwhile waits behind the job running, so a time taken then is the
-  # job's. Read the log on stdin; succeed once the last job is there.
+  # job's. Read the log on stdin; succeed once the last job is there, or the
+  # line a machine that builds none ahead logs (cedar_preload_pages <- FALSE).
   build_ahead_done() {
     awk '/\[preload\] [0-9]+ of [0-9]+:/ {
            for (i = 2; i < NF; i++) if ($i == "of" && $(i - 1) + 0 == $(i + 1) + 0) last = 1
          }
+         /\[preload\] off:/ { last = 1 }
          END { exit last ? 0 : 1 }'
   }
   wait_for_build_ahead() {
