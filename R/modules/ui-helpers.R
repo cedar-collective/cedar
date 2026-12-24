@@ -1997,7 +1997,9 @@ cedar_closeness_block <- function(view, verdict, group_labels, outcome_course) {
     gap <- k$gap
     cedar_finding_card(
       paste0("DFW rate in ", outcome_course, ", at the closest match"),
-      headline = if (abs(gap) < 0.05) "No gap" else sprintf("%+.1f points", gap),
+      # The gap with its ± after it (two of the step's standard errors).
+      headline = if (abs(gap) < 0.05) paste0("No gap", if (!is.na(k$chance)) sprintf(", \u00b1 %.1f points", k$chance))
+                 else fmt_points(gap, chance = k$chance),
       caption = paste0("for the ", n_fmt(k$n_covered), " who ", tolower(substr(group_labels[[1]], 1, 1)),
                        substr(group_labels[[1]], 2, nchar(group_labels[[1]])),
                        " and have like students on the other path"),
@@ -2006,7 +2008,6 @@ cedar_closeness_block <- function(view, verdict, group_labels, outcome_course) {
         share = c(k$actual_pct, k$expected_pct) / 100,
         text = sprintf("%.1f%%", c(k$actual_pct, k$expected_pct)),
         reference = c(FALSE, TRUE))),
-      if (!is.na(k$chance)) cedar_card_note(rate_gap_chance_words(k$chance, k$beyond)),
       tags$p(class = "text-note", verdict)
     )
   } else tags$p(class = "text-note", verdict)
@@ -2018,7 +2019,6 @@ cedar_closeness_block <- function(view, verdict, group_labels, outcome_course) {
     first = ifelse(is.na(steps$actual_pct), "—", sprintf("%.1f%%", steps$actual_pct)),
     like = ifelse(is.na(steps$expected_pct), "—", sprintf("%.1f%%", steps$expected_pct)),
     `Gap, points` = steps$gap,
-    `Chance alone, ±` = steps$chance,
     `Still apart on` = ifelse(steps$n_covered == 0L, "No one kept", vapply(steps$apart, function(a)
       if (length(a) == 0L) "Nothing measured" else .closeness_sentence_case(paste(a, collapse = ", ")), character(1)))
   )
@@ -2040,8 +2040,7 @@ cedar_closeness_block <- function(view, verdict, group_labels, outcome_course) {
     card,
     reactable::reactable(ladder, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,
                          columns = list(`Matched on` = reactable::colDef(minWidth = 190),
-                                        `Gap, points` = cedar_points_coldef("Gap, points", notes = cedar_chance_notes(steps$beyond)),
-                                        `Chance alone, ±` = cedar_chance_coldef(),
+                                        `Gap, points` = cedar_points_coldef("Gap, points", chance = steps$chance, minWidth = 110),
                                         `Still apart on` = reactable::colDef(minWidth = 200))),
     cedar_data_panel(
       reactable::reactable(wide, theme = cedar_tbl_theme, compact = TRUE, striped = TRUE, pagination = FALSE,

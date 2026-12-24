@@ -1821,7 +1821,7 @@ format_course_sequence_closeness <- function(result) {
     r <- view$steps[i, ]
     paste0(r$label, if (r$closest) " (closest)" else "", ": ", fmt_count(r$n_covered), " of ", fmt_count(r$n_focal),
            " matched; DFW ", pct(r$actual_pct), " against ", pct(r$expected_pct), ", gap ", gap(r$gap),
-           if (!is.na(r$chance)) paste0(" (chance alone \u00b1", sprintf("%.1f", r$chance), if (!isTRUE(r$beyond)) ", could be chance", ")"),
+           if (!is.na(r$chance)) sprintf(" \u00b1 %.1f", r$chance),
            if (r$n_covered == 0L) "; no one kept" else paste0(
              "; still apart on ", if (length(r$apart[[1]]) == 0L) "nothing measured" else .closeness_and(r$apart[[1]])))
   }, character(1))

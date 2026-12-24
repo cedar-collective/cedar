@@ -59,10 +59,10 @@ test_that("coming back sets the passers' return beside the non-passers', one, tw
   # The early drop is neither group.
   not_passed <- persistence[persistence$semesters_later == 1L & !persistence$outcome %in% c("pass", "early drop"), ]
   expect_equal(first$bars$share, c(4 / 6, sum(not_passed$n_returned) / sum(not_passed$n_students)))
-  # Its gap says how far chance alone could move it, from the two counts.
+  # Under the bars, the gap with its ± after it, from the two counts.
   chance <- rate_gap_chance(4L, 6L, sum(not_passed$n_returned), sum(not_passed$n_students))
-  expect_identical(first$chance, rate_gap_chance_words(chance$chance, chance$beyond))
-  expect_true(is.na(row$panels[[3]]$chance))
+  expect_identical(first$gap, paste("Gap:", fmt_points(chance$gap, chance = chance$chance)))
+  expect_true(is.na(row$panels[[3]]$gap))
   # Two on reads only the anchors whose second term has settled.
   expect_equal(row$panels[[2]]$bars$share[[1]], 2 / 5)
   # Three on reaches past the edge for every anchor: no bars.
@@ -80,8 +80,8 @@ test_that("against non-takers reads each semester's return finding and its verdi
   expect_equal(row$status, "ready")
   expect_equal(row$panels[[1]]$bars$share, c(next_term$taker, next_term$similar) / 100)
   expect_equal(row$panels[[1]]$tone, "better")
-  # Chance alone as the finding gives it: two of the gap's standard errors.
-  expect_identical(row$panels[[1]]$chance, rate_gap_chance_words(next_term$chance, abs(next_term$gap) > next_term$chance))
+  # The ± as the finding gives it: two of the gap's standard errors.
+  expect_identical(row$panels[[1]]$gap, paste("Gap:", fmt_points(next_term$gap, chance = next_term$chance)))
   two_on <- finding[finding$outcome == "return_2", ]
   expect_equal(row$panels[[2]]$bars$share, c(two_on$taker, two_on$similar) / 100)
   # Three on is past the edge: not yet known.
@@ -139,7 +139,7 @@ test_that("prepared for it reads the two DFW rates and lists what the groups dif
   expect_equal(panel$verdict, "+33.3 points DFW")
   expect_equal(panel$tone, "worse")
   # From 1 of 3 against 0 of 1.
-  expect_identical(panel$chance, rate_gap_chance_words(200 * sqrt((1 / 3) * (2 / 3) / 3), FALSE))
+  expect_identical(panel$gap, paste("Gap:", fmt_points(100 / 3, chance = 200 * sqrt((1 / 3) * (2 / 3) / 3))))
   # The groups are named as the bars name them, and each difference is the
   # balance table's row: Pell 1 of 3 against 1 of 1, first generation next.
   expect_equal(row$before$groups, panel$bars$label)

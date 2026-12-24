@@ -237,7 +237,10 @@ course_similar_students_findings <- function(payload) {
         n == 1L ~ "1 student",
         TRUE ~ paste(fmt_n(n), "students")
       ),
-      gap_label = if_else(unit == "pct", sprintf("%+.1f points", gap), sprintf("%+.2f", gap)),
+      # The gap with its ± after it, in the outcome's own unit.
+      gap_label = if_else(unit == "pct",
+                          paste0(sprintf("%+.1f", gap), if_else(is.na(chance), "", sprintf(" \u00b1 %.1f", chance)), " points"),
+                          paste0(sprintf("%+.2f", gap), if_else(is.na(chance), "", sprintf(" \u00b1 %.2f", chance)))),
       sentence = case_when(
         outcome == "return" ~ paste0(
           pct(taker), " of the ", fmt_n(n), " students who took ", course, " came back the next semester, against ",
@@ -564,7 +567,7 @@ plot_course_similar_students_trend <- function(payload) {
     d$chance <- 2 * d[[paste0(col, "_se")]]
     # Signed in R: plotly's hover prints every digit of a signed format.
     d$hover <- paste0(d$term_label, "<br>Gap: ", sprintf(paste0("%+.", pn$digits, "f"), d$gap),
-                      "<br>Chance alone: \u00b1", sprintf(paste0("%.", pn$digits, "f"), d$chance))
+                      " \u00b1 ", sprintf(paste0("%.", pn$digits, "f"), d$chance))
     p <- plotly::plot_ly(d, x = ~term_label) %>%
       plotly::add_trace(
         y = ~gap, type = "scatter", mode = "markers", showlegend = FALSE,

@@ -448,7 +448,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
             compare = c(
               paste0("We work out each figure for every group of similar students who did not take the course. Then we average those figures, giving each group the weight it has among the students who did. That tells us what to expect from ",
                      "students like these. The gap is the actual figure minus the expected one."),
-              "Each card shows the gap and how far chance alone could move it (plus or minus two standard errors). It says better or worse only when the gap is larger than that."),
+              paste(cedar_plus_minus_note(), "A card says better or worse only when the gap is larger than its ±.")),
             left_out = paste0("A group of similar students needs at least ", m$min_cell_n, " who did not take the course. Students who took it and are in a smaller group are left out."),
             caution = c(
               "We can match only on what is recorded for almost everyone. Placement, advising, major and motivation are not included.",
@@ -534,9 +534,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
         row$title,
         scope = row$counted,
         headline = row$gap_label, caption = "against similar students",
-        cedar_card_note(verdict$text,
-                        span(class = "text-note", paste0(" (chance alone: \u00b1", if (row$unit == "pct") sprintf("%.1f", row$chance) else sprintf("%.2f", row$chance), ")")),
-                        tone = verdict$tone),
+        cedar_card_note(verdict$text, tone = verdict$tone),
         cedar_compare_bars(tibble::tibble(
           label = c(paste0("Took ", course), "Similar students"),
           share = c(row$taker, row$similar) / scale,

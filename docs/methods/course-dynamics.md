@@ -41,8 +41,8 @@ Each step has its own denominator. A student from a recent term is in the first 
 ones, so the rates at two steps are not from the same students.
 
 **Passed against did not pass.** The same rate for the students who passed and for those who did not
-([DFW](dfw-rates#rate)). The difference is shown in points. At a Glance gives, under the first step's two
-bars, how far chance alone could move it: two standard errors for [two rates](statistics#two-rates), from
+([DFW](dfw-rates#rate)). The difference is shown in points. At a Glance gives it under the first step's two
+bars with its ± after it: two standard errors for [two rates](statistics#two-rates), from
 the two groups' counts added over the terms. The tab's own tables do not yet; an analyst can use the same
 test with the counts in them.
 
@@ -186,9 +186,9 @@ not?
 A try counts if it has a grade or a late withdrawal. Each student counts once. The result is each
 group's DFW rate in Y, and the difference in points. A group needs 15 students.
 
-**Chance alone.** Under the two rates the card says how far chance alone could move the difference: two
-standard errors for [two rates](statistics#two-rates), from the two groups' counts, with "could be chance"
-when the difference is no larger. A difference larger than chance is still not an effect, because the
+**The ±.** Under the two rates the card gives the difference with its ± after it: two
+standard errors for [two rates](statistics#two-rates), from the two groups' counts. A difference
+smaller than its ± could be chance. A difference larger than chance is still not an effect, because the
 larger question is whether the groups were alike beforehand. The page shows three things about that:
 
 1. **How alike the groups were.** The [standardized difference](statistics#alike) on high-school GPA,
@@ -200,7 +200,7 @@ larger question is whether the groups were alike beforehand. The page shows thre
    GPA; then credits; then Pell and first-generation status; then ACT, for those with a score. Each step
    is the [standardized gap](statistics#matching) over the cells with enough students in the other
    group, with how many of the first group remain and what the groups still differ on. The closest match
-   is the last step that keeps at least half of the first group. Each step's chance alone is two of its
+   is the last step that keeps at least half of the first group. Each step's ± is two of its
    standardized gap's standard errors, over the same cells.
 
 **Reading the steps.** If the gap shrinks as the match gets closer, part of the raw gap was the students

@@ -105,9 +105,9 @@ try {
       ready: c.classList.contains('downstream-glance-step--ready'),
       bars: c.querySelectorAll('.compare-bars .meter-bar').length,
       panels: [...c.querySelectorAll('.downstream-glance-panel-heading > span:not(.stat-compare)')].map((h) => h.textContent.trim()),
-      // How far chance alone could move a comparison's gap, under its bars.
-      chances: [...c.querySelectorAll('p.stat-compare')].map((n) => n.textContent.trim())
-        .filter((t) => t.startsWith('Chance alone')),
+      // A comparison's gap with its ± after it, under its bars.
+      gaps: [...c.querySelectorAll('p.stat-compare')].map((n) => n.textContent.trim())
+        .filter((t) => t.startsWith('Gap:')),
       text: c.innerText,
     })));
   ok(cards.map((c) => c.title.replace(/^\d+\. /, '')).join('|') === STEPS.join('|'),
@@ -132,9 +132,10 @@ try {
     ok(!!c.scope, `${c.title} names the campus it reads (${c.scope})`);
   }
   ok(cards.every((c) => /\S/.test(c.text)), 'every step says something, ready or not');
-  // Coming Back's gap, passed against not, says how far chance alone could move it.
-  ok(cards[0].chances.length >= 1 && cards[0].chances.every((t) => /^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(t)),
-     `Coming Back says how far chance alone could move its gap (${cards[0].chances.join(' | ')})`);
+  // Coming Back's gap, passed against not, has its ± after it; nothing says "chance".
+  ok(cards[0].gaps.length >= 1 && cards[0].gaps.every((t) => /^Gap: [+\u2212]?\d+\.\d \u00b1 \d+\.\d points$/.test(t)) &&
+     !cards.some((c) => /chance alone|could be chance/i.test(c.text)),
+     `Coming Back gives its gap with its ± (${cards[0].gaps.join(' | ')})`);
 
   // Against Non-Takers covers the students its own page is set to, so its
   // card names them: a classification, a home campus and its terms (M94).
