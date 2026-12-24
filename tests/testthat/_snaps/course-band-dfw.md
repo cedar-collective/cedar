@@ -17,7 +17,7 @@
       DFW in their other courses: the same share, for all the other courses those students took that term.
       More here: the first minus the second, in percentage points. It shows how much harder this course was for the group than the rest of their own term.
       Gap: More here for students with a GPA below 2.5, minus More here for the course's other students. Above zero, the course is a bigger step up for them than for everyone else. A course that is equally hard for everyone has a Gap of zero. Each table starts with the widest Gap.
-      Chance alone, up to: a Gap this size or smaller could easily be chance (two standard errors). Every course listed has a wider one.
+      The ± after a Gap: how far the Gap could move by chance (two standard errors). Every course listed has a Gap wider than its ±.
       Extra DFW grades: the Gap times the number of grades earned by students with a GPA below 2.5. It estimates how many more D, F and W grades they got here than they would have with the other students' step up. Click the heading to sort by it.
       An example, GATE 101 (ABQ). Students with a GPA below 2.5 got a D, F or W in 60.0% of their 30 grades here, and in 20.0% of their other courses. The difference is +40.0 points. For the course's other students the two rates are 20.0% and 10.0%, a difference of +10.0 points. The Gap is +40.0 minus +10.0, or +30.0 points. Over those 30 grades, that is about 9 more D, F and W grades.
 

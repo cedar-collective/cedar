@@ -1449,8 +1449,8 @@ retention_band_guide <- function(result) {
     paste0("Gap: More here for ", low, ", minus More here for the course's other students. Above zero, the course is ",
            "a bigger step up for them than for everyone else. A course that is equally hard for everyone has a Gap of ",
            "zero. Each table starts with the widest Gap."),
-    paste0("Chance alone, up to: a Gap this size or smaller could easily be chance (two standard errors). Every ",
-           "course listed has a wider one."),
+    paste0("The \u00b1 after a Gap: how far the Gap could move by chance (two standard errors). Every ",
+           "course listed has a Gap wider than its \u00b1."),
     paste0("Extra DFW grades: the Gap times the number of grades earned by ", low, ". It estimates how ",
            "many more D, F and W grades they got here than they would have with the other students' step up. Click ",
            "the heading to sort by it."))

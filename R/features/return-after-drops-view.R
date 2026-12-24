@@ -282,7 +282,7 @@ return_after_drops_method_notes <- function(result) {
              "needs at least ", m$min_band_n, " in a step to be used."),
       paste0("The chart and the card read the last step that keeps at least half of those who took one; the steps ",
              "table shows every step and what each one keeps."),
-      cedar_gap_chance_note()),
+      cedar_plus_minus_note()),
     left_out = c(
       paste0("We leave out ", fmt_count(o$n_majors), " student-terms in the accelerated online programs, ",
              fmt_count(o$n_too_many), " in which the student dropped more than two full-term classes, and ",

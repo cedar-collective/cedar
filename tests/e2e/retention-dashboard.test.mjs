@@ -406,8 +406,8 @@ try {
   await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}sign_reach_table`);
   await waitForSelector(page, `#${NS}sign_reach_table .rt-tbody .rt-tr`, { timeout: 60000 });
   const reachTable = await readReactable(page, `${NS}sign_reach_table`, { limit: 3 });
-  ok(reachTable.rows?.length > 0 && reachTable.rows[0].length === 9 && /^\d+\.\d$/.test(reachTable.rows[0][8]),
-     `the fold lists each term's students on both sides, those with a sign, the shares, the gap and its chance (${reachTable.rows?.[0]})`);
+  ok(reachTable.rows?.length > 0 && reachTable.rows[0].length === 8 && /^[+−-]\d+\.\d ± \d+\.\d$/.test(reachTable.rows[0][7]),
+     `the fold lists each term's students on both sides, those with a sign, the shares, and the gap with its ± (${reachTable.rows?.[0]})`);
   const leftOf = Object.fromEntries(backTable.rows.map((r) => [r[0], r[4]]));
   ok(reachTable.rows.every((r) => leftOf[r[0]] === r[1]),
      `the students who left are the ones Coming Back counts as not back, term for term (${reachTable.rows[0][0]}: ${reachTable.rows[0][1]} / ${leftOf[reachTable.rows[0][0]]})`);
@@ -485,10 +485,11 @@ try {
   ok(/We checked \d[\d,]* courses? for/.test(bandLead) && /Chance alone would put/.test(bandLead),
      `the by-band sentence counts the courses read and chance (${bandLead.slice(0, 60)})`);
   const harder = await readReactable(page, `${NS}bands_harder`, { limit: 15 });
-  ok(harder.rows?.every((r) => r.length === 12), `the harder list has its twelve columns (${harder.rows?.length} rows)`);
+  ok(harder.rows?.every((r) => r.length === 11 && / ± \d+\.\d$/.test(r[9])),
+     `the harder list has its eleven columns, each gap with its ± (${harder.rows?.length} rows: ${harder.rows?.[0]?.[9]})`);
   // The list is sorted by the column it is about, and the heading says so:
   // the gap is each group's "more here" set against the other's.
-  const points = (cell) => Number(String(cell).replace('\u2212', '-'));
+  const points = (cell) => parseFloat(String(cell).replace('\u2212', '-'));
   const harderGaps = harder.rows.map((r) => points(r[9]));
   ok(harderGaps.length > 0 && harderGaps.every((g, i) => g > 0 && (i === 0 || g <= harderGaps[i - 1])),
      `the harder list opens with the widest gap first (${harderGaps.slice(0, 5)})`);
