@@ -31,6 +31,7 @@ x-development: &development
     - ./run-tests.sh:/srv/shiny-server/cedar/run-tests.sh:ro
     - ./dev/shiny_config.R:/srv/shiny-server/cedar/config/shiny_config.R:ro
     - ./config/changelog.yml:/srv/shiny-server/cedar/config/changelog.yml:ro
+    - ./config/announcement.yml:/srv/shiny-server/cedar/config/announcement.yml:ro
     - ./config/feature_spotlights.yml:/srv/shiny-server/cedar/config/feature_spotlights.yml:ro
     - ./config/home_questions.yml:/srv/shiny-server/cedar/config/home_questions.yml:ro
     - ./config/enrollment-projections.yml:/srv/shiny-server/cedar/config/enrollment-projections.yml:ro
