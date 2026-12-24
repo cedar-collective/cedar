@@ -137,8 +137,8 @@ try {
     ok(/cedar-series-1/.test(lead.parts[0].key) && /stat-key--reference/.test(lead.parts[1].key),
        `${t}: each rate is keyed to its line, the dotted one as dotted (${lead.parts.map((x) => x.key).join('; ')})`);
     ok(cards.length === 1, `${t}: the gap is the row's one figure; each line's own are in the chart's hover (${cards.length})`);
-    ok(/^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(lead.chance || ''),
-       `${t}: under the gap, how far chance alone could move it (${lead.chance})`);
+    ok(/^[+−-]\d+\.\d ± \d+\.\d$/.test(lead.figure || '') && !lead.chance,
+       `${t}: the gap has its ± after it (${lead.figure})`);
     const behind = await readReactable(page, `${L}glance_${t}_table`, { limit: 5 });
     const gapAt = behind.headers.findIndex((h) => /^gap, in points$/i.test(h));
     ok(gapAt > 0 && /^chance alone, \u00b1$/i.test(behind.headers[gapAt + 1] || ''),

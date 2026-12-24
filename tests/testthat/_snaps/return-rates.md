@@ -25,7 +25,7 @@
       str(counted[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "−89.6"
+       $ figure : chr "−89.6 ± 8.8"
        $ unit   : chr "points"
        $ reading: chr "Came back less often"
     Code
@@ -38,7 +38,7 @@
       str(one[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "−65.4"
+       $ figure : chr "−65.4 ± 31.7"
        $ unit   : chr "points"
        $ reading: chr "Came back less often"
     Code
@@ -54,7 +54,7 @@
       str(card[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "+53.0"
+       $ figure : chr "+53.0 ± 28.2"
        $ unit   : chr "points"
        $ reading: chr "Those who left had at least one sign more often than those who came back"
     Code
@@ -83,7 +83,7 @@
       str(took[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "+3.3"
+       $ figure : chr "+3.3 ± 15.1"
        $ unit   : chr "points"
        $ reading: chr "Came back more often"
     Code
@@ -139,7 +139,7 @@
       str(gap[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "−100.0"
+       $ figure : chr "−100.0 ± 0.0"
        $ unit   : chr "points"
        $ reading: chr "Came back less often"
     Code

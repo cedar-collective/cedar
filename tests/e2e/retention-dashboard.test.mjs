@@ -313,8 +313,8 @@ try {
      dropCard.parts.length === 2 && /cedar-series-1\b/.test(dropCard.parts[0].key) && /cedar-series-2\b/.test(dropCard.parts[1].key),
      `the card is the gap among students alike, its two rates keyed to the lines (${dropCard?.figure} ${dropCard?.unit}: ${dropCard?.reading})`);
   ok(!TREND_WORDS.test(dropCard.text), 'the card words no trend');
-  ok(/^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(dropCard.chance || ''),
-     `the gap among students alike says how far chance alone could move it (${dropCard.chance})`);
+  ok(/^[+−-]\d+\.\d ± \d+\.\d$/.test(dropCard.figure || '') && !dropCard.chance,
+     `the gap among students alike has its ± after it (${dropCard.figure})`);
   // The card's two rates are the lines' latest points: it reads the chart beside it.
   const latest = early.y.map((y) => y.filter((v) => v !== null && v !== undefined).at(-1));
   ok(dropCard.parts.every((x, i) => Math.abs(parseFloat(x.value) - latest[i]) <= 0.051),
@@ -398,8 +398,8 @@ try {
   ok(reachCard.parts.length === 2 && /cedar-series-1\b/.test(reachCard.parts[0].key) && /cedar-series-2\b/.test(reachCard.parts[1].key) &&
      reachCard.parts.every((x, i) => Math.abs(parseFloat(x.value) - reachLatest[i]) <= 0.051),
      `with both shares under it, keyed to their lines (${reachCard.parts.map((x) => `${x.value} ${x.label}`)})`);
-  ok(/^Chance alone: \u00b1\d+\.\d points(, so this gap could be chance)?$/.test(reachCard.chance || ''),
-     `the gap says how far chance alone could move it (${reachCard.chance})`);
+  ok(/^[+−-]\d+\.\d ± \d+\.\d$/.test(reachCard.figure || '') && !reachCard.chance,
+     `the gap has its ± after it (${reachCard.figure})`);
   ok(!TREND_WORDS.test(reachCard.text) && Math.abs(reachCard.height - reachCard.beside) <= 4,
      `it words no trend and fills the space beside the chart (${Math.round(reachCard.height)} / ${Math.round(reachCard.beside)})`);
   // The fold: both sides' students, those with a sign, the shares and the gap.

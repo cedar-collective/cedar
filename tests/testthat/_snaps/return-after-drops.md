@@ -1,13 +1,12 @@
 # each later class's two lines, its card and its tables
 
     Code
-      str(card[c("figure", "unit", "reading", "chance")])
+      str(card[c("figure", "unit", "reading")])
     Output
-      List of 4
-       $ figure : chr "+50.0"
+      List of 3
+       $ figure : chr "+50.0 ± 70.7"
        $ unit   : chr "points"
        $ reading: chr "Those who took one came back more often than students like them who did not"
-       $ chance : chr "Chance alone: ±70.7 points, so this gap could be chance"
 
 # the section's words
 

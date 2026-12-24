@@ -253,7 +253,8 @@ test_that("RR01: the share with a sign among those who left, beside the same sha
   expect_identical(card$parts$series, 1:2)
   # How far chance alone could move it, from that term's counts on each side.
   reach_chance <- rate_gap_chance(8L, 13L, 4L, 47L)
-  expect_identical(card$chance, rate_gap_chance_words(reach_chance$chance, reach_chance$beyond))
+  expect_identical(card$figure, fmt_points(100 * 8 / 13 - 100 * 4 / 47, unit = FALSE, chance = reach_chance$chance))
+  expect_null(card$chance)
   # A term with too few students on a side has no share there, and the card
   # moves to the latest term with both.
   few <- p
@@ -344,7 +345,8 @@ test_that("RR01: with a college chosen, the page reads its students beside UNM's
   expect_equal(terms$gap, terms$pct - terms$unm_pct)
   # The college's gap from UNM, and how far chance alone could move it.
   expect_equal(terms$chance, rate_gap_chance(terms$k, terms$n, c(49L, 47L, 45L, 43L), rep(60L, 4))$chance)
-  expect_equal(took$chance, rate_gap_chance_words(terms$chance[[1]], terms$beyond[[1]]))
+  expect_identical(took$figure, fmt_points(took$value, unit = FALSE, chance = terms$chance[[1]]))
+  expect_null(took$chance)
   expect_false(any(c("unm_pct", "gap", "chance") %in% names(retention_return_table(rr01$dashboard))))
 
   expect_error(build_retention_dashboard(rr01$student_terms, rr01$attempts, NULL, list(
