@@ -63,8 +63,8 @@ DOWNSTREAM_GLANCE_LATER_COURSES <- 3L
 # One comparison on a card: its heading (NA for a card with one), its bars (a
 # tibble for cedar_compare_bars(), or NULL when there is nothing to draw), the
 # verdict the bars do not show and its tone ("better", "worse" or NA).
-# A panel that reads a gap says how far chance alone could move it
-# (`chance`, rate_gap_chance_words()), NA when it reads none.
+# A panel that reads a gap gives it with its ± after it (`gap`,
+# .glance_gap_line()), NA when it reads none.
 .glance_panel <- function(heading = NA_character_, bars = NULL, verdict = NA_character_, tone = NA_character_,
                           gap = NA_character_) {
   list(heading = heading, bars = bars, verdict = verdict, tone = tone, gap = gap)

@@ -781,8 +781,8 @@ rate_lines_latest <- function(plot_data, y = "pct") {
 #'   count, the total or the gap, unrounded); `figure` (as shown) and `unit`
 #'   ("points" for a gap, NULL otherwise); `reading`; `parts` (NULL, or a row
 #'   each: `value` as shown, `label`, and `series`, the line's colour on the
-#'   chart, NA for the dotted line the others are set against); for a gap,
-#'   `chance` (rate_gap_chance_words(), NULL where the counts are not there).
+#'   chart, NA for the dotted line the others are set against). A gap's
+#'   `unit` carries its ± where the counts are there (gap_takeaway()).
 rate_lines_takeaway <- function(plot_data, kind, reading, lines = NULL, of = NULL, y = "pct", percent = TRUE,
                                 max_parts = 4L) {
   if (length(kind) != 1L || !kind %in% c("figure", "total", "gap")) {

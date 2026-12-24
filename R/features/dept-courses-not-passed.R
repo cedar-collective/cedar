@@ -153,9 +153,8 @@ build_dept_courses_not_passed <- function(standing, exit, attempts, opt = list()
 #'
 #' @param payload A `build_dept_courses_not_passed()` result.
 #' @return list(`now` (`n`, `n_carrying`, `share`, `meters`), `year_later`
-#'   (`compared`, `gap_figure`, `reading`, `meters`, `chance` (how far chance
-#'   alone could move the gap, rate_gap_chance_words(); NA when not
-#'   compared), `n_carrying`, `n_not_carrying`), `last_term` (`n_judged`, `n_passed_none`, `share`,
+#'   (`compared`, `gap_figure` (the gap with its ± after it, fmt_points()),
+#'   `reading`, `meters`, `n_carrying`, `n_not_carrying`), `last_term` (`n_judged`, `n_passed_none`, `share`,
 #'   `meters`)). Each `meters` is a cedar_meter_list() frame: a group's row
 #'   only when it has `min_n` students, and the share as a fraction.
 dept_courses_not_passed_findings <- function(payload) {

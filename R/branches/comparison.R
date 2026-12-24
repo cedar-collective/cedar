@@ -799,17 +799,6 @@ rate_gap_chance <- function(k1, n1, k2, n2) {
   tibble::tibble(gap = gap, chance = chance, beyond = abs(gap) > chance)
 }
 
-#' The words for a gap's chance, the same on every card and table
-#'
-#' "Chance alone: ±3.1 points", and where the gap is no larger, that it could
-#' be chance. NA for a gap with no chance read.
-#' @param chance,beyond As rate_gap_chance() gives them.
-rate_gap_chance_words <- function(chance, beyond) {
-  ifelse(is.na(chance), NA_character_,
-         paste0("Chance alone: \u00b1", sprintf("%.1f", chance), " points",
-                ifelse(beyond %in% TRUE, "", ", so this gap could be chance")))
-}
-
 #' How far chance alone could move a rate counted from `n` students
 #'
 #' The 95% range of a share of `n_events` in `n` (Wilson's interval: it stays

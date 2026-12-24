@@ -75,29 +75,11 @@ changelog:
         text: "One set of words for how students came to UNM, on every page: New first-time students and New transfer students in their first term, Continuing students after it, Started first-time or Started as a transfer for how a student first came, and Start not on record. On Retention's entering classes, full-time is a box that narrows any group, not a choice beside First-time."
         tab: "retention"
       - kind: clearer
-        text: "Every gap on Retention says how far chance alone could move it: on its card (\"Chance alone: ±3.1 points\") and in a column beside it in its table, where a gap no larger is marked as one that could be chance. The other pages follow, one at a time."
+        text: "Every gap between two rates now comes with its ±, written right after it: \"+5.2 ± 3.1 points\" on a card, in the gap's own cell in a table and when you point at a chart. The ± is how far the gap could move just from which students happened to be counted, so a gap smaller than its ± could be chance. On Retention, DFW Rates, Course Formats, Course Dynamics, Holds, Course Pairs and Graduation; each section's How this is counted says what the ± is."
         tab: "retention"
-      - kind: clearer
-        text: "DFW Rates says how far chance alone could move each gap: a college's beside UNM's on its card, and every group's in Who Struggles in Every Course, beside the gap in its table."
-        tab: "dfw-rates"
       - kind: clearer
         text: "Under every section's title, a few words now say who is counted and how they are grouped, on every page: Dept Trends, Gen Ed, DFW Rates, Holds, Course Dynamics, Course Formats and the rest. The full counting is still behind How this is counted."
         tab: "dept-trends"
-      - kind: clearer
-        text: "Course Formats says how far chance alone could move each gap, online against in person: on the card, at each step of How Close Can We Get, term by term and course by course, in a Chance alone column beside the gap."
-        tab: "course-formats"
-      - kind: clearer
-        text: "Course Dynamics says how far chance alone could move a gap: on At a Glance's comparisons, on Did Passing It First Help? and at each step of How Close Can We Get."
-        tab: "course-dynamics"
-      - kind: clearer
-        text: "Holds says how far chance alone could move each gap: students with a hold against students alike in GPA and credits, and At a Glance's registered-late and came-back gaps, on the card and in the table behind the chart."
-        tab: "holds"
-      - kind: clearer
-        text: "Course Pairs says how far chance alone could move each pair's gap, in the lists and in One Pair, Closer: term by term, by group and with a third course."
-        tab: "course-pairs"
-      - kind: clearer
-        text: "Graduation says how far chance alone could move each gap: a program's share against every program's, and each course in What Took Them Past It. On Dept Trends' Graduation tab, so does the gap between majors carrying a course not passed and those carrying none."
-        tab: "graduation"
 
   - version: "v2.6.0"
     date: "2026-12-12"

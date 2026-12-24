@@ -38,10 +38,10 @@ The page has no switch to count C- and D as passing. Some other pages do, and sa
 **Trends** use the [shared rule](statistics#trends) on terms with at least 30 attempts, and need four
 such terms. A row under By Campus and College is judged in the same way.
 
-**A college beside UNM.** With a college picked, the card gives its latest rate less UNM's, and how far
-chance alone could move that gap: two standard errors from the two rates' attempts
+**A college beside UNM.** With a college picked, the card gives its latest rate less UNM's with its ±
+after it: two standard errors from the two rates' attempts
 ([statistics](statistics.md#two-rates)). UNM's attempts include the college's, so the two are not
-separate and the range is a little wider than it needs to be.
+separate and the ± is a little wider than it needs to be.
 
 **Limits.** A grade of NR counts as not passing. Summer 2025 has 1,479 of them where the summer before had
 none, which raises its rate. The likely reason is that its class list was downloaded early (I61 in
@@ -167,11 +167,10 @@ rebuild (`timeline_valid` false: they studied here before the class lists begin)
 counted; so is one in a cell with no other student. High-school GPA has no same-GPA gap: it is the GPA.
 
 **Chance.** A gap's standard error is that of two independent proportions over the attempts, which
-treats a student's attempts as independent and so understates it; the page gives twice it as how far
-chance alone could move a gap, a floor and not a test. It stands in a *Chance alone, ±* column beside
-each gap, the same-GPA gap's from the group's own binomial error, and a gap no larger is marked *could
-be chance* ([statistics](statistics.md#two-rates)). The courses listed below were held to three
-standard errors, so each is larger than the two its column shows.
+treats a student's attempts as independent and so understates it; the page gives twice it as the
+gap's ±, a floor and not a test. It stands after each gap in the gap's own cell, the same-GPA gap's
+from the group's own binomial error ([statistics](statistics.md#two-rates)). The courses listed
+below were held to three standard errors, so each is larger than the two its ± shows.
 
 **Courses whose students fail more of their others.** For each course on each campus and each term,
 its students' other attempts that term (within the courses the page reads, every college's) are set
