@@ -37,8 +37,9 @@ Commit the issue on `main` when they pass. Nothing is pushed.
    `--changed` ran only the test files each change reaches
    ([the R tests a change reaches](testing.html#the-r-tests-a-change-reaches)).
 3. The browser suites of every page the day changed, against the local app:
-   `./run-tests.sh --changed` selects them from the diff with `origin/main`;
-   widen the list by hand when a shared helper changed.
+   `./run-tests.sh --changed` selects them from the diff with `origin/main`,
+   a shared helper's among them
+   ([the browser suites a change reaches](testing.html#the-browser-suites-a-change-reaches)).
 4. The synthetic stack's `demo` suite, which a push to `main` does not run
    (the pull-request checks run on pull requests only):
    `bash scripts/dev.sh up && ./run-tests.sh --e2e demo && bash scripts/dev.sh down`,

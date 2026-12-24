@@ -29,7 +29,7 @@
     Output
       ${{ needs.model-source.outputs.touched != '' && 'Deploy: rebuilds both projection bundles (about 45 minutes)' || 'Deploy: no projection rebuild' }}
 
-# a page change runs the R tests it reaches, and anything else runs them all
+# a page change runs the R tests and the browser suites it reaches, and anything else runs them all
 
     Code
       writeLines(c(
@@ -39,7 +39,17 @@
         "FULL R/branches/dims.R is shared code, read by every test"), "",
         "== The reach script fails", changed(feature,
           "Error in parse(text = lines) : unexpected symbol"), "",
-        "== The R tests run in an image", changed(feature, focused, args = c(
+        "== A helper most pages use: the suites that visit many pages stand in",
+        changed(module, focused, suites = c(
+          "SUITES college holds page-loading reports-smoke", "REPORTS all", paste0(
+            "  ", module, ": college"), paste0("  ", module,
+            ": course-pairs dfw-rates drops graduation holds (through college_card)"),
+          paste0(
+            "  shared code reaches 14 more suites: reports-smoke page-loading stand in for ",
+            "course-pairs dfw-rates drops graduation"),
+          "  visits many pages, not selected by reach: run-buttons")), "",
+        "== The suite script fails", changed(module, focused, suites = "Error in parse(text = lines) : unexpected symbol"),
+        "", "== The R tests run in an image", changed(feature, focused, args = c(
           "--test-image", "cedar:ci", "--changed")), "",
         "== Shared code committed earlier in the day, and a page not committed yet",
         changed("R/branches/dims.R", focused, in_hand = page[c(1, 4)]), "",
@@ -56,7 +66,10 @@
         R/modules/college.R                          rendered surface -> R + browser
         docs/users/college.md                        docs only
         tests/testthat/_snaps/college-page.md        computation -> R suite
-        => browser suites: reports-smoke
+        => browser suites the change reaches:
+             R/modules/college.R: college
+             visits many pages, not selected by reach: page-loading reports-smoke run-buttons
+        => browser suites: college reports-smoke
         => R tests the change reaches: 3 of 129 test files
              R/features/college-page.R: college-page
              with every focused run: architecture definitions
@@ -69,15 +82,20 @@
       PASS  warm up app
       PASS  app data surface
       PASS  e2e: reports (smoke)
-        ALL 7 STAGES PASSED
+      PASS  e2e: college
+        ALL 8 STAGES PASSED
         The R suite did not run whole: 3 of 129 test files, the ones this change
         reaches. ./run-tests.sh runs all of it.
       -- what was asked of the stand-ins
+      suites asked about: R/modules/college.R
+      with the earlier text of: ./R/modules/college.R 
       reach asked about: R/features/college-page.R R/features/gone-since.R R/modules/college.R docs/users/college.md tests/testthat/_snaps/college-page.md
       with the earlier text of: ./R/features/college-page.R ./R/modules/college.R 
         earlier <- function() 1
         earlier <- function() 1
       R stage given: [architecture college-page definitions]
+      browser stage given: reports-smoke.test.mjs smoke
+      browser stage given: college.test.mjs
       
       == Shared code among the changes
       change analysis:
@@ -86,7 +104,10 @@
         R/modules/college.R                          rendered surface -> R + browser
         docs/users/college.md                        docs only
         tests/testthat/_snaps/college-page.md        computation -> R suite
-        => browser suites: reports-smoke
+        => browser suites the change reaches:
+             R/modules/college.R: college
+             visits many pages, not selected by reach: page-loading reports-smoke run-buttons
+        => browser suites: college reports-smoke
         => the whole R suite: R/branches/dims.R is shared code, read by every test
       -- the stages that passed, and the result
       PASS  e2e selector check
@@ -96,13 +117,18 @@
       PASS  warm up app
       PASS  app data surface
       PASS  e2e: reports (smoke)
-        ALL 7 STAGES PASSED
+      PASS  e2e: college
+        ALL 8 STAGES PASSED
       -- what was asked of the stand-ins
+      suites asked about: R/modules/college.R
+      with the earlier text of: ./R/modules/college.R 
       reach asked about: R/branches/dims.R R/features/college-page.R R/features/gone-since.R R/modules/college.R docs/users/college.md tests/testthat/_snaps/college-page.md
       with the earlier text of: ./R/features/college-page.R ./R/modules/college.R 
         earlier <- function() 1
         earlier <- function() 1
       R stage given: []
+      browser stage given: reports-smoke.test.mjs smoke
+      browser stage given: college.test.mjs
       
       == The reach script fails
       change analysis:
@@ -118,6 +144,75 @@
       with the earlier text of: ./R/features/college-page.R 
         earlier <- function() 1
       R stage given: []
+      
+      == A helper most pages use: the suites that visit many pages stand in
+      change analysis:
+        R/modules/college.R                          rendered surface -> R + browser
+        => browser suites the change reaches:
+             R/modules/college.R: college
+             R/modules/college.R: course-pairs dfw-rates drops graduation holds (through college_card)
+             shared code reaches 14 more suites: reports-smoke page-loading stand in for course-pairs dfw-rates drops graduation
+             visits many pages, not selected by reach: run-buttons
+        => browser suites: college holds page-loading reports-smoke (the whole report tour)
+        => R tests the change reaches: 3 of 129 test files
+             R/features/college-page.R: college-page
+             with every focused run: architecture definitions
+           The whole suite is ./run-tests.sh: the end-of-day gate, and the deploy's.
+      -- the stages that passed, and the result
+      PASS  e2e selector check
+      PASS  R tests the change reaches (3 of 129 test files)
+      PASS  app responds at http://localhost:3838/
+      PASS  resource check
+      PASS  warm up app
+      PASS  app data surface
+      PASS  e2e: reports (all)
+      PASS  e2e: college
+      PASS  e2e: holds
+      PASS  e2e: page-loading
+        ALL 10 STAGES PASSED
+        The R suite did not run whole: 3 of 129 test files, the ones this change
+        reaches. ./run-tests.sh runs all of it.
+      -- what was asked of the stand-ins
+      suites asked about: R/modules/college.R
+      with the earlier text of: ./R/modules/college.R 
+      reach asked about: R/modules/college.R
+      with the earlier text of: ./R/modules/college.R 
+        earlier <- function() 1
+      R stage given: [architecture college-page definitions]
+      browser stage given: reports-smoke.test.mjs all
+      browser stage given: college.test.mjs
+      browser stage given: holds.test.mjs
+      browser stage given: page-loading.test.mjs
+      
+      == The suite script fails
+      change analysis:
+        R/modules/college.R                          rendered surface -> R + browser
+        => the report tour: scripts/suite-reach.R gave no answer
+             Error in parse(text = lines) : unexpected symbol
+        => browser suites: reports-smoke (the whole report tour)
+        => R tests the change reaches: 3 of 129 test files
+             R/features/college-page.R: college-page
+             with every focused run: architecture definitions
+           The whole suite is ./run-tests.sh: the end-of-day gate, and the deploy's.
+      -- the stages that passed, and the result
+      PASS  e2e selector check
+      PASS  R tests the change reaches (3 of 129 test files)
+      PASS  app responds at http://localhost:3838/
+      PASS  resource check
+      PASS  warm up app
+      PASS  app data surface
+      PASS  e2e: reports (all)
+        ALL 7 STAGES PASSED
+        The R suite did not run whole: 3 of 129 test files, the ones this change
+        reaches. ./run-tests.sh runs all of it.
+      -- what was asked of the stand-ins
+      suites asked about: R/modules/college.R
+      with the earlier text of: ./R/modules/college.R 
+      reach asked about: R/modules/college.R
+      with the earlier text of: ./R/modules/college.R 
+        earlier <- function() 1
+      R stage given: [architecture college-page definitions]
+      browser stage given: reports-smoke.test.mjs all
       
       == The R tests run in an image
       change analysis:

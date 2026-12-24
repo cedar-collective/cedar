@@ -316,7 +316,7 @@ All test data is in `tests/testthat/fixtures/`. `designed_test_data.R` **is** th
 | Change | Required checks |
 |---|---|
 | Calculation or data contract | focused R tests while editing; `./run-tests.sh --changed` when finished |
-| UI, routing, module wiring | `./run-tests.sh --changed`, plus `./run-tests.sh --e2e <suite>` for changed behavior whose suite the diff does not touch; look at layout changes |
+| UI, routing, module wiring | `./run-tests.sh --changed`, which runs the browser suites the changed pages reach; look at layout changes |
 | `global.R`, or a validator that can stop startup | also `bash scripts/dev.sh up && ./run-tests.sh --e2e demo` |
 | What the app or a session does as it starts (`global.R`, `entrypoint.sh`, the last line of `server.R`, `connect()`) | also `./run-tests.sh --all --fresh`: every other browser run meets a process already in use |
 | A grouping grain or join key | also a real-data check (`scripts/cedar-repl.R`): fixtures are often single-valued on the axis you changed |

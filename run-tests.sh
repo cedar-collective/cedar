@@ -145,9 +145,8 @@ REPORT_SCOPE=smoke
 # paying for a full browser tour. This reads the diff and says what is actually
 # required, with its reasoning, so the choice is visible rather than habitual.
 #
-# It only ever selects checks. It never claims a release pass, and it cannot
-# know that a cone change altered a rendered number, so widen it by hand when
-# the blast radius is larger than the paths suggest.
+# It only ever selects checks. It never claims a release pass. A change to a
+# calculation selects no browser suite: its R tests check the numbers.
 plan_from_changes() {
   local base="" ref candidate files f head work
   # Where this branch left main. The local main of a clone that works in
@@ -197,7 +196,7 @@ plan_from_changes() {
     exit 2
   fi
 
-  local need_r=0 need_browser=0 need_deps=0 need_fresh=0 only_docs=1
+  local need_r=0 need_browser=0 need_smoke=0 need_deps=0 need_fresh=0 only_docs=1
   local -a browser_suites=()
   local reason
   while IFS= read -r f; do
@@ -207,7 +206,7 @@ plan_from_changes() {
       # Rendered surfaces: the R suite does not load modules, so only a browser
       # can tell whether these still render.
       ui.R|server.R|R/modules/*|www/*)
-        need_r=1; need_browser=1; only_docs=0; reason="rendered surface -> R + browser" ;;
+        need_r=1; need_browser=1; need_smoke=1; only_docs=0; reason="rendered surface -> R + browser" ;;
       # A browser script only needs its own suite.
       tests/e2e/*.test.mjs)
         only_docs=0; need_browser=1
@@ -265,6 +264,14 @@ plan_from_changes() {
   fi
   if [ "$need_browser" -eq 1 ]; then
     E2E=1
+    # The suites a change to a page reaches: its own, and through a shared
+    # helper the suites of the pages that use it. The reports smoke run goes
+    # with them, as it always has with a change to the rendered surface.
+    [ "$need_smoke" -eq 1 ] && browser_suites+=(reports-smoke)
+    reach_browser_suites "$base" "$every_path"
+    while IFS= read -r s; do
+      [ -n "$s" ] && browser_suites+=("$s")
+    done <<< "$REACHED_SUITES"
     if [ "${#browser_suites[@]}" -gt 0 ]; then
       # Run every implicated suite. Picking one and telling the reader to run
       # the rest by hand is how a suite gets skipped and a regression ships.
@@ -285,7 +292,11 @@ plan_from_changes() {
       echo "  => demo needs the synthetic app; the others need the institutional one."
       echo "     Run this set now, then: bash scripts/dev.sh up && ./run-tests.sh --e2e demo"
     fi
-    echo "  => browser suites: ${SELECTED[*]}"
+    if [ "$REPORT_SCOPE" = all ] && [[ " ${SELECTED[*]} " == *" reports-smoke "* ]]; then
+      echo "  => browser suites: ${SELECTED[*]} (the whole report tour)"
+    else
+      echo "  => browser suites: ${SELECTED[*]}"
+    fi
   fi
   if [ "$need_r" -eq 1 ]; then
     # The issue in hand is what is not committed yet. Main is pushed once a
@@ -304,6 +315,56 @@ plan_from_changes() {
   else
     SKIP_R=1
   fi
+}
+
+# ── --changed: the browser suites the diff can reach ─────────────────────────
+#
+# A change to a page selected reports-smoke alone, and the page's own suites
+# ran only when someone remembered them: three of Course Dynamics' failed for
+# two days before anyone ran one (ISSUES I111, M88). scripts/suite-reach.R
+# reads which suites a change to the rendered surface reaches (its header says
+# how): the page's own, and through a shared helper the suites of the pages
+# that use it. Past a dozen suites, the suites that visit many pages stand in
+# for the pages they visit, the report tour run whole among them. A question
+# with no answer runs the report tour.
+#
+# $1 the commit the paths changed since, $2 the paths, a line each. Sets
+# REACHED_SUITES (a line each) and, for the tour, REPORT_SCOPE.
+REACHED_SUITES=""
+reach_browser_suites() {
+  local base="$1" before answer first f text
+  local -a paths=()
+  before="$(mktemp -d)"
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    case "$f" in ui.R|server.R|R/modules/*.R) ;; *) continue ;; esac
+    paths+=("$f")
+    [ -n "$base" ] || continue
+    if text="$(git show "$base:$f" 2>/dev/null)"; then
+      mkdir -p "$before/$(dirname "$f")"
+      printf '%s\n' "$text" > "$before/$f"
+    fi
+  done <<< "$2"
+  if [ "${#paths[@]}" -eq 0 ]; then
+    rm -rf "${before:?}"
+    return
+  fi
+  answer="$(Rscript --vanilla scripts/suite-reach.R --base-dir "$before" "${paths[@]}" 2>&1)" || true
+  rm -rf "${before:?}"
+  first="$(printf '%s\n' "$answer" | sed -n 1p)"
+  case "$first" in
+    SUITES*)
+      REACHED_SUITES="$(printf '%s\n' "${first#SUITES}" | tr ' ' '\n' | sed '/^$/d')"
+      case "$(printf '%s\n' "$answer" | sed -n 2p)" in "REPORTS all") REPORT_SCOPE=all ;; esac
+      echo "  => browser suites the change reaches:"
+      printf '%s\n' "$answer" | sed -n '3,$p' | sed 's/^  /       /'
+      ;;
+    *)
+      REACHED_SUITES="reports-smoke"; REPORT_SCOPE=all
+      echo "  => the report tour: scripts/suite-reach.R gave no answer"
+      printf '%s\n' "$answer" | sed -n '1,3p' | sed 's/^/       /'
+      ;;
+  esac
 }
 
 # ── --changed: the R test files the diff can reach ───────────────────────────

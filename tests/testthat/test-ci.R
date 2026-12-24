@@ -163,12 +163,18 @@ test_that("the pull-request checks name a merge that will rebuild the projection
 # change two or three test files can see. --changed now asks
 # scripts/test-reach.R which test files the diff reaches and runs those; shared
 # code, and a question with no answer, still run them all.
-test_that("a page change runs the R tests it reaches, and anything else runs them all", {
+#
+# A change to a page selected the reports smoke run alone, and the page's own
+# browser suites ran when someone remembered them (ISSUES M88). --changed asks
+# scripts/suite-reach.R which suites the changed pages reach and runs those; for
+# a helper most pages use it names the suites that stand in, the report tour
+# run whole among them, and a question with no answer runs the report tour.
+test_that("a page change runs the R tests and the browser suites it reaches, and anything else runs them all", {
   testthat::local_edition(3)
   # The real runner on stand-in commands. git answers with a diff of our
-  # choosing, the reach script with an answer of our choosing (its own tests
-  # are test-test-reach.R), and the R stage notes which test files it was
-  # given.
+  # choosing, each reach script with an answer of our choosing (their own
+  # tests are test-test-reach.R and test-suite-reach.R), and the R stage notes
+  # which test files it was given.
   bin <- withr::local_tempdir()
   log <- file.path(bin, "calls")
   stub <- c("#!/bin/bash",
@@ -185,6 +191,12 @@ test_that("a page change runs the R tests it reaches, and anything else runs the
             '    echo "with the earlier text of: $(cd "$before" && find . -type f | sort | tr "\\n" " ")" >> "$CEDAR_RUNNER_LOG"',
             '    find "$before" -type f | sort | while read -r held; do sed "s/^/  /" "$held"; done >> "$CEDAR_RUNNER_LOG"',
             '    printf "%s\\n" "$CEDAR_FAKE_REACH" ;;',
+            '  "Rscript --vanilla scripts/suite-reach.R --base-dir "*)',
+            '    before="$4"; shift 4',
+            '    echo "suites asked about: $*" >> "$CEDAR_RUNNER_LOG"',
+            '    echo "with the earlier text of: $(cd "$before" && find . -type f | sort | tr "\\n" " ")" >> "$CEDAR_RUNNER_LOG"',
+            '    printf "%s\\n" "$CEDAR_FAKE_SUITES" ;;',
+            '  "node tests/e2e/"*".test.mjs"*) echo "browser stage given: ${*#tests/e2e/}" >> "$CEDAR_RUNNER_LOG" ;;',
             '  "Rscript --vanilla -e "*) echo "R stage given: [$CEDAR_R_TESTS]" >> "$CEDAR_RUNNER_LOG" ;;',
             '  "docker run "*) echo "R stage in the image" >> "$CEDAR_RUNNER_LOG" ;;',
             "esac",
@@ -197,11 +209,18 @@ test_that("a page change runs the R tests it reaches, and anything else runs the
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
                       CEDAR_MIN_FREE_GB = "0", CEDAR_RUNNER_LOG = log, CEDAR_URL = NA))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
-  changed <- function(diff, reach, args = "--changed", in_hand = character()) {
+  # The page's paths are a helper's (reach_example_page), and its reason says why.
+  page <- reach_example_page
+  feature <- page[[1]]
+  module <- page[[3]]
+  own_suite <- c("SUITES college", "REPORTS smoke", paste0("  ", module, ": college"),
+                 "  visits many pages, not selected by reach: page-loading reports-smoke run-buttons")
+  changed <- function(diff, reach, args = "--changed", in_hand = character(), suites = own_suite) {
     writeLines(character(), log)
     withr::local_envvar(c(CEDAR_FAKE_DIFF = paste(c(diff, in_hand), collapse = " "),
                           CEDAR_FAKE_IN_HAND = paste(in_hand, collapse = " "),
-                          CEDAR_FAKE_REACH = paste(reach, collapse = "\n")))
+                          CEDAR_FAKE_REACH = paste(reach, collapse = "\n"),
+                          CEDAR_FAKE_SUITES = paste(suites, collapse = "\n")))
     said <- system2("bash", c(shQuote(runner), args), stdout = TRUE, stderr = FALSE)
     expect_null(attr(said, "status"))
     from <- match("change analysis:", said)
@@ -211,9 +230,6 @@ test_that("a page change runs the R tests it reaches, and anything else runs the
       grep("^PASS  ", said, value = TRUE), said[result:(grep("^  time by stage$", said) - 2L)],
       "-- what was asked of the stand-ins", readLines(log))
   }
-  # The page's paths are a helper's (reach_example_page), and its reason says why.
-  page <- reach_example_page
-  feature <- page[[1]]
   focused <- c("FOCUSED architecture college-page definitions",
                paste0("  ", feature, ": college-page"),
                "  with every focused run: architecture definitions",
@@ -226,6 +242,15 @@ test_that("a page change runs the R tests it reaches, and anything else runs the
     changed(c(page, "R/branches/dims.R"), "FULL R/branches/dims.R is shared code, read by every test"),
     "", "== The reach script fails",
     changed(feature, "Error in parse(text = lines) : unexpected symbol"),
+    "", "== A helper most pages use: the suites that visit many pages stand in",
+    changed(module, focused, suites = c(
+      "SUITES college holds page-loading reports-smoke", "REPORTS all", paste0("  ", module, ": college"),
+      paste0("  ", module, ": course-pairs dfw-rates drops graduation holds (through college_card)"),
+      paste0("  shared code reaches 14 more suites: reports-smoke page-loading stand in for ",
+             "course-pairs dfw-rates drops graduation"),
+      "  visits many pages, not selected by reach: run-buttons")),
+    "", "== The suite script fails",
+    changed(module, focused, suites = "Error in parse(text = lines) : unexpected symbol"),
     "", "== The R tests run in an image",
     changed(feature, focused, args = c("--test-image", "cedar:ci", "--changed")),
     "", "== Shared code committed earlier in the day, and a page not committed yet",

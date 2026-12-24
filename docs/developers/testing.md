@@ -235,7 +235,7 @@ browser coverage are separate decisions.
 | Change / occasion | Required checks |
 |---|---|
 | Calculation or data contract | Focused committed R tests while editing; `./run-tests.sh --changed` once when finished: a cone or a feature runs the R test files it reaches, shared code (lists, trunk, branches, fixtures, helpers) runs them all ([below](#the-r-tests-a-change-reaches)) |
-| UI, routing or module wiring | `./run-tests.sh --changed`: the R tests the change reaches and the browser suites the diff names; `./run-tests.sh --e2e <suite>` for changed behavior whose suite the diff does not touch; look at layout changes |
+| UI, routing or module wiring | `./run-tests.sh --changed`: the R tests the change reaches and [the browser suites it reaches](#the-browser-suites-a-change-reaches); look at layout changes |
 | The end of the day, before the push | `./run-tests.sh`: the whole R suite, whatever the day's `--changed` runs selected ([the daily deploy](release-runbook.md#the-daily-deploy)) |
 | Representative app check | `./run-tests.sh --e2e` (same as `--e2e smoke`): Enrollment and Course Dynamics |
 | PR acceptance | The synthetic CI gate ([below](#pull-request-checks-without-institutional-data)) |
@@ -291,7 +291,8 @@ source; never call focused or synthetic success a full institutional pass.
 |---|---|
 | `R/cones/**`, `R/features/**`, a test file, a snapshot, `config/changelog.yml` | the R test files the change reaches, no browser |
 | `R/lists/**`, `R/trunk/**`, `R/branches/**`, a fixture, a helper, `setup.R`, anything else | the whole R suite, no browser |
-| `ui.R`, `server.R`, `R/modules/**`, `www/**` | the R test files that read them + browser |
+| `ui.R`, `server.R`, `R/modules/**` | the R test files that read them + the reports smoke run and [the browser suites the change reaches](#the-browser-suites-a-change-reaches) |
+| `www/**` | the R test files that read them + the reports smoke run |
 | `tests/e2e/<name>.test.mjs` | that suite; R suite skipped |
 | `tests/e2e/lib.mjs` | `harness` |
 | `renv.lock`, `Dockerfile*`, `scripts/r-environment.R` | dependency check + R suite |
@@ -311,8 +312,9 @@ suites of every page the day changed. The pull-request checks say the same
 about model source where a merger sees it, as a check named `Deploy: rebuilds
 both projection bundles (about 45 minutes)` or `Deploy: no projection rebuild`.
 
-It selects; it never certifies. It cannot know a cone change moved a rendered
-number, so widen it by hand when the blast radius is larger than the paths.
+It selects; it never certifies. A change to a calculation selects no browser
+suite: its R tests check the numbers, and nothing in this run says whether
+the page that shows them still draws.
 
 #### The R tests a change reaches
 
@@ -378,6 +380,80 @@ What it cannot see, and what each costs:
 
 `Rscript --vanilla scripts/test-reach.R <path>...` prints the answer for any
 paths without running a test.
+
+#### The browser suites a change reaches
+
+A change to a page once selected the reports smoke run alone, and the page's
+own suites ran when someone remembered them: two commits left three of Course
+Dynamics' suites failing for two days (ISSUES I111). `--changed` now asks
+`scripts/suite-reach.R` which suites the changed pages reach and runs those.
+The change analysis prints which, and why:
+
+```text
+  => browser suites the change reaches:
+       R/modules/dfw-rates.R: dfw-rates
+       R/modules/ui-helpers.R: course-impact-covariates (through cedar_closeness_block)
+       visits many pages, not selected by reach: page-loading reports-smoke run-buttons
+  => browser suites: course-impact-covariates dfw-rates reports-smoke
+```
+
+The reports smoke run goes with them, as it always has with a change to the
+rendered surface.
+
+How reach is read (the script's header has every rule):
+
+- **By statement.** What changed in `ui.R`, `server.R` or a module file is
+  the top-level statements whose code differs from the file's earlier text,
+  so a comment changes nothing and one helper in `ui-helpers.R` is one
+  helper. `server.R` is read a statement of the `server` function at a time
+  and `ui.R` a page (`nav_panel()`) at a time.
+- **By name, up to a page.** A changed statement reaches the names it
+  defines, then every statement that uses one, and so on, as the R tests'
+  reach does. A module function is where it ends.
+- **A page to its suites.** A module file's suites are those that name the id
+  it is mounted with in `ui.R` and `server.R` before a hyphen (`dfw_rates-`).
+  A statement of `server.R` or a page of `ui.R` reaches the suites that name
+  one of its input or output ids, and the suites of a module it mounts.
+- **A module mounted inside another** is reached as the module that mounts
+  it: a suite that reads it names the page's id first
+  (`#retention_dashboard-after_drops-run`), and its own id may be built as
+  the page is drawn (`ns(paste0(group, "_now"))`).
+- **A page only a many-page suite reads** runs that suite: the report tour is
+  the only test of Headcount, Low Enrollment, Open Seats and Cancellations,
+  and a change to one runs it whole.
+- **Past twelve suites, the suites that visit many pages stand in.** A helper
+  most pages use reaches most suites (`info_panel()` reaches 27; of the 123
+  statements in `ui-helpers.R`, 81 reach twelve or fewer). Beyond the changed
+  pages' own suites, more than twelve are replaced by the suites that visit
+  many pages, the one that visits most first and each kept only when it opens
+  a page the ones before it do not: today the whole report tour
+  (`reports-smoke all`) and `page-loading`, 19 of the 27 pages between them.
+  A reached suite with a page neither opens (Holds, College, Degree Explorer,
+  the Admin pages) still runs, so every page a change reaches is opened by a
+  suite that runs. The changed pages' own suites always run.
+
+What it does not select:
+
+- **A suite that visits more than four pages of the navigation bar**
+  (`page-loading`, `run-buttons`, the report tour itself), except as above: a
+  change to any page would run it. Each is listed under the answer. So the
+  report tour's steps for a page that also has a suite of its own (Dept
+  Trends, Enrollment, Course Dynamics' Retention tab) do not run with a
+  change to that page (ISSUES M120).
+- **`demo` and `fresh-start`**, which the runner asks for by rules of their
+  own.
+- **Anything for a style sheet or a script under `www/`**, or for a
+  calculation: the first runs the reports smoke run as before, the second no
+  browser at all.
+
+A change that reaches no suite (the frame every page sits in) has the reports
+smoke run alone, and a question the script cannot answer runs the report
+tour.
+
+`Rscript --vanilla scripts/suite-reach.R --base-dir <earlier text> <path>...`
+prints the answer without running a suite; with no `--base-dir` each file is
+read as changed whole. Its tests are `test-suite-reach.R`, on a small app in
+`helper-test-reach.R`, with one run on this checkout.
 
 #### What a run took
 

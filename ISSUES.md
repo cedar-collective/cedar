@@ -8155,7 +8155,7 @@ this table says which entries are one piece of work, and of what kind.
 | Page standards | M4, M5, M11, M13, M14, M15, M16, M17, M18, M19, M22, M24, M29, M43, M44, M45, M46, M47, M51, M58, M80, M87, M93, M95, M96, M98, M99 | By page, not by standard. The pages still inline in `server.R` (Course Dynamics, Dept Dashboard, Low Enrollment, Enrollment, Admin's mappings) and `R/modules/pathways.R` hold most of every count below. One series a page makes it a module and clears every standard on it; ratchets on inline styles, bare headings and colours written in R (M17, M18, M58; in place since 2026-11-26) keep the rest from growing. |
 | How the app loads and starts | M59, M70, M75, M77, M86 | One function that loads the tables as the app holds them, for `global.R`, the cache-warming scripts and the REPL (M59). M77's second half edits model source and goes with the projections below. |
 | The fixture and production disagree | M38, M40, M57 | One migration: each changes the counts pinned in the fixture's header. |
-| Tests, one at a time | M7, M8, M20, M42, M79, M83, M88, M111 | Discrete. |
+| Tests, one at a time | M7, M8, M20, M42, M79, M83, M111, M120 | Discrete. |
 | A dimension not yet attached at load | M23, M37 (and defect I45) | A design decision of the kind ADR-001 made for units and course ids: campus with one vocabulary, the degree program as a grain. |
 | Projections | M31, M35, M36 | Discrete, in one model version: each edits model source, and one rebuild serves them all (M77). M2's census sum is in model source too. |
 | Stand-alone | M6, M89, M90, M92, M97, M102, M103, M112, M113 (and defects I67, I68) | Discrete. I67 and I68 are both a choice tile the degree compiler relates to no named course: no prerequisite in one, no match with the English route in the other. |
@@ -8463,6 +8463,25 @@ says which.
 
 ### Testing and pipeline safety
 
+**M120 — The report tour's steps for a page do not run with a change to that
+page when it has another suite.** Open; found 2026-12-24 building the browser
+selection (M88). `tests/e2e/reports-smoke.test.mjs` is one suite of 22 steps
+over 15 pages, and for ten of them it holds most of what is checked (Dept
+Trends' deferred charts, Enrollment, Regstats, Pathways' population, Course
+Dynamics' Retention tab). `scripts/suite-reach.R` does not select a suite
+that visits more than four pages, since a change to any page would run it,
+and runs the tour whole only for a page no other suite reads (Headcount, Low
+Enrollment, Open Seats, Cancellations) or when a helper reaches more than
+twelve suites. So a change to `dept-trends.R` runs `gen-ed-grads`, which
+reads one section of that page, and the tour's smoke scope, which has no Dept
+Trends step. The whole tour takes about twelve minutes; its four focused
+scopes (`dept-trends`, `roadblocks`, `retention`, `headcount`) are named by
+hand in each step and are not page ids.
+*Done when:* the tour is split into a suite a page (the steps are already
+separate, sharing only their set-up), so that reach selects each like any
+other suite; or each step names the page it reads and the runner runs the
+steps of the changed pages.
+
 **M119 — This Mac's R library is not the one `renv.lock` pins.** Open; found
 2026-12-23 at the end-of-day gate. `Rscript --vanilla scripts/r-environment.R
 check` stops with "R environment differs from renv.lock": fifteen packages,
@@ -8513,17 +8532,19 @@ synthetic suite runs from the app's own image when its own is missing
 (`CEDAR_DEV_IMAGE=cedar-cedar-shiny:latest bash scripts/dev.sh up` starts it
 with no build, as the pull-request check does).
 
-**M88 — A page change does not name the page's own browser suites.** Open.
-`./run-tests.sh --changed` picks a browser suite only when the suite's own
-file is in the diff. A change to `server.R`, `ui.R` or a module is a
-"rendered surface" and selects `reports-smoke` alone
-(`plan_from_changes()`), and nothing else maps a page to the suites that read
-it. Two commits of 2026-11-30 changed Course Dynamics and left three of its
-suites failing for two days (I111); the R gate, `reports-smoke` and the
-synthetic run all passed.
-*Done when:* a change to a page's file names that page's suites (a list of
-suites per module file and per `server.R` tab, read by `--changed`), or the
-institutional suites run on a schedule and say when one goes red.
+**M88 — A page change does not name the page's own browser suites.** Resolved
+2026-12-24. `./run-tests.sh --changed` picked a browser suite only when the
+suite's own file was in the diff: a change to `server.R`, `ui.R` or a module
+selected `reports-smoke` alone, and nothing mapped a page to the suites that
+read it. Two commits of 2026-11-30 changed Course Dynamics and left three of
+its suites failing for two days (I111); the R gate, `reports-smoke` and the
+synthetic run all passed. `--changed` now asks `scripts/suite-reach.R`, which
+reads the map from the code and the suites themselves (no list is kept): the
+statements that changed, the pages they reach by name, and the suites that
+name those pages' ids. A helper reaches the suites of the pages that use it.
+[The browser suites a change reaches](docs/developers/testing.md#the-browser-suites-a-change-reaches)
+says what it does not select: the suites that visit many pages (M120), and
+anything for a calculation.
 
 **M89 — Did Passing It First Help? measures its two groups at different
 points.** Open; found 2026-12-02 listing what the two groups differed on for
