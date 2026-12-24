@@ -1094,3 +1094,19 @@ test_that("a test file holds tests, a table is a fixed object, a helper is a too
     "fixtures/scenario_tables.R holds fixed objects only; a function is a helper:\n",
     describe(stray)))
 })
+
+test_that("the sample-data app mounts every config file the app reads as it starts", {
+  # compose.dev.yml's image holds no source: it mounts the files in config/
+  # one by one, so a file the app reads that is not in the list stops the
+  # sample-data app at its start (CI's image copies the tree and does not see it).
+  sources <- c(r_files_under("R"), file.path(cedar_base_dir, c("global.R", "ui.R", "server.R")))
+  lines <- unlist(lapply(sources, readLines, warn = FALSE))
+  calls <- regmatches(lines, regexpr('file\\.path\\(cedar_base_dir, "config", "[^"]+"', lines))
+  read <- unique(sub('.*"config", "([^"]+)"$', "\\1", calls))
+  expect_true("changelog.yml" %in% read)
+  compose <- readLines(file.path(cedar_base_dir, "compose.dev.yml"), warn = FALSE)
+  mounted <- vapply(read, function(f) {
+    any(grepl(paste0("./config/", f, ":/srv/shiny-server/cedar/config/", f, ":ro"), compose, fixed = TRUE))
+  }, logical(1))
+  expect_identical(read[!mounted], character(0))
+})
