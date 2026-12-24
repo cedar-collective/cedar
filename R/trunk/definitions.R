@@ -149,6 +149,14 @@ cedar_gap_chance_note <- function() {
         "(two standard errors of the difference). A gap no larger than that is marked as one that could be chance.")
 }
 
+# What the ± after a gap is, wherever a page shows a gap between two rates
+# with one ("+5.2 ± 3.1", fmt_points(chance =)), for the section's "How this
+# is counted". Full sentences.
+cedar_plus_minus_note <- function() {
+  paste("The \u00b1 after a gap is how far the gap could move just from which students happened to be counted",
+        "(two standard errors of the difference). A gap smaller than its \u00b1 could be chance.")
+}
+
 # How far the records go, for the "How current this is" part of a dialog.
 method_records_through <- function(edges) {
   paste0("Registration records are complete through ", fmt_term(edges[["last_enrolled_complete"]]), ".")

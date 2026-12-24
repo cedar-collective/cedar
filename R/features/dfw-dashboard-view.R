@@ -998,8 +998,6 @@ prepare_dfw_struggle_plot_data <- function(payload) {
 plot_dfw_struggle <- function(plot_data) {
   color <- unname(CEDAR_PALETTE[[3]])
   order <- rev(plot_data$label)
-  chance <- ifelse(is.na(plot_data$gap_se), "",
-                   paste0("<br>", rate_gap_chance_words(2 * plot_data$gap_se, abs(plot_data$gap_pts) > 2 * plot_data$gap_se)))
   same <- plot_data[!is.na(plot_data$gap_same_gpa_pts), , drop = FALSE]
   segments <- lapply(seq_len(nrow(same)), function(i) {
     list(type = "line", xref = "x", yref = "y", x0 = same$gap_same_gpa_pts[[i]], x1 = same$gap_pts[[i]],
@@ -1023,8 +1021,8 @@ plot_dfw_struggle <- function(plot_data) {
     marker = list(color = color, size = 11, line = list(color = color, width = 2)),
     hovertext = paste0(plot_data$label, ": ", sprintf("%.1f%%", plot_data$dfw_pct), " of ",
                        fmt_count(plot_data$n_attempts), " attempts got a D, F or W<br>Everyone else: ",
-                       sprintf("%.1f%%", plot_data$others_pct), "<br>", .dfw_view_pts(plot_data$gap_pts),
-                       " points", chance),
+                       sprintf("%.1f%%", plot_data$others_pct), "<br>",
+                       fmt_points(plot_data$gap_pts, chance = plot_data$chance)),
     hoverinfo = "text"
   )
   if (nrow(same) > 0L) {
@@ -1033,8 +1031,8 @@ plot_dfw_struggle <- function(plot_data) {
       name = "Beside students with the same GPA",
       marker = list(color = "rgba(0,0,0,0)", size = 11, line = list(color = color, width = 2)),
       hovertext = paste0(same$label, ": students who came in with the same GPA would have had ",
-                         sprintf("%.1f%%", same$same_gpa_pct), "<br>", .dfw_view_pts(same$gap_same_gpa_pts),
-                         " points"),
+                         sprintf("%.1f%%", same$same_gpa_pct), "<br>",
+                         fmt_points(same$gap_same_gpa_pts, chance = same$same_gpa_chance)),
       hoverinfo = "text"
     )
   }

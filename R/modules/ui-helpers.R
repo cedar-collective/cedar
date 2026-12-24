@@ -1732,14 +1732,18 @@ cedar_share_coldef <- function(name, ...) {
 # With `notes` (a column of the same table, in its row order: what the
 # difference was judged to be, "Better" say), each difference has its note
 # under it, in the colour `tones` gives it ("better", "worse", or NA for
-# none; the stat card's compare line).
-cedar_points_coldef <- function(name, notes = NULL, tones = NULL, ...) {
-  force(notes); force(tones)
+# none; the stat card's compare line). With `chance` (in the table's row
+# order: how far each gap could move just from which students happened to be
+# counted, rate_gap_chance()'s `chance`), each gap is followed by its ± in the
+# same cell, "+5.2 ± 3.1"; the section's "How this is counted" says what the ±
+# is (cedar_plus_minus_note()).
+cedar_points_coldef <- function(name, notes = NULL, tones = NULL, chance = NULL, ...) {
+  force(notes); force(tones); force(chance)
   reactable::colDef(
     name = name, align = "right", na = "\u2014",
     cell = function(v, index) {
       if (is.na(v)) return("\u2014")
-      points <- sprintf("%+.1f", v)
+      points <- if (is.null(chance)) sprintf("%+.1f", v) else fmt_points(v, unit = FALSE, chance = chance[[index]])
       note <- if (!is.null(notes)) notes[[index]] else NA
       if (is.na(note)) return(points)
       tone <- if (!is.null(tones)) tones[[index]] else NA

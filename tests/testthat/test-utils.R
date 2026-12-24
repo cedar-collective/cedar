@@ -238,6 +238,11 @@ test_that("fmt_count() writes a whole number with separators, an em dash for NA,
 test_that("fmt_points() writes a gap signed, to one decimal, with a minus sign and an em dash for NA", {
   expect_equal(fmt_points(c(18.34, -18.06, 0, NA)), c("+18.3 points", "\u221218.1 points", "+0.0 points", "\u2014"))
   expect_equal(fmt_points(-4, unit = FALSE), "\u22124.0")
+  # With how far chance could move each gap, its ± follows it; none where that is not known.
+  expect_equal(fmt_points(c(5.24, -2, NA), chance = c(3.06, NA, 1)),
+               c("+5.2 \u00b1 3.1 points", "\u22122.0 points", "\u2014"))
+  expect_equal(fmt_points(5.24, unit = FALSE, chance = 3.06), "+5.2 \u00b1 3.1")
+  expect_error(fmt_points(c(1, 2), chance = 3), "one chance for each gap")
   expect_equal(fmt_points(numeric(0)), character(0))
   expect_error(fmt_points("4"), "numbers")
 })

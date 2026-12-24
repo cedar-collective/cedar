@@ -204,13 +204,14 @@ try {
   const groupRows = await readReactable(page, `${NS}struggle_table`, { limit: 40 });
   const gapCol = colIndex(groupRows.headers || [], 'Gap');
   const sameCol = colIndex(groupRows.headers || [], 'Gap, same GPA');
-  const gapCell = /^[+−-]\d+\.\d(\s*could be chance)?$|^—$/;
+  // A gap in points with its ± after it, where there is one: "+5.2 ± 3.1".
+  const gapCell = /^[+−-]\d+\.\d( ± \d+\.\d)?$|^—$/;
   ok(groupRows.rows?.length >= struggle?.n[0] && gapCol >= 0 && sameCol >= 0
      && groupRows.rows.every((r) => gapCell.test(r[gapCol]) && gapCell.test(r[sameCol])),
      `the table behind it gives every group both gaps as signed points (${groupRows.rows?.length} rows: ${groupRows.headers})`);
-  ok(/^chance alone, ±$/i.test(groupRows.headers[gapCol + 1] || '') && /^chance alone, ±$/i.test(groupRows.headers[sameCol + 1] || '')
-     && groupRows.rows.every((r) => /^\d+\.\d$|^—$/.test(r[gapCol + 1]) && /^\d+\.\d$|^—$/.test(r[sameCol + 1])),
-     `each gap has how far chance alone could move it beside it (${groupRows.headers})`);
+  ok(!groupRows.headers.some((h) => /chance/i.test(h)) && groupRows.rows.some((r) => / ± \d+\.\d$/.test(r[gapCol]))
+     && groupRows.rows.some((r) => / ± \d+\.\d$/.test(r[sameCol])),
+     `each gap has its ± in its own cell, with no column for it (${groupRows.headers}: ${groupRows.rows[0]?.[gapCol]})`);
   const caveat = await page.evaluate(() => [...document.querySelectorAll('.tab-pane.active summary .cedar-info-summary-title')]
     .map((t) => t.textContent.trim()).find((t) => /overlap/i.test(t)) || '');
   ok(/groups overlap/i.test(caveat), `a caveat says the groups overlap (${caveat})`);
@@ -301,9 +302,9 @@ try {
   const collegeCards = await cards('overall_finding');
   ok(collegeCards.map((c) => c.title).join('|') === 'Latest term|Beside UNM|Trend',
      `its cards set its gap from UNM between its rate and its trend (${collegeCards.map((c) => c.title)})`);
-  ok(/^[+−-]\d+\.\d$|^—$/.test(collegeCards[1]?.headline || ''), `the gap is signed points (${collegeCards[1]?.headline})`);
-  ok(collegeCards[1]?.notes?.some((n) => /^Chance alone: ±\d+\.\d points(, so this gap could be chance)?$/.test(n)),
-     `and says how far chance alone could move it (${collegeCards[1]?.notes})`);
+  ok(/^[+−-]\d+\.\d ± \d+\.\d$|^—$/.test(collegeCards[1]?.headline || ''),
+     `the gap is signed points with its ± (${collegeCards[1]?.headline})`);
+  ok(!collegeCards[1]?.notes?.some((n) => /chance/i.test(n)), `and no note under it repeats it (${collegeCards[1]?.notes})`);
   ok(collegeCards[0]?.headline !== fallLatest, `its rate is its own, not UNM's (${collegeCards[0]?.headline} vs ${fallLatest})`);
   const collegeBars = await page.evaluate(() => {
     const root = document.getElementById('dfw_rates-overall_plot');

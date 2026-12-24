@@ -6,7 +6,7 @@
 #
 # Exported functions:
 #   fmt_count(x)
-#   fmt_points(x, unit)                                 a gap between two rates
+#   fmt_points(x, unit, chance)                         a gap between two rates, with its ±
 #   shared_axis_range(values, low, high, pad, limits)   one scale across a switch
 
 #' A count as text: a whole number with thousands separators
@@ -34,15 +34,24 @@ fmt_count <- function(x) {
 #' @param x Gaps, in percentage points.
 #' @param unit TRUE to end in " points"; FALSE where the unit is shown apart
 #'   from the figure.
-#' @return Character, the same length: "+18.3 points", "−18.1 points"; an
-#'   em dash where `x` is NA.
-fmt_points <- function(x, unit = TRUE) {
+#' @param chance NULL, or how far each gap could move just from which students
+#'   happened to be counted, in points (rate_gap_chance()'s `chance`, two
+#'   standard errors), the same length as `x`: written after the gap as its
+#'   ±, and left off where it is NA.
+#' @return Character, the same length: "+18.3 points", "−18.1 points",
+#'   "+18.3 ± 3.1 points"; an em dash where `x` is NA.
+fmt_points <- function(x, unit = TRUE, chance = NULL) {
   if (!is.numeric(x) && !is.logical(x)) {
     stop("[display-format.R] fmt_points() takes numbers, not ", class(x)[[1]], ".", call. = FALSE)
   }
+  if (!is.null(chance) && length(chance) != length(x)) {
+    stop("[display-format.R] fmt_points() takes one chance for each gap: ", length(chance), " for ", length(x), ".",
+         call. = FALSE)
+  }
   out <- rep("—", length(x))
   known <- !is.na(x)
-  out[known] <- paste0(sub("^-", "−", sprintf("%+.1f", as.numeric(x[known]))), if (isTRUE(unit)) " points")
+  pm <- if (is.null(chance)) "" else ifelse(is.na(chance[known]), "", sprintf(" ± %.1f", as.numeric(chance[known])))
+  out[known] <- paste0(sub("^-", "−", sprintf("%+.1f", as.numeric(x[known]))), pm, if (isTRUE(unit)) " points")
   out
 }
 

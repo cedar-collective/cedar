@@ -219,10 +219,9 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
       # With a college, its gap from UNM's own rate that term.
       if (!is.null(f$gap_pts)) cedar_finding_card(
         "Beside UNM", scope = fmt_term(f$term),
-        headline = if (is.na(f$gap_pts)) "—" else sprintf("%+.1f", f$gap_pts),
+        headline = fmt_points(f$gap_pts, unit = FALSE, chance = f$chance$chance[[1L]]),
         caption = "points from UNM's rate",
-        cedar_card_note(paste0("UNM, every college: ", .dfw_rates_pct(f$university_pct))),
-        if (!is.na(f$chance$chance[[1L]])) cedar_card_note(rate_gap_chance_words(f$chance$chance[[1L]], f$chance$beyond[[1L]]))),
+        cedar_card_note(paste0("UNM, every college: ", .dfw_rates_pct(f$university_pct)))),
       cedar_finding_card(
         "Trend", scope = unname(DFW_DIRECTION_LABELS[f$direction]),
         headline = if (is.na(f$slope)) "—" else sprintf("%+.1f", f$slope), caption = "points a year",
@@ -384,8 +383,7 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
 .dfw_rates_struggle_reactable <- function(rows) {
   series <- rows$series
   terms <- rows$series_terms
-  d <- dplyr::select(rows, grouping_label, label, n_attempts, dfw_pct, others_pct, gap_pts, chance,
-                     gap_same_gpa_pts, same_gpa_chance) %>%
+  d <- dplyr::select(rows, grouping_label, label, n_attempts, dfw_pct, others_pct, gap_pts, gap_same_gpa_pts) %>%
     dplyr::mutate(trend = NA_character_)
   .dfw_rates_table(d, list(
     grouping_label = reactable::colDef(name = "Grouping", minWidth = 150),
@@ -393,10 +391,8 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
     n_attempts = cedar_count_coldef("Attempts"),
     dfw_pct = .dfw_rates_rate_coldef("DFW rate"),
     others_pct = .dfw_rates_rate_coldef("Everyone else"),
-    gap_pts = cedar_points_coldef("Gap", notes = cedar_chance_notes(rows$beyond)),
-    chance = cedar_chance_coldef(),
-    gap_same_gpa_pts = cedar_points_coldef("Gap, same GPA", notes = cedar_chance_notes(rows$same_gpa_beyond)),
-    same_gpa_chance = cedar_chance_coldef(),
+    gap_pts = cedar_points_coldef("Gap", chance = rows$chance, minWidth = 120),
+    gap_same_gpa_pts = cedar_points_coldef("Gap, same GPA", chance = rows$same_gpa_chance, minWidth = 120),
     trend = reactable::colDef(name = "Gap term by term", minWidth = 120, html = TRUE, cell = function(value, index) {
       x <- series[[index]]
       title <- paste0(vapply(terms[[index]], fmt_term, character(1)), " ", .dfw_view_pts(x), collapse = "; ")
@@ -410,16 +406,14 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
   d <- rows %>%
     dplyr::mutate(label = paste0(course, " (", campus, ")"),
                   held = paste0(n_terms_worse, " of ", n_terms_read)) %>%
-    dplyr::mutate(chance = 2 * se_pts) %>%
-    dplyr::select(label, college_name, n_students, other_pct, expected_pct, gap_pts, chance, excess, held)
+    dplyr::select(label, college_name, n_students, other_pct, expected_pct, gap_pts, excess, held)
   .dfw_rates_table(d, list(
     label = reactable::colDef(name = "Course", minWidth = 150),
     college_name = reactable::colDef(name = "College", minWidth = 180),
     n_students = cedar_count_coldef("Students"),
     other_pct = .dfw_rates_rate_coldef("Their other courses"),
     expected_pct = .dfw_rates_rate_coldef("Same GPA, not in it"),
-    gap_pts = cedar_points_coldef("Gap"),
-    chance = cedar_chance_coldef(),
+    gap_pts = cedar_points_coldef("Gap", chance = 2 * rows$se_pts, minWidth = 120),
     excess = reactable::colDef(name = "More D, F and W grades", align = "right",
                                cell = function(value) fmt_count(round(value))),
     held = reactable::colDef(name = "Terms more", align = "right")
@@ -439,7 +433,7 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
       "Each bar divides the rate by what happened: withdrawals, F, D or C-, and other grades that do not pass.",
       "Fall, spring and summer are shown separately, because different students are enrolled in each."),
     compare = c(method_trend_words(m$min_trend_terms, "the rate"),
-                if (!is.null(p$university)) paste(cedar_gap_chance_note(),
+                if (!is.null(p$university)) paste(cedar_plus_minus_note(),
                                                   "UNM's rate includes the college's own attempts, so the range is a little wider than it needs to be.")),
     left_out = paste0("A term with fewer than ", m$min_term_n, " attempts is not used to judge the trend."),
     current = method_grades_through(edges),
@@ -550,8 +544,8 @@ dfwRatesUI <- function(id, campuses, terms, colleges) {
              "A course is listed when its students get D, F and W grades in more of their other courses by more than chance would give (",
              o$z_min, " standard errors), and in most of the terms with ", o$min_term_n, " or more of its students, at least ", o$min_terms, ".")),
     compare = c(
-      cedar_gap_chance_note(),
-      paste0("A course is held to a higher bar to be listed (", o$z_min, " standard errors), because so many are checked, so every course listed is larger than its Chance alone.")),
+      cedar_plus_minus_note(),
+      paste0("A course is held to a higher bar to be listed (", o$z_min, " standard errors), because so many are checked, so every course listed has a gap larger than its \u00b1.")),
     left_out = c(
       paste0("A group with fewer than ", g$min_n, " attempts over these terms has no gap; it is in the table."),
       paste0(fmt_count(pell$n_no_band), " of the ", fmt_count(pell$n_on_file), " attempts in these terms are left out of the same-GPA comparison: their students studied here before our class lists begin, so we cannot tell what GPA they began the term with."),
