@@ -62,6 +62,37 @@ A major bug is the one exception: fix it on `main`, gate it the same way and
 push it at once. Whatever else was committed that day goes with it, so the
 gate covers that too.
 
+### Keeping an issue small
+
+An issue is one change a reader could name, on one page (the rule is in
+`AGENTS.md`, "Working and deploying"). Small issues keep the evening's gate
+short, put a failure next to its cause, and let a decision be made on one page
+before it is on six.
+
+- **A request with several changes in it becomes a numbered list**, one line
+  each: what a reader would see, and what it is done when. The first is
+  started; the next waits until the first is committed. An idea that arrives
+  in the middle goes on the list (the Inbox in `ROADMAP.md`) unless it changes
+  the issue in hand.
+- **Say the size first**: the pages, about how many files, and which browser
+  suites. More than one page, or about ten files, is a reason to split.
+- **A rule for every page starts on one page.** Build it there, look at it on
+  the local app, settle its words and its layout, then sweep the rest, a page
+  or a few to a commit.
+- **Tidy first, then change.** When a change would touch many files because
+  the same wiring is written out in each, the first commit moves the wiring
+  into one helper and changes nothing a reader sees (the snapshots do not
+  move); the second makes the change in that one place.
+- **Two things that could ship apart are two issues**, even when one sentence
+  asked for both.
+- **Each commit is reported in a line**: what changed and where to look on the
+  local app.
+
+The day behind the rule (2026-12-23): one request held four changes and became
+seven commits over 114 files, with an end-of-day gate that ran past two hours.
+The wording of a new figure went onto six pages before it had been looked at
+on one, and changing it afterwards reached 64 files.
+
 ### When to use a branch
 
 Everything on `main` ships that evening, so a day's commits there must be
