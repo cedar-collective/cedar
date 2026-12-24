@@ -1,3 +1,10 @@
+# a scope with no student says so and is not an error
+
+    Code
+      cat(return_after_drops_none_words(none), "\n")
+    Output
+      No student in these choices was enrolled in a fall term, so there is nothing to read here. 
+
 # each later class's two lines, its card and its tables
 
     Code

@@ -76,6 +76,22 @@ test_that("the scope and the edges are required, and the class list must hold ev
                "no class-list row")
 })
 
+test_that("a scope with no student says so and is not an error", {
+  testthat::local_edition(3)
+  # A campus no RD01 student is on: a choice a reader can make (a college
+  # with no undergraduates, ISSUES I153).
+  none <- run_return_after_drops("fall", campus = "NOWHERE")
+  expect_s3_class(none, "return_after_drops_none")
+  expect_false(inherits(none, "return_after_drops"))
+  expect_identical(names(none), "meta")
+  expect_identical(none$meta$term_type, "fall")
+  expect_identical(none$meta$campus, "NOWHERE")
+  # Nothing draws it: a view asked for it stops.
+  expect_error(prepare_return_after_drops_plot_data(none, "early", "second_half"), "must come from get_return_after_drops")
+  expect_error(return_after_drops_none_words(run_return_after_drops("fall")), "a scope with no student")
+  expect_snapshot(cat(return_after_drops_none_words(none), "\n"))
+})
+
 test_that("each later class's two lines, its card and its tables", {
   testthat::local_edition(3)
   r <- run_return_after_drops("fall")

@@ -601,7 +601,10 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
             if (staged) lapply(seq_len(nrow(sel$trend)), function(i) {
               tags$li(paste0(sel$trend$stage_label[[i]], ": ", retention_trend_arithmetic(sel$trend[i, , drop = FALSE])))
             }),
-            tags$li(paste0("All students together: ", retention_trend_arithmetic(p$trend[1, , drop = FALSE]))))),
+            # A scope with no student has no line to word (ISSUES I153).
+            if (NROW(p$trend) > 0L) {
+              tags$li(paste0("All students together: ", retention_trend_arithmetic(p$trend[1, , drop = FALSE])))
+            })),
         left_out = c(
           paste0("We leave out students in the term they finished a degree",
                  if (m$term_type == "spring") paste0(

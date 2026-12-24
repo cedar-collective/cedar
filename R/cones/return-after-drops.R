@@ -109,7 +109,9 @@ RETURN_AFTER_DROP_MEASURES <- c(gpa_entering = "mean", first_term = "share", cre
 #'   `in_trend`), `trend` (compute_rate_trend() over the drawn gaps, or
 #'   NULL), `left_out` (`n_majors`, `n_none_kept` and `n_too_many`,
 #'   student-terms; `undated_terms`, the terms with no second-half line) and
-#'   `meta`.
+#'   `meta`. When the scope holds no enrolled student-term of the term type,
+#'   a list of class `return_after_drops_none` with `meta` alone: a scope a
+#'   reader can choose (a college with no undergraduates), not an error.
 get_return_after_drops <- function(attempts, registrations, sections, student_terms, formats, opt = list(),
                                    degrees = NULL) {
   term_type <- opt$term_type
@@ -134,14 +136,20 @@ get_return_after_drops <- function(attempts, registrations, sections, student_te
   min_band_n <- as.integer(opt$min_band_n %||% 10L)
   min_term_n <- as.integer(opt$min_term_n %||% 30L)
   options <- RETURN_AFTER_DROP_OPTIONS[[term_type]]
+  meta <- list(term_type = term_type, options = options, student_level = opt$student_level, campus = opt$campus,
+               college = opt$college, edge = as.integer(edge), graded_edge = as.integer(graded_edge),
+               last_term = last_term, leave_out_majors = opt$leave_out_majors, min_n = min_n,
+               min_band_n = min_band_n, min_term_n = min_term_n, min_covered = CEDAR_CLOSENESS_MIN_COVERED,
+               between_terms = !is.null(degrees))
 
   # Who: the scope's enrolled student-terms of the term type, to the edge.
   st <- student_terms[student_terms$enrolled %in% TRUE & student_terms$term <= last_term &
                         get_term_type(student_terms$term) %in% term_type, , drop = FALSE]
   st <- scope_student_terms(st, opt$student_level, opt$campus, opt$college)
-  if (nrow(st) == 0L) {
-    stop("[return-after-drops.R] no enrolled ", term_type, " student-term is in scope.", call. = FALSE)
-  }
+  # A scope a reader can choose that holds no student is not malformed input
+  # (a college with no undergraduates, ISSUES I153): the result says so, in a
+  # class of its own, and holds nothing to draw.
+  if (nrow(st) == 0L) return(structure(list(meta = meta), class = "return_after_drops_none"))
   keys <- st[c("student_id", "term")]
 
   # Each of their classes that term, its length, status date and credits.
@@ -229,11 +237,7 @@ get_return_after_drops <- function(attempts, registrations, sections, student_te
     rates = rates, rates_by_count = rates_by_count, ladder = ladder, balance = balance, gaps = gaps, trend = trend,
     left_out = list(n_majors = found$n_majors, n_none_kept = found$n_none_kept, n_too_many = found$n_too_many,
                     undated_terms = as.integer(undated_terms)),
-    meta = list(term_type = term_type, options = options, student_level = opt$student_level, campus = opt$campus,
-                college = opt$college, edge = as.integer(edge), graded_edge = as.integer(graded_edge),
-                last_term = last_term, leave_out_majors = opt$leave_out_majors, min_n = min_n,
-                min_band_n = min_band_n, min_term_n = min_term_n, min_covered = CEDAR_CLOSENESS_MIN_COVERED,
-                between_terms = !is.null(degrees))),
+    meta = meta),
     class = "return_after_drops")
 }
 

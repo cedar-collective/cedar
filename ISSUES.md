@@ -38,7 +38,6 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I153](#i153--after-dropping-a-class-stops-for-a-college-with-no-undergraduates) | Defect | Retention's After Dropping a Class stops with "no enrolled fall student-term is in scope" for a college with no undergraduates on the campus (Associate Degree, Graduate Programs, Law): production's build-ahead logs three failed jobs at every start, and a reader who picks one gets an error notification instead of a plain statement. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | Defect | `test-ci.R`'s snapshot of `./run-tests.sh`'s "time by stage" masks each duration as `m:ss` but keeps the padding before it, so a stage of ten minutes or more (one more digit, one less space) fails the snapshot. Seen once on a loaded Mac; passes on a rerun. No number in the app is affected |
 | [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Defect | Course Dynamics run for a course with no students on the campus chosen (a branch course with Campus set to ABQ) draws its headings over empty sections, with one table in error, where it should say the course was not taught there. |
 | [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Defect | Some courses renumbered for Spring and Fall 2026 have no row in `code_history.csv` (Operations Management, `MGMT 300` to `BUSA 3001`, is one), so each is two courses to every analysis that follows a course across terms, and a degree plan that names the new number matches no student who took the old one. Of the 377 course numbers the degree plans name, 18 first appear after Fall 2025 with no confirmed rename behind them. Across the schedule, 41 renumberings (business, population health, four others) are drafted with their evidence and wait on a person's confirmation. Graduation > What They Took counts the plan numbers it could not have matched and says so. |
@@ -76,6 +75,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I153](#i153--after-dropping-a-class-stops-for-a-college-with-no-undergraduates) | Defect | Resolved 2026-12-24: Retention's After Dropping a Class showed an error for a college with no undergraduates (Associate Degree, Graduate Programs, Law), and each start logged three failed build-ahead jobs. The section now says no student in these choices was enrolled, and the jobs build |
 | [I150](#i150--a-sessions-start-takes-about-twice-as-long-as-it-did-in-november) | Defect | Resolved 2026-12-16: every session spent about four seconds listing every course for its course boxes before its first page could respond (`course_picker_choices()` removed duplicates from a data frame of the whole class list, the slow way), from the 2026-12-14 course-box change. On production a home page took 14 to 18 s to settle; locally a start fell from 12 to 16 s to 6 to 8 s with the fix. Production is timed again after the deploy |
 | [I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished) | Defect | Resolved 2026-12-16: a page's loading overlay could stay up, counting "Working for …", over a page that had finished, until something else reached the server. Seen on the synthetic institution's Dept Trends, after a change of department with a tab other than Headcount open; whether production showed it was not established. The fault was in the overlay every page shares, from the 2026-12-14 change to how pages load. The synthetic browser suite fails on it, and was not run between that change and 2026-12-16 |
 | [I137](#i137--the-synthetic-app-cannot-build-at-a-glances-comparison-by-classification) | Defect | Resolved 2026-12-16: the synthetic app's start-up failed two of its jobs (three with Course Pairs), because its empty applicants table named the high-school GPA column as no export does and the transform dropped it. The table now carries the export's name; all 47 jobs build |
@@ -181,7 +181,21 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 ## I153 — After Dropping a Class stops for a college with no undergraduates
 
-**Status:** open.
+**Status:** resolved 2026-12-24. `get_return_after_drops()` returns a result
+of class `return_after_drops_none` (its `meta` alone) for a scope with no
+enrolled student-term, in place of stopping; the section words it ("No
+student in these choices was enrolled in a fall term, so there is nothing to
+read here.") and hides its two charts; the build-ahead's job for such a
+college builds that result, so a start logs no failed job for it. The job is
+still made: asking first whether a college has students costs the scan the
+job does. Production's start-up log is to be read after the deploy.
+Found while looking at the fix on the page for Law (2026-12-24): At a
+Glance's "How this is counted" stopped for the same colleges with `Error in
+if: argument is of length zero` (`retention_trend_arithmetic()` handed the
+all-students trend, which has no row when the scope has no student;
+`output$retention_dashboard-method_overall`). The note now words that line
+only when there is one. The other sections already said in plain words that
+they had nothing to read.
 **Found:** 2026-12-24 (UTC), on production's start-up log after the deploy of
 1d64278a, the first start that builds each college's Retention ahead
 (`CEDAR_PRELOAD_COLLEGES`). Of 268 jobs, 253 were built, 9 were already

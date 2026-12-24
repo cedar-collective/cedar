@@ -16,6 +16,7 @@
 #   return_after_drops_steps(result, kind, option)
 #   return_after_drops_method_notes(result)
 #   return_after_drops_question(option)
+#   return_after_drops_none_words(result)   (a scope with no student)
 #   format_return_after_drops(result)
 #   RETURN_AFTER_DROP_LINES, RETURN_AFTER_DROP_HEADINGS, RETURN_AFTER_DROP_KIND_CHOICES
 
@@ -36,6 +37,18 @@ RETURN_AFTER_DROP_STEP_LABELS <- c(
 # What the steps table reports for each measure.
 RETURN_AFTER_DROP_MEASURE_LABELS <- c(gpa_entering = "GPA coming in", first_term = ARRIVAL_NEW_STUDENTS,
                                       credits_kept = "Full-term credits kept")
+
+#' What the section says for a scope with no student
+#'
+#' @param result get_return_after_drops()'s `return_after_drops_none`.
+#' @return One sentence.
+return_after_drops_none_words <- function(result) {
+  if (!inherits(result, "return_after_drops_none")) {
+    stop("[return-after-drops-view.R] return_after_drops_none_words() words a scope with no student.", call. = FALSE)
+  }
+  paste0("No student in these choices was enrolled in a ", result$meta$term_type,
+         " term, so there is nothing to read here.")
+}
 
 .rad_check <- function(result, kind = NULL, option = NULL) {
   if (!inherits(result, "return_after_drops")) {

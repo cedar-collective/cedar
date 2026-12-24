@@ -48,8 +48,9 @@ retentionAfterDropsUI <- function(id) {
     radioButtons(ns("kind"), "Students who", choices = RETURN_AFTER_DROP_KIND_CHOICES,
                  selected = unname(RETURN_AFTER_DROP_KIND_CHOICES[[1]]), inline = TRUE),
     uiOutput(ns("status")),
-    later(1L),
-    later(2L),
+    # Shown once there is a result to draw: a scope with no student, or one
+    # that could not be read, has the status line alone.
+    conditionalPanel("output.has_result", ns = ns, later(1L), later(2L)),
     info_panel(
       "Coming back goes with taking another class; this does not show the class is why", tone = "warning",
       tags$p("A student who signs up for another class has usually already decided to stay, and differs from one who ",
@@ -88,12 +89,20 @@ retention_after_drops_job <- function(tables, scope) {
 #         overlay, telling the reader of a caught error.
 retentionAfterDropsServer <- function(id, tables, scope, shared) {
   moduleServer(id, function(input, output, session) {
-    result <- reactive({ sc <- scope(); req(sc); shared(retention_after_drops_job(tables, sc), "After Dropping a Class") })
+    # What was read: NULL when it could not be, and for a scope with no
+    # student a result that says so (return_after_drops_none, ISSUES I153).
+    read <- reactive({ sc <- scope(); req(sc); shared(retention_after_drops_job(tables, sc), "After Dropping a Class") })
+    # The result every output below draws: NULL when there is none to draw.
+    result <- reactive({ r <- read(); if (inherits(r, "return_after_drops_none")) NULL else r })
     kind <- reactive({ req(input$kind %in% RETURN_AFTER_DROP_KIND_CHOICES); input$kind })
 
     output$status <- renderUI({
-      if (is.null(result())) empty_state("After Dropping a Class could not be read for these choices; the notification says why.")
+      r <- read()
+      if (is.null(r)) return(empty_state("After Dropping a Class could not be read for these choices; the notification says why."))
+      if (inherits(r, "return_after_drops_none")) empty_state(return_after_drops_none_words(r))
     })
+    output$has_result <- reactive(!is.null(result()))
+    outputOptions(output, "has_result", suspendWhenHidden = FALSE)
     output$method <- renderUI({
       r <- result(); req(r)
       do.call(cedar_method_notes, return_after_drops_method_notes(r))
