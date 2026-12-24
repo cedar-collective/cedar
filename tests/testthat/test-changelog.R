@@ -66,6 +66,21 @@ test_that("a release lists its items by what each does for a reader, escaped", {
   expect_error(changelog_entry_items_html(entry), "kind must be one of")
 })
 
+test_that("the stamp a browser keeps changes with the version and with each item added to it", {
+  entry <- list(version = "v0.0.1", highlights = list(list(title = "A"), list(title = "B")),
+                items = list(list(kind = "new", text = "A page.")))
+  expect_identical(cedar_changelog_stamp(entry), "v0.0.1/3")
+  entry$items[[2]] <- list(kind = "clearer", text = "It says more.")
+  expect_identical(cedar_changelog_stamp(entry), "v0.0.1/4")
+  entry$version <- "v0.0.2"
+  expect_identical(cedar_changelog_stamp(entry), "v0.0.2/4")
+  expect_error(cedar_changelog_stamp(list(items = list())), "no version")
+  # The file's own: its newest version and what that version lists.
+  newest <- load_changelog()[[1]]
+  expect_identical(cedar_changelog_stamp(),
+                   paste0(newest$version, "/", length(newest$highlights) + length(newest$items)))
+})
+
 test_that("each question Home features opens a page the address bar knows, and says where on it", {
   questions <- load_home_questions()
   expect_gte(length(questions), 3L)

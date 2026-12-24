@@ -373,8 +373,13 @@ the affected cache family before rechecking the surface.
 `config/changelog.yml` is the record of how CEDAR grows: what it can now do,
 what its analyses now account for, what its pages now explain, and what is
 easier to use. Readers see it in three places: Admin > Changelog (the latest
-release, then the earlier ones), the notice shown once when the version
-changes, and the homepage's What's New strip (the newest two releases).
+release, then the earlier ones), the homepage's What's New strip (the newest
+two releases), and the **What's new** link at the right of the navigation bar
+on every page, shown to a browser until it opens the Changelog and again
+whenever the newest version or its count of items changes
+(`cedar_changelog_stamp()`; `www/cedar-navigation.js` keeps what a browser
+saw). So an item added today brings the link back for every reader: one more
+reason an item is written only for a change a reader would notice.
 
 **Which changes get an item.** A PR adds an item when a reader would notice
 the change. Its `kind` says what the change does for the reader:

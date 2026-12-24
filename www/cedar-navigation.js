@@ -93,6 +93,33 @@
   document.addEventListener('DOMContentLoaded', () => window.cedarShowStartPage());
 })();
 
+// "What's new" in the navigation bar: shown while this browser has not opened
+// the Changelog since it last changed. The link carries the changelog's stamp
+// (cedar_changelog_stamp() in R/trunk/changelog.R: its newest version and how
+// many items that version lists). Opening the Changelog, by the link or from
+// the Admin menu, keeps the stamp in this browser and hides the link until
+// the changelog changes again. Where the browser keeps nothing (a private
+// window), the link stays away for the rest of the visit.
+(() => {
+  const KEY = 'cedar-changelog-seen';
+  let seenHere = null;
+  const seen = () => { try { return window.localStorage.getItem(KEY) || seenHere; } catch (e) { return seenHere; } };
+  const onChangelog = () =>
+    !!document.querySelector('.navbar [data-value="Changelog"].active') ||
+    new URLSearchParams(window.location.search).get('tab') === 'changelog';
+  const sync = () => {
+    const link = document.getElementById('cedar_whats_new');
+    if (!link || !link.dataset.stamp) return;
+    if (onChangelog()) {
+      seenHere = link.dataset.stamp;
+      try { window.localStorage.setItem(KEY, seenHere); } catch (e) { /* this visit only */ }
+    }
+    link.hidden = seen() === link.dataset.stamp;
+  };
+  document.addEventListener('DOMContentLoaded', sync);
+  document.addEventListener('shown.bs.tab', sync);
+})();
+
 // bslib's independently generated menu prefixes can collide. Resolve primary
 // panels by their data-value before Bootstrap or URL navigation follows an ID.
 (() => {

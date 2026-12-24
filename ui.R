@@ -2032,8 +2032,13 @@ nav_panel(
   )
 ), # end Admin nav_menu
 
-  # Light and dark mode: www/cedar-theme.js remembers the choice per browser.
   nav_spacer(),
+  # What's new: shown while this browser has not opened the Changelog since it
+  # last changed (www/cedar-navigation.js keeps the stamp it saw).
+  # In a span: the navbar pads a list item's direct link as a tab.
+  nav_item(span(tags$a(id = "cedar_whats_new", class = "cedar-whats-new", href = "?tab=changelog", hidden = NA,
+                       `data-stamp` = cedar_changelog_stamp(), "What's new"))),
+  # Light and dark mode: www/cedar-theme.js remembers the choice per browser.
   nav_item(tags$button(
     type = "button", class = "cedar-theme-toggle", `aria-label` = "Switch to dark mode",
     title = "Switch to dark mode",

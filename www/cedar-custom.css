@@ -3650,6 +3650,25 @@ details.cedar-method-panel .scope-bar {
 }
 .cedar-theme-toggle:hover,
 .cedar-theme-toggle:focus-visible { color: #fff; border-color: rgba(255, 255, 255, 0.6); }
+
+/* "What's new" in the navbar: shown while the changelog has something this
+   browser has not opened (www/cedar-navigation.js). The title's gold. */
+.navbar .cedar-whats-new {
+  display: inline-block;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  color: var(--lichen-gold);
+  font-size: 0.85rem;
+  line-height: 1;
+  margin-right: var(--space-2);
+  padding: 5px 8px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.navbar .cedar-whats-new:hover,
+.navbar .cedar-whats-new:focus-visible { filter: brightness(1.2); }
+.navbar .cedar-whats-new[hidden],
+.navbar .nav-item:has(.cedar-whats-new[hidden]) { display: none; }
 .cedar-theme-toggle .cedar-theme-dark,
 [data-bs-theme="dark"] .cedar-theme-toggle .cedar-theme-light { display: none; }
 [data-bs-theme="dark"] .cedar-theme-toggle .cedar-theme-dark { display: inline; }

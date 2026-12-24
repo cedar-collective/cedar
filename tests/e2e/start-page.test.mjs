@@ -9,6 +9,8 @@
 // link and a Clear button, and opening CEDAR with nothing in the address goes
 // there, while ?tab=home still opens Home; Clear returns CEDAR to Home. Also
 // that a disabled run button is grey, not green, and the CEDAR title is gold.
+// And the navigation bar's What's new link: shown to a browser that has not
+// opened the Changelog, gone once it has, back when the changelog changes.
 //
 //   node tests/e2e/start-page.test.mjs
 
@@ -108,6 +110,28 @@ try {
   });
   ok(disabled && Math.max(...disabled.slice(0, 3)) - Math.min(...disabled.slice(0, 3)) < 16,
      `a disabled run button is grey (${disabled})`);
+
+  // What's new, in the navigation bar: shown until this browser opens the
+  // Changelog, and again once the changelog has changed.
+  const whatsNew = () => page.evaluate(() => {
+    const a = document.getElementById('cedar_whats_new');
+    return a ? { shown: !a.hidden && a.checkVisibility(), stamp: a.dataset.stamp, text: a.textContent.trim() } : null;
+  });
+  await page.evaluate(() => { try { localStorage.removeItem('cedar-changelog-seen'); } catch (e) {} });
+  await connect(page, { tab: 'home' });
+  const unseen = await whatsNew();
+  ok(unseen && unseen.shown && unseen.text === "What's new" && /^v\d+\.\d+\.\d+\/\d+$/.test(unseen.stamp),
+     `the navigation bar says What's new to a browser that has not opened the Changelog (${JSON.stringify(unseen)})`);
+  await connect(page, { tab: 'changelog' });
+  const opened = await whatsNew();
+  const seenStamp = await page.evaluate(() => localStorage.getItem('cedar-changelog-seen'));
+  ok(opened && !opened.shown && seenStamp === unseen.stamp,
+     `opening the Changelog takes it away and keeps what was seen (${seenStamp})`);
+  await connect(page, { tab: 'home' });
+  ok((await whatsNew())?.shown === false, 'it stays away on the next page');
+  await page.evaluate(() => localStorage.setItem('cedar-changelog-seen', 'v0.0.0/1'));
+  await connect(page, { tab: 'home' });
+  ok((await whatsNew())?.shown === true, 'and comes back when the changelog has changed since');
 
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);
 } catch (e) {

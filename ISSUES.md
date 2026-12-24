@@ -8463,6 +8463,16 @@ says which.
 
 ### Testing and pipeline safety
 
+**M121 — The changelog notice is switched off and still wired.** Open; found
+2026-12-24 adding the navigation bar's What's new link. `server.R` holds a
+modal that showed the changelog once a version (`CHANGELOG_MODAL_ENABLED <-
+FALSE`, about forty lines), and `ui.R` still sends every session's
+`cedar_last_seen_version` for it and registers `cedar_mark_changelog_version`.
+The What's new link does that job without interrupting a reader, under its
+own key (`cedar-changelog-seen`).
+*Done when:* the modal, its input and its message handler are removed, or it
+is switched back on by a decision.
+
 **M120 — The report tour's steps for a page do not run with a change to that
 page when it has another suite.** Open; found 2026-12-24 building the browser
 selection (M88). `tests/e2e/reports-smoke.test.mjs` is one suite of 22 steps

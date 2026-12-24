@@ -181,6 +181,21 @@ get_cedar_version <- function() {
   get_cedar_version_info()$version
 }
 
+# What a browser is told is new: the newest entry's version and how many
+# highlights and items it lists. The navigation bar's "What's new" link is
+# shown while the stamp differs from the one the browser last saw
+# (www/cedar-navigation.js), so it comes back when a version opens and when an
+# item is added to the open one. "" with no entry: nothing to point at.
+cedar_changelog_stamp <- function(entry = NULL) {
+  if (is.null(entry)) {
+    changelog <- load_changelog()
+    if (length(changelog) == 0) return("")
+    entry <- changelog[[1]]
+  }
+  if (is.null(entry$version) || !nzchar(entry$version)) stop("cedar_changelog_stamp(): the entry has no version.")
+  paste0(entry$version, "/", length(entry$highlights) + length(entry$items))
+}
+
 select_recent_changelog_items <- function(items, max, random = FALSE, pool = NULL) {
   if (length(items) == 0 || max <= 0) return(list())
 
