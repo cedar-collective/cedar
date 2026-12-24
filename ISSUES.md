@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I153](#i153--after-dropping-a-class-stops-for-a-college-with-no-undergraduates) | Defect | Retention's After Dropping a Class stops with "no enrolled fall student-term is in scope" for a college with no undergraduates on the campus (Associate Degree, Graduate Programs, Law): production's build-ahead logs three failed jobs at every start, and a reader who picks one gets an error notification instead of a plain statement. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | Defect | `test-ci.R`'s snapshot of `./run-tests.sh`'s "time by stage" masks each duration as `m:ss` but keeps the padding before it, so a stage of ten minutes or more (one more digit, one less space) fails the snapshot. Seen once on a loaded Mac; passes on a rerun. No number in the app is affected |
 | [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Defect | Course Dynamics run for a course with no students on the campus chosen (a branch course with Campus set to ABQ) draws its headings over empty sections, with one table in error, where it should say the course was not taught there. |
 | [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Defect | Some courses renumbered for Spring and Fall 2026 have no row in `code_history.csv` (Operations Management, `MGMT 300` to `BUSA 3001`, is one), so each is two courses to every analysis that follows a course across terms, and a degree plan that names the new number matches no student who took the old one. Of the 377 course numbers the degree plans name, 18 first appear after Fall 2025 with no confirmed rename behind them. Across the schedule, 41 renumberings (business, population health, four others) are drafted with their evidence and wait on a person's confirmation. Graduation > What They Took counts the plan numbers it could not have matched and says so. |
@@ -177,6 +178,33 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I153 — After Dropping a Class stops for a college with no undergraduates
+
+**Status:** open.
+**Found:** 2026-12-24 (UTC), on production's start-up log after the deploy of
+1d64278a, the first start that builds each college's Retention ahead
+(`CEDAR_PRELOAD_COLLEGES`). Of 268 jobs, 253 were built, 9 were already
+built, 3 had nothing to build, and 3 failed:
+`retention_after_drops, fall, UG, ABQ, AD: failed: [return-after-drops.R] no
+enrolled fall student-term is in scope.`, and the same for `GP` and `LW`.
+The other seven Retention jobs of those colleges were built or had nothing to
+build.
+**Severity:** low. No number is wrong. A reader who picks one of the three
+colleges on Retention sees "After Dropping a Class could not be read for
+these choices" and an error notification; the start-up log carries three
+"failed" lines at every start.
+**Cause:** `get_return_after_drops()` (`R/cones/return-after-drops.R`) stops
+when the scope holds no enrolled student-term of the term type. A scope a
+reader can choose that holds no students is not malformed input: Associate
+Degree (AD), Graduate Programs (GP) and Law (LW) have no undergraduates
+enrolled in a fall on the main campus.
+**Reproduce:** Retention, College set to Law, undergraduates, ABQ, fall; or
+start the app with `CEDAR_PRELOAD_COLLEGES=1` and read the `[preload]` lines.
+**Done when:** the section says in plain words that the college has no
+undergraduates in these choices (the cone returns a result that says so, or
+the page asks before it calls), the build-ahead makes no job for such a
+college, and a start logs no failed job.
 
 ## I152 — The runner's timing snapshot fails when a stub stage takes ten minutes
 
