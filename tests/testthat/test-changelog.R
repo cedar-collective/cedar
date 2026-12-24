@@ -81,6 +81,30 @@ test_that("the stamp a browser keeps changes with the version and with each item
                    paste0(newest$version, "/", length(newest$highlights) + length(newest$items)))
 })
 
+test_that("an announcement is one line with an id, and the shipped file is an announcement or none", {
+  expect_null(validate_announcement(list(id = "", text = "", tab = "", link_text = "", until = "")))
+  # Clearing the text takes it down, whatever else is left filled in.
+  expect_null(validate_announcement(list(id = "refresh-late", text = " ", until = "2026-12-31")))
+  full <- list(id = "refresh-late", text = "The data refresh is late today.", tab = "dfw-rates",
+               link_text = "DFW Rates", until = "2026-12-31")
+  expect_identical(validate_announcement(full), full)
+  spec <- list(id = "refresh-late", text = "The data refresh is late today.")
+  expect_identical(validate_announcement(spec), c(spec, list(tab = "", link_text = "", until = "")))
+  expect_error(validate_announcement(list(text = "No id.")), "needs an `id`")
+  expect_error(validate_announcement(list(id = "Refresh Late", text = "A name with a space.")), "needs an `id`")
+  expect_error(validate_announcement(c(spec, list(colour = "red"))), "does not know the field colour")
+  expect_error(validate_announcement(c(spec, list(tab = "no-such-page", link_text = "There"))), "address bar does not know")
+  expect_error(validate_announcement(c(spec, list(tab = "dfw-rates"))), "go together")
+  expect_error(validate_announcement(c(spec, list(link_text = "DFW Rates"))), "go together")
+  expect_error(validate_announcement(c(spec, list(until = "next week"))), "YYYY-MM-DD")
+  expect_error(validate_announcement(c(spec, list(until = "2026-02-30"))), "YYYY-MM-DD")
+  expect_error(validate_announcement(list(id = "long", text = strrep("word ", 60))), "one line of at most 200")
+  expect_error(validate_announcement(list(id = 7, text = "An id that is a number.")), "one line of text")
+  expect_error(validate_announcement(NULL), "under `announcement:`")
+  shipped <- load_announcement()
+  expect_true(is.null(shipped) || nzchar(shipped$text))
+})
+
 test_that("each question Home features opens a page the address bar knows, and says where on it", {
   questions <- load_home_questions()
   expect_gte(length(questions), 3L)

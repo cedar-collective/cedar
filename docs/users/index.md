@@ -21,6 +21,8 @@ From there, use the guide below to find the analyses most relevant to your role.
 
 **What's new.** When CEDAR has changed since you last looked, **What's new** appears at the right of the navigation bar, on every page. It opens the Changelog, which lists what was added and what now explains more, and it goes away once you have opened it, until something else changes.
 
+**An announcement.** Now and then a line appears across the top of every page, for something every reader should know, such as a data refresh that is running late. The × at its right closes it, and it stays closed in this browser.
+
 **A start page.** If you open the same page every day, such as your department's dashboard, set it up the way you want it, choose the link button beside its filters, then **Make this my start page**. CEDAR then opens there in this browser. A link someone sends you still opens what it names, the CEDAR name at the top still brings you to the home page, and the home page says which start page is set and lets you clear it.
 
 ---

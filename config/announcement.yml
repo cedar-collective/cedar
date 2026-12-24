@@ -1,0 +1,21 @@
+# One line across the top of every page, for the rare thing every reader
+# should know: a late data refresh, a corrected number, a page that moved.
+# News about what CEDAR can now do goes in changelog.yml, not here.
+#
+# With `text` empty, nothing shows. The file is read when the app starts, so
+# an announcement goes out, and comes down, with a deploy.
+#
+#   id         names this announcement, in lower case with hyphens
+#              ("refresh-late-2026-12-24"). A reader who closes the strip does
+#              not see that id again; a new id shows the strip to everyone.
+#   text       one plain sentence, 200 characters at most.
+#   tab        optional: the page a link at the end opens, as in the address
+#              bar ("dfw-rates" for ?tab=dfw-rates).
+#   link_text  what that link says; needed with `tab`.
+#   until      optional: the last day it shows, "YYYY-MM-DD", in quotes.
+announcement:
+  id: ""
+  text: ""
+  tab: ""
+  link_text: ""
+  until: ""

@@ -3651,6 +3651,27 @@ details.cedar-method-panel .scope-bar {
 .cedar-theme-toggle:hover,
 .cedar-theme-toggle:focus-visible { color: #fff; border-color: rgba(255, 255, 255, 0.6); }
 
+/* The announcement across the top of every page (cedar_announcement_strip(),
+   config/announcement.yml): one line, and the button that closes it. */
+.cedar-announcement {
+  align-items: center;
+  background: var(--alert-info-bg);
+  border-bottom: 1px solid var(--alert-info-border);
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+}
+.cedar-announcement[hidden] { display: none; }
+.cedar-announcement-close {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 0 var(--space-2);
+}
+
 /* "What's new" in the navbar: shown while the changelog has something this
    browser has not opened (www/cedar-navigation.js). The title's gold. */
 .navbar .cedar-whats-new {

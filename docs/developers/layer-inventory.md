@@ -410,7 +410,9 @@ including embedded array records. `source_sha256()`, `source_json_bytes()`, `wri
 newest entry is the app's version (`get_cedar_version_info()`).
 `cedar_changelog_stamp()` is that version and how many items it lists: what the
 navigation bar's What's new link keeps per browser, so the link comes back
-when the changelog changes.
+when the changelog changes. `load_announcement()` reads
+`config/announcement.yml` (`validate_announcement()`): the one line
+`cedar_announcement_strip()` puts across the top of every page.
 `get_recent_changelog()` and `get_earlier_changelog()` split it for Admin >
 Changelog; `format_changelog_html()` renders entries, each item escaped and
 labelled by its kind (`CHANGELOG_ITEM_KINDS`, `changelog_entry_items_html()`);

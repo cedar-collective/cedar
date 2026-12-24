@@ -108,6 +108,68 @@ validate_home_questions <- function(questions) {
   questions
 }
 
+# The announcement across the top of every page (config/announcement.yml): one
+# line for the rare thing every reader should know, drawn by
+# cedar_announcement_strip() (R/modules/ui-helpers.R). The file ships with the
+# code and is read as the app starts, so nothing here falls back: a missing
+# file or a field that cannot be shown stops the start, where a default would
+# hide the one thing every reader was to be told.
+load_announcement <- function() {
+  announcement_file <- file.path(cedar_base_dir, "config", "announcement.yml")
+  if (!file.exists(announcement_file)) {
+    stop("[changelog.R] The announcement file is missing: ", announcement_file, call. = FALSE)
+  }
+  validate_announcement(read_utf8_yaml(announcement_file)[["announcement"]])
+}
+
+# NULL when `text` is empty (no announcement). Otherwise the five fields as
+# strings, "" for one not given: `id` in lower case with hyphens, `text` one
+# line of at most ANNOUNCEMENT_MAX_CHARS, `tab` a slug the address bar
+# resolves with the `link_text` its link says, `until` a real day.
+ANNOUNCEMENT_MAX_CHARS <- 200L
+validate_announcement <- function(spec) {
+  fields <- c("id", "text", "tab", "link_text", "until")
+  if (!is.list(spec)) {
+    stop("[changelog.R] config/announcement.yml needs its fields under `announcement:`.", call. = FALSE)
+  }
+  unknown <- setdiff(names(spec), fields)
+  if (length(unknown)) {
+    stop("[changelog.R] The announcement does not know the field ", paste(unknown, collapse = ", "),
+         " (it has ", paste(fields, collapse = ", "), ").", call. = FALSE)
+  }
+  given <- lapply(stats::setNames(fields, fields), function(field) {
+    value <- spec[[field]]
+    if (is.null(value)) return("")
+    if (!is.character(value) || length(value) != 1L || is.na(value)) {
+      stop("[changelog.R] The announcement's `", field, "` is one line of text, in quotes.", call. = FALSE)
+    }
+    trimws(value)
+  })
+  if (!nzchar(given$text)) return(NULL)
+  if (!grepl("^[a-z0-9]+(-[a-z0-9]+)*$", given$id)) {
+    stop("[changelog.R] The announcement needs an `id` in lower case with hyphens, such as ",
+         "\"refresh-late-2026-12-24\": it is how a browser remembers the strip was closed.", call. = FALSE)
+  }
+  if (nchar(given$text) > ANNOUNCEMENT_MAX_CHARS || grepl("\n", given$text, fixed = TRUE)) {
+    stop("[changelog.R] The announcement's `text` is one line of at most ", ANNOUNCEMENT_MAX_CHARS,
+         " characters; this one has ", nchar(given$text), ".", call. = FALSE)
+  }
+  if (nzchar(given$tab) != nzchar(given$link_text)) {
+    stop("[changelog.R] The announcement's `tab` and `link_text` go together: the page a link opens and what it says.",
+         call. = FALSE)
+  }
+  if (nzchar(given$tab) && !given$tab %in% names(CEDAR_TAB_SLUGS)) {
+    stop("[changelog.R] The announcement names a tab the address bar does not know: ", given$tab,
+         " (CEDAR_TAB_SLUGS in R/trunk/url-state.R).", call. = FALSE)
+  }
+  if (nzchar(given$until) &&
+      (!grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", given$until) || is.na(as.Date(given$until, format = "%Y-%m-%d")))) {
+    stop("[changelog.R] The announcement's `until` is its last day as \"YYYY-MM-DD\"; got ", given$until, ".",
+         call. = FALSE)
+  }
+  given
+}
+
 # Get recent changelog entries
 get_recent_changelog <- function(max_entries = 3) {
   changelog <- load_changelog()

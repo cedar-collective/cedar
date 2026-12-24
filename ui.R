@@ -756,12 +756,16 @@ ui <- page_navbar(
   # every tab by its data-value (www/cedar-navigation.js).
   title = tags$a(class = "cedar-brand-home", href = "?tab=home", title = "CEDAR home", "CEDAR"),
   window_title = "CEDAR",
-  header = if (isTRUE(get0("cedar_demo", ifnotfound = FALSE))) {
-    div(id = "cedar_demo_banner", class = "alert alert-warning", role = "note",
-      strong("Synthetic data — development only. "),
-      paste0("These invented records are not institutional results. Demo current term: ",
-             term_code_to_str(cedar_current_term), "."))
-  },
+  header = tagList(
+    # One line for every reader, when there is one (config/announcement.yml).
+    cedar_announcement_strip(load_announcement()),
+    if (isTRUE(get0("cedar_demo", ifnotfound = FALSE))) {
+      div(id = "cedar_demo_banner", class = "alert alert-warning", role = "note",
+        strong("Synthetic data — development only. "),
+        paste0("These invented records are not institutional results. Demo current term: ",
+               term_code_to_str(cedar_current_term), "."))
+    }
+  ),
   #fixed = FALSE,
 
   footer = NULL,

@@ -120,6 +120,41 @@
   document.addEventListener('shown.bs.tab', sync);
 })();
 
+// The announcement across the top of every page (cedar_announcement_strip() in
+// R/modules/ui-helpers.R, config/announcement.yml). The strip starts hidden
+// and is shown when it holds an announcement, this browser has not closed
+// that one (its id is kept here), and its last day has not passed by this
+// computer's date. Where the browser keeps nothing, closing lasts the visit.
+(() => {
+  const KEY = 'cedar-announcements-closed';
+  const closedHere = [];
+  const closed = () => {
+    let kept = [];
+    try { kept = JSON.parse(window.localStorage.getItem(KEY) || '[]'); } catch (e) { kept = []; }
+    return [...new Set([...(Array.isArray(kept) ? kept : []), ...closedHere])];
+  };
+  const today = () => {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  };
+  window.cedarShowAnnouncement = () => {
+    const strip = document.getElementById('cedar_announcement');
+    if (!strip) return;
+    const id = strip.dataset.id;
+    const until = strip.dataset.until;
+    const text = strip.querySelector('.cedar-announcement-text').textContent.trim();
+    strip.hidden = !id || !text || closed().includes(id) || (!!until && today() > until);
+  };
+  document.addEventListener('click', event => {
+    const button = event.target.closest('.cedar-announcement-close');
+    if (!button) return;
+    closedHere.push(button.closest('.cedar-announcement').dataset.id);
+    try { window.localStorage.setItem(KEY, JSON.stringify(closed().slice(-20))); } catch (e) { /* this visit only */ }
+    window.cedarShowAnnouncement();
+  });
+  document.addEventListener('DOMContentLoaded', window.cedarShowAnnouncement);
+})();
+
 // bslib's independently generated menu prefixes can collide. Resolve primary
 // panels by their data-value before Bootstrap or URL navigation follows an ID.
 (() => {

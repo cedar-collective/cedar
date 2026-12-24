@@ -423,3 +423,21 @@ institutional counts; the repository is public.
 `tests/testthat/test-changelog.R` checks every entry's fields and order, that
 every item of the newest entry names its kind, and that every link opens a
 page.
+
+## An announcement on every page
+
+`config/announcement.yml` puts one line across the top of every page, for the
+rare thing every reader should know: a late data refresh, a corrected number,
+a page that moved. What CEDAR can now do goes in the changelog, not here.
+
+- **To post one,** give it an `id` (lower case with hyphens), a `text` of one
+  sentence, and if it helps a `tab` and `link_text` for a link to a page and an
+  `until` for its last day. Commit it; it goes out with the next deploy, since
+  the file is read as the app starts.
+- **To take it down,** clear `text` and deploy, or let `until` pass.
+- **A reader closes it** with its button, and this browser keeps it closed by
+  its `id`. A new `id` shows the strip to everyone again, so change the `id`
+  only when the message is a new one.
+- A field that cannot be shown stops the app as it starts
+  (`validate_announcement()`); the R suite reads the shipped file, so a bad one
+  does not reach a deploy.

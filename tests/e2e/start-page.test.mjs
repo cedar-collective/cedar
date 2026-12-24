@@ -11,6 +11,9 @@
 // that a disabled run button is grey, not green, and the CEDAR title is gold.
 // And the navigation bar's What's new link: shown to a browser that has not
 // opened the Changelog, gone once it has, back when the changelog changes.
+// And the announcement strip: shown when it holds an announcement, closed by
+// its button and kept closed in this browser, shown again for a new one, and
+// never past its last day.
 //
 //   node tests/e2e/start-page.test.mjs
 
@@ -133,12 +136,48 @@ try {
   await connect(page, { tab: 'home' });
   ok((await whatsNew())?.shown === true, 'and comes back when the changelog has changed since');
 
+  // The announcement strip, across the top of every page. The page's own
+  // strip is given an announcement here (the shipped file usually has none),
+  // and the page's script is asked what to do with it.
+  const strip = () => page.evaluate(() => {
+    const s = document.getElementById('cedar_announcement');
+    return s ? { shown: !s.hidden && s.checkVisibility(), id: s.dataset.id } : null;
+  });
+  const announce = (id, until = '') => page.evaluate((i, u) => {
+    const s = document.getElementById('cedar_announcement');
+    s.dataset.id = i;
+    s.dataset.until = u;
+    s.querySelector('.cedar-announcement-text').textContent = 'The data refresh is late today.';
+    window.cedarShowAnnouncement();
+  }, id, until);
+  await page.evaluate(() => { try { localStorage.removeItem('cedar-announcements-closed'); } catch (e) {} });
+  await connect(page, { tab: 'home' });
+  const asShipped = await strip();
+  ok(asShipped && asShipped.shown === !!asShipped.id,
+     `the strip is in the page, shown only when an announcement is set (${JSON.stringify(asShipped)})`);
+  await announce('e2e-one');
+  ok((await strip()).shown, 'an announcement shows across the top of the page');
+  await page.click('#cedar_announcement .cedar-announcement-close');
+  ok(!(await strip()).shown, 'its button closes it');
+  await connect(page, { tab: 'dfw-rates' });
+  await announce('e2e-one');
+  ok(!(await strip()).shown, 'and it stays closed in this browser, on another page');
+  await announce('e2e-two');
+  ok((await strip()).shown, 'a new announcement shows to a browser that closed the last one');
+  await announce('e2e-three', '2000-01-01');
+  ok(!(await strip()).shown, 'one past its last day does not show');
+  await announce('e2e-four', '2999-12-31');
+  ok((await strip()).shown, 'one whose last day is ahead does');
+
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);
 } catch (e) {
   fail.push(String(e));
   console.log(`FAIL ${e}`);
 } finally {
-  await page.evaluate(() => { try { localStorage.removeItem('cedar-start-page'); } catch (e) {} }).catch(() => {});
+  await page.evaluate(() => {
+    try { ['cedar-start-page', 'cedar-changelog-seen', 'cedar-announcements-closed'].forEach((k) => localStorage.removeItem(k)); }
+    catch (e) {}
+  }).catch(() => {});
   await browser.close();
 }
 

@@ -381,6 +381,23 @@ cedar_script <- function(file) {
   tags$script(src = paste0(file, "?v=", substr(cedar_asset_fingerprint(file), 1, 10)))
 }
 
+# The announcement across the top of every page: one line and a button that
+# closes it.
+#   a   load_announcement()'s list (`id`, `text`, `tab`, `link_text`,
+#       `until`), or NULL for none.
+# The strip is always in the page and starts hidden. www/cedar-navigation.js
+# shows it when it holds an announcement this browser has not closed and its
+# last day has not passed, so a closed or expired one is never drawn first.
+cedar_announcement_strip <- function(a = NULL) {
+  div(id = "cedar_announcement", class = "cedar-announcement", role = "status", hidden = NA,
+      `data-id` = if (is.null(a)) "" else a$id, `data-until` = if (is.null(a)) "" else a$until,
+      span(class = "cedar-announcement-text",
+           if (!is.null(a)) a$text,
+           if (!is.null(a) && nzchar(a$tab)) tagList(" ", tags$a(href = paste0("?tab=", a$tab), a$link_text))),
+      tags$button(type = "button", class = "cedar-announcement-close", `aria-label` = "Close this announcement",
+                  title = "Close", "\u00d7"))
+}
+
 # A page's own stylesheet and script as one dependency, served by Shiny under
 # `<name>-<version>/` with a version taken from the files' fingerprint (an
 # htmlDependency version must read as a number).
