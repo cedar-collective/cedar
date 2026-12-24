@@ -641,6 +641,21 @@ cedar_holds_leaving_tables <- list(
 # The catalog scans' archive, whose readings the preload stages into the
 # catalog store (catalog_review_preload_jobs()).
 cedar_catalog_scan_root <- file.path(data_dir, "catalog-scans", cedar_institution_id())
+# How much the cache every session shares keeps (cedar_shared_result()):
+# CEDAR_SHARED_CACHE_MB, megabytes. Shiny's own limit is 200, and the pages
+# built ahead on production fill 172 of it, so the views readers open after
+# them pushed built pages out. docker-compose.yml sets 500 when .env does not
+# and compose.local.yml 200, for a development machine's small container.
+# Unset here is 200: a process the entrypoint did not start (an image older
+# than the setting, a script) keeps Shiny's limit. Shiny makes its cache
+# before it runs this file, so the one made here replaces it; the
+# build-ahead's last line says what the cache holds and what it keeps.
+cedar_shared_cache_mb <- Sys.getenv("CEDAR_SHARED_CACHE_MB", "200")
+if (!grepl("^[0-9]+$", cedar_shared_cache_mb) || as.numeric(cedar_shared_cache_mb) < 100) {
+  stop("[global.R] CEDAR_SHARED_CACHE_MB must be a whole number of megabytes, 100 or more; it is '",
+       cedar_shared_cache_mb, "'.", call. = FALSE)
+}
+shiny::shinyOptions(cache = cachem::cache_mem(max_size = as.numeric(cedar_shared_cache_mb) * 1024^2))
 # Holds' three tabs come early: together they take under half a minute, and
 # behind Graduation's and Retention's builds a reader who opened Holds in the
 # first minutes after a start waited for the queue (five minutes on production).

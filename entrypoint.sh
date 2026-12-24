@@ -54,6 +54,17 @@ if [ -n "${CEDAR_PRELOAD_COLLEGES:-}" ]; then
   esac
   printf "CEDAR_PRELOAD_COLLEGES=%s\n" "$CEDAR_PRELOAD_COLLEGES" >> "$worker_renviron"
 fi
+# How much the cache every session shares keeps, in megabytes (global.R; 200,
+# Shiny's own limit, when unset). Digits only, checked here so a mistyped
+# value stops the container; global.R refuses one under 100.
+if [ -n "${CEDAR_SHARED_CACHE_MB:-}" ]; then
+  case "$CEDAR_SHARED_CACHE_MB" in
+    *[!0-9]*)
+      echo "[entrypoint.sh] CEDAR_SHARED_CACHE_MB must be a whole number of megabytes; it is '$CEDAR_SHARED_CACHE_MB'." >&2
+      exit 1 ;;
+  esac
+  printf "CEDAR_SHARED_CACHE_MB=%s\n" "$CEDAR_SHARED_CACHE_MB" >> "$worker_renviron"
+fi
 
 # Forward shiny-server R process logs to Docker stdout as they appear.
 # Shiny Server writes each session's R stderr to a new timestamped file in

@@ -256,7 +256,10 @@ How the runner behaves, and why:
   keeps 200 MB`, `cedar_cache_held()`). Shiny's cache (`cachem::cache_mem()`)
   counts each result by `object.size()` and makes room by dropping the one read
   longest ago, so a build-ahead larger than its limit pushes out the pages it
-  built first. A page build that still appears in
+  built first. The limit is `CEDAR_SHARED_CACHE_MB` (megabytes; `global.R`
+  makes the cache): `docker-compose.yml` sets 500 and `compose.local.yml` 200
+  for the local app, `entrypoint.sh` hands it to the worker (`test-ci.R`), and
+  unset in R is Shiny's own 200. A page build that still appears in
   `report_timing.csv` under the opening scope means the key drifted.
 - **A job whose key waits on an earlier job's result is given as a function
   that returns the job**, and is made when its turn comes. A function that
@@ -409,6 +412,11 @@ through `.retention_scope_jobs()`, as `retention_preload_jobs()` does).
   553 seconds (35 a college). They are small: the cache held 50 results in 138
   MB without them and 172 in 142 MB with them, so they push nothing out of
   Shiny's 200 MB. The R process stood at 3.4 GB of the container's 3.8.
+- Measured 2026-12-24 on production, the first start with the colleges and
+  the ten courses together: 268 jobs in 29 minutes, the cache holding 255
+  results in 172 MB of 200, the R process at 3.4 GB of the container's 7.75.
+  With 28 MB to spare, the views readers opened next pushed built pages out,
+  so the limit became a setting and a server keeps 500 MB.
 
 ## URL deep links & shareable state
 

@@ -10,6 +10,10 @@
 # serving main: AGENTS.md, "Working and deploying".
 services:
   cedar-shiny:
+    environment:
+      # A development machine keeps Shiny's own 200 MB: the local app's
+      # container is small, and its R process is near the limit (ISSUES I128).
+      CEDAR_SHARED_CACHE_MB: ${CEDAR_SHARED_CACHE_MB:-200}
     volumes:
       - ./R:/srv/shiny-server/cedar/R:ro
       - ./www:/srv/shiny-server/cedar/www:ro

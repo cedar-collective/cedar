@@ -673,6 +673,26 @@ test_that("whether each college's Retention is built ahead is handed from the en
   expect_length(grep('Sys.getenv("CEDAR_PRELOAD_COLLEGES", "0")', global, fixed = TRUE), 1L)
 })
 
+test_that("the shared cache's limit is handed from the environment to the Shiny worker", {
+  # As the colleges: Compose sets it (500 on a server, 200 for the local
+  # app), the entrypoint writes it where the worker's R reads it, and unset in
+  # R is Shiny's own 200 MB. global.R makes the cache Shiny hands every session.
+  compose <- readLines(file.path(cedar_base_dir, "docker-compose.yml"))
+  expect_length(grep("^      CEDAR_SHARED_CACHE_MB: \\$\\{CEDAR_SHARED_CACHE_MB:-500\\}$", compose), 1L)
+  local_app <- readLines(file.path(cedar_base_dir, "compose.local.yml"))
+  expect_length(grep("^      CEDAR_SHARED_CACHE_MB: \\$\\{CEDAR_SHARED_CACHE_MB:-200\\}$", local_app), 1L)
+  entrypoint <- readLines(file.path(cedar_base_dir, "entrypoint.sh"))
+  writes <- grep('printf "CEDAR_SHARED_CACHE_MB=%s\\n"', entrypoint, fixed = TRUE)
+  expect_length(writes, 1L)
+  expect_lt(writes, grep("^exec /usr/bin/shiny-server", entrypoint))
+  global <- readLines(file.path(cedar_base_dir, "global.R"))
+  expect_length(grep('Sys.getenv("CEDAR_SHARED_CACHE_MB", "200")', global, fixed = TRUE), 1L)
+  made <- grep("shiny::shinyOptions(cache = cachem::cache_mem(max_size = ", global, fixed = TRUE)
+  expect_length(made, 1L)
+  # Made before the build-ahead is asked for, which reads the app's cache.
+  expect_lt(made, min(grep("^cedar_preload_shared_results\\(", global)))
+})
+
 # ISSUES I81, M70. The R suite cannot start the app, so both ends of the
 # hand-over are read: Shiny runs the value of server.R's last line.
 test_that("global.R compiles the server function and server.R's last line hands it to Shiny", {

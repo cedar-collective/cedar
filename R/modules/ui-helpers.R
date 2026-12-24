@@ -2801,8 +2801,9 @@ cedar_preload_shared_results <- function(jobs, start_after = 10, gap = 1, schedu
   invisible(length(jobs))
 }
 
-# What the app's cache holds, for the build-ahead's last line. Shiny's cache
-# (cachem::cache_mem()) keeps 200 MB, counting each value by object.size(),
+# What the app's cache holds, for the build-ahead's last line. The cache
+# (cachem::cache_mem(), made in global.R) keeps CEDAR_SHARED_CACHE_MB
+# megabytes, Shiny's own 200 when unset, counting each value by object.size(),
 # and makes room by dropping the result read longest ago: a build-ahead
 # larger than that pushes out what it built first, which its page then
 # rebuilds for its first reader. The line shows how close it is.

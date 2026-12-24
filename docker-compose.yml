@@ -30,6 +30,9 @@ services:
       # Whether each college's Retention is built ahead, falls only: 1 (about
       # a quarter of an hour after the rest) or 0, for a small machine.
       CEDAR_PRELOAD_COLLEGES: ${CEDAR_PRELOAD_COLLEGES:-1}
+      # How much the cache every session shares keeps, in megabytes
+      # (global.R). Shiny's own limit is 200; the pages built ahead fill 172.
+      CEDAR_SHARED_CACHE_MB: ${CEDAR_SHARED_CACHE_MB:-500}
     volumes:
       - ${CEDAR_DATA_DIR}:/srv/shiny-server/cedar/data
       # The catalog archive (catalog-scans/) and the catalog-normalization
