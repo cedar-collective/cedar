@@ -70,11 +70,11 @@ COURSE_FORMAT_MEASURE_LABELS <- c(gpa_entering = "GPA coming in", first_term = A
 #' @return One row per format set against the usual one: `format`,
 #'   `compared` (FALSE when no attempt is in a course also taught the usual
 #'   way), `partial` (TRUE when the card reads under half the format's
-#'   attempts), `headline` ("+4.1 points"; NA when not compared), `caption`,
+#'   attempts), `headline` (the gap with its ± after it, two of the step's
+#'   standard errors: "+4.1 ± 2.0 points"; NA when not compared), `caption`,
 #'   `actual_pct`, `expected_pct`, `reference_label` (the bar's name for the
 #'   usual format's side: the same courses, or the students alike), `note` (how many the reading keeps, and the gap as they
-#'   are; or why there is no comparison), `chance` (how far chance alone could
-#'   move the gap read, rate_gap_chance_words(); NA when not compared).
+#'   are; or why there is no comparison).
 course_format_compare_cards <- function(cmp) {
   cmp <- .course_format_compare(cmp)
   axis <- cmp$axis
@@ -90,8 +90,7 @@ course_format_compare_cards <- function(cmp) {
     base <- tibble::tibble(format = f, compared = compared, partial = compared && partial,
                            headline = NA_character_, caption = NA_character_,
                            actual_pct = NA_real_, expected_pct = NA_real_,
-                           reference_label = paste0(cmp$reference, ", students alike"), note = NA_character_,
-                           chance = NA_character_)
+                           reference_label = paste0(cmp$reference, ", students alike"), note = NA_character_)
     if (!compared) {
       base$note <- paste0("None of its ", fmt_count(course$n_focal), " attempts is in a course that had ",
                           cmp$meta$min_band_n, " or more attempts in ", ref_words,
@@ -101,11 +100,12 @@ course_format_compare_cards <- function(cmp) {
     shown <- as.numeric(sub("−", "-", .course_format_points(k$gap), fixed = TRUE))
     reading <- if (shown > 0) "a higher DFW rate than" else if (shown < 0) "a lower DFW rate than" else
       "the same DFW rate as"
-    base$headline <- if (shown == 0) "No gap" else paste(.course_format_points(k$gap), "points")
+    pm <- if (is.na(k$se)) "" else sprintf(" \u00b1 %.1f", 2 * k$se)
+    base$headline <- if (shown == 0) paste0("No gap", if (nzchar(pm)) paste0(",", pm, " points"))
+                     else paste0(.course_format_points(k$gap), pm, " points")
     base$caption <- paste(reading, ref_words, .course_format_matched_words(k$step, axis))
     base$actual_pct <- k$actual_pct
     base$expected_pct <- k$expected_pct
-    base$chance <- rate_gap_chance_words(2 * k$se, abs(k$gap) > 2 * k$se)
     # At the course step the courses are matched, not the students.
     if (k$step == "course") base$reference_label <- paste0(cmp$reference, ", the same courses")
     as_they_are <- paste0(" As they are, every course together, the gap is ", .course_format_points(as_is$gap),
@@ -211,7 +211,7 @@ course_format_compare_method_notes <- function(cmp) {
       "Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.",
       "Term by Term compares the same courses but does not match the students.",
       "Course by Course adds together the terms when a course was taught both ways.",
-      paste(cedar_gap_chance_note(), "We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.")),
+      paste(cedar_plus_minus_note(), "We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.")),
     left_out = c(
       paste0("A group of similar students needs at least ", m$min_band_n, " attempts from ", ref, ". A term needs at least ", m$min_term_n,
              " attempts in courses taught both ways to be in the line."),
@@ -250,7 +250,6 @@ format_course_format_comparison <- function(cmp) {
     trend <- if (is.null(cmp$trend)) NULL else cmp$trend[cmp$trend$format == f, , drop = FALSE]
     c(paste0("    ", f, ": ", if (cards$compared[[i]]) paste(cards$headline[[i]], cards$caption[[i]]) else "not compared"),
       paste0("      ", cards$note[[i]]),
-      if (!is.na(cards$chance[[i]])) paste0("      ", cards$chance[[i]]),
       sprintf("      %-38s %16s  %6s against %6s  gap %5s  GPA %s  first term %s", s$label, s$kept,
               .course_format_pct(s$actual_pct), .course_format_pct(s$expected_pct), .course_format_points(s$gap), s$gpa_entering,
               s$first_term),
@@ -258,13 +257,13 @@ format_course_format_comparison <- function(cmp) {
   }))
   c(paste0("  The same course, taught two ways (against ", cmp$reference, ")"),
     per_format,
-    paste0("  Courses taught both ways: ", nrow(courses), "; larger than chance alone: ", sum(courses$beyond %in% TRUE)),
-    if (nrow(courses) > 0L) sprintf("    %-12s %-10s %-10s %6s of %6s against %6s of %6s  gap %5s %s",
+    paste0("  Courses taught both ways: ", nrow(courses), "; with a gap larger than its \u00b1: ", sum(courses$beyond %in% TRUE)),
+    if (nrow(courses) > 0L) sprintf("    %-12s %-10s %-10s %6s of %6s against %6s of %6s  gap %s",
                                     courses$format, courses$subject_course, courses$campuses,
                                     fmt_count(courses$dfw_focal), fmt_count(courses$n_focal),
                                     fmt_count(courses$dfw_reference), fmt_count(courses$n_reference),
-                                    .course_format_points(courses$gap),
-                                    ifelse(is.na(courses$beyond), "\u2014", ifelse(courses$beyond, "", "could be chance"))))
+                                    paste0(.course_format_points(courses$gap),
+                                           ifelse(is.na(courses$chance), "", sprintf(" \u00b1 %.1f", courses$chance)))))
 }
 
 # ── Plot prep ────────────────────────────────────────────────────────────────

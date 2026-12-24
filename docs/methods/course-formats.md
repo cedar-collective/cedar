@@ -108,18 +108,18 @@ SE  = √( Σ n_c p_c(1 − p_c) ÷ N²  +  Σ (n_c ÷ N)² · r_c(1 − r_c) ÷
 
 The standard error includes the chance error of both groups. The trend uses this error with the
 [shared rule](statistics#trends), on terms with at least 30 attempts. The table gives twice it as
-*Chance alone, ±* beside each term's gap, the gap marked *could be chance* when it is no larger
+the ± after each term's gap, a gap smaller than its ± being one that could be chance
 ([statistics](statistics.md#two-rates)); so do the steps of matching, each over the cells it keeps, and
 the card, at the step it reads.
 
 ### Course by course
 
-For each course, the terms when it was taught both ways are added together. *Chance alone* is two
+For each course, the terms when it was taught both ways are added together. The ± after its gap is two
 standard errors of the difference between the two rates, as on every page
 ([statistics](statistics.md#two-rates)):
 
 ```
-SE = √( p₁(1 − p₁) ÷ n₁  +  p₂(1 − p₂) ÷ n₂ )        could be chance when |gap| ≤ 2 · SE
+SE = √( p₁(1 − p₁) ÷ n₁  +  p₂(1 − p₂) ÷ n₂ )        ± = 2 · SE; could be chance when |gap| ≤ ±
 ```
 
 Until 2026-12-23 this table used a pooled error at 1.96 and said *Beyond chance*: Yes or No.

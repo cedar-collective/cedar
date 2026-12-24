@@ -315,9 +315,9 @@ test_that("the same course taught two ways: each card reads its closest match", 
   closest <- cmp$ladder[cmp$ladder$format == "Online" & cmp$ladder$closest, ]
   expect_identical(closest$step, "gpa")
   expect_equal(c(cards$actual_pct[[1]], cards$expected_pct[[1]]), c(closest$actual_pct, closest$expected_pct))
-  # Its gap says how far chance alone could move it: two of the step's standard errors.
-  expect_identical(cards$chance[[1]], rate_gap_chance_words(2 * closest$se, abs(closest$gap) > 2 * closest$se))
-  expect_true(is.na(cards$chance[[2]]))
+  # Its gap has its ± after it: two of the step's standard errors.
+  expect_true(endsWith(cards$headline[[1]], sprintf(" \u00b1 %.1f points", 2 * closest$se)))
+  expect_false("chance" %in% names(cards))
   # The steps name the other part of the format the last step holds.
   steps <- course_format_compare_steps(cmp)
   online <- cmp$ladder[cmp$ladder$format == "Online", ]

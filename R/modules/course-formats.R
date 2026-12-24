@@ -374,24 +374,22 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
           if (k$compared) cedar_compare_bars(tibble::tibble(
             label = c(k$format, k$reference_label), share = c(k$actual_pct, k$expected_pct) / 100,
             text = sprintf("%.1f%% DFW", c(k$actual_pct, k$expected_pct)), reference = c(FALSE, TRUE))),
-          if (!is.na(k$chance)) cedar_card_note(k$chance),
           tags$p(class = "text-note", k$note))
       }))
     })
     output$compare_steps <- reactable::renderReactable({
       cmp <- compare(); req(cmp)
       rows <- course_format_compare_steps(cmp)
-      notes <- cedar_chance_notes(rows$beyond)
-      rows$step <- NULL
-      rows$beyond <- NULL
+      # Each gap's ± goes in the gap's own cell.
+      chance <- rows$chance
+      rows$step <- rows$beyond <- rows$chance <- NULL
       .dfw_rates_table(rows, list(
         format = reactable::colDef(name = axis_name(), minWidth = 120),
         label = reactable::colDef(name = "Matched on", minWidth = 240),
         kept = reactable::colDef(name = "Attempts kept", minWidth = 150, align = "right"),
         actual_pct = .dfw_rates_rate_coldef("DFW rate"),
         expected_pct = .dfw_rates_rate_coldef("Students alike: DFW rate", minWidth = 120),
-        gap = cedar_points_coldef("Gap, points", notes = notes),
-        chance = cedar_chance_coldef(),
+        gap = cedar_points_coldef("Gap, points", chance = chance),
         gpa_entering = reactable::colDef(name = "GPA coming in", minWidth = 120, align = "right"),
         first_term = reactable::colDef(name = "In their first term here", minWidth = 150, align = "right")
       ), page_size = 25L)
@@ -411,24 +409,23 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
       cmp <- compare(); req(cmp)
       rows <- course_format_compare_term_table(cmp)
       rows$term <- vapply(rows$term, fmt_term, character(1))
-      notes <- cedar_chance_notes(rows$beyond)
-      rows$beyond <- NULL
+      chance <- rows$chance
+      rows$beyond <- rows$chance <- NULL
       .dfw_rates_table(rows, list(
         format = reactable::colDef(name = axis_name(), minWidth = 120),
         term = reactable::colDef(name = "Term", minWidth = 110),
         n_covered = cedar_count_coldef("Attempts in courses taught both ways"),
         actual_pct = .dfw_rates_rate_coldef("DFW rate"),
         expected_pct = .dfw_rates_rate_coldef(paste(cmp$reference, "in the same courses")),
-        gap = cedar_points_coldef("Gap, points", notes = notes),
-        chance = cedar_chance_coldef(),
+        gap = cedar_points_coldef("Gap, points", chance = chance),
         in_line = reactable::colDef(name = "In the line", minWidth = 130)
       ), page_size = 25L)
     })
     output$compare_course_table <- reactable::renderReactable({
       cmp <- compare(); req(cmp)
       rows <- course_format_compare_course_table(cmp)
-      notes <- cedar_chance_notes(rows$beyond)
-      rows$beyond <- NULL
+      chance <- rows$chance
+      rows$beyond <- rows$chance <- NULL
       # Narrow enough for every column to fit the page.
       count <- function(name) cedar_count_coldef(name, minWidth = 80)
       rate <- function(name) .dfw_rates_rate_coldef(name, minWidth = 75)
@@ -439,8 +436,7 @@ courseFormatsServer <- function(id, attempts, sections, student_terms, dims, edg
         terms = count("Terms taught both ways"),
         n_focal = count("Attempts"), dfw_focal = count("DFW grades"), focal_pct = rate("DFW rate"),
         n_reference = count("Attempts"), dfw_reference = count("DFW grades"), reference_pct = rate("DFW rate"),
-        gap = cedar_points_coldef("Gap, points", notes = notes, minWidth = 75),
-        chance = cedar_chance_coldef(minWidth = 80)
+        gap = cedar_points_coldef("Gap, points", chance = chance, minWidth = 105)
       ), page_size = 15L, columnGroups = list(
         reactable::colGroup(name = "This kind of section", columns = c("n_focal", "dfw_focal", "focal_pct")),
         reactable::colGroup(name = cmp$reference, columns = c("n_reference", "dfw_reference", "reference_pct"))))

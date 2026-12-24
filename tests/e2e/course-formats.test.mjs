@@ -133,8 +133,8 @@ try {
   ok(cards.some((c) => /points|No gap/.test(c.headline)), `a card leads with its gap (${cards.map((c) => c.headline)})`);
   const chances = await page.$$eval(`#${NS}compare_cards .finding-card`, (els) => els.map((el) =>
     [...el.querySelectorAll('.stat-compare')].map((n) => n.textContent.trim()).find((t) => /^Chance alone/.test(t)) || ''));
-  ok(chances.some((t) => /^Chance alone: ±\d+\.\d points(, so this gap could be chance)?$/.test(t)),
-     `a compared card says how far chance alone could move its gap (${chances})`);
+  ok(cards.some((c) => / ± \d+\.\d points$/.test(c.headline)) && chances.every((t) => t === ''),
+     `a compared card's gap has its ± after it, and no line under it repeats it (${cards.map((c) => c.headline)})`);
   const gaps = await plot('compare_plot');
   ok(gaps && /^No gap/.test(gaps.names[0]) && gaps.dash[0] === 'dot' && gaps.names.length > 1 && gaps.names.slice(1).every((n) => !LEGEND_TREND_WORD.test(n)),
      `the gap line a format, each under its format's name, beside no gap (${gaps?.names})`);
@@ -204,10 +204,10 @@ try {
   await waitForIdle(page, { timeout: 300000 });
   const byDelivery = await readReactable(page, `${NS}compare_course_table`, { limit: 15 });
   ok(byDelivery.rows?.some((r) => r[2] === 'ABQ + EA'), `the main and online campuses are read together (${byDelivery.rows?.[0]?.slice(0, 3)})`);
-  const chanceAt = (byDelivery.headers || []).findIndex((h) => /^chance alone, ±$/i.test(h));
-  ok(chanceAt > 0 && /^gap, points$/i.test(byDelivery.headers[chanceAt - 1])
-     && byDelivery.rows.every((r) => /^\d+\.\d$|^—$/.test(r[chanceAt])),
-     `each course's gap has how far chance alone could move it beside it (${byDelivery.headers})`);
+  const gapAt = (byDelivery.headers || []).findIndex((h) => /^gap, points$/i.test(h));
+  ok(gapAt > 0 && !byDelivery.headers.some((h) => /chance alone/i.test(h))
+     && byDelivery.rows.some((r) => / ± \d+\.\d$/.test(r[gapAt])),
+     `each course's gap has its ± in its own cell (${byDelivery.headers}: ${byDelivery.rows[0]?.[gapAt]})`);
   const termsRead = await page.$eval(`#${NS}cf_from_term`, (el) => el.value);
   if (parseInt(termsRead, 10) <= 202110) {
     const note = await page.$eval(`#${NS}delivery_note`, (el) => el.querySelector('details.cedar-fold-warning summary')?.innerText || '');

@@ -201,7 +201,7 @@
       Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.
       Term by Term compares the same courses but does not match the students.
       Course by Course adds together the terms when a course was taught both ways.
-      Chance alone is how far a gap could move just from which students happened to be counted (two standard errors of the difference). A gap no larger than that is marked as one that could be chance. We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.
+      The ± after a gap is how far the gap could move just from which students happened to be counted (two standard errors of the difference). A gap smaller than its ± could be chance. We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.
       A group of similar students needs at least 10 attempts from in-person sections. A term needs at least 30 attempts in courses taught both ways to be in the line.
       A course with fewer than 20 attempts in either format shows its counts and no rate.
       Online courses here are taught by a separate online campus. To compare the same course online and in person, we put the two campuses together (ABQ + EA). Every other campus is kept apart.
@@ -214,9 +214,8 @@
       writeLines(format_course_format_comparison(cmp))
     Output
         The same course, taught two ways (against In person)
-          Online: −5.3 points a lower DFW rate than in-person sections in the same course and term, among students who stood in the same place when the term began and brought the same GPA
+          Online: −5.3 ± 13.0 points a lower DFW rate than in-person sections in the same course and term, among students who stood in the same place when the term began and brought the same GPA
             95 of its 190 attempts have students alike in in-person sections: the closest match that keeps at least half of them. As they are, every course together, the gap is −3.7 points.
-            Chance alone: ±13.0 points, so this gap could be chance
             As they are                                  190 of 190   26.3% against  30.0%  gap −3.7  GPA 2.64 / 2.60  first term 50.0% / 50.0%
             Same course, same term                       190 of 190   26.3% against  30.0%  gap −3.7  GPA 2.64 / 2.60  first term 50.0% / 50.0%
             + same standing when the term began          190 of 190   26.3% against  30.0%  gap −3.7  GPA 2.64 / 2.60  first term 50.0% / 50.0%
@@ -230,9 +229,9 @@
             + same standing when the term began            0 of 120     — against    —  gap   —  GPA — / —  first term — / —
             + same GPA coming in                           0 of 120     — against    —  gap   —  GPA — / —  first term — / —
             + same length of section                       0 of 120     — against    —  gap   —  GPA — / —  first term — / —
-        Courses taught both ways: 2; larger than chance alone: 0
-          Online       MATH 1220  ABQ + EA       40 of    120 against     43 of    120  gap −2.5 could be chance
-          Online       ENGL 1110  ABQ + EA       10 of     70 against     17 of     80  gap −7.0 could be chance
+        Courses taught both ways: 2; with a gap larger than its ±: 0
+          Online       MATH 1220  ABQ + EA       40 of    120 against     43 of    120  gap −2.5 ± 12.3
+          Online       ENGL 1110  ABQ + EA       10 of     70 against     17 of     80  gap −7.0 ± 12.4
 
 ---
 
@@ -247,7 +246,7 @@
       Each step leaves out students who have no one like them in the other format, and says how many are left. The card shows the last step that still keeps at least half of the format's attempts. If no step does, it shows the comparison by course and term only, and says so.
       Term by Term compares the same courses but does not match the students.
       Course by Course adds together the terms when a course was taught both ways.
-      Chance alone is how far a gap could move just from which students happened to be counted (two standard errors of the difference). A gap no larger than that is marked as one that could be chance. We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.
+      The ± after a gap is how far the gap could move just from which students happened to be counted (two standard errors of the difference). A gap smaller than its ± could be chance. We check every course this way, so about one in twenty courses with no real difference will look larger by chance alone.
       A group of similar students needs at least 10 attempts from full-term sections. A term needs at least 30 attempts in courses taught both ways to be in the line.
       A course with fewer than 20 attempts in either format shows its counts and no rate.
       Students choose their sections, often for reasons we cannot see. A gap that remains after matching is a difference between similar students. It does not show what the format does.
@@ -259,23 +258,21 @@
       writeLines(format_course_format_comparison(cmp))
     Output
         The same course, taught two ways (against Full term)
-          First half: −2.5 points a lower DFW rate than full-term sections in the same course and term, among students who stood in the same place when the term began and brought the same GPA
+          First half: −2.5 ± 23.5 points a lower DFW rate than full-term sections in the same course and term, among students who stood in the same place when the term began and brought the same GPA
             20 of its 40 attempts have students alike in full-term sections: the closest match that keeps at least half of them. As they are, every course together, the gap is −10.3 points.
-            Chance alone: ±23.5 points, so this gap could be chance
             As they are                                    40 of 40   17.5% against  27.8%  gap −10.3  GPA 2.60 / 2.64  first term 50.0% / 50.0%
             Same course, same term                         40 of 40   17.5% against  21.2%  gap −3.8  GPA 2.60 / 2.60  first term 50.0% / 50.0%
             + same standing when the term began            40 of 40   17.5% against  21.2%  gap −3.8  GPA 2.60 / 2.60  first term 50.0% / 50.0%
             + same GPA coming in (closest)                 20 of 40   25.0% against  27.5%  gap −2.5  GPA — / —  first term 100.0% / 100.0%
             + same delivery                                 0 of 40     — against    —  gap   —  GPA — / —  first term — / —
-          Second half: −6.2 points a lower DFW rate than full-term sections in the same course and term
+          Second half: −6.2 ± 14.0 points a lower DFW rate than full-term sections in the same course and term
             Only 40 of its 160 attempts are in a course also taught in full-term sections that term, under half: this speaks for those courses only. As they are, every course together, the gap is +1.0 points.
-            Chance alone: ±14.0 points, so this gap could be chance
             As they are (closest)                        160 of 160   28.8% against  27.8%  gap  +1.0  GPA 2.65 / 2.64  first term 50.0% / 50.0%
             Same course, same term                        40 of 160   15.0% against  21.2%  gap −6.2  GPA 2.60 / 2.60  first term 50.0% / 50.0%
             + same standing when the term began           40 of 160   15.0% against  21.2%  gap −6.2  GPA 2.60 / 2.60  first term 50.0% / 50.0%
             + same GPA coming in                          20 of 160   20.0% against  27.5%  gap −7.5  GPA — / —  first term 100.0% / 100.0%
             + same delivery                                0 of 160     — against    —  gap   —  GPA — / —  first term — / —
-        Courses taught both ways: 2; larger than chance alone: 0
-          First half   ENGL 1110  ABQ             7 of     40 against     17 of     80  gap −3.8 could be chance
-          Second half  ENGL 1110  ABQ             6 of     40 against     17 of     80  gap −6.2 could be chance
+        Courses taught both ways: 2; with a gap larger than its ±: 0
+          First half   ENGL 1110  ABQ             7 of     40 against     17 of     80  gap −3.8 ± 15.1
+          Second half  ENGL 1110  ABQ             6 of     40 against     17 of     80  gap −6.2 ± 14.5
 
