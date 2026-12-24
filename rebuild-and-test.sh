@@ -81,7 +81,10 @@ done
 # (cedar_preload_shared_results()); wait for this start's last one. A machine
 # that builds none ahead (cedar_preload_pages <- FALSE in its
 # config/shiny_config.R) logs "[preload] off: …" as it starts, and is ready now.
-if docker logs --since "$since" cedar-shiny 2>&1 | grep -q '\[preload\] off:'; then
+# Counted, not `grep -q`: that stops reading at its first match, and under
+# pipefail the log's broken pipe would read as no match.
+preload_off="$(docker logs --since "$since" cedar-shiny 2>&1 | grep -c '\[preload\] off:' || true)"
+if [ "${preload_off:-0}" != "0" ]; then
   echo "[local app] ready: no page is built ahead on this machine (cedar_preload_pages is FALSE); each builds when first opened."
 else
   echo "[local app] answering; waiting for the pages it builds ahead…"
