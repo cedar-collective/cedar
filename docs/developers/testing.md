@@ -313,8 +313,9 @@ about model source where a merger sees it, as a check named `Deploy: rebuilds
 both projection bundles (about 45 minutes)` or `Deploy: no projection rebuild`.
 
 It selects; it never certifies. A change to a calculation selects no browser
-suite: its R tests check the numbers, and nothing in this run says whether
-the page that shows them still draws.
+suite: its R tests check the numbers, and whether the page that shows them
+still draws is found when its suite next runs, within a week
+([every suite about once a week](#every-suite-about-once-a-week)).
 
 #### The R tests a change reaches
 
@@ -491,6 +492,26 @@ nothing that changed since reaches it:
 
 So an issue's suites run once, before its commit, and the end-of-day run
 repeats only those that something later in the day reached.
+
+#### Every suite about once a week
+
+Reach selects the suites of what changed, so the suite of a page nobody
+touches would never run, and a page can break without its own code changing:
+a calculation it shows, the data, a browser. At the end-of-day run (nothing
+uncommitted) the suites with no pass in seven days join the selection, the
+longest-waiting first and five at most:
+
+```text
+  => not passed in seven days, run with these: reports-smoke holds nav dfw-rates admin (the whole report tour)
+     3 more are waiting their turn (CEDAR_OVERDUE_SUITES=5 a run)
+```
+
+Thirty-odd suites at five a run is each suite about once a week, some ten
+minutes a day, with no weekly run to remember. The report tour counts only
+when it passed whole. `CEDAR_OVERDUE_SUITES` sets how many join a run, and 0
+turns it off for a run that has to be short. Nothing is added to a check
+with an issue in hand, to a run of `demo` alone, or on a machine that keeps
+no passes (a pull request's checks).
 
 #### What a run took
 

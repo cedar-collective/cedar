@@ -302,6 +302,9 @@ plan_from_changes() {
       echo "  => browser suites: ${SELECTED[*]}"
     fi
   fi
+  # The end-of-day run, with nothing uncommitted: the suites nothing has run
+  # in a week.
+  if [ -z "$work" ]; then add_overdue_suites; fi
   if [ "$need_r" -eq 1 ]; then
     # The issue in hand is what is not committed yet. Main is pushed once a
     # day, so the diff since origin/main is every issue of the day, each one
@@ -479,6 +482,57 @@ leave_out_passed_suites() {
   [ "${#left[@]}" -gt 0 ] || return 0
   echo "  => passed today on code they read the same, not run again: ${left[*]}"
   SELECTED=(${keep[@]+"${keep[@]}"})
+}
+
+# ── --changed: a suite nothing has run in a week ─────────────────────────────
+#
+# Reach selects the suites of what changed, so a suite of a page nobody
+# touches never runs, and a page can break without its own code changing: a
+# calculation it shows, the data, a browser. At the end-of-day run (nothing
+# uncommitted) the suites with no pass in seven days join the selection, the
+# longest-waiting first and CEDAR_OVERDUE_SUITES at most (5; 0 turns it off),
+# so every suite runs about once a week with no run of its own to remember.
+# The report tour counts only when it passed whole. Only on a machine that
+# keeps passes: nothing is added where there is no tests/.suite-passes.tsv.
+# Every suite reach may select, a line each: the day of its last pass (zeros
+# for none) and its name, the longest-waiting first.
+suites_by_last_pass() {
+  local s
+  for s in "${suites[@]}"; do
+    if [ "$s" = demo ] || [ "$s" = fresh-start ]; then continue; fi
+    awk -F '\t' -v suite="$s" '
+      $2 == suite && (suite != "reports-smoke" || $3 == "all") && $1 > last { last = $1 }
+      END { print (last == "" ? "0000-00-00" : last) " " suite }' "$CEDAR_SUITE_PASSES"
+  done | sort -s -k1,1
+}
+add_overdue_suites() {
+  local max="${CEDAR_OVERDUE_SUITES:-5}" cutoff last s line n=0 waiting=0 whole=0
+  local -a due=()
+  [ "$max" -gt 0 ] 2>/dev/null || return 0
+  [ -s "$CEDAR_SUITE_PASSES" ] || return 0
+  # The synthetic suite alone runs against another app.
+  [ "${SELECTED[*]-}" = demo ] && return 0
+  cutoff="$(date -v-7d +%Y-%m-%d 2>/dev/null || date -d '7 days ago' +%Y-%m-%d)"
+  while IFS= read -r line; do
+    last="${line%% *}"; s="${line#* }"
+    [ "$last" \< "$cutoff" ] || continue
+    if [ "$s" = reports-smoke ]; then
+      [ "$REPORT_SCOPE" = all ] && [[ " ${SELECTED[*]-} " == *" $s "* ]] && continue
+    elif [[ " ${SELECTED[*]-} " == *" $s "* ]]; then
+      continue
+    fi
+    if [ "$n" -ge "$max" ]; then waiting=$((waiting+1)); continue; fi
+    n=$((n+1)); due+=("$s")
+    if [ "$s" = reports-smoke ]; then
+      REPORT_SCOPE=all; whole=1
+      [[ " ${SELECTED[*]-} " == *" $s "* ]] && continue
+    fi
+    SELECTED+=("$s")
+  done <<< "$(suites_by_last_pass)"
+  [ "$n" -gt 0 ] || return 0
+  E2E=1
+  echo "  => not passed in seven days, run with these: ${due[*]}$([ "$whole" -eq 1 ] && echo ' (the whole report tour)')"
+  [ "$waiting" -eq 0 ] || echo "     ${waiting} more are waiting their turn (CEDAR_OVERDUE_SUITES=${max} a run)"
 }
 
 # ── --changed: the R test files the diff can reach ───────────────────────────

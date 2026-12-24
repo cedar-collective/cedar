@@ -362,6 +362,33 @@
       <today>	college	-	tree-4
       <today>	college	-	tree-5
 
+# the end-of-day run adds the suites nothing has run in a week
+
+    Code
+      writeLines(c("== With an issue in hand: the check is the issue's", run(in_hand = reach_example_page[[
+        1]]), "", "== Turned off", run(overdue = "0"), "",
+      "== Two a run: the two that have never passed (the report tour, whole), in the runner's order",
+      run(overdue = "2"), "",
+      "== The next run: the two that are left, the longer-waiting first", run(), "",
+      "== After that, none", run()))
+    Output
+      == With an issue in hand: the check is the issue's
+      
+      == Turned off
+      
+      == Two a run: the two that have never passed (the report tour, whole), in the runner's order
+        => not passed in seven days, run with these: reports-smoke holds (the whole report tour)
+           2 more are waiting their turn (CEDAR_OVERDUE_SUITES=2 a run)
+      browser stage given: reports-smoke.test.mjs all
+      browser stage given: holds.test.mjs
+      
+      == The next run: the two that are left, the longer-waiting first
+        => not passed in seven days, run with these: nav dfw-rates
+      browser stage given: nav.test.mjs
+      browser stage given: dfw-rates.test.mjs
+      
+      == After that, none
+
 # a run says what each stage took, keeps it, and --times reads it back
 
     Code

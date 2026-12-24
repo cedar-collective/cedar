@@ -309,7 +309,9 @@ test_that("a suite that passed today on code it reads the same is not run again"
   }
   withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
                         CEDAR_MIN_FREE_GB = "0", CEDAR_RUNNER_LOG = log, CEDAR_URL = NA,
-                        CEDAR_SUITE_PASSES = passes, CEDAR_FAKE_DIFF = reach_example_page[[3]]))
+                        CEDAR_SUITE_PASSES = passes, CEDAR_FAKE_DIFF = reach_example_page[[3]],
+                        # The suites nothing has run in a week have a test of their own, below.
+                        CEDAR_OVERDUE_SUITES = "0"))
   runner <- file.path(cedar_base_dir, "run-tests.sh")
   today <- format(Sys.Date(), "%Y-%m-%d")
   # One --changed run with the checkout at `tree`: what the change analysis
@@ -342,6 +344,70 @@ test_that("a suite that passed today on code it reads the same is not run again"
     run("tree-5", since = "tests/e2e/college.test.mjs", edited = "college.test.mjs"),
     "", "== The app was started before the checkout's last edit: the suites run, and no pass is kept",
     run("tree-6", since = "www/cedar-custom.css", stale = "yes")
+  )))
+})
+
+# Reach selects the suites of what changed, so the suite of a page nobody
+# touches would never run. At the end-of-day run the suites with no pass in
+# seven days join the selection, the longest-waiting first, a few a run.
+test_that("the end-of-day run adds the suites nothing has run in a week", {
+  testthat::local_edition(3)
+  # The real runner on stand-in commands, as in the test above: the day
+  # changed one feature, which selects no browser suite, and the app is the
+  # local one, restarted since the last edit, so the passes of a run are kept.
+  bin <- withr::local_tempdir()
+  log <- file.path(bin, "calls")
+  passes <- file.path(bin, "suite-passes.tsv")
+  stub <- c("#!/bin/bash",
+            'case "${0##*/} $*" in',
+            '  "git merge-base HEAD "*) echo 1111111 ;;',
+            '  "git diff --name-only 1111111 HEAD") printf "%s\\n" $CEDAR_FAKE_DIFF ;;',
+            '  "git diff --name-only HEAD") printf "%s\\n" $CEDAR_FAKE_IN_HAND ;;',
+            '  "git show "*) echo "earlier <- function() 1" ;;',
+            '  "git write-tree") echo tree-1 ;;',
+            '  "Rscript --vanilla scripts/test-reach.R "*) printf "FOCUSED architecture\\n  1 of 129 test files\\n" ;;',
+            '  "docker ps --filter publish="*) echo cedar-shiny ;;',
+            '  "docker ps -q "*) echo 0123456789ab ;;',
+            '  "docker inspect --format "*Mounts*) for p in R www config global.R ui.R server.R; do echo "$PWD/$p"; done ;;',
+            '  "node tests/e2e/"*".test.mjs"*) echo "browser stage given: ${*#tests/e2e/}" >> "$CEDAR_RUNNER_LOG" ;;',
+            "esac",
+            "exit 0")
+  for (command in c("git", "node", "Rscript", "docker", "curl", "sleep")) {
+    path <- file.path(bin, command)
+    writeLines(stub, path)
+    Sys.chmod(path, "0755")
+  }
+  withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                        CEDAR_MIN_FREE_GB = "0", CEDAR_RUNNER_LOG = log, CEDAR_URL = NA,
+                        CEDAR_SUITE_PASSES = passes, CEDAR_FAKE_DIFF = reach_example_page[[1]],
+                        CEDAR_OVERDUE_SUITES = NA))
+  runner <- file.path(cedar_base_dir, "run-tests.sh")
+  run <- function(overdue = NA, in_hand = "") {
+    writeLines(character(), log)
+    withr::local_envvar(c(CEDAR_OVERDUE_SUITES = overdue, CEDAR_FAKE_IN_HAND = in_hand))
+    said <- system2("bash", c(shQuote(runner), "--changed"), stdout = TRUE, stderr = FALSE)
+    expect_null(attr(said, "status"))
+    c(grep("^  => not passed in seven days|^     [0-9]+ more are waiting", said, value = TRUE), readLines(log))
+  }
+  # Every suite passed yesterday, the report tour its smoke run only, but:
+  # Holds never has; Nav last passed nine days ago and DFW Rates eight; College
+  # seven days ago, which is not yet more than a week.
+  listed <- grep("^suites=\\(", readLines(runner), value = TRUE)
+  suites <- setdiff(strsplit(gsub("^suites=\\(|\\)$", "", listed), " ", fixed = TRUE)[[1]], c("demo", "fresh-start"))
+  expect_gt(length(suites), 25L)
+  ago <- function(days) format(Sys.Date() - days, "%Y-%m-%d")
+  last <- stats::setNames(rep(ago(1), length(suites)), suites)
+  last[c("nav", "dfw-rates", "college")] <- c(ago(9), ago(8), ago(7))
+  last <- last[names(last) != "holds"]
+  writeLines(paste(last, names(last), ifelse(names(last) == "reports-smoke", "smoke", "-"), "tree-0", sep = "\t"),
+             passes)
+
+  expect_snapshot(writeLines(c(
+    "== With an issue in hand: the check is the issue's", run(in_hand = reach_example_page[[1]]),
+    "", "== Turned off", run(overdue = "0"),
+    "", "== Two a run: the two that have never passed (the report tour, whole), in the runner's order", run(overdue = "2"),
+    "", "== The next run: the two that are left, the longer-waiting first", run(),
+    "", "== After that, none", run()
   )))
 })
 
