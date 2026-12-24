@@ -128,7 +128,7 @@ try {
     const at = last(both);
     const rates = [plot.lines[0].y[plot.lines[0].x.indexOf(at)], ref.y[ref.x.indexOf(at)]];
     const gap = rates[0] - rates[1];
-    ok(lead && lead.unit === 'points' && /^[+\u2212]?\d+\.\d$/.test(lead.figure) && Math.abs(points(lead.figure) - gap) <= 0.051,
+    ok(lead && /^(± \d+\.\d )?points$/.test(lead.unit || '') && /^[+\u2212]?\d+\.\d$/.test(lead.figure) && Math.abs(points(lead.figure) - gap) <= 0.051,
        `${t}: the row's figure is the gap, the two lines' latest terms apart (${lead?.figure} ${lead?.unit}; ${gap.toFixed(2)})`);
     ok(/ (more often|less often|as often)$/.test(lead.reading) && lead.parts.length === 2 &&
        lead.parts.every((x, i) => Math.abs(parseFloat(x.value) - rates[i]) <= 0.051) &&
@@ -137,8 +137,8 @@ try {
     ok(/cedar-series-1/.test(lead.parts[0].key) && /stat-key--reference/.test(lead.parts[1].key),
        `${t}: each rate is keyed to its line, the dotted one as dotted (${lead.parts.map((x) => x.key).join('; ')})`);
     ok(cards.length === 1, `${t}: the gap is the row's one figure; each line's own are in the chart's hover (${cards.length})`);
-    ok(/^[+−-]\d+\.\d ± \d+\.\d$/.test(lead.figure || '') && !lead.chance,
-       `${t}: the gap has its ± after it (${lead.figure})`);
+    ok(/^± \d+\.\d points$/.test(lead.unit || '') && !lead.chance,
+       `${t}: the gap has its ± after it (${lead.figure} ${lead.unit})`);
     const behind = await readReactable(page, `${L}glance_${t}_table`, { limit: 5 });
     const gapAt = behind.headers.findIndex((h) => /^gap, in points$/i.test(h));
     ok(gapAt > 0 && !behind.headers.some((h) => /chance alone/i.test(h)) && behind.rows.some((r) => / ± \d+\.\d$/.test(r[gapAt])),

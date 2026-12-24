@@ -182,8 +182,9 @@ test_that("PD02: a picked pair is read term by term, by group and with a third c
   # 2 of 3 against 20%: two standard errors at the expected rate.
   terms <- course_pair_term_table(d)
   expect_equal(terms$chance_pts, rep(200 * sqrt(0.2 * 0.8 / 3), 3))
-  # The card's figure is the gap with its ± after it.
-  expect_identical(figure$figure, fmt_points(100 * 2 / 3 - 20, unit = FALSE, chance = terms$chance_pts[[3]]))
+  # The card's gap has its ± after it, in the unit's place.
+  expect_identical(c(figure$figure, figure$unit),
+                   c(fmt_points(100 * 2 / 3 - 20, unit = FALSE), sprintf("\u00b1 %.1f points", terms$chance_pts[[3]])))
   expect_null(figure$chance)
   # Under the page's own five a term, no term of PD02's three students counts.
   few <- build_course_pair_detail(pd02$attempts, pd02$student_terms, pd02$applicants, list(),

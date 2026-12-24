@@ -15,8 +15,8 @@
       str(gap[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "−6.7 ± 35.7"
-       $ unit   : chr "points"
+       $ figure : chr "−6.7"
+       $ unit   : chr "± 35.7 points"
        $ reading: chr "Came back less often"
     Code
       as.data.frame(gap$parts)
@@ -29,8 +29,8 @@
         "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "+50.0 ± 70.7"
-       $ unit   : chr "points"
+       $ figure : chr "+50.0"
+       $ unit   : chr "± 70.7 points"
        $ reading: chr "Registered late more often"
     Code
       print(shown)

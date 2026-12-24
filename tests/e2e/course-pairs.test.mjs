@@ -187,8 +187,8 @@ try {
   const termGap = (termRows.headers || []).findIndex((h) => /^gap, points$/i.test(h));
   ok(termGap > 0 && !termRows.headers.some((h) => /chance alone/i.test(h)) && termRows.rows.some((r) => / ± \d+\.\d$/.test(r[termGap])),
      `each term's gap has its ± in its own cell (${termRows.headers?.join(' | ')}: ${termRows.rows?.[0]?.[termGap]})`);
-  ok(/^[+−-]\d+\.\d ± \d+\.\d$/.test(figure[0]?.figure || '') && !figure[0]?.chance,
-     `the latest term's gap has its ± after it, and no line under it repeats it (${figure[0]?.figure})`);
+  ok(/^± \d+\.\d points$/.test(figure[0]?.unit || '') && !figure[0]?.chance,
+     `the latest term's gap has its ± after it, and no line under it repeats it (${figure[0]?.figure} ${figure[0]?.unit})`);
   const groups = await readReactable(page, `${NS}group_table`, { limit: 40 });
   const ways = [...new Set((groups.rows || []).map((r) => r[0]))];
   ok(['Pell eligibility', 'First generation', 'Gender', 'Race and ethnicity'].every((w) => ways.includes(w)),

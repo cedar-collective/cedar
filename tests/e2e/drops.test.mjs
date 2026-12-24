@@ -135,7 +135,7 @@ try {
   ok(where && where.names.every((n) => !LEGEND_TREND_WORD.test(n)), 'each group is named with no trend word');
   if (soFarTerm) ok(where && where.x.every((xs) => !xs.includes(soFarTerm)), `the term in progress (${soFarTerm}) is left out of Where`);
   const whereCard = await card('where_late_card', 'where_late_plot');
-  ok(/^[+−-]?\d+\.\d$/.test(whereCard.figure) && whereCard.unit === 'points' && whereCard.parts?.length === 2 &&
+  ok(/^[+−-]?\d+\.\d$/.test(whereCard.figure) && /^(± \d+\.\d )?points$/.test(whereCard.unit || '') && whereCard.parts?.length === 2 &&
      whereCard.parts[1].label === 'Every course',
      `Where: the card gives a group's gap to every course, in points (${whereCard.figure} ${whereCard.unit})`);
   const bands = await readBands(page, `${NS}where_table`);
@@ -206,7 +206,7 @@ try {
      `each standing large enough is drawn (${drawable.map((r) => r[0])} / ${who?.names})`);
   if (who && who.names.length >= 2) {
     const whoCard = await card('who_late_card', 'who_late_plot');
-    ok(whoCard.unit === 'points' && whoCard.parts?.[1]?.label === 'Every student',
+    ok(/^(± \d+\.\d )?points$/.test(whoCard.unit || '') && whoCard.parts?.[1]?.label === 'Every student',
        `Who: the card gives a group's gap to every student, in points (${whoCard.figure} ${whoCard.unit})`);
   } else {
     const said = await page.$eval(`#${NS}who_late_card`, (el) => el.textContent.trim());

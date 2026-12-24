@@ -860,8 +860,11 @@ rate_lines_takeaway <- function(plot_data, kind, reading, lines = NULL, of = NUL
 #' @param chance NULL, or how far chance alone could move the gap: a row of
 #'   rate_gap_chance() (`chance`, `beyond`), from the two rates' counts or, for
 #'   a gap among students alike, from its own standard error.
-#' @return rate_lines_takeaway()'s list, `value` the gap; `figure` is the gap
-#'   with its ± after it where chance was read ("+5.2 ± 3.1", fmt_points()).
+#' @return rate_lines_takeaway()'s list, `value` the gap; where chance was
+#'   read, `unit` carries the gap's ± ("± 3.1 points"), so the card reads
+#'   "+5.2 ± 3.1 points" with the ± in the unit's smaller type and the figure
+#'   on one line (at the figure's size the two wrap, and the card outgrows
+#'   its chart).
 gap_takeaway <- function(term, gap, rates, labels, series, counted, chance = NULL) {
   if (length(rates) != 2L || length(labels) != 2L || length(series) != 2L) {
     stop("[dfw-dashboard-view.R] gap_takeaway(): a gap has two rates, two labels and two series.", call. = FALSE)
@@ -869,8 +872,9 @@ gap_takeaway <- function(term, gap, rates, labels, series, counted, chance = NUL
   # Read from the figure as shown, so a gap that rounds to nothing says so.
   shown <- as.numeric(sprintf("%.1f", gap))
   often <- if (shown > 0) "more often" else if (shown < 0) "less often" else "as often"
-  list(term = term, value = gap,
-       figure = fmt_points(gap, unit = FALSE, chance = if (!is.null(chance)) chance$chance[[1L]]), unit = "points",
+  pm <- if (is.null(chance)) NA_real_ else chance$chance[[1L]]
+  list(term = term, value = gap, figure = fmt_points(gap, unit = FALSE),
+       unit = if (is.na(pm)) "points" else sprintf("\u00b1 %.1f points", pm),
        reading = paste0(toupper(substr(counted, 1L, 1L)), substring(counted, 2L), " ", often),
        parts = tibble::tibble(value = sprintf("%.1f%%", rates), label = as.character(labels),
                               series = as.integer(series)))

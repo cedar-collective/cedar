@@ -223,7 +223,7 @@ try {
     const cards = await readTakeaways(page, cardsId, plotId);
     const card = cards[0];
     const rates = [lines[of].y, lines[against].y].map((y) => y[y.length - 1]);
-    ok(cards.length === 1 && card.unit === 'points' && /^[+\u2212]\d/.test(card.figure) &&
+    ok(cards.length === 1 && /^(± \d+\.\d )?points$/.test(card.unit || '') && /^[+\u2212]\d/.test(card.figure) &&
        Math.abs(parseFloat(card.figure.replace('\u2212', '-')) - (rates[0] - rates[1])) <= 0.051,
        `${cardsId}: one figure, the gap between two of the lines (${card?.figure} ${card?.unit}; ${rates.map((r) => r.toFixed(1))})`);
     ok(card.reading === 'Came back less often' && card.parts.length === 2 &&
@@ -309,12 +309,12 @@ try {
      `two lines, took one and students like them who did not, over several falls (${early.names}; ${early.y.map((y) => y.length)})`);
   const dropCards = await readTakeaways(page, `${AD}card_1`, `${AD}plot_1`);
   const dropCard = dropCards[0];
-  ok(dropCards.length === 1 && dropCard.unit === 'points' && /^Those who took one came back (more|less|as) often (than|as) students like them who did not$/.test(dropCard.reading) &&
+  ok(dropCards.length === 1 && /^(± \d+\.\d )?points$/.test(dropCard.unit || '') && /^Those who took one came back (more|less|as) often (than|as) students like them who did not$/.test(dropCard.reading) &&
      dropCard.parts.length === 2 && /cedar-series-1\b/.test(dropCard.parts[0].key) && /cedar-series-2\b/.test(dropCard.parts[1].key),
      `the card is the gap among students alike, its two rates keyed to the lines (${dropCard?.figure} ${dropCard?.unit}: ${dropCard?.reading})`);
   ok(!TREND_WORDS.test(dropCard.text), 'the card words no trend');
-  ok(/^[+−-]\d+\.\d ± \d+\.\d$/.test(dropCard.figure || '') && !dropCard.chance,
-     `the gap among students alike has its ± after it (${dropCard.figure})`);
+  ok(/^± \d+\.\d points$/.test(dropCard.unit || '') && !dropCard.chance,
+     `the gap among students alike has its ± after it (${dropCard.figure} ${dropCard.unit})`);
   // The card's two rates are the lines' latest points: it reads the chart beside it.
   const latest = early.y.map((y) => y.filter((v) => v !== null && v !== undefined).at(-1));
   ok(dropCard.parts.every((x, i) => Math.abs(parseFloat(x.value) - latest[i]) <= 0.051),
@@ -392,14 +392,14 @@ try {
   const reachCards = await readTakeaways(page, `${NS}sign_reach_latest`, `${NS}sign_reach_plot`);
   const reachCard = reachCards[0];
   const reachLatest = reach.map((t) => t.y.filter((v) => v !== null && v !== undefined).at(-1));
-  ok(reachCards.length === 1 && reachCard.unit === 'points' && /^Those who left had at least one sign (more|less|as) often (than|as) those who came back$/.test(reachCard.reading) &&
+  ok(reachCards.length === 1 && /^(± \d+\.\d )?points$/.test(reachCard.unit || '') && /^Those who left had at least one sign (more|less|as) often (than|as) those who came back$/.test(reachCard.reading) &&
      Math.abs(parseFloat(reachCard.figure) - (reachLatest[0] - reachLatest[1])) <= 0.051,
      `its one figure is the latest gap between the two lines (${reachCard?.figure} ${reachCard?.unit}: ${reachCard?.reading})`);
   ok(reachCard.parts.length === 2 && /cedar-series-1\b/.test(reachCard.parts[0].key) && /cedar-series-2\b/.test(reachCard.parts[1].key) &&
      reachCard.parts.every((x, i) => Math.abs(parseFloat(x.value) - reachLatest[i]) <= 0.051),
      `with both shares under it, keyed to their lines (${reachCard.parts.map((x) => `${x.value} ${x.label}`)})`);
-  ok(/^[+−-]\d+\.\d ± \d+\.\d$/.test(reachCard.figure || '') && !reachCard.chance,
-     `the gap has its ± after it (${reachCard.figure})`);
+  ok(/^± \d+\.\d points$/.test(reachCard.unit || '') && !reachCard.chance,
+     `the gap has its ± after it (${reachCard.figure} ${reachCard.unit})`);
   ok(!TREND_WORDS.test(reachCard.text) && Math.abs(reachCard.height - reachCard.beside) <= 4,
      `it words no trend and fills the space beside the chart (${Math.round(reachCard.height)} / ${Math.round(reachCard.beside)})`);
   // The fold: both sides' students, those with a sign, the shares and the gap.
@@ -874,7 +874,7 @@ try {
     const gapCards = await readTakeaways(page, `${NS}return_latest`, `${NS}return_plot`);
     const gapCard = gapCards[0];
     const partPcts = (gapCard?.parts || []).map((x) => parseFloat(x.value));
-    ok(gapCards.length === 1 && /^[+−-]\d+\.\d$|^0\.0$/.test(gapCard.figure || '') && gapCard.unit === 'points' && partPcts.length === 2 &&
+    ok(gapCards.length === 1 && /^[+−-]\d+\.\d$|^0\.0$/.test(gapCard.figure || '') && /^(± \d+\.\d )?points$/.test(gapCard.unit || '') && partPcts.length === 2 &&
        Math.abs(Math.abs(partPcts[0] - partPcts[1]) - Math.abs(parseFloat((gapCard.figure || '').replace('−', '-')))) <= 0.11,
        `its card is the gap from UNM in points, the two rates under it (${gapCard?.figure} ${gapCard?.unit}: ${gapCard?.parts?.map((x) => x.value)})`);
     await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}return_table`);

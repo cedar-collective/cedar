@@ -25,8 +25,8 @@
       str(counted[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "−89.6 ± 8.8"
-       $ unit   : chr "points"
+       $ figure : chr "−89.6"
+       $ unit   : chr "± 8.8 points"
        $ reading: chr "Came back less often"
     Code
       as.data.frame(counted$parts)
@@ -38,8 +38,8 @@
       str(one[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "−65.4 ± 31.7"
-       $ unit   : chr "points"
+       $ figure : chr "−65.4"
+       $ unit   : chr "± 31.7 points"
        $ reading: chr "Came back less often"
     Code
       as.data.frame(one$parts)
@@ -54,8 +54,8 @@
       str(card[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "+53.0 ± 28.2"
-       $ unit   : chr "points"
+       $ figure : chr "+53.0"
+       $ unit   : chr "± 28.2 points"
        $ reading: chr "Those who left had at least one sign more often than those who came back"
     Code
       as.data.frame(card$parts)
@@ -83,8 +83,8 @@
       str(took[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "+3.3 ± 15.1"
-       $ unit   : chr "points"
+       $ figure : chr "+3.3"
+       $ unit   : chr "± 15.1 points"
        $ reading: chr "Came back more often"
     Code
       as.data.frame(took$parts)
@@ -139,8 +139,8 @@
       str(gap[c("figure", "unit", "reading")])
     Output
       List of 3
-       $ figure : chr "−100.0 ± 0.0"
-       $ unit   : chr "points"
+       $ figure : chr "−100.0"
+       $ unit   : chr "± 0.0 points"
        $ reading: chr "Came back less often"
     Code
       cat(grep("returned by signs", format_retention_dashboard(p), value = TRUE),
