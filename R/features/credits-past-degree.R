@@ -731,8 +731,7 @@ format_credits_past_degree <- function(payload) {
         if (nrow(gp) > 0L) sprintf("    %-30s %-6s %5s of %5s  %7s  %9s %-23s a year later: %5s followed, degree %s, gone %s",
                                    substr(gp$label, 1, 30), gp$code, num(gp$n_group), num(gp$n_far), share(gp$share),
                                    ifelse(is.na(gp$gap_pts), "--", sprintf("%+.1f pts", gp$gap_pts)),
-                                   ifelse(is.na(gp$chance_pts), "", paste0("\u00b1", sprintf("%.1f", gp$chance_pts),
-                                                                           ifelse(gp$beyond %in% FALSE, " could be chance", ""))),
+                                   ifelse(is.na(gp$chance_pts), "", paste0("\u00b1", sprintf("%.1f", gp$chance_pts))),
                                    num(gp$n_then), share(gp$degree_share), share(gp$gone_share)))
     })),
     "", paste0("PROGRAMS' GRADUATES (", nrow(t), " listed, ", fmt_count(m$n_with_total),
@@ -768,9 +767,9 @@ format_credits_past_degree <- function(payload) {
       c(sprintf("  %-6s %4s read, %3s from %s credits (%s with a second major); one major: middle %s against %s",
                 mj$major_code, num(mj$n_read), num(mj$n_top), sprintf("%.0f", mj$credits_from),
                 num(mj$n_top_two_majors), sprintf("%.0f", mj$median_top_one), sprintf("%.0f", mj$median_rest_one)),
-        if (nrow(cr) > 0L) sprintf("    %-12s %-4s %6s against %6s  %5.1f pts \u00b1%4.1f%-17s  before the major %s%s",
+        if (nrow(cr) > 0L) sprintf("    %-12s %-4s %6s against %6s  %5.1f pts \u00b1%4.1f  before the major %s%s",
                                    cr$subject_course, cr$campus, pct(cr$pct_top), pct(cr$pct_rest), cr$gap_pts,
-                                   cr$chance_pts, ifelse(cr$beyond %in% FALSE, " could be chance", ""),
+                                   cr$chance_pts,
                                    num(cr$n_before), ifelse(cr$own_dept, "  own department", "")))
     })),
     "", paste0("CREDITS AT GRADUATION (", fmt_count(g$n_graduates), " graduates; left out: ",

@@ -373,12 +373,12 @@ try {
        (firstNone === -1 || shares.slice(firstNone).every((v) => v === null)),
        `${label}: Which Programs opens with the largest share first (${shares.slice(0, 5)})`);
     // The gap is signed points against one share for every program.
-    // A gap's first line is its figure; a second, "could be chance", where chance alone could make it.
+    // A gap is its figure with its ± after it, in one cell.
     const gapFigure = (r) => r[gapAt].split('\n')[0].trim();
-    const gaps = shared.map((r) => parseFloat(r[shareAt]) - Number(gapFigure(r).replace('−', '-').replace(/[^0-9.+-]/g, '')));
-    ok(/^chance alone, \u00b1$/i.test(which.headers[gapAt + 1] || ''),
-       `${label}: each gap has how far chance alone could move it beside it (${which.headers[gapAt + 1]})`);
-    ok(shared.every((r) => /^[+−][\d.]+ points$/.test(gapFigure(r))) &&
+    const gaps = shared.map((r) => parseFloat(r[shareAt]) - parseFloat(gapFigure(r).replace('−', '-')));
+    ok(!which.headers.some((h) => /chance alone/i.test(h)) && shared.some((r) => / ± [\d.]+ points$/.test(gapFigure(r))),
+       `${label}: each gap has its ± in its own cell (${gapFigure(shared[0] || [])})`);
+    ok(shared.every((r) => /^[+−][\d.]+( ± [\d.]+)? points$/.test(gapFigure(r))) &&
        gaps.every((v) => Math.abs(v - gaps[0]) <= 0.11),
        `${label}: each gap is the program's share less every program's (${shared.slice(0, 3).map((r) => r[gapAt])})`);
     const nowMethods = await page.evaluate((w) => ['method_sources', 'method_courses', 'method_programs']
@@ -462,12 +462,14 @@ try {
       const [tookAt, topAt, restAt, gapAt, beforeAt] = [at('Took it'), at('Of those who finished with the most'),
                                                          at('Of its other graduates'), at('Difference (points)'),
                                                          at('Of them, before the program')];
-      ok(pt.rows?.length > 0 && pt.rows[0].length === 10 && [tookAt, topAt, restAt, gapAt, beforeAt].every((k) => k > 2) &&
-         /^chance alone, \u00b1$/i.test(pt.headers[gapAt + 1] || ''),
+      ok(pt.rows?.length > 0 && pt.rows[0].length === 9 && [tookAt, topAt, restAt, gapAt, beforeAt].every((k) => k > 2) &&
+         !pt.headers.some((h) => /chance alone/i.test(h)) && pt.rows.some((r) => / ± \d+\.\d$/.test(r[gapAt])),
          `${ptOffered[0]}'s courses are listed with both shares (${pt.headers?.join('|').slice(0, 120)})`);
-      ok(pt.rows.every((r) => Math.abs(num(r[topAt]) - num(r[restAt]) - num(r[gapAt])) <= 0.15 && num(r[gapAt]) > 0),
+      // The difference's cell holds its ± after it: read the difference alone.
+      const gapOf = (r) => num(String(r[gapAt]).split('±')[0]);
+      ok(pt.rows.every((r) => Math.abs(num(r[topAt]) - num(r[restAt]) - gapOf(r)) <= 0.15 && gapOf(r) > 0),
          `the difference is the two shares apart, and every course listed was taken more often (${pt.rows.length} rows)`);
-      const gaps = pt.rows.map((r) => num(r[gapAt]));
+      const gaps = pt.rows.map(gapOf);
       ok(gaps.every((v, k) => k === 0 || v <= gaps[k - 1]), `the largest difference comes first (${gaps.slice(0, 5)})`);
       ok(pt.rows.every((r) => num(r[beforeAt]) <= num(r[tookAt])),
          'those who took a course before the program are some of those who took it');

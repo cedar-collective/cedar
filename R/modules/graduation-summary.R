@@ -165,7 +165,6 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
         scope = if (!is.null(m$followed_term)) paste("the majors in the groups in", fmt_term(m$followed_term)),
         headline = if (y$compared) y$gap_figure, caption = if (y$compared) paste(y$reading, "than those carrying none"),
         if (y$compared) cedar_meter_list(y$meters),
-        if (y$compared) cedar_card_note(y$chance),
         if (!y$compared) tags$p(class = "text-note", if (is.null(m$followed_term)) "No fall has a year later to read yet." else paste0(
           "Too few to compare: ", n(y$n_carrying), " majors carrying one and ", n(y$n_not_carrying),
           " carrying none were followed, and each side needs ", m$min_n, ".")))
@@ -210,7 +209,7 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
           paste0("For \"not enrolled a year later\" we take the majors in the groups in ", fmt_term(m$followed_term),
                  ". We compare those who had a course not yet passed with those who had none, and count how many were not ",
                  "enrolled the next fall and had no degree. Each side needs at least ", m$min_n, " majors."),
-          paste(cedar_gap_chance_note(), "A department's numbers are small, so the range is often wide.")),
+          paste(cedar_plus_minus_note(), "A department's numbers are small, so the range is often wide.")),
         left_out = c(
           paste0("A course is listed when at least ", m$min_list, " majors have not passed it now, or had not passed it when they left. ",
                  "A share needs at least ", m$min_n, " majors who took it."),

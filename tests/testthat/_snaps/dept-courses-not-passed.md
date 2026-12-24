@@ -8,7 +8,7 @@
         Close to a Degree: 0 of 0
         Has the Credits: 1 of 1
         Past the Aid Limit: 1 of 2
-      A year later (Fall 2021): +50.0 points
+      A year later (Fall 2021): +50.0 ± 70.7 points
         Carrying one: 1 of 2 not enrolled (50.0%), 0 a degree, 1 enrolled
         Carrying none: 0 of 2 not enrolled (0.0%), 2 a degree, 0 enrolled
       Left, last term: 2 of 3 passed no course (66.7%)

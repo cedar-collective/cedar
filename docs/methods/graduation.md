@@ -213,9 +213,9 @@ gap                 = program's share − the share over all programs, in points
 
 Programs are Banner major codes, so a pre-major or an online version has its own row. A program is
 listed with 10 students in the group, and a share needs 10. The share over all programs includes the
-program itself. Beside each gap is how far chance alone could move it: two standard errors for
-[two rates](statistics#two-rates), from the program's count and every program's, with "could be chance"
-where the gap is no larger. Because the program is one of every program, the range is a little wider
+program itself. After each gap, as its ±, is how far chance alone could move it: two standard errors for
+[two rates](statistics#two-rates), from the program's count and every program's. A gap smaller than its ±
+could be chance. Because the program is one of every program, the range is a little wider
 than it needs to be.
 
 ## Credits at graduation {#credits-at-graduation}
@@ -250,9 +250,9 @@ with the program's other graduates.
 the others. A course is listed when at least 10 of the top quarter took it and the difference is
 positive. The list is in order of the difference.
 
-**This is a description.** Beside each difference is how far chance alone could move it: two standard
-errors for [two rates](statistics#two-rates), from the two groups' counts, with "could be chance" where
-the difference is no larger. Many courses are compared, so about one in twenty with no real difference
+**This is a description.** After each difference, as its ±, is how far chance alone could move it: two
+standard errors for [two rates](statistics#two-rates), from the two groups' counts. A difference smaller
+than its ± could be chance. Many courses are compared, so about one in twenty with no real difference
 would still show one larger than chance. The two groups are defined by their total credits, so almost
 any course will be a little more common among those with more credits.
 
@@ -293,7 +293,7 @@ attempt anywhere. The share is out of the majors in the groups who attempted the
 
 **A year later** compares the majors in the groups in an earlier fall who had a course not yet
 passed with those who had none, on the share gone a year later. Each side needs 10 majors. A course is
-listed with 3. The card says how far chance alone could move the difference: two standard errors for
+listed with 3. The card's difference has after it, as its ±, how far chance alone could move it: two standard errors for
 [two rates](statistics#two-rates), from the two sides' counts. A department's numbers are small, so the
 range is often wide.
 

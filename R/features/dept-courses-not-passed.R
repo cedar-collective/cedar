@@ -195,15 +195,15 @@ dept_courses_not_passed_findings <- function(payload) {
   list(
     now = list(n = sum(now$n), n_carrying = sum(now$n_carrying), share = .dcnp_pct(sum(now$n_carrying), sum(now$n)),
                meters = now_meters),
-    year_later = list(compared = compared, gap_figure = if (compared) sub("^-", "−", gap) else NA_character_,
+    # The gap leads its card with its ± after it (rate_gap_chance(), from the two sides' counts).
+    year_later = list(compared = compared,
+                      gap_figure = if (!compared) NA_character_ else fmt_points(
+                        with$gone_pct - without$gone_pct,
+                        chance = rate_gap_chance(with$n_gone, with$n_followed, without$n_gone, without$n_followed)$chance),
                       reading = if (!compared) NA_character_ else if (shown > 0) "more often not enrolled a year later"
                                 else if (shown < 0) "less often not enrolled a year later"
                                 else "as often not enrolled a year later",
                       meters = year_meters,
-                      chance = if (!compared) NA_character_ else local({
-                        ch <- rate_gap_chance(with$n_gone, with$n_followed, without$n_gone, without$n_followed)
-                        rate_gap_chance_words(ch$chance, ch$beyond)
-                      }),
                       n_carrying = with$n_followed, n_not_carrying = without$n_followed),
     last_term = list(n_judged = sum(judged), n_passed_none = sum(lt$n_passed_none),
                      share = .dcnp_pct(sum(lt$n_passed_none), sum(judged)), meters = last_meters))
