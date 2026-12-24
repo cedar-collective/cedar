@@ -219,6 +219,9 @@ test_that("CB01: by classification sets each group's share of the course beside 
   expect_equal(view$rows$n_not_passed, c(0L, 1L, 0L, 0L))
   expect_equal(view$rows$not_passed_rate, c(NA, 1, NA, NA))
   expect_equal(view$rows$gap_pts, c(NA, -50, NA, NA))
+  # The gap's ± is two standard errors from the two counts: Juniors' 1 of 2
+  # who passed against 1 of 1 who did not. A group with one side has none.
+  expect_equal(view$rows$gap_chance, c(NA, 200 * sqrt(0.5 * 0.5 / 2), NA, NA))
   # With 2 students needed, Seniors and Not known (one student each) are no
   # rows of their own: they are one last row together, with students and a
   # share and no rate, and the shares still add to the whole.
@@ -258,6 +261,10 @@ test_that("CB01: by classification sets each group against similar students who 
   expect_equal(view$rows$similar_taker_rate, c(NA, 1, NA, 0))
   expect_equal(view$rows$similar_rate, c(NA, 0, NA, 0))
   expect_equal(view$rows$similar_gap_pts, c(NA, 100, NA, 0))
+  # Each compared group's ± is the comparison's own (two of the matched gap's
+  # standard errors), on the group's row.
+  expect_equal(view$rows$similar_chance, similar$chance[match(c("New students", "Juniors", "Seniors", "Not known"), similar$group)])
+  expect_false(anyNA(view$rows$similar_chance[c(2, 4)]))
   expect_true(all(is.na(view$rows$similar_tone)))
   # A group with takers and too few of them for a rate shows the takers who
   # had similar students, and no rate.

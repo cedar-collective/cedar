@@ -547,31 +547,43 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
     # course's own table only; the term, instructor and course tables keep
     # the next semester's.
     later_return_cols <- function(k) paste0("return_", k, c("_pct", "_expected_pct", "_gap"))
-    similar_columns <- function(first, later = FALSE) {
+    # Each gap has its ± after it in its own cell: two of the gap's standard
+    # errors, which `rows` (the cone's, in the table's row order) carries.
+    similar_columns <- function(first, rows, later = FALSE) {
+      se_cols <- c("return_gap_se", "other_dfw_gap_se", "next_gpa_gap_se",
+                   if (later) paste0("return_", SIMILAR_LATER_RETURNS, "_gap_se"))
+      if (length(setdiff(se_cols, names(rows)))) {
+        stop("[course-cohort.R] the similar-students rows lack ", paste(setdiff(se_cols, names(rows)), collapse = ", "), ".")
+      }
+      gap_def <- function(se) cedar_points_coldef("Gap", chance = 2 * rows[[se]], minWidth = 110)
       c(first, list(
         n_covered = cedar_count_coldef("Takers"),
         return_pct = cedar_percent_coldef("Actual"),
         return_expected_pct = cedar_percent_coldef("Expected"),
-        return_gap = cedar_points_coldef("Gap"),
-        return_chance = reactable::colDef(name = "Chance, ±", align = "right", na = "—",
-                                          format = reactable::colFormat(digits = 1))),
+        return_gap = gap_def("return_gap_se")),
         if (later) unlist(lapply(SIMILAR_LATER_RETURNS, function(k) stats::setNames(
-          list(cedar_percent_coldef("Actual"), cedar_percent_coldef("Expected"), cedar_points_coldef("Gap")),
+          list(cedar_percent_coldef("Actual"), cedar_percent_coldef("Expected"), gap_def(paste0("return_", k, "_gap_se"))),
           later_return_cols(k))), recursive = FALSE),
         list(
         other_dfw_pct = cedar_percent_coldef("Actual"),
         other_dfw_expected_pct = cedar_percent_coldef("Expected"),
-        other_dfw_gap = cedar_points_coldef("Gap"),
+        other_dfw_gap = gap_def("other_dfw_gap_se"),
         next_gpa = reactable::colDef(name = "Actual", align = "right", na = "—",
                                      format = reactable::colFormat(digits = 2)),
         next_gpa_expected = reactable::colDef(name = "Expected", align = "right", na = "—",
                                               format = reactable::colFormat(digits = 2)),
-        next_gpa_gap = reactable::colDef(name = "Gap", align = "right", na = "—",
-                                         format = reactable::colFormat(digits = 2))
+        # A gap in grade points, at two decimals as a GPA is.
+        next_gpa_gap = reactable::colDef(name = "Gap", align = "right", na = "—", minWidth = 110,
+                                         cell = function(v, index) {
+                                           if (is.na(v)) return("—")
+                                           se <- rows$next_gpa_gap_se[[index]]
+                                           paste0(sub("^-", "\u2212", sprintf("%+.2f", v)),
+                                                  if (!is.na(se)) sprintf(" \u00b1 %.2f", 2 * se))
+                                         })
       ))
     }
     similar_groups <- function(later = FALSE) c(list(
-      reactable::colGroup(name = "Returned next term", columns = c("return_pct", "return_expected_pct", "return_gap", "return_chance"))),
+      reactable::colGroup(name = "Returned next term", columns = c("return_pct", "return_expected_pct", "return_gap"))),
       if (later) lapply(SIMILAR_LATER_RETURNS, function(k) {
         reactable::colGroup(name = paste("Enrolled", k, "semesters later"), columns = later_return_cols(k))
       }),
@@ -583,8 +595,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
     similar_display <- function(rows, first_cols, extra_cols = character(), later = FALSE) {
       shown <- rows %>% transmute(
         across(all_of(first_cols)), n_covered, across(all_of(extra_cols)),
-        return_pct = return_pct / 100, return_expected_pct = return_expected_pct / 100, return_gap,
-        return_chance = 2 * return_gap_se)
+        return_pct = return_pct / 100, return_expected_pct = return_expected_pct / 100, return_gap)
       if (later) for (k in SIMILAR_LATER_RETURNS) {
         cols <- later_return_cols(k)
         shown[[cols[[1]]]] <- rows[[cols[[1]]]] / 100
@@ -598,7 +609,7 @@ courseCohortServer <- function(id, student_terms, attempts, programs, dims, edge
     similar_table <- function(rows, first_cols, first_defs, extra_defs = list(), later = FALSE, ...) {
       reactable::reactable(
         similar_display(rows, first_cols, names(extra_defs), later), theme = cedar_tbl_theme, compact = TRUE,
-        striped = TRUE, columns = c(similar_columns(first_defs, later), extra_defs),
+        striped = TRUE, columns = c(similar_columns(first_defs, rows, later), extra_defs),
         columnGroups = similar_groups(later), ...)
     }
     # A course's return gap across terms: the line, its slope a year, the verdict.

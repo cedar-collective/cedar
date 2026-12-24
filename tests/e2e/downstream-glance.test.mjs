@@ -174,7 +174,7 @@ try {
     const rated = groups.rows.filter((r) => /%/.test(r[6]));
     ok(rated.length >= 1 && rated.every((r) =>
          /^\d+\.\d% of [\d,]+$/.test(r[6]) && /^\d+\.\d%$/.test(r[7]) &&
-         /^[+-]\d+\.\d(Better|Worse|About the same|Too few to judge)$/.test(r[8])),
+         /^[+\u2212]\d+\.\d( \u00b1 \d+\.\d)?(Better|Worse|About the same|Too few to judge)$/.test(r[8])),
        `each compared group shows both rates and a judged difference (${rated.map((r) => `${r[0]}: ${r[6]} / ${r[7]} / ${r[8]}`).join(' | ')})`);
     ok(groups.verdicts.length === rated.length, `each difference carries its verdict (${groups.verdicts.join(', ')})`);
     // A group with no rate shows a dash, never a zero.

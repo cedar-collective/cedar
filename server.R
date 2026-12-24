@@ -1650,8 +1650,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     d
   }
 
+  # `columns`: a column's own definition, by name, in place of the one its
+  # name and type would get.
   cr_basic_reactable <- function(d, default_page_size = 10L, searchable = TRUE,
-                                 default_sorted = NULL) {
+                                 default_sorted = NULL, columns = list()) {
+    own <- columns
     if (is.null(d) || nrow(d) == 0) return(NULL)
     pct_cols <- grep("%|Percent|Pct", names(d), value = TRUE)
     avg_cols <- grep("Avg|Average|Mean", names(d), value = TRUE)
@@ -1682,6 +1685,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       }),
       names(d)
     )
+    if (length(setdiff(names(own), names(d)))) {
+      stop("cr_basic_reactable(): no column named ", paste(setdiff(names(own), names(d)), collapse = ", "), ".")
+    }
+    columns[names(own)] <- own
     cr_cedar_reactable(
       d,
       columns = columns,
@@ -3491,19 +3498,23 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     result <- cr_impact_sequence_data()
     req(result, length(input$cr_impact_seq_term_type) > 0)
     other <- if (result$compare_with == "second_try") "Second try" else "No prior pass"
-    rows <- result$by_term %>%
+    wide <- result$by_term %>%
       dplyr::filter(term_type %in% input$cr_impact_seq_term_type) %>%
       dplyr::mutate(group = factor(group, levels = c("treatment", "control"))) %>%
       tidyr::pivot_wider(names_from = group, values_from = c(n, n_dfw, dfw_pct), names_expand = TRUE) %>%
-      dplyr::arrange(term) %>%
+      dplyr::arrange(term)
+    # Each term's gap has its ± after it, from the two groups' counts that term.
+    chance <- rate_gap_chance(wide$n_dfw_treatment, wide$n_treatment, wide$n_dfw_control, wide$n_control)$chance
+    rows <- wide %>%
       dplyr::transmute(
         Term = fmt_term(term),
         first_n = dplyr::coalesce(n_treatment, 0L), first_pct = round(dfw_pct_treatment, 1),
         other_n = dplyr::coalesce(n_control, 0L), other_pct = round(dfw_pct_control, 1),
-        `Gap, points` = round(dfw_pct_treatment - dfw_pct_control, 1))
+        `Gap, points` = dfw_pct_treatment - dfw_pct_control)
     names(rows)[2:5] <- c("Passed first: students", "Passed first: DFW %",
                           paste0(other, ": students"), paste0(other, ": DFW %"))
-    cr_basic_reactable(rows, default_page_size = 12L, searchable = FALSE)
+    cr_basic_reactable(rows, default_page_size = 12L, searchable = FALSE,
+                       columns = list(`Gap, points` = cedar_points_coldef("Gap, points", chance = chance, minWidth = 110)))
   })
 
   output$cr_impact_sequence_trend_plot <- renderPlotly({
@@ -5576,7 +5587,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       share = cedar_share_coldef("Share"),
       passed = cedar_pct_count_coldef("Passed", counts = t$n_passed, of = TRUE),
       not_passed = cedar_pct_count_coldef("Did not pass", counts = t$n_not_passed, of = TRUE),
-      gap = cedar_points_coldef("Difference (points)", minWidth = 90))
+      gap = cedar_points_coldef("Difference (points)", chance = t$gap_chance, minWidth = 110))
     column_groups <- list(
       reactable::colGroup(name = "Who takes it", columns = c("n", "share")),
       reactable::colGroup(name = "Came back the next semester", columns = c("passed", "not_passed", "gap")))
@@ -5591,7 +5602,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         took = cedar_pct_count_coldef("Took it", counts = t$similar_n, of = TRUE),
         similar = cedar_percent_coldef("Similar students"),
         similar_gap = cedar_points_coldef("Difference (points)", notes = t$similar_verdict, tones = t$similar_tone,
-                                          minWidth = 120)))
+                                          chance = t$similar_chance, minWidth = 130)))
       column_groups <- c(column_groups, list(reactable::colGroup(
         name = paste0("Came back, against similar students who did not take it (", view$similar$scope, ")"),
         columns = c("took", "similar", "similar_gap"))))

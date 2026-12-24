@@ -406,13 +406,15 @@ downstream_glance <- function(persistence = NULL, similar = NULL, similar_availa
 #'   `n_students`, `share` (a proportion of `n_students` together),
 #'   `n_passed`, `passed_back`, `passed_rate`, `n_not_passed`,
 #'   `not_passed_back`, `not_passed_rate` (rates are proportions; NA under the
-#'   guard, with their `_back` counts), `gap_pts`, and `combined` (TRUE on the
+#'   guard, with their `_back` counts), `gap_pts`, `gap_chance` (the gap's ±:
+#'   two standard errors from the two counts, rate_gap_chance()), and `combined` (TRUE on the
 #'   last row when it is the smaller groups together: its name says how many,
 #'   and it has students and a share only). A group whose students all
 #'   dropped early is in no row. With `similar_groups`, also `similar_n` (the
 #'   takers the rate is out of; where the group has no rate, its takers with
 #'   similar students; NA for a group not compared), `similar_taker_rate`,
-#'   `similar_rate` (proportions), `similar_gap_pts`, `similar_verdict` (in a
+#'   `similar_rate` (proportions), `similar_gap_pts`, `similar_chance` (its ±,
+#'   two of the matched gap's standard errors), `similar_verdict` (in a
 #'   cell's words) and `similar_tone` (`better`, `worse` or NA).
 downstream_glance_by_classification <- function(persistence_groups, campus,
                                                 min_n = COURSE_PERSISTENCE_GROUP_MIN_N,
@@ -423,7 +425,7 @@ downstream_glance_by_classification <- function(persistence_groups, campus,
   }
   if (!is.null(similar_groups)) {
     .glance_need(similar_groups, c("group", "n_covered", "return_n", "return_pct", "return_expected_pct",
-                                   "return_gap", "verdict"), "the comparison by classification")
+                                   "return_gap", "chance", "verdict"), "the comparison by classification")
     if (is.null(similar_meta) || is.null(similar_meta$cells) || is.null(similar_meta$min_n)) {
       stop("[downstream-glance.R] downstream_glance_by_classification(): similar_meta is the meta of the ",
            "Against Non-Takers run the comparison was made on (cells, min_n, campus, term).", call. = FALSE)
@@ -451,9 +453,10 @@ downstream_glance_by_classification <- function(persistence_groups, campus,
       n_students = sum(smaller$n_students), combined = TRUE))
   }
   rows <- shown %>%
-    dplyr::mutate(share = n_students / total) %>%
+    dplyr::mutate(share = n_students / total,
+                  gap_chance = rate_gap_chance(passed_back, n_passed, not_passed_back, n_not_passed)$chance) %>%
     dplyr::select(group, n_students, share, n_passed, passed_back, passed_rate,
-                  n_not_passed, not_passed_back, not_passed_rate, gap_pts, combined)
+                  n_not_passed, not_passed_back, not_passed_rate, gap_pts, gap_chance, combined)
   similar <- NULL
   if (!is.null(similar_groups)) {
     # By the group's name, so the smaller groups together (a row no group is
@@ -462,7 +465,7 @@ downstream_glance_by_classification <- function(persistence_groups, campus,
       dplyr::transmute(group,
                        similar_n = dplyr::coalesce(return_n, n_covered),
                        similar_taker_rate = return_pct / 100, similar_rate = return_expected_pct / 100,
-                       similar_gap_pts = return_gap,
+                       similar_gap_pts = return_gap, similar_chance = chance,
                        similar_verdict = .glance_similar_verdict(verdict, "cell"),
                        similar_tone = .glance_similar_verdict(verdict, "tone"))
     rows <- dplyr::left_join(rows, compared, by = "group", relationship = "one-to-one")
