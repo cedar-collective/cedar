@@ -40,6 +40,8 @@ Commit the issue on `main` when they pass. Nothing is pushed.
    `./run-tests.sh --changed` selects them from the diff with `origin/main`,
    a shared helper's among them
    ([the browser suites a change reaches](testing.html#the-browser-suites-a-change-reaches)).
+   A suite that passed earlier in the day on code it reads the same is not
+   run again ([a suite that passed today](testing.html#a-suite-that-passed-today)).
 4. The synthetic stack's `demo` suite, which a push to `main` does not run
    (the pull-request checks run on pull requests only):
    `bash scripts/dev.sh up && ./run-tests.sh --e2e demo && bash scripts/dev.sh down`,

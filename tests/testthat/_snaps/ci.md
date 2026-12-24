@@ -266,6 +266,102 @@
       with the earlier text of: 
       R stage given: [architecture definitions waitlist]
 
+# a suite that passed today on code it reads the same is not run again
+
+    Code
+      writeLines(c(
+        "== The first run of the day: a pass of another day counts for nothing", run(
+          "tree-1"), "", "== Again on the same code", run("tree-1"), "",
+        "== Another page changed since, and a guide: neither suite reads either", run(
+          "tree-2", since = c("R/modules/drops.R", "docs/users/college.md"), every = "SUITES drops page-loading"),
+        "",
+        "== The page changed since: its suite runs, and the smoke run is left out",
+        run("tree-3", since = reach_example_page[[3]], every = "SUITES college degree-explorer"),
+        "", "== A style sheet changed since: reach is not read for it, and both run",
+        run("tree-4", since = "www/cedar-custom.css"), "",
+        "== The suite's own file changed since", run("tree-5", since = "tests/e2e/college.test.mjs",
+          edited = "college.test.mjs"), "",
+        "== The app was started before the checkout's last edit: the suites run, and no pass is kept",
+        run("tree-6", since = "www/cedar-custom.css", stale = "yes")))
+    Output
+      == The first run of the day: a pass of another day counts for nothing
+        => browser suites: college reports-smoke
+      browser stage given: reports-smoke.test.mjs smoke
+      browser stage given: college.test.mjs
+      -- the passes kept
+      2000-01-01	college	-	tree-1
+      <today>	reports-smoke	smoke	tree-1
+      <today>	college	-	tree-1
+      
+      == Again on the same code
+        => passed today on code they read the same, not run again: college reports-smoke
+        => no browser suite left to run
+      -- the passes kept
+      2000-01-01	college	-	tree-1
+      <today>	reports-smoke	smoke	tree-1
+      <today>	college	-	tree-1
+      
+      == Another page changed since, and a guide: neither suite reads either
+        => passed today on code they read the same, not run again: college reports-smoke
+        => no browser suite left to run
+      asked which suites the change since a pass reaches: R/modules/drops.R
+      -- the passes kept
+      2000-01-01	college	-	tree-1
+      <today>	reports-smoke	smoke	tree-1
+      <today>	college	-	tree-1
+      
+      == The page changed since: its suite runs, and the smoke run is left out
+        => passed today on code they read the same, not run again: reports-smoke
+        => browser suites: college
+      asked which suites the change since a pass reaches: R/modules/college.R
+      browser stage given: college.test.mjs
+      -- the passes kept
+      2000-01-01	college	-	tree-1
+      <today>	reports-smoke	smoke	tree-1
+      <today>	college	-	tree-1
+      <today>	college	-	tree-3
+      
+      == A style sheet changed since: reach is not read for it, and both run
+        => browser suites: college reports-smoke
+      browser stage given: reports-smoke.test.mjs smoke
+      browser stage given: college.test.mjs
+      -- the passes kept
+      2000-01-01	college	-	tree-1
+      <today>	reports-smoke	smoke	tree-1
+      <today>	college	-	tree-1
+      <today>	college	-	tree-3
+      <today>	reports-smoke	smoke	tree-4
+      <today>	college	-	tree-4
+      
+      == The suite's own file changed since
+        => passed today on code they read the same, not run again: reports-smoke
+        => browser suites: college
+      browser stage given: college.test.mjs
+      -- the passes kept
+      2000-01-01	college	-	tree-1
+      <today>	reports-smoke	smoke	tree-1
+      <today>	college	-	tree-1
+      <today>	college	-	tree-3
+      <today>	reports-smoke	smoke	tree-4
+      <today>	college	-	tree-4
+      <today>	college	-	tree-5
+      
+      == The app was started before the checkout's last edit: the suites run, and no pass is kept
+        => browser suites: college reports-smoke
+      note: these passes are not kept for the day. The app does not serve this
+            checkout from a process started after its last edit; ./rebuild-and-test.sh
+            restarts the local app.
+      browser stage given: reports-smoke.test.mjs smoke
+      browser stage given: college.test.mjs
+      -- the passes kept
+      2000-01-01	college	-	tree-1
+      <today>	reports-smoke	smoke	tree-1
+      <today>	college	-	tree-1
+      <today>	college	-	tree-3
+      <today>	reports-smoke	smoke	tree-4
+      <today>	college	-	tree-4
+      <today>	college	-	tree-5
+
 # a run says what each stage took, keeps it, and --times reads it back
 
     Code

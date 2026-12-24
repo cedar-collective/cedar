@@ -266,6 +266,85 @@ test_that("a page change runs the R tests and the browser suites it reaches, and
   )))
 })
 
+# The end-of-day run repeated every suite the day's issues had each run before
+# their commits. A pass is kept with the tree it ran on, and --changed leaves
+# a selected suite out when it passed today and nothing changed since reaches
+# it. A pass is kept only when the app served this checkout from a process
+# started after the checkout's last edit.
+test_that("a suite that passed today on code it reads the same is not run again", {
+  testthat::local_edition(3)
+  # The real runner on stand-in commands. git answers with a diff, a tree for
+  # the checkout as it stands and what changed since an earlier tree, each of
+  # our choosing; the reach script answers which suites that change reaches;
+  # docker says the app is the local one, and whether its process is newer
+  # than the checkout's last edit.
+  bin <- withr::local_tempdir()
+  log <- file.path(bin, "calls")
+  passes <- file.path(bin, "suite-passes.tsv")
+  stub <- c("#!/bin/bash",
+            'case "${0##*/} $*" in',
+            '  "git merge-base HEAD "*) echo 1111111 ;;',
+            '  "git diff --name-only 1111111 HEAD") printf "%s\\n" $CEDAR_FAKE_DIFF ;;',
+            '  "git diff --name-only "*" $CEDAR_FAKE_TREE") printf "%s\\n" $CEDAR_FAKE_SINCE ;;',
+            '  "git diff --quiet "*) asked="${!#}"; [ "$CEDAR_FAKE_SUITE_EDITED" != "${asked##*/}" ]; exit ;;',
+            '  "git show "*) echo "earlier <- function() 1" ;;',
+            '  "git write-tree") echo "$CEDAR_FAKE_TREE" ;;',
+            '  "Rscript --vanilla scripts/suite-reach.R --every --base-dir "*)',
+            '    shift 5',
+            '    echo "asked which suites the change since a pass reaches: $*" >> "$CEDAR_RUNNER_LOG"',
+            '    printf "%s\\n" "$CEDAR_FAKE_EVERY" ;;',
+            '  "Rscript --vanilla scripts/suite-reach.R --base-dir "*) printf "SUITES college\\nREPORTS smoke\\n" ;;',
+            '  "Rscript --vanilla scripts/test-reach.R "*) printf "FOCUSED architecture\\n  1 of 129 test files\\n" ;;',
+            '  "docker ps --filter publish="*) echo cedar-shiny ;;',
+            '  "docker ps -q "*) echo 0123456789ab ;;',
+            '  "docker inspect --format "*Mounts*) for p in R www config global.R ui.R server.R; do echo "$PWD/$p"; done ;;',
+            '  "docker exec cedar-shiny sh -c "*) [ -z "$CEDAR_FAKE_STALE" ]; exit ;;',
+            '  "node tests/e2e/"*".test.mjs"*) echo "browser stage given: ${*#tests/e2e/}" >> "$CEDAR_RUNNER_LOG" ;;',
+            "esac",
+            "exit 0")
+  for (command in c("git", "node", "Rscript", "docker", "curl", "sleep")) {
+    path <- file.path(bin, command)
+    writeLines(stub, path)
+    Sys.chmod(path, "0755")
+  }
+  withr::local_envvar(c(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+                        CEDAR_MIN_FREE_GB = "0", CEDAR_RUNNER_LOG = log, CEDAR_URL = NA,
+                        CEDAR_SUITE_PASSES = passes, CEDAR_FAKE_DIFF = reach_example_page[[3]]))
+  runner <- file.path(cedar_base_dir, "run-tests.sh")
+  today <- format(Sys.Date(), "%Y-%m-%d")
+  # One --changed run with the checkout at `tree`: what the change analysis
+  # says of the browser suites, the suites run, and the passes kept after it.
+  run <- function(tree, since = character(), every = "SUITES", stale = "", edited = "") {
+    writeLines(character(), log)
+    withr::local_envvar(c(CEDAR_FAKE_TREE = tree, CEDAR_FAKE_SINCE = paste(since, collapse = " "),
+                          CEDAR_FAKE_EVERY = every, CEDAR_FAKE_STALE = stale, CEDAR_FAKE_SUITE_EDITED = edited))
+    said <- system2("bash", c(shQuote(runner), "--changed"), stdout = TRUE, stderr = FALSE)
+    expect_null(attr(said, "status"))
+    c(grep("^  => (passed today|no browser suite|browser suites:)|^note: these passes|^      (checkout|restarts)",
+           said, value = TRUE),
+      readLines(log),
+      "-- the passes kept", gsub(today, "<today>", readLines(passes), fixed = TRUE))
+  }
+  writeLines(paste("2000-01-01", "college", "-", "tree-1", sep = "\t"), passes)
+
+  expect_snapshot(writeLines(c(
+    "== The first run of the day: a pass of another day counts for nothing",
+    run("tree-1"),
+    "", "== Again on the same code",
+    run("tree-1"),
+    "", "== Another page changed since, and a guide: neither suite reads either",
+    run("tree-2", since = c("R/modules/drops.R", "docs/users/college.md"), every = "SUITES drops page-loading"),
+    "", "== The page changed since: its suite runs, and the smoke run is left out",
+    run("tree-3", since = reach_example_page[[3]], every = "SUITES college degree-explorer"),
+    "", "== A style sheet changed since: reach is not read for it, and both run",
+    run("tree-4", since = "www/cedar-custom.css"),
+    "", "== The suite's own file changed since",
+    run("tree-5", since = "tests/e2e/college.test.mjs", edited = "college.test.mjs"),
+    "", "== The app was started before the checkout's last edit: the suites run, and no pass is kept",
+    run("tree-6", since = "www/cedar-custom.css", stale = "yes")
+  )))
+})
+
 # Nothing said what a run cost, so nobody saw the suite grow. Each run prints
 # the time every stage took and adds it to a file on the machine, which
 # --times reads. The R stage adds a row a test file to the same file; it is a

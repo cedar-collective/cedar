@@ -20,6 +20,8 @@ Sys.setenv(NOT_CRAN = "true")
 # run of it adds what it took to a history. Theirs go to a file that is thrown
 # away, never into this machine's (tests/.run-times.tsv).
 Sys.setenv(CEDAR_RUN_TIMES = file.path(tempdir(), "run-times.tsv"))
+# The same for the passes it keeps for the day (tests/.suite-passes.tsv).
+Sys.setenv(CEDAR_SUITE_PASSES = file.path(tempdir(), "suite-passes.tsv"))
 
 # -----------------------------------------------------------------------------
 # DESIGNED FIXTURES - hand-crafted, transparent, and inspectable

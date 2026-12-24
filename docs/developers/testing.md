@@ -455,6 +455,43 @@ prints the answer without running a suite; with no `--base-dir` each file is
 read as changed whole. Its tests are `test-suite-reach.R`, on a small app in
 `helper-test-reach.R`, with one run on this checkout.
 
+#### A suite that passed today
+
+The end-of-day run once repeated every suite the day's issues had each run
+before their commits; on 2026-12-23 that was most of two hours. A pass is now
+kept, and `--changed` leaves a selected suite out when it passed today and
+nothing that changed since reaches it:
+
+```text
+  => passed today on code they read the same, not run again: dfw-rates reports-smoke
+  => browser suites: course-impact-covariates
+```
+
+- **What is kept.** A row a pass in `tests/.suite-passes.tsv` on the machine
+  (git-ignored; delete it to run everything again): the day, the suite, the
+  report tour's scope, and the tree of the checkout as it stood, uncommitted
+  and new files included.
+- **When a pass counts.** The same day, and between its tree and the
+  checkout now: the suite's own file is unchanged; so are the suites' shared
+  library, the style sheets and scripts under `www/`, `config/`, the
+  institution's files, `docs/_data` and `global.R`, for none of which reach
+  is read; and the R code that changed does not reach the suite
+  (`scripts/suite-reach.R --every`, which answers with every suite a change
+  reaches, the many-page suites among them). Guides, R tests and tooling
+  change nothing a suite reads.
+- **When a pass is kept.** Only against the local app, when it serves this
+  checkout (its container mounts the checkout's `R`, `www`, `config`,
+  `global.R`, `ui.R` and `server.R`) from an R process started after the last
+  edit to those files. A suite run against an app nobody restarted has
+  checked the code as it was: it earns nothing, and the run says so. Nothing
+  is kept from a run against another address (`CEDAR_URL`), the synthetic
+  app or a test image.
+- **What always runs.** A suite named with `--e2e`, every suite of `--all`,
+  and `demo`.
+
+So an issue's suites run once, before its commit, and the end-of-day run
+repeats only those that something later in the day reached.
+
 #### What a run took
 
 Every run ends with the time each stage took, and the R stage with its ten

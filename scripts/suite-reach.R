@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # suite-reach.R — which browser suites can a change reach?
 #
-#   Rscript --vanilla scripts/suite-reach.R [--root <dir>] [--base-dir <dir>] <changed path>...
+#   Rscript --vanilla scripts/suite-reach.R [--root <dir>] [--base-dir <dir>] [--every] <changed path>...
 #
 # `./run-tests.sh --changed` asks this, with every path the diff holds, so
 # that a change to a page runs that page's browser suite, and a change to a
@@ -23,6 +23,10 @@
 # for the suites of the pages they visit, and a reached suite with a page
 # none of them visits still runs: every page a change reaches is opened by a
 # suite.
+#
+# With --every the answer is every suite the change reaches, the many-page
+# suites among them and nothing standing in: what the runner asks to learn
+# whether a suite that passed earlier in the day reads the same code still.
 #
 # It selects, it never certifies (docs/developers/testing.md).
 #
@@ -437,6 +441,7 @@ suite_reach <- function(root, changed, base_dir = NULL, wide = SUITE_REACH_WIDE,
 suite_reach_main <- function(args = commandArgs(trailingOnly = TRUE)) {
   root <- "."
   base_dir <- NULL
+  every <- FALSE
   changed <- character()
   i <- 1L
   while (i <= length(args)) {
@@ -444,6 +449,9 @@ suite_reach_main <- function(args = commandArgs(trailingOnly = TRUE)) {
       if (i == length(args)) suite_stop(args[[i]], " takes a directory")
       if (args[[i]] == "--root") root <- args[[i + 1L]] else base_dir <- args[[i + 1L]]
       i <- i + 2L
+    } else if (args[[i]] == "--every") {
+      every <- TRUE
+      i <- i + 1L
     } else if (startsWith(args[[i]], "--")) {
       suite_stop("unknown option ", args[[i]])
     } else {
@@ -453,7 +461,8 @@ suite_reach_main <- function(args = commandArgs(trailingOnly = TRUE)) {
   }
   changed <- unique(changed)
   if (length(changed) == 0L) suite_stop("give the changed paths")
-  answer <- suite_reach(root, changed, base_dir)
+  answer <- if (every) suite_reach(root, changed, base_dir, wide = Inf, tour_pages = Inf)
+            else suite_reach(root, changed, base_dir)
   cat("SUITES", if (length(answer$suites) > 0L) paste0(" ", paste(answer$suites, collapse = " ")), "\n", sep = "")
   cat("REPORTS ", answer$reports, "\n", sep = "")
   cat(paste0("  ", answer$why, "\n"), sep = "")

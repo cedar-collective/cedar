@@ -292,7 +292,11 @@ plan_from_changes() {
       echo "  => demo needs the synthetic app; the others need the institutional one."
       echo "     Run this set now, then: bash scripts/dev.sh up && ./run-tests.sh --e2e demo"
     fi
-    if [ "$REPORT_SCOPE" = all ] && [[ " ${SELECTED[*]} " == *" reports-smoke "* ]]; then
+    leave_out_passed_suites
+    if [ "${#SELECTED[@]}" -eq 0 ]; then
+      echo "  => no browser suite left to run"
+      E2E=0
+    elif [ "$REPORT_SCOPE" = all ] && [[ " ${SELECTED[*]} " == *" reports-smoke "* ]]; then
       echo "  => browser suites: ${SELECTED[*]} (the whole report tour)"
     else
       echo "  => browser suites: ${SELECTED[*]}"
@@ -365,6 +369,116 @@ reach_browser_suites() {
       printf '%s\n' "$answer" | sed -n '1,3p' | sed 's/^/       /'
       ;;
   esac
+}
+
+# ── --changed: a suite that passed today on code it reads the same ───────────
+#
+# The end-of-day run repeated every suite the day's issues had each run before
+# their commits; on 2026-12-23 that was most of two hours. A pass is now kept
+# with the tree it ran on (tests/.suite-passes.tsv, git-ignored, on this
+# machine), and --changed leaves a selected suite out when it passed today and
+# nothing changed since reaches it: no file the app reads other than R code,
+# and no R code scripts/suite-reach.R traces to the suite. A pass is kept only
+# when the app served this checkout from an R process started after the
+# checkout's last edit, so a suite run against an app nobody restarted earns
+# nothing. A suite named with --e2e, and every suite of --all, always runs.
+#
+# A row a pass, tab-separated:  day  suite  report scope (- for none)  tree
+: "${CEDAR_SUITE_PASSES:=tests/.suite-passes.tsv}"
+
+# The tree of the checkout as it stands, with what is not committed and what
+# is new: the code a pass is kept against. It is written through an index of
+# its own, so neither the checkout nor its index changes.
+working_tree_id() {
+  local index tree
+  index="$(mktemp -u)"
+  if GIT_INDEX_FILE="$index" git read-tree HEAD 2>/dev/null &&
+     GIT_INDEX_FILE="$index" git add -A . 2>/dev/null &&
+     tree="$(GIT_INDEX_FILE="$index" git write-tree 2>/dev/null)" && [ -n "$tree" ]; then
+    rm -f "$index"
+    printf '%s\n' "$tree"
+    return 0
+  fi
+  rm -f "$index"
+  return 1
+}
+
+# $1 a suite, $2 its report scope: the tree of its last pass today, if any. A
+# pass of the whole report tour stands for any scope of it.
+passed_today_on() {
+  [ -s "$CEDAR_SUITE_PASSES" ] || return 0
+  awk -F '\t' -v day="$(date +%Y-%m-%d)" -v suite="$1" -v scope="$2" '
+    $1 == day && $2 == suite && ($3 == scope || $3 == "all") { tree = $4 }
+    END { if (tree != "") print tree }' "$CEDAR_SUITE_PASSES"
+}
+
+# What changed between tree $1 and tree $2, as one line: "EVERY <path>" when a
+# file changed that the app reads and reach is not read for (a style sheet, a
+# setting, the institution's files, how the app starts, the suites' shared
+# library), "SUITES a b c" for the suites the changed R code reaches, or
+# "SUITES" when nothing a suite reads changed.
+changes_since_tree() {
+  local was="$1" now="$2" paths f text before answer first
+  local -a ask=()
+  paths="$(git diff --name-only "$was" "$now" 2>/dev/null)" || { echo "EVERY the tree of the pass is gone"; return; }
+  before="$(mktemp -d)"
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    case "$f" in
+      docs/_data/*|tests/e2e/lib.mjs|tests/e2e/package*.json)
+        rm -rf "${before:?}"; echo "EVERY $f"; return ;;
+      # Not read by the app under test: guides, the R tests, the tooling, the
+      # synthetic institution, and the other suites (a suite's own file is
+      # asked about apart).
+      docs/*|*.md|tests/testthat/*|tests/e2e/*|scripts/*|dev/*|.github/*|run-tests.sh|rebuild-and-test.sh|.gitignore) ;;
+      ui.R|server.R|R/*.R)
+        ask+=("$f")
+        if text="$(git show "$was:$f" 2>/dev/null)"; then
+          mkdir -p "$before/$(dirname "$f")"
+          printf '%s\n' "$text" > "$before/$f"
+        fi ;;
+      *)
+        rm -rf "${before:?}"; echo "EVERY $f"; return ;;
+    esac
+  done <<< "$paths"
+  if [ "${#ask[@]}" -eq 0 ]; then
+    rm -rf "${before:?}"; echo "SUITES"; return
+  fi
+  answer="$(Rscript --vanilla scripts/suite-reach.R --every --base-dir "$before" "${ask[@]}" 2>&1)" || true
+  rm -rf "${before:?}"
+  first="$(printf '%s\n' "$answer" | sed -n 1p)"
+  case "$first" in
+    SUITES*) echo "$first" ;;
+    *) echo "EVERY scripts/suite-reach.R gave no answer" ;;
+  esac
+}
+
+# Takes out of SELECTED the suites that passed today on code they read the
+# same, and says which. The synthetic suite is never one: its app is another.
+leave_out_passed_suites() {
+  local now s scope was since cache
+  local -a keep=() left=()
+  [ "${#SELECTED[@]}" -gt 0 ] || return 0
+  now="$(working_tree_id)" || return 0
+  cache="$(mktemp -d)"
+  for s in "${SELECTED[@]}"; do
+    scope="-"; [ "$s" = reports-smoke ] && scope="$REPORT_SCOPE"
+    was=""; [ "$s" = demo ] || was="$(passed_today_on "$s" "$scope")"
+    if [ -z "$was" ]; then keep+=("$s"); continue; fi
+    if [ "$was" = "$now" ]; then left+=("$s"); continue; fi
+    if ! git diff --quiet "$was" "$now" -- "tests/e2e/$s.test.mjs" 2>/dev/null; then keep+=("$s"); continue; fi
+    # Suites that passed on one tree share one reading of what changed since.
+    [ -f "$cache/$was" ] || changes_since_tree "$was" "$now" > "$cache/$was"
+    since="$(cat "$cache/$was")"
+    case "$since" in
+      SUITES*) if [[ " ${since#SUITES} " == *" $s "* ]]; then keep+=("$s"); else left+=("$s"); fi ;;
+      *) keep+=("$s") ;;
+    esac
+  done
+  rm -rf "${cache:?}"
+  [ "${#left[@]}" -gt 0 ] || return 0
+  echo "  => passed today on code they read the same, not run again: ${left[*]}"
+  SELECTED=(${keep[@]+"${keep[@]}"})
 }
 
 # ── --changed: the R test files the diff can reach ───────────────────────────
@@ -889,6 +1003,35 @@ if [ "$E2E" -eq 1 ]; then
   # From here a failure is a suite's: note the container as the suites meet it.
   note_app_state
 
+  # Whether a pass in this run is kept for the day ("a suite that passed
+  # today", above): only against the local app, serving this checkout from
+  # an R process started after the checkout's last edit. An image holds a
+  # copy of the source made when it was built, and an app nobody restarted
+  # runs the code as it was.
+  app_serves_checkout() {
+    local name mounts p
+    name="$(app_container)"
+    [ -n "$name" ] || return 1
+    mounts="$(docker inspect --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}' "$name" 2>/dev/null)" || return 1
+    for p in R www config global.R ui.R server.R; do
+      printf '%s\n' "$mounts" | grep -F -x -q -- "$PWD/$p" || return 1
+    done
+    docker exec "$name" sh -c '
+      pid=$(pgrep -o -f SockJSAdapter) || exit 1
+      cd "$(readlink "/proc/$pid/cwd")" || exit 1
+      [ -z "$(find R www config docs/_data institution global.R ui.R server.R -type f \
+                -newermt "@$(stat -c %Y "/proc/$pid")" 2>/dev/null | head -1)" ]' 2>/dev/null
+  }
+  KEEP_PASSES=0; RUN_TREE=""
+  if [ "$WANT_MODE" = institutional ] && [ -z "${CEDAR_URL:-}" ] && [ -z "$TEST_IMAGE" ] &&
+     app_serves_checkout && RUN_TREE="$(working_tree_id)"; then
+    KEEP_PASSES=1
+  fi
+  keep_suite_pass() {
+    [ "$KEEP_PASSES" -eq 1 ] || return 0
+    printf '%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%d)" "$1" "$2" "$RUN_TREE" >> "$CEDAR_SUITE_PASSES" 2>/dev/null || true
+  }
+
   # First, and only on a process nothing has opened yet.
   if [ "$FRESH" -eq 1 ]; then
     run_stage "e2e: fresh-start (the process's first sessions)" node tests/e2e/fresh-start.test.mjs
@@ -919,10 +1062,18 @@ if [ "$E2E" -eq 1 ]; then
     }
     if [ "$s" = "reports-smoke" ]; then
       run_stage "e2e: reports ($REPORT_SCOPE)" node "tests/e2e/$s.test.mjs" "$REPORT_SCOPE"
+      keep_suite_pass "$s" "$REPORT_SCOPE"
     else
       run_stage "e2e: $s" node "tests/e2e/$s.test.mjs"
+      keep_suite_pass "$s" "-"
     fi
   done
+  if [ "$KEEP_PASSES" -eq 0 ] && [ "$WANT_MODE" = institutional ] && [ -z "${CEDAR_URL:-}" ] && [ -z "$TEST_IMAGE" ]; then
+    echo
+    echo "note: these passes are not kept for the day. The app does not serve this"
+    echo "      checkout from a process started after its last edit; ./rebuild-and-test.sh"
+    echo "      restarts the local app."
+  fi
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────────
