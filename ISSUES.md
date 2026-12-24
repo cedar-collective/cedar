@@ -8435,6 +8435,24 @@ says which.
 
 ### Testing and pipeline safety
 
+**M119 — This Mac's R library is not the one `renv.lock` pins.** Open; found
+2026-12-23 at the end-of-day gate. `Rscript --vanilla scripts/r-environment.R
+check` stops with "R environment differs from renv.lock": fifteen packages,
+each newer here than the lock except RcppParallel (bit, cli, cpp11, diffobj,
+evaluate, jsonlite 2.0.0 against 1.9.0, pkgbuild, pkgload, ps, reactable 0.4.5
+against 0.4.4, rlang, rprojroot, testthat 3.3.2 against 3.2.3, waldo). The lock
+last changed on 2026-09-05. So the R suite run on the host, by every
+`--changed` and every end-of-day gate, runs on other versions of testthat and
+reactable than production's image has; the deploy's R gate runs in the
+production image and is the one that holds the pinned set. `--changed` asks
+for this check only when a toolchain file is in the diff (that day
+`docker-compose.yml`, for one environment line), so the drift went unseen.
+*Done when:* the host library is restored to the lock (the restore command of
+`scripts/r-environment.R`, which reinstalls the fifteen), or the lock is moved
+to the versions in use through a pull request whose checks build the image;
+and the end-of-day gate runs the check every day, so the next drift is seen
+the day it happens.
+
 **M110 — On `main`, `./run-tests.sh --changed` read the day's commits as no
 change.** Resolved 2026-12-16. The change analysis compares a branch with the
 later of the two points where it left `origin/main` and the local `main`
