@@ -23,6 +23,8 @@ graduationThreeGroupsUI <- function(id, question, concept) {
   dashboard_section(
     "The Three Groups", question,
     method = uiOutput(ns("method")), concept = concept,
+    # What each group is, open: every count on the page reads by it.
+    p(class = "cedar-body", graduation_groups_definition()),
     uiOutput(ns("status")),
     # The section's own control: it acts at once. One term type at a time: a
     # fall and the spring after it are not two steps of one line.

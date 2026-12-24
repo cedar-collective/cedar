@@ -19,6 +19,10 @@ test_that("a student's credits put them in one of the three groups, or in none",
   expect_error(graduation_group_words("far"), "not a Graduation group")
 })
 
+test_that("the page says what each of the three groups is", {
+  expect_snapshot(cat(graduation_groups_definition(), "\n"))
+})
+
 test_that("GG01: the three groups term by term: who is enrolled each term, who cannot be placed, and who left", {
   g <- build_graduation_groups(gg01$exit, gg01$standing, list(series_years = 1L), other_terms = gg01$springs)
   t <- g$groups
