@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I154](#i154--headcount-drops-a-major-picked-while-the-server-is-still-answering-the-department-box) | Defect | On Headcount, a Major picked straight after Department changes can be emptied again when the server is slow: the refill sent for the Department change arrives after the pick and carries the selection the server had before it. Seen once in the sample-data suite on a busy app. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | Defect | `test-ci.R`'s snapshot of `./run-tests.sh`'s "time by stage" masks each duration as `m:ss` but keeps the padding before it, so a stage of ten minutes or more (one more digit, one less space) fails the snapshot. Seen once on a loaded Mac; passes on a rerun. No number in the app is affected |
 | [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Defect | Course Dynamics run for a course with no students on the campus chosen (a branch course with Campus set to ABQ) draws its headings over empty sections, with one table in error, where it should say the course was not taught there. |
 | [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Defect | Some courses renumbered for Spring and Fall 2026 have no row in `code_history.csv` (Operations Management, `MGMT 300` to `BUSA 3001`, is one), so each is two courses to every analysis that follows a course across terms, and a degree plan that names the new number matches no student who took the old one. Of the 377 course numbers the degree plans name, 18 first appear after Fall 2025 with no confirmed rename behind them. Across the schedule, 41 renumberings (business, population health, four others) are drafted with their evidence and wait on a person's confirmation. Graduation > What They Took counts the plan numbers it could not have matched and says so. |
@@ -178,6 +179,33 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I154 — Headcount drops a Major picked while the server is still answering the Department box
+
+**Status:** open.
+**Found:** 2026-12-24, the end-of-day sample-data suite (`node tests/e2e/demo.test.mjs`),
+started while the sample app was still building its 56 results ahead: the step
+"Headcount combined filters render the current definition" failed, its scope
+bar naming the minor (English) and no major, and its screenshot showing the
+Major box empty after the suite had set History. Run again on the quiet app
+ten minutes later, the same suite passed 22 of 22. No commit that day touches
+`R/modules/headcount.R`.
+**Severity:** low to medium. The chart then counts the minor alone, which
+the scope bar says truthfully; a reader on a slow server who does not look at
+the box gets a chart for less than they chose.
+**Cause (read from the code, not yet reproduced by hand):** a Department
+change runs `update_program_choices()` for all three program boxes, and each
+`updateSelectizeInput()` carries `selected = intersect(input[[key]], choices)`
+as the server knew it when the Department change was handled. A Major picked
+before that message reaches the browser is replaced by the older, empty
+selection.
+**Reproduce:** on a busy app (the sample app while its `[preload]` lines are
+still printing), clear Department and pick a Major at once; or run
+`node tests/e2e/demo.test.mjs` against it.
+**Done when:** a refill that follows a Department or College change keeps
+what the box holds in the browser when it arrives (or the Major box is not
+refilled by a change that leaves its choices the same), and the sample-data
+suite passes started against an app still building ahead.
 
 ## I153 — After Dropping a Class stops for a college with no undergraduates
 
