@@ -873,11 +873,73 @@ projection_summary_sentence <- function(projections) {
 }
 
 
+# A course's feeder courses, named, with what they did in the term just
+# finished: the count the forecast read (students in any of them, each counted
+# once, leaving out the course's own students and its listed predecessor's),
+# against the same term a year earlier. Display only, from saved fields; the
+# plan's own note (plan_feeder_note) gives the percentage and what it carries,
+# so the sentence gives the percentage only where it is asked to (`percent`):
+# where it does not follow that note.
+# `row` is one published row. Returns one string, or NA for a course with no
+# feeder courses. Where the term just finished is not yet on file the courses
+# are named and no count is given.
+projection_feeder_courses_note <- function(row, percent = FALSE) {
+  projection_require_columns(
+    row,
+    c("adjusted_feeder_courses", "adjusted_feeder_change",
+      "adjusted_feeder_change_rate", "adjusted_sequence_courses",
+      "adjusted_preceding_term"),
+    "projection_feeder_courses_note()"
+  )
+  if (nrow(row) != 1L) {
+    stop("[enrollment-projection-view.R] projection_feeder_courses_note() takes one row.",
+         call. = FALSE)
+  }
+  named <- row$adjusted_feeder_courses
+  if (is.na(named) || !nzchar(trimws(named))) return(NA_character_)
+  courses <- trimws(strsplit(named, ",", fixed = TRUE)[[1]])
+  one <- length(courses) == 1L
+  listed <- if (one) courses else {
+    paste0(paste(utils::head(courses, -1L), collapse = ", "), " and ",
+           utils::tail(courses, 1L))
+  }
+  lead <- paste0(
+    "Its ", if (is.na(row$adjusted_sequence_courses)) "" else "other ",
+    if (one) "feeder course is " else "feeder courses are ", listed
+  )
+  change <- row$adjusted_feeder_change
+  preceding <- row$adjusted_preceding_term
+  if (!is.finite(change) || is.na(preceding)) return(paste0(lead, "."))
+  now <- fmt_term(preceding)
+  # The same season a year earlier: what the forecast set the term against.
+  then <- fmt_term(subtract_term(subtract_term(preceding, summer = FALSE),
+                                 summer = FALSE))
+  students <- round(change)
+  rate <- row$adjusted_feeder_change_rate
+  moved <- if (students == 0) {
+    paste0("the same number of students in ", now, " as in ", then)
+  } else {
+    paste0(
+      fmt_count(abs(students)), if (students > 0) " more" else " fewer",
+      if (abs(students) == 1) " student" else " students", " in ", now,
+      " than in ", then,
+      if (isTRUE(percent) && is.finite(rate)) {
+        paste0(" (", if (rate > 0) "+" else "\u2212",
+               sprintf("%.1f%%", 100 * abs(rate)), ")")
+      }
+    )
+  }
+  paste0(lead, if (one) ", which had " else ". Together they had ", moved, ".")
+}
+
+
 # How one course's plan was built, step by step from last year's class list to
 # the sections: every number on the course's detail, each with where it came
 # from, so a reader can check the plan without opening the evidence. Display
 # only, from saved fields: the projection's own audit trail (spine, floor,
-# deltas), the plan's two additions, and the section size. Returns one row per
+# deltas), the plan's two additions, and the section size. Where a step reads
+# the feeder courses it names them, with how many more or fewer students they
+# had (projection_feeder_courses_note()). Returns one row per
 # step: `label`, `amount`, `kind` ("start", "add", "total" or "sections") and
 # `detail`. A course with no projection has no steps.
 projection_plan_steps <- function(row) {
@@ -886,6 +948,8 @@ projection_plan_steps <- function(row) {
     c("term_type", "method_id", "spine", "spine_term", "floor_uplift",
       "delta_repeat", "delta_sequence", "delta_feeder",
       "adjusted_sequence_courses", "adjusted_preceding_term",
+      "adjusted_feeder_courses", "adjusted_feeder_change",
+      "adjusted_feeder_change_rate",
       "projected_classlist_total", "accuracy", "wape", "n_backtests",
       "backtest_term_range", "plan_feeder_adjustment", "plan_feeder_note",
       "pressure_bump", "pressure_bump_note", "planned_registrations",
@@ -922,6 +986,11 @@ projection_plan_steps <- function(row) {
   }
 
   adjusted <- identical(row$method_id, "spine_adjusted")
+  # The feeder courses by name, after a step that reads them.
+  with_feeders <- function(text, percent = FALSE) {
+    feeders <- projection_feeder_courses_note(row, percent = percent)
+    if (is.na(feeders)) text else paste0(sub("\\.?\\s*$", ". ", text), feeders)
+  }
   floor_uplift <- if (adjusted) dplyr::coalesce(row$floor_uplift, 0) else 0
   steps <- list(step(
     paste0("Registered in ", fmt_term(row$spine_term)), row$spine, "start",
@@ -960,7 +1029,7 @@ projection_plan_steps <- function(row) {
     )
     steps <- c(steps, list(step(
       paste0("Enrollment change in ", fmt_term(row$adjusted_preceding_term)),
-      change, "add", detail
+      change, "add", if (shown[[3]]) with_feeders(detail, percent = TRUE) else detail
     )))
   }
   record <- if (identical(row$accuracy, "Unrated") || !is.finite(row$wape)) {
@@ -980,7 +1049,7 @@ projection_plan_steps <- function(row) {
   if (isTRUE(row$plan_feeder_adjustment != 0)) {
     steps <- c(steps, list(step(
       "Feeder adjustment", row$plan_feeder_adjustment, "add",
-      reason(row$plan_feeder_note)
+      with_feeders(reason(row$plan_feeder_note))
     )))
   }
   if (isTRUE(row$pressure_bump > 0)) {
@@ -2277,6 +2346,7 @@ enrollment_projection_course_detail <- function(view, subject_course) {
   list(
     current = current,
     plan_steps = projection_plan_steps(current),
+    feeder_courses_note = projection_feeder_courses_note(current),
     history = course_history,
     movement = build_enrollment_projection_movement_detail(course_history),
     candidates = view$candidates %>%

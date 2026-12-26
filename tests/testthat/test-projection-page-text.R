@@ -390,6 +390,8 @@ test_that("a plan's steps add up from last year's class list to its sections", {
     spine = 200, spine_term = 202610L, floor_uplift = 6,
     delta_repeat = 3.4, delta_sequence = -6.8, delta_feeder = 1.2,
     adjusted_sequence_courses = "SEQ 1", adjusted_preceding_term = 202680L,
+    adjusted_feeder_courses = "FEED 1, FEED 2, FEED 3", adjusted_feeder_change = 85,
+    adjusted_feeder_change_rate = 0.064,
     projected_classlist_total = 204, accuracy = "High", wape = 0.068,
     n_backtests = 4L, backtest_term_range = "Spring 2023 to Spring 2026",
     plan_feeder_adjustment = 0, plan_feeder_note = "No feeder adjustment",
@@ -414,7 +416,8 @@ test_that("a plan's steps add up from last year's class list to its sections", {
   planned <- which(steps$label == "Planned registrations")
   expect_equal(sum(steps$amount[forecast:(planned - 1)]), steps$amount[[planned]])
   # Each step's detail, in the page's words: rounded parts (+3, -7, +1) that
-  # no longer sum to the change (-2) say so; the course's own error names its
+  # no longer sum to the change (-2) say so, and the feeder courses behind the
+  # last part are named with their change; the course's own error names its
   # terms; the sections line shows its arithmetic and the draft's count.
   expect_snapshot(
     cat(paste0(steps$label, ": ", dplyr::coalesce(steps$detail, "")), sep = "\n")
@@ -437,6 +440,54 @@ test_that("a plan's steps add up from last year's class list to its sections", {
     dplyr::mutate(row, projected_classlist_total = NA_real_)
   )), 0L)
   expect_error(projection_plan_steps(dplyr::select(row, -spine)), "spine")
+  # A feeder part that rounds to nothing is not listed, so its courses are
+  # not named after the others.
+  quiet <- projection_plan_steps(dplyr::mutate(row, delta_feeder = 0.2))
+  expect_false(grepl("FEED 1", quiet$detail[quiet$label == "Enrollment change in Fall 2026"]))
+  # A plan that follows the feeders names them after the plan's own note.
+  followed <- projection_plan_steps(dplyr::mutate(
+    row, method_id = "seasonal_last", projected_classlist_total = 200,
+    adjusted_sequence_courses = NA_character_, plan_feeder_adjustment = 9,
+    plan_feeder_note = "Feeder adjustment +9: its feeder courses moved +6.4% in Fall 2026, 5% or more, which carries +9",
+    pressure_bump = 0, planned_registrations = 209, recommended_sections = 9L
+  ))
+  expect_snapshot(cat(followed$detail[followed$label == "Feeder adjustment"]))
+})
+
+test_that("a course's feeder courses are named, with their change in the term just finished", {
+  row <- tibble::tibble(
+    adjusted_feeder_courses = "FEED 1, FEED 2, FEED 3, FEED 4", adjusted_feeder_change = -185,
+    adjusted_feeder_change_rate = -0.0898, adjusted_sequence_courses = NA_character_,
+    adjusted_preceding_term = 202680L
+  )
+  variants <- list(
+    several_fewer = row,
+    one_more = dplyr::mutate(row, adjusted_feeder_courses = "FEED 1", adjusted_feeder_change = 1,
+                             adjusted_feeder_change_rate = 0.0007),
+    beside_a_listed_predecessor = dplyr::mutate(row, adjusted_sequence_courses = "SEQ 1",
+                                                adjusted_feeder_courses = "FEED 1, FEED 2",
+                                                adjusted_feeder_change = 1240, adjusted_feeder_change_rate = 0.062),
+    unchanged = dplyr::mutate(row, adjusted_feeder_change = 0, adjusted_feeder_change_rate = 0),
+    # No students in them a year earlier: a count, and no percentage.
+    no_rate = dplyr::mutate(row, adjusted_feeder_change = 12, adjusted_feeder_change_rate = NA_real_),
+    # A spring's term just finished is the fall; its year before is the fall before.
+    spring_before = dplyr::mutate(row, adjusted_preceding_term = 202710L),
+    # The term just finished is not on file yet: the courses, and no count.
+    not_observed = dplyr::mutate(row, adjusted_feeder_change = NA_real_, adjusted_feeder_change_rate = NA_real_)
+  )
+  # After the plan's own note, which gives the percentage, the count alone;
+  # where no note comes first, the percentage too.
+  expect_snapshot(for (name in names(variants)) {
+    cat(name, ": ", projection_feeder_courses_note(variants[[name]]), "\n", sep = "")
+  })
+  expect_snapshot(for (name in c("several_fewer", "one_more", "no_rate", "unchanged")) {
+    cat(name, ": ", projection_feeder_courses_note(variants[[name]], percent = TRUE), "\n", sep = "")
+  })
+  # A course with no feeder courses has no sentence.
+  expect_identical(projection_feeder_courses_note(dplyr::mutate(row, adjusted_feeder_courses = NA_character_)),
+                   NA_character_)
+  expect_error(projection_feeder_courses_note(dplyr::select(row, -adjusted_feeder_change)), "adjusted_feeder_change")
+  expect_error(projection_feeder_courses_note(dplyr::bind_rows(row, row)), "one row")
 })
 
 test_that("the feeder summary says how many plans it moved, and why when none", {

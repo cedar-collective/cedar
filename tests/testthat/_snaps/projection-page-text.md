@@ -205,11 +205,46 @@
     Output
       Registered in Spring 2026: Everyone on last Spring's class lists, including students who later dropped
       Students still waiting: Waitlisted last Spring without a seat in any section, because the course was near full
-      Enrollment change in Fall 2026: students retaking this course +3; SEQ 1, taken just before −7; other feeder courses +1 (each rounded)
+      Enrollment change in Fall 2026: students retaking this course +3; SEQ 1, taken just before −7; other feeder courses +1 (each rounded). Its other feeder courses are FEED 1, FEED 2 and FEED 3. Together they had 85 more students in Fall 2026 than in Fall 2025 (+6.4%).
       Forecast registrations: Past forecasts for this course missed by 6.8% on average (4 terms, Spring 2023 to Spring 2026)
       Pressure bump: Near full on the first day in every recent Spring
       Planned registrations: What the sections are sized for
       Sections: 214 registrations at 25.0 per section (the draft schedule's average), rounded up; the draft schedule has 8 sections
+
+---
+
+    Code
+      cat(followed$detail[followed$label == "Feeder adjustment"])
+    Output
+      Its feeder courses moved +6.4% in Fall 2026, 5% or more, which carries +9. Its feeder courses are FEED 1, FEED 2 and FEED 3. Together they had 85 more students in Fall 2026 than in Fall 2025.
+
+# a course's feeder courses are named, with their change in the term just finished
+
+    Code
+      for (name in names(variants)) {
+        cat(name, ": ", projection_feeder_courses_note(variants[[name]]), "\n", sep = "")
+      }
+    Output
+      several_fewer: Its feeder courses are FEED 1, FEED 2, FEED 3 and FEED 4. Together they had 185 fewer students in Fall 2026 than in Fall 2025.
+      one_more: Its feeder course is FEED 1, which had 1 more student in Fall 2026 than in Fall 2025.
+      beside_a_listed_predecessor: Its other feeder courses are FEED 1 and FEED 2. Together they had 1,240 more students in Fall 2026 than in Fall 2025.
+      unchanged: Its feeder courses are FEED 1, FEED 2, FEED 3 and FEED 4. Together they had the same number of students in Fall 2026 as in Fall 2025.
+      no_rate: Its feeder courses are FEED 1, FEED 2, FEED 3 and FEED 4. Together they had 12 more students in Fall 2026 than in Fall 2025.
+      spring_before: Its feeder courses are FEED 1, FEED 2, FEED 3 and FEED 4. Together they had 185 fewer students in Spring 2027 than in Spring 2026.
+      not_observed: Its feeder courses are FEED 1, FEED 2, FEED 3 and FEED 4.
+
+---
+
+    Code
+      for (name in c("several_fewer", "one_more", "no_rate", "unchanged")) {
+        cat(name, ": ", projection_feeder_courses_note(variants[[name]], percent = TRUE),
+        "\n", sep = "")
+      }
+    Output
+      several_fewer: Its feeder courses are FEED 1, FEED 2, FEED 3 and FEED 4. Together they had 185 fewer students in Fall 2026 than in Fall 2025 (−9.0%).
+      one_more: Its feeder course is FEED 1, which had 1 more student in Fall 2026 than in Fall 2025 (+0.1%).
+      no_rate: Its feeder courses are FEED 1, FEED 2, FEED 3 and FEED 4. Together they had 12 more students in Fall 2026 than in Fall 2025.
+      unchanged: Its feeder courses are FEED 1, FEED 2, FEED 3 and FEED 4. Together they had the same number of students in Fall 2026 as in Fall 2025.
 
 # the feeder summary says how many plans it moved, and why when none
 

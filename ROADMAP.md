@@ -133,13 +133,14 @@ unusually; provost: cross-college patterns and risks).
   or any other part (2026-12-26). Regstats is to be retired into this page
   (the user's plan of 2026-12-18). One department is on the Dept Dashboard, which shows the same
   This Term section for the department, campus and term its controls pick,
-  in place of Enrollment Signals (2026-12-26). What Regstats still does that
-  nothing else does, to settle first: a campus other than the main and online
-  ones for a college (the Dept Dashboard has a Campus box; production's log
-  shows no Regstats run on another campus in 90 days); and Downstream
-  Concerns, whose question Projections answers with a number for the courses
-  it forecasts (proposed: end the tab with the page, and name the feeder
-  courses that moved in a projection's arithmetic). Proposed, not yet decided: College opens on All colleges
+  in place of Enrollment Signals (2026-12-26). Decided 2026-12-26 (the
+  user): College's This Term stays on the main and online campuses, with no
+  Campus box for now (the Dept Dashboard has one; production's log shows no
+  Regstats run on another campus in 90 days); Downstream Concerns ends with
+  the Regstats page and is not moved, since Projections answers its question
+  with a number for the courses it forecasts, and a course's detail there now
+  names its feeder courses with their change in the term just finished
+  (2026-12-26). Proposed, not yet decided: College opens on All colleges
   with a short UNM overview above the cards; a Courses menu entry that opens
   this page on All colleges once Regstats' own page goes. Still to add, each
   read from its own page's counting: Holds by

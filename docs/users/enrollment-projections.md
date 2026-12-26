@@ -318,6 +318,18 @@ The **Plan adds** column shows the feeder change beside any bump, and a
 course's detail gives the arithmetic. The registration forecast and its
 accuracy never include it.
 
+A course's detail names its feeder courses and says what they did. Where a
+step of **How this plan was built** reads them, it ends with the courses by
+name and how many more or fewer students they had in the term just finished
+than in the same term a year earlier: "Its feeder courses are … Together they
+had 185 fewer students in Fall 2026 than in Fall 2025." The same sentence is
+in the evidence trail, under **Feeder courses**, for every course that has
+them, whether or not they moved its plan. The count is the one the forecast
+read: students in any of the feeder courses, each counted once, leaving out
+students who were also in this course or in the course taken just before it.
+It is one number for the courses together, so it is not each course's own
+change, and a student in two of them counts once.
+
 Some terms' class lists were exported without status dates,
 so their first day is unknown; **Admin > Data & Usage** lists which. Those terms
 show a dash and are never judged full or not full; they are not filled in from

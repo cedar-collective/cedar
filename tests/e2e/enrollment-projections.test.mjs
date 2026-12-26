@@ -632,6 +632,25 @@ async function closeEvidence(page) {
     movementPanel.title || '(missing)');
   check('course detail includes the method/course evidence accordion',
     movementPanel.evidenceFound);
+  // The evidence trail's Feeder courses entry, for a course that has them:
+  // the courses by name after the plan's own note, and their change in the
+  // term just finished.
+  const feederTrail = await page.evaluate(() => {
+    const terms = [...document.querySelectorAll('details.enrollment-projection-evidence dt')];
+    const at = terms.findIndex((dt) => dt.textContent.trim() === 'Feeder courses');
+    return {
+      after: at > 0 ? terms[at - 1].textContent.trim() : '',
+      text: at >= 0 ? terms[at].nextElementSibling?.textContent.replace(/\s+/g, ' ').trim() : null,
+      adjustment: terms.some((dt) => dt.textContent.trim() === 'Feeder adjustment'),
+    };
+  });
+  check('the evidence trail names a course\'s feeder courses after its feeder adjustment, with their change',
+    feederTrail.adjustment && (feederTrail.text === null ||
+      (feederTrail.after === 'Feeder adjustment' &&
+       /^Its (other )?feeder courses? (is|are) [A-Z]/.test(feederTrail.text) &&
+       (/ (more|fewer) students? in (Fall|Spring|Summer) \d{4} than in (Fall|Spring|Summer) \d{4}/.test(feederTrail.text) ||
+        /the same number of students in /.test(feederTrail.text) || !/ had /.test(feederTrail.text)))),
+    feederTrail.text === null ? 'this course has no feeder courses' : feederTrail.text);
   await waitForSelector(
     page,
     '#enrollment_projections-candidate_table .rt-tbody .rt-tr',

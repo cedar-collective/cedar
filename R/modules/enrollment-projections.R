@@ -669,6 +669,9 @@ projection_detail_ui <- function(data, ns) {
         tags$dt("What the axes mean"), tags$dd(current$axis_explanation),
         tags$dt("Why it is listed"), tags$dd(current$inclusion_reason),
         tags$dt("Feeder adjustment"), tags$dd(current$plan_feeder_note),
+        if (!is.na(data$feeder_courses_note)) {
+          tagList(tags$dt("Feeder courses"), tags$dd(data$feeder_courses_note))
+        },
         tags$dt("Pressure bump"), tags$dd(current$pressure_bump_note),
         tags$dt("Last year near full?"), tags$dd(current$floor_note),
         tags$dt("Changes in the term just finished"),
