@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I156](#i156--dfw-rates-shows-two-empty-charts-with-no-overlay-when-nothing-is-built-ahead) | Defect | On an app that builds nothing ahead, DFW Rates' two Who Struggles charts stand empty for about a second with no overlay over them, and the `page-loading` suite fails there and on Course Pairs, whose first build outlasts the suite's two minutes. With pages built ahead, as on production, the suite passes. |
 | [I154](#i154--headcount-drops-a-major-picked-while-the-server-is-still-answering-the-department-box) | Defect | On Headcount, a Major picked straight after Department changes can be emptied again when the server is slow: the refill sent for the Department change arrives after the pick and carries the selection the server had before it. Seen once in the sample-data suite on a busy app. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | Defect | `test-ci.R`'s snapshot of `./run-tests.sh`'s "time by stage" masks each duration as `m:ss` but keeps the padding before it, so a stage of ten minutes or more (one more digit, one less space) fails the snapshot. Seen once on a loaded Mac; passes on a rerun. No number in the app is affected |
 | [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Defect | Course Dynamics run for a course with no students on the campus chosen (a branch course with Campus set to ABQ) draws its headings over empty sections, with one table in error, where it should say the course was not taught there. |
@@ -180,6 +181,36 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I156 — DFW Rates shows two empty charts with no overlay when nothing is built ahead
+
+**Status:** open.
+**Found:** 2026-12-26, the end-of-day run of `node tests/e2e/page-loading.test.mjs`
+on the development Mac, whose app builds nothing ahead (`cedar_preload_pages
+<- FALSE` in its untracked `config/shiny_config.R`, since 2026-12-24): 81
+checks passed and two failed. No commit that day touches either page or the
+loading code.
+**Evidence:** "DFW Rates: no chart frame stands empty without the overlay over
+it": 69 frames, from 50.3 seconds after the page opened, in which
+`dfw_rates-struggle_plot` and `dfw_rates-struggle_course_plot` were empty
+and uncovered, about a second. "Course Pairs: no overlay is left open":
+`course_pairs-load-loading-overlay` was still up when the suite stopped
+waiting at 120 seconds. The same suite on the same code, restarted with
+`cedar_preload_pages <- TRUE` (50 results built ahead, none failed), passed
+83 checks in under three minutes.
+**Severity:** low. Production builds both pages ahead. A reader meets the bare
+charts only where DFW Rates is built on first open.
+**Cause (read from the code, not confirmed):** both charts are placed in the
+page by a `renderUI()` (Who Struggles, `R/modules/dfw-rates.R`), and the
+overlay waits at most five seconds for such a chart once the server is quiet
+(I142); a build that takes longer leaves the frames bare. Course Pairs is not
+a page defect: its every-course result takes more than two minutes to build
+on this machine, and the suite's limit is two.
+**Reproduce:** set `cedar_preload_pages <- FALSE`, restart the local app, run
+`node tests/e2e/page-loading.test.mjs`.
+**Done when:** the suite passes on an app that builds nothing ahead, or says
+at its start that it reads an app with its pages built ahead and stops
+without one.
 
 ## I155 — A term with no drops yet was listed as full of drop anomalies
 
