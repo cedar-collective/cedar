@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 // acceptance. The synthetic profile selects the fixture scenario for each job.
 export async function runReportChecks({ scope = 'smoke', synthetic = false } = {}) {
   const SCOPE = scope;
-  if (!['smoke', 'all', 'dept-trends', 'roadblocks', 'retention', 'headcount'].includes(SCOPE)) {
+  if (!['smoke', 'all', 'dept-trends', 'roadblocks', 'retention', 'headcount', 'regstats'].includes(SCOPE)) {
     throw new Error(`Unknown report scope: ${SCOPE}`);
   }
 
@@ -720,7 +720,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       assert.match(lowEnrl.scope, /Lower 12, Upper 12, Split 10, Graduate 5/i);
     });
 
-    await withStep(page, [], 'Regstats runs', async () => {
+    await withStep(page, ['regstats'], 'Regstats runs', async () => {
       await openReport(page, 'Regstats', 'registration');
       // The thresholds are folded under "Adjust thresholds" (ISSUES M43); the
       // closed line says whether the standard values are in force, and names
