@@ -24,7 +24,7 @@ changelog:
         text: "The lists under the cards on the College page and the Dept Dashboard name things in place of codes. A course's part of term reads Second half where it read 2H. Under All colleges each row gives its college's name where it gave a two-letter code. And a list no longer repeats down a column what the page has already said: the term, which heads the section, and the college when one college or one department is picked."
         tab: "college"
       - kind: clearer
-        text: "No more \"This Term\" on the College page. Its opening section is headed by the term it reads, such as Spring 2027, because the term being registered for, the term in session and the term you last looked at are different terms. The scope bar and the settings name the term the same way, and on the Dept Dashboard the same cards and charts are under Enrollment Signals."
+        text: "No more \"This Term\" on the College page. Its opening section is headed by the term it reads, such as Spring 2027, because the term being registered for, the term in session and the term you last looked at are different terms. The scope bar and the settings name the term the same way. On the Dept Dashboard the same cards and charts are under Enrollment Signals, New This Term is New Courses, and the page's sentences say the term chosen above."
         tab: "college"
       - kind: clearer
         text: "Projections names a course's feeder courses. Where a course's plan follows the courses its students usually take first, its detail now lists those courses by name and says how many more or fewer students they had in the term just finished than a year earlier. The evidence trail gives the same sentence for every course that has feeder courses."
@@ -42,7 +42,7 @@ changelog:
     type: "minor"
     highlights:
       - title: "The college's term at the top of its page"
-        text: "The College page opens on This Term: the college's courses that look unusual in the term students are registering for, the signals Regstats gave, with the college's trends below."
+        text: "The College page opens on the term students are registering for: the college's courses that look unusual in it, the signals Regstats gave, with the college's trends below."
         icon: "building-columns"
         tab: "college"
       - title: "Who struggles in every course"

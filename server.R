@@ -4192,7 +4192,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     shifts <- d$credit_hour_shifts
     if (is.null(shifts) || nrow(shifts) == 0) {
       return(p(
-        "No course level is far from its usual credit hours this term.",
+        paste0("No course level is far from its usual credit hours in ", fmt_term(as.integer(d[["current_term"]])), "."),
         class = "cedar-dashboard-empty-note"
       ))
     }
@@ -4249,7 +4249,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     shifts <- d$composition_shifts
     if (is.null(shifts) || nrow(shifts) == 0) {
       return(p(
-        "No group's share of the students is far from its usual share this term.",
+        paste0("No group's share of the students is far from its usual share in ",
+               fmt_term(as.integer(d[["current_term"]])), "."),
         class = "text-hint"
       ))
     }
@@ -4451,7 +4452,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   output$dashboard_new_courses <- renderUI({
     d <- dashboard_data(); req(d)
     .render_course_table(d$new_this_term,
-                         empty_msg = "No new courses found for this term.",
+                         empty_msg = paste0("No new courses in ", fmt_term(as.integer(d[["current_term"]])), "."),
                          show_rest = TRUE,
                          function(i, x) {
       r        <- x[i, ]
@@ -4494,7 +4495,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   output$dashboard_repeated_topics <- renderUI({
     d <- dashboard_data(); req(d)
     .render_course_table(d$repeated_topics,
-                         empty_msg = "No recurring topics courses this term.",
+                         empty_msg = paste0("No recurring topics courses in ", fmt_term(as.integer(d[["current_term"]])), "."),
                          show_rest = TRUE,
                          function(i, x) {
       r <- x[i, ]

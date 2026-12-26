@@ -716,9 +716,7 @@ test_that("a page names the term: \"this term\" does not grow, and the backlog s
     "R/modules/drops.R" = 1L,
     "R/modules/graduation-summary.R" = 1L,
     "R/modules/retention-dashboard.R" = 1L,
-    "R/modules/seatfinder.R" = 3L,
-    "server.R" = 4L,
-    "ui.R" = 12L
+    "R/modules/seatfinder.R" = 3L
   )
   architecture_expect_ratchet(measured, allowance, "use(s) of \"this term\"")
 })

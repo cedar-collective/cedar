@@ -57,9 +57,9 @@ A course on a list is unusual for itself. The list does not say why.
 
 ## New courses and missing courses
 
-**New this term** — courses whose number has never appeared in the department's section history, or that are returning after a long absence. For topics courses (T: prefix), each distinct title counts as new even if the course number has run before. Topics rows also show a *slot average* — the average enrollment across all prior offerings under that course number — so you can judge whether the topic is drawing normally.
+**New Courses** — courses whose number has never appeared in the department's section history, or that are returning after a long absence. For topics courses (T: prefix), each distinct title counts as new even if the course number has run before. Topics rows also show a *slot average* — the average enrollment across all prior offerings under that course number — so you can judge whether the topic is drawing normally.
 
-**Missing vs. two years ago** — courses that ran in this same term type two years ago but are not scheduled this term. Each row shows the course's recent enrollment history (last 1–3 prior offerings with counts). Missing courses may be worth checking when they are part of a regular sequence or expected rotation.
+**Missing vs. two years ago** — courses that ran in the same season two years ago but are not scheduled in the term you picked. Each row shows the course's recent enrollment history (last 1–3 prior offerings with counts). Missing courses may be worth checking when they are part of a regular sequence or expected rotation.
 
 Recent enrollment history is shown as counts first, then terms: `28, 31, 25 (Fa23, Sp24, Fa24)`.
 
@@ -67,7 +67,7 @@ Recent enrollment history is shown as counts first, then terms: `28, 31, 25 (Fa2
 
 ## Recurring topics courses
 
-Topics courses (T: prefix) running this term that have been offered at least twice before under the same course number. Shows current enrollment alongside recent prior offerings. Useful for identifying which rotating topics draw consistently and might warrant a permanent course number.
+Topics courses (T: prefix) running in the term you picked that have been offered at least twice before under the same course number. Shows current enrollment alongside recent prior offerings. Useful for identifying which rotating topics draw consistently and might warrant a permanent course number.
 
 ---
 

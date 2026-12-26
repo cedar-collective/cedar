@@ -261,7 +261,7 @@ cedar_home_ui <- function() {
         class = "cedar-home-grid cedar-home-grid--dept",
         cedar_home_card(
           "Dept Dashboard",
-          "A department's enrollment, courses and students this term.",
+          "A department's enrollment, courses and students in one term.",
           "?tab=dept-dashboard",
           "compass",
           "Start here for a quick departmental read."
@@ -881,11 +881,11 @@ nav_panel(
 
     dashboard_section(
       "Students",
-      "How many students hold the department's majors this term, against the same term 1, 3 and 6 years earlier. Majors are counted on every campus; the Campus filter applies to the courses below.",
+      "How many students hold the department's majors in the term chosen above, against the same term 1, 3 and 6 years earlier. Majors are counted on every campus; the Campus filter applies to the courses below.",
       method = tagList(
         cedar_method_notes(
           count = cedar_definition_plain("dashboard-headcount"),
-          compare = "We compare this term with the same term one, three and six years ago. Fall is compared with fall, and spring with spring.",
+          compare = "We compare the chosen term with the same term one, three and six years ago. Fall is compared with fall, and spring with spring.",
           statistics = "enrollment#majors", definition = "dashboard-headcount"),
         uiOutput("dashboard_headcount_scope")),
       uiOutput("dashboard_headcount_cards"),
@@ -899,7 +899,7 @@ nav_panel(
 
     dashboard_section(
       "Credit Hour Shifts",
-      "Credit hours by course level this term, against the recent norm for the season.",
+      "The term's credit hours by course level, against the recent norm for the season.",
       method = cedar_method_notes(
         count = "We add up the credit hours of every student in the department's courses, for each course level, at census (the 15th day of class).",
         compare = "We compare that with the average of the last three terms of the same season. A level is listed when it is at least 25 credit hours, and at least 10%, above or below that average.",
@@ -910,9 +910,9 @@ nav_panel(
 
     dashboard_section(
       "Low Enrollment Review",
-      "Every section the department teaches this term, its students against the target for its course level: sections small enough for a chair or associate dean to review.",
+      "Every section the department teaches in the term, its students against the target for its course level: sections small enough for a chair or associate dean to review.",
       method = cedar_method_notes(
-        start = "We take every section the department is teaching this term.",
+        start = "We take every section the department is teaching in the chosen term.",
         compare = c(
           "We compare the number of students with the target for that course level, shown in the Target column. Critical, Warning and Watch show how far below the target the section is. They mean the same on the Low Enrollment page.",
           "Rpt is Y when most of the course's earlier terms were also low. Recent History shows its last few terms. C means no section ran that term."),
@@ -928,7 +928,7 @@ nav_panel(
       fluidRow(
         column(6,
           dashboard_subsection(
-            "New This Term",
+            "New Courses",
             "Courses whose number and title have not run before.",
             method = cedar_method_notes(
               count = "A course is new when its number and title together have not run before. For a topics course, each title counts separately, so a new topic under an old number is new.",
@@ -940,24 +940,24 @@ nav_panel(
         column(6,
           dashboard_subsection(
             "Missing vs. Two Years Ago",
-            "Courses that ran in this same term type two years ago but are not scheduled this term.",
+            "Courses that ran in the same season two years ago but are not scheduled in the term.",
             uiOutput("dashboard_dormant_courses"),
             tone = "text-amber"
           )
         )
       ),
       dashboard_subsection(
-        "Recurring Topics This Term",
-        "Topics courses running this term that have been offered at least twice before under the same course number and title.",
+        "Recurring Topics",
+        "Topics courses running in the term that have been offered at least twice before under the same course number and title.",
         uiOutput("dashboard_repeated_topics")
       )
     ),
 
     dashboard_section(
       "Audience Shifts",
-      "The department's students this term, grouped by classification, major and second program, each share against the last three terms of the same season: what changed?",
+      "The department's students in the term, grouped by classification, major and second program, each share against the last three terms of the same season: what changed?",
       method = cedar_method_notes(
-        count = "We work out what share of the department's students are in each group this term, such as a classification, a major or a second program.",
+        count = "We work out what share of the department's students are in each group in the chosen term, such as a classification, a major or a second program.",
         compare = "We compare each share with its average over the last three terms of the same season. A share is listed when it is at least 10 percentage points away.",
         left_out = "Groups with too few students are not listed, because their shares move a lot by chance.",
         caution = "We do not test these changes. The full detail is in Dept Trends, under Course Demand."),
