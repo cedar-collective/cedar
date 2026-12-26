@@ -389,7 +389,7 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
 
     # The section is the shared one (modules/registration-watch.R), drawn over
     # this run's payload.
-    thisTermSignalsServer("this_term", term_page)
+    thisTermSignalsServer("this_term", term_page, college_names = college_code_names(dims))
 
     # ── One college's lines ───────────────────────────────────────────────────
 

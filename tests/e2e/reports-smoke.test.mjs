@@ -325,7 +325,20 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
           .find((a) => a.querySelector('.card-eyebrow')?.textContent.trim() === title).click(), TT, listed.title);
         await waitForCondition(page, (tt) => [...document.querySelectorAll(`#${tt}tt_lists .screen-list .rt-tbody .rt-tr`)]
           .some((tr) => tr.offsetParent !== null), { timeout: STEP_TIMEOUT, args: [TT] });
+        // One department in one term: the list repeats neither down a
+        // column, and names the part of term.
+        const heads = await page.evaluate((tt) => {
+          const list = [...document.querySelectorAll(`#${tt}tt_lists .screen-list`)].find((el) => el.offsetParent !== null);
+          return [...list.querySelectorAll('.rt-thead .rt-th')].map((h) => h.textContent.trim());
+        }, TT);
+        assert.ok(!heads.includes('Term') && !heads.includes('College') && heads.includes('Part of term'),
+          `the dashboard's list names the part of term and repeats neither the term nor the college: ${heads.join(' | ')}`);
       }
+      // Every output of the section drew, the lists folded under the charts
+      // among them: a hidden column's cell is still run (2026-12-26).
+      await waitForIdle(page, { timeout: STEP_TIMEOUT });
+      const broken = await page.$$eval(`[id^="${TT}"].shiny-output-error`, (els) => els.map((el) => el.id));
+      assert.deepEqual(broken, [], 'no output of the dashboard\'s Enrollment Signals is in error');
       // The lists This Term replaced are gone from the page (named here to
       // assert they are absent, so the selector check is told they are not ids).
       // check-ids-ignore: dashboard_above_avg_courses, dashboard_below_avg_courses, dashboard_early_drop_watch, dashboard_late_drop_watch, dashboard_high_waitlist_table

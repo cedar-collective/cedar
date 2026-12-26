@@ -216,6 +216,8 @@ test_that("the dashboard's This Term is its own run of the screens, read for the
   expect_null(tt$scope[["college"]])
   expect_null(tt$scope[["level"]])
   expect_identical(tt$scope[["thresholds"]], watch_regstats$thresholds)
+  # One department and one term: its lists draw neither the term nor the college.
+  expect_equal(this_term_fixed_columns(tt$scope), c("term", "college"))
   expect_error(dashboard_this_term(list(dept_code = "HIST")), "regstats_flags")
 })
 

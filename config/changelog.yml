@@ -21,6 +21,9 @@ changelog:
         text: "Enrollment Signals on the Dept Dashboard is rebuilt. Where it listed courses above and below their average and courses with more drops than usual, it now has the section the College page opens on, read for one department: six cards (more students than usual, fewer, students still waiting for a seat, full classes, early drops and late drops), each opening its list of courses, and three charts that place every course on a list by its students against its usual number and how full its seats are. It reads the campus and the term picked on the dashboard, and lists smaller departures than the College page does, because a department has fewer courses to look through: a course is on High Waitlists once three students are waiting. That card's list takes the place of the separate High Waitlists section, which listed a course with one student waiting. Credit Hour Shifts is now a section of its own under it."
         tab: "dept-dashboard"
       - kind: clearer
+        text: "The lists under the cards on the College page and the Dept Dashboard name things in place of codes. A course's part of term reads Second half where it read 2H. Under All colleges each row gives its college's name where it gave a two-letter code. And a list no longer repeats down a column what the page has already said: the term, which heads the section, and the college when one college or one department is picked."
+        tab: "college"
+      - kind: clearer
         text: "No more \"This Term\" on the College page. Its opening section is headed by the term it reads, such as Spring 2027, because the term being registered for, the term in session and the term you last looked at are different terms. The scope bar and the settings name the term the same way, and on the Dept Dashboard the same cards and charts are under Enrollment Signals."
         tab: "college"
       - kind: clearer

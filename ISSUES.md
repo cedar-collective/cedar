@@ -8546,22 +8546,29 @@ so it was left in place. Reproduce: `grep -rn build_high_waitlist_review R
 server.R ui.R` finds its definition alone. *Done when:* it is removed in a
 change that rebuilds the bundles anyway.
 
-**M122 — The lists under This Term's cards name the term and the college by
-code.** Open; found 2026-12-26, mounting This Term on the Dept Dashboard. The
-list a card opens (`registration_screen_table()`,
-`R/modules/registration-screens.R`) and Worth a Look's ranked list
-(`registration_watch_table()`, `R/modules/registration-watch.R`) show the term
-as its code (`202680`) and the college as its code (`AS`), on the College
-page, the Dept Dashboard and Regstats. A reader-facing surface names the term
-(`Fall 2026`); and on the Dept Dashboard, which reads one term and one
-department, both columns say the same thing on every row. Reproduce: Dept
-Dashboard, any department, Gather Data, press the High Waitlists card.
-The same lists show a course's part of term as the registrar's code under
-"PoT" (`cedar_pot_coldef()`: `2H`), where the College page's Part of term box
-(2026-12-26) names it Second half (`CEDAR_SECTION_LENGTH_LABELS`).
-*Done when:* the lists name the term (`fmt_term()`) and the part of term as the
-box does, and a page that reads one term or one college does not repeat it down
-a column.
+**M122 — A course's part of term, its term and its college are still shown
+as codes in some lists.** Open; found 2026-12-26, mounting the College page's
+term section on the Dept Dashboard. Fixed that day for the lists under the
+cards and Worth a Look's ranked lists on the College page and the Dept
+Dashboard (`registration_place_coldefs()`, `R/modules/registration-screens.R`):
+the term is not a column (it heads the section), the college is a column only
+under All colleges and is named, and the part of term reads Second half as
+the Part of term box does. What is left:
+- **The cards' course labels** carry the part-of-term code: "FYEX 1110 (EA,
+  2H)" (`regstats_tab_highlights()`, `R/features/regstats.R`, which also tests
+  the code `"1"` as a literal). So do the hovers on Worth a Look's charts.
+- **Every other page's part-of-term column** is headed "PoT" and gives the
+  code (`cedar_pot_coldef()`, `R/modules/ui-helpers.R`): Waitlists, Open
+  Seats, Cancellations, Enrollment and Degree Explorer.
+- **Regstats' own page** keeps the three as codes (`202680`, `AS`, `2H`). It
+  is to be removed; `tests/e2e/waitlist-reconciliation.test.mjs` reads its
+  High Waitlists list by those codes and follows the row's link, so when the
+  page goes that suite reads the College page's list, taking the codes from
+  the link it follows and not from the cells.
+Reproduce: Waitlists, any department, run; the column headed PoT.
+*Done when:* `cedar_pot_coldef()` names the part of term from
+`section_formats.csv` on every page that calls it, the cards and hovers do
+the same, and the reconciliation suite reads the College page.
 
 **M121 — The changelog notice is switched off and still wired.** Open; found
 2026-12-24 adding the navigation bar's What's new link. `server.R` holds a

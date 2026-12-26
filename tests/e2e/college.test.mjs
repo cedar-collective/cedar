@@ -45,6 +45,9 @@ const NS = 'college-';
 // This Term is a section of its own inside the page (thisTermSignalsUI()).
 const TT = `${NS}this_term-`;
 const LINES = ['majors', 'returning', 'enrollment', 'gen_ed', 'dfw', 'online'];
+// A part of the term as a list names it (CEDAR_SECTION_LENGTH_LABELS, and a
+// code the institution's file does not hold).
+const PART_NAMES = ['Full term', 'First half', 'Second half', 'Intersession', 'Another calendar', 'Not classified'];
 // The topics whose lines are rates: their figure is the first line's.
 const RATES = ['returning', 'dfw', 'online'];
 const LINKS = { majors: 'headcount', returning: 'retention', enrollment: 'enrollment',
@@ -193,6 +196,17 @@ try {
   ok(new Set(cards.map((c) => c.stripe)).size === 6, `each card keeps a colour of its own (${cards.map((c) => c.stripe)})`);
   // The lists: none open at first; a card opens its own, the open card is
   // marked, and a second click closes it.
+  // The open list's column headings, and the values under College and Part of term.
+  const listColumns = () => page.evaluate((ns) => {
+    const list = [...document.querySelectorAll(`#${ns}tt_lists .screen-list`)].find((el) => el.offsetParent !== null);
+    const heads = [...list.querySelectorAll('.rt-thead .rt-th')].map((h) => h.textContent.trim());
+    const under = (name) => {
+      const at = heads.indexOf(name);
+      return at < 0 ? [] : [...new Set([...list.querySelectorAll('.rt-tbody .rt-tr:not(.rt-tr-pad)')]
+        .map((r) => r.querySelectorAll('.rt-td')[at]?.textContent.trim()))];
+    };
+    return { heads, colleges: under('College'), parts: under('Part of term') };
+  }, TT);
   const openList = () => page.evaluate((ns) => {
     const shown = [...document.querySelectorAll(`#${ns}tt_lists .screen-list`)].filter((el) => el.offsetParent !== null);
     return shown.map((el) => ({ title: el.querySelector('.cedar-dashboard-subsection-title')?.textContent.trim() || '',
@@ -212,6 +226,13 @@ try {
     ok(shown.length === 1 && shown[0].title.includes(listed.title) && of >= listed.courses,
        `${listed.title}'s card opens its list, a row a course or more (${shown[0]?.title}: ${of} rows for ${listed.courses} courses)`);
     ok((await readCards()).filter((c) => c.current).map((c) => c.title).join() === listed.title, 'and its card is marked open');
+    // The list names where a row sits and repeats nothing the page has said:
+    // the term is the section's heading and the college is the one picked.
+    const one = await listColumns();
+    ok(!one.heads.includes('Term') && !one.heads.includes('College') && !one.heads.includes('PoT'),
+       `under one college the list repeats neither the term nor the college (${one.heads.join(' | ')})`);
+    ok(one.heads.includes('Part of term') && one.parts.length > 0 && one.parts.every((p) => PART_NAMES.includes(p)),
+       `and names each row's part of term (${one.parts.join(', ')})`);
     await press(listed.title);
     await waitFor(page, (ns) => ![...document.querySelectorAll(`#${ns}tt_lists .screen-list`)].some((el) => el.offsetParent !== null),
                   { timeout: 15000, args: [TT] });
@@ -366,6 +387,25 @@ try {
                 { timeout: 300000, args: [`${NS}scope`] });
   await waitForIdle(page, { timeout: 300000 });
   const every = await readCards();
+  const across = every.find((c) => c.courses > 0);
+  if (across) {
+    await page.evaluate((ns, t) => [...document.querySelectorAll(`#${ns}tt_cards .link-card`)]
+      .find((a) => a.querySelector('.card-eyebrow')?.textContent.trim() === t).click(), TT, across.title);
+    await waitFor(page, (ns) => [...document.querySelectorAll(`#${ns}tt_lists .screen-list .rt-tbody .rt-tr`)]
+      .some((tr) => tr.offsetParent !== null), { timeout: 60000, args: [TT] });
+    // A list drawn for the last scope is redrawn once it is shown: read it
+    // when the server is quiet, not the moment its old rows appear.
+    await waitForIdle(page, { timeout: 60000 });
+    const all = await listColumns();
+    ok(!all.heads.includes('Term') && all.heads.includes('College'),
+       `across every college the list has a College column and no Term column (${all.heads.join(' | ')})`);
+    ok(all.colleges.length > 0 && all.colleges.every((c) => !/^[A-Z]{2,3}$/.test(c)),
+       `and names each row's college, never its code (${all.colleges.slice(0, 4).join(', ')})`);
+    await page.evaluate((ns, t) => [...document.querySelectorAll(`#${ns}tt_cards .link-card`)]
+      .find((a) => a.querySelector('.card-eyebrow')?.textContent.trim() === t).click(), TT, across.title);
+    await waitFor(page, (ns) => ![...document.querySelectorAll(`#${ns}tt_lists .screen-list`)].some((el) => el.offsetParent !== null),
+                  { timeout: 15000, args: [TT] });
+  }
   ok(every.length === cards.length && every.every((c, i) => c.courses >= cards[i].courses),
      `every college's cards hold at least the college's courses (${every.map((c) => c.courses)} against ${cards.map((c) => c.courses)})`);
   const alone = await page.evaluate((ns) => ({

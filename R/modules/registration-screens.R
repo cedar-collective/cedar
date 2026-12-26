@@ -73,7 +73,53 @@ REGISTRATION_SCREEN_SENTENCES <- c(
     extra)
 }
 
-.registration_table <- function(df, columns, ...) {
+#' How a list names where a row sits: its term, its college, its part of term
+#'
+#' Regstats' own page gives each as its code. The section the College page
+#' and the Dept Dashboard mount names them (Spring 2027, College of Fine
+#' Arts, Second half), and leaves out a column the page's scope holds to one
+#' value: the page has said it.
+#'
+#' @param fixed The columns the scope holds to one value ("term", "college";
+#'   this_term_fixed_columns()): not drawn.
+#' @param college_names College names by code (college_code_names()); needed
+#'   when the college is drawn. A code the colleges file does not name is
+#'   shown as its code, as the College box offers it.
+#' @param formats The institution's section formats, which name each
+#'   part-of-term code as the Part of term box does.
+#' @return Column definitions for `term`, `college` and `part_term`.
+registration_place_coldefs <- function(fixed = character(), college_names = NULL,
+                                       formats = CEDAR_SECTION_FORMATS) {
+  unknown <- setdiff(fixed, c("term", "college"))
+  if (length(unknown) > 0L) {
+    stop("registration_place_coldefs(): fixed is \"term\" or \"college\", got ", paste(unknown, collapse = ", "),
+         call. = FALSE)
+  }
+  if (!"college" %in% fixed && is.null(college_names)) {
+    stop("registration_place_coldefs(): a list that draws the college needs the colleges' names", call. = FALSE)
+  }
+  # A column the scope fixes is hidden and carries no cell: reactable draws a
+  # hidden column's cells too, and a fixed college has no names to read.
+  drawn <- function(column, def) if (column %in% fixed) reactable::colDef(show = FALSE) else def
+  list(
+    term = drawn("term", reactable::colDef(name = "Term", minWidth = 96, maxWidth = 110,
+      cell = function(v) if (is.na(v)) "\u2014" else fmt_term(as.integer(v)))),
+    # A name is longer than its code: it is set as the title is, so a row
+    # keeps its height and the list its width.
+    college = drawn("college", reactable::colDef(name = "College", minWidth = 110, maxWidth = 190,
+      cell = function(v) {
+        if (is.na(v)) return("\u2014")
+        named <- unname(college_names[as.character(v)])
+        htmltools::span(class = "text-sub", if (is.na(named)) as.character(v) else named)
+      })),
+    part_term = reactable::colDef(name = "Part of term", minWidth = 88, maxWidth = 120,
+      cell = function(v) as.character(section_format_name("length", if (is.na(v)) "" else v, formats))))
+}
+
+# `places` (registration_place_coldefs()) replaces a list's own term, college
+# and part-of-term columns, which give each as its code.
+.registration_table <- function(df, columns, ..., places = NULL) {
+  if (!is.null(places)) columns[names(places)] <- places
   reactable::reactable(
     df, theme = cedar_tbl_theme, striped = TRUE, highlight = TRUE, compact = TRUE,
     defaultPageSize = 10, showPageSizeOptions = TRUE, pageSizeOptions = c(10, 25, 50),
@@ -99,22 +145,24 @@ registration_screen_list <- function(h, table_id) {
 #' @param key The screen: a REGSTATS_TAB_HIGHLIGHTS key.
 #' @param nav For High Waitlists, the scope a Waiting count carries to the
 #'   Waitlists page: `dept_code` and `level` (NULL for none).
+#' @param places [registration_place_coldefs()], to name the term, college
+#'   and part of term; NULL gives each as its code.
 #' @return A reactable, or NULL when the screen flagged no course.
-registration_screen_table <- function(df, key, nav = list()) {
+registration_screen_table <- function(df, key, nav = list(), places = NULL) {
   if (!key %in% REGSTATS_TAB_HIGHLIGHTS$key) {
     stop("registration_screen_table(): key is one of ", paste(REGSTATS_TAB_HIGHLIGHTS$key, collapse = ", "), call. = FALSE)
   }
   if (is.null(df) || nrow(df) == 0) return(NULL)
   df <- dplyr::ungroup(df)
   switch(key,
-         waits = .registration_waits_table(df, nav),
-         sat = .registration_sat_table(df),
-         .registration_change_table(df))
+         waits = .registration_waits_table(df, nav, places),
+         sat = .registration_sat_table(df, places),
+         .registration_change_table(df, places))
 }
 
 # Enrollment Bumps and Dips, Early and Late Drops: each course against its
 # usual range, with its trend across earlier terms.
-.registration_change_table <- function(df) {
+.registration_change_table <- function(df, places = NULL) {
   if (all(c("trend_hist", "trend_terms") %in% names(df))) {
     mean_col <- intersect(c("dr_early_mean", "dr_late_mean", "census_enrl_mean"), names(df))[1]
     df$trend <- vapply(seq_len(nrow(df)), function(i) {
@@ -178,12 +226,12 @@ registration_screen_table <- function(df, key, nav = list()) {
     cols[[mean_col]] <- reactable::colDef(name = "Usual drops", maxWidth = 85, align = "right",
                                           format = reactable::colFormat(digits = 1))
   }
-  .registration_table(df, cols)
+  .registration_table(df, cols, places = places)
 }
 
 # High Waitlists: each course's students still waiting, each count a link to
 # the Waitlists page at the row's own grain.
-.registration_waits_table <- function(df, nav) {
+.registration_waits_table <- function(df, nav, places = NULL) {
   df <- dplyr::select(df, dplyr::any_of(c("term", "campus", "college", "subject_course", "former_codes",
                                           "course_title", "part_term", "gen_ed_area", "waiting")))
   cols <- list(
@@ -218,12 +266,12 @@ registration_screen_table <- function(df, key, nav = list()) {
         v)
     })
   )
-  .registration_table(df, cols)
+  .registration_table(df, cols, places = places)
 }
 
 # Saturation: each course's seats filled now and usually, which kind of full
 # it is, and its fill across earlier terms.
-.registration_sat_table <- function(df) {
+.registration_sat_table <- function(df, places = NULL) {
   df$fill_trend <- if (all(c("fill_hist", "fill_hist_terms") %in% names(df))) {
     vapply(seq_len(nrow(df)), function(i) {
       trend_cell_html(df$fill_hist[[i]], df$fill_hist_terms[[i]], df$term[i], pct = TRUE,
@@ -297,5 +345,5 @@ registration_screen_table <- function(df, key, nav = list()) {
       }),
     n_hist_terms    = reactable::colDef(name = "Terms read", maxWidth = 78, align = "right")
   )
-  .registration_table(df, cols, defaultSorted = list(fill_rate = "desc"))
+  .registration_table(df, cols, defaultSorted = list(fill_rate = "desc"), places = places)
 }

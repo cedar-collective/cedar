@@ -65,8 +65,14 @@ thisTermSignalsUI <- function(id, sentence, concept, title = NULL) {
 #'   read_this_term_signals()'s parts (build_this_term_signals() for a
 #'   college). A Waiting count carries the scope's `dept_code` and `level` to
 #'   the Waitlists page.
-thisTermSignalsServer <- function(id, payload) {
+#' @param college_names College names by code (college_code_names()), for a
+#'   page whose scope can hold several colleges; its lists name each row's.
+thisTermSignalsServer <- function(id, payload, college_names = NULL) {
   moduleServer(id, function(input, output, session) {
+    # The lists name a row's college and part of term, and leave out what the
+    # scope holds to one value: the term always, the college under one college
+    # or one department.
+    places <- reactive(registration_place_coldefs(this_term_fixed_columns(payload()$scope), college_names))
     # The heading, on a page that names the section for its term.
     output$tt_title <- renderText(fmt_term(payload()$scope$term))
     # Each screen's card opens the screen's courses in a list under the cards,
@@ -93,7 +99,8 @@ thisTermSignalsServer <- function(id, payload) {
       output[[paste0("tt_list_", key)]] <- reactable::renderReactable({
         p <- payload()
         registration_screen_table(p$screens[[key]], key,
-                                  nav = list(dept_code = p$scope[["dept_code"]], level = p$scope[["level"]]))
+                                  nav = list(dept_code = p$scope[["dept_code"]], level = p$scope[["level"]]),
+                                  places = places())
       })
     })
     output$tt_guide <- renderUI(registration_watch_guide(payload()$plot))
@@ -114,7 +121,7 @@ thisTermSignalsServer <- function(id, payload) {
         rows <- w$courses[w$courses$family == f, ]
         req(nrow(rows) > 0)
         registration_watch_table(rows, several_terms = length(w$meta$terms) > 1,
-                                 wording = regstats_count_wording(w$courses$at_census))
+                                 wording = regstats_count_wording(w$courses$at_census), places = places())
       })
     })
   })
@@ -193,7 +200,13 @@ registration_watch_family_ui <- function(watch, family, plot_id, table_id) {
 #' @param rows The group's rows of `build_registration_watch()$courses`.
 #' @param several_terms TRUE when the run read more than one term.
 #' @param wording [regstats_count_wording()] over every listed row.
-registration_watch_table <- function(rows, several_terms, wording) {
+#' @param places [registration_place_coldefs()], to name the college and the
+#'   part of term; NULL gives each as its code.
+registration_watch_table <- function(rows, several_terms, wording, places = NULL) {
+  columns <- function(cols) {
+    if (!is.null(places)) cols[names(places)] <- places
+    cols
+  }
   df <- rows %>%
     dplyr::select(dplyr::any_of(if (several_terms) "term"), label, subject_course, course_title,
                   campus, college, part_term, students, census_enrl, census_enrl_mean,
@@ -203,7 +216,7 @@ registration_watch_table <- function(rows, several_terms, wording) {
     theme = cedar_tbl_theme, striped = TRUE, highlight = TRUE, compact = TRUE,
     defaultPageSize = 10, showPageSizeOptions = TRUE, pageSizeOptions = c(10, 25, 100),
     defaultColDef = reactable::colDef(na = "\u2014"),
-    columns = list(
+    columns = columns(list(
       term             = reactable::colDef(name = "Term", maxWidth = 75),
       label            = reactable::colDef(name = "Pattern", minWidth = 130),
       subject_course   = reactable::colDef(name = "Course", minWidth = 90),
@@ -224,7 +237,7 @@ registration_watch_table <- function(rows, several_terms, wording) {
       waiting          = reactable::colDef(name = "Waiting", maxWidth = 80, align = "right"),
       n_screens        = reactable::colDef(name = "Screens", maxWidth = 80, align = "right"),
       at_census        = reactable::colDef(show = FALSE)
-    )[names(df)]
+    ))[names(df)]
   )
 }
 

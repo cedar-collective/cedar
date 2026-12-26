@@ -79,6 +79,21 @@ test_that("This Term's scope is checked, and says whether its thresholds are the
   expect_error(this_term_scope(NULL, "202710", "ABQ", NULL, th, th, part = "2H"), "Unknown part of term")
 })
 
+test_that("a list leaves out what the page's scope holds to one value", {
+  th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]
+  # The term is the section's own, so it is never a column. The college is
+  # one when every college is read, and is left out under one college.
+  expect_equal(this_term_fixed_columns(this_term_scope(NULL, "202710", c("ABQ", "EA"), NULL, th, th)), "term")
+  expect_equal(this_term_fixed_columns(this_term_scope("AS", "202710", c("ABQ", "EA"), NULL, th, th)),
+               c("term", "college"))
+  # A built payload's scope carries the college's name too; it reads the same.
+  built <- build_this_term_signals(test_students, test_sections, test_course_terms,
+                                   this_term_scope(NULL, 202080L, c("ABQ", "EA"), "lower", th, th), test_dims)
+  expect_equal(this_term_fixed_columns(built$scope), "term")
+  expect_error(this_term_fixed_columns(list(college = "AS")), "its one term")
+  expect_error(this_term_fixed_columns(list(college = "AS", term = c(202710L, 202680L))), "its one term")
+})
+
 test_that("This Term keeps to the parts of the term a reader picks", {
   th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]
   run <- function(part, formats = CEDAR_SECTION_FORMATS) {

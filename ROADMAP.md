@@ -140,9 +140,15 @@ unusually; provost: cross-college patterns and risks).
   the Regstats page and is not moved, since Projections answers its question
   with a number for the courses it forecasts, and a course's detail there now
   names its feeder courses with their change in the term just finished
-  (2026-12-26). Proposed, not yet decided: College opens on All colleges
-  with a short UNM overview above the cards; a Courses menu entry that opens
-  this page on All colleges once Regstats' own page goes. Still to add, each
+  (2026-12-26). The section is headed by the term it reads, never "This
+  Term", and its lists name the college and the part of term in place of
+  codes (2026-12-26; what is left, ISSUES M122 and M124). Decided 2026-12-26
+  (the user) for the UNM overview, not yet built: the colleges may be set
+  side by side in one chart there, each against its own usual; figures only,
+  no written points of interest for now. Proposed, not yet decided: College
+  opens on All colleges, and which four figures the overview holds; a
+  Courses menu entry that opens this page on All colleges once Regstats' own
+  page goes. Still to add, each
   read from its own page's counting: Holds by
   college (students), no open seats and sections running small (courses).
 - [ ] **A College control on every Bird's Eye page** (the user's plan of

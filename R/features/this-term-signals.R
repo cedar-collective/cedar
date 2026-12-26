@@ -255,6 +255,25 @@ this_term_screens <- function(flagged) {
   stats::setNames(lapply(keys, function(k) dplyr::ungroup(flagged[[k]])), keys)
 }
 
+#' The columns of a list that the page's scope holds to one value
+#'
+#' A list under a card repeats nothing the page has already said: the term is
+#' the section's own, and a run for one college or one department has one
+#' college to name.
+#'
+#' @param scope A payload's scope: [this_term_scope()]'s, or the Dept
+#'   Dashboard's (`dept_code`; dashboard_this_term()).
+#' @return The columns not to draw: "term", and "college" when the scope is
+#'   one college or one department.
+this_term_fixed_columns <- function(scope) {
+  if (!is.list(scope) || length(scope[["term"]]) != 1L || is.na(scope[["term"]])) {
+    stop("[this-term-signals.R] this_term_fixed_columns() takes a payload's scope, with its one term.",
+         call. = FALSE)
+  }
+  one_unit <- length(scope[["college"]]) > 0L || length(scope[["dept_code"]]) > 0L
+  c("term", if (one_unit) "college")
+}
+
 #' The screens' thresholds in words
 #'
 #' @param th The thresholds (`min_impacted`, `pct_sd`, `min_wait`,

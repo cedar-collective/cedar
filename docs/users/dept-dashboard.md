@@ -43,7 +43,7 @@ students taking departmental courses.
 
 The department's courses that look unusual in the term chosen above, each course set against its own earlier terms of the same season. It is the section the [College](college#the-term-section) page opens on, read here for one department, on the campus and in the term picked on the dashboard.
 
-**The cards** are six lists: more students than usual (**Enrollment Bumps**), fewer (**Enrollment Dips**), students still waiting for a seat (**High Waitlists**), full classes (**Saturation**), and more early drops or late drops than usual (**Early Drops**, **Late Drops**). Each card gives the number of courses on its list and the three with the most students behind it. Press a card and its list opens under the cards; press it again to close the list.
+**The cards** are six lists: more students than usual (**Enrollment Bumps**), fewer (**Enrollment Dips**), students still waiting for a seat (**High Waitlists**), full classes (**Saturation**), and more early drops or late drops than usual (**Early Drops**, **Late Drops**). Each card gives the number of courses on its list and the three with the most students behind it. Press a card and its list opens under the cards; press it again to close the list. A list has no Term or College column, since every row is the term and the department picked above; **Part of term** reads Full term, First half, Second half or Intersession.
 
 **Worth a Look** takes every course on any list once and places it on one of three charts: left to right, its students against its usual number; bottom to top, how much of its seats are taken. The list behind each chart is folded under it.
 
