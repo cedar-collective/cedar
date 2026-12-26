@@ -39,6 +39,8 @@ import { launch, connect, waitFor, waitForIdle, requireIds, waitForSelector, run
 const fail = [];
 const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`); };
 const NS = 'college-';
+// This Term is a section of its own inside the page (thisTermSignalsUI()).
+const TT = `${NS}this_term-`;
 const LINES = ['majors', 'returning', 'enrollment', 'gen_ed', 'dfw', 'online'];
 // The topics whose lines are rates: their figure is the first line's.
 const RATES = ['returning', 'dfw', 'online'];
@@ -70,7 +72,7 @@ const waitShown = async () => {
   await waitForIdle(page, { timeout: 300000 });
 };
 // This Term's cards, as drawn.
-const readCards = (sel = `#${NS}tt_cards .link-card`) => page.$$eval(sel, (els) => els.map((a) => ({
+const readCards = (sel = `#${TT}tt_cards .link-card`) => page.$$eval(sel, (els) => els.map((a) => ({
   tag: a.tagName, opens: a.dataset.cedarTab || '', current: a.getAttribute('aria-current') === 'true',
   box: (({ top, left }) => ({ top: Math.round(top), left: Math.round(left) }))(a.getBoundingClientRect()),
   stripe: getComputedStyle(a).borderLeftColor,
@@ -83,7 +85,7 @@ const readCards = (sel = `#${NS}tt_cards .link-card`) => page.$$eval(sel, (els) 
   courses: Number((a.querySelector('.stat-num')?.firstChild?.textContent || '').replace(/,/g, '')),
   top: [...a.querySelectorAll('.stat-list-label')].map((x) => x.textContent.trim()) })));
 const waitCards = async () => {
-  await waitForSelector(page, `#${NS}tt_cards .link-card`, { timeout: 300000 });
+  await waitForSelector(page, `#${TT}tt_cards .link-card`, { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
 };
 const setNumber = (id, value) => page.evaluate((el, v) => {
@@ -107,8 +109,8 @@ const hex = (rgb) => '#' + (rgb.match(/\d+/g) || []).slice(0, 3).map((n) => Numb
 try {
   await connect(page, { tab: 'college', expect: 'College' });
   await requireIds(page, [`${NS}cp_college`, `${NS}cp_term`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}cp_level`,
-                          `${NS}cp_min_wait`, `${NS}cp_threshold_state`, `${NS}tt_cards`, `${NS}tt_guide`,
-                          `${NS}tt_short`, `${NS}tt_moving`, `${NS}tt_other`, `${NS}method_this_term`,
+                          `${NS}cp_min_wait`, `${NS}cp_threshold_state`, `${TT}tt_cards`, `${TT}tt_guide`,
+                          `${TT}tt_short`, `${TT}tt_moving`, `${TT}tt_other`, `${TT}method_this_term`,
                           `${NS}majors_plot`,
                           `${NS}majors_table`, `${NS}majors_latest`, `${NS}returning_plot`, `${NS}returning_table`,
                           `${NS}enrollment_plot`, `${NS}enrollment_table`, `${NS}gen_ed_plot`, `${NS}gen_ed_table`,
@@ -184,15 +186,15 @@ try {
     return shown.map((el) => ({ title: el.querySelector('.cedar-dashboard-subsection-title')?.textContent.trim() || '',
                                 info: el.querySelector('.rt-page-info')?.textContent || '',
                                 rows: el.querySelectorAll('.rt-tbody .rt-tr:not(.rt-tr-pad)').length }));
-  }, NS);
+  }, TT);
   ok((await openList()).length === 0 && cards.every((c) => !c.current), 'no list is open until a card is pressed');
   const listed = cards.find((c) => c.courses > 0);
   if (listed) {
     const press = (title) => page.evaluate((ns, t) => [...document.querySelectorAll(`#${ns}tt_cards .link-card`)]
-      .find((a) => a.querySelector('.card-eyebrow')?.textContent.trim() === t).click(), NS, title);
+      .find((a) => a.querySelector('.card-eyebrow')?.textContent.trim() === t).click(), TT, title);
     await press(listed.title);
     await waitFor(page, (ns) => [...document.querySelectorAll(`#${ns}tt_lists .screen-list .rt-tbody .rt-tr`)]
-      .some((tr) => tr.offsetParent !== null), { timeout: 60000, args: [NS] });
+      .some((tr) => tr.offsetParent !== null), { timeout: 60000, args: [TT] });
     const shown = await openList();
     const of = Number(((shown[0]?.info || '').match(/of ([\d,]+)/) || [0, String(shown[0]?.rows || 0)])[1].replace(/,/g, ''));
     ok(shown.length === 1 && shown[0].title.includes(listed.title) && of >= listed.courses,
@@ -200,20 +202,20 @@ try {
     ok((await readCards()).filter((c) => c.current).map((c) => c.title).join() === listed.title, 'and its card is marked open');
     await press(listed.title);
     await waitFor(page, (ns) => ![...document.querySelectorAll(`#${ns}tt_lists .screen-list`)].some((el) => el.offsetParent !== null),
-                  { timeout: 15000, args: [NS] });
+                  { timeout: 15000, args: [TT] });
     ok((await openList()).length === 0 && (await readCards()).every((c) => !c.current), 'a second press closes it');
   }
-  const order = await page.evaluate((ns) => {
-    const top = (id) => document.getElementById(`${ns}${id}`).getBoundingClientRect().top;
-    return top('tt_cards') < top('majors_plot');
-  }, NS);
+  const order = await page.evaluate((ns, tt) => {
+    const top = (id) => document.getElementById(id).getBoundingClientRect().top;
+    return top(`${tt}tt_cards`) < top(`${ns}majors_plot`);
+  }, NS, TT);
   ok(order, 'This Term comes before the college\'s students and courses');
   // Each card's colour, as its stripe is drawn.
   const cardColors = await page.evaluate((ns) => [...document.querySelectorAll(`#${ns}tt_cards [data-screen]`)]
-    .map((c) => getComputedStyle(c).getPropertyValue('--card-stripe').trim().toUpperCase()), NS);
+    .map((c) => getComputedStyle(c).getPropertyValue('--card-stripe').trim().toUpperCase()), TT);
   ok(cardColors.length === 6 && cardColors.every((c) => /^#[0-9A-F]{6}$/.test(c)), `each card has its colour (${cardColors})`);
   for (const f of FAMILIES) {
-    const said = await text(`tt_${f}`);
+    const said = await text(`this_term-tt_${f}`);
     const n = Number(((said.match(/([\d,]+) courses? /) || [])[1] || 'NaN').replace(/,/g, ''));
     ok(Number.isFinite(n), `Worth a Look's ${f} group says how many courses it holds (${said.slice(0, 80)})`);
     if (n > 0) {
@@ -221,13 +223,13 @@ try {
         const el = document.getElementById(id);
         return !!el && (el.classList.contains('js-plotly-plot') || !!el.querySelector('.js-plotly-plot') ||
                         /No course in this group/.test(el.textContent || ''));
-      }, { timeout: 60000, args: [`${NS}tt_plot_${f}`] });
+      }, { timeout: 60000, args: [`${TT}tt_plot_${f}`] });
       const drawn = await page.evaluate((id) => {
         const el = document.getElementById(id);
         const gd = el?.classList.contains('js-plotly-plot') ? el : el?.querySelector('.js-plotly-plot');
         return { plot: !!gd, why: /No course in this group/.test(el?.textContent || ''),
                  colors: gd ? gd.data.map((t) => String(t.marker?.color || '').toUpperCase()) : [] };
-      }, `${NS}tt_plot_${f}`);
+      }, `${TT}tt_plot_${f}`);
       ok(drawn.plot || drawn.why, `Worth a Look's ${f} group draws its chart, or says why not`);
       if (drawn.plot) {
         ok(drawn.colors.length > 0 && drawn.colors.every((c) => cardColors.includes(c)),
@@ -236,16 +238,16 @@ try {
       const fold = await page.evaluate((id) => {
         const d = document.getElementById(id).closest('details');
         return d ? { open: d.open, data: d.classList.contains('cedar-fold-data') } : null;
-      }, `${NS}tt_table_${f}`);
+      }, `${TT}tt_table_${f}`);
       ok(fold?.data && !fold.open, `Worth a Look's ${f} list is in the closed data fold under its chart`);
-      await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${NS}tt_table_${f}`);
-      await waitForSelector(page, `#${NS}tt_table_${f} .rt-tbody .rt-tr`, { timeout: 60000 });
+      await page.evaluate((id) => { document.getElementById(id).closest('details').open = true; }, `${TT}tt_table_${f}`);
+      await waitForSelector(page, `#${TT}tt_table_${f} .rt-tbody .rt-tr`, { timeout: 60000 });
     }
   }
   // The guide is in a closed fold, so its words are read, not its drawn text.
-  ok((await page.evaluate((id) => document.getElementById(id)?.textContent.trim().length || 0, `${NS}tt_guide`)) > 200,
+  ok((await page.evaluate((id) => document.getElementById(id)?.textContent.trim().length || 0, `${TT}tt_guide`)) > 200,
      'how to read the charts is written');
-  ok((await page.evaluate((id) => document.getElementById(id)?.textContent.trim().length || 0, `${NS}method_this_term`)) > 400,
+  ok((await page.evaluate((id) => document.getElementById(id)?.textContent.trim().length || 0, `${TT}method_this_term`)) > 400,
      'This Term\'s method is filled');
   const fold = await page.evaluate((id) => {
     const d = document.getElementById(id).closest('details');
@@ -347,7 +349,7 @@ try {
   // ── Every college at once: This Term alone ──
   await page.evaluate((id, v) => document.getElementById(id).selectize.setValue(v), `${NS}cp_college`, 'all');
   await runAndWait(page, `${NS}cp_button`, { timeout: 300000 });
-  await waitForSelector(page, `#${NS}tt_cards .link-card`, { timeout: 300000 });
+  await waitForSelector(page, `#${TT}tt_cards .link-card`, { timeout: 300000 });
   await waitFor(page, (id) => /All colleges/.test(document.getElementById(id)?.textContent || ''),
                 { timeout: 300000, args: [`${NS}scope`] });
   await waitForIdle(page, { timeout: 300000 });

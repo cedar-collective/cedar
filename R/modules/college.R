@@ -2,7 +2,8 @@
 #
 # One college at a glance. First, This Term: what is unusual in its courses
 # in one term, Regstats' screens as cards and Worth a Look
-# (R/features/this-term-signals.R), for the college or for every college. The
+# (R/features/this-term-signals.R; the section itself is thisTermSignalsUI(),
+# modules/registration-watch.R), for the college or for every college. The
 # Term box beside the College box sets that term and nothing else on the
 # page: it opens on the term being registered for, which is the term in
 # session until registration for the next begins. Then two parts kept apart:
@@ -36,16 +37,6 @@
 
 # The college box's value for every college at once: This Term alone.
 COLLEGE_PAGE_ALL <- "all"
-
-# The value of This Term's empty list tab: no screen's list open.
-THIS_TERM_LIST_CLOSED <- "closed"
-
-# This Term's three groups of Worth a Look: each one's subsection, chart and
-# list (ids written out, so the browser suites' selector check finds them).
-COLLEGE_THIS_TERM_FAMILIES <- list(
-  short  = c(ui = "tt_short",  plot = "tt_plot_short",  table = "tt_table_short"),
-  moving = c(ui = "tt_moving", plot = "tt_plot_moving", table = "tt_table_moving"),
-  other  = c(ui = "tt_other",  plot = "tt_plot_other",  table = "tt_table_other"))
 
 # choices    college_page_choices(): college codes named "Name (CODE)".
 # this_term  This Term's settings, as the server takes them: the term it opens
@@ -111,19 +102,10 @@ collegeUI <- function(id, choices, this_term) {
       loading_label = "Reading the college's students and courses…",
       report_type = "college_page", fresh_default = 15L, cached_default = 1L,
       cedar_until_run(ns, "Pick a college, or All colleges, then press Show College.",
-      dashboard_section(
-        "This Term",
+      thisTermSignalsUI(
+        ns("this_term"),
         "The courses that look unusual in the term chosen above, each course set against its own earlier terms of the same season.",
-        concept = "college.this-term", method = uiOutput(ns("method_this_term")),
-        uiOutput(ns("tt_cards")),
-        uiOutput(ns("tt_lists")),
-        info_panel("How to read these charts",
-                   description = "Where a course sits, and its colour, shape and size.",
-                   uiOutput(ns("tt_guide"))),
-        uiOutput(ns("tt_short")),
-        uiOutput(ns("tt_moving")),
-        uiOutput(ns("tt_other"))
-      ),
+        concept = "college.this-term"),
       # Every college at once is This Term alone: the two parts below are one
       # college's lines.
       conditionalPanel("!output.cp_one_college", ns = ns,
@@ -399,53 +381,9 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
 
     # ── This Term ─────────────────────────────────────────────────────────────
 
-    # Each screen's card opens the screen's courses in a list under the cards,
-    # and a second click closes it (www/cedar-navigation.js): the lists are
-    # a hidden tabset (tt_screens, inside tt_lists) whose first tab is empty,
-    # so the page opens with none.
-    output$tt_cards <- renderUI({
-      cards <- term_page()$cards
-      cedar_card_row(compact = TRUE, three = TRUE, role = "group", `aria-label` = "What each list holds",
-          lapply(seq_len(nrow(cards)), function(i) {
-            registration_watch_card(cards[i, ], tabset = session$ns("tt_screens"), closed = THIS_TERM_LIST_CLOSED)
-          }))
-    })
-    output$tt_lists <- renderUI({
-      cards <- term_page()$cards
-      do.call(tabsetPanel, c(
-        list(id = session$ns("tt_screens"), type = "hidden", selected = THIS_TERM_LIST_CLOSED,
-             tabPanelBody(THIS_TERM_LIST_CLOSED)),
-        lapply(seq_len(nrow(cards)), function(i) {
-          tabPanelBody(cards$tab[i], registration_screen_list(cards[i, ], session$ns(paste0("tt_list_", cards$key[i]))))
-        })))
-    })
-    lapply(REGSTATS_TAB_HIGHLIGHTS$key, function(key) {
-      output[[paste0("tt_list_", key)]] <- reactable::renderReactable({
-        tp <- term_page()
-        registration_screen_table(tp$screens[[key]], key, nav = list(dept_code = NULL, level = tp$scope$level))
-      })
-    })
-    output$tt_guide <- renderUI(registration_watch_guide(term_page()$plot))
-    output$method_this_term <- renderUI(do.call(cedar_method_notes, this_term_method_notes(term_page())))
-    lapply(names(COLLEGE_THIS_TERM_FAMILIES), function(f) {
-      ids <- COLLEGE_THIS_TERM_FAMILIES[[f]]
-      output[[ids[["ui"]]]] <- renderUI({
-        registration_watch_family_ui(term_page()$watch, f, session$ns(ids[["plot"]]), session$ns(ids[["table"]]))
-      })
-      output[[ids[["plot"]]]] <- plotly::renderPlotly({
-        pd <- term_page()$plot
-        shiny::validate(shiny::need(any(pd$points$family == f),
-          "No course in this group has both an earlier offering and usable seats to place on the chart."))
-        plot_registration_watch(pd, f)
-      })
-      output[[ids[["table"]]]] <- reactable::renderReactable({
-        w <- term_page()$watch
-        rows <- w$courses[w$courses$family == f, ]
-        req(nrow(rows) > 0)
-        registration_watch_table(rows, several_terms = length(w$meta$terms) > 1,
-                                 wording = regstats_count_wording(w$courses$at_census))
-      })
-    })
+    # The section is the shared one (modules/registration-watch.R), drawn over
+    # this run's payload.
+    thisTermSignalsServer("this_term", term_page)
 
     # ── One college's lines ───────────────────────────────────────────────────
 

@@ -1,17 +1,116 @@
-# registration-watch.R — what Regstats and the College page's This Term show
-# alike (Shiny UI helpers)
+# registration-watch.R — the This Term section, and what it and Regstats show
+# alike (a Shiny module and its UI helpers)
 #
-# Each screen's card, Worth a Look's group of a chart and its ranked list, the
-# list's table and how to read the charts. Regstats opens a tab from a card;
-# the College page links a card to the page that lists its courses. No
+# thisTermSignalsUI() / thisTermSignalsServer() are the This Term section as a
+# page mounts it: the six screens' cards, the list a card opens under them,
+# how to read the charts, and Worth a Look's three groups. The College page
+# mounts it for a college or for every college; a page that holds a run of the
+# screens for its own scope mounts the same section over
+# read_this_term_signals().
+#
+# The helpers under it are each screen's card, Worth a Look's group of a chart
+# and its ranked list, the list's table and how to read the charts. Regstats
+# opens a tab from a card; This Term opens a screen's list under its cards. No
 # business logic: the payloads are get_reg_stats()'s, read by
 # regstats_tab_highlights() and build_registration_watch().
 #
 # Exported functions:
+#   thisTermSignalsUI(id, sentence, concept), thisTermSignalsServer(id, payload)
 #   registration_watch_card(h, selected, tabset, href)
 #   registration_watch_family_ui(watch, family, plot_id, table_id)
 #   registration_watch_table(rows, several_terms, wording)
 #   registration_watch_guide(plot_data)
+
+# The value of This Term's empty list tab: no screen's list open.
+THIS_TERM_LIST_CLOSED <- "closed"
+
+# This Term's three groups of Worth a Look: each one's subsection, chart and
+# list (ids written out, so the browser suites' selector check finds them).
+THIS_TERM_FAMILY_IDS <- list(
+  short  = c(ui = "tt_short",  plot = "tt_plot_short",  table = "tt_table_short"),
+  moving = c(ui = "tt_moving", plot = "tt_plot_moving", table = "tt_table_moving"),
+  other  = c(ui = "tt_other",  plot = "tt_plot_other",  table = "tt_table_other"))
+
+#' The This Term section
+#'
+#' @param id The section's id on its page.
+#' @param sentence What the section answers on this page, in one sentence.
+#' @param concept The section's paragraph in docs/_data/concepts.yml.
+thisTermSignalsUI <- function(id, sentence, concept) {
+  ns <- NS(id)
+  dashboard_section(
+    "This Term", sentence,
+    concept = concept, method = uiOutput(ns("method_this_term")),
+    uiOutput(ns("tt_cards")),
+    uiOutput(ns("tt_lists")),
+    info_panel("How to read these charts",
+               description = "Where a course sits, and its colour, shape and size.",
+               uiOutput(ns("tt_guide"))),
+    uiOutput(ns("tt_short")),
+    uiOutput(ns("tt_moving")),
+    uiOutput(ns("tt_other"))
+  )
+}
+
+#' Draws the This Term section
+#'
+#' @param id The id thisTermSignalsUI() was given.
+#' @param payload reactive: the page's This Term payload, a scope and
+#'   read_this_term_signals()'s parts (build_this_term_signals() for a
+#'   college). A Waiting count carries the scope's `dept_code` and `level` to
+#'   the Waitlists page.
+thisTermSignalsServer <- function(id, payload) {
+  moduleServer(id, function(input, output, session) {
+    # Each screen's card opens the screen's courses in a list under the cards,
+    # and a second click closes it (www/cedar-navigation.js): the lists are
+    # a hidden tabset (tt_screens, inside tt_lists) whose first tab is empty,
+    # so the page opens with none.
+    output$tt_cards <- renderUI({
+      cards <- payload()$cards
+      cedar_card_row(compact = TRUE, three = TRUE, role = "group", `aria-label` = "What each list holds",
+          lapply(seq_len(nrow(cards)), function(i) {
+            registration_watch_card(cards[i, ], tabset = session$ns("tt_screens"), closed = THIS_TERM_LIST_CLOSED)
+          }))
+    })
+    output$tt_lists <- renderUI({
+      cards <- payload()$cards
+      do.call(tabsetPanel, c(
+        list(id = session$ns("tt_screens"), type = "hidden", selected = THIS_TERM_LIST_CLOSED,
+             tabPanelBody(THIS_TERM_LIST_CLOSED)),
+        lapply(seq_len(nrow(cards)), function(i) {
+          tabPanelBody(cards$tab[i], registration_screen_list(cards[i, ], session$ns(paste0("tt_list_", cards$key[i]))))
+        })))
+    })
+    lapply(REGSTATS_TAB_HIGHLIGHTS$key, function(key) {
+      output[[paste0("tt_list_", key)]] <- reactable::renderReactable({
+        p <- payload()
+        registration_screen_table(p$screens[[key]], key,
+                                  nav = list(dept_code = p$scope[["dept_code"]], level = p$scope[["level"]]))
+      })
+    })
+    output$tt_guide <- renderUI(registration_watch_guide(payload()$plot))
+    output$method_this_term <- renderUI(do.call(cedar_method_notes, this_term_method_notes(payload())))
+    lapply(names(THIS_TERM_FAMILY_IDS), function(f) {
+      ids <- THIS_TERM_FAMILY_IDS[[f]]
+      output[[ids[["ui"]]]] <- renderUI({
+        registration_watch_family_ui(payload()$watch, f, session$ns(ids[["plot"]]), session$ns(ids[["table"]]))
+      })
+      output[[ids[["plot"]]]] <- plotly::renderPlotly({
+        pd <- payload()$plot
+        shiny::validate(shiny::need(any(pd$points$family == f),
+          "No course in this group has both an earlier offering and usable seats to place on the chart."))
+        plot_registration_watch(pd, f)
+      })
+      output[[ids[["table"]]]] <- reactable::renderReactable({
+        w <- payload()$watch
+        rows <- w$courses[w$courses$family == f, ]
+        req(nrow(rows) > 0)
+        registration_watch_table(rows, several_terms = length(w$meta$terms) > 1,
+                                 wording = regstats_count_wording(w$courses$at_census))
+      })
+    })
+  })
+}
 
 #' One screen's card: its count of courses and the courses with the most
 #' behind its flag
