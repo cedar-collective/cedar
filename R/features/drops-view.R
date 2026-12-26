@@ -440,9 +440,9 @@ drops_method_notes <- function(payload, section, by = NULL) {
       left_out = c(
         paste0("A course with fewer than two earlier terms, or whose earlier terms never differed, has no usual ",
                "range and is not judged: ", fmt_count(cm$unscreened[["late"]]), " courses for withdrawals and ",
-               fmt_count(cm$unscreened[["early"]]), " for early drops this term."),
+               fmt_count(cm$unscreened[["early"]]), " for early drops in ", fmt_term(cm$term), "."),
         paste0("A course with fewer than ", m$min_term_n, " students at census is listed with its counts, and no share."),
-        "A course with no drop and no withdrawal this term is not listed."),
+        paste0("A course with no drop and no withdrawal in ", fmt_term(cm$term), " is not listed.")),
       caution = paste(
         caution, "A course on the list is unusual for itself; with many courses, some will be above their usual",
         "range by chance."),
@@ -467,7 +467,7 @@ drops_method_notes <- function(payload, section, by = NULL) {
       classification = paste(
         "A student's class standing is where they stood when the term began, from their record the term before.",
         "A student in their first term here is a group of their own. One whose standing is not on record is under",
-        "Not known, as is one whose record before this term is missing."),
+        "Not known, as is one whose record before that term is missing."),
       first_term = paste(
         "A student's first term here is their first term at their level on the record: apart for those who arrived",
         "first-time and those who arrived as a transfer. A continuing student had an earlier term at the level.",

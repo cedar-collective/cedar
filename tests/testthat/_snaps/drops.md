@@ -143,9 +143,9 @@
       [2] "Most Students Lost is sorted by late withdrawals, then early drops; More Than Their Usual by how many students are above the usual range."                                                                                                                           
       
       $left_out
-      [1] "A course with fewer than two earlier terms, or whose earlier terms never differed, has no usual range and is not judged: 6 courses for withdrawals and 6 for early drops this term."
-      [2] "A course with fewer than 30 students at census is listed with its counts, and no share."                                                                                            
-      [3] "A course with no drop and no withdrawal this term is not listed."                                                                                                                   
+      [1] "A course with fewer than two earlier terms, or whose earlier terms never differed, has no usual range and is not judged: 6 courses for withdrawals and 6 for early drops in Fall 2020."
+      [2] "A course with fewer than 30 students at census is listed with its counts, and no share."                                                                                               
+      [3] "A course with no drop and no withdrawal in Fall 2020 is not listed."                                                                                                                   
       
       $caution
       [1] "The class list records that a student dropped a course, not why they did. A course on the list is unusual for itself; with many courses, some will be above their usual range by chance."
@@ -170,7 +170,7 @@
       $count
       [1] "An early drop is a course dropped before the drop deadline. It leaves no grade on the record. The share is a term's early drops divided by all its registrations, the early drops included."                                                                                   
       [2] "A late withdrawal is a course withdrawn from after the drop deadline. It leaves a W, counts as a DFW, and its credits count as attempted. The share is a term's late withdrawals divided by its students at census."                                                           
-      [3] "A student's class standing is where they stood when the term began, from their record the term before. A student in their first term here is a group of their own. One whose standing is not on record is under Not known, as is one whose record before this term is missing."
+      [3] "A student's class standing is where they stood when the term began, from their record the term before. A student in their first term here is a group of their own. One whose standing is not on record is under Not known, as is one whose record before that term is missing."
       [4] "Each line is one class standing, and the dotted line is every student together. A class standing is drawn when it holds at least 5% of the latest term's registrations or students at census, up to the 6 largest. The table has every one, in the latest complete term."      
       
       $compare

@@ -372,7 +372,7 @@ dropsServer <- function(id, course_terms, attempts, student_terms, dims, edges, 
       t <- usual(); req(t, nrow(t$rows) > 0L)
       .dfw_rates_table(t$rows, c(course_cols(), list(
         what = reactable::colDef(name = "Students who", minWidth = 120),
-        count = cedar_count_coldef("This term"),
+        count = cedar_count_coldef(fmt_term(t$term)),
         # Both at one decimal, as Regstats shows the same two numbers.
         usual = reactable::colDef(name = "Usual", align = "right", format = reactable::colFormat(digits = 1)),
         earlier_terms = cedar_count_coldef("Earlier terms"),

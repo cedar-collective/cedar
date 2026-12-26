@@ -710,10 +710,8 @@ test_that("a page names the term: \"this term\" does not grow, and the backlog s
   allowance <- c(
     "R/features/course-report.R" = 1L,
     "R/features/degree-explorer.R" = 1L,
-    "R/features/drops-view.R" = 3L,
     "R/features/enrollment-projection-view.R" = 1L,
     "R/features/low-enrollment.R" = 3L,
-    "R/modules/drops.R" = 1L,
     "R/modules/graduation-summary.R" = 1L,
     "R/modules/retention-dashboard.R" = 1L,
     "R/modules/seatfinder.R" = 3L

@@ -8523,12 +8523,11 @@ says which.
 **M124 — Pages say "this term" where they could name the term.** Open; found
 2026-12-26, when the user ruled that no page says "this term" ("everyone has a
 different term in mind. Just say what term it is"). The College page's opening
-section and the whole Dept Dashboard were changed that day; 15 uses remain in
-nine files, held by a ratchet in `test-architecture.R`: Open Seats
-(`R/modules/seatfinder.R` 3), Low Enrollment (`R/features/low-enrollment.R`
-3), Drops (`R/features/drops-view.R` 3, `R/modules/drops.R` 1, a column headed
-"This term"), and one each in Retention, Graduation, Degree Explorer, Course
-Dynamics and Projections. Page text held in YAML says it too and is not
+section, the whole Dept Dashboard and the Drops page were changed that day; 11
+uses remain in seven files, held by a ratchet in `test-architecture.R`: Open
+Seats (`R/modules/seatfinder.R` 3), Low Enrollment
+(`R/features/low-enrollment.R` 3), and one each in Retention, Graduation,
+Degree Explorer, Course Dynamics and Projections. Page text held in YAML says it too and is not
 counted (`docs/_data/definitions.yml`, the Regstats definition;
 `docs/_data/concepts.yml`, Low Enrollment's two paragraphs), as do the user
 guides (`docs/users/`: regstats, open-seats).
