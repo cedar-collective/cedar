@@ -1,9 +1,12 @@
 # College (Shiny module)
 #
-# One college at a glance. First, This Term: what is unusual in its courses'
-# registration for the term being registered for, Regstats' screens as cards
-# and Worth a Look (R/features/this-term-signals.R), for the college or for
-# every college. Then two parts kept apart: the students whose major
+# One college at a glance. First, This Term: what is unusual in its courses
+# in one term, Regstats' screens as cards and Worth a Look
+# (R/features/this-term-signals.R), for the college or for every college. The
+# Term box beside the College box sets that term and nothing else on the
+# page: it opens on the term being registered for, which is the term in
+# session until registration for the next begins. Then two parts kept apart:
+# the students whose major
 # is in it and the courses it teaches. Each topic is a row of its own, the full
 # width: its one figure (a count topic's lines added together, a rate topic's
 # first line) beside the chart of the college's own lines from a Bird's Eye
@@ -19,13 +22,13 @@
 # result as it is built, and a run that built nothing is timed apart from one
 # that did, so each of its two estimates is read from runs of its own kind.
 #
-# This Term is built ahead for every college and for all of them, at the
-# standard settings (college_this_term_preload_jobs(), from global.R); a
-# reader's own levels or thresholds are built for them when they press Show
-# College, in a few seconds.
+# This Term is built ahead for every college and for all of them, in the term
+# it opens on and at the standard settings (college_this_term_preload_jobs(),
+# from global.R); another term, or a reader's own levels or thresholds, is
+# built when they press Show College, in a few seconds.
 #
 # Exported functions:
-#   collegeUI(id, choices, thresholds), collegeServer(id, ...)
+#   collegeUI(id, choices, this_term), collegeServer(id, ...)
 #   college_page_jobs(tables, college, home_campuses, dfw_offers)
 #   college_this_term_job(tables, scope), college_this_term_preload_jobs(tables, colleges, term, campus, thresholds)
 
@@ -44,11 +47,14 @@ COLLEGE_THIS_TERM_FAMILIES <- list(
   moving = c(ui = "tt_moving", plot = "tt_plot_moving", table = "tt_table_moving"),
   other  = c(ui = "tt_other",  plot = "tt_plot_other",  table = "tt_table_other"))
 
-# choices     college_page_choices(): college codes named "Name (CODE)".
-# thresholds  the screens' standard thresholds (cedar_regstats_thresholds), the
-#             settings This Term opens on.
-collegeUI <- function(id, choices, thresholds) {
+# choices    college_page_choices(): college codes named "Name (CODE)".
+# this_term  This Term's settings, as the server takes them: the term it opens
+#            on (`term`), the terms it offers (`terms`, this_term_choices())
+#            and the screens' standard thresholds (`thresholds`).
+collegeUI <- function(id, choices, this_term) {
   ns <- NS(id)
+  thresholds <- this_term$thresholds
+  term_choices <- stats::setNames(as.character(this_term$terms), vapply(this_term$terms, fmt_term, character(1)))
   # One topic, a row: its heading and sentence, its one figure beside its
   # chart (cedar_takeaway()), then its data and links (ids written out, so
   # the browser suites' selector check can find them). A chart of many lines
@@ -68,17 +74,20 @@ collegeUI <- function(id, choices, thresholds) {
   tagList(
     filter_bar(
       "College",
-      "One college at a glance: what is unusual in its courses this term, then its students and its courses, term by term.",
+      "One college at a glance: what is unusual in its courses in one term, then its students and its courses, term by term.",
       fluidRow(
         # The session's college is put in here and runs the page; the page reads it on its run.
         column(4, cedar_carried_input(
           selectizeInput(ns("cp_college"), "College",
                          choices = c("Pick a college" = "", "All colleges" = COLLEGE_PAGE_ALL, choices)),
           "college")),
+        # This Term's term: the two parts under This Term read every term.
+        column(2, selectizeInput(ns("cp_term"), "Term", choices = term_choices,
+                                 selected = as.character(this_term$term))),
         column(2, filter_actions(
           cedar_requires(actionButton(ns("cp_button"), "Show College", class = "btn-primary", icon = icon("play")),
-                         c(ns("cp_college"), ns("cp_level")),
-                         "Pick a college, or All colleges, and at least one course level."),
+                         c(ns("cp_college"), ns("cp_term"), ns("cp_level")),
+                         "Pick a college, or All colleges, a term and at least one course level."),
           cedar_link_menu(ns("cp_copy_url"))))
       ),
       fluidRow(
@@ -104,7 +113,7 @@ collegeUI <- function(id, choices, thresholds) {
       cedar_until_run(ns, "Pick a college, or All colleges, then press Show College.",
       dashboard_section(
         "This Term",
-        "What is unusual in its courses' registration for the term students are registering for, each course set against its own earlier terms.",
+        "The courses that look unusual in the term chosen above, each course set against its own earlier terms of the same season.",
         concept = "college.this-term", method = uiOutput(ns("method_this_term")),
         uiOutput(ns("tt_cards")),
         uiOutput(ns("tt_lists")),
@@ -273,8 +282,9 @@ COLLEGE_PAGE_LINKS <- list(
 # courses, course_codes   the course dimension, for the Gen Ed courses.
 # home_campuses, dfw_offers  as college_page_jobs() takes them.
 # registrations  cedar_registrations, for This Term's screens.
-# this_term  list(term, campus, thresholds): the term being registered for,
-#          the teaching campuses read and the standard thresholds.
+# this_term  list(term, terms, campus, thresholds): the term This Term opens
+#          on (the one being registered for), the terms it offers, the
+#          teaching campuses read and the standard thresholds.
 # active   reactive: TRUE while College is the open tab.
 collegeServer <- function(id, student_terms, attempts, degrees, programs, applicants, dims, edges,
                           sections, course_terms, formats, courses, course_codes, home_campuses, dfw_offers,
@@ -285,10 +295,10 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
     setting_ids <- c("cp_level", paste0("cp_", names(THIS_TERM_THRESHOLDS)))
     # This Term's scope as a run read it.
     term_scope <- function(s) this_term_scope(
-      if (identical(s$cp_college, COLLEGE_PAGE_ALL)) NULL else s$cp_college, this_term$term, this_term$campus,
+      if (identical(s$cp_college, COLLEGE_PAGE_ALL)) NULL else s$cp_college, s$cp_term, this_term$campus,
       s$cp_level, stats::setNames(lapply(names(THIS_TERM_THRESHOLDS), function(k) s[[paste0("cp_", k)]]),
                                   names(THIS_TERM_THRESHOLDS)),
-      this_term$thresholds)
+      this_term$thresholds, offered = this_term$terms)
     tables <- list(
       headcount = list(programs = programs, dims = dims),
       retention = list(student_terms = student_terms, attempts = attempts, degrees = degrees, programs = programs,
@@ -300,11 +310,13 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
                      edges = edges, formats = formats))
 
     cedar_copy_url_observer(input, session, "cp_copy_url", spec_title = "College",
-                            values_fn = function() c(list(college = input$cp_college, level = input$cp_level),
+                            values_fn = function() c(list(college = input$cp_college, term = input$cp_term,
+                                                          level = input$cp_level),
                               stats::setNames(lapply(names(THIS_TERM_THRESHOLDS), function(k) input[[paste0("cp_", k)]]),
                                               names(THIS_TERM_THRESHOLDS))))
     run <- cedar_run_trigger(input, session, "cp_button", spec_title = "College")
-    shown <- cedar_shown_scope(input, session, run, active, c("cp_college", setting_ids), spec_title = "College")
+    shown <- cedar_shown_scope(input, session, run, active, c("cp_college", "cp_term", setting_ids),
+                               spec_title = "College")
     # The prompt stands where the tiles go until a college is shown.
     cedar_ran_output(output, reactive({ s <- shown(); !is.null(s) && nzchar(s$cp_college %||% "") }))
     # Every college at once shows This Term alone.

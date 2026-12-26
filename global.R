@@ -624,11 +624,13 @@ cedar_retention_colleges <- if (cedar_preload_colleges == "1") {
 }
 message("[global.R] Retention built ahead for ", length(cedar_retention_colleges), " colleges, falls only")
 # The colleges the College page offers, and what its This Term section reads:
-# the term being registered for, the campuses Regstats opens on and the
-# screens' standard thresholds. ui.R, server.R and the preload below read them.
+# the term being registered for, which it opens on, the terms a reader may
+# pick in its place, the campuses Regstats opens on and the screens' standard
+# thresholds. ui.R, server.R and the preload below read them.
 cedar_college_page_choices <- college_page_choices(data_objects[["cedar_dims"]], data_objects[["cedar_student_terms"]],
                                                    data_objects[["cedar_attempts"]])
 cedar_this_term_settings <- list(term = cedar_default_reg_term,
+                                 terms = this_term_choices(data_objects[["cedar_terms"]], cedar_default_reg_term),
                                  campus = cedar_campus_default(data_objects[["cedar_sections"]]),
                                  thresholds = cedar_regstats_thresholds)
 # The tables Holds' two tabs read, for the preload here and the page (server.R).

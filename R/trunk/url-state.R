@@ -99,7 +99,7 @@ CEDAR_SHARE_SPECS <- list(
   ),
   "College" = list(
     slug = "college", prefix = "college-cp", sep = "_", run = "button",
-    fields = c("college", "level", "min_impacted", "pct_sd", "chronic_fill_rate", "min_wait",
+    fields = c("college", "term", "level", "min_impacted", "pct_sd", "chronic_fill_rate", "min_wait",
                "min_sat_terms"),
     overlay = "college-load-loading-overlay",
     types = list(min_impacted = "numeric", pct_sd = "numeric", chronic_fill_rate = "numeric",

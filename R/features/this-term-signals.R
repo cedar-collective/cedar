@@ -9,13 +9,17 @@
 # is counted here: get_reg_stats() screens, and the two readers shape.
 #
 # The section reads one term, its campuses and its course levels, under the
-# screens' thresholds; a reader may change the levels and the thresholds, and
-# the scope says whether the run is on the standard ones. The result is the
+# screens' thresholds. It opens on the term being registered for (the term in
+# session until registration for the next begins: cedar_registration_term());
+# a reader may pick another term the class lists hold, and change the levels
+# and the thresholds, and the scope says whether the run is on the standard
+# ones. The result is the
 # page's own, kept by the module (cedar_shared_result()), so get_reg_stats()
 # is asked not to keep its day's file (`disk_cache = FALSE`).
 #
 #   THIS_TERM_LEVELS                the course levels it offers
 #   THIS_TERM_THRESHOLDS            the thresholds it reads, with their labels
+#   this_term_choices()             the terms it offers
 #   this_term_scope()               a run's scope, checked
 #   build_this_term_signals()       the payload
 #   regstats_threshold_sentences()  the thresholds in words (Regstats' too)
@@ -34,25 +38,57 @@ THIS_TERM_THRESHOLDS <- c(min_impacted = "Min Impacted", pct_sd = "Min SDs",
                           chronic_fill_rate = "Chronic Fill Rate",
                           min_wait = "Min Waiting", min_sat_terms = "Min Terms at Cap")
 
+#' The terms This Term offers
+#'
+#' Every term the loaded class lists and schedule both hold: a term with no
+#' class list has no students to count, and one with no schedule no seats to
+#' set them against. The term the section opens on is always offered, as it
+#' has been read since the section was built, whatever it holds: it is a
+#' setting (`cedar_default_term`) until registration for a later term begins.
+#'
+#' @param terms `cedar_terms`.
+#' @param opens_on The term the section opens on (`cedar_default_reg_term`).
+#' @return Integer term codes, newest first, `opens_on` among them.
+this_term_choices <- function(terms, opens_on) {
+  missing <- setdiff(c("term", "is_enrolled", "section_rows"), names(terms))
+  if (length(missing) > 0L) {
+    stop("[this-term-signals.R] this_term_choices() needs cedar_terms column(s): ",
+         paste(missing, collapse = ", "), call. = FALSE)
+  }
+  opens_on <- suppressWarnings(as.integer(opens_on))
+  if (length(opens_on) != 1L || is.na(opens_on)) {
+    stop("[this-term-signals.R] this_term_choices() needs the one term This Term opens on.", call. = FALSE)
+  }
+  held <- terms$is_enrolled %in% TRUE & !is.na(terms$section_rows) & terms$section_rows > 0L
+  sort(unique(c(as.integer(terms$term[held]), opens_on)), decreasing = TRUE)
+}
+
 #' A This Term run's scope, checked
 #'
 #' @param college A college code, or NULL (or "") for every college.
-#' @param term One term code: the term being registered for.
+#' @param term One term code: the term being registered for, or the term a
+#'   reader picked.
 #' @param campus The teaching campuses read.
 #' @param level Course levels (`THIS_TERM_LEVELS` names); none reads every level.
 #' @param thresholds The five screens' thresholds (`THIS_TERM_THRESHOLDS`).
 #' @param standard The standard thresholds, to say whether a run is on them.
+#' @param offered The terms a reader may pick ([this_term_choices()]); given,
+#'   `term` must be one of them.
 #' @return A list: `college` (NULL for every college), `term` (integer),
 #'   `campus`, `level` (NULL for every level), `thresholds` (numeric, in
 #'   `THIS_TERM_THRESHOLDS` order) and `standard` (TRUE when every threshold
 #'   is its standard value).
-this_term_scope <- function(college, term, campus, level, thresholds, standard) {
+this_term_scope <- function(college, term, campus, level, thresholds, standard, offered = NULL) {
   college <- as.character(college %||% character(0))
   college <- college[nzchar(college)]
   if (length(college) > 1L) stop("[this-term-signals.R] This Term reads one college, or every college.", call. = FALSE)
   term <- suppressWarnings(as.integer(term))
   if (length(term) != 1L || is.na(term)) {
     stop("[this-term-signals.R] This Term reads one term, as a term code.", call. = FALSE)
+  }
+  if (!is.null(offered) && !term %in% as.integer(offered)) {
+    stop("[this-term-signals.R] This Term does not offer ", term, ": it has no class list or no schedule on file.",
+         call. = FALSE)
   }
   campus <- sort(unique(as.character(campus)))
   if (length(campus) == 0L) stop("[this-term-signals.R] This Term needs its campuses.", call. = FALSE)

@@ -68,6 +68,23 @@ test_that("This Term's scope is checked, and says whether its thresholds are the
                "number for min_wait")
 })
 
+test_that("This Term offers the terms with a class list and a schedule, and the term it opens on", {
+  # The fixture terms: Spring 2019 (a schedule only), Spring, Summer and Fall
+  # 2020, Spring 2021 (each with a schedule and a class list).
+  terms <- build_cedar_terms(test_students, sections = test_sections, degrees = test_degrees)
+  offered <- this_term_choices(terms, 202110L)
+  expect_identical(offered, c(202110L, 202080L, 202060L, 202010L))
+  # The term it opens on is offered whatever it holds: the setting can name a
+  # term nobody has registered for yet.
+  expect_identical(this_term_choices(terms, "201910"), c(offered, 201910L))
+  expect_error(this_term_choices(terms[c("term", "is_enrolled")], 202110L), "section_rows")
+  expect_error(this_term_choices(terms, NA), "one term")
+  # A run reads a term on offer, and no other.
+  th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]
+  expect_identical(this_term_scope(NULL, "202080", "ABQ", NULL, th, th, offered = offered)$term, 202080L)
+  expect_error(this_term_scope(NULL, "201910", "ABQ", NULL, th, th, offered = offered), "does not offer 201910")
+})
+
 test_that("This Term's words: its text preview and how it is counted", {
   testthat::local_edition(3)
   th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]

@@ -788,7 +788,7 @@ nav_panel(
 nav_panel(
   title = "College",
   icon = icon("building-columns"),
-  collegeUI("college", cedar_college_page_choices, cedar_regstats_thresholds)
+  collegeUI("college", cedar_college_page_choices, cedar_this_term_settings)
 ),
 
 # Departments menu: one department's current term (Dept Dashboard) and its

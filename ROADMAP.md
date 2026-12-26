@@ -126,10 +126,17 @@ unusually; provost: cross-college patterns and risks).
   for its students; census, Gen Ed census by area, lower-division DFW and
   delivery for its courses (2026-12-14). This Term opens the page (2026-12-19):
   Regstats' cards and Worth a Look for the term being registered for, a college
-  or every college, with the levels and thresholds in a fold. Next (the
-  user's plan of 2026-12-18): each card opens the topic page that holds its
-  list (waitlists, drops, open seats) in place of Regstats, then Regstats is
-  retired. Still to add, each read from its own page's counting: Holds by
+  or every college, with the levels and thresholds in a fold; each card opens
+  its screen's list under the cards (2026-12-20), and a Term box beside
+  College reads any term on file in place of the one the page opens on
+  (2026-12-26). Regstats is to be retired into this page (the user's plan of
+  2026-12-18). What Regstats still does that nothing else does, to settle
+  first: a campus other than the main and online ones, and a part of term; one
+  department (the Dept Dashboard still shows Enrollment Signals); and
+  Downstream Concerns, which has no other home. Proposed, not yet decided: a
+  Courses menu entry that opens this page on All colleges once Regstats' own
+  page goes. Still to add, each
+  read from its own page's counting: Holds by
   college (students), no open seats and sections running small (courses).
 - [ ] **A College control on every Bird's Eye page** (the user's plan of
   2026-12-19): each page reads one college's courses or students beside UNM's,
