@@ -25,6 +25,9 @@ test_that("This Term is Regstats' own screens for the scope, cards and Worth a L
   expect_equal(payload$cards$courses, c(3L, 1L, 0L, 4L, 1L, 1L))
   expect_equal(payload$watch$meta$n_listed, 4L)
   expect_true(is.na(payload$scope$college_name))
+  # A page that holds a run of its own reads the same parts from it.
+  expect_identical(read_this_term_signals(flagged), payload[setdiff(names(payload), "scope")])
+  expect_error(read_this_term_signals(flagged$bumps), "get_reg_stats")
 })
 
 test_that("This Term reads one college's courses, named, and keeps no file of its own", {

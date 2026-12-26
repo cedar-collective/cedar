@@ -22,6 +22,8 @@
 #   this_term_choices()             the terms it offers
 #   this_term_scope()               a run's scope, checked
 #   build_this_term_signals()       the payload
+#   read_this_term_signals()        the payload's parts read off a run of the
+#                                   screens, for a page that has one already
 #   regstats_threshold_sentences()  the thresholds in words (Regstats' too)
 #   this_term_method_notes()        how the section is counted
 #   format_this_term_signals()      the text preview
@@ -141,12 +143,29 @@ build_this_term_signals <- function(students, sections, course_terms, scope, dim
   opt <- list(course_campus = scope$campus, course_college = scope$college, term = as.character(scope$term),
               level = scope$level, thresholds = scope$thresholds, disk_cache = FALSE)
   flagged <- get_reg_stats(students, sections, opt, course_terms = course_terms)
-  watch <- build_registration_watch(flagged)
   names_of <- college_code_names(dims)
+  c(list(scope = c(scope, list(college_name = if (is.null(scope$college)) NA_character_
+                                              else unname(names_of[scope$college])))),
+    read_this_term_signals(flagged))
+}
+
+#' This Term's cards, lists and Worth a Look, read off a run of the screens
+#'
+#' What build_this_term_signals() shows of its own run. A page that already
+#' holds a run for its own scope (the Dept Dashboard's, for one department)
+#' reads the same parts from it, so the two pages draw one thing.
+#'
+#' @param flagged get_reg_stats() output.
+#' @return A list: `cards`, `screens`, `watch`, `plot`, `count_point`,
+#'   `baseline` and `course_key_note`, as build_this_term_signals() returns
+#'   them.
+read_this_term_signals <- function(flagged) {
+  if (!is.list(flagged) || is.data.frame(flagged) || is.null(flagged[["baseline_info"]])) {
+    stop("[this-term-signals.R] read_this_term_signals() takes get_reg_stats()'s output.", call. = FALSE)
+  }
+  watch <- build_registration_watch(flagged)
   base <- flagged$baseline_info
   list(
-    scope = c(scope, list(college_name = if (is.null(scope$college)) NA_character_
-                                         else unname(names_of[scope$college]))),
     cards = regstats_tab_highlights(flagged),
     screens = this_term_screens(flagged),
     watch = watch,
