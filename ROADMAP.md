@@ -145,10 +145,18 @@ unusually; provost: cross-college patterns and risks).
   codes (2026-12-26; what is left, ISSUES M122 and M124). Decided 2026-12-26
   (the user) for the UNM overview, not yet built: the colleges may be set
   side by side in one chart there, each against its own usual; figures only,
-  no written points of interest for now. Proposed, not yet decided: College
-  opens on All colleges, and which four figures the overview holds; a
-  Courses menu entry that opens this page on All colleges once Regstats' own
-  page goes. Still to add, each
+  no written points of interest for now. Worth a Look is four charts, one
+  question each (2026-12-26, the user: "other flags" was too broad): short
+  of seats, demand moving, more drops than usual, fuller than usual; and the
+  drop lists hold more drops than usual only (ISSUES I155). Decided
+  2026-12-26 (the user): College opens on All colleges if that view is built
+  ahead and quick in the browser (production builds every college's term
+  section ahead; the opening view is not yet built); no Courses menu entry
+  once Regstats' own page goes (its old links are to land on this page).
+  Not yet decided: which four figures the overview holds; whether the
+  courses near full most terms, counted and not drawn today, go on a
+  Saturation chart of their own, apart from the charts of the term's
+  situation. Still to add, each
   read from its own page's counting: Holds by
   college (students), no open seats and sections running small (courses).
 - [ ] **A College control on every Bird's Eye page** (the user's plan of
