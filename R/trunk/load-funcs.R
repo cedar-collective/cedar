@@ -257,7 +257,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/course-format-comparison-view.R")  # Course Formats: the same course taught two ways
   source_file("features/return-after-drops-view.R")  # Retention: After Dropping a Class, what the page shows
   source_file("features/college-page.R")                # College: one college's lines, read off Retention's, DFW Rates' and Graduation's payloads
-  source_file("features/this-term-signals.R")           # College > This Term: Regstats' screens for one college, at a glance
+  source_file("features/this-term-signals.R")           # College's term section: Regstats' screens for one college, at a glance
   source_file("features/later-course.R")                # text-first preview: a course's students in a later course, by term, grade and instructor
   source_file("features/downstream-glance.R")           # Course Dynamics > Downstream > At a Glance: the five steps, read off the other views' payloads
   source_file("features/course-topics.R")               # text-first preview: a course's topics side by side, with one-instructor rates withheld

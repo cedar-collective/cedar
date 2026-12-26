@@ -12,10 +12,10 @@ nav_order: 1
 
 ---
 
-The Dept Dashboard gives a quick read on current-term course activity. Select a department and term, then click **Gather Data**. The goal is to make visible what is different this term, with enough historical context to decide what deserves a closer look.
+The Dept Dashboard gives a quick read on current-term course activity. Select a department and term, then click **Gather Data**. The goal is to make visible what is different in the term you pick, with enough historical context to decide what deserves a closer look.
 
 {: .note }
-The dashboard is about **this term's course activity** — who is in your sections, how enrollment compares to prior years, and what's changed. For multi-year program trends — declared majors, degrees awarded, credit hour history, DFW rates — use [Dept Trends](department-reports).
+The dashboard is about **one term's course activity** — who is in your sections, how enrollment compares to prior years, and what's changed. For multi-year program trends — declared majors, degrees awarded, credit hour history, DFW rates — use [Dept Trends](department-reports).
 
 ---
 
@@ -39,9 +39,9 @@ students taking departmental courses.
 
 ---
 
-## This Term
+## Enrollment Signals
 
-The department's courses that look unusual in the term chosen above, each course set against its own earlier terms of the same season. It is the section the [College](college#this-term) page opens on, read here for one department, on the campus and in the term picked on the dashboard.
+The department's courses that look unusual in the term chosen above, each course set against its own earlier terms of the same season. It is the section the [College](college#the-term-section) page opens on, read here for one department, on the campus and in the term picked on the dashboard.
 
 **The cards** are six lists: more students than usual (**Enrollment Bumps**), fewer (**Enrollment Dips**), students still waiting for a seat (**High Waitlists**), full classes (**Saturation**), and more early drops or late drops than usual (**Early Drops**, **Late Drops**). Each card gives the number of courses on its list and the three with the most students behind it. Press a card and its list opens under the cards; press it again to close the list.
 

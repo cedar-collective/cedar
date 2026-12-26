@@ -895,7 +895,7 @@ nav_panel(
     thisTermSignalsUI(
       "dashboard_this_term",
       "The department's courses that look unusual in the term chosen above, each course set against its own earlier terms of the same season.",
-      concept = "dept-dashboard.this-term"),
+      concept = "dept-dashboard.this-term", title = "Enrollment Signals"),
 
     dashboard_section(
       "Credit Hour Shifts",

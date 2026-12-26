@@ -3,7 +3,7 @@
     Code
       cat(format_this_term_signals(payload))
     Output
-      This term, Fall 2020; every college; ABQ, EA; lower; standard thresholds
+      Fall 2020; every college; ABQ, EA; lower; standard thresholds
       Counts: at census
       
       Each screen:
@@ -88,5 +88,5 @@
     Code
       cat(strsplit(format_this_term_signals(halves), "\n")[[1]][1])
     Output
-      This term, Fall 2020; every college; ABQ, EA; lower; first half and second half only; standard thresholds
+      Fall 2020; every college; ABQ, EA; lower; first half and second half only; standard thresholds
 

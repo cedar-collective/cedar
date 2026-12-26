@@ -112,7 +112,7 @@ const hex = (rgb) => '#' + (rgb.match(/\d+/g) || []).slice(0, 3).map((n) => Numb
 try {
   await connect(page, { tab: 'college', expect: 'College' });
   await requireIds(page, [`${NS}cp_college`, `${NS}cp_term`, `${NS}cp_part`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}cp_level`,
-                          `${NS}cp_min_wait`, `${NS}cp_threshold_state`, `${TT}tt_cards`, `${TT}tt_guide`,
+                          `${NS}cp_min_wait`, `${NS}cp_threshold_state`, `${TT}tt_title`, `${TT}tt_cards`, `${TT}tt_guide`,
                           `${TT}tt_short`, `${TT}tt_moving`, `${TT}tt_other`, `${TT}method_this_term`,
                           `${NS}majors_plot`,
                           `${NS}majors_table`, `${NS}majors_latest`, `${NS}returning_plot`, `${NS}returning_table`,
@@ -152,8 +152,10 @@ try {
   const scope = await text('scope');
   ok(new RegExp(`\\(${college}\\)`).test(scope), `the scope bar names the college (${scope.slice(0, 80)})`);
   // The scope bar's labels are drawn in capitals.
-  ok(/This term (Fall|Spring|Summer) \d{4}/i.test(scope) && /standard thresholds/.test(scope),
-     `the scope bar names This Term's term and its thresholds (${(scope.match(/This term.*?thresholds/i) || [''])[0]})`);
+  ok(/\bTerm (Fall|Spring|Summer) \d{4}/i.test(scope) && /standard thresholds/.test(scope),
+     `the scope bar names the term and its thresholds (${(scope.match(/\bTerm (Fall|Spring|Summer).*?thresholds/i) || [''])[0]})`);
+  // No reader's "this term" is the page's: the page names the term.
+  ok(!/this term/i.test(scope), 'and never says "this term"');
 
   // The Term box: the terms on file by name, newest first, opening on the
   // term This Term reads.
@@ -166,8 +168,15 @@ try {
   ok(codes.length >= 2 && terms.options.every((o) => /^\d{6}$/.test(o.value) && /^(Fall|Spring|Summer) \d{4}$/.test(o.label)) &&
      codes.every((c, i) => i === 0 || c < codes[i - 1]),
      `the Term box offers the terms on file by name, newest first (${codes.length}: ${terms.options.slice(0, 3).map((o) => o.label)}…)`);
-  ok(!!opened && new RegExp(`This term ${opened.label}`, 'i').test(scope),
-     `and opens on the term This Term reads (${opened?.label})`);
+  ok(!!opened && new RegExp(`\\bTerm ${opened.label}`, 'i').test(scope),
+     `and opens on the term the section reads (${opened?.label})`);
+  // The section is headed by its term.
+  const heading = () => page.evaluate((id) => {
+    const el = document.getElementById(id);
+    return { text: (el?.textContent || '').trim(), tag: el?.closest('h2') ? 'h2' : null };
+  }, `${TT}tt_title`);
+  const headed = await heading();
+  ok(headed.tag === 'h2' && headed.text === opened?.label, `the section's heading is its term (${headed.text})`);
   const other = terms.options.find((o) => o.value !== terms.value);
 
   // ── This Term ──
@@ -256,7 +265,7 @@ try {
     const d = document.getElementById(id).closest('details');
     return { open: d.open, state: document.getElementById(id).textContent.trim() };
   }, `${NS}cp_threshold_state`);
-  ok(!fold.open && fold.state === 'standard values', `This Term's settings are closed, on the standard values (${fold.state})`);
+  ok(!fold.open && fold.state === 'standard values', `the levels and thresholds are closed, on the standard values (${fold.state})`);
 
   let drawn = 0;
   for (const part of LINES) {
@@ -366,12 +375,13 @@ try {
   ok(/^College All colleges/i.test(await text('scope')), 'the scope bar says every college');
 
   // ── Another term ──
-  const termShown = (label) => waitFor(page, (id, l) => new RegExp(`This term ${l}`, 'i')
+  const termShown = (label) => waitFor(page, (id, l) => new RegExp(`\\bTerm ${l}`, 'i')
     .test((document.getElementById(id)?.innerText || '').replace(/\s+/g, ' ')), { timeout: 300000, args: [`${NS}scope`, label] });
   await page.evaluate((id, v) => document.getElementById(id).selectize.setValue(v), `${NS}cp_term`, other.value);
   await runAndWait(page, `${NS}cp_button`, { timeout: 300000 });
-  ok(await termShown(other.label), `another term picked is the term This Term reads (${other.label})`);
+  ok(await termShown(other.label), `another term picked is the term the section reads (${other.label})`);
   await waitForIdle(page, { timeout: 300000 });
+  ok((await heading()).text === other.label, `and the section is headed by it (${(await heading()).text})`);
   ok((await readCards()).map((c) => c.title).join(',') === SCREENS.join(','), 'and its cards are drawn for it');
   // Back to the term it opens on, for the runs below.
   await page.evaluate((id, v) => document.getElementById(id).selectize.setValue(v), `${NS}cp_term`, terms.value);
@@ -432,7 +442,7 @@ try {
   ok(carried, 'a link with a changed threshold restores and runs it');
   await waitForIdle(page, { timeout: 300000 });
   const linkedTerm = await page.$eval(`#${NS}cp_term`, (el) => el.value);
-  ok(linkedTerm === other.value && new RegExp(`This term ${other.label}`, 'i').test(await text('scope')),
+  ok(linkedTerm === other.value && new RegExp(`\\bTerm ${other.label}`, 'i').test(await text('scope')),
      `and with a term restores it and reads it (${other.label}; the box holds ${linkedTerm})`);
 
   const inError = await outputsInError(page, NS);

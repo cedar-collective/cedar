@@ -8520,6 +8520,23 @@ says which.
 
 ### Testing and pipeline safety
 
+**M124 — Pages say "this term" where they could name the term.** Open; found
+2026-12-26, when the user ruled that no page says "this term" ("everyone has a
+different term in mind. Just say what term it is"). The College page's opening
+section and the Dept Dashboard's Enrollment Signals were changed that day; 31
+uses remain in eleven files, held by a ratchet in `test-architecture.R`: the
+Dept Dashboard's other sections (`ui.R` 12, `server.R` 4: "New This Term",
+"Recurring Topics This Term", their sentences and empty messages), Open Seats
+(`R/modules/seatfinder.R` 3), Low Enrollment (`R/features/low-enrollment.R`
+3), Drops (`R/features/drops-view.R` 3, `R/modules/drops.R` 1, a column headed
+"This term"), and one each in Retention, Graduation, Degree Explorer, Course
+Dynamics and Projections. The user guides say it too (`docs/users/`:
+dept-dashboard, regstats, open-seats; `docs/_data/definitions.yml`).
+Reproduce: `grep -rni "this term" ui.R server.R R/modules R/features`.
+*Done when:* each names its term, or says "the term chosen above" where the
+reader picks it and the text is fixed, the guides match, and the ratchet's
+allowance is empty.
+
 **M123 — `build_high_waitlist_review()` has no caller.** Open; found
 2026-12-26. The Dept Dashboard's High Waitlists section was its only reader
 (`get_dashboard_enrollment_flags()`), and the page's waitlists are now This

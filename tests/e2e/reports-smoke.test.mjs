@@ -309,7 +309,12 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       })));
       assert.deepEqual(cards.map((c) => c.title),
         ['Enrollment Bumps', 'Enrollment Dips', 'High Waitlists', 'Saturation', 'Early Drops', 'Late Drops'],
-        'the dashboard\'s This Term has the six screens\' cards');
+        'the dashboard\'s Enrollment Signals has the six screens\' cards');
+      // The dashboard's term is in its own controls, so the section keeps a
+      // name of its own, and it is not "This Term".
+      const signalsTitle = await page.$eval(`#${TT}tt_cards`, (el) =>
+        el.closest('.cedar-dashboard-section')?.querySelector('.cedar-dashboard-section-title')?.textContent.trim() || '');
+      assert.equal(signalsTitle, 'Enrollment Signals', 'the section is headed Enrollment Signals');
       assert.ok(cards.every((c) => Number.isInteger(c.courses)), `each card counts courses: ${JSON.stringify(cards)}`);
       const counted = await page.$eval(`#${TT}method_this_term`, (el) => el.textContent.replace(/\s+/g, ' '));
       assert.ok(counted.includes('course the department teaches'),

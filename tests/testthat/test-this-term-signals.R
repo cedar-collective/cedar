@@ -137,7 +137,7 @@ test_that("This Term offers the terms with a class list and a schedule, and the 
   # A run reads a term on offer, and no other.
   th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]
   expect_identical(this_term_scope(NULL, "202080", "ABQ", NULL, th, th, offered = offered)$term, 202080L)
-  expect_error(this_term_scope(NULL, "201910", "ABQ", NULL, th, th, offered = offered), "does not offer 201910")
+  expect_error(this_term_scope(NULL, "201910", "ABQ", NULL, th, th, offered = offered), "Spring 2019 is not offered")
 })
 
 test_that("This Term's words: its text preview and how it is counted", {

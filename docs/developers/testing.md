@@ -903,6 +903,7 @@ the same file. A file with no allowance is allowed none.
 | Class-list classification | a call of `classify_enrollment_outcomes()` outside `R/trunk/utils.R` | M53 |
 | A DFW count divided by hand | a line dividing a name that holds `dfw` | M54 |
 | A student scope written by hand | `student_level` or `student_campus` tested against an option, in a branch, a cone or a feature | M76 |
+| "This term" on a page | the words "this term" in code (a string a page shows); "this term type" is not counted | M124 |
 
 - **Your change adds one:** write it the way the rule says. The allowance is
   not raised.

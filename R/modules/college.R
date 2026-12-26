@@ -86,7 +86,7 @@ collegeUI <- function(id, choices, this_term) {
           cedar_link_menu(ns("cp_copy_url"))))
       ),
       fluidRow(
-        column(12, cedar_threshold_fold(ns("cp_threshold_state"), title = "This Term's settings",
+        column(12, cedar_threshold_fold(ns("cp_threshold_state"), title = "Course levels and thresholds",
           column(2, selectizeInput(ns("cp_level"), "Course levels", multiple = TRUE,
                                    choices = stats::setNames(names(THIS_TERM_LEVELS), THIS_TERM_LEVELS),
                                    selected = THIS_TERM_DEFAULT_LEVEL)),
@@ -216,7 +216,7 @@ college_this_term_preload_jobs <- function(tables, colleges, term, campus, thres
 }
 
 # What the overlay names while a job is built, in a phrase after "Reading".
-COLLEGE_PAGE_READING <- c(this_term = "what is unusual this term", majors = "its majors", retention = "Retention's fall terms",
+COLLEGE_PAGE_READING <- c(this_term = "what is unusual in the term", majors = "its majors", retention = "Retention's fall terms",
                           retention_spring = "Retention's spring terms", enrollment = "its students at census",
                           gen_ed = "its Gen Ed courses", dfw = "DFW Rates", formats = "Course Formats")
 
@@ -367,8 +367,8 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
       facts <- list(
         College = if (is.null(t$college)) "All colleges"
                   else paste0(if (is.na(t$college_name)) t$college else t$college_name, " (", t$college, ")"),
-        `This term` = paste0(fmt_term(t$term), if (!is.null(pulled)) paste0(", as of ", format(pulled, "%b %d, %Y"))),
-        `This term's courses` = paste0(paste(tolower(THIS_TERM_LEVELS[t$level]), collapse = " and "),
+        Term = paste0(fmt_term(t$term), if (!is.null(pulled)) paste0(", as of ", format(pulled, "%b %d, %Y"))),
+        `The term's courses` = paste0(paste(tolower(THIS_TERM_LEVELS[t$level]), collapse = " and "),
                                        if (!is.null(t[["part"]])) paste0(", ", this_term_part_words(t[["part"]])),
                                        ", at ", paste(t$campus, collapse = " and "), "; ",
                                        if (isTRUE(t$standard)) "standard thresholds" else "changed thresholds"))

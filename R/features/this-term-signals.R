@@ -69,7 +69,7 @@ this_term_choices <- function(terms, opens_on) {
   }
   opens_on <- suppressWarnings(as.integer(opens_on))
   if (length(opens_on) != 1L || is.na(opens_on)) {
-    stop("[this-term-signals.R] this_term_choices() needs the one term This Term opens on.", call. = FALSE)
+    stop("[this-term-signals.R] this_term_choices() needs the one term the section opens on.", call. = FALSE)
   }
   held <- terms$is_enrolled %in% TRUE & !is.na(terms$section_rows) & terms$section_rows > 0L
   sort(unique(c(as.integer(terms$term[held]), opens_on)), decreasing = TRUE)
@@ -122,17 +122,17 @@ this_term_part_words <- function(part) {
 this_term_scope <- function(college, term, campus, level, thresholds, standard, offered = NULL, part = NULL) {
   college <- as.character(college %||% character(0))
   college <- college[nzchar(college)]
-  if (length(college) > 1L) stop("[this-term-signals.R] This Term reads one college, or every college.", call. = FALSE)
+  if (length(college) > 1L) stop("[this-term-signals.R] A run reads one college, or every college.", call. = FALSE)
   term <- suppressWarnings(as.integer(term))
   if (length(term) != 1L || is.na(term)) {
-    stop("[this-term-signals.R] This Term reads one term, as a term code.", call. = FALSE)
+    stop("[this-term-signals.R] A run reads one term, as a term code.", call. = FALSE)
   }
   if (!is.null(offered) && !term %in% as.integer(offered)) {
-    stop("[this-term-signals.R] This Term does not offer ", term, ": it has no class list or no schedule on file.",
+    stop("[this-term-signals.R] ", fmt_term(term), " is not offered: it has no class list or no schedule on file.",
          call. = FALSE)
   }
   campus <- sort(unique(as.character(campus)))
-  if (length(campus) == 0L) stop("[this-term-signals.R] This Term needs its campuses.", call. = FALSE)
+  if (length(campus) == 0L) stop("[this-term-signals.R] A run needs its campuses.", call. = FALSE)
   level <- sort(unique(as.character(level %||% character(0))))
   unknown <- setdiff(level, names(THIS_TERM_LEVELS))
   if (length(unknown) > 0L) {
@@ -339,7 +339,7 @@ format_this_term_signals <- function(payload) {
            if (nrow(top)) paste0(" (", paste0(top$label, " ", value, collapse = "; "), ")") else "")
   }, character(1))
   paste(c(
-    paste0("This term, ", fmt_term(s$term), "; ", if (is.null(s$college)) "every college" else
+    paste0(fmt_term(s$term), "; ", if (is.null(s$college)) "every college" else
              paste0(s$college_name, " (", s$college, ")"), "; ", paste(s$campus, collapse = ", "), "; ",
            if (is.null(s$level)) "every level" else paste(s$level, collapse = ", "), "; ",
            if (!is.null(s[["part"]])) paste0(this_term_part_words(s[["part"]]), "; "),

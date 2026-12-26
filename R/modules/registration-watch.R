@@ -33,13 +33,19 @@ THIS_TERM_FAMILY_IDS <- list(
 
 #' The This Term section
 #'
+#' The section's heading names the term it reads (`Spring 2027`), never "this
+#' term": a reader has a term of their own in mind. A page whose every section
+#' reads one term gives the section a name of its own instead.
+#'
 #' @param id The section's id on its page.
 #' @param sentence What the section answers on this page, in one sentence.
 #' @param concept The section's paragraph in docs/_data/concepts.yml.
-thisTermSignalsUI <- function(id, sentence, concept) {
+#' @param title The section's heading on this page; NULL names the term the
+#'   payload read.
+thisTermSignalsUI <- function(id, sentence, concept, title = NULL) {
   ns <- NS(id)
   dashboard_section(
-    "This Term", sentence,
+    if (is.null(title)) textOutput(ns("tt_title"), inline = TRUE) else title, sentence,
     concept = concept, method = uiOutput(ns("method_this_term")),
     uiOutput(ns("tt_cards")),
     uiOutput(ns("tt_lists")),
@@ -61,6 +67,8 @@ thisTermSignalsUI <- function(id, sentence, concept) {
 #'   the Waitlists page.
 thisTermSignalsServer <- function(id, payload) {
   moduleServer(id, function(input, output, session) {
+    # The heading, on a page that names the section for its term.
+    output$tt_title <- renderText(fmt_term(payload()$scope$term))
     # Each screen's card opens the screen's courses in a list under the cards,
     # and a second click closes it (www/cedar-navigation.js): the lists are
     # a hidden tabset (tt_screens, inside tt_lists) whose first tab is empty,

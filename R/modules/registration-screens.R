@@ -13,8 +13,8 @@
 
 # What each screen's list holds, under its card, in one sentence.
 REGISTRATION_SCREEN_SENTENCES <- c(
-  bumps       = "Courses with more students than their usual range for this term.",
-  dips        = "Courses with fewer students than their usual range for this term.",
+  bumps       = "Courses with more students than their usual range.",
+  dips        = "Courses with fewer students than their usual range.",
   waits       = paste("Courses with students still waiting for a seat, not counting anyone already registered in",
                       "the course. The Waitlists page counts the same way."),
   sat         = paste("Courses whose seats are full now, were full in several earlier terms, or are fuller than",

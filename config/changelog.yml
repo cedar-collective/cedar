@@ -9,25 +9,28 @@ changelog:
     type: "minor"
     highlights:
       - title: "Pick the term on the College page"
-        text: "This Term opens on the term students are registering for, and a Term box beside College now reads any other term on file in its place, such as the term in session."
+        text: "The College page opens on the term students are registering for, and a Term box beside College now reads any other term on file in its place, such as the term in session. The section is headed by the term it reads."
         icon: "calendar-days"
         tab: "college"
-      - title: "This Term for one department"
-        text: "The Dept Dashboard shows the section the College page opens on, read for one department: its courses with more students than usual or fewer, students waiting, full classes and more drops than usual."
+      - title: "A college's signals, for one department"
+        text: "Enrollment Signals on the Dept Dashboard is now the section the College page opens on, read for one department: its courses with more students than usual or fewer, students waiting, full classes and more drops than usual."
         icon: "chair"
         tab: "dept-dashboard"
     items:
       - kind: deeper
-        text: "The Dept Dashboard shows This Term for the department. Where it listed courses above and below their average and courses with more drops than usual, it now has the section the College page opens on, read for one department: six cards (more students than usual, fewer, students still waiting for a seat, full classes, early drops and late drops), each opening its list of courses, and three charts that place every course on a list by its students against its usual number and how full its seats are. It reads the campus and the term picked on the dashboard, and lists smaller departures than the College page does, because a department has fewer courses to look through: a course is on High Waitlists once three students are waiting. That card's list takes the place of the separate High Waitlists section, which listed a course with one student waiting. Credit Hour Shifts is now a section of its own under it."
+        text: "Enrollment Signals on the Dept Dashboard is rebuilt. Where it listed courses above and below their average and courses with more drops than usual, it now has the section the College page opens on, read for one department: six cards (more students than usual, fewer, students still waiting for a seat, full classes, early drops and late drops), each opening its list of courses, and three charts that place every course on a list by its students against its usual number and how full its seats are. It reads the campus and the term picked on the dashboard, and lists smaller departures than the College page does, because a department has fewer courses to look through: a course is on High Waitlists once three students are waiting. That card's list takes the place of the separate High Waitlists section, which listed a course with one student waiting. Credit Hour Shifts is now a section of its own under it."
         tab: "dept-dashboard"
+      - kind: clearer
+        text: "No more \"This Term\" on the College page. Its opening section is headed by the term it reads, such as Spring 2027, because the term being registered for, the term in session and the term you last looked at are different terms. The scope bar and the settings name the term the same way, and on the Dept Dashboard the same cards and charts are under Enrollment Signals."
+        tab: "college"
       - kind: clearer
         text: "Projections names a course's feeder courses. Where a course's plan follows the courses its students usually take first, its detail now lists those courses by name and says how many more or fewer students they had in the term just finished than a year earlier. The evidence trail gives the same sentence for every course that has feeder courses."
         tab: "projections"
       - kind: new
-        text: "The College page has a Part of term box beside Term. Leave it empty and This Term reads every part of the term, as before. Pick Second half, First half, Intersession or Full term and its cards, its lists and Worth a Look hold that part's courses alone, which is the view to use while second-half classes are registering. A copied link keeps the choice."
+        text: "The College page has a Part of term box beside Term. Leave it empty and the page's term section reads every part of the term, as before. Pick Second half, First half, Intersession or Full term and its cards, its lists and Worth a Look hold that part's courses alone, which is the view to use while second-half classes are registering. A copied link keeps the choice."
         tab: "college"
       - kind: new
-        text: "The College page has a Term box beside College. This Term opens on the term students are registering for, which is the term in session until registration for the next one begins. Pick another term and its cards, its lists and Worth a Look read that one: the term in session once registration has moved on, or an earlier term to look back at. The college's students and courses below it still run term by term. A copied link keeps the term."
+        text: "The College page has a Term box beside College. The page opens on the term students are registering for, which is the term in session until registration for the next one begins. Pick another term and its cards, its lists and Worth a Look read that one: the term in session once registration has moved on, or an earlier term to look back at. The college's students and courses below it still run term by term. A copied link keeps the term."
         tab: "college"
 
   - version: "v2.7.0"
