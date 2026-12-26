@@ -8539,8 +8539,12 @@ page, the Dept Dashboard and Regstats. A reader-facing surface names the term
 (`Fall 2026`); and on the Dept Dashboard, which reads one term and one
 department, both columns say the same thing on every row. Reproduce: Dept
 Dashboard, any department, Gather Data, press the High Waitlists card.
-*Done when:* the lists name the term (`fmt_term()`), and a page that reads one
-term or one college does not repeat it down a column.
+The same lists show a course's part of term as the registrar's code under
+"PoT" (`cedar_pot_coldef()`: `2H`), where the College page's Part of term box
+(2026-12-26) names it Second half (`CEDAR_SECTION_LENGTH_LABELS`).
+*Done when:* the lists name the term (`fmt_term()`) and the part of term as the
+box does, and a page that reads one term or one college does not repeat it down
+a column.
 
 **M121 — The changelog notice is switched off and still wired.** Open; found
 2026-12-24 adding the navigation bar's What's new link. `server.R` holds a

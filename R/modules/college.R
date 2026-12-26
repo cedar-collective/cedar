@@ -75,6 +75,10 @@ collegeUI <- function(id, choices, this_term) {
         # This Term's term: the two parts under This Term read every term.
         column(2, selectizeInput(ns("cp_term"), "Term", choices = term_choices,
                                  selected = as.character(this_term$term))),
+        # This Term's parts of the term, in the institution's lengths; none picked reads every part.
+        column(2, selectizeInput(ns("cp_part"), "Part of term", multiple = TRUE,
+                                 choices = this_term_part_choices(CEDAR_SECTION_FORMATS),
+                                 options = list(placeholder = "Every part"))),
         column(2, filter_actions(
           cedar_requires(actionButton(ns("cp_button"), "Show College", class = "btn-primary", icon = icon("play")),
                          c(ns("cp_college"), ns("cp_term"), ns("cp_level")),
@@ -187,13 +191,14 @@ college_page_jobs <- function(tables, college, home_campuses, dfw_offers) {
 
 # This Term's result for a scope (this_term_scope()), kept for every session
 # under its scope: the college (or every college), the term, the campuses, the
-# levels and the thresholds.
-#   tables  list(registrations, sections, course_terms, dims).
+# levels, the parts of the term and the thresholds.
+#   tables  list(registrations, sections, course_terms, dims), and `formats`
+#           (CEDAR_SECTION_FORMATS) for a scope that keeps to a part of the term.
 college_this_term_job <- function(tables, scope) {
   list(key = list("college_this_term", scope$college %||% COLLEGE_PAGE_ALL, scope$term, scope$campus,
-                  scope$level, scope$thresholds),
+                  scope$level, scope[["part"]], scope$thresholds),
        build = function() build_this_term_signals(tables$registrations, tables$sections, tables$course_terms,
-                                                  scope, tables$dims))
+                                                  scope, tables$dims, formats = tables[["formats"]]))
 }
 
 # What the preload builds: every college at once, then each college, at the
@@ -273,14 +278,14 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
                           registrations, this_term, active) {
   moduleServer(id, function(input, output, session) {
     term_tables <- list(registrations = registrations, sections = sections, course_terms = course_terms,
-                        dims = dims)
-    setting_ids <- c("cp_level", paste0("cp_", names(THIS_TERM_THRESHOLDS)))
+                        dims = dims, formats = formats)
+    setting_ids <- c("cp_part", "cp_level", paste0("cp_", names(THIS_TERM_THRESHOLDS)))
     # This Term's scope as a run read it.
     term_scope <- function(s) this_term_scope(
       if (identical(s$cp_college, COLLEGE_PAGE_ALL)) NULL else s$cp_college, s$cp_term, this_term$campus,
       s$cp_level, stats::setNames(lapply(names(THIS_TERM_THRESHOLDS), function(k) s[[paste0("cp_", k)]]),
                                   names(THIS_TERM_THRESHOLDS)),
-      this_term$thresholds, offered = this_term$terms)
+      this_term$thresholds, offered = this_term$terms, part = s$cp_part)
     tables <- list(
       headcount = list(programs = programs, dims = dims),
       retention = list(student_terms = student_terms, attempts = attempts, degrees = degrees, programs = programs,
@@ -293,7 +298,7 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
 
     cedar_copy_url_observer(input, session, "cp_copy_url", spec_title = "College",
                             values_fn = function() c(list(college = input$cp_college, term = input$cp_term,
-                                                          level = input$cp_level),
+                                                          part = input$cp_part, level = input$cp_level),
                               stats::setNames(lapply(names(THIS_TERM_THRESHOLDS), function(k) input[[paste0("cp_", k)]]),
                                               names(THIS_TERM_THRESHOLDS))))
     run <- cedar_run_trigger(input, session, "cp_button", spec_title = "College")
@@ -363,8 +368,9 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
         College = if (is.null(t$college)) "All colleges"
                   else paste0(if (is.na(t$college_name)) t$college else t$college_name, " (", t$college, ")"),
         `This term` = paste0(fmt_term(t$term), if (!is.null(pulled)) paste0(", as of ", format(pulled, "%b %d, %Y"))),
-        `This term's courses` = paste0(paste(tolower(THIS_TERM_LEVELS[t$level]), collapse = " and "), ", at ",
-                                       paste(t$campus, collapse = " and "), "; ",
+        `This term's courses` = paste0(paste(tolower(THIS_TERM_LEVELS[t$level]), collapse = " and "),
+                                       if (!is.null(t[["part"]])) paste0(", ", this_term_part_words(t[["part"]])),
+                                       ", at ", paste(t$campus, collapse = " and "), "; ",
                                        if (isTRUE(t$standard)) "standard thresholds" else "changed thresholds"))
       p <- pa$college
       if (!is.null(p)) {

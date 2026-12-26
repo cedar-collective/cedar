@@ -15,6 +15,9 @@
 // scope bar, and carried by a copied link. The Term box offers the terms on
 // file by name, newest first, and opens on the term the scope bar names;
 // another term picked is the one This Term reads, and a copied link keeps it.
+// The Part of term box offers the term's parts by name; a part picked is
+// named on the scope bar and in How this is counted, and the cards hold no
+// more courses than every part's.
 //
 // Asserts the page is on the navigation bar beside the Departments menu,
 // which holds Dept Dashboard and Dept Trends; it reads nothing until a
@@ -108,7 +111,7 @@ const hex = (rgb) => '#' + (rgb.match(/\d+/g) || []).slice(0, 3).map((n) => Numb
 
 try {
   await connect(page, { tab: 'college', expect: 'College' });
-  await requireIds(page, [`${NS}cp_college`, `${NS}cp_term`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}cp_level`,
+  await requireIds(page, [`${NS}cp_college`, `${NS}cp_term`, `${NS}cp_part`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}cp_level`,
                           `${NS}cp_min_wait`, `${NS}cp_threshold_state`, `${TT}tt_cards`, `${TT}tt_guide`,
                           `${TT}tt_short`, `${TT}tt_moving`, `${TT}tt_other`, `${TT}method_this_term`,
                           `${NS}majors_plot`,
@@ -372,6 +375,28 @@ try {
   ok((await readCards()).map((c) => c.title).join(',') === SCREENS.join(','), 'and its cards are drawn for it');
   // Back to the term it opens on, for the runs below.
   await page.evaluate((id, v) => document.getElementById(id).selectize.setValue(v), `${NS}cp_term`, terms.value);
+
+  // ── A part of the term ──
+  const termParts = await page.$eval(`#${NS}cp_part`, (el) => Object.values(el.selectize?.options || {})
+    .sort((a, b) => a.$order - b.$order).map((o) => ({ value: o.value, label: o.label })));
+  ok(termParts.length > 0 && termParts.every((o) => !/^[0-9A-Z]{1,4}$/.test(o.label)) && termParts[0].value === 'full',
+     `Part of term offers the term's parts by name, the full term first (${termParts.map((o) => o.label).join(', ')})`);
+  ok(!/ only,/.test(await text('scope')), 'with no part picked the scope bar names none');
+  const half = termParts.find((o) => o.value === 'second_half') || termParts[termParts.length - 1];
+  await page.evaluate((id, v) => document.getElementById(id).selectize.setValue([v]), `${NS}cp_part`, half.value);
+  await runAndWait(page, `${NS}cp_button`, { timeout: 300000 });
+  const partShown = await waitFor(page, (id, l) => (document.getElementById(id)?.innerText || '').replace(/\s+/g, ' ')
+    .toLowerCase().includes(`${l} only`), { timeout: 300000, args: [`${NS}scope`, half.label.toLowerCase()] });
+  ok(partShown, `a part picked is named on the scope bar (${half.label.toLowerCase()} only)`);
+  await waitForIdle(page, { timeout: 300000 });
+  const kept = await readCards();
+  const sum = (list) => list.reduce((n, c) => n + c.courses, 0);
+  ok(kept.map((c) => c.title).join(',') === SCREENS.join(',') && sum(kept) <= sum(every),
+     `and its cards hold that part's courses alone (${kept.map((c) => c.courses)} against ${every.map((c) => c.courses)})`);
+  const partNote = await page.$eval(`#${TT}method_this_term`, (el) => el.textContent.replace(/\s+/g, ' ')).catch(() => '');
+  ok(partNote.toLowerCase().includes(`(${half.label.toLowerCase()} only)`), 'and How this is counted says which part was read');
+  // Every part again, for the runs below.
+  await page.evaluate((id) => document.getElementById(id).selectize.setValue([]), `${NS}cp_part`);
 
   // ── A changed threshold ──
   const waitsBefore = every.find((c) => c.title === 'High Waitlists').courses;

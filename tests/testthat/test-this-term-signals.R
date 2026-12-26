@@ -69,6 +69,58 @@ test_that("This Term's scope is checked, and says whether its thresholds are the
   expect_error(this_term_scope(NULL, "202710", "ABQ", NULL, th[-1], th), "lack min_impacted")
   expect_error(this_term_scope(NULL, "202710", "ABQ", NULL, utils::modifyList(th, list(min_wait = NA)), th),
                "number for min_wait")
+  # The parts of the term a run keeps to are the platform's lengths, in
+  # display order; none picked reads every part, and a registrar's code is
+  # not one.
+  expect_null(this_term_scope(NULL, "202710", "ABQ", NULL, th, th)[["part"]])
+  expect_null(this_term_scope(NULL, "202710", "ABQ", NULL, th, th, part = "")[["part"]])
+  expect_identical(this_term_scope(NULL, "202710", "ABQ", NULL, th, th, part = c("second_half", "first_half"))[["part"]],
+                   c("first_half", "second_half"))
+  expect_error(this_term_scope(NULL, "202710", "ABQ", NULL, th, th, part = "2H"), "Unknown part of term")
+})
+
+test_that("This Term keeps to the parts of the term a reader picks", {
+  th <- regstats_history_opt()$thresholds[names(THIS_TERM_THRESHOLDS)]
+  run <- function(part, formats = CEDAR_SECTION_FORMATS) {
+    build_this_term_signals(test_students_regstats, test_sections_regstats, test_course_terms_regstats,
+                            this_term_scope(NULL, 202080L, c("ABQ", "EA"), NULL, th, th, part = part),
+                            test_dims, formats = formats)
+  }
+  parts_listed <- function(payload) sort(unique(unlist(lapply(payload$screens, function(df) df$part_term))))
+  # Fall 2020 at ABQ and EA has full-term courses and one first-half course
+  # raised: each part's run holds its own courses, and the two together are
+  # every part's.
+  every <- run(NULL)
+  full <- run("full")
+  first <- run("first_half")
+  expect_equal(every$cards$courses, c(3L, 1L, 0L, 4L, 1L, 1L))
+  expect_equal(full$cards$courses, c(2L, 1L, 0L, 3L, 1L, 1L))
+  expect_equal(first$cards$courses, c(1L, 0L, 0L, 1L, 0L, 0L))
+  expect_identical(parts_listed(every), c("1", "1H"))
+  expect_identical(parts_listed(full), "1")
+  expect_identical(parts_listed(first), "1H")
+  expect_identical(first$count_point$part_term, "1H")
+  # It is the screens' own part-of-term filter, on the codes the
+  # institution's file gives the part.
+  flagged <- get_reg_stats(test_students_regstats, test_sections_regstats,
+                           list(course_campus = c("ABQ", "EA"), term = "202080", thresholds = th, pt = "1H",
+                                bypass_cache = TRUE),
+                           course_terms = test_course_terms_regstats)
+  expect_identical(first$cards, regstats_tab_highlights(flagged))
+  expect_identical(run(c("second_half", "first_half"))$cards, first$cards)
+  # A part with no course in the term has empty cards, not an error.
+  second <- run("second_half")
+  expect_equal(second$cards$courses, rep(0L, 6))
+  expect_equal(second$watch$meta$n_listed, 0L)
+  expect_identical(second$scope[["part"]], "second_half")
+  # The codes come from the institution's file: a run that keeps to a part
+  # cannot be read without it, nor for a part the file gives no code.
+  expect_error(run("second_half", formats = NULL), "needs the section formats")
+  no_second <- CEDAR_SECTION_FORMATS[CEDAR_SECTION_FORMATS$format != "second_half", ]
+  expect_error(run("second_half", formats = no_second), "no part-of-term code for: second_half")
+  expect_identical(unname(this_term_part_choices(no_second)), c("full", "first_half", "intersession", "other"))
+  expect_identical(names(this_term_part_choices(CEDAR_SECTION_FORMATS)),
+                   unname(CEDAR_SECTION_LENGTH_LABELS))
 })
 
 test_that("This Term offers the terms with a class list and a schedule, and the term it opens on", {
@@ -101,4 +153,9 @@ test_that("This Term's words: its text preview and how it is counted", {
   expect_snapshot(cat(this_term_method_notes(dept)$start))
   every_campus <- utils::modifyList(dept, list(scope = list(campus = NULL)), keep.null = TRUE)
   expect_snapshot(cat(this_term_method_notes(every_campus)$start))
+  # A run that keeps to parts of the term says so, in the first note and in
+  # the preview's scope line.
+  halves <- utils::modifyList(payload, list(scope = list(part = c("first_half", "second_half"))))
+  expect_snapshot(cat(this_term_method_notes(halves)$start))
+  expect_snapshot(cat(strsplit(format_this_term_signals(halves), "\n")[[1]][1]))
 })

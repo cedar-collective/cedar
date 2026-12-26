@@ -18,13 +18,18 @@
 # session until registration for the next begins: cedar_registration_term());
 # a reader may pick another term the class lists hold, and change the levels
 # and the thresholds, and the scope says whether the run is on the standard
-# ones. The result is the
+# ones. A reader may also keep to some parts of the term (the second half
+# alone, while its classes register): the parts are section_formats.csv's
+# lengths, never a registrar's code, and none picked reads every part. The
+# result is the
 # page's own, kept by the module (cedar_shared_result()), so get_reg_stats()
 # is asked not to keep its day's file (`disk_cache = FALSE`).
 #
 #   THIS_TERM_LEVELS                the course levels it offers
 #   THIS_TERM_THRESHOLDS            the thresholds it reads, with their labels
 #   this_term_choices()             the terms it offers
+#   this_term_part_choices()        the parts of term it offers
+#   this_term_part_words()          the parts a run kept to, in words
 #   this_term_scope()               a run's scope, checked
 #   build_this_term_signals()       the payload
 #   read_this_term_signals()        the payload's parts read off a run of the
@@ -70,6 +75,32 @@ this_term_choices <- function(terms, opens_on) {
   sort(unique(c(as.integer(terms$term[held]), opens_on)), decreasing = TRUE)
 }
 
+#' The parts of term This Term offers
+#'
+#' @param formats `CEDAR_SECTION_FORMATS` (validate_section_formats()).
+#' @return The lengths the institution's file gives a part-of-term code,
+#'   in display order: the platform's format names, named by their labels.
+this_term_part_choices <- function(formats) {
+  missing <- setdiff(c("axis", "code", "format"), names(formats))
+  if (length(missing) > 0L) {
+    stop("[this-term-signals.R] this_term_part_choices() needs section formats column(s): ",
+         paste(missing, collapse = ", "), call. = FALSE)
+  }
+  held <- unique(formats$format[formats$axis == "length"])
+  parts <- names(CEDAR_SECTION_LENGTH_LABELS)[names(CEDAR_SECTION_LENGTH_LABELS) %in% held]
+  stats::setNames(parts, unname(CEDAR_SECTION_LENGTH_LABELS[parts]))
+}
+
+#' The parts of term a run kept to, in words
+#'
+#' @param part A scope's `part` (this_term_scope()): NULL for every part.
+#' @return "second half only", "first half and second half only"; NULL when
+#'   the run read every part of the term.
+this_term_part_words <- function(part) {
+  if (is.null(part)) return(NULL)
+  paste0(paste(tolower(CEDAR_SECTION_LENGTH_LABELS[part]), collapse = " and "), " only")
+}
+
 #' A This Term run's scope, checked
 #'
 #' @param college A college code, or NULL (or "") for every college.
@@ -81,11 +112,14 @@ this_term_choices <- function(terms, opens_on) {
 #' @param standard The standard thresholds, to say whether a run is on them.
 #' @param offered The terms a reader may pick ([this_term_choices()]); given,
 #'   `term` must be one of them.
+#' @param part Parts of the term to keep to (`CEDAR_SECTION_LENGTH_LABELS`
+#'   names: "second_half"); none reads every part.
 #' @return A list: `college` (NULL for every college), `term` (integer),
-#'   `campus`, `level` (NULL for every level), `thresholds` (numeric, in
+#'   `campus`, `level` (NULL for every level), `part` (NULL for every part of
+#'   the term; otherwise in display order), `thresholds` (numeric, in
 #'   `THIS_TERM_THRESHOLDS` order) and `standard` (TRUE when every threshold
 #'   is its standard value).
-this_term_scope <- function(college, term, campus, level, thresholds, standard, offered = NULL) {
+this_term_scope <- function(college, term, campus, level, thresholds, standard, offered = NULL, part = NULL) {
   college <- as.character(college %||% character(0))
   college <- college[nzchar(college)]
   if (length(college) > 1L) stop("[this-term-signals.R] This Term reads one college, or every college.", call. = FALSE)
@@ -104,6 +138,13 @@ this_term_scope <- function(college, term, campus, level, thresholds, standard, 
   if (length(unknown) > 0L) {
     stop("[this-term-signals.R] Unknown course level: ", paste(unknown, collapse = ", "), call. = FALSE)
   }
+  part <- unique(as.character(part %||% character(0)))
+  part <- part[nzchar(part)]
+  unknown <- setdiff(part, names(CEDAR_SECTION_LENGTH_LABELS))
+  if (length(unknown) > 0L) {
+    stop("[this-term-signals.R] Unknown part of term: ", paste(unknown, collapse = ", "), call. = FALSE)
+  }
+  part <- names(CEDAR_SECTION_LENGTH_LABELS)[names(CEDAR_SECTION_LENGTH_LABELS) %in% part]
   read <- function(values, what) {
     missing <- setdiff(names(THIS_TERM_THRESHOLDS), names(values))
     if (length(missing) > 0L) {
@@ -119,8 +160,8 @@ this_term_scope <- function(college, term, campus, level, thresholds, standard, 
   values <- read(thresholds, "The thresholds")
   standard <- read(standard, "The standard thresholds")
   list(college = if (length(college)) college else NULL, term = term, campus = campus,
-       level = if (length(level)) level else NULL, thresholds = as.list(values),
-       standard = isTRUE(all.equal(values, standard)))
+       level = if (length(level)) level else NULL, part = if (length(part)) part else NULL,
+       thresholds = as.list(values), standard = isTRUE(all.equal(values, standard)))
 }
 
 #' What is unusual this term in a college's courses, or every college's
@@ -130,6 +171,8 @@ this_term_scope <- function(college, term, campus, level, thresholds, standard, 
 #' @param course_terms `cedar_course_terms`.
 #' @param scope [this_term_scope()].
 #' @param dims `cedar_dims`, for the college's name.
+#' @param formats `CEDAR_SECTION_FORMATS`, which says the part-of-term codes
+#'   each part is; needed when the scope keeps to some parts.
 #' @return A list: `scope` (with `college_name`: NA for every college, or a
 #'   code the mapping files do not name; the page offers only named ones),
 #'   `cards` ([regstats_tab_highlights()]: one row a screen), `screens`
@@ -140,13 +183,26 @@ this_term_scope <- function(college, term, campus, level, thresholds, standard, 
 #'   counts sit against census, a row per part of term), `baseline` (the
 #'   earlier terms read: `n_hist_terms`, `scope`, `coverage_note`) and
 #'   `course_key_note` (the courses that ran under another code, or NULL).
-build_this_term_signals <- function(students, sections, course_terms, scope, dims) {
+build_this_term_signals <- function(students, sections, course_terms, scope, dims, formats = NULL) {
   need <- c("college", "term", "campus", "level", "thresholds", "standard")
   if (!is.list(scope) || !all(need %in% names(scope))) {
     stop("[this-term-signals.R] build_this_term_signals() takes this_term_scope()'s scope.", call. = FALSE)
   }
   opt <- list(course_campus = scope$campus, course_college = scope$college, term = as.character(scope$term),
               level = scope$level, thresholds = scope$thresholds, disk_cache = FALSE)
+  part <- scope[["part"]]
+  if (!is.null(part)) {
+    # The parts are the institution's lengths; the screens filter on its codes.
+    if (is.null(formats)) {
+      stop("[this-term-signals.R] A run that keeps to a part of the term needs the section formats.", call. = FALSE)
+    }
+    offered <- this_term_part_choices(formats)
+    if (length(setdiff(part, offered)) > 0L) {
+      stop("[this-term-signals.R] section_formats.csv gives no part-of-term code for: ",
+           paste(setdiff(part, offered), collapse = ", "), call. = FALSE)
+    }
+    opt$pt <- sort(unique(formats$code[formats$axis == "length" & formats$format %in% part]))
+  }
   flagged <- get_reg_stats(students, sections, opt, course_terms = course_terms)
   names_of <- college_code_names(dims)
   c(list(scope = c(scope, list(college_name = if (is.null(scope$college)) NA_character_
@@ -237,11 +293,13 @@ this_term_method_notes <- function(payload) {
             else if (is.null(s[["college"]])) "taught" else "the college teaches"
   where <- if (is.null(s[["campus"]])) "on every campus" else paste("at", paste(s[["campus"]], collapse = " and "))
   levels <- if (is.null(s$level)) "" else paste0(paste(.THIS_TERM_LEVEL_ADJECTIVES[s$level], collapse = " and "), " ")
+  part <- this_term_part_words(s[["part"]])
   near_full <- format(100 * .registration_watch_near_full(w$meta))
   usually <- w$meta$n_usually_full
   list(
     start = paste0(
       "We take every ", levels, "course ", taught, " ", where, " in ", fmt_term(s$term),
+      if (!is.null(part)) paste0(" (", part, ")"),
       ", and count its students and its drops from the class lists."),
     count = c(
       "Each card is one list: courses with more students than usual, courses with fewer, courses with students still waiting for a seat, full courses, and courses with more early drops or more late withdrawals than usual. A card gives how many courses are on its list and the three with the most students behind it.",
@@ -284,6 +342,7 @@ format_this_term_signals <- function(payload) {
     paste0("This term, ", fmt_term(s$term), "; ", if (is.null(s$college)) "every college" else
              paste0(s$college_name, " (", s$college, ")"), "; ", paste(s$campus, collapse = ", "), "; ",
            if (is.null(s$level)) "every level" else paste(s$level, collapse = ", "), "; ",
+           if (!is.null(s[["part"]])) paste0(this_term_part_words(s[["part"]]), "; "),
            if (isTRUE(s$standard)) "standard thresholds" else "changed thresholds"),
     paste0("Counts: ", regstats_count_point_fact(payload$count_point)),
     "", "Each screen:", card_lines, "",

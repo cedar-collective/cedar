@@ -76,3 +76,17 @@
     Output
       We take every course the department teaches on every campus in Fall 2020, and count its students and its drops from the class lists.
 
+---
+
+    Code
+      cat(this_term_method_notes(halves)$start)
+    Output
+      We take every lower-division course taught at ABQ and EA in Fall 2020 (first half and second half only), and count its students and its drops from the class lists.
+
+---
+
+    Code
+      cat(strsplit(format_this_term_signals(halves), "\n")[[1]][1])
+    Output
+      This term, Fall 2020; every college; ABQ, EA; lower; first half and second half only; standard thresholds
+
