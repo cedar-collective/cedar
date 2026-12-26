@@ -302,7 +302,9 @@ test_that("inspect_waitlist describes waiting students from the student-term tab
   )
 })
 
-test_that("Waitlists, Regstats, and Department Dashboard reconcile true demand", {
+# The Dept Dashboard's waitlists are Regstats' list for the department (This
+# Term's High Waitlists card), so the two pages below are the reconciliation.
+test_that("Waitlists and Regstats reconcile true demand", {
   wait_opt <- create_test_opt(list(
     term = 202080L, course = "NURS 2010", course_campus = "ABQ",
     dept_code = "NURS", uel = TRUE
@@ -319,23 +321,8 @@ test_that("Waitlists, Regstats, and Department Dashboard reconcile true demand",
     filter(subject_course == "NURS 2010") %>%
     select(all_of(names(waitlists)))
 
-  course_history <- get_enrl(test_sections, list(
-    dept_code = "NURS", status = "A", crosslist = "home", uel = TRUE,
-    course_campus = "ABQ",
-    group_cols = c("subject_course", "course_title", "campus", "term")
-  )) %>% ungroup() %>% filter(enrolled > 0)
-  dashboard_flags <- get_dashboard_enrollment_flags(
-    test_sections, course_history, "NURS", 202080L, campus = "ABQ",
-    cedar_registrations = test_students
-  )
-  dashboard <- dashboard_flags$high_waitlist %>%
-    filter(subject_course == "NURS 2010") %>%
-    select(all_of(names(waitlists)))
-
   expect_equal(waitlists$waiting, 28L)
   expect_equal(regstats, waitlists)
-  expect_equal(dashboard, waitlists)
-  expect_identical(dashboard_flags$waitlist_info$source, "classlist_true_demand")
 
   # Inclusive minimum: exactly 28 clears Min Waiting = 28.
   expect_equal(regstats$waiting, 28L)

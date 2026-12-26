@@ -8520,6 +8520,15 @@ says which.
 
 ### Testing and pipeline safety
 
+**M123 — `build_high_waitlist_review()` has no caller.** Open; found
+2026-12-26. The Dept Dashboard's High Waitlists section was its only reader
+(`get_dashboard_enrollment_flags()`), and the page's waitlists are now This
+Term's card, read off Regstats' list. The function is in `R/branches/enrl.R`,
+a projection model-source file: an edit there rebuilds both bundles on deploy,
+so it was left in place. Reproduce: `grep -rn build_high_waitlist_review R
+server.R ui.R` finds its definition alone. *Done when:* it is removed in a
+change that rebuilds the bundles anyway.
+
 **M122 — The lists under This Term's cards name the term and the college by
 code.** Open; found 2026-12-26, mounting This Term on the Dept Dashboard. The
 list a card opens (`registration_screen_table()`,

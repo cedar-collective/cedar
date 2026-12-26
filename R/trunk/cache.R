@@ -508,7 +508,9 @@ load_dept_demographics_cache <- function(dept_code, data_objects, opt = list()) 
 #     section replaced the above- and below-average lists.
 # v17 its run of the screens lists a course at 3 students waiting, not 2 (the
 #     key does not hash the dashboard's thresholds).
-cedar_dept_dashboard_cache_version <- 17L
+# v18 the payload no longer holds the waitlist review (`high_waitlist`,
+#     `waitlist_info`): the page's waitlists are This Term's card.
+cedar_dept_dashboard_cache_version <- 18L
 
 cache_value_or <- function(x, default) {
   if (is.null(x) || length(x) == 0) default else x

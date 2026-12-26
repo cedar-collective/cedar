@@ -774,47 +774,34 @@ get_new_this_term <- function(course_history, current_term) {
 }
 
 
-#' Find compact current-term enrollment flags for the department dashboard
+#' The department's sections running small in the selected term
 #'
-#' Produces two small current-term concern lists: high waitlist demand and low
-#' enrollment risk. Rows are aggregated to course x campus, mirroring the rest
-#' of the dashboard's campus-scoped comparisons.
+#' The dashboard's Low Enrollment Review: sections under the target for their
+#' course level, by course and campus. (Its waitlists are This Term's High
+#' Waitlists card, read off the dashboard's run of Regstats' screens:
+#' dashboard_this_term().)
 #'
 #' @param cedar_sections CEDAR sections data frame.
-#' @param course_history Per-campus enrollment history from `get_enrl()`.
 #' @param dept_code Department code.
 #' @param current_term Selected term.
 #' @param campus Optional campus filter.
-#' @param cedar_registrations Optional class-list rows. When supplied, high-waitlist
-#'   flags use the shared true-demand definition; otherwise the section snapshot
-#'   count is retained as an explicitly reported fallback.
 #' @param low_thresholds Named low-enrollment thresholds for lower, upper, split,
 #'   and grad sections. Defaults match the Enrollment tab controls.
-#' @return Named list with `high_waitlist` and `low_enrollment` data frames.
-get_dashboard_enrollment_flags <- function(cedar_sections, course_history, dept_code,
+#' @return Named list with the `low_enrollment` data frame.
+get_dashboard_enrollment_flags <- function(cedar_sections, dept_code,
                                            current_term, campus = NULL,
                                            low_thresholds = NULL,
                                            perennial_threshold = 0.70,
-                                           min_prior_terms = 3L,
-                                           cedar_registrations = NULL) {
+                                           min_prior_terms = 3L) {
   message("[dept-dashboard.R] get_dashboard_enrollment_flags for ", dept_code,
           " term ", current_term)
 
   if (is.null(cedar_sections) || nrow(cedar_sections) == 0) {
-    return(list(
-      high_waitlist = NULL,
-      low_enrollment = NULL,
-      waitlist_info = list(source = "unavailable", definition_id = "waitlist")
-    ))
+    return(list(low_enrollment = NULL))
   }
 
   campus_filter <- if (is.null(campus)) character(0) else as.character(campus)
   campus_filter <- campus_filter[nzchar(campus_filter)]
-
-  high_waitlist <- build_high_waitlist_review(
-    cedar_sections, course_history, dept_code, current_term, campus = campus_filter,
-    students = cedar_registrations
-  )
 
   low_opt <- list(
     term          = current_term,
@@ -837,16 +824,7 @@ get_dashboard_enrollment_flags <- function(cedar_sections, course_history, dept_
     perennial_threshold  = perennial_threshold
   )
 
-  waitlist_source <- if (is.null(cedar_registrations)) {
-    "desr_snapshot_fallback"
-  } else {
-    "classlist_true_demand"
-  }
-  list(
-    high_waitlist = high_waitlist,
-    low_enrollment = low_enrollment,
-    waitlist_info = list(source = waitlist_source, definition_id = "waitlist")
-  )
+  list(low_enrollment = low_enrollment)
 }
 
 format_dashboard_low_enrollment_review <- function(flags) {
@@ -1671,8 +1649,7 @@ create_dept_dashboard_data <- function(data_objects, opt) {
     dplyr::ungroup() %>% dplyr::filter(enrolled > 0)
 
   result$enrollment_flags       <- get_dashboard_enrollment_flags(
-    cedar_sections, course_history, dept_code, current_term, campus = campus,
-    cedar_registrations = cedar_registrations
+    cedar_sections, dept_code, current_term, campus = campus
   )
   result$regstats_flags         <- get_reg_stats(
     cedar_registrations, cedar_sections,
@@ -1703,7 +1680,6 @@ create_dept_dashboard_data <- function(data_objects, opt) {
       dplyr::select(-dplyr::any_of("former_codes")) %>%
       dplyr::left_join(spans, by = "subject_course", relationship = "many-to-one")
   }
-  result$enrollment_flags$high_waitlist <- attach_spans(result$enrollment_flags$high_waitlist)
   result$enrollment_flags$low_enrollment <- attach_spans(result$enrollment_flags$low_enrollment)
   result$new_this_term <- attach_spans(result$new_this_term)
   result$missing_from_earlier <- attach_spans(result$missing_from_earlier)

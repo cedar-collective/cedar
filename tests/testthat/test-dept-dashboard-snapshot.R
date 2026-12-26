@@ -138,7 +138,7 @@ test_that("dashboard recent history renders values first", {
   expect_equal(recent$recent_history, "14, 16, 18 (Fa20, Sp21, Fa21)")
 })
 
-test_that("get_dashboard_enrollment_flags surfaces waitlists and threshold-based low enrollment", {
+test_that("get_dashboard_enrollment_flags surfaces threshold-based low enrollment", {
   sections <- tibble::tibble(
     department = "HIST",
     term = c(202010L, 202110L, 202210L, 202310L, 202410L,
@@ -162,20 +162,11 @@ test_that("get_dashboard_enrollment_flags surfaces waitlists and threshold-based
     crosslist_role = NA_character_
   )
 
-  course_history <- sections %>%
-    dplyr::group_by(subject_course, course_title, campus, term) %>%
-    dplyr::summarize(
-      enrolled = sum(enrolled),
-      total_enrl = sum(total_enrl),
-      .groups = "drop"
-    )
+  flags <- get_dashboard_enrollment_flags(sections, "HIST", 202410L, campus = "ABQ")
 
-  flags <- get_dashboard_enrollment_flags(sections, course_history, "HIST", 202410L, campus = "ABQ")
-
-  expect_equal(flags$high_waitlist$subject_course, "HIST 1110")
-  expect_equal(flags$high_waitlist$waiting, 12)
-  expect_equal(flags$high_waitlist$enrl_history, "23, 24, 30 (Sp22, Sp23, Sp24)")
-
+  # The dashboard's waitlists are This Term's card, not a list of this
+  # function's: it returns the low-enrollment review alone.
+  expect_named(flags, "low_enrollment")
   expect_equal(flags$low_enrollment$subject_course, "HIST 490")
   expect_equal(flags$low_enrollment$enrolled, 6)
   expect_equal(flags$low_enrollment$.threshold, 12)
@@ -202,14 +193,9 @@ test_that("get_dashboard_enrollment_flags surfaces waitlists and threshold-based
     sections,
     dplyr::mutate(dplyr::filter(sections, term == 202410L), term = 202510L)
   )
-  later_history <- later %>%
-    dplyr::group_by(subject_course, course_title, campus, term) %>%
-    dplyr::summarize(enrolled = sum(enrolled), total_enrl = sum(total_enrl),
-                     .groups = "drop")
   assign("cedar_current_term", 202510L, envir = globalenv())
   withr::defer(rm("cedar_current_term", envir = globalenv()))
-  past <- get_dashboard_enrollment_flags(later, later_history, "HIST", 202410L,
-                                         campus = "ABQ")
+  past <- get_dashboard_enrollment_flags(later, "HIST", 202410L, campus = "ABQ")
   expect_equal(format_dashboard_low_enrollment_review(past$low_enrollment)$recent_history,
                "8, 9, 7, 8 (Sp20, Sp21, Sp22, Sp23)")
 })
@@ -231,46 +217,6 @@ test_that("the dashboard's This Term is its own run of the screens, read for the
   expect_null(tt$scope[["level"]])
   expect_identical(tt$scope[["thresholds"]], watch_regstats$thresholds)
   expect_error(dashboard_this_term(list(dept_code = "HIST")), "regstats_flags")
-})
-
-test_that("get_dashboard_enrollment_flags applies campus filter to high waitlists", {
-  sections <- tibble::tibble(
-    department = "CJ",
-    term = c(202580L, 202680L, 202580L, 202680L),
-    status = "A",
-    section = c("001", "001", "002", "002"),
-    subject_course = "COMM 1130",
-    course_id = "COMM 1130", listed_code = "COMM 1130",  # as the loader keys it
-    course_title = "Public Speaking",
-    campus = c("EA", "EA", "TA", "TA"),
-    level = "lower",
-    is_split = FALSE,
-    delivery_method = "LEC",
-    instructor_name = "Test Instructor",
-    enrolled = c(160L, 170L, 40L, 43L),
-    total_enrl = c(160L, 170L, 40L, 43L),
-    capacity = c(180L, 180L, 45L, 45L),
-    waitlist_count = c(0L, 3L, 0L, 2L),
-    crosslist_group = NA_character_,
-    crosslist_role = NA_character_
-  )
-
-  course_history <- sections %>%
-    dplyr::group_by(subject_course, course_title, campus, term) %>%
-    dplyr::summarize(
-      enrolled = sum(enrolled),
-      total_enrl = sum(total_enrl),
-      .groups = "drop"
-    )
-
-  flags <- get_dashboard_enrollment_flags(
-    sections, course_history, "CJ", 202680L,
-    campus = c("ABQ", "EA")
-  )
-
-  expect_equal(flags$high_waitlist$campus, "EA")
-  expect_equal(flags$high_waitlist$waiting, 3)
-  expect_false("TA" %in% flags$high_waitlist$campus)
 })
 
 test_that("dashboard payload includes headcount line data", {

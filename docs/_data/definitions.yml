@@ -1041,8 +1041,6 @@ definitions:
             functions: [create_dept_dashboard_data]
           - file: R/features/regstats.R
             functions: [get_reg_stats]
-          - file: R/branches/enrl.R
-            functions: [build_high_waitlist_review]
 
   - id: regstats
     current_version: "5.0.0"
