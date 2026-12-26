@@ -24,6 +24,9 @@ changelog:
         text: "The lists under the cards on the College page and the Dept Dashboard name things in place of codes. A course's part of term reads Second half where it read 2H. Under All colleges each row gives its college's name where it gave a two-letter code. And a list no longer repeats down a column what the page has already said: the term, which heads the section, and the college when one college or one department is picked."
         tab: "college"
       - kind: clearer
+        text: "Worth a Look has a chart for each kind of flag. Courses with more drops than usual have a chart of their own, and so do courses fuller than usual; both sat together under \"Other flags\". On the College page, the Dept Dashboard and Regstats."
+        tab: "college"
+      - kind: clearer
         text: "Early Drops and Late Drops list only courses with more drops than usual, on the College page, the Dept Dashboard and Regstats. They also listed courses with fewer, so a term that had not begun, where no one has dropped yet, showed most of its courses as far outside their usual range, and the chart under the cards drew some of them as drop spikes."
         tab: "college"
       - kind: clearer

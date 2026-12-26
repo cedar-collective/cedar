@@ -150,7 +150,8 @@ test_that("colour says the card, the shape the pattern, the size the students", 
   fam <- function(course) pd$points$family[pd$points$label_text == course][1]
   expect_equal(fam("SPAN 1110"), "short")
   expect_equal(fam("PSYC 1110"), "moving")
-  expect_equal(fam("ARTH 1120"), "other")
+  expect_equal(fam("ARTH 1120"), "full")
+  expect_equal(fam("MATH 1215"), "drops")
   size <- function(course) pd$points$size[pd$points$label_text == course][1]
   expect_equal(size("BIOL 2210"), 30)                         # the most students behind a flag
   expect_equal(size("ARTH 1120"), 9)                          # fill alone: no count, smallest
@@ -164,19 +165,23 @@ test_that("colour says the card, the shape the pattern, the size the students", 
 
 test_that("each family is its own chart, on the same across axis and the same top", {
   pd <- prepare_registration_watch_plot_data(watch_payload)
-  built <- lapply(setNames(nm = c("short", "moving", "other")),
+  built <- lapply(setNames(nm = c("short", "moving", "drops", "full")),
                   function(f) plotly::plotly_build(plot_registration_watch(pd, f)))
   trace_names <- function(b) vapply(b$x$data, function(t) t$name, character(1))
   expect_equal(trace_names(built$short), c("Seats cut", "Students waiting", "Growth near capacity"))
   expect_equal(trace_names(built$moving), c("Falling demand", "Rising demand"))
-  expect_equal(trace_names(built$other), c("Drop spike, late drops", "Fuller than usual"))
-  # Each mark is in its card's colour: dips, waits and bumps; late drops and
+  # Drops and fill are two charts: a course with more drops than usual is
+  # never drawn among the courses that are only fuller than usual.
+  expect_equal(trace_names(built$drops), "Drop spike, late drops")
+  expect_equal(trace_names(built$full), "Fuller than usual")
+  # Each mark is in its card's colour: dips, waits and bumps; late drops;
   # saturation; never a colour of its own.
   trace_colors <- function(b) vapply(b$x$data, function(t) t$marker$color, character(1))
   series <- function(...) unname(CEDAR_PALETTE[REGISTRATION_SCREEN_SERIES[c(...)]])
   expect_equal(trace_colors(built$short), series("dips", "waits", "bumps"))
   expect_equal(trace_colors(built$moving), series("dips", "bumps"))
-  expect_equal(trace_colors(built$other), series("late_drops", "sat"))
+  expect_equal(trace_colors(built$drops), series("late_drops"))
+  expect_equal(trace_colors(built$full), series("sat"))
   # Each chart holds its own family's courses and no other's.
   for (f in names(built)) {
     drawn <- unlist(lapply(built[[f]]$x$data, function(t) t$x))
@@ -190,10 +195,11 @@ test_that("each family is its own chart, on the same across axis and the same to
   }
   # Each up axis starts ten points under its lowest course or the near-full
   # line: short of seats' lowest is FDMA 1520 at 92.3%, under it the line at
-  # 90; demand moving's HIST 1110 at 40%; the other flags' MATH 1215 at 85%.
-  expect_equal(pd$y_floor, c(short = 80, moving = 30, other = 70))
+  # 90; demand moving's HIST 1110 at 40%; more drops' MATH 1215 at 85%; fuller
+  # than usual's only course, ARTH 1120, at 98.9%, under it the line at 90.
+  expect_equal(pd$y_floor, c(short = 80, moving = 30, drops = 70, full = 80))
   expect_equal(vapply(built, function(b) b$x$layout$yaxis$range[1], numeric(1)),
-               c(short = 80, moving = 30, other = 70))
+               c(short = 80, moving = 30, drops = 70, full = 80))
   # One course over-full in one family raises every chart's top with it.
   over <- watch_flagged
   over$course_context$fill_rate[over$course_context$subject_course == "SPAN 1110" &
@@ -207,7 +213,8 @@ test_that("each family is its own chart, on the same across axis and the same to
 
 test_that("each family's chart names its own courses", {
   # One name a chart: Seats cut's SPAN 1110 (60 below its usual range) and
-  # Falling demand's HIST 1110 (30); the other flags are too near their usual.
+  # Falling demand's HIST 1110 (30); the drops' and the fuller courses are too
+  # near their usual.
   pd <- prepare_registration_watch_plot_data(watch_payload, list(n_labels = 1L))
   named <- pd$points[pd$points$label, ]
   expect_equal(sort(paste(named$label_text, named$campus)), c("HIST 1110 ABQ", "SPAN 1110 ABQ"))

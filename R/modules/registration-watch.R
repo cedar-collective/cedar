@@ -3,7 +3,7 @@
 #
 # thisTermSignalsUI() / thisTermSignalsServer() are the This Term section as a
 # page mounts it: the six screens' cards, the list a card opens under them,
-# how to read the charts, and Worth a Look's three groups. The College page
+# how to read the charts, and Worth a Look's four groups. The College page
 # mounts it for a college or for every college; a page that holds a run of the
 # screens for its own scope mounts the same section over
 # read_this_term_signals().
@@ -24,12 +24,13 @@
 # The value of This Term's empty list tab: no screen's list open.
 THIS_TERM_LIST_CLOSED <- "closed"
 
-# This Term's three groups of Worth a Look: each one's subsection, chart and
+# The term's four groups of Worth a Look: each one's subsection, chart and
 # list (ids written out, so the browser suites' selector check finds them).
 THIS_TERM_FAMILY_IDS <- list(
   short  = c(ui = "tt_short",  plot = "tt_plot_short",  table = "tt_table_short"),
   moving = c(ui = "tt_moving", plot = "tt_plot_moving", table = "tt_table_moving"),
-  other  = c(ui = "tt_other",  plot = "tt_plot_other",  table = "tt_table_other"))
+  drops  = c(ui = "tt_drops",  plot = "tt_plot_drops",  table = "tt_table_drops"),
+  full   = c(ui = "tt_full",   plot = "tt_plot_full",   table = "tt_table_full"))
 
 #' The This Term section
 #'
@@ -54,7 +55,8 @@ thisTermSignalsUI <- function(id, sentence, concept, title = NULL) {
                uiOutput(ns("tt_guide"))),
     uiOutput(ns("tt_short")),
     uiOutput(ns("tt_moving")),
-    uiOutput(ns("tt_other"))
+    uiOutput(ns("tt_drops")),
+    uiOutput(ns("tt_full"))
   )
 }
 
@@ -177,7 +179,7 @@ registration_watch_family_ui <- function(watch, family, plot_id, table_id) {
       plotly::plotlyOutput(plot_id, height = "420px"),
       cedar_data_panel(reactable::reactableOutput(table_id),
                        description = "Every course in the group, ranked by pattern, then by the students behind it."))
-    else empty_state(paste0("No course in this scope was ", tolower(.REGISTRATION_WATCH_FAMILIES[[family]]), "."))
+    else empty_state("No course in this scope to draw.")
   )
 }
 
@@ -248,7 +250,7 @@ registration_watch_guide <- function(plot_data) {
   tagList(
     tags$p("Left to right: how the course's number of students compares with its usual number. A course at 1 has its usual ",
            "number. Half as many and twice as many are the same distance from the middle."),
-    tags$p("Bottom to top: how much of its seats are taken. The dashed line marks near full. The three charts share the same ",
+    tags$p("Bottom to top: how much of its seats are taken. The dashed line marks near full. The charts share the same ",
            "left-to-right scale, but each has its own bottom-to-top scale, so read the percentages on each chart's own axis."),
     tags$p("Color matches the cards above: each course is drawn in the color of the card that counts its students ",
            "(Enrollment Bumps, Enrollment Dips, High Waitlists, Early Drops or Late Drops), or Saturation's for a course ",

@@ -96,7 +96,7 @@ REGISTRATION_WATCH_PATTERNS <- tibble::tribble(
 #'   not listed).
 #' @return A list: `courses` (one row per flagged term, campus, college,
 #'   course and part of term: the flags as logical columns, `n_screens`,
-#'   `pattern`, `family` (short, moving or other), `label`, `sentence`,
+#'   `pattern`, `family` (short, moving, drops or full), `label`, `sentence`,
 #'   `students`, and the evidence: `census_enrl`, `census_enrl_mean`,
 #'   `enrl_ratio` (census over its usual), `waiting`, `capacity`, `fill_rate`,
 #'   `drops_beyond`, `at_census` (FALSE: the count is the students registered
@@ -317,9 +317,11 @@ format_registration_watch <- function(payload, n_per_pattern = 5L) {
 # corners. Before a part of term's census date the count is the students
 # registered so far, and the axes and hover say so (regstats_count_wording()).
 #
-# The three families (short of seats, demand moving with seats to spare,
-# other flags) are three charts, so a family's courses are not lost among
-# the others'. They share the across axis and the top; each up axis starts
+# The four families (short of seats, demand moving with seats to spare, more
+# drops than usual, fuller than usual) are four charts, so a family's courses
+# are not lost among the others' and each chart answers one question (user,
+# 2026-12-26: "other flags" held drops and fill together). They share the
+# across axis and the top; each up axis starts
 # just under its own lowest course. A mark takes the colour of the screen
 # whose count sizes it (`screen`, REGISTRATION_SCREEN_SERIES), the colour of
 # that screen's card above the charts, so a card and its courses read as one
@@ -332,23 +334,25 @@ format_registration_watch <- function(payload, n_per_pattern = 5L) {
   "seats_cut",          "short",  "triangle-down",
   "unmet_demand",       "short",  "diamond",
   "growth_at_capacity", "short",  "triangle-up",
-  "churn",              "other",  "square",
+  "churn",              "drops",  "square",
   "falling_demand",     "moving", "triangle-down",
   "rising_demand",      "moving", "triangle-up",
-  "drop_spike",         "other",  "diamond",
-  "fuller_than_usual",  "other",  "circle",
-  "usually_full",       "other",  "circle-open"
+  "drop_spike",         "drops",  "diamond",
+  "fuller_than_usual",  "full",   "circle",
+  "usually_full",       "full",   "circle-open"
 )
 
 .REGISTRATION_WATCH_FAMILIES <- c(short  = "Short of seats",
                                   moving = "Demand moving, seats to spare",
-                                  other  = "Other flags")
+                                  drops  = "More drops than usual",
+                                  full   = "Fuller than usual")
 
 # What a group's courses have in common, after "N courses".
 REGISTRATION_WATCH_FAMILY_SENTENCES <- c(
   short  = "near full, or with students waiting for a seat",
   moving = "with seats to spare and more or fewer students than usual",
-  other  = "with more drops than usual, or fuller than their usual pattern"
+  drops  = "with more early drops or late withdrawals than usual",
+  full   = "fuller than their usual pattern, with nothing else unusual"
 )
 
 # Each screen's colour, a CEDAR_PALETTE slot (a --series-* token in CSS): its
@@ -357,7 +361,7 @@ REGISTRATION_WATCH_FAMILY_SENTENCES <- c(
 # Checked with the palette validator, in light and dark mode: no two cards
 # beside or above one another in a grid of three a row (bumps, dips, waits;
 # sat, early, late), and no two colours in one chart (dips, waits, bumps;
-# early, late, sat), are hard to tell apart. Waits took series 3 on
+# early, late), are hard to tell apart. Waits took series 3 on
 # 2026-12-21: series 5, its colour before, is too near the bumps' green for
 # one chart.
 REGISTRATION_SCREEN_SERIES <- c(bumps = 1L, dips = 2L, waits = 3L, sat = 7L, early_drops = 8L, late_drops = 6L)
@@ -393,7 +397,7 @@ REGISTRATION_SCREEN_SERIES <- c(bumps = 1L, dips = 2L, waits = 3L, sat = 7L, ear
 #' @return A list: `points` (one row per course drawn: the payload's key and
 #'   pattern, `family`, `symbol`, `x` (the multiple, held to the axis), `y`
 #'   (percent of seats filled at the count), `size` (scaled to the most
-#'   students in any family, so the three charts' marks compare), `off_scale`,
+#'   students in any family, so every chart's marks compare), `off_scale`,
 #'   `label`, `hover`); `not_drawn` (`family`, `reason`, `courses`: listed
 #'   courses with no usual to compare or no usable seats); `near_full_pct`;
 #'   `max_ratio`; `y_max` (one top for every family's chart); `y_floor` (each
@@ -501,8 +505,8 @@ prepare_registration_watch_plot_data <- function(payload, opt = list()) {
 #' What the chart leaves out, in a sentence
 #'
 #' @param plot_data prepare_registration_watch_plot_data() output.
-#' @param family One family's chart ("short", "moving" or "other"), or NULL
-#'   for all three.
+#' @param family One family's chart (a `.REGISTRATION_WATCH_FAMILIES` name), or NULL
+#'   for every family.
 #' @return One sentence, or NULL when every listed course is drawn on scale.
 registration_watch_plot_note <- function(plot_data, family = NULL) {
   pts <- plot_data$points
@@ -536,7 +540,7 @@ registration_watch_plot_note <- function(plot_data, family = NULL) {
 #' family whose courses are all near full is not a thin band at the top.
 #'
 #' @param plot_data prepare_registration_watch_plot_data() output.
-#' @param family "short", "moving" or "other", with at least one point.
+#' @param family A `.REGISTRATION_WATCH_FAMILIES` name, with at least one point.
 #' @return A plotly object.
 plot_registration_watch <- function(plot_data, family) {
   families <- names(.REGISTRATION_WATCH_FAMILIES)

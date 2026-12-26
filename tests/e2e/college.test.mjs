@@ -6,7 +6,7 @@
 // row, each in its own colour, with its count and at most three courses; no
 // list is open until a card is pressed, a card opens its own screen's list
 // under the cards and is marked open, and a second press closes it;
-// Worth a Look's three groups, each its count and, where it has courses, its
+// Worth a Look's four groups, each its count and, where it has courses, its
 // chart, every mark in one of the cards' colours, and its list in the closed
 // data fold under it; its method filled; the scope bar naming the term and the
 // thresholds. Every college at once shows This Term alone, with at least as
@@ -53,7 +53,7 @@ const RATES = ['returning', 'dfw', 'online'];
 const LINKS = { majors: 'headcount', returning: 'retention', enrollment: 'enrollment',
                 gen_ed: 'gen-ed', dfw: 'dfw-rates', online: 'course-formats' };
 const SCREENS = ['Enrollment Bumps', 'Enrollment Dips', 'High Waitlists', 'Saturation', 'Early Drops', 'Late Drops'];
-const FAMILIES = ['short', 'moving', 'other'];
+const FAMILIES = ['short', 'moving', 'drops', 'full'];
 const LABEL = 'college-load-loading-label';
 const PROGRESS = /^Reading .+ \(\d of \d\)…/;
 
@@ -116,7 +116,7 @@ try {
   await connect(page, { tab: 'college', expect: 'College' });
   await requireIds(page, [`${NS}cp_college`, `${NS}cp_term`, `${NS}cp_part`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}cp_level`,
                           `${NS}cp_min_wait`, `${NS}cp_threshold_state`, `${TT}tt_title`, `${TT}tt_cards`, `${TT}tt_guide`,
-                          `${TT}tt_short`, `${TT}tt_moving`, `${TT}tt_other`, `${TT}method_this_term`,
+                          `${TT}tt_short`, `${TT}tt_moving`, `${TT}tt_drops`, `${TT}tt_full`, `${TT}method_this_term`,
                           `${NS}majors_plot`,
                           `${NS}majors_table`, `${NS}majors_latest`, `${NS}returning_plot`, `${NS}returning_table`,
                           `${NS}enrollment_plot`, `${NS}enrollment_table`, `${NS}gen_ed_plot`, `${NS}gen_ed_table`,

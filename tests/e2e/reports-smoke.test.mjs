@@ -774,7 +774,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       // group of patterns and its ranked list in the data fold under it
       // (features/registration-watch.R).
       await page.waitForFunction(() => {
-        const drawn = ['short', 'moving', 'other']
+        const drawn = ['short', 'moving', 'drops', 'full']
           .some((f) => document.querySelector(`#regstats-rs_watch_plot_${f} .main-svg`));
         const empty = document.body.innerText.includes('No course in this scope was flagged by a Regstats screen.');
         return drawn || empty;

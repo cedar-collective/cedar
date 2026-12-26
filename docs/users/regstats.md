@@ -107,11 +107,11 @@ A course that is only **usually near full** (near full in most earlier terms,
 with nothing else unusual) is counted in the method panel but not listed:
 that is a known state, not news.
 
-The patterns fall in three groups, and **each group is its own chart**, with
+The patterns fall in four groups, and **each group is its own chart**, with
 its own list under it: **Short of seats** (seats cut, students waiting, growth
-near capacity), **Demand moving, seats to spare** (falling and rising demand)
-and **Other flags** (growth with churn, drop spikes, fuller than usual). Each
-chart places its courses by two measures:
+near capacity), **Demand moving, seats to spare** (falling and rising demand),
+**More drops than usual** (growth with churn, drop spikes) and **Fuller than
+usual**. Each chart places its courses by two measures:
 
 - **Across:** its census enrollment (or its students registered so far) as a
   multiple of its average census in earlier matching terms, on a log scale, so
@@ -119,7 +119,7 @@ chart places its courses by two measures:
 - **Up:** the share of its seats filled, with the **near full** line drawn at
   the Chronic Fill Rate (90% unless you change it).
 
-The three charts share the across axis and the top, so a course sits as far
+The charts share the across axis and the top, so a course sits as far
 from usual in one as in another. Each chart's up axis starts just under its
 own lowest course, so a group whose courses are all near full is not squeezed
 into a band at the top: read its percentages off its own scale. Courses short
