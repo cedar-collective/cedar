@@ -323,9 +323,10 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       }
       // The lists This Term replaced are gone from the page (named here to
       // assert they are absent, so the selector check is told they are not ids).
-      // check-ids-ignore: dashboard_above_avg_courses, dashboard_below_avg_courses, dashboard_early_drop_watch, dashboard_late_drop_watch
+      // check-ids-ignore: dashboard_above_avg_courses, dashboard_below_avg_courses, dashboard_early_drop_watch, dashboard_late_drop_watch, dashboard_high_waitlist_table
       const old = await page.evaluate(() => ['dashboard_above_avg_courses', 'dashboard_below_avg_courses',
-        'dashboard_early_drop_watch', 'dashboard_late_drop_watch'].filter((id) => document.getElementById(id)));
+        'dashboard_early_drop_watch', 'dashboard_late_drop_watch', 'dashboard_high_waitlist_table']
+        .filter((id) => document.getElementById(id)));
       assert.deepEqual(old, [], 'the lists This Term replaced are no longer drawn');
     });
 

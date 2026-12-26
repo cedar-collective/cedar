@@ -923,13 +923,6 @@ nav_panel(
     ),
 
     dashboard_section(
-      "High Waitlists",
-      "Courses this term with students still waiting for a seat, not counting anyone already registered in the same course.",
-      uiOutput("dashboard_high_waitlist_scope"),
-      reactable::reactableOutput("dashboard_high_waitlist_table")
-    ),
-
-    dashboard_section(
       "Course Activity",
       "The department's courses in the selected term, by course and title against earlier terms: quick flags for new, missing and recurring offerings.",
       fluidRow(

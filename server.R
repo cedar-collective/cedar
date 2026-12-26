@@ -4356,36 +4356,6 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     dashboard_this_term(d)
   }))
 
-  output$dashboard_high_waitlist_scope <- renderUI({
-    d <- dashboard_data(); req(d)
-    source <- d$enrollment_flags$waitlist_info$source %||% "unknown"
-    if (identical(source, "classlist_true_demand")) {
-      return(cedar_definition_panel("waitlist", "What this dashboard counts"))
-    }
-    info_panel(
-      "These waitlist numbers come from the schedule and may not match the Waitlists page",
-      tags$p("We could not count the waitlisted students one by one for this table, so it uses the waitlist total on the schedule. That total can include students who are already registered in another section."),
-      tone = "warning"
-    )
-  })
-
-  output$dashboard_high_waitlist_table <- reactable::renderReactable({
-    d <- dashboard_data(); req(d)
-    flags <- d$enrollment_flags$high_waitlist
-
-    make_waitlist_course_overview_reactable(
-      flags,
-      empty_msg = "No selected-term courses with waitlists.",
-      include_supply = FALSE,
-      include_hist_terms = FALSE,
-      include_scope = FALSE,
-      searchable = TRUE,
-      defaultPageSize = 10,
-      showPageSizeOptions = TRUE,
-      pageSizeOptions = c(10, 25, 50)
-    )
-  })
-
   output$dashboard_low_enrollment_review_summary <- renderUI({
     d <- dashboard_data(); req(d)
     flags <- d$enrollment_flags$low_enrollment

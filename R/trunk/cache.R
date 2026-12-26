@@ -36,7 +36,8 @@ cedar_course_neighbors_cache_version <- 7L
 #    A course that is only a partner code is still not screened (I139).
 # v13: the dashboard profile no longer has a near full of its own (it was
 #    85%): a run kept under it is not read again.
-cedar_regstats_cache_version <- 13L
+# v14: the dashboard profile lists a course at 3 students waiting, not 2.
+cedar_regstats_cache_version <- 14L
 
 course_neighbors_content_hash <- function(df, relevant_cols) {
   cols <- intersect(relevant_cols, names(df))
@@ -505,7 +506,9 @@ load_dept_demographics_cache <- function(dept_code, data_objects, opt = list()) 
 # v16 the payload records the campuses it read (`campus`), for This Term's
 #     method notes, and no longer holds current_enrl_vs_avg: the This Term
 #     section replaced the above- and below-average lists.
-cedar_dept_dashboard_cache_version <- 16L
+# v17 its run of the screens lists a course at 3 students waiting, not 2 (the
+#     key does not hash the dashboard's thresholds).
+cedar_dept_dashboard_cache_version <- 17L
 
 cache_value_or <- function(x, default) {
   if (is.null(x) || length(x) == 0) default else x

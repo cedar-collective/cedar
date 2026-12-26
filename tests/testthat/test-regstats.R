@@ -642,7 +642,7 @@ test_that("dashboard threshold profile is more generous and cache-separated", {
   # Near full is the standard's on every page: the profile lowers counts only.
   expect_equal(thresholds$chronic_fill_rate, cedar_regstats_thresholds$chronic_fill_rate)
   expect_equal(get_dashboard_regstats_thresholds()$chronic_fill_rate, CEDAR_NEAR_FULL_FILL)
-  expect_equal(thresholds$min_wait, 2)
+  expect_equal(thresholds$min_wait, 3)
   expect_equal(thresholds$min_sat_terms, 2)
 
   standard_name <- create_regstats_cache_filename(list(term = 202010, dept_code = "HIST"))
@@ -665,7 +665,7 @@ test_that("get_reg_stats applies dashboard threshold profile", {
 
   expect_equal(result$thresholds$min_impacted, 5)
   expect_equal(result$thresholds$pct_sd, 0.5)
-  expect_equal(result$thresholds$min_wait, 2)
+  expect_equal(result$thresholds$min_wait, 3)
   expect_equal(result$cache_info$threshold_profile, "dashboard")
   expect_false(result$cache_info$using_standard_thresholds)
 })

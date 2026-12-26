@@ -47,7 +47,7 @@ The department's courses that look unusual in the term chosen above, each course
 
 **Worth a Look** takes every course on any list once and places it on one of three charts: left to right, its students against its usual number; bottom to top, how much of its seats are taken. The list behind each chart is folded under it.
 
-The dashboard lists smaller departures than the College page does, because a department has fewer courses to look through. The thresholds in use are stated in the section's **How this is counted**.
+The dashboard lists smaller departures than the College page does, because a department has fewer courses to look through. A course is on **High Waitlists** once three students are waiting for a seat; each count links to the [Waitlists](waitlists) page, which lists every course with anyone waiting. The thresholds in use are stated in the section's **How this is counted**.
 
 An early drop comes before the drop deadline and leaves no grade. A late drop comes after it and is a withdrawal. Before census, a course's count is the students registered so far, and the section says so.
 

@@ -306,6 +306,7 @@ test_that("dashboard payload includes headcount line data", {
   expect_identical(this_term$scope[c("dept_code", "term", "campus")],
                    list(dept_code = "HIST", term = 202110L, campus = "ABQ"))
   expect_equal(this_term$scope$thresholds$min_impacted, 5)
+  expect_equal(this_term$scope$thresholds$min_wait, 3)
   expect_identical(this_term$cards$key, REGSTATS_TAB_HIGHLIGHTS$key)
   expect_false("current_enrl_vs_avg" %in% names(dashboard))
   expect_false("cross_dept_minors" %in% names(dashboard$plots))
