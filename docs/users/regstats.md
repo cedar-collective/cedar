@@ -235,16 +235,17 @@ not usable for capacity analysis are excluded and counted in the scope bar.
 
 ### Early Drops
 
-Courses with early withdrawals (DR/DD) different from their historical count
+Courses with more early withdrawals (DR/DD) than their historical count
 average. Higher counts may reflect scheduling conflicts, course-fit issues,
 unclear descriptions, prerequisite mismatches, normal registration churn, or
-simply a larger course. Unusually low counts can also appear and are labeled
-with a low-direction concern tier.
+simply a larger course. A count below its usual is never listed: drops add up
+through the term, so a course that has not begun, or has only just begun, has
+fewer than a whole earlier term's.
 
 Column calculations follow the same pattern as Enrollment Bumps:
 - **dr_early_mean** — mean early-drop counts across strictly earlier matching offerings
 - **Off usual (SDs)** — (drop_early − dr_early_mean) ÷ pop_sd
-- **Students past the usual range** — `abs(drop_early − dr_early_mean) − (Min SDs × pop_sd)`, flagged in either direction
+- **Students past the usual range** — `(drop_early − dr_early_mean) − (Min SDs × pop_sd)`: only more drops than usual is flagged. A count of drops grows through the term, so a count below its usual is never listed
 - **Students counted** — class-list first-day proxy: still registered plus all early and late drops
 - **Drop rate** — early drops ÷ Students counted
 - **Usual rate** — mean Drop rate across usable strictly earlier matching offerings
@@ -255,10 +256,10 @@ Column calculations follow the same pattern as Enrollment Bumps:
 
 ### Late Drops
 
-Courses with late-drop counts (DW/DG) different from their historical count
+Courses with more late drops (DW/DG) than their historical count
 average. Higher counts are a prompt to inspect course difficulty, pacing,
-section context, and student support conditions. Unusually low counts can also
-appear and are labeled with a low-direction concern tier.
+section context, and student support conditions. A count below its usual is
+never listed, as for early drops.
 
 The count-screen calculations are identical in structure to Early Drops. For
 rate context, **Students counted** is reconstructed census enrollment (`registered + late

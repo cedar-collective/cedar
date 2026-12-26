@@ -24,6 +24,9 @@ changelog:
         text: "The lists under the cards on the College page and the Dept Dashboard name things in place of codes. A course's part of term reads Second half where it read 2H. Under All colleges each row gives its college's name where it gave a two-letter code. And a list no longer repeats down a column what the page has already said: the term, which heads the section, and the college when one college or one department is picked."
         tab: "college"
       - kind: clearer
+        text: "Early Drops and Late Drops list only courses with more drops than usual, on the College page, the Dept Dashboard and Regstats. They also listed courses with fewer, so a term that had not begun, where no one has dropped yet, showed most of its courses as far outside their usual range, and the chart under the cards drew some of them as drop spikes."
+        tab: "college"
+      - kind: clearer
         text: "No more \"This Term\" on the College page. Its opening section is headed by the term it reads, such as Spring 2027, because the term being registered for, the term in session and the term you last looked at are different terms. The scope bar and the settings name the term the same way. On the Dept Dashboard the same cards and charts are under Enrollment Signals, New This Term is New Courses, and the page's sentences say the term chosen above. On Drops, the count column in More Than Their Usual is headed by the term's name."
         tab: "college"
       - kind: clearer

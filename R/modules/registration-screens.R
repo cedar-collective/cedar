@@ -19,9 +19,8 @@ REGISTRATION_SCREEN_SENTENCES <- c(
                       "the course. The Waitlists page counts the same way."),
   sat         = paste("Courses whose seats are full now, were full in several earlier terms, or are fuller than",
                       "they usually are."),
-  early_drops = paste("Courses with many more early drops than usual, or many fewer. An early drop leaves no grade",
-                      "and is not a DFW."),
-  late_drops  = "Courses with many more late drops (withdrawals) than usual, or many fewer."
+  early_drops = "Courses with many more early drops than usual. An early drop leaves no grade and is not a DFW.",
+  late_drops  = "Courses with many more late drops (withdrawals) than usual."
 )
 
 # A tier pill: how far a course sits outside its usual range, and which way.

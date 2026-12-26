@@ -441,7 +441,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               ),
 
               tabPanel("Early Drops",
-                tags$p("Courses with many more early drops than usual, or many fewer. The drop rate divides the drops by everyone who ever registered for the course that term, so you can tell whether more students dropped only because more enrolled. An early drop leaves no grade and is not a DFW."),
+                tags$p("Courses with many more early drops than usual. The drop rate divides the drops by everyone who ever registered for the course that term, so you can tell whether more students dropped only because more enrolled. An early drop leaves no grade and is not a DFW."),
                 cedar_definition_panel(c("regstats"), "About early drops"),
                 if (early_drops_count > 0) reactable::reactableOutput(ns("rs_early_drops_table"))
                 else div(class = "alert alert-info mt-2",
@@ -449,7 +449,7 @@ regstatsServer <- function(id, students, sections, course_flows, data_summary, t
               ),
 
               tabPanel("Late Drops",
-                tags$p("Courses with many more late drops (withdrawals) than usual, or many fewer. The drop rate divides the drops by the students in the course at census, so you can tell whether more students withdrew only because more enrolled."),
+                tags$p("Courses with many more late drops (withdrawals) than usual. The drop rate divides the drops by the students in the course at census, so you can tell whether more students withdrew only because more enrolled."),
                 cedar_definition_panel(c("regstats"), "About late drops"),
                 if (late_drops_count > 0) reactable::reactableOutput(ns("rs_late_drops_table"))
                 else div(class = "alert alert-info mt-2",

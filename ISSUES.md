@@ -76,6 +76,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I155](#i155--a-term-with-no-drops-yet-was-listed-as-full-of-drop-anomalies) | Defect | Resolved 2026-12-26: the Early Drops and Late Drops lists raised a course with fewer drops than usual as well as more, so a term not yet begun, with no drops, listed nearly every course as far below its usual, and Worth a Look drew some of them as drop spikes. The screens now raise more drops than usual only, as Courses > Drops does. |
 | [I153](#i153--after-dropping-a-class-stops-for-a-college-with-no-undergraduates) | Defect | Resolved 2026-12-24: Retention's After Dropping a Class showed an error for a college with no undergraduates (Associate Degree, Graduate Programs, Law), and each start logged three failed build-ahead jobs. The section now says no student in these choices was enrolled, and the jobs build |
 | [I150](#i150--a-sessions-start-takes-about-twice-as-long-as-it-did-in-november) | Defect | Resolved 2026-12-16: every session spent about four seconds listing every course for its course boxes before its first page could respond (`course_picker_choices()` removed duplicates from a data frame of the whole class list, the slow way), from the 2026-12-14 course-box change. On production a home page took 14 to 18 s to settle; locally a start fell from 12 to 16 s to 6 to 8 s with the fix. Production is timed again after the deploy |
 | [I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished) | Defect | Resolved 2026-12-16: a page's loading overlay could stay up, counting "Working for …", over a page that had finished, until something else reached the server. Seen on the synthetic institution's Dept Trends, after a change of department with a tab other than Headcount open; whether production showed it was not established. The fault was in the overlay every page shares, from the 2026-12-14 change to how pages load. The synthetic browser suite fails on it, and was not run between that change and 2026-12-16 |
@@ -179,6 +180,48 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I155 — A term with no drops yet was listed as full of drop anomalies
+
+**Status:** resolved 2026-12-26.
+**Found:** 2026-12-26, by the user, on the College page: "what is the chart
+showing drops showing when courses haven't started?"
+**Severity:** moderate. The College page, the Dept Dashboard's Enrollment
+Signals and Regstats: the Early Drops and Late Drops cards and lists, and the
+third Worth a Look chart.
+**What was wrong:** the two drop screens raised a course whose drops lay
+outside its usual range in either direction. A count of drops grows through
+the term (early drops to census, withdrawals to the last day) and its usual is
+the whole count of earlier terms, so every course of a term not yet begun, or
+only just begun, sat far below its usual and was listed, marked "Critical ↓".
+Worth a Look then read every raised drops row as more drops than usual ("Drop
+spike", "Growth with churn"), whichever way it had been raised
+(`build_registration_watch()` tests only that a row is in the frame), so
+courses with no drops at all were drawn as drop spikes. The College page's own
+method note already said the cards hold courses with more drops than usual.
+**Evidence:** the local app, All colleges, lower division, the term being
+registered for, three weeks before its first day: all but one course on the
+Early Drops list and every course on the Late Drops list had 0 drops, each
+marked below its usual, and about a third of them were on the third chart as
+"Drop spike" or "Growth with churn". For the term just finished, half of the
+Early Drops list and one Late Drops row were below their usual.
+**Reproduce:** on `main` before the fix, open College (or Regstats) for a term
+that has not begun and press Early Drops: the Drops column is 0 down the list.
+In the fixtures, `get_reg_stats()` over Fall 2020 and Fall 2021 raised
+Fall 2021 course-terms for having fewer drops than their usual.
+**Fix:** `get_reg_stats()` screens both counts with
+`screen_against_history(..., "high")`, the direction Courses > Drops' More Than
+Their Usual already screens: only more drops than usual is raised, and a count
+that is still growing can be raised only once it has passed its usual. The
+Regstats cache is version 15. A screen that raises nothing now keeps the title
+and trend columns of one that raises a course (a term's rows are compared with
+the same term run alone, and an empty table had fewer columns).
+**Not ruled by the user:** fewer drops than usual in a finished term is no
+longer listed anywhere. It was a count, not a rate, so it mostly followed a
+smaller class.
+**Tests:** `test-regstats.R`, "a count of drops below the course's usual is
+never raised"; `scripts/check-test-catches.R` caught the screen put back to
+either direction, for each count, and the empty table losing its title.
 
 ## I154 — Headcount drops a Major picked while the server is still answering the Department box
 

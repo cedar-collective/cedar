@@ -117,6 +117,22 @@ test_that("multi-term Regstats gives each term its own earlier baseline", {
   }
 })
 
+test_that("a count of drops below the course's usual is never raised", {
+  # ISSUES I155. Fall 2021's course-terms have fewer drops than their usual
+  # (a term not yet begun has none at all): a screen that raised either
+  # direction listed them as drop anomalies. Only Fall 2020's SOCI 100, with
+  # 18 early drops against a usual 4 and 20 late against 6, is raised.
+  result <- get_reg_stats(test_students_regstats, test_sections_regstats,
+                          regstats_history_opt(c(202080L, 202180L)), course_terms = test_course_terms_regstats)
+  for (name in c("early_drops", "late_drops")) {
+    raised <- dplyr::ungroup(result[[name]])
+    expect_equal(as.integer(raised$term), 202080L, info = name)
+    expect_equal(as.character(raised$subject_course), "SOCI 100", info = name)
+    expect_true(all(raised$sd_deviation > 0), info = name)
+    expect_equal(raised$concern_tier, "critical_high", info = name)
+  }
+})
+
 test_that("no, single-term, and flat histories do not generate SD flags", {
   result <- get_reg_stats(test_students_regstats, test_sections_regstats, regstats_history_opt(),
                          course_terms = test_course_terms_regstats)

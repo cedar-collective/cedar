@@ -37,7 +37,8 @@ cedar_course_neighbors_cache_version <- 7L
 # v13: the dashboard profile no longer has a near full of its own (it was
 #    85%): a run kept under it is not read again.
 # v14: the dashboard profile lists a course at 3 students waiting, not 2.
-cedar_regstats_cache_version <- 14L
+# v15: the drop screens raise more drops than usual only (ISSUES I155).
+cedar_regstats_cache_version <- 15L
 
 course_neighbors_content_hash <- function(df, relevant_cols) {
   cols <- intersect(relevant_cols, names(df))

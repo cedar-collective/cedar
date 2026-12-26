@@ -204,7 +204,7 @@ load_regstats_cache <- function(opt, code_renames = character(0)) {
 
 # Function to assign concern tiers based on standard deviation ranges
 # Context-aware concern tier assignment
-# - "high" anomalies (bumps, drops): Only flag values ABOVE normal (more than expected)
+# - "high" anomalies (bumps, early and late drops): Only flag values ABOVE normal (more than expected)
 # - "low" anomalies (dips): Only flag values BELOW normal (less than expected)  
 # - Critical: ±1.5 SD (urgent attention needed)
 # - Moderate: ±1.0 SD (notable change)
@@ -230,15 +230,6 @@ assign_concern_tier <- function(actual_value, mean_value, sd_value, anomaly_dire
     anomaly_direction == "low" & deviation <= -1.0 ~ "moderate_low",
     anomaly_direction == "low" & deviation <= -0.5 ~ "marginally_low",
     anomaly_direction == "low"                     ~ "normal",
-
-    # For BOTH directions (drops): flag anomalies in either direction
-    anomaly_direction == "both" & deviation >=  1.5 ~ "critical_high",
-    anomaly_direction == "both" & deviation >=  1.0 ~ "moderate_high",
-    anomaly_direction == "both" & deviation >=  0.5 ~ "marginally_high",
-    anomaly_direction == "both" & deviation <= -1.5 ~ "critical_low",
-    anomaly_direction == "both" & deviation <= -1.0 ~ "moderate_low",
-    anomaly_direction == "both" & deviation <= -0.5 ~ "marginally_low",
-    anomaly_direction == "both"                     ~ "normal",
 
     TRUE ~ "normal"
   )
@@ -432,7 +423,9 @@ attach_regstats_titles <- function(flagged, courses) {
 
   for (nm in c("bumps", "dips", "early_drops", "late_drops", "waits", "sat")) {
     df <- flagged[[nm]]
-    if (is.null(df) || nrow(df) == 0L || !all(keys %in% names(df))) next
+    # A screen that raised nothing gets the title column too: its table has
+    # the columns of one that raised a course.
+    if (is.null(df) || !all(keys %in% names(df))) next
     # Shared class-list waitlist demand already carries the title as part of its
     # analytical grain. Replacing it with a DESR display lookup would collapse
     # topics offerings that Waitlists keeps separate.
@@ -670,16 +663,16 @@ regstats_count_point_fact <- function(count_point) {
 # Each screen tab's card: the table it reads, the measure it ranks by and
 # what that measure counts. High Waitlists reads its students by course (a
 # topics course has a `waits` row per title, each student once here). The
-# drop screens flag a course with more drops than usual or fewer, so their
-# measure is the drops past the usual range either way.
+# drop screens flag a course with more drops than usual, so their measure is
+# the drops above the usual range.
 REGSTATS_TAB_HIGHLIGHTS <- tibble::tribble(
   ~key,          ~tab,               ~frame,            ~measure,    ~caption,
   "bumps",       "Enrollment Bumps", "bumps",           "impacted",  "Students above the usual range",
   "dips",        "Enrollment Dips",  "dips",            "impacted",  "Students below the usual range",
   "waits",       "High Waitlists",   "waits_by_course", "waiting",   "Students waiting",
   "sat",         "Saturation",       "sat",             "fill_rate", "Seats filled",
-  "early_drops", "Early Drops",      "early_drops",     "impacted",  "Early drops outside the usual range",
-  "late_drops",  "Late Drops",       "late_drops",      "impacted",  "Late drops outside the usual range"
+  "early_drops", "Early Drops",      "early_drops",     "impacted",  "Early drops above the usual range",
+  "late_drops",  "Late Drops",       "late_drops",      "impacted",  "Late drops above the usual range"
 )
 
 #' What each screen tab holds, for its card
@@ -798,7 +791,7 @@ regstats_tab_highlights <- function(flagged, n_top = 3L) {
 #' These are descriptive screens, not statistical significance tests:
 #' \itemize{
 #'   \item \strong{Bumps/Dips:} Directional deviation minus pct_sd times prior SD must exceed min_impacted.
-#'   \item \strong{Drops:} Absolute drop-count deviation minus the same SD band must exceed min_impacted; either direction can flag. Lifecycle-denominator rates are returned as interpretation context but do not decide the flag.
+#'   \item \strong{Drops:} Drops above the usual, minus the same SD band, must exceed min_impacted; a count below its usual is never raised (ISSUES I155). Lifecycle-denominator rates are returned as interpretation context but do not decide the flag.
 #'   \item \strong{Concern Tiers:}
 #'     \itemize{
 #'       \item Critical: ±1.5 SD (immediate attention needed)
@@ -1072,16 +1065,19 @@ get_reg_stats <- function(students, courses, opt, course_terms) {
     drop_rate_mean = early_drop_rate_mean,
     rate_hist_terms = early_drop_rate_hist_n
   )
-  # One test (screen_against_history(), the screen Courses > Drops shares):
-  # students outside the SD band, either direction, must exceed min_impacted.
-  # `impacted` is the magnitude; concern_tier carries the direction.
+  # One test (screen_against_history(), the screen Courses > Drops shares, in
+  # the direction it screens): drops above the SD band must exceed
+  # min_impacted. Only more drops than usual is raised. A count of drops grows
+  # through the term, so one below its usual says nothing until the term is
+  # over: a term not yet begun has no drops, and that was read as a course far
+  # outside its usual range (ISSUES I155).
   drops <- drops %>%
-    screen_against_history("drop_early", "dr_early_mean", "pop_sd", thresholds, "both") %>%
+    screen_against_history("drop_early", "dr_early_mean", "pop_sd", thresholds, "high") %>%
     mutate(
       # Count screens answer operational volume; rate context separates a larger
       # course from a higher probability of early withdrawal.
       drop_rate_change_pp = 100 * (drop_rate - drop_rate_mean),
-      concern_tier = assign_concern_tier(drop_early, dr_early_mean, pop_sd, "both")
+      concern_tier = assign_concern_tier(drop_early, dr_early_mean, pop_sd, "high")
     )
 
   drops <- drops %>% arrange(across(all_of(std_arrange_cols)))
@@ -1097,14 +1093,14 @@ late_drops <- regstats %>% select(
   drop_rate_mean = late_drop_rate_mean,
   rate_hist_terms = late_drop_rate_hist_n
 )
-# Students outside the SD band, either direction; direction is in concern_tier.
+# Late drops above the SD band, as early drops are screened (ISSUES I155).
 late_drops <- late_drops %>%
-  screen_against_history("drop_late", "dr_late_mean", "pop_sd", thresholds, "both") %>%
+  screen_against_history("drop_late", "dr_late_mean", "pop_sd", thresholds, "high") %>%
   mutate(
     # The late-drop rate uses the population that reached census. It is context
     # for the count-selected alert, not a second significance test.
     drop_rate_change_pp = 100 * (drop_rate - drop_rate_mean),
-    concern_tier = assign_concern_tier(drop_late, dr_late_mean, pop_sd, "both")
+    concern_tier = assign_concern_tier(drop_late, dr_late_mean, pop_sd, "high")
   )
 
 flagged[["late_drops"]] <- late_drops %>% arrange(across(all_of(std_arrange_cols)))
@@ -1381,7 +1377,13 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   for (nm in names(trend_metric)) {
     df <- flagged[[nm]]
     metric <- trend_metric[[nm]]
-    if (is.null(df) || nrow(df) == 0 || !metric %in% names(regstats)) next
+    if (is.null(df) || !metric %in% names(regstats)) next
+    # A screen that raised nothing keeps the columns of one that did, so a
+    # term's rows read the same whether or not another term is beside it.
+    if (nrow(df) == 0) {
+      flagged[[nm]] <- dplyr::mutate(df, trend_hist = list(), trend_terms = list())
+      next
+    }
     metric_history <- regstats %>%
       dplyr::arrange(campus, college, subject_course, part_term, term_type, term) %>%
       dplyr::group_by(campus, college, subject_course, part_term, term_type) %>%
