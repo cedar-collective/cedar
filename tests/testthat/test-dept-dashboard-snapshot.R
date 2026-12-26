@@ -214,72 +214,23 @@ test_that("get_dashboard_enrollment_flags surfaces waitlists and threshold-based
                "8, 9, 7, 8 (Sp20, Sp21, Sp22, Sp23)")
 })
 
-test_that("format_dashboard_early_drop_watch keeps high-direction regstats drops", {
-  flags <- list(
-    early_drops = tibble::tibble(
-      campus = c("ABQ", "ABQ", "EA"),
-      subject_course = c("HIST 1110", "HIST 1120", "HIST 2110"),
-      course_title = c("World History", "United States History", "Medieval History"),
-      drop_early = c(7L, 9L, 1L),
-      dr_early_mean = c(2, 3, 5),
-      drop_rate = c(.07, .09, .01),
-      drop_rate_mean = c(.02, .03, .05),
-      drop_rate_change_pp = c(5, 6, -4),
-      sd_deviation = c(1.2, 1.6, -1.4),
-      concern_tier = c("moderate_high", "critical_high", "moderate_low")
-    )
-  )
-
-  watch <- format_dashboard_early_drop_watch(flags)
-
-  expect_equal(watch$subject_course, c("HIST 1120", "HIST 1110"))
-  expect_equal(watch$tier, c("Critical", "Moderate"))
-  expect_equal(watch$diff, c(6, 5))
-  expect_equal(watch$drop_rate, c(.09, .07))
-  expect_equal(watch$hist_rate, c(.03, .02))
-  expect_equal(watch$rate_diff_pp, c(6, 5))
-  expect_false("HIST 2110" %in% watch$subject_course)
-})
-
-test_that("format_dashboard_early_drop_watch returns empty shape without drop flags", {
-  watch <- format_dashboard_early_drop_watch(list(early_drops = NULL))
-
-  expect_equal(nrow(watch), 0)
-  expect_equal(
-    names(watch),
-    c(
-      "campus", "subject_course", "course_title", "drop_early",
-      "hist_avg", "diff", "drop_rate", "hist_rate", "rate_diff_pp",
-      "sd_deviation", "tier", ".tier_rank"
-    )
-  )
-})
-
-test_that("format_dashboard_late_drop_watch keeps high-direction regstats drops", {
-  flags <- list(
-    late_drops = tibble::tibble(
-      campus = c("ABQ", "ABQ", "EA"),
-      subject_course = c("HIST 1110", "HIST 1120", "HIST 2110"),
-      course_title = c("World History", "United States History", "Medieval History"),
-      drop_late = c(4L, 8L, 1L),
-      dr_late_mean = c(1, 2, 5),
-      drop_rate = c(.04, .08, .01),
-      drop_rate_mean = c(.01, .02, .05),
-      drop_rate_change_pp = c(3, 6, -4),
-      sd_deviation = c(1.1, 1.8, -1.4),
-      concern_tier = c("moderate_high", "critical_high", "moderate_low")
-    )
-  )
-
-  watch <- format_dashboard_late_drop_watch(flags)
-
-  expect_equal(watch$subject_course, c("HIST 1120", "HIST 1110"))
-  expect_equal(watch$tier, c("Critical", "Moderate"))
-  expect_equal(watch$diff, c(6, 3))
-  expect_equal(watch$drop_rate, c(.08, .04))
-  expect_equal(watch$hist_rate, c(.02, .01))
-  expect_equal(watch$rate_diff_pp, c(6, 3))
-  expect_false("HIST 2110" %in% watch$subject_course)
+test_that("the dashboard's This Term is its own run of the screens, read for the department", {
+  # watch_regstats (scenario_tables.R) is the fixture Regstats run, Fall 2020
+  # on every campus: here it stands for the run a dashboard holds.
+  d <- list(dept_code = "HIST", current_term = 202080L, campus = NULL, regstats_flags = watch_regstats)
+  tt <- dashboard_this_term(d)
+  expect_identical(tt[setdiff(names(tt), "scope")], read_this_term_signals(watch_regstats))
+  expect_identical(tt$cards, regstats_tab_highlights(watch_regstats))
+  # The run raised courses, so the cards and Worth a Look are not empty shapes.
+  expect_gt(sum(tt$cards$courses), 0)
+  expect_gt(tt$watch$meta$n_listed, 0)
+  expect_identical(tt$scope[["dept_code"]], "HIST")
+  expect_identical(tt$scope[["term"]], 202080L)
+  expect_null(tt$scope[["campus"]])
+  expect_null(tt$scope[["college"]])
+  expect_null(tt$scope[["level"]])
+  expect_identical(tt$scope[["thresholds"]], watch_regstats$thresholds)
+  expect_error(dashboard_this_term(list(dept_code = "HIST")), "regstats_flags")
 })
 
 test_that("get_dashboard_enrollment_flags applies campus filter to high waitlists", {
@@ -348,6 +299,15 @@ test_that("dashboard payload includes headcount line data", {
   expect_true("regstats_flags" %in% names(dashboard))
   expect_equal(dashboard$regstats_flags$thresholds$min_impacted, 5)
   expect_equal(dashboard$regstats_flags$cache_info$threshold_profile, "dashboard")
+  # The payload records the campuses it read, and This Term reads its run of
+  # the screens under the dashboard's own thresholds.
+  expect_identical(dashboard[["campus"]], "ABQ")
+  this_term <- dashboard_this_term(dashboard)
+  expect_identical(this_term$scope[c("dept_code", "term", "campus")],
+                   list(dept_code = "HIST", term = 202110L, campus = "ABQ"))
+  expect_equal(this_term$scope$thresholds$min_impacted, 5)
+  expect_identical(this_term$cards$key, REGSTATS_TAB_HIGHLIGHTS$key)
+  expect_false("current_enrl_vs_avg" %in% names(dashboard))
   expect_false("cross_dept_minors" %in% names(dashboard$plots))
   expect_false("majors_with_minor" %in% names(dashboard$plots))
   expect_false("student_donuts" %in% names(dashboard$plots))

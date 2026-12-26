@@ -119,9 +119,10 @@ test_that("app explanations render the registry and exact-version docs links", {
 })
 
 test_that("every section concept is used by a page, and every page's concept exists", {
-  # Pages are built in the modules and, for the tabs still inline, in server.R.
+  # Pages are built in the modules and, for the tabs still inline (the Dept
+  # Dashboard's sections), in ui.R and server.R.
   pages <- c(list.files(file.path(cedar_base_dir, "R", "modules"), pattern = "\\.R$", full.names = TRUE),
-             file.path(cedar_base_dir, "server.R"))
+             file.path(cedar_base_dir, c("ui.R", "server.R")))
   used <- unlist(lapply(pages,
                         function(path) {
                           code <- paste(readLines(path, warn = FALSE), collapse = "\n")

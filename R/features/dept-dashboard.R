@@ -8,6 +8,7 @@
 #' - `get_headcount_summary()` — major/minor counts with trend arrows
 #' - `plot_cross_dept_minors()` — donut: what other depts do your majors minor in?
 #' - `get_dashboard_credit_hour_shifts()` — notable selected-term SCH departures
+#' - `dashboard_this_term()` — the This Term section's payload, read off the dashboard's run of the screens
 #' - `plot_credit_hours_by_level()` — lower/upper/grad credit hour trendlines for Dept Trends
 #' - `plot_dept_student_donuts()` — selected-term major + class standing by course level
 #' - `create_dept_dashboard_data()` — main entry point called by server.R
@@ -897,108 +898,28 @@ format_dashboard_low_enrollment_review <- function(flags) {
     )
 }
 
-format_dashboard_early_drop_watch <- function(regstats_flags) {
-  empty <- tibble(
-    campus = character(),
-    subject_course = character(),
-    course_title = character(),
-    drop_early = integer(),
-    hist_avg = numeric(),
-    diff = numeric(),
-    drop_rate = numeric(),
-    hist_rate = numeric(),
-    rate_diff_pp = numeric(),
-    sd_deviation = numeric(),
-    tier = character(),
-    .tier_rank = integer()
-  )
-
-  drops <- regstats_flags[["early_drops"]]
-  if (is.null(drops) || nrow(drops) == 0) return(empty)
-
-  drops %>%
-    ungroup() %>%
-    filter(grepl("_high$", concern_tier)) %>%
-    mutate(
-      hist_avg = dr_early_mean,
-      diff = round(drop_early - hist_avg, 1),
-      hist_rate = drop_rate_mean,
-      rate_diff_pp = drop_rate_change_pp,
-      tier = case_when(
-        concern_tier == "critical_high"   ~ "Critical",
-        concern_tier == "moderate_high"   ~ "Moderate",
-        concern_tier == "marginally_high" ~ "Watch",
-        TRUE                              ~ as.character(concern_tier)
-      ),
-      .tier_rank = match(tier, c("Critical", "Moderate", "Watch"))
-    ) %>%
-    arrange(.tier_rank, desc(drop_early), desc(sd_deviation), subject_course) %>%
-    transmute(
-      campus,
-      subject_course,
-      course_title,
-      drop_early,
-      hist_avg,
-      diff,
-      drop_rate,
-      hist_rate,
-      rate_diff_pp,
-      sd_deviation,
-      tier,
-      .tier_rank
-    )
-}
-
-format_dashboard_late_drop_watch <- function(regstats_flags) {
-  empty <- tibble(
-    campus = character(),
-    subject_course = character(),
-    course_title = character(),
-    drop_late = integer(),
-    hist_avg = numeric(),
-    diff = numeric(),
-    drop_rate = numeric(),
-    hist_rate = numeric(),
-    rate_diff_pp = numeric(),
-    sd_deviation = numeric(),
-    tier = character(),
-    .tier_rank = integer()
-  )
-
-  drops <- regstats_flags[["late_drops"]]
-  if (is.null(drops) || nrow(drops) == 0) return(empty)
-
-  drops %>%
-    ungroup() %>%
-    filter(grepl("_high$", concern_tier)) %>%
-    mutate(
-      hist_avg = dr_late_mean,
-      diff = round(drop_late - hist_avg, 1),
-      hist_rate = drop_rate_mean,
-      rate_diff_pp = drop_rate_change_pp,
-      tier = case_when(
-        concern_tier == "critical_high"   ~ "Critical",
-        concern_tier == "moderate_high"   ~ "Moderate",
-        concern_tier == "marginally_high" ~ "Watch",
-        TRUE                              ~ as.character(concern_tier)
-      ),
-      .tier_rank = match(tier, c("Critical", "Moderate", "Watch"))
-    ) %>%
-    arrange(.tier_rank, desc(drop_late), desc(sd_deviation), subject_course) %>%
-    transmute(
-      campus,
-      subject_course,
-      course_title,
-      drop_late,
-      hist_avg,
-      diff,
-      drop_rate,
-      hist_rate,
-      rate_diff_pp,
-      sd_deviation,
-      tier,
-      .tier_rank
-    )
+#' The dashboard's This Term: the department's run of the screens, read as
+#' the College page reads a college's
+#'
+#' The dashboard runs Regstats' screens for its department, campus and term
+#' under its own thresholds (`threshold_profile = "dashboard"`: a department
+#' has few enough courses to list smaller departures). This reads that run's
+#' cards, lists and Worth a Look, with the scope the section's method notes
+#' name.
+#'
+#' @param d [create_dept_dashboard_data()].
+#' @return A This Term payload: `scope` (`dept_code`, `term`, `campus`, NULL
+#'   for every campus, no `college` or `level`, and the run's `thresholds`)
+#'   and [read_this_term_signals()]'s parts.
+dashboard_this_term <- function(d) {
+  flagged <- d[["regstats_flags"]]
+  if (is.null(flagged)) {
+    stop("[dept-dashboard.R] dashboard_this_term() needs the dashboard's run of the screens (regstats_flags).",
+         call. = FALSE)
+  }
+  c(list(scope = list(dept_code = d[["dept_code"]], college = NULL, term = d[["current_term"]],
+                      campus = d[["campus"]], level = NULL, thresholds = flagged[["thresholds"]])),
+    read_this_term_signals(flagged))
 }
 
 
@@ -1704,6 +1625,9 @@ create_dept_dashboard_data <- function(data_objects, opt) {
     dept_code = dept_code,
     dept_raw  = dept_raw,
     dept_name = dept_name,
+    # The delivery campuses the run read, NULL for every campus: This Term's
+    # method notes name them (dashboard_this_term()).
+    campus    = campus,
     plots     = list()
   )
 
@@ -1746,7 +1670,6 @@ create_dept_dashboard_data <- function(data_objects, opt) {
   course_history <- get_enrl(cedar_sections, ch_opt) %>%
     dplyr::ungroup() %>% dplyr::filter(enrolled > 0)
 
-  result$current_enrl_vs_avg    <- get_current_enrl_vs_avg(course_history, current_term)
   result$enrollment_flags       <- get_dashboard_enrollment_flags(
     cedar_sections, course_history, dept_code, current_term, campus = campus,
     cedar_registrations = cedar_registrations

@@ -1544,6 +1544,21 @@ and 3.08 GiB on another after six sessions; the full `all` tour passed on a
 fresh process and left it at 3.44. Production, before that day's deploy, held
 3.37 of its 7.75 GiB. The Docker machine on this Mac has 4.1 GB in all.
 
+Seen twice more on 2026-12-26, on `main` with the Dept Dashboard's This Term,
+over the tables pulled from production that morning (23 terms; this machine
+builds nothing ahead now), both in `reports-smoke` with its `all` scope: once
+at Pathways' population audit, the ninth step, on a process that had served
+three dashboard runs and stood at 2.51 GiB when the tour began; and once at
+Course Dynamics Retention, the seventeenth, on a process just started (2.18
+GiB), the sixteen steps before it passed. **The whole tour no longer passes on
+a fresh process here**, as it did 2026-12-20. On a restarted process the
+`retention` scope passed (4 checks, Retention with benchmarks in 85 s) and
+took the container from 2.21 to 3.48 GiB, the 3.48 read on 2026-12-17 and
+2026-12-18: that scope alone needs about 1.3 GiB above a start. The tour's
+last two steps (the fixture course's history, Usage) run only in the `all`
+scope, after Retention, so a change checked in parts on this Mac does not run
+them.
+
 ### Reproduction
 
 Start the local app, wait for `[preload] 25 of 25`, then run the suites above
@@ -8504,6 +8519,19 @@ lists and their chance counts are rechecked on real data, and the methods page
 says which.
 
 ### Testing and pipeline safety
+
+**M122 — The lists under This Term's cards name the term and the college by
+code.** Open; found 2026-12-26, mounting This Term on the Dept Dashboard. The
+list a card opens (`registration_screen_table()`,
+`R/modules/registration-screens.R`) and Worth a Look's ranked list
+(`registration_watch_table()`, `R/modules/registration-watch.R`) show the term
+as its code (`202680`) and the college as its code (`AS`), on the College
+page, the Dept Dashboard and Regstats. A reader-facing surface names the term
+(`Fall 2026`); and on the Dept Dashboard, which reads one term and one
+department, both columns say the same thing on every row. Reproduce: Dept
+Dashboard, any department, Gather Data, press the High Waitlists card.
+*Done when:* the lists name the term (`fmt_term()`), and a page that reads one
+term or one college does not repeat it down a column.
 
 **M121 — The changelog notice is switched off and still wired.** Open; found
 2026-12-24 adding the navigation bar's What's new link. `server.R` holds a

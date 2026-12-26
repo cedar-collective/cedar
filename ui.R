@@ -892,64 +892,20 @@ nav_panel(
       plotly::plotlyOutput("dashboard_headcount_sparkline", height = "220px")
     ),
 
+    thisTermSignalsUI(
+      "dashboard_this_term",
+      "The department's courses that look unusual in the term chosen above, each course set against its own earlier terms of the same season.",
+      concept = "dept-dashboard.this-term"),
+
     dashboard_section(
-      "Enrollment Signals",
-      "Courses this term running well above or below their recent enrollment, and courses losing more students than usual.",
+      "Credit Hour Shifts",
+      "Credit hours by course level this term, against the recent norm for the season.",
       method = cedar_method_notes(
-        count = c(
-          "For each of the department's courses we count the students this term, and average the same term over the last three years.",
-          "We count two kinds of drops. An early drop comes before the drop deadline and leaves no grade. A late drop comes after it and is a withdrawal."),
-        compare = c(
-          "A course is above or below average when this term is well away from that average.",
-          "The drop lists show courses that lost more students than they usually do. The rate beside each count shows whether drops grew faster than enrollment."),
-        left_out = "A course needs at least two earlier terms of the same season to be compared.",
-        statistics = "regstats#unusual-terms"),
-      fluidRow(
-        column(6,
-          dashboard_subsection(
-            "Above Average This Term",
-            "Students in each of the department's courses this term, against the same term's average over the last three years: courses running higher.",
-            uiOutput("dashboard_above_avg_courses"),
-            tone = "text-success"
-          )
-        ),
-        column(6,
-          dashboard_subsection(
-            "Below Average This Term",
-            "Students in each of the department's courses this term, against the same term's average over the last three years: courses running lower.",
-            uiOutput("dashboard_below_avg_courses"),
-            tone = "text-amber"
-          )
-        )
-      ),
-      fluidRow(
-        column(6,
-          dashboard_subsection(
-            "Early Drop Watch",
-            "Courses losing more students before census than they usually do.",
-            uiOutput("dashboard_early_drop_watch"),
-            tone = "text-amber"
-          )
-        ),
-        column(6,
-          dashboard_subsection(
-            "Late Drop Watch",
-            "Courses losing more students after census than they usually do.",
-            uiOutput("dashboard_late_drop_watch"),
-            tone = "text-amber"
-          )
-        )
-      ),
-      dashboard_subsection(
-        "Credit Hour Shifts",
-        "Credit hours by course level this term, against the recent norm for the season.",
-        method = cedar_method_notes(
-          count = "We add up the credit hours of every student in the department's courses, for each course level, at census (the 15th day of class).",
-          compare = "We compare that with the average of the last three terms of the same season. A level is listed when it is at least 25 credit hours, and at least 10%, above or below that average.",
-          caution = "The trend over more terms is in Dept Trends, under Course Demand.",
-          statistics = "enrollment#credit-hours"),
-        uiOutput("dashboard_credit_hour_shifts")
-      )
+        count = "We add up the credit hours of every student in the department's courses, for each course level, at census (the 15th day of class).",
+        compare = "We compare that with the average of the last three terms of the same season. A level is listed when it is at least 25 credit hours, and at least 10%, above or below that average.",
+        caution = "The trend over more terms is in Dept Trends, under Course Demand.",
+        statistics = "enrollment#credit-hours"),
+      uiOutput("dashboard_credit_hour_shifts")
     ),
 
     dashboard_section(

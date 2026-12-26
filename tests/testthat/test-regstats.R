@@ -639,7 +639,9 @@ test_that("dashboard threshold profile is more generous and cache-separated", {
 
   expect_equal(thresholds$min_impacted, 5)
   expect_equal(thresholds$pct_sd, 0.5)
-  expect_equal(thresholds$chronic_fill_rate, 0.85)
+  # Near full is the standard's on every page: the profile lowers counts only.
+  expect_equal(thresholds$chronic_fill_rate, cedar_regstats_thresholds$chronic_fill_rate)
+  expect_equal(get_dashboard_regstats_thresholds()$chronic_fill_rate, CEDAR_NEAR_FULL_FILL)
   expect_equal(thresholds$min_wait, 2)
   expect_equal(thresholds$min_sat_terms, 2)
 

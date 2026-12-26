@@ -62,3 +62,17 @@
       A course on a list is unusual for itself. The list does not say why, and it is not a statistical test. With many courses, some will be outside their usual range by chance.
       regstats#unusual-terms
 
+---
+
+    Code
+      cat(this_term_method_notes(dept)$start)
+    Output
+      We take every course the department teaches at ABQ and EA in Fall 2020, and count its students and its drops from the class lists.
+
+---
+
+    Code
+      cat(this_term_method_notes(every_campus)$start)
+    Output
+      We take every course the department teaches on every campus in Fall 2020, and count its students and its drops from the class lists.
+

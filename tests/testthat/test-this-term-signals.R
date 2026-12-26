@@ -95,4 +95,10 @@ test_that("This Term's words: its text preview and how it is counted", {
                                      this_term_scope(NULL, 202080L, c("ABQ", "EA"), "lower", th, th), test_dims)
   expect_snapshot(cat(format_this_term_signals(payload)))
   expect_snapshot(cat(unlist(this_term_method_notes(payload)), sep = "\n"))
+  # The Dept Dashboard's scope names a department, and may read every campus:
+  # the first note says whose courses were read, and where.
+  dept <- utils::modifyList(payload, list(scope = list(dept_code = "HIST", level = NULL)), keep.null = TRUE)
+  expect_snapshot(cat(this_term_method_notes(dept)$start))
+  every_campus <- utils::modifyList(dept, list(scope = list(campus = NULL)), keep.null = TRUE)
+  expect_snapshot(cat(this_term_method_notes(every_campus)$start))
 })

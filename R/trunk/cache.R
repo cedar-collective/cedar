@@ -34,7 +34,9 @@ cedar_course_neighbors_cache_version <- 7L
 # v12: a course with a class of its own and a partner listing of another class
 #    is screened on the seats of both (cedar_course_terms build 6, ISSUES I138).
 #    A course that is only a partner code is still not screened (I139).
-cedar_regstats_cache_version <- 12L
+# v13: the dashboard profile no longer has a near full of its own (it was
+#    85%): a run kept under it is not read again.
+cedar_regstats_cache_version <- 13L
 
 course_neighbors_content_hash <- function(df, relevant_cols) {
   cols <- intersect(relevant_cols, names(df))
@@ -500,7 +502,10 @@ load_dept_demographics_cache <- function(dept_code, data_objects, opt = list()) 
 #     standing off cedar_student_terms (ADR-001 step 5).
 # v15 the Regstats flags read cedar_course_terms (ADR-001 step 7), which the
 #     key now hashes: a rebuilt table under the same class list is a miss.
-cedar_dept_dashboard_cache_version <- 15L
+# v16 the payload records the campuses it read (`campus`), for This Term's
+#     method notes, and no longer holds current_enrl_vs_avg: the This Term
+#     section replaced the above- and below-average lists.
+cedar_dept_dashboard_cache_version <- 16L
 
 cache_value_or <- function(x, default) {
   if (is.null(x) || length(x) == 0) default else x

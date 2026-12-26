@@ -39,15 +39,19 @@ students taking departmental courses.
 
 ---
 
-## Enrollment above and below historical average
+## This Term
 
-Two side-by-side lists compare each course's current enrollment to its own historical average for the same term type (fall vs. fall, spring vs. spring). Only courses with at least two prior same-season offerings appear.
+The department's courses that look unusual in the term chosen above, each course set against its own earlier terms of the same season. It is the section the [College](college#this-term) page opens on, read here for one department, on the campus and in the term picked on the dashboard.
 
-**↑ Above average** — courses running higher than their historical norm. Each row shows current enrollment and the absolute and percentage difference: `+8 (+22%) vs avg 36` means 44 enrolled, historical average was 36.
+**The cards** are six lists: more students than usual (**Enrollment Bumps**), fewer (**Enrollment Dips**), students still waiting for a seat (**High Waitlists**), full classes (**Saturation**), and more early drops or late drops than usual (**Early Drops**, **Late Drops**). Each card gives the number of courses on its list and the three with the most students behind it. Press a card and its list opens under the cards; press it again to close the list.
 
-**↓ Below average** — courses running lower than their historical norm, same format.
+**Worth a Look** takes every course on any list once and places it on one of three charts: left to right, its students against its usual number; bottom to top, how much of its seats are taken. The list behind each chart is folded under it.
 
-These panels are most useful for spotting surprises — not courses you already know are tracking low.
+The dashboard lists smaller departures than the College page does, because a department has fewer courses to look through. The thresholds in use are stated in the section's **How this is counted**.
+
+An early drop comes before the drop deadline and leaves no grade. A late drop comes after it and is a withdrawal. Before census, a course's count is the students registered so far, and the section says so.
+
+A course on a list is unusual for itself. The list does not say why.
 
 ---
 
@@ -64,33 +68,6 @@ Recent enrollment history is shown as counts first, then terms: `28, 31, 25 (Fa2
 ## Recurring topics courses
 
 Topics courses (T: prefix) running this term that have been offered at least twice before under the same course number. Shows current enrollment alongside recent prior offerings. Useful for identifying which rotating topics draw consistently and might warrant a permanent course number.
-
----
-
-## Drop volume and rate context
-
-The Early and Late Drop Watch lists use Regstats' count screen. A course appears
-when its drop count is unusually high relative to strictly earlier offerings of
-the same course, delivery campus, college, season, and part of term, under the
-dashboard threshold profile. The current and historical rates appear beside the
-counts to show whether higher volume also reflects a higher chance of dropping.
-
-**Early drops** — DR/DD registration-status rows before the grade-consequence
-deadline. They are registration churn, not academic outcomes. Higher early drop
-rates may reflect scheduling conflicts, course-fit issues, unclear expectations,
-or normal registration churn.
-
-**Late drops** — DG/DW registration-status rows after the grade-consequence
-deadline. They supply the withdrawal outcome used by CEDAR's DFW policy unless
-the record is an audit. Elevated late drop rates are a prompt to look more
-carefully at course difficulty, pacing, section context, and student support
-conditions.
-
-Early-drop rate divides DR/DD by the class-list first-day proxy (still registered
-plus all drops). Late-drop rate divides DW/DG by reconstructed census enrollment
-(still registered plus late drops). The percentage-point difference compares
-the selected term with the mean of usable prior offering rates. Rates provide
-context and do not determine which courses enter these count-selected lists.
 
 ---
 

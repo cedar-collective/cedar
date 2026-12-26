@@ -469,3 +469,16 @@ concepts:
     than from this one. The charts show how many students take its courses and
     its Gen Ed courses, how often its lower-division attempts end in a D, an F
     or a withdrawal, and how those sections are taught.
+  dept-dashboard.this-term: >-
+    These are the department's courses that look unusual in the term chosen
+    above, each set against its own earlier terms of the same season: more
+    students than usual or fewer, students still waiting for a seat, seats
+    nearly all taken, or more drops than usual. Each card is one of those
+    lists, with the three courses that have the most students behind it; press
+    it and its whole list opens under the cards. The charts below take every
+    course on a list once, by its students against its usual and how full its
+    seats are. Before census the count is the students registered so far. This
+    is the section the College page shows for a whole college. Here it lists
+    smaller departures, because a department has fewer courses to look
+    through. A course on a list is unusual for itself; the list does not say
+    why.

@@ -4305,25 +4305,6 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     )
   })
 
-  # Helper: format an enrollment diff as "↑34% (+12)" or "↓8% (−5)"
-  fmt_enrl_diff <- function(diff, pct) {
-    if (is.na(diff)) return("")
-    arrow_chr <- if (diff > 0) "↑" else if (diff < 0) "↓" else "→"
-    sign_chr  <- if (diff >= 0) "+" else "−"
-    count_str <- paste0(" (", sign_chr, abs(diff), ")")
-    if (!is.na(pct)) paste0(arrow_chr, abs(pct), "%", count_str) else paste0(sign_chr, abs(diff))
-  }
-
-  fmt_enrl_avg_context <- function(r) {
-    label <- if ("hist_window_label" %in% names(r) && !is.na(r$hist_window_label)) {
-      r$hist_window_label
-    } else {
-      "avg"
-    }
-    paste0(label, " ", round(r$hist_avg_enrl, 0))
-  }
-
-  # Current enrollment vs historical avg — above average
   # Helper: build a <table class="table table-sm"> from a list of tags$tr() items.
   # Each column gets a td_style vector element. empty_msg shown when rows is empty.
   .make_dashboard_table <- function(rows, empty_msg = "No data available.") {
@@ -4368,44 +4349,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     )
   }
 
-  output$dashboard_above_avg_courses <- renderUI({
+  # This Term: the department's run of the screens, drawn by the section the
+  # College page mounts (modules/registration-watch.R).
+  thisTermSignalsServer("dashboard_this_term", reactive({
     d <- dashboard_data(); req(d)
-    .render_course_table(d$current_enrl_vs_avg$above,
-                         empty_msg = "No courses running above their historical average.",
-                         function(i, x) {
-      r        <- x[i, ]
-      diff_str <- fmt_enrl_diff(r$diff, r$pct_diff)
-      tags$tr(
-        tags$td(style = "padding: 2px 6px 2px 0; font-weight: 600; white-space: nowrap;",
-                paste0(r$subject_course, .campus_suffix(r, x))),
-        tags$td(style = "padding: 2px 4px; color: var(--text-secondary);", r$course_title),
-        tags$td(style = "padding: 2px 4px; text-align: right; white-space: nowrap;",
-                paste0(r$total_enrl, " enrolled")),
-        tags$td(style = paste0("padding: 2px 0 2px 6px; text-align: right; white-space: nowrap; color: ", .dash_up, ";"),
-                paste0(diff_str, " vs ", fmt_enrl_avg_context(r)))
-      )
-    })
-  })
-
-  # Current enrollment vs historical avg — below average
-  output$dashboard_below_avg_courses <- renderUI({
-    d <- dashboard_data(); req(d)
-    .render_course_table(d$current_enrl_vs_avg$below,
-                         empty_msg = "No courses running below their historical average.",
-                         function(i, x) {
-      r        <- x[i, ]
-      diff_str <- fmt_enrl_diff(r$diff, r$pct_diff)
-      tags$tr(
-        tags$td(style = "padding: 2px 6px 2px 0; font-weight: 600; white-space: nowrap;",
-                paste0(r$subject_course, .campus_suffix(r, x))),
-        tags$td(style = "padding: 2px 4px; color: var(--text-secondary);", r$course_title),
-        tags$td(style = "padding: 2px 4px; text-align: right; white-space: nowrap;",
-                paste0(r$total_enrl, " enrolled")),
-        tags$td(style = paste0("padding: 2px 0 2px 6px; text-align: right; white-space: nowrap; color: ", .dash_down, ";"),
-                paste0(diff_str, " vs ", fmt_enrl_avg_context(r)))
-      )
-    })
-  })
+    dashboard_this_term(d)
+  }))
 
   output$dashboard_high_waitlist_scope <- renderUI({
     d <- dashboard_data(); req(d)
@@ -4435,64 +4384,6 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       showPageSizeOptions = TRUE,
       pageSizeOptions = c(10, 25, 50)
     )
-  })
-
-  output$dashboard_early_drop_watch <- renderUI({
-    d <- dashboard_data(); req(d)
-    flags <- format_dashboard_early_drop_watch(d$regstats_flags)
-    .render_course_table(flags,
-                         empty_msg = "No selected-term courses with elevated early drops under dashboard thresholds.",
-                         function(i, x) {
-      r <- x[i, ]
-      # Two lines per figure: the count, then its rate. "Usual" is the
-      # course's own history, the comparison the watch is built on.
-      diff_txt <- if (!is.na(r$diff)) paste0("+", r$diff, " drops") else ""
-      rate_txt <- if (!is.na(r$drop_rate)) sprintf("rate %.1f%%", 100 * r$drop_rate) else "rate unknown"
-      hist_rate_txt <- if (!is.na(r$hist_rate)) sprintf("%.1f%%", 100 * r$hist_rate) else "unknown"
-      rate_diff_txt <- if (!is.na(r$rate_diff_pp)) sprintf("%+.1f pts", r$rate_diff_pp) else ""
-      tags$tr(
-        tags$td(style = "padding: 2px 6px 2px 0; font-weight: 600; white-space: nowrap;",
-                paste0(r$subject_course, .campus_suffix(r, x))),
-        tags$td(style = "padding: 2px 4px; color: var(--text-secondary);", r$course_title),
-        tags$td(style = "padding: 2px 4px; text-align: right; white-space: nowrap;",
-                paste0(r$drop_early, " early drops"), tags$br(),
-                tags$small(style = "color:var(--text-muted);", rate_txt)),
-        tags$td(style = "padding: 2px 4px; text-align: right; white-space: nowrap; color: var(--text-muted);",
-                paste0("usually ", r$hist_avg), tags$br(),
-                tags$small(paste0("usual rate ", hist_rate_txt))),
-        tags$td(style = paste0("padding: 2px 0 2px 6px; text-align: right; white-space: nowrap; color: ", .dash_down, ";"),
-                diff_txt, tags$br(), tags$small(rate_diff_txt))
-      )
-    })
-  })
-
-  output$dashboard_late_drop_watch <- renderUI({
-    d <- dashboard_data(); req(d)
-    flags <- format_dashboard_late_drop_watch(d$regstats_flags)
-    .render_course_table(flags,
-                         empty_msg = "No selected-term courses with elevated late drops under dashboard thresholds.",
-                         function(i, x) {
-      r <- x[i, ]
-      # Two lines per figure: the count, then its rate. "Usual" is the
-      # course's own history, the comparison the watch is built on.
-      diff_txt <- if (!is.na(r$diff)) paste0("+", r$diff, " drops") else ""
-      rate_txt <- if (!is.na(r$drop_rate)) sprintf("rate %.1f%%", 100 * r$drop_rate) else "rate unknown"
-      hist_rate_txt <- if (!is.na(r$hist_rate)) sprintf("%.1f%%", 100 * r$hist_rate) else "unknown"
-      rate_diff_txt <- if (!is.na(r$rate_diff_pp)) sprintf("%+.1f pts", r$rate_diff_pp) else ""
-      tags$tr(
-        tags$td(style = "padding: 2px 6px 2px 0; font-weight: 600; white-space: nowrap;",
-                paste0(r$subject_course, .campus_suffix(r, x))),
-        tags$td(style = "padding: 2px 4px; color: var(--text-secondary);", r$course_title),
-        tags$td(style = "padding: 2px 4px; text-align: right; white-space: nowrap;",
-                paste0(r$drop_late, " late drops"), tags$br(),
-                tags$small(style = "color:var(--text-muted);", rate_txt)),
-        tags$td(style = "padding: 2px 4px; text-align: right; white-space: nowrap; color: var(--text-muted);",
-                paste0("usually ", r$hist_avg), tags$br(),
-                tags$small(paste0("usual rate ", hist_rate_txt))),
-        tags$td(style = paste0("padding: 2px 0 2px 6px; text-align: right; white-space: nowrap; color: ", .dash_down, ";"),
-                diff_txt, tags$br(), tags$small(rate_diff_txt))
-      )
-    })
   })
 
   output$dashboard_low_enrollment_review_summary <- renderUI({

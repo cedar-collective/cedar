@@ -8,6 +8,11 @@
 # its usual and how full its seats are (build_registration_watch()). Nothing
 # is counted here: get_reg_stats() screens, and the two readers shape.
 #
+# The Dept Dashboard shows the same section for one department, read off the
+# run of the screens it already holds (read_this_term_signals(),
+# dashboard_this_term() in dept-dashboard.R): its scope names a department,
+# and the method notes say so.
+#
 # The section reads one term, its campuses and its course levels, under the
 # screens' thresholds. It opens on the term being registered for (the term in
 # session until registration for the next begins: cedar_registration_term());
@@ -219,20 +224,25 @@ regstats_threshold_sentences <- function(th) {
 
 #' How the This Term section is counted
 #'
-#' @param payload [build_this_term_signals()].
+#' @param payload [build_this_term_signals()], or a page's own scope with
+#'   [read_this_term_signals()]'s parts. The scope names whose courses were
+#'   read: a `dept_code` (the Dept Dashboard), a `college`, or neither for
+#'   every college; a scope with no `campus` read every campus.
 #' @return Arguments for `cedar_method_notes()`: `start`, `count`, `compare`,
 #'   `left_out`, `caution` and `statistics`.
 this_term_method_notes <- function(payload) {
   s <- payload$scope
   w <- payload$watch
-  campuses <- paste(s$campus, collapse = " and ")
+  taught <- if (!is.null(s[["dept_code"]])) "the department teaches"
+            else if (is.null(s[["college"]])) "taught" else "the college teaches"
+  where <- if (is.null(s[["campus"]])) "on every campus" else paste("at", paste(s[["campus"]], collapse = " and "))
   levels <- if (is.null(s$level)) "" else paste0(paste(.THIS_TERM_LEVEL_ADJECTIVES[s$level], collapse = " and "), " ")
   near_full <- format(100 * .registration_watch_near_full(w$meta))
   usually <- w$meta$n_usually_full
   list(
     start = paste0(
-      "We take every ", levels, "course ", if (is.null(s$college)) "taught" else "the college teaches", " at ",
-      campuses, " in ", fmt_term(s$term), ", and count its students and its drops from the class lists."),
+      "We take every ", levels, "course ", taught, " ", where, " in ", fmt_term(s$term),
+      ", and count its students and its drops from the class lists."),
     count = c(
       "Each card is one list: courses with more students than usual, courses with fewer, courses with students still waiting for a seat, full courses, and courses with more early drops or more late withdrawals than usual. A card gives how many courses are on its list and the three with the most students behind it.",
       "Worth a look takes every course on any list and shows it once, for each campus, by the first of these that fits:",

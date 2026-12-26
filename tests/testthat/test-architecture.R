@@ -617,7 +617,7 @@ test_that("inline styles given a fixed string do not grow, and the backlog shrin
     "R/modules/pathways.R" = 3L,
     "R/modules/retention.R" = 3L,
     "R/modules/ui-helpers.R" = 2L,
-    "server.R" = 50L
+    "server.R" = 34L
   )
   architecture_expect_ratchet(measured, allowance, "inline style(s) given a fixed string")
 })
@@ -690,7 +690,7 @@ test_that("a colour set by a style built from a value does not grow (M115)", {
   allowance <- c(
     "R/modules/dept-trends.R" = 1L,
     "R/modules/seatfinder.R" = 1L,
-    "server.R" = 11L
+    "server.R" = 7L
   )
   architecture_expect_ratchet(measured, allowance, "colour(s) set by a style built from a value")
 })

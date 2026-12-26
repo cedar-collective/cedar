@@ -294,6 +294,12 @@ create_tiered_summary <- function(flagged_data) {
   }
 }
 
+# The Dept Dashboard's thresholds: the standard ones with smaller counts, since
+# a department has few enough courses to list smaller departures (5 students,
+# half the usual spread, 2 waiting, 2 earlier terms). How full "near full" is
+# stays the standard's (CEDAR_NEAR_FULL_FILL unless the configuration says
+# otherwise): the dashboard's This Term draws that line, and a page never has
+# a near full of its own.
 get_dashboard_regstats_thresholds <- function(base_thresholds = NULL) {
   if (is.null(base_thresholds) || length(base_thresholds) == 0) {
     base_thresholds <- list(
@@ -309,7 +315,6 @@ get_dashboard_regstats_thresholds <- function(base_thresholds = NULL) {
   utils::modifyList(base_thresholds, list(
     min_impacted      = 5,
     pct_sd            = 0.5,
-    chronic_fill_rate = 0.85,
     min_wait          = 2,
     min_sat_terms     = 2
   ))

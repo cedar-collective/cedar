@@ -296,6 +296,37 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       for (const part of ['Data scope for', 'Program codes:', 'Course subject codes:']) {
         if (!codes.includes(part)) throw new Error(`Dashboard code scope lacks "${part}": ${codes}`);
       }
+      // This Term, for the department: the section the College page mounts
+      // (thisTermSignalsUI()), drawn over the run of the screens the
+      // dashboard holds. Six cards, a screen each; a card with courses opens
+      // its list under the cards; the method notes name the department.
+      const TT = 'dashboard_this_term-';
+      await page.waitForSelector(`#${TT}tt_cards .link-card`, { timeout: STEP_TIMEOUT });
+      await waitForIdle(page, { timeout: STEP_TIMEOUT });
+      const cards = await page.$$eval(`#${TT}tt_cards .link-card`, (els) => els.map((a) => ({
+        title: a.querySelector('.card-eyebrow')?.textContent.trim() || '',
+        courses: Number((a.querySelector('.stat-num')?.firstChild?.textContent || '').replace(/,/g, '')),
+      })));
+      assert.deepEqual(cards.map((c) => c.title),
+        ['Enrollment Bumps', 'Enrollment Dips', 'High Waitlists', 'Saturation', 'Early Drops', 'Late Drops'],
+        'the dashboard\'s This Term has the six screens\' cards');
+      assert.ok(cards.every((c) => Number.isInteger(c.courses)), `each card counts courses: ${JSON.stringify(cards)}`);
+      const counted = await page.$eval(`#${TT}method_this_term`, (el) => el.textContent.replace(/\s+/g, ' '));
+      assert.ok(counted.includes('course the department teaches'),
+        `This Term's method notes name the department: ${counted.slice(0, 200)}`);
+      const listed = cards.find((c) => c.courses > 0);
+      if (listed) {
+        await page.evaluate((tt, title) => [...document.querySelectorAll(`#${tt}tt_cards .link-card`)]
+          .find((a) => a.querySelector('.card-eyebrow')?.textContent.trim() === title).click(), TT, listed.title);
+        await waitForCondition(page, (tt) => [...document.querySelectorAll(`#${tt}tt_lists .screen-list .rt-tbody .rt-tr`)]
+          .some((tr) => tr.offsetParent !== null), { timeout: STEP_TIMEOUT, args: [TT] });
+      }
+      // The lists This Term replaced are gone from the page (named here to
+      // assert they are absent, so the selector check is told they are not ids).
+      // check-ids-ignore: dashboard_above_avg_courses, dashboard_below_avg_courses, dashboard_early_drop_watch, dashboard_late_drop_watch
+      const old = await page.evaluate(() => ['dashboard_above_avg_courses', 'dashboard_below_avg_courses',
+        'dashboard_early_drop_watch', 'dashboard_late_drop_watch'].filter((id) => document.getElementById(id)));
+      assert.deepEqual(old, [], 'the lists This Term replaced are no longer drawn');
     });
 
     await withStep(page, ['dept-trends'], 'Dept Trends defers hidden charts and renders opened tabs', async () => {

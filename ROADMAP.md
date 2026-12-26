@@ -130,12 +130,14 @@ unusually; provost: cross-college patterns and risks).
   its screen's list under the cards (2026-12-20), and a Term box beside
   College reads any term on file in place of the one the page opens on
   (2026-12-26). Regstats is to be retired into this page (the user's plan of
-  2026-12-18). What Regstats still does that nothing else does, to settle
-  first: a campus other than the main and online ones, and a part of term; one
-  department (the Dept Dashboard still shows Enrollment Signals); and
-  Downstream Concerns, which has no other home. Proposed, not yet decided: a
-  Courses menu entry that opens this page on All colleges once Regstats' own
-  page goes. Still to add, each
+  2026-12-18). One department is on the Dept Dashboard, which shows the same
+  This Term section for the department, campus and term its controls pick,
+  in place of Enrollment Signals (2026-12-26). What Regstats still does that
+  nothing else does, to settle first: a campus other than the main and online
+  ones for a college, and a part of term; and Downstream Concerns, which has
+  no other home. Proposed, not yet decided: College opens on All colleges
+  with a short UNM overview above the cards; a Courses menu entry that opens
+  this page on All colleges once Regstats' own page goes. Still to add, each
   read from its own page's counting: Holds by
   college (students), no open seats and sections running small (courses).
 - [ ] **A College control on every Bird's Eye page** (the user's plan of
@@ -477,6 +479,7 @@ Ideas not yet given a theme or an order. Add freely; triage moves an item into
 a theme above, into `ISSUES.md` if it is a fix to something that exists, or
 deletes it.
 
+- **The Dept Dashboard lists its waitlists twice** (found 2026-12-26). This Term's High Waitlists card opens the courses with two or more students waiting, each count a link to the Waitlists page; the High Waitlists section further down lists every course with anyone waiting, with its students enrolled and its enrollment trend. One table should remain: the card's list with the section's columns, or the section alone with the card pointing to it. The user's call.
 - **A student's arrival, stored on the student-term table** (found 2026-12-08). Course Dynamics > Coming Back > Group by Group compares students by how they arrived, read from each student's first term on the table as the app loads it (`student_term_group()`, `"arrival"`). The app trims the table to `cedar_min_term`, so a student who arrived before it has no arrival on record there, though the saved table holds it. Storing each student-term's arrival in the transform would give those students their group.
 - **The term in session, read from the calendar** (found 2026-12-02). `cedar_current_term` and `cedar_default_term` are still edited by hand in `config/shiny_config.R` when a term starts, and the daily refresh's term range in the server's cron line with them. The pages that follow registration now move on their own (`cedar_registration_term()`); the term in session could be read the same way, as the newest term whose first day (`cedar_terms$start_date`) is on or before the newest pull, leaving the settings as an override for the synthetic institution. `cedar_current_term` has many readers (Low Enrollment's upcoming view, Enrollment's trend charts, the cache warmers, which read the settings file directly), so it wants its own change.
 - **Home's questions: open the page on the tab that answers** (found 2026-12-01). Each question Home features links to its page and names the tab ("Graduation > Has the Credits"); the reader still picks the tab, because those pages' links name a page and its filters but not a tab inside it. A tab is now a kind of field in `CEDAR_SHARE_SPECS` (`type = "tab"`, `cedar_linked_tab()`; Regstats' copied link carries one since 2026-12-11): each featured page needs its own declared, and a page with no run button needs it opened before its first read. Open: which questions to feature, and whether the set rotates once it outgrows nine (`config/home_questions.yml`).
