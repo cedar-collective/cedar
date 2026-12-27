@@ -529,13 +529,14 @@ low_enrollment_method_notes <- function(page) {
   thresholds <- paste(tolower(LOW_ENROLLMENT_LEVELS[names(page$thresholds)]), page$thresholds,
                       collapse = ", ")
   concerns <- identical(page$mode, "concerns")
+  terms <- paste(unique(.low_enrollment_term_labels(page$term_views$term)), collapse = " and ")
   bands <- paste0(
     "The colors show how close each row is to its own minimum: red is under half of it, yellow is 50% to 75%, ",
     if (concerns) "blue is 75% or more but still under, and green is at or over it."
     else "blue is 75% up to and including it, and green is over it.")
   if (concerns) {
     return(list(
-      start = "No one has registered for this term yet, so we start with the class schedule: every course with an active section, on each campus. We look up how many students the course has had before.",
+      start = paste0("No one has registered for ", terms, " yet, so we start with the class schedule: every course with an active section, on each campus. We look up how many students the course has had before."),
       count = c(
         paste0("Hist Avg is the course's average enrollment over its last ", LOW_ENROLLMENT_HISTORY_TERMS,
                " terms of the same season, on the same campus. A crosslisted class counts all its students together."),
@@ -550,11 +551,11 @@ low_enrollment_method_notes <- function(page) {
       statistics = "low-enrollment#schedule-check"))
   }
   list(
-    start = "We start with the class schedule: every active section this term and the students enrolled in it.",
+    start = paste0("We start with the class schedule: every active section in ", terms, " and the students enrolled in it."),
     count = c(
       "XL Total is the number we compare with the minimum. It is the section's own students or, for a crosslisted class, everyone in the class under all its codes.",
       "Enrolled is the section's own students. The cards for Total Students and Avg Enrollment use that number.",
-      paste0("Sects is how many sections the course has this term, and Course Total is everyone in them. Prior History is the course's enrollment in its last ",
+      paste0("Sects is how many sections the course has in the term, and Course Total is everyone in them. Prior History is the course's enrollment in its last ",
              LOW_ENROLLMENT_HISTORY_TERMS, " earlier terms.")),
     compare = c(
       paste0("We compare each class with the minimum for its level: ", thresholds, ". We list a section if its class is at or under the ",

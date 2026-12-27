@@ -175,7 +175,7 @@ course_path_grid_view <- function(grid) {
       share = if_else(suppressed | empty, NA_character_, pct(pct_students)),
       of = if_else(band_suppressed, NA_character_, paste("of", fmt_count(n_eligible))),
       note = case_when(
-        band_suppressed ~ paste("Fewer than", meta$min_band_n, "students this term"),
+        band_suppressed ~ paste("Fewer than", meta$min_band_n, "students that far along"),
         suppressed ~ paste("Fewer than", meta$min_n, "students took one"),
         empty ~ "None took one",
         unlisted ~ paste0(fmt_count(n_more), " ", noun(detail, n_more), ", ",

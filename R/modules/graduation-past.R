@@ -31,7 +31,7 @@ graduationPastUI <- function(id) {
     uiOutput(ns("status")),
     dashboard_section(
       "How Far Past 120",
-      "How far past 120 earned credits are this fall's students in this group?",
+      "How far past 120 earned credits are the students enrolled in the latest fall?",
       method = uiOutput(ns("method_enrolled")), concept = "graduation.past-120-enrolled",
       uiOutput(ns("enrolled_cards"))
     ),

@@ -157,7 +157,7 @@ concepts:
     finishers carry a full load, because the program is built to end in summer.
     In others they take one last course, or none.
   graduation.past-120-enrolled: >-
-    The students enrolled this fall who had already earned 120 credits or more
+    The students enrolled in the latest fall who had already earned 120 credits or more
     when it began, have no degree, and have attempted fewer than 160. The
     figure shows how far past 120 they are.
   graduation.past-120-programs: >-
@@ -214,13 +214,13 @@ concepts:
     finished still passed after reaching 90 credits. The other follows everyone
     who reached 120 credits, and shows how many graduated, stayed or left.
   low-enrollment.sections: >-
-    Each row is a class this term with few students, compared with the minimum
+    Each row is a class with few students in the term you chose, compared with the minimum
     size your college expects at its level. A crosslisted class is judged by
     everyone in the room, under all its codes. The color shows how far under
     the minimum it is. Green rows are over it, but close enough to fall under
     if a few students drop.
   low-enrollment.schedule-check: >-
-    No one has registered for this term yet. So we look at each course on the
+    No one has registered for the term you chose yet. So we look at each course on the
     schedule and ask how many students it had in the same season in past years.
     A course that has been small before is likely to be small again, unless
     something has changed. Courses never offered in that season are listed too,

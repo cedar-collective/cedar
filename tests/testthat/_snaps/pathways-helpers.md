@@ -11,17 +11,17 @@
         Their department's courses
           Term 1  100.0% of 3: SPAN 101 100.0%, +1 more course
           Term 2  100.0% of 4: SPAN 201 100.0%
-          Term 3  Fewer than 2 students this term
+          Term 3  Fewer than 2 students that far along
         Named in their degree plan
           Term 1  None took one
           Term 2  None took one
-          Term 3  Fewer than 2 students this term
+          Term 3  Fewer than 2 students that far along
       
       GA
         Their department's courses
-          Term 1  Fewer than 2 students this term
+          Term 1  Fewer than 2 students that far along
         Named in their degree plan
-          Term 1  Fewer than 2 students this term
+          Term 1  Fewer than 2 students that far along
     Code
       cat(format_degree_path_course_grid(degree_path_course_grid(path_entry_slice(p,
         "transfer")), "MC test population"), sep = "\n")
@@ -32,9 +32,9 @@
       
       ABQ
         Their department's courses
-          Term 1  Fewer than 2 students this term
+          Term 1  Fewer than 2 students that far along
         Named in their degree plan
-          Term 1  Fewer than 2 students this term
+          Term 1  Fewer than 2 students that far along
     Code
       cat(format_degree_path_course_grid(spread, "MC test population", plans = "Spanish B.A."),
       sep = "\n")

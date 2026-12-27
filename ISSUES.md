@@ -8594,21 +8594,11 @@ says which.
 
 ### Testing and pipeline safety
 
-**M124 — Pages say "this term" where they could name the term.** Open; found
-2026-12-26, when the user ruled that no page says "this term" ("everyone has a
-different term in mind. Just say what term it is"). The College page's opening
-section, the whole Dept Dashboard and the Drops page were changed that day; 11
-uses remain in seven files, held by a ratchet in `test-architecture.R`: Open
-Seats (`R/modules/seatfinder.R` 3), Low Enrollment
-(`R/features/low-enrollment.R` 3), and one each in Retention, Graduation,
-Degree Explorer, Course Dynamics and Projections. Page text held in YAML says it too and is not
-counted (`docs/_data/definitions.yml`, the Regstats definition;
-`docs/_data/concepts.yml`, Low Enrollment's two paragraphs), as do the user
-guides (`docs/users/`: regstats, open-seats).
-Reproduce: `grep -rni "this term" ui.R server.R R/modules R/features`.
-*Done when:* each names its term, or says "the term chosen above" where the
-reader picks it and the text is fixed, the guides match, and the ratchet's
-allowance is empty.
+**M124 — Pages say "this term" where they could name the term.** Status:
+resolved 2026-12-27. Every use left in R, the concept and definition
+paragraphs and the user guides names its term, or says "the term chosen
+above", "the latest fall" or "the chosen semester"; "this fall" and "this
+semester" went with it. `test-architecture.R` now allows none in R.
 
 **M123 — `build_high_waitlist_review()` has no caller.** Open; found
 2026-12-26. The Dept Dashboard's High Waitlists section was its only reader

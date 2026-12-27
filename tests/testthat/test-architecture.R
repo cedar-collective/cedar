@@ -693,28 +693,19 @@ test_that("a colour set by a style built from a value does not grow (M115)", {
   architecture_expect_ratchet(measured, allowance, "colour(s) set by a style built from a value")
 })
 
-test_that("a page names the term: \"this term\" does not grow, and the backlog shrinks on record (M124)", {
+test_that("a page names the term: never \"this term\", \"this fall\" or \"this semester\" (M124)", {
   # AGENTS.md: a reader has a term of their own in mind, so a heading, a
   # sentence, a label or a note names the term (fmt_term()) or says "the term
-  # chosen above". Each file's allowance is its count of "this term" in code
-  # (a string a page shows, an error a notification shows) on the day the
-  # rule was written. "this term type" is not one.
+  # chosen above". Read in code: a string a page shows, an error a
+  # notification shows. "this term type" is not one.
   files <- c(
     r_files_under("R"),
     file.path(cedar_base_dir, c("global.R", "server.R", "ui.R"))
   )
-  measured <- architecture_count_matches(files, "(?i)\\bthis term\\b(?!\\s+type)")
-  # Measured 2026-12-26. Lower a number when you name the term; never raise one.
-  allowance <- c(
-    "R/features/course-report.R" = 1L,
-    "R/features/degree-explorer.R" = 1L,
-    "R/features/enrollment-projection-view.R" = 1L,
-    "R/features/low-enrollment.R" = 3L,
-    "R/modules/graduation-summary.R" = 1L,
-    "R/modules/retention-dashboard.R" = 1L,
-    "R/modules/seatfinder.R" = 3L
-  )
-  architecture_expect_ratchet(measured, allowance, "use(s) of \"this term\"")
+  measured <- architecture_count_matches(files, "(?i)\\bthis (term|fall|spring|summer|semester)\\b(?!\\s+type)")
+  # Cleared 2026-12-27, with "this fall" and "this semester".
+  allowance <- integer()
+  architecture_expect_ratchet(measured, allowance, "use(s) of \"this term\" or the like")
 })
 
 test_that("bare headings do not grow, and the backlog shrinks on record (M18)", {

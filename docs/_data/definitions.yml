@@ -1046,7 +1046,7 @@ definitions:
     current_version: "5.0.0"
     plain:
       - >-
-        For each course we compare this term with earlier terms of the same
+        For each course we compare one term with earlier terms of the same
         season, on the same campus. A course is flagged when its number is far
         from what is usual for it.
       - >-

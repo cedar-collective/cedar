@@ -58,7 +58,7 @@ The courses the other tabs leave out: those with **no open seat** in the target 
 | **Over Limit** | Students enrolled past a section's limit, added up over the course's sections. |
 | **Last year: Enrolled, Seats Left** | The same course in the comparison term: what it enrolled, and the open seats it ended with. A dash means it was not offered then. |
 
-Use it to see where a course that had room last year has none now. Last year's figures are that term's final ones, and this term's are as of the latest schedule: a course still filling is not yet comparable.
+Use it to see where a course that had room last year has none now. Last year's figures are that term's final ones, and the chosen term's are as of the latest schedule: a course still filling is not yet comparable.
 
 ---
 
@@ -68,7 +68,7 @@ Courses offered in **both** the target term and the comparison year, with year-o
 
 | Column | Meaning |
 |---|---|
-| **enrl_diff_from_last_year** | Enrollment this term minus enrollment the same term last year. Negative values indicate lower enrollment than the prior year. |
+| **enrl_diff_from_last_year** | Enrollment in the chosen term minus enrollment the same term last year. Negative values indicate lower enrollment than the prior year. |
 
 Use this tab to spot courses where demand is declining or growing relative to prior-year patterns.
 
@@ -76,13 +76,13 @@ Use this tab to spot courses where demand is declining or growing relative to pr
 
 ### Prev
 
-Courses offered in the **prior-year** comparison term that are **not** scheduled this term (discontinued or not yet added). These are potential gaps to check, especially for courses that usually sit in a sequence or regular rotation.
+Courses offered in the **prior-year** comparison term that are **not** scheduled in the chosen term (discontinued or not yet added). These are potential gaps to check, especially for courses that usually sit in a sequence or regular rotation.
 
 ---
 
 ### New
 
-Courses scheduled this term that were **not** offered in the prior-year comparison term. New offerings that have no enrollment history; DFW data will be blank.
+Courses scheduled in the chosen term that were **not** offered in the prior-year comparison term. New offerings that have no enrollment history; DFW data will be blank.
 
 ---
 

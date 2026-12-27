@@ -53,7 +53,7 @@ graduationGroupNowUI <- function(id, group) {
   tagList(
     dashboard_section(
       "Where Their Credits Came From",
-      "Of this fall's students in this group, how much of their credit was brought from elsewhere, and would they be here on the credits from this university alone?",
+      "For the group's students in the latest fall, how much of their credit was brought from elsewhere, and would they be here on the credits from this university alone?",
       method = uiOutput(ns("method_sources")), concept = "graduation.group-credit-sources",
       uiOutput(ns("sources"))
     ),
@@ -104,7 +104,7 @@ graduationGroupNowServer <- function(id, group, tables, shown, active, overlay, 
       p <- payload()
       if (is.null(p)) return(empty_state("The figures could not be built; the notification says why."))
       if (!has_students(p)) {
-        return(empty_state("No student enrolled this fall in this scope is in this group with credits that can be read."))
+        return(empty_state("No student enrolled in the latest fall in this scope is in this group with credits that can be read."))
       }
       m <- p$meta
       src <- past_degree_sources(p, group)

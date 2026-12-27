@@ -142,7 +142,7 @@ unusually; provost: cross-college patterns and risks).
   names its feeder courses with their change in the term just finished
   (2026-12-26). The section is headed by the term it reads, never "This
   Term", and its lists name the college and the part of term in place of
-  codes (2026-12-26; what is left, ISSUES M122 and M124). Decided 2026-12-26
+  codes (2026-12-26; what is left, ISSUES M122). Decided 2026-12-26
   (the user) for the UNM overview, not yet built: the colleges may be set
   side by side in one chart there, each against its own usual; figures only,
   no written points of interest for now. Worth a Look is four charts, one

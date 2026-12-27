@@ -134,7 +134,7 @@ shown as a trend.
 
 ### Where Their Credits Came From
 
-This fall's students in the group, with no degree.
+The latest fall's students in the group, with no degree.
 
 - **Where their credits came from.** The average student's credits in three
   parts: brought from other institutions, earned here, and attempted and not
@@ -168,7 +168,7 @@ course numbers that applies to.
 
 ### Which Programs
 
-Each program with students in the group this fall: how many, out of how many
+Each program with students in the group in the latest fall: how many, out of how many
 of its students in any of the three groups, beside the same share across
 every program and the difference in points. The table opens with the largest
 share, so a small program where the group is unusually common is not buried
@@ -186,7 +186,7 @@ them against those who finished, are read for one department at a time, on
 The middle tab adds four sections about students past the credits a degree
 asks for.
 
-- **How Far Past 120.** This fall's students in the group by how far past 120
+- **How Far Past 120.** The latest fall's students in the group by how far past 120
   they are.
 - **By Program.** Each program's graduates by the credits they finished with,
   beside what the program's degree asks for where its degree plan is on file.

@@ -161,13 +161,13 @@
     Code
       cat(unlist(low_enrollment_method_notes(page)), sep = "\n\n")
     Output
-      We start with the class schedule: every active section this term and the students enrolled in it.
+      We start with the class schedule: every active section in Spring 2020 and the students enrolled in it.
       
       XL Total is the number we compare with the minimum. It is the section's own students or, for a crosslisted class, everyone in the class under all its codes.
       
       Enrolled is the section's own students. The cards for Total Students and Avg Enrollment use that number.
       
-      Sects is how many sections the course has this term, and Course Total is everyone in them. Prior History is the course's enrollment in its last 4 earlier terms.
+      Sects is how many sections the course has in the term, and Course Total is everyone in them. Prior History is the course's enrollment in its last 4 earlier terms.
       
       We compare each class with the minimum for its level: lower 12, upper 12, split 10, graduate 5. We list a section if its class is at or under the minimum, or up to a quarter above it.
       
@@ -197,7 +197,7 @@
     Code
       cat(unlist(low_enrollment_method_notes(schedule)), sep = "\n\n")
     Output
-      No one has registered for this term yet, so we start with the class schedule: every course with an active section, on each campus. We look up how many students the course has had before.
+      No one has registered for Spring 2021 yet, so we start with the class schedule: every course with an active section, on each campus. We look up how many students the course has had before.
       
       Hist Avg is the course's average enrollment over its last 4 terms of the same season, on the same campus. A crosslisted class counts all its students together.
       

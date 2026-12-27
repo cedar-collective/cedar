@@ -17,6 +17,9 @@ changelog:
         icon: "chair"
         tab: "dept-dashboard"
     items:
+      - kind: clearer
+        text: "Open Seats, Low Enrollment, Graduation, Retention, Course Dynamics and Degree Explorer no longer say \"this term\" or \"this fall\": each names the term, or says which one it means."
+        tab: "low-enrollment"
       - kind: new
         text: "Near Full, College by College, on the College page with every college chosen: each college's share of its own courses that are near full in the term shown, side by side, with a line for every college together."
         tab: "college"

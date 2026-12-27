@@ -231,7 +231,7 @@ test_that("enrollment history draws first day, census, and final as labelled lin
   undated_names <- vapply(undated_traces, function(tr) tr$name, character(1))
   expect_false(any(grepl("First day", undated_names)))
   expect_true(all(grepl("Census|Final", undated_names)))
-  expect_match(undated_traces[[1]]$customdata[[1]], "not reconstructable", fixed = TRUE)
+  expect_match(undated_traces[[1]]$customdata[[1]], "First day: \u2014 (", fixed = TRUE)
 })
 
 test_that("the snapshot splits a crosslisted term by code and explains the overlap", {

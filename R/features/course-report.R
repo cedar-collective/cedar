@@ -687,7 +687,7 @@ build_course_enrollment_history_plot <- function(lifecycle, term_type = NULL,
       "Campus: ", campus_data$campus,
       "<br>First day: ", ifelse(
         is.na(campus_data$first_day_enrl),
-        "\u2014 (not reconstructable for this term)",
+        "\u2014 (cannot be worked out from the records)",
         campus_data$first_day_enrl
       ),
       "<br>Census: ", campus_data$census_enrl,

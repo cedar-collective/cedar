@@ -820,7 +820,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
       p <- payload(); req(p)
       cedar_method_notes(
         start = "We take the students from the chart above and keep those in one semester, counted from when they started here. First-time and transfer students are shown separately.",
-        count = "We count the same five signs in the same way. The share of those who did not come back is out of this semester's students only.",
+        count = "We count the same five signs in the same way. The share of those who did not come back is out of the chosen semester's students only.",
         left_out = c(
           paste0("You can choose any semester through the ", .retention_ordinal(RETENTION_SEMESTER_LAST), " that had at least ",
                  p$meta$min_n, " students in the latest term with grades. A group needs the same number to have a point on the chart."),
@@ -967,7 +967,7 @@ retentionDashboardServer <- function(id, student_terms, attempts, degrees, progr
             tags$li(tags$strong(paste0("Fewer than ", FULL_TIME_TERM_CREDITS, " credits. ")),
                     "The courses the student was still in at the end of the term add up to less than a full-time load. Courses they withdrew from are not included."),
             tags$li(tags$strong(paste0("GPA under ", formatC(EXIT_GPA_FLOOR, format = "f", digits = 1), " coming in. ")),
-                    "The student's grades here before this term average below that."))),
+                    "The student's grades here before that term average below that."))),
         compare = c("For each sign we show three lines: how often students with the sign came back, how often students without it came back, and, of the students who did not come back, the share who had it.",
                     cedar_plus_minus_note()),
         left_out = c(

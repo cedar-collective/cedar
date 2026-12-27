@@ -200,7 +200,7 @@ graduationSummaryServer <- function(id, payload, courses, course_codes, active) 
                        fmt_term(m$now_term), " (", n(m$n_now), " students), and their grades in the department's own courses."),
         count = c(
           "A major has a course not yet passed if they tried it and have never passed it. Trying it means getting a grade or withdrawing after the drop deadline. Passing means A through C, or CR, on any campus. A course dropped early was not tried.",
-          "A course they are taking again this term still counts as not passed.",
+          paste0("A course they were taking again in ", fmt_term(m$now_term), " still counts as not passed."),
           "Each student counts once for a course, under the campus that taught their latest try.",
           paste0("The share in the table is the majors who have not passed the course, out of the majors in the groups who have taken ",
                  "it. Majors who left are the department's majors in the three groups whose last term was between ",

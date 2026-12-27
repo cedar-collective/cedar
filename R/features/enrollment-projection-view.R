@@ -2693,7 +2693,7 @@ build_enrollment_projection_method_history_plot <- function(
       text = paste0(
         label, if (selected) " (selected)" else "", "<br>",
         unname(term_labels[as.character(values$target_term)]),
-        "<br>Forecast made for this term: ", round(values$raw_projected_classlist_total)
+        "<br>Forecast: ", round(values$raw_projected_classlist_total)
       ),
       hovertemplate = "%{text}<extra></extra>"
     )
