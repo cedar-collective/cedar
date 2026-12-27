@@ -42,6 +42,10 @@ The section is headed by the term it reads, such as **Spring 2027**: the term in
 
 **Worth a Look** takes every course on a list once, in four groups (short of seats, demand moving, more drops than usual, fuller than usual), with a chart placing each course by its students against its usual and how full its seats are, each course in the colour of the card that counts its students. The group's list is folded under its chart (**Data behind the chart**). How to read the charts is in the blue fold above them.
 
+### Saturation, Term After Term
+
+The four charts above show the named term's situation. This one shows a standing one: every course that was near full (at least 90% of its seats taken) in at least three earlier terms of the same season. Left to right is how many of those earlier terms it was near full; bottom to top is how full it is in the named term. A larger mark is a course with more students. A course far to the right and still near the top may need more seats than it is usually given; one far to the right and low still has seats, though it usually fills; before census it may be filling yet. Marks in one column are spread sideways so they do not hide one another: the column is the number. A course can be here and on a chart above. The **Saturation** card counts more courses than this chart, because it also counts courses that are full or fuller than usual in the named term alone.
+
 A course on a list is unusual for itself, not against other courses, and the list does not say why. Drops during the term in progress are on **Courses > Drops**.
 
 ---

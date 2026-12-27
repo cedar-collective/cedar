@@ -154,10 +154,11 @@ unusually; provost: cross-college patterns and risks).
   college's term section ahead, and the ready view shows in 3 to 4 seconds
   on the development machine); no Courses menu entry
   once Regstats' own page goes (its old links are to land on this page).
-  Not yet decided: which four figures the overview holds; whether the
-  courses near full most terms, counted and not drawn today, go on a
-  Saturation chart of their own, apart from the charts of the term's
-  situation. Still to add, each
+  Decided 2026-12-27 (the user): the courses near full most terms have a
+  chart of their own (Saturation, Term After Term, built that day); the UNM
+  overview has no row of stat cards; Regstats' page is removed with no
+  redirects for its old links. Next: each college's share of courses short of
+  seats in the named term, side by side, on All colleges. Still to add, each
   read from its own page's counting: Holds by
   college (students), no open seats and sections running small (courses).
 - [ ] **A College control on every Bird's Eye page** (the user's plan of

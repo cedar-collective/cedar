@@ -116,7 +116,7 @@ try {
   await connect(page, { tab: 'college', expect: 'College' });
   await requireIds(page, [`${NS}cp_college`, `${NS}cp_term`, `${NS}cp_part`, `${NS}cp_button`, `${NS}cp_copy_url`, `${NS}cp_level`,
                           `${NS}cp_min_wait`, `${NS}cp_threshold_state`, `${TT}tt_title`, `${TT}tt_cards`, `${TT}tt_guide`,
-                          `${TT}tt_short`, `${TT}tt_moving`, `${TT}tt_drops`, `${TT}tt_full`, `${TT}method_this_term`,
+                          `${TT}tt_short`, `${TT}tt_moving`, `${TT}tt_drops`, `${TT}tt_full`, `${TT}tt_saturation`, `${TT}method_this_term`,
                           `${NS}majors_plot`,
                           `${NS}majors_table`, `${NS}majors_latest`, `${NS}returning_plot`, `${NS}returning_table`,
                           `${NS}enrollment_plot`, `${NS}enrollment_table`, `${NS}gen_ed_plot`, `${NS}gen_ed_table`,
@@ -258,6 +258,18 @@ try {
   const cardColors = await page.evaluate((ns) => [...document.querySelectorAll(`#${ns}tt_cards [data-screen]`)]
     .map((c) => getComputedStyle(c).getPropertyValue('--card-stripe').trim().toUpperCase()), TT);
   ok(cardColors.length === 6 && cardColors.every((c) => /^#[0-9A-F]{6}$/.test(c)), `each card has its colour (${cardColors})`);
+  const standing = await text('this_term-tt_saturation');
+  const nStanding = Number(((standing.match(/([\d,]+) courses? near full/) || [])[1] || 'NaN').replace(/,/g, ''));
+  ok(Number.isFinite(nStanding), `Saturation says how many courses it holds (${standing.slice(0, 90)})`);
+  if (nStanding > 0) {
+    await waitFor(page, (id) => !!document.querySelector(`#${id} .main-svg`), { timeout: 60000, args: [`${TT}tt_plot_saturation`] });
+    const marks = await page.evaluate((id) => {
+      const el = document.getElementById(id);
+      const gd = el.classList.contains('js-plotly-plot') ? el : el.querySelector('.js-plotly-plot');
+      return gd.data.reduce((n, t) => n + [].concat(t.x).length, 0);
+    }, `${TT}tt_plot_saturation`);
+    ok(marks === nStanding, `and draws each of them (${marks} marks, ${nStanding} courses)`);
+  }
   for (const f of FAMILIES) {
     const said = await text(`this_term-tt_${f}`);
     const n = Number(((said.match(/([\d,]+) courses? /) || [])[1] || 'NaN').replace(/,/g, ''));

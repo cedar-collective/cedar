@@ -48,6 +48,7 @@
       Drop spike: more drops than usual.
       Fuller than usual: fuller than its usual pattern.
       Usually near full: near full in most earlier terms, and nothing else unusual.
+      Saturation, Term After Term takes every course that was near full in at least 1 earlier term of the same season, whether or not it is on another chart.
       The number of students is the count at census, or the number registered so far if census has not come. The usual number is the average at census in earlier terms of the same season.
       We compare each course with its own earlier terms of the same season and the same part of term.
       Enrollment and drops: we list a course when it is more than 1 student outside its usual range. The usual range is its average in earlier terms, give or take the size of its usual ups and downs (one standard deviation).
@@ -57,7 +58,7 @@
       The earlier terms used: 2 earlier terms, only terms before the one shown, from the same season and part of term.
       Some courses have no usual range, because they ran in fewer than two earlier terms or had the same number every time. We could not judge them: 3 for enrollment, 6 for early drops, 6 for late drops, and 3 for full classes. For full classes we matched 7 courses to their seats on the schedule.
       When a course has changed its number, we count its terms under the old number too. No course listed here has changed its number.
-      0 courses are near full most terms, with nothing else unusual. We count them here and do not list them.
+      0 courses are near full most terms, with nothing else unusual. We leave them out of Worth a Look's four charts and draw them on Saturation.
       2 courses are more than 4 times or less than 1/4 of its usual, drawn at the chart's edge. The list has every course.
       A course on a list is unusual for itself. The list does not say why, and it is not a statistical test. With many courses, some will be outside their usual range by chance.
       regstats#unusual-terms

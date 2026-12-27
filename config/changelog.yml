@@ -17,6 +17,9 @@ changelog:
         icon: "chair"
         tab: "dept-dashboard"
     items:
+      - kind: new
+        text: "Saturation, Term After Term: a chart on the College page and the Dept Dashboard of the courses that were near full in several earlier terms of the same season, by how many of those terms and by how full they are in the named term. These courses were only counted before, unless something else about them was unusual."
+        tab: "college"
       - kind: easier
         text: "The College page opens on every college at once. It used to wait for you to pick a college and press Show College; it now opens with the term's unusual courses across all colleges already on the page, and picking a college shows that college's own. If you picked a college on another page, College opens on it."
         tab: "college"

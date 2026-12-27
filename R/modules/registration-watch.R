@@ -3,7 +3,8 @@
 #
 # thisTermSignalsUI() / thisTermSignalsServer() are the This Term section as a
 # page mounts it: the six screens' cards, the list a card opens under them,
-# how to read the charts, and Worth a Look's four groups. The College page
+# how to read the charts, Worth a Look's four groups, and the courses near
+# full term after term (Saturation). The College page
 # mounts it for a college or for every college; a page that holds a run of the
 # screens for its own scope mounts the same section over
 # read_this_term_signals().
@@ -56,7 +57,8 @@ thisTermSignalsUI <- function(id, sentence, concept, title = NULL) {
     uiOutput(ns("tt_short")),
     uiOutput(ns("tt_moving")),
     uiOutput(ns("tt_drops")),
-    uiOutput(ns("tt_full"))
+    uiOutput(ns("tt_full")),
+    uiOutput(ns("tt_saturation"))
   )
 }
 
@@ -106,6 +108,18 @@ thisTermSignalsServer <- function(id, payload, college_names = NULL) {
       })
     })
     output$tt_guide <- renderUI(registration_watch_guide(payload()$plot))
+    output$tt_saturation <- renderUI(saturation_chart_ui(payload()$saturation, session$ns("tt_plot_saturation"),
+                                                         session$ns("tt_table_saturation")))
+    output$tt_plot_saturation <- plotly::renderPlotly({
+      s <- payload()$saturation
+      req(nrow(s$courses) > 0)
+      plot_saturation(s)
+    })
+    output$tt_table_saturation <- reactable::renderReactable({
+      s <- payload()$saturation
+      req(nrow(s$courses) > 0)
+      registration_screen_table(s$courses, "sat", places = places())
+    })
     output$method_this_term <- renderUI(do.call(cedar_method_notes, this_term_method_notes(payload())))
     lapply(names(THIS_TERM_FAMILY_IDS), function(f) {
       ids <- THIS_TERM_FAMILY_IDS[[f]]
@@ -179,6 +193,28 @@ registration_watch_family_ui <- function(watch, family, plot_id, table_id) {
       plotly::plotlyOutput(plot_id, height = "420px"),
       cedar_data_panel(reactable::reactableOutput(table_id),
                        description = "Every course in the group, ranked by pattern, then by the students behind it."))
+    else empty_state("No course in this scope to draw.")
+  )
+}
+
+#' The courses near full term after term: the count, the chart, and the list
+#' folded under it
+#'
+#' @param saturation [prepare_saturation_plot_data()].
+#' @param plot_id,table_id The chart's and the list's output ids, namespaced.
+saturation_chart_ui <- function(saturation, plot_id, table_id) {
+  n <- nrow(saturation$courses)
+  dashboard_subsection(
+    "Saturation, Term After Term",
+    sprintf("%s near full in at least %d earlier %s of the same season, whether or not %s on a chart above.",
+            paste(format(n, big.mark = ","), if (n == 1) "course" else "courses"), saturation$min_terms,
+            if (saturation$min_terms == 1L) "term" else "terms", if (n == 1) "it is" else "they are"),
+    if (n > 0) tagList(
+      cedar_chart_hint(
+        "A course far to the right and still near the top may need more seats than it is usually given; one far to the right and low still has seats, though it usually fills.",
+        "users/college#saturation-term-after-term"),
+      plotly::plotlyOutput(plot_id, height = "460px"),
+      cedar_data_panel(reactable::reactableOutput(table_id), description = "Every course on the chart, the fullest first."))
     else empty_state("No course in this scope to draw.")
   )
 }

@@ -2405,6 +2405,28 @@ watch_flagged <- local({
 })
 watch_payload <- build_registration_watch(watch_flagged)
 
+# The same payload with its earlier terms, for the Saturation chart: five
+# courses near full in 3 or more earlier Falls. SPAN 1110 (ABQ) and BIOL 2305
+# in 5 of 7 and filled within the same five points, so they share a column's
+# width; ENGL 1120 in 7 of 7, BIOL 2210 in 4 of 6, and FDMA 1520 in 3 of 3 with
+# room in Fall 2026 (60%). SPAN 1110 (EA) and ARTH 1120 are full now, not usually.
+saturation_flagged <- local({
+  f <- watch_flagged
+  earlier <- tibble::tribble(
+    ~campus, ~subject_course, ~n_chronic_terms, ~n_hist_terms,
+    "ABQ",   "SPAN 1110",     5,                7,
+    "EA",    "SPAN 1110",     1,                4,
+    "ABQ",   "BIOL 2210",     4,                6,
+    "ABQ",   "ENGL 1120",     7,                7,
+    "ABQ",   "ARTH 1120",     2,                5,
+    "ABQ",   "FDMA 1520",     3,                3,
+    "ABQ",   "BIOL 2305",     5,                7)
+  f$sat <- f$sat %>% dplyr::left_join(earlier, by = c("campus", "subject_course")) %>%
+    dplyr::mutate(at_census = TRUE,
+                  fill_rate = dplyr::if_else(subject_course == "FDMA 1520", 0.6, fill_rate))
+  f
+})
+
 # The fixture Regstats run (EC-11, Fall 2020 against its two earlier Falls),
 # with the thresholds test-regstats.R uses, so the watch reads real output.
 watch_regstats <- get_reg_stats(

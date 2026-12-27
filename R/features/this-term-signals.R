@@ -179,7 +179,8 @@ this_term_scope <- function(college, term, campus, level, thresholds, standard, 
 #'   (each screen's rows from get_reg_stats(), named by the card's `key`: the
 #'   list a card opens), `watch`
 #'   ([build_registration_watch()]), `plot`
-#'   ([prepare_registration_watch_plot_data()]), `count_point` (where the
+#'   ([prepare_registration_watch_plot_data()]), `saturation`
+#'   ([prepare_saturation_plot_data()]), `count_point` (where the
 #'   counts sit against census, a row per part of term), `baseline` (the
 #'   earlier terms read: `n_hist_terms`, `scope`, `coverage_note`) and
 #'   `course_key_note` (the courses that ran under another code, or NULL).
@@ -217,7 +218,7 @@ build_this_term_signals <- function(students, sections, course_terms, scope, dim
 #' reads the same parts from it, so the two pages draw one thing.
 #'
 #' @param flagged get_reg_stats() output.
-#' @return A list: `cards`, `screens`, `watch`, `plot`, `count_point`,
+#' @return A list: `cards`, `screens`, `watch`, `plot`, `saturation`, `count_point`,
 #'   `baseline` and `course_key_note`, as build_this_term_signals() returns
 #'   them.
 read_this_term_signals <- function(flagged) {
@@ -231,6 +232,7 @@ read_this_term_signals <- function(flagged) {
     screens = this_term_screens(flagged),
     watch = watch,
     plot = prepare_registration_watch_plot_data(watch),
+    saturation = prepare_saturation_plot_data(flagged),
     count_point = flagged$count_point,
     baseline = list(n_hist_terms = base$n_hist_terms, scope = base$scope, coverage_note = base$coverage_note),
     course_key_note = flagged$course_key_info$note)
@@ -324,6 +326,8 @@ this_term_method_notes <- function(payload) {
       "Each card is one list: courses with more students than usual, courses with fewer, courses with students still waiting for a seat, full courses, and courses with more early drops or more late withdrawals than usual. A card gives how many courses are on its list and the three with the most students behind it.",
       "Worth a look takes every course on any list and shows it once, for each campus, by the first of these that fits:",
       paste0(REGISTRATION_WATCH_PATTERNS$label, ": ", REGISTRATION_WATCH_PATTERNS$sentence, "."),
+      sprintf("Saturation, Term After Term takes every course that was near full in at least %s earlier %s of the same season, whether or not it is on another chart.",
+              payload$saturation$min_terms, if (payload$saturation$min_terms == 1L) "term" else "terms"),
       "The number of students is the count at census, or the number registered so far if census has not come. The usual number is the average at census in earlier terms of the same season."),
     compare = c(
       "We compare each course with its own earlier terms of the same season and the same part of term.",
@@ -335,8 +339,8 @@ this_term_method_notes <- function(payload) {
       payload$baseline$coverage_note,
       payload$course_key_note),
     left_out = c(
-      sprintf("%d %s near full most terms, with nothing else unusual. We count %s here and do not list %s.", usually,
-              if (usually == 1) "course is" else "courses are", if (usually == 1) "it" else "them",
+      sprintf("%d %s near full most terms, with nothing else unusual. We leave %s out of Worth a Look's four charts and draw %s on Saturation.",
+              usually, if (usually == 1) "course is" else "courses are", if (usually == 1) "it" else "them",
               if (usually == 1) "it" else "them"),
       registration_watch_plot_note(payload$plot)),
     caution = "A course on a list is unusual for itself. The list does not say why, and it is not a statistical test. With many courses, some will be outside their usual range by chance.",
