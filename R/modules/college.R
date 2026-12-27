@@ -309,6 +309,13 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
                               stats::setNames(lapply(names(THIS_TERM_THRESHOLDS), function(k) input[[paste0("cp_", k)]]),
                                               names(THIS_TERM_THRESHOLDS))))
     run <- cedar_run_trigger(input, session, "cp_button", spec_title = "College")
+    # A run the reader asked for, as every report logs its own; the view the
+    # page opens on is not one.
+    observeEvent(run(), {
+      log_report_generation(session, "college", list(
+        college = input$cp_college, term = input$cp_term, part = input$cp_part, level = input$cp_level,
+        campus = this_term$campus))
+    })
     shown <- cedar_shown_scope(input, session, run, active, c("cp_college", "cp_term", setting_ids),
                                spec_title = "College")
     # Every college at once shows This Term alone.
