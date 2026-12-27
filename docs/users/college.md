@@ -7,7 +7,7 @@ nav_order: 1.5
 # College
 {: .fs-9 }
 
-**One college at a glance: what is unusual in its courses in one term, then its students and its courses, term by term**
+**What is unusual in every college's courses in one term, or in one college's; then, for one college, its students and its courses, term by term**
 {: .fs-6 .fw-300 }
 
 ---
@@ -22,7 +22,7 @@ College opens on one term, in a section headed by the term's name (**Spring 2027
 
 ## Controls
 
-Pick a college and press **Show College**. The page opens with no college; the college you last picked on another page is filled in for you. **All colleges** shows that term section for every college at once, and nothing below it: the students and courses are one college's lines. The first time anyone opens a college it takes a few seconds, and the loading notice names each part as it is read; after that it is kept for everyone, and the notice's estimate tells the two apart.
+The page opens on **All colleges**: the term section for every college at once, and nothing below it, because the students and courses are one college's lines. Pick a college and press **Show College** to see its own. If you picked a college on another page, College opens on that college for you. The first time anyone opens a college it takes a few seconds, and the loading notice names each part as it is read; after that it is kept for everyone, and the notice's estimate tells the two apart.
 
 **Term**, beside the College box, is the term the top section reads and is headed by, and it sets nothing else on the page. It opens on the term students are registering for; until registration for the next term begins, that is the term in session, and the page moves to the new term by itself once students have registered for it. Pick another term to read it instead: the term in session after registration has moved on, or an earlier term. Every term with a class list and a schedule on file is offered. The term the page opens on is built ahead for every college; another takes a few seconds. A copied link keeps the term.
 

@@ -17,6 +17,9 @@ changelog:
         icon: "chair"
         tab: "dept-dashboard"
     items:
+      - kind: easier
+        text: "The College page opens on every college at once. It used to wait for you to pick a college and press Show College; it now opens with the term's unusual courses across all colleges already on the page, and picking a college shows that college's own. If you picked a college on another page, College opens on it."
+        tab: "college"
       - kind: deeper
         text: "Enrollment Signals on the Dept Dashboard is rebuilt. Where it listed courses above and below their average and courses with more drops than usual, it now has the section the College page opens on, read for one department: six cards (more students than usual, fewer, students still waiting for a seat, full classes, early drops and late drops), each opening its list of courses, and three charts that place every course on a list by its students against its usual number and how full its seats are. It reads the campus and the term picked on the dashboard, and lists smaller departures than the College page does, because a department has fewer courses to look through: a course is on High Waitlists once three students are waiting. That card's list takes the place of the separate High Waitlists section, which listed a course with one student waiting. Credit Hour Shifts is now a section of its own under it."
         tab: "dept-dashboard"

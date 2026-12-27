@@ -86,8 +86,8 @@ waiting. A page is one of three kinds, and each kind has one behaviour:
 
 | Kind | Pages | Before results | While results load |
 |---|---|---|---|
-| **Opens with results**: it reads a scope as it opens, its own default or a carried one | DFW Rates, Course Formats, Course Pairs, Retention, Graduation, Holds, Projections; Course Dynamics' Topics, Other Courses and Downstream subtabs | grayed from the first frame it shows (`open_on_show = TRUE`) | grayed |
-| **Waits for a choice**: it reads nothing until the reader picks and runs | College, Gen Ed, Headcount, Open Seats, Waitlists, Low Enrollment, Cancellations, Regstats, Dept Dashboard, Dept Trends, Enrollment, Course Dynamics, Pathways | its prompt where the results go (`empty_state()`; `cedar_until_run()` where the sections are static), never its sections standing empty | grayed, from the press |
+| **Opens with results**: it reads a scope as it opens, its own default or a carried one | College (on every college at once), DFW Rates, Course Formats, Course Pairs, Retention, Graduation, Holds, Projections; Course Dynamics' Topics, Other Courses and Downstream subtabs | grayed from the first frame it shows (`open_on_show = TRUE`) | grayed |
+| **Waits for a choice**: it reads nothing until the reader picks and runs | Gen Ed, Headcount, Open Seats, Waitlists, Low Enrollment, Cancellations, Regstats, Dept Dashboard, Dept Trends, Enrollment, Course Dynamics, Pathways | its prompt where the results go (`empty_state()`; `cedar_until_run()` where the sections are static), never its sections standing empty | grayed, from the press |
 | **Computes nothing slow**: no overlay | Home, Degree Explorer, Catalog Issues, Data & Usage, Changelog | what it shows | (none) |
 
 "Grayed" is the page's `cedar_loading_overlay()`: the spinner, its estimate
@@ -816,6 +816,9 @@ server never sets it.
   A control that holds something else says which of its values is which code
   (`values =`: Headcount holds college names and passes
   `college_code_names(dims)`). A college a page does not offer is left out.
+  A control with a value of its own for no college says so (`none =`: the
+  College page's box holds `All colleges`, never nothing): it holds that
+  value when the session has no college, and that value is never carried.
 - **Put in, it runs the page.** It is put in when the page is shown, a moment
   after (`AFTER_SHOWN_MS`), and the page's run button is pressed for the
   reader a moment later (`RUN_AFTER_MS`), so a page never shows one scope

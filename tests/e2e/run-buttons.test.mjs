@@ -189,6 +189,14 @@ try {
   ok(await ranFor(secondFacts), 'and runs again with it');
   await waitForIdle(page, { timeout: 300000 });
 
+  // College opens on every college; the session's college replaces that and runs the page.
+  const collegeShows = (pattern) => waitFor(page, (p) => new RegExp(p, 'i').test(
+    document.getElementById('college-scope')?.innerText.replace(/\s+/g, ' ').trim() || ''), { timeout: 300000, args: [pattern] });
+  await open('College');
+  ok(await holds('college-cp_college', [third]), `College takes it in place of All colleges (${third})`);
+  ok(await collegeShows(`^College .+ \\(${third}\\)`), 'and runs with it');
+  await waitForIdle(page, { timeout: 300000 });
+
   // Cleared where it was last chosen, it is cleared for the next page opened.
   await open('Waitlists');
   await pick('waitlist-wl_college', []);
@@ -198,6 +206,10 @@ try {
   ok(await holds('graduation-college', []), 'and a page that was run with one is cleared');
   ok(await waitFor(page, (f) => document.getElementById('graduation-scope').innerText.replace(/\s+/g, ' ').trim() === f,
                    { timeout: 300000, args: [opensOn] }), 'and runs again, back on every college');
+  await open('College');
+  ok(await holds('college-cp_college', ['all']), 'College, with no college carried, holds All colleges again');
+  ok(await collegeShows('^College All colleges'), 'and runs again on every college');
+  ok((await noteFor('college-cp_college')) === null, 'with no line under its controls');
 
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);
 } catch (e) {

@@ -150,8 +150,9 @@ unusually; provost: cross-college patterns and risks).
   of seats, demand moving, more drops than usual, fuller than usual; and the
   drop lists hold more drops than usual only (ISSUES I155). Decided
   2026-12-26 (the user): College opens on All colleges if that view is built
-  ahead and quick in the browser (production builds every college's term
-  section ahead; the opening view is not yet built); no Courses menu entry
+  ahead and quick in the browser (built 2026-12-27: production builds every
+  college's term section ahead, and the ready view shows in 3 to 4 seconds
+  on the development machine); no Courses menu entry
   once Regstats' own page goes (its old links are to land on this page).
   Not yet decided: which four figures the overview holds; whether the
   courses near full most terms, counted and not drawn today, go on a

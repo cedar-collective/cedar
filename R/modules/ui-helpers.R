@@ -1073,11 +1073,23 @@ filter_actions <- function(..., class = NULL) {
 #           control in the same filter bar whose own choice drops a carried one.
 #   values  for a control that does not hold the shared codes: its own values,
 #           named by the code each stands for.
-cedar_carried_input <- function(input, what = "college", role = c("carries", "narrower"), values = NULL) {
+#   none    for a control with a value of its own for no choice (College's
+#           "All colleges"): that value. It is what the control holds when the
+#           session's choice is cleared, and it is never carried to another page.
+cedar_carried_input <- function(input, what = "college", role = c("carries", "narrower"), values = NULL,
+                                none = NULL) {
   role <- match.arg(role)
   if (identical(role, "narrower")) {
-    if (!is.null(values)) stop("cedar_carried_input(): only a control that carries the choice has values.")
+    if (!is.null(values) || !is.null(none)) {
+      stop("cedar_carried_input(): only a control that carries the choice has values or a value for none.")
+    }
     return(htmltools::tagAppendAttributes(input, `data-cedar-carry-narrower` = what))
+  }
+  if (!is.null(none)) {
+    if (!is.character(none) || length(none) != 1L || is.na(none) || !nzchar(none)) {
+      stop("cedar_carried_input(): none is one value the control offers.")
+    }
+    input <- htmltools::tagAppendAttributes(input, `data-cedar-carry-none` = none)
   }
   if (is.null(values)) return(htmltools::tagAppendAttributes(input, `data-cedar-carry` = what))
   values <- values[!is.na(values)]

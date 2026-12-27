@@ -16,6 +16,9 @@
 //   - A department picked in the same filter bar is the narrower scope: the
 //     carried college is taken out, and it is not put into a bar that already
 //     holds a department.
+//   - A control with a value of its own for no college (the College page's
+//     "All colleges", data-cedar-carry-none) holds that value when the
+//     session has none, and that value is never carried to another page.
 // It lasts as long as the page does: one session, this browser tab.
 (() => {
   // How long after a page is shown the choice is put in. Shiny sends the
@@ -42,6 +45,10 @@
     const v = select.selectize ? select.selectize.getValue() : [...select.selectedOptions].map((o) => o.value);
     return (Array.isArray(v) ? v : [v]).filter((x) => x !== null && x !== undefined && x !== '');
   };
+  // A control's own value for no choice, '' when it has none.
+  const noneOf = (select) => select.closest('[data-cedar-carry]').getAttribute('data-cedar-carry-none') || '';
+  // What a control holds of the shared choice: its values, less its value for none.
+  const chosenIn = (select) => { const none = noneOf(select); return valuesOf(select).filter((v) => v !== none); };
   const labelOf = (select, value) => {
     const option = select.selectize && select.selectize.options[value];
     const field = select.selectize ? select.selectize.settings.labelField : 'label';
@@ -130,7 +137,10 @@
       const offered = toLocal(select, choice.values)
         .filter((v) => Object.prototype.hasOwnProperty.call(select.selectize.options, v));
       const now = key(offered);
-      if (now !== key(valuesOf(select))) set(select, offered);
+      // With no college carried, a control with a value for none holds it.
+      const none = noneOf(select);
+      const holds = offered.length > 0 || !none ? offered : [none];
+      if (key(holds) !== key(valuesOf(select))) set(select, holds);
       // Run unless the page already shows this choice: run with it for the
       // reader, or (a cleared choice) never run with one.
       if (ran.get(select.id) === now || (now === '' && !ran.has(select.id))) {
@@ -155,7 +165,7 @@
     carried.delete(this.id);
     removeNote(this);
     const what = this.closest('[data-cedar-carry]').getAttribute('data-cedar-carry');
-    chosen[what] = { values: toShared(this, now), from: pageOf(this) };
+    chosen[what] = { values: toShared(this, chosenIn(this)), from: pageOf(this) };
   });
 
   // A department picked beside a carried college replaces it.
@@ -181,7 +191,7 @@
     bar.querySelectorAll('[data-cedar-carry] select').forEach((select) => {
       if (!carried.has(select.id)) return;
       carried.delete(select.id);
-      if (autoRun) ran.set(select.id, key(valuesOf(select))); else own.add(select.id);
+      if (autoRun) ran.set(select.id, key(chosenIn(select))); else own.add(select.id);
       removeNote(select);
     });
   });

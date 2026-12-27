@@ -28,6 +28,11 @@
 # from global.R); another term, or a reader's own levels or thresholds, is
 # built when they press Show College, in a few seconds.
 #
+# The page opens on every college at once (the user, 2026-12-26: if that view
+# is built ahead and quick in the browser), which is This Term alone and the
+# result built first at start; the session's college, when the reader has
+# chosen one on another page, replaces it and runs the page.
+#
 # Exported functions:
 #   collegeUI(id, choices, this_term), collegeServer(id, ...)
 #   college_page_jobs(tables, college, home_campuses, dfw_offers)
@@ -65,13 +70,16 @@ collegeUI <- function(id, choices, this_term) {
   tagList(
     filter_bar(
       "College",
-      "One college at a glance: what is unusual in its courses in one term, then its students and its courses, term by term.",
+      "What is unusual in every college's courses in one term, or in one college's; then, for one college, its students and its courses, term by term.",
       fluidRow(
-        # The session's college is put in here and runs the page; the page reads it on its run.
+        # The page opens on every college. The session's college is put in
+        # here and runs the page; with none chosen the box holds All colleges,
+        # which is this box's own value for no college (`none`).
         column(4, cedar_carried_input(
           selectizeInput(ns("cp_college"), "College",
-                         choices = c("Pick a college" = "", "All colleges" = COLLEGE_PAGE_ALL, choices)),
-          "college")),
+                         choices = c("Pick a college" = "", "All colleges" = COLLEGE_PAGE_ALL, choices),
+                         selected = COLLEGE_PAGE_ALL),
+          "college", none = COLLEGE_PAGE_ALL)),
         # This Term's term: the two parts under This Term read every term.
         column(2, selectizeInput(ns("cp_term"), "Term", choices = term_choices,
                                  selected = as.character(this_term$term))),
@@ -102,10 +110,9 @@ collegeUI <- function(id, choices, this_term) {
     # 2026-12-14) logged a run that built nothing as one that built
     # everything, and an estimate read from both fits neither.
     cedar_loading_overlay(
-      ns("load"), run_button = ns("cp_button"), emoji = "\U0001f3db",
+      ns("load"), run_button = ns("cp_button"), open_on_show = TRUE, emoji = "\U0001f3db",
       loading_label = "Reading the college's students and courses…",
       report_type = "college_page", fresh_default = 15L, cached_default = 1L,
-      cedar_until_run(ns, "Pick a college, or All colleges, then press Show College.",
       thisTermSignalsUI(
         ns("this_term"),
         "The courses that look unusual in the term chosen above, each course set against its own earlier terms of the same season.",
@@ -142,7 +149,7 @@ collegeUI <- function(id, choices, this_term) {
           tile("How Its Sections Are Delivered",
                "The part of its lower-division attempts in sections taught each way.",
                "method_online", "online_latest", "online_plot", "online_table", "online_link"))
-      )))
+      ))
     )
   )
 }
@@ -304,8 +311,6 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
     run <- cedar_run_trigger(input, session, "cp_button", spec_title = "College")
     shown <- cedar_shown_scope(input, session, run, active, c("cp_college", "cp_term", setting_ids),
                                spec_title = "College")
-    # The prompt stands where the tiles go until a college is shown.
-    cedar_ran_output(output, reactive({ s <- shown(); !is.null(s) && nzchar(s$cp_college %||% "") }))
     # Every college at once shows This Term alone.
     output$cp_one_college <- reactive({
       s <- shown()
@@ -324,7 +329,7 @@ collegeServer <- function(id, student_terms, attempts, degrees, programs, applic
              "; thresholds ", state)
     })
 
-    # The page reads nothing until a college, or every college, is picked and
+    # The page reads the scope it opened on (every college), then each scope
     # run. This Term first; one college's two parts after it.
     page_all <- reactive({
       s <- shown()

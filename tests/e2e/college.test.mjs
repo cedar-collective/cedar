@@ -133,9 +133,20 @@ try {
   ok(menu.items.join(',') === 'Dept Dashboard,Dept Trends', `the Departments menu holds the two department pages (${menu.items})`);
   ok(menu.top.includes('College'), 'College is on the navigation bar');
 
-  const disabled = await page.$eval(`#${NS}cp_button`, (el) => el.disabled);
-  ok(disabled, 'Show College waits for a college');
-  ok(!(await page.$(`#${NS}majors_latest .stat-card`)), 'the page reads nothing before a college is picked');
+  // It opens on every college at once, with nothing pressed: This Term alone.
+  await waitForSelector(page, `#${TT}tt_cards .link-card`, { timeout: 300000 });
+  await waitFor(page, (id) => /All colleges/.test(document.getElementById(id)?.textContent || ''),
+                { timeout: 300000, args: [`${NS}scope`] });
+  await waitForIdle(page, { timeout: 300000 });
+  const opening = await page.evaluate((ns) => ({
+    box: document.getElementById(`${ns}cp_college`).value,
+    disabled: document.getElementById(`${ns}cp_button`).disabled,
+    tilesHidden: document.getElementById(`${ns}majors_plot`).offsetParent === null,
+    prompt: [...document.querySelectorAll('.empty-state')].some((el) => el.offsetParent !== null && /Pick one college/.test(el.textContent)) }), NS);
+  ok(opening.box === 'all' && /^College All colleges/i.test(await text('scope')),
+     `the page opens on every college, its box holding All colleges (${opening.box})`);
+  ok(!opening.disabled, 'Show College is ready to press as the page opens');
+  ok(opening.tilesHidden && opening.prompt, `and asks for one college for the rest (${JSON.stringify(opening)})`);
 
   // A selectize keeps its choices in its own list; the <select> holds only the chosen one.
   const choices = await page.$eval(`#${NS}cp_college`, (el) => Object.keys(el.selectize?.options || {}).filter(Boolean));
