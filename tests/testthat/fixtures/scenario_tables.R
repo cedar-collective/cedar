@@ -2796,18 +2796,6 @@ roadblocks_population <- test_students_roadblocks %>%
 roadblocks_options <- list(subject_code = "ECON", min_n = 1L, min_dfw_n = 0L,
      graded_through = 202110L, observation_end_term = 202110L)
 
-# ── test-summary-functions.R ────────────────────────────────────────────────────
-
-# Build a minimal downstream signals data frame for testing
-downstream_flows <- tibble::tribble(
-  ~source_course, ~dest_course,   ~recent_avg,
-  "MATH 1215",    "MATH 1430",    12.3,
-  "MATH 1215",    "PHYS 1310",     8.1,
-  "HIST 1110",    "HIST 327",      5.4,
-  "HIST 1110",    "ANTH 2175",     3.2,
-  "ANTH 1140",    "ANTH 2175",     9.0,
-)
-
 # ── test-transform-measures.R ───────────────────────────────────────────────────
 
 # The fixtures' pulls are all within a fortnight of their terms' start, so no

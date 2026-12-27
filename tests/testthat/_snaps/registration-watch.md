@@ -24,7 +24,7 @@
       cat(format_registration_watch(watch_payload), sep = "\n")
     Output
       Registration watch: Fall 2026 · ABQ, EA
-      12 courses flagged by at least one Regstats screen; 1 usually near full and not listed.
+      12 courses on at least one list; 1 usually near full and not listed.
       Near full means at least 90% of seats filled at census.
       
       Seats cut (2): fewer students than usual, and its sections are near full.

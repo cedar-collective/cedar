@@ -302,7 +302,6 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/registration-screens.R")  # each screen's courses as a list, for College and Regstats
     source_file("modules/college.R")     # College: reads Retention's, DFW Rates' and Graduation's jobs
     source_file("modules/waitlist.R")
-    source_file("modules/regstats.R")
     source_file("modules/admin.R")
     source_file("modules/card-gallery.R")  # Admin > Card Gallery: every card the helpers draw
     source_file("modules/catalog-review.R")

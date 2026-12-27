@@ -33,7 +33,7 @@ When two numbers differ, ask:
 |:--|:--|:--|
 | Source table | DESR and Class Lists are separate extracts. | Open Seats uses section availability; Course Dynamics uses student enrollment records. |
 | Snapshot timing | Current-term data may be live registration; past terms may be post-drop. | A current fill rate can look higher than a past final-enrollment comparison. |
-| Enrollment lifecycle | Census-style, final, and ever-registered counts answer different questions. | Regstats demand signals add late drops back; end-of-term views may not. |
+| Enrollment lifecycle | Census-style, final, and ever-registered counts answer different questions. | The College page's lists add late drops back; end-of-term views may not. |
 | Unit counted | Rows, courses, CRNs, students, and credit hours are different units. | A combined lecture/lab course can have multiple CRNs but one course identity. |
 | Campus grouping | CEDAR separates main, online, and branch delivery where course-level numbers are shown. | A course taught on ABQ and EA can appear as separate campus rows. |
 | Crosslists/topics | Crosslisted and topics courses may be compressed or kept separate depending on the question. | Two rows with the same course number may differ by title or campus. |

@@ -12,7 +12,7 @@ nav_order: 12
 
 ---
 
-Waitlists inspects students on course waitlists by course, declared program, and student classification. It lives under **Courses → Waitlists** and can also be opened from Regstats waitlist links.
+Waitlists inspects students on course waitlists by course, declared program, and student classification. It lives under **Courses → Waitlists** and can also be opened from the High Waitlists list on College and the Dept Dashboard.
 
 The tab is best for checking where demand is visible in Banner waitlist records. It should not be read as total unmet demand: students who wanted a course but never joined or remained on a waitlist are not visible here.
 
@@ -43,7 +43,7 @@ You must select at least a course or a term before running the inspection.
 | **By Classification** | Academic classification of students waiting for each course. |
 
 Course links can be used to re-run the Waitlists view for that specific course and term.
-Links from Regstats also restore the source row's delivery campus, college, and
+Those links also restore the source row's delivery campus, college, and
 part of term, retain its course title, and replace any older Department or Level
 selection with the source report's scope. The Course Overview should therefore
 reproduce the linked count.
@@ -62,6 +62,6 @@ A course is counted across the codes it has carried. When the institution's code
 
 ## Related Analyses
 
-- [Regstats](regstats) — high-waitlist and registration pressure signals
+- [College](college) — courses with high waitlists, and the other lists of one term
 - [Open Seats](open-seats) — courses with remaining capacity
 - [Enrollment](enrollment-tab) — section-level enrollment and class-list detail

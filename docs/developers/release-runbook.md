@@ -176,7 +176,7 @@ Review the core release surfaces:
 | Dept Trends | Enrollment, Credit Hours, and Gen Ed tabs run and show explain text near non-obvious numbers. |
 | Course Dynamics | Enrollment, DFW, and Retention tabs run for a known course. |
 | Open Seats | Shared autorun URLs run; topics courses do not duplicate incorrectly. |
-| Regstats | Each signal subtab renders and shareable URLs still restore filters. |
+| College | Its term section shows six cards, each opens its list, and a copied link restores the term and thresholds. |
 | Waitlists | Waitlist rows appear when present and empty states are understandable. |
 
 The full institutional report tour covers most of this mechanically. It is

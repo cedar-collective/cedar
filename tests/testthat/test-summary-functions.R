@@ -7,7 +7,6 @@
 #
 # Functions tested:
 #   get_course_section_counts()   — R/branches/enrl.R
-#   filter_downstream_by_dept()   — R/features/regstats.R
 #   get_subject_current_stats()   — R/features/dept-dashboard.R
 #
 # Fixtures: test_sections from designed_test_data.R
@@ -190,85 +189,6 @@ test_that("coalesce fallback fires for a course absent from counts", {
     )
   expect_equal(enriched$n_sections, 1L)     # coalesce default: 1
   expect_equal(enriched$course_enrl, 3L)    # coalesce from total_enrl
-})
-
-
-# =============================================================================
-# filter_downstream_by_dept()
-# =============================================================================
-
-context("filter_downstream_by_dept")
-
-test_that("returns full data frame unchanged when dept is empty", {
-  df <- downstream_flows
-  result <- filter_downstream_by_dept(df, character(0), test_sections)
-  expect_equal(nrow(result), nrow(df))
-  expect_equal(result, df)
-})
-
-test_that("returns full data frame unchanged when dept is NULL", {
-  df <- downstream_flows
-  result <- filter_downstream_by_dept(df, NULL, test_sections)
-  expect_equal(nrow(result), nrow(df))
-})
-
-test_that("returns empty data frame unchanged", {
-  empty_df <- downstream_flows[0, ]
-  result <- filter_downstream_by_dept(empty_df, c("HIST"), test_sections)
-  expect_equal(nrow(result), 0)
-})
-
-test_that("returns NULL unchanged", {
-  result <- filter_downstream_by_dept(NULL, c("HIST"), test_sections)
-  expect_null(result)
-})
-
-test_that("filters to dest_courses in dept's subjects", {
-  df <- downstream_flows
-
-  # HIST department teaches HIST courses → keep only dest_course starting with "HIST"
-  result <- filter_downstream_by_dept(df, c("HIST"), test_sections)
-
-  dest_subjects <- sub(" .*", "", result$dest_course)
-  expect_true(all(dest_subjects == "HIST"))
-  expect_equal(nrow(result), 1)  # only HIST 327
-})
-
-test_that("multi-dept filter keeps destinations in any of the depts", {
-  df <- downstream_flows
-
-  result <- filter_downstream_by_dept(df, c("HIST", "ANTH"), test_sections)
-  dest_subjects <- sub(" .*", "", result$dest_course)
-  expect_true(all(dest_subjects %in% c("HIST", "ANTH")))
-  expect_equal(nrow(result), 3)  # HIST 327, ANTH 2175 (x2)
-})
-
-test_that("preserves all columns in the filtered result", {
-  df <- downstream_flows
-  result <- filter_downstream_by_dept(df, c("MATH"), test_sections)
-  expect_equal(names(result), names(df))
-})
-
-test_that("cancelled sections do not contribute subject codes to dept filter", {
-  # S10C01 is a cancelled (status=C) HIST 395 section — same subject as active HIST.
-  # A more critical case: if a dept had a cancelled course in an unusual subject,
-  # that subject should not widen the filter. Construct a synthetic sections frame
-  # with one active HIST course and one cancelled PSYC course (dept=HIST).
-  fake_sections <- tibble::tribble(
-    ~department, ~subject_course, ~status,
-    "HIST",      "HIST 1110",     "A",
-    "HIST",      "PSYC 1110",     "C"   # cancelled — should not contribute PSYC
-  )
-
-  df <- tibble::tribble(
-    ~source_course, ~dest_course,
-    "HIST 1110",    "HIST 327",
-    "HIST 1110",    "PSYC 2200"   # should be excluded since PSYC not in active HIST subjects
-  )
-
-  result <- filter_downstream_by_dept(df, c("HIST"), fake_sections)
-  expect_equal(nrow(result), 1L)
-  expect_equal(result$dest_course, "HIST 327")
 })
 
 

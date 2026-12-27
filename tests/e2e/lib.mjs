@@ -398,7 +398,7 @@ export async function click(page, id) {
   }
 }
 
-// Click a TOP-LEVEL nav tab by its page_navbar value (e.g. 'Pathways', 'Regstats').
+// Click a TOP-LEVEL nav tab by its page_navbar value (e.g. 'Pathways', 'Open Seats').
 export function clickNavTab(page, name) {
   return page.evaluate((n) => {
     const el = document.querySelector(`.navbar [data-value="${n}"]`);

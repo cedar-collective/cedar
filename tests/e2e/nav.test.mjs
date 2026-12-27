@@ -5,8 +5,8 @@
 //
 // Verifies: bare URL is stamped with ?tab=home on connect; clicking a top-level
 // tab pushes ?tab=<slug>; browser Back re-activates the prior tab (popstate); and
-// the Regstats→Waitlists cross-navigation (the waitlist count link) is Back-able
-// to Regstats. Exits non-zero if any check fails.
+// the Open Seats→Waitlists cross-navigation (the waitlist count link) is Back-able
+// to Open Seats. Exits non-zero if any check fails.
 import puppeteer from 'puppeteer-core';
 
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -106,9 +106,9 @@ const back = (page) => page.evaluate(() => history.back());
   check('Pathways uses docs links instead of a Methodology tab', !definitionNavigation.hasMethods);
   check('Pathways explanation links to its shipped definition version', definitionNavigation.hasVersionLink);
 
-  await clickTab(page, 'Regstats');
-  check('click Regstats → ?tab=registration',
-    await waitFor(page, () => location.search === '?tab=registration'), await search(page));
+  await clickTab(page, 'Open Seats');
+  check('click Open Seats → ?tab=open-seats',
+    await waitFor(page, () => location.search === '?tab=open-seats'), await search(page));
 
   // 3. Browser Back returns to Pathways AND re-activates that tab (popstate).
   await back(page);
@@ -116,10 +116,10 @@ const back = (page) => page.evaluate(() => history.back());
     await waitFor(page, () => location.search === '?tab=pathways'), await search(page));
   check('Back → Student Pathways tab active', (await activeTab(page)) === 'Student Pathways', await activeTab(page));
 
-  // 4. Regstats → Waitlists cross-nav (the waitlist count link fires this input),
-  //    then Back must return to Regstats. Tests the exact mechanism the link relies on.
-  await clickTab(page, 'Regstats');
-  await waitFor(page, () => location.search === '?tab=registration');
+  // 4. Open Seats → Waitlists cross-nav (the waitlist count link fires this input),
+  //    then Back must return to Open Seats. Tests the exact mechanism the link relies on.
+  await clickTab(page, 'Open Seats');
+  await waitFor(page, () => location.search === '?tab=open-seats');
   await page.evaluate(() =>
     window.Shiny.setInputValue('waitlist-wl_navigate', { course: '', term: '' }, { priority: 'event' }));
   check('waitlist nav → ?tab=waitlists',
@@ -127,9 +127,9 @@ const back = (page) => page.evaluate(() => history.back());
   check('  → Waitlists tab active', (await activeTab(page)) === 'Waitlists', await activeTab(page));
 
   await back(page);
-  check('Back from Waitlists → ?tab=registration',
-    await waitFor(page, () => location.search === '?tab=registration'), await search(page));
-  check('  → Regstats tab active', (await activeTab(page)) === 'Regstats', await activeTab(page));
+  check('Back from Waitlists → ?tab=open-seats',
+    await waitFor(page, () => location.search === '?tab=open-seats'), await search(page));
+  check('  → Open Seats tab active', (await activeTab(page)) === 'Open Seats', await activeTab(page));
 
   check('no uncaught JS errors on page', jsErrors.length === 0, jsErrors.slice(0, 3).join(' | '));
 

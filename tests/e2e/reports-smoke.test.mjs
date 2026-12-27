@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 // acceptance. The synthetic profile selects the fixture scenario for each job.
 export async function runReportChecks({ scope = 'smoke', synthetic = false } = {}) {
   const SCOPE = scope;
-  if (!['smoke', 'all', 'dept-trends', 'roadblocks', 'retention', 'headcount', 'regstats'].includes(SCOPE)) {
+  if (!['smoke', 'all', 'dept-trends', 'roadblocks', 'retention', 'headcount', 'college'].includes(SCOPE)) {
     throw new Error(`Unknown report scope: ${SCOPE}`);
   }
 
@@ -720,167 +720,27 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       assert.match(lowEnrl.scope, /Lower 12, Upper 12, Split 10, Graduate 5/i);
     });
 
-    await withStep(page, ['regstats'], 'Regstats runs', async () => {
-      await openReport(page, 'Regstats', 'registration');
-      // The thresholds are folded under "Adjust thresholds" (ISSUES M43); the
-      // closed line says whether the standard values are in force, and names
-      // a changed one.
-      const thresholdLine = () => page.evaluate(() => {
-        const d = document.querySelector('#regstats-rs_threshold_state')?.closest('details');
-        return { open: d?.open, text: document.getElementById('regstats-rs_threshold_state')?.innerText };
-      });
-      await page.waitForFunction(() =>
-        document.getElementById('regstats-rs_threshold_state')?.innerText === 'standard values',
-        { timeout: STEP_TIMEOUT, polling: 250 });
-      assert.equal((await thresholdLine()).open, false, 'Adjust thresholds should start closed');
-      const standardWait = await page.$eval('#regstats-rs_min_wait', (el) => Number(el.value));
-      await setInput(page, 'regstats-rs_min_wait', standardWait + 7);
-      await page.waitForFunction((v) =>
-        document.getElementById('regstats-rs_threshold_state')?.innerText.includes(`Min Waiting ${v}`),
-        { timeout: STEP_TIMEOUT, polling: 250 }, standardWait + 7);
-      await setInput(page, 'regstats-rs_min_wait', standardWait);
-      await page.waitForFunction(() =>
-        document.getElementById('regstats-rs_threshold_state')?.innerText === 'standard values',
-        { timeout: STEP_TIMEOUT, polling: 250 });
-      await setInput(page, 'regstats-rs_campus', CAMPUSES);
-      await setInput(page, 'regstats-rs_term', [TERM]);
-      await setInput(page, 'regstats-rs_dept', [synthetic ? 'SOCI' : DEPT]);
-      await setInput(page, 'regstats-rs_level', ['lower']);
-      await click(page, 'regstats-rs_dashboard_button');
-      await waitForOutput(page, 'Regstats dashboard', [
-        { type: 'text', id: 'regstats-rs_dashboard', disallowed: ['click Get Stats'] },
-      ]);
-      // The baseline and coverage lines are in the stripe's collapsed method
-      // panel; open it as a reader would before reading its text.
-      await page.waitForFunction(() =>
-        !!document.querySelector('#regstats-rs_filter_summary details.cedar-method-panel'),
-        { timeout: STEP_TIMEOUT, polling: 500 });
-      await page.evaluate(() => {
-        document.querySelector('#regstats-rs_filter_summary details.cedar-method-panel').open = true;
-      });
-      await page.waitForFunction(() => {
-        const note = document.querySelector('[data-definition-id="regstats"][data-definition-version="5.0.0"]');
-        const text = document.body.innerText;
-        return !!note && text.includes('We compare each course with its own earlier terms of the same season') &&
-          text.includes('When a course has changed its number') &&
-          text.includes('For full classes we matched') &&
-          text.includes('The earlier terms used:') &&
-          text.includes('plus everyone who withdrew after the drop deadline');
-      }, { timeout: STEP_TIMEOUT, polling: 500 });
-      // The summary bar says where the counts sat against census (ISSUES I121).
-      assert.match(await page.$eval('#regstats-rs_filter_summary', el => el.innerText),
-        /COUNTS:\s*(at census|registered so far)/i);
-      // Worth a Look opens first: the screens read together, a chart for each
-      // group of patterns and its ranked list in the data fold under it
-      // (features/registration-watch.R).
-      await page.waitForFunction(() => {
-        const drawn = ['short', 'moving', 'drops', 'full']
-          .some((f) => document.querySelector(`#regstats-rs_watch_plot_${f} .main-svg`));
-        const empty = document.body.innerText.includes('No course in this scope was flagged by a Regstats screen.');
-        return drawn || empty;
-      }, { timeout: STEP_TIMEOUT, polling: 500 });
-      // A card for each screen tab sits above the tabs.
-      await page.waitForFunction(() =>
-        document.querySelectorAll('#regstats-rs_tab_highlights .link-card').length === 6,
-        { timeout: STEP_TIMEOUT, polling: 500 });
+    // The College page opens on every college; run for TERM, its cards count and
+    // open their lists. tests/e2e/college.test.mjs reads the rest of the page.
+    await withStep(page, ['college'], 'College runs', async () => {
+      await openReport(page, 'College', 'college');
+      const TT = 'college-this_term-';
+      await setInput(page, 'college-cp_term', TERM);
+      await click(page, 'college-cp_button');
+      const shown = await waitForCondition(page, (tt, name) =>
+        document.getElementById(`${tt}tt_title`)?.textContent.trim() === name &&
+        document.querySelectorAll(`#${tt}tt_cards .link-card`).length === 6,
+        { timeout: STEP_TIMEOUT, args: [TT, `${{ 10: 'Spring', 60: 'Summer', 80: 'Fall' }[TERM.slice(4)]} ${TERM.slice(0, 4)}`] });
+      assert.ok(shown, "College did not show the term's six cards");
+      await waitForIdle(page, { timeout: STEP_TIMEOUT });
       if (synthetic) {
-        // The lists are folded closed: open them to read.
-        await page.evaluate(() => document.querySelectorAll('[id^="regstats-rs_watch_table_"]')
-          .forEach((el) => { const d = el.closest('details'); if (d) d.open = true; }));
-        await page.waitForFunction(() =>
-          [...document.querySelectorAll('[id^="regstats-rs_watch_table_"]')]
-            .some((el) => /SOCI 100/.test(el.innerText)),
-          { timeout: STEP_TIMEOUT, polling: 500 });
-        // A card opens its tab and is marked, in the browser (www/cedar-navigation.js).
-        // Regstats' own cards: the Dept Dashboard and College carry cards of the
-        // same names for their own lists, and the dashboard's are in the page
-        // once its step has run.
-        await page.evaluate(() => {
-          document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Bumps"]').click();
-        });
-        await page.waitForFunction(() =>
-          document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Bumps"]')?.getAttribute('aria-current') === 'true' &&
-          window.Shiny?.shinyapp?.$inputValues?.['regstats-rs_tabs'] === 'Enrollment Bumps',
-          { timeout: STEP_TIMEOUT, polling: 250 });
-        assert.match(await page.$eval('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Bumps"]',
-          el => el.innerText), /SOCI 100/);
-        await waitForOutput(page, 'fixture enrollment bump', [
-          { type: 'reactable', id: 'regstats-rs_bumps_table' },
-        ]);
-        assert.match(await page.$eval('#regstats-rs_bumps_table', el => el.innerText), /SOCI 100/);
-        await clickSubTabIn(page, 'regstats-rs_tabs', 'Enrollment Dips');
-        // A tab opened by its own link moves the mark too.
-        await page.waitForFunction(() =>
-          document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Dips"]')?.getAttribute('aria-current') === 'true' &&
-          !document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Bumps"]')?.hasAttribute('aria-current'),
-          { timeout: STEP_TIMEOUT, polling: 250 });
-        await waitForOutput(page, 'fixture enrollment dip', [
-          { type: 'reactable', id: 'regstats-rs_dips_table' },
-        ]);
-        assert.match(await page.$eval('#regstats-rs_dips_table', el => el.innerText), /SOCI 101/);
-        // In the dark nothing in the table keeps a light surface: a Tier pill
-        // and a shaded SDs cell read the mode's tokens, where a colour written
-        // in R stayed light under the table's light text (ISSUES M58). The
-        // mode is set on this page only, and put back.
-        const modeWas = await page.evaluate(() => {
-          const was = document.documentElement.getAttribute('data-bs-theme');
-          document.documentElement.setAttribute('data-bs-theme', 'dark');
-          return was;
-        });
-        const inTheDark = await page.evaluate(() => {
-          const light = (el) => {
-            const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
-            if (c.length === 4 && c[3] === 0) return false;   // clear: the row's surface shows through
-            return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 > 0.5;
-          };
-          const table = document.getElementById('regstats-rs_dips_table');
-          return {
-            pills: table.querySelectorAll('.tone-pill').length,
-            shaded: [...table.querySelectorAll('.rt-td')].filter((td) => td.style.background).length,
-            light: [...table.querySelectorAll('.rt-td, .tone-pill, .rt-page-size-select')]
-              .filter(light).map((el) => el.innerText.trim()),
-          };
-        });
-        await page.evaluate((was) => document.documentElement.setAttribute('data-bs-theme', was || 'light'), modeWas);
-        assert.ok(inTheDark.pills > 0 && inTheDark.shaded > 0,
-          `the dip's row has a Tier pill and a shaded cell (${JSON.stringify(inTheDark)})`);
-        assert.deepEqual(inTheDark.light, [], 'in the dark no cell or pill of the table keeps a light surface');
+        // The fixture's growing and declining courses, by list.
+        for (const [tab, key, course] of [['Enrollment Bumps', 'bumps', /SOCI 100/], ['Enrollment Dips', 'dips', /SOCI 101/]]) {
+          await page.evaluate((tt, t) => document.querySelector(`#${tt}tt_cards .link-card[data-cedar-tab="${t}"]`).click(), TT, tab);
+          await waitForOutput(page, `College ${tab}`, [{ type: 'reactable', id: `${TT}tt_list_${key}` }]);
+          assert.match(await page.$eval(`#${TT}tt_list_${key}`, (el) => el.innerText), course);
+        }
       }
-      // Downstream concerns read the start-up course flows (cedar_course_flows),
-      // passed to the module: loading them must neither error nor recount the
-      // class list, and the page names the edge the flows stop at.
-      await clickSubTabIn(page, 'regstats-rs_tabs', 'Downstream Concerns');
-      await click(page, 'regstats-rs_load_signals');
-      await page.waitForFunction(() => {
-        const text = document.body.innerText;
-        return text.includes('This uses terms through') ||
-          text.includes('No course in these filters points to a change in another course next term.');
-      }, { timeout: STEP_TIMEOUT, polling: 500 });
-      const notices = await page.$$eval('.shiny-notification', els => els.map(el => el.innerText).join(' | '));
-      assert.doesNotMatch(notices, /error|build_course_flows/i);
-      // A copied link names the tab it was copied from and opens on it. The
-      // tabs are drawn with the run's result, so the tab reaches the page
-      // before the link's run (cedar_linked_tab()).
-      await clickSubTabIn(page, 'regstats-rs_tabs', 'Enrollment Dips');
-      await page.waitForFunction(() =>
-        window.Shiny?.shinyapp?.$inputValues?.['regstats-rs_tabs'] === 'Enrollment Dips',
-        { timeout: STEP_TIMEOUT, polling: 250 });
-      await page.evaluate(() => {
-        window.cedarCopiedLink = null;
-        navigator.clipboard.writeText = (text) => { window.cedarCopiedLink = text; return Promise.resolve(); };
-      });
-      await page.click('#regstats-rs_copy_url_menu');
-      await page.waitForSelector('#regstats-rs_copy_url', { visible: true });
-      await page.click('#regstats-rs_copy_url');
-      await page.waitForFunction(() => !!window.cedarCopiedLink, { timeout: STEP_TIMEOUT, polling: 250 });
-      const copied = new URL(await page.evaluate(() => window.cedarCopiedLink));
-      assert.equal(copied.searchParams.get('subtab'), 'Enrollment Dips', `the link names its tab (${copied.search})`);
-      await connect(page, { tab: 'registration', search: copied.search });
-      await page.waitForFunction(() =>
-        window.Shiny?.shinyapp?.$inputValues?.['regstats-rs_tabs'] === 'Enrollment Dips' &&
-        document.querySelector('#regstats-rs_tabs a.active')?.getAttribute('data-value') === 'Enrollment Dips' &&
-        document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Dips"]')?.getAttribute('aria-current') === 'true',
-        { timeout: STEP_TIMEOUT, polling: 250 });
     });
 
     await withStep(page, ['roadblocks'], 'Pathways population builds', async () => {

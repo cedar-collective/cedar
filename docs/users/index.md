@@ -76,16 +76,6 @@ Seats and enrollment for the sections you choose, with filters for campus, colle
 
 ---
 
-### Regstats
-
-Registration statistics dashboard. Shows courses where registration patterns differ from their own history: enrollment bumps, waitlists, saturation, drops, and possible downstream pressure. Configurable signal thresholds.
-
-**Best for:** schedulers and college analysts watching live registration pressure during active registration periods.
-
-[Regstats guide →](regstats)
-
----
-
 ### Enrollment Projections
 
 Saved Spring course-demand projections with aftcast accuracy, confidence,
@@ -110,7 +100,6 @@ were cancelled.
 | **Course Dynamics** | One course: its enrollment trends, student flows, grade distributions, DFW by instructor type, retention and sequence comparisons. [Guide →](course-reports) |
 | **Course Pairs** | Which courses do students fail more often, or less often, when they take them in the same term, and how much of that is students who passed nothing? [Guide →](course-pairs) |
 | **Drops** | How many registrations end in an early drop or a late withdrawal each term, and in which colleges, course levels, section lengths and campuses? [Guide →](drops) |
-| **Regstats** | Which registration patterns differ from recent history? [Guide →](regstats) |
 | **Open Seats** | Which courses have available capacity? Which ran last year but aren't running this year? [Guide →](open-seats) |
 | **Waitlists** | Which courses have waitlist pressure? Who's waiting by program or classification? [Guide →](waitlists) |
 | **Projections** | What course demand and section need does the saved model estimate for the next Spring or Fall? [Guide →](enrollment-projections) |
@@ -171,8 +160,8 @@ For one course's history, see **Courses → Course Dynamics**.
 |-----------|-----------|
 | Department chair | Dept Dashboard → Course Dynamics |
 | Graduate program director | Pathways → Course Dynamics |
-| Scheduler | Low Enrollment → Regstats |
-| Dean / associate dean | Dept Dashboard → Dept Trends → Regstats |
+| Scheduler | Low Enrollment → College |
+| Dean / associate dean | College → Dept Dashboard → Dept Trends |
 | IR analyst | Enrollment → Pathways → Course Dynamics → Data & Usage |
 
 ---

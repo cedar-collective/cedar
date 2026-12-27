@@ -251,7 +251,7 @@ day one can read 95% at census.
 December intersession sections belong to the Fall term but start weeks after
 it, and register after the Fall is under way, so projections leave them out:
 their students, seats and first days are not in any number here. To see
-intersession sections, filter **Open Seats**, **Regstats** or **Enrollment** by
+intersession sections, filter **Open Seats**, **College** or **Enrollment** by
 part of term.
 
 ### Sections are planned for registrations

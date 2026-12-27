@@ -110,14 +110,14 @@ try {
   await waitForIdle(page, { timeout: 300000 });
   const opensOn = await scopeFacts();
 
-  await connect(page, { tab: 'registration' });
+  await connect(page, { tab: 'cancellations' });
   const narrower = await page.evaluate(() => [...document.querySelectorAll('[data-cedar-carry-narrower] select')].map((s) => s.id));
-  const expected = ['regstats-rs_dept', 'enrl_dept', 'enrl_subj', 'enrl_course', 'headcount-dept', 'headcount-major',
+  const expected = ['cancellations-cn_dept', 'enrl_dept', 'enrl_subj', 'enrl_course', 'headcount-dept', 'headcount-major',
                     'headcount-minor', 'headcount-concentration'];
   ok(expected.every((id) => narrower.includes(id)),
      `the narrower pickers are marked: departments, Enrollment's subject and course, Headcount's programs (${expected.filter((id) => !narrower.includes(id)).join(', ') || 'all'})`);
   // A department chosen before any college: that bar is scoped already.
-  await pick('regstats-rs_dept', [(await optionsOf('regstats-rs_dept'))[0]]);
+  await pick('cancellations-cn_dept', [(await optionsOf('cancellations-cn_dept'))[0]]);
 
   // Low Enrollment's button waits for a term: with none, a college carried
   // there cannot run it.
@@ -161,8 +161,8 @@ try {
   ok(await holds('low_enrollment-le_college', []), 'a department picked beside a carried college replaces it');
   ok((await noteFor('low_enrollment-le_college')) === null, 'and its line goes');
 
-  await open('Regstats');
-  ok(await holds('regstats-rs_college', []), 'a bar that already holds a department is left alone');
+  await open('Cancellations');
+  ok(await holds('cancellations-cn_college', []), 'a bar that already holds a department is left alone');
 
   // A page built ahead opens on its ready result, and the run with the
   // college replaces it: no press needed.

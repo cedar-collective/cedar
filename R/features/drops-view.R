@@ -434,7 +434,7 @@ drops_method_notes <- function(payload, section, by = NULL) {
                " above its usual range. The usual range is its usual, give or take ",
                if (isTRUE(as.numeric(th$pct_sd) == 1)) "the size of its usual ups and downs (one standard deviation)"
                else paste(th$pct_sd, "times the size of its usual ups and downs (standard deviations)"),
-               ". These are the limits Regstats uses."),
+               ". These are the limits the College page's lists use."),
         paste("Most Students Lost is sorted by late withdrawals, then early drops; More Than Their Usual by how many",
               "students are above the usual range.")),
       left_out = c(

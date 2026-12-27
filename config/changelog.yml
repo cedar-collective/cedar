@@ -17,6 +17,9 @@ changelog:
         icon: "chair"
         tab: "dept-dashboard"
     items:
+      - kind: clearer
+        text: "Regstats is now the College page. Its six lists and Worth a Look are the College page's opening section, for every college or for one, and the Dept Dashboard's Enrollment Signals for one department, so the Regstats page is gone. Its Downstream Concerns tab goes with it: Projections names a course's feeder courses and says how much they changed."
+        tab: "college"
       - kind: new
         text: "Saturation, Term After Term: a chart on the College page and the Dept Dashboard of the courses that were near full in several earlier terms of the same season, by how many of those terms and by how full they are in the named term. These courses were only counted before, unless something else about them was unusual."
         tab: "college"
@@ -90,7 +93,7 @@ changelog:
         text: "Cards look the same on every page. A figure is drawn at the same size wherever it sits in a row of figures, a finding's count larger beside what it splits into, and a chart's one figure larger still; the small line over a card, what a figure counts and the note under it are set alike everywhere, in light and dark mode. Cards that open a page or a list, on Home, College and Regstats, look and behave alike, and none is underlined. Pathways' outcome cards keep their colours by what each outcome means and now follow dark mode."
       - kind: easier
         text: "Regstats gives its results in a few seconds, where every college at once could take a minute. It reads each course's earlier terms in one pass, and its numbers are the same as before."
-        tab: "registration"
+        tab: "college"
       - kind: easier
         text: "Catalog Issues is in the Admin menu, after Data & Usage: it is the list CEDAR works through to settle its degree maps, beside the mappings that need a decision. The Pathways menu keeps Student Pathways and Degree Explorer, and a link to Catalog Issues still opens it."
         tab: "catalog-issues"
@@ -646,7 +649,7 @@ changelog:
       - title: "Worth a look"
         text: "Regstats opens on its registration watch drawn as one chart, each course's census enrollment against its usual and how full its seats are, with every flagged course listed below."
         icon: "magnifying-glass"
-        tab: "registration"
+        tab: "college"
       - title: "Topics within a course number"
         text: "A course number that carries many courses, such as seminars or special topics, gets a Topics tab: each topic by term, side by side, with every title behind it."
         icon: "tags"
@@ -671,7 +674,7 @@ changelog:
       - title: "Cancellations on Bird's Eye, by department on one scale"
         tab: "cancellations"
       - title: "Regstats thresholds under Adjust thresholds"
-        tab: "registration"
+        tab: "college"
       - title: "The Projections table reads left to right"
         tab: "projections"
     items:
@@ -815,7 +818,7 @@ changelog:
       - title: "Which of last term's students are back"
         text: "Every refresh keeps a snapshot of how many of last term's students have registered for the next, so return rates can be followed while registration is open."
         icon: "rotate"
-        tab: "registration"
+        tab: "college"
     improvements:
       - title: "Headcount scope strip says exactly what was counted"
         tab: "headcount"
@@ -984,7 +987,7 @@ changelog:
       - title: "Registration signals use shared evidence"
         text: "Regstats now compares against strictly earlier matching terms, uses lifecycle-aware saturation and drop context, and shares the same true-demand waitlist count as the Waitlists tool."
         icon: "traffic-light"
-        tab: "registration"
+        tab: "college"
       - title: "See what students take alongside a course"
         text: "Course Dynamics adds a concurrent-course treemap and ranked table, alongside clearer downstream, sequence, and retention comparisons with visible eligibility and campus scope."
         icon: "diagram-project"
@@ -1002,7 +1005,7 @@ changelog:
       - title: "Waitlist drill-through keeps its scope"
         tab: "waitlists"
       - title: "Lifecycle-aware Regstats saturation"
-        tab: "registration"
+        tab: "college"
       - title: "Consistent Gen Ed DFW rules"
         tab: "gen-ed"
       - title: "Course Sequence balance labels"
@@ -1269,7 +1272,7 @@ changelog:
       - title: "Registration signals"
         text: "Spot enrollment pressure, drops, and waitlist demand at a glance, with shareable links."
         icon: "traffic-light"
-        tab: "registration"
+        tab: "college"
     items:
       - "New regstats Shiny module (R/modules/regstats.R) replaces inline server block; persists active sub-tab across regenerations and adds per-subtab shareable URL support"
       - "Seatfinder completely rewritten as a module with compact filter layout, loading overlay with timing estimates, and deferred rendering via sf_has_run"

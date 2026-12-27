@@ -15,7 +15,7 @@
         Late Drops: 1 course (SOCI 100 12)
       
       Registration watch: Fall 2020 · ABQ, EA
-      4 courses flagged by at least one Regstats screen; 0 usually near full and not listed.
+      4 courses on at least one list; 0 usually near full and not listed.
       Near full means at least 60% of seats filled at census.
       
       Growth near capacity (2): more students than usual, and its sections are now near full.

@@ -135,7 +135,7 @@ build_registration_watch <- function(flagged, opt = list()) {
   no_context <- if (is.null(context)) rows else dplyr::anti_join(rows, context, by = key)
   if (nrow(no_context)) {
     stop("[registration-watch.R] flagged$course_context has no row for ", no_context$subject_course[1],
-         " (", no_context$campus[1], "); rerun Regstats", call. = FALSE)
+         " (", no_context$campus[1], "); rerun get_reg_stats()", call. = FALSE)
   }
   if (is.null(context)) {   # nothing raised: rows is empty too
     context <- dplyr::mutate(rows[key], census_enrl = numeric(), census_enrl_mean = numeric(),
@@ -284,7 +284,7 @@ format_registration_watch <- function(payload, n_per_pattern = 5L) {
   terms <- if (length(m$terms)) paste(vapply(m$terms, function(t) fmt_term(as.integer(t)), character(1)), collapse = ", ") else "no term"
   out <- c(
     sprintf("Registration watch: %s · %s", terms, paste(m$campuses, collapse = ", ")),
-    sprintf("%s courses flagged by at least one Regstats screen; %s usually near full and %s.",
+    sprintf("%s courses on at least one list; %s usually near full and %s.",
             fmt_count(m$n_flagged), fmt_count(m$n_usually_full),
             if (isTRUE(m$include_known)) "listed" else "not listed"),
     sprintf("Near full means at least %s%% of seats filled at census.", format(100 * near_full))

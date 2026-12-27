@@ -1,11 +1,12 @@
 // Cross-tab waitlist reconciliation.
 //
-// Selects a real High Waitlists row from Regstats, follows its Waiting link,
+// Selects a real row of the College page's High Waitlists list, follows its
+// Waiting link,
 // and proves that Waitlists restores the row's visible scope and count. The
 // course is chosen from the running data so this checks the deployed dataset
 // rather than a fixture-specific example.
 import {
-  launch, connect, setInput, runAndWait, openSubTab, waitFor,
+  launch, connect, setInput, runAndWait, waitFor, waitForIdle,
   waitForSelector, readReactable, colIndex,
 } from './lib.mjs';
 
@@ -26,6 +27,13 @@ function countValue(value) {
   return parsed;
 }
 
+// The page builds these ids from its list and threshold keys.
+const NS = 'college-';
+
+function termName(code) {
+  return `${{ 10: 'Spring', 60: 'Summer', 80: 'Fall' }[code.slice(4)]} ${code.slice(0, 4)}`;
+}
+
 function inputPartTerm(displayValue) {
   if (displayValue === 'Full') return '1';
   if (displayValue === '—') return '';
@@ -36,74 +44,63 @@ function inputPartTerm(displayValue) {
   const { browser, page, jsErrors } = await launch();
 
   try {
-    await connect(page, { tab: 'registration', expect: 'Regstats' });
+    await connect(page, { tab: 'college', expect: 'College' });
+    // It opens on every college; that read is let finish before the run below.
+    await waitForSelector(page, '#college-this_term-tt_cards .link-card', { timeout: 180000 });
+    await waitForIdle(page, { timeout: 180000 });
 
     // Seed conflicting Waitlists state before the jump. The link must replace
-    // it with the Regstats report scope, not silently combine the new row with
+    // it with the College page's scope, not silently combine the new row with
     // filters left behind by an earlier Waitlists visit.
     await setInput(page, 'waitlist-wl_dept', ['STALE']);
     await setInput(page, 'waitlist-wl_level', ['graduate']);
 
-    // Match the Waitlists display floor and keep the ordinary Regstats defaults
-    // for campus/level. An optional term override supports installations whose
+    // Match the Waitlists display floor and keep the page's own
+    // campuses and level. An optional term override supports installations whose
     // configured registration term is not the active waitlist term.
-    await setInput(page, 'regstats-rs_min_wait', MIN_WAIT);
-    if (TERM) await setInput(page, 'regstats-rs_term', [TERM]);
-    await runAndWait(page, 'regstats-rs_dashboard_button', { timeout: 180000 });
-    await waitForSelector(page, '#regstats-rs_dashboard', { timeout: 120000 });
+    await setInput(page, `${NS}cp_min_wait`, MIN_WAIT);
+    if (TERM) await setInput(page, 'college-cp_term', TERM);
+    await runAndWait(page, 'college-cp_button', { timeout: 180000 });
+    await waitForIdle(page, { timeout: 180000 });
 
-    await openSubTab(page, 'High Waitlists', { timeout: 120000 });
-    await waitForSelector(page, '#regstats-rs_waits_table .rt-tbody .rt-tr', {
-      timeout: 120000,
-    });
+    const LIST = `${NS}this_term-tt_list_waits`;
+    await page.evaluate(() => document.querySelector(
+      '#college-this_term-tt_cards .link-card[data-cedar-tab="High Waitlists"]').click());
+    await waitForSelector(page, `#${LIST} .rt-tbody .rt-tr a`, { timeout: 120000 });
 
-    const source = await readReactable(page, 'regstats-rs_waits_table', { limit: 10 });
+    const source = await readReactable(page, LIST, { limit: 10 });
     if (source.error) throw new Error(source.error);
     if (!source.rows?.length) {
-      throw new Error(
-        `Regstats returned no waitlist rows at Min Waiting ${MIN_WAIT}` +
-        (TERM ? ` for term ${TERM}` : ' for its configured default term')
-      );
+      throw new Error(`College lists no waitlist at Min Waiting ${MIN_WAIT}` + (TERM ? ` for term ${TERM}` : ''));
     }
-
     const sourceCols = {
-      term: requiredColumn(source, 'Term'),
-      campus: requiredColumn(source, 'Campus'),
-      college: requiredColumn(source, 'College'),
-      course: requiredColumn(source, 'Course'),
-      title: requiredColumn(source, 'Title'),
-      pt: requiredColumn(source, 'PoT'),
-      waiting: requiredColumn(source, 'Waiting'),
+      campus: requiredColumn(source, 'Campus'), course: requiredColumn(source, 'Course'),
+      title: requiredColumn(source, 'Title'), waiting: requiredColumn(source, 'Waiting'),
     };
-    const sourceRow = source.rows[0];
-    const expected = Object.fromEntries(
-      Object.entries(sourceCols).map(([name, index]) => [name, sourceRow[index]])
-    );
-    expected.waiting = countValue(expected.waiting);
-    const sourceFilters = await page.evaluate(() => {
-      const values = (id) => {
-        const el = document.getElementById(id);
-        const raw = el?.selectize ? el.selectize.getValue() : el?.value;
-        return (Array.isArray(raw) ? raw : [raw])
-          .map((value) => String(value ?? ''))
-          .filter(Boolean)
-          .sort();
+    const seen = Object.fromEntries(Object.entries(sourceCols).map(([name, index]) => [name, source.rows[0][index]]));
+    // The list names the college and the part of term; its link carries their
+    // codes, which are what Waitlists' controls and table hold.
+    const link = await page.evaluate((id) => {
+      const a = document.querySelector(`#${id} .rt-tbody .rt-tr-group:first-child a`);
+      if (!a) return null;
+      const send = window.Shiny.setInputValue;
+      let sent = null;
+      window.Shiny.setInputValue = function (name, value, ...rest) {
+        if (name === 'waitlist-wl_navigate') sent = JSON.parse(JSON.stringify(value));
+        return send.call(this, name, value, ...rest);
       };
-      return {
-        dept: values('regstats-rs_dept'),
-        level: values('regstats-rs_level'),
-      };
-    });
-
-    const clicked = await page.evaluate(() => {
-      const link = document.querySelector(
-        '#regstats-rs_waits_table .rt-tbody .rt-tr:first-child a'
-      );
-      if (!link) return false;
-      link.click();
-      return true;
-    });
-    if (!clicked) throw new Error('first Regstats waitlist row had no drill link');
+      try { a.click(); } finally { window.Shiny.setInputValue = send; }
+      return sent;
+    }, LIST);
+    if (!link) throw new Error('the first waitlist row had no link to Waitlists');
+    const one = (v) => String([].concat(v ?? '')[0] ?? '');
+    for (const [name, value] of [['campus', link.campus], ['course', link.course], ['title', link.course_title]]) {
+      if (one(value) !== seen[name]) throw new Error(`the link carries ${name} ${one(value)}; its row shows ${seen[name]}`);
+    }
+    const expected = { ...seen, term: one(link.term), college: one(link.college), pt: one(link.pt),
+                       waiting: countValue(seen.waiting) };
+    const list = (v) => [].concat(v ?? []).map(String).filter(Boolean).sort();
+    const sourceFilters = { dept: list(link.dept), level: list(link.level) };
 
     const restored = await waitFor(page, (scope) => {
       const active = [...document.querySelectorAll('.navbar [data-value]')]
@@ -132,7 +129,6 @@ function inputPartTerm(displayValue) {
       interval: 300,
       args: [{
         ...expected,
-        pt: inputPartTerm(expected.pt),
         dept: sourceFilters.dept,
         level: sourceFilters.level,
       }],
@@ -169,12 +165,12 @@ function inputPartTerm(displayValue) {
     };
 
     const matching = destination.rows.filter((row) =>
-      row[destCols.term] === expected.term &&
+      [expected.term, termName(expected.term)].includes(row[destCols.term]) &&
       row[destCols.campus] === expected.campus &&
       row[destCols.college] === expected.college &&
       row[destCols.course] === expected.course &&
       row[destCols.title] === expected.title &&
-      row[destCols.pt] === expected.pt
+      inputPartTerm(row[destCols.pt]) === expected.pt
     );
     if (matching.length !== 1) {
       throw new Error(
@@ -187,13 +183,13 @@ function inputPartTerm(displayValue) {
     if (actualCount !== expected.waiting) {
       throw new Error(
         `waitlist count mismatch for ${expected.course}: ` +
-        `Regstats=${expected.waiting}, Waitlists=${actualCount}`
+        `College=${expected.waiting}, Waitlists=${actualCount}`
       );
     }
     if (jsErrors.length > 0) throw new Error(`uncaught page errors: ${jsErrors.join(' | ')}`);
 
     console.log(
-      `PASS  Regstats → Waitlists reconciles ${expected.course} ${expected.term} ` +
+      `PASS  College → Waitlists reconciles ${expected.course} ${expected.term} ` +
       `${expected.campus}/${expected.college}/${expected.pt}: ${actualCount}`
     );
   } catch (error) {

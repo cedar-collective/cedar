@@ -256,9 +256,16 @@ cedar_home_ui <- function() {
 
     tags$section(
       class = "cedar-home-section",
-      tags$h2("Departments"),
+      tags$h2("Colleges and Departments"),
       div(
-        class = "cedar-home-grid cedar-home-grid--dept",
+        class = "cedar-home-grid cedar-home-grid--top",
+        cedar_home_card(
+          "College",
+          "The courses that look unusual in one term, for every college or for one, and one college's trends.",
+          "?tab=college",
+          "building-columns",
+          "Useful during registration and schedule planning."
+        ),
         cedar_home_card(
           "Dept Dashboard",
           "A department's enrollment, courses and students in one term.",
@@ -287,13 +294,6 @@ cedar_home_ui <- function() {
           "?tab=course-dynamics",
           "chart-line",
           "Best for course-level questions."
-        ),
-        cedar_home_card(
-          "Regstats",
-          "Registration signals for pressure points, drops, waitlists, and downstream course demand.",
-          "?tab=registration",
-          "traffic-light",
-          "Useful during schedule planning and registration review."
         ),
         cedar_home_card(
           "Open Seats",
@@ -1373,12 +1373,6 @@ nav_panel(
     icon = icon("user-minus"),
     dropsUI("drops", cedar_drops_offers$campuses, terms = cedar_drops_offers$terms)
   ), # end drops nav_panel
-
-  nav_panel(
-    title = "Regstats",
-    icon = icon("tachometer-alt"),
-    regstatsUI("regstats", cedar_sections, cedar_regstats_thresholds, .dept_choices, cedar_default_reg_term)
-  ), # end regstats nav_panel
 
   nav_panel(
     title = "Open Seats",

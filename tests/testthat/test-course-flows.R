@@ -207,25 +207,3 @@ test_that("the start-up course flows stop at the longitudinal edge (ADR-001 step
   expect_false(course_flows_is_current(NULL, test_students, edges))
   expect_error(build_course_flows(test_students, list()), "last_enrolled_complete")
 })
-
-test_that("Regstats' downstream signals read the flows they are given", {
-  # The fixture settles no term (its edges carry no last_enrolled_complete),
-  # so the edge is given, as the other follow-up tests give theirs.
-  flows <- build_course_flows(test_students, list(last_enrolled_complete = max(test_students$term)))
-  unstamped <- flows
-  attr(unstamped, "enrolled_edge") <- NULL
-  expect_error(get_next_term_signals(list(), NULL), "build_course_flows")
-  expect_error(get_next_term_signals(list(), unstamped), "build_course_flows")
-  expect_error(get_downstream_course_flows("HIST 1110", NULL), "build_course_flows")
-
-  # The source course with the most next-term students: a bump there names
-  # only destinations its own flows hold, and the page is told the edge.
-  source <- flows %>% dplyr::count(source_course, wt = n_students, sort = TRUE) %>%
-    dplyr::slice(1) %>% dplyr::pull(source_course)
-  signals <- get_next_term_signals(list(bumps = tibble::tibble(subject_course = source)), flows)
-  expect_identical(signals$enrolled_edge, attr(flows, "enrolled_edge"))
-  expect_true(all(signals$downstream$dest_course %in%
-                    flows$dest_course[flows$source_course == source]))
-  expect_equal(nrow(get_downstream_course_flows(source, flows)),
-               sum(flows$source_course == source))
-})

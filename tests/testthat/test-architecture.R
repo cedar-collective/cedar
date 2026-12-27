@@ -537,7 +537,6 @@ test_that("silent error fallbacks do not grow, and the backlog shrinks on record
   allowance <- c(
     "R/modules/dept-trends.R" = 1L,
     "R/modules/pathways.R" = 10L,
-    "R/modules/regstats.R" = 1L,
     "R/modules/seatfinder.R" = 1L,
     "R/modules/ui-helpers.R" = 1L,
     "R/modules/waitlist.R" = 1L,
@@ -585,7 +584,6 @@ test_that("open blue boxes do not grow, and the backlog shrinks on record (M43)"
     "R/modules/enrollment-projections.R" = 1L,
     "R/modules/gen-ed.R" = 3L,
     "R/modules/pathways.R" = 4L,
-    "R/modules/regstats.R" = 7L,
     "server.R" = 4L
   )
   architecture_expect_ratchet(measured, allowance, "open blue box(es)")

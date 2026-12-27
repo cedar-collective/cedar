@@ -184,7 +184,7 @@ Use the event log for troubleshooting, not as a polished usage dashboard.
 ## Cache
 
 Cache Management clears cached outputs used by expensive tabs such as Course
-Dynamics, Dept Trends, Pathways, Open Seats, and Regstats.
+Dynamics, Dept Trends, Pathways, and Open Seats.
 
 Clear a cache when:
 

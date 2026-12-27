@@ -87,7 +87,7 @@ waiting. A page is one of three kinds, and each kind has one behaviour:
 | Kind | Pages | Before results | While results load |
 |---|---|---|---|
 | **Opens with results**: it reads a scope as it opens, its own default or a carried one | College (on every college at once), DFW Rates, Course Formats, Course Pairs, Retention, Graduation, Holds, Projections; Course Dynamics' Topics, Other Courses and Downstream subtabs | grayed from the first frame it shows (`open_on_show = TRUE`) | grayed |
-| **Waits for a choice**: it reads nothing until the reader picks and runs | Gen Ed, Headcount, Open Seats, Waitlists, Low Enrollment, Cancellations, Regstats, Dept Dashboard, Dept Trends, Enrollment, Course Dynamics, Pathways | its prompt where the results go (`empty_state()`; `cedar_until_run()` where the sections are static), never its sections standing empty | grayed, from the press |
+| **Waits for a choice**: it reads nothing until the reader picks and runs | Gen Ed, Headcount, Open Seats, Waitlists, Low Enrollment, Cancellations, Dept Dashboard, Dept Trends, Enrollment, Course Dynamics, Pathways | its prompt where the results go (`empty_state()`; `cedar_until_run()` where the sections are static), never its sections standing empty | grayed, from the press |
 | **Computes nothing slow**: no overlay | Home, Degree Explorer, Catalog Issues, Data & Usage, Changelog | what it shows | (none) |
 
 "Grayed" is the page's `cedar_loading_overlay()`: the spinner, its estimate
@@ -462,8 +462,6 @@ cedar_linked_server_selectize(
 
 A short list a page builds for one course (Course Dynamics' Other Courses, its Topics) is sent whole with the page and is not this box.
 
-**A tab inside a page is module-owned too.** A link can name the tab it was copied from: declare a key as `type = "tab"` (Regstats' is `subtab`), send the tabset's value from the module's `values_fn`, and open it with `cedar_linked_tab(session, spec_title, key, tabs, open)`, which hands the module the tab's name once, when the link state arrives and before the link's run. The controller neither writes nor waits for a `tab` field: a tabset drawn with the page's result (Regstats') does not exist while the other fields are restored, and an item waited for would hold the run forever. So `open` is whatever the tabset is drawn from (Regstats passes the `reactiveVal` its `tabsetPanel(selected =)` reads); a page whose tabset is always there passes a function that calls `updateTabsetPanel()`. `tabs` is the page's own tab names: a link naming a tab the page no longer has opens the page on its first tab and says so.
-
 **Headcount is deliberately not deep-linkable in 1.0.** Its six server-side selectizes cascade (college → department → major/minor/concentration). It has no `CEDAR_SHARE_SPECS` entry and no copy button. Adding it requires declaring the full field order and verifying every cascade in the running app; partial restoration is not acceptable.
 
 **Headcount program intersections are per student and term.**
@@ -487,7 +485,7 @@ served from the site root.
 **A card that opens a tab** carries `data-cedar-tabset` (the tabset's
 namespaced id) and `data-cedar-tab` (the tab's value); `www/cedar-navigation.js`
 opens the tab on a click and marks the open tab's card `aria-current`, so a
-tab change never waits on the server to redraw the cards (Regstats' tab cards).
+tab change never waits on the server to redraw the cards (the College page's cards).
 
 **Primary navigation targets.** `www/cedar-navigation.js` runs before URL navigation at DOM-ready.
 bslib's independently random four-digit nav-menu prefixes can collide: an Admin
@@ -578,7 +576,7 @@ Rules:
   sentence, and a page-level panel does not restate a section's. Two
   sections showing the same numbers is a bug; so is the same sentence twice.
 - **Tuning inputs are method too.** Thresholds and minimums a dean does not
-  change (Regstats' anomaly settings, flow minimums) sit behind a disclosure,
+  change (the College page's thresholds, flow minimums) sit behind a disclosure,
   with their current values stated in the method slot.
 - **A long list shows its top rows** and keeps the rest one click away
   ("Show N more"), never dropped and never listed in full.
@@ -653,7 +651,7 @@ fold whose colour says what it holds (`info_panel(tone =)`):
 - **Prose that restates a table goes.** A paragraph walking through numbers the
   data fold already holds is removed, not folded. What a table cannot say (why
   a value is blank, what a cell's colour means) belongs in its column guide.
-- **A table that is the page's answer stays open.** Regstats' flagged courses,
+- **A table that is the page's answer stays open.** Low Enrollment's sections,
   Open Seats' sections and the Course Report's lists are the result, not detail
   behind a chart.
 - Method stays behind its link (above); folds are for what sits under a result.
@@ -781,7 +779,7 @@ controls (`filter_scope_stripe()`).
 
 ### A section page's filter bar
 
-Regstats, Open Seats, Waitlists, Low Enrollment, Cancellations and Enrollment
+Open Seats, Waitlists, Low Enrollment, Cancellations and Enrollment
 ask the same questions of `cedar_sections`: campus, college, term, part of
 term, department, method, level.
 
@@ -795,7 +793,7 @@ term, department, method, level.
   (`cedar_threshold_fold()`), which the server fills with
   `cedar_threshold_state()`: "standard values", or each value changed. They
   are read at Run, carried by the page's link, and stated in the scope bar.
-  Regstats and Low Enrollment are the two users.
+  The College page and Low Enrollment are the two users.
 - Gen Ed asks three of the seven (campus, college, department) of the same
   table, through the same function.
 - Low Enrollment (`R/modules/low-enrollment.R`) is the shortest whole example:
@@ -937,7 +935,6 @@ CEDAR has no sign-in, so the choice belongs to the browser, not the person.
 | `holds.R` | `holdsUI(id)`, `holdsServer(id, holds, codes, dims, active, leaving_tables)`, `holds_codes_job(holds, codes)`, `holds_preload_jobs(holds, codes, leaving_tables)` | Bird's Eye > Holds: Hold Codes, every hold code in the data or in `hold_codes.csv` with what the file says it stops, its source and a link to its line, the codes not decided first and rows to paste for codes the file lacks, then the terms pulled; no controls and no run button, counted once a process when the tab first opens (`cedar_shared_result()`); every number from `build_hold_codes_page()`. Mounts At Registration and Holds and Leaving (`holds-leaving.R`) after it, inside the loading overlay, and its scope bar shows the open tab's facts |
 | `waitlist.R` | `waitlistUI/Server` | Courses > Waitlists |
 | `gen-ed.R` | `genEdExploreUI/Server`, `deptProfileGenEdUI/Server` | Bird's Eye > Gen Ed; Dept Trends Gen Ed panel (`deptProfileGenEd*` is the legacy internal function name) |
-| `regstats.R` | `regstatsUI/Server` | Regstats |
 | `retention.R` | `retentionUI/Server` | **Hidden** — UI commented out in ui.R pending cross-course comparison (`retentionServer` is still wired in server.R); course-level retention lives in Course Dynamics |
 | `dept-trends.R` | `deptTrendsUI/Server` | Dept Trends: Headcount, Enrollment, Credit Hours, Courses Taken (where the unit's majors take their courses; computed on open from `compute_dept_course_units_tab()`, never cached), Gen Ed, Degrees, Demographics; the four main tabs preload through `DEPT_CACHE_TABLES` |
 | `course-cohort.R` | `courseCohortUI/Server` | Course Dynamics > Downstream > Against Non-Takers: the analysed course's passers and never-takers by home campus, against the college's other courses and against similar students; controls (under Settings, in three groups by the sections each changes; Terms is `cedar_terms_input()`) open on `course_cohort_context_defaults()`, every number from `build_course_cohort_context()`; takes `course`, `campus` and `view` reactives from the page, runs when `view()` is its subtab or At a Glance, and returns `list(result, similar)` |

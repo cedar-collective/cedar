@@ -60,4 +60,4 @@ The Trends view ignores exact term-code filters so it can show broader term patt
 
 - [Enrollment](enrollment-tab) — scheduled and historical section-level enrollment
 - [Open Seats](open-seats) — current or future capacity by course
-- [Regstats](regstats) — registration pressure and anomaly signals
+- [College](college) — the courses that look unusual in one term

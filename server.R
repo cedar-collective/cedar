@@ -3896,18 +3896,6 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
 
   # ===========================================================================
-  # Regstats tab (Shiny module)
-  # ===========================================================================
-  regstatsServer("regstats",
-    students     = cedar_registrations,
-    sections     = cedar_sections,
-    course_flows = data_objects[["cedar_course_flows"]],
-    data_summary = cedar_data_summary,
-    thresholds   = cedar_regstats_thresholds,
-    course_terms = data_objects[["cedar_course_terms"]]
-  )
-
-  # ===========================================================================
   # Gen Ed tab (Shiny module)
   # ===========================================================================
   genEdExploreServer("gen_ed",

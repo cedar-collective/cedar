@@ -1,10 +1,10 @@
 ---
-title: Regstats
+title: How unusual courses are found
 parent: User Guide
 nav_order: 4
 ---
 
-# Regstats
+# How unusual courses are found
 {: .fs-9 }
 
 **Registration anomalies and demand pressure, compared against each course's own history**
@@ -12,37 +12,25 @@ nav_order: 4
 
 ---
 
-Regstats shows courses where something is a bit out of the ordinary — waitlists building, drop counts changing, enrollment bumps — compared against each course's own historical averages.
-
-It is most useful during active registration, when current patterns can still inform scheduling conversations, capacity checks, or outreach to departments.
-
-Set your filters, click **Get Stats**, and the dashboard assembles across seven signal categories, opening on **Worth a Look**, which reads them together. A summary bar at the top shows the scope and, under **Counts**, whether the counts were taken at census or before it (below); its **How courses are flagged** panel opens to the thresholds the run used, in words, the comparison baseline, and whether the run came from cache.
-
-Above the tabs, a card for each screen (Enrollment Bumps through Late Drops) gives how many courses it flagged and the three with the most behind the flag: the most students beyond the usual range, the most waiting, the fullest, the most extra drops. A course is named with its campus when the run covers more than one, and with its part of term when it is not the full term. Click a card to open its tab; the card of the tab you are on is marked.
+The [College page](college) opens on the courses that look unusual in one term, and the [Dept Dashboard](dept-dashboard) shows the same lists for one department under **Enrollment Signals**. Each course is compared with its own earlier terms. This page gives the rules behind those lists: what puts a course on one, and what each column says.
 
 ### Census, or registered so far
 
-Each course is counted from the class list at its pull: the students registered, plus those who dropped late. Once a part of term has begun and its census date has passed, that is its census enrollment. Before then it is the students **registered so far**, and Regstats says so: the summary bar names each part of term counted early and why ("registered so far in part 2H (begins Oct 12, 2026)"), and the tables name the column **Registered so far** and its comparison **Usual at census**. When a run mixes the two, the column reads **Registered** and each count taken early is marked *so far*. A course still registering sits below its usual because registration has not finished, so read a dip for such a course with that in mind.
+Each course is counted from the class list at its pull: the students registered, plus those who dropped late. Once a part of term has begun and its census date has passed, that is its census enrollment. Before then it is the students **registered so far**, and the lists say so: they name the column **Registered so far** and its comparison **Usual at census**. When a run mixes the two, the column reads **Registered** and each count taken early is marked *so far*. A course still registering sits below its usual because registration has not finished, so read a dip for such a course with that in mind.
 
 ---
 
-## Filters
+## Thresholds
 
-- **Campus / College / Department / Term / Level / PoT (Part of Term)** — standard scope filters. Campus defaults to ABQ and EA, Term defaults to the next term when CEDAR knows the current term, and Level defaults to lower division.
-- **The link button**, beside the run button, copies a link to this view: its filters, its thresholds and the tab that is open. Whoever opens the link gets the same run, on that tab.
-- Use an exact term code to inspect one term. Term-type values such as `fall` or `spring` scan several terms; each is compared separately with its own earlier matching offerings.
-
-### Threshold controls
-
-The thresholds sit under **Adjust thresholds**, below the filters. Closed, that line says whether the standard values are in force or names each one that was changed, so a shared link with custom thresholds says so.
+On the College page the thresholds sit under **Course levels and thresholds**, below the filters. Closed, that line says whether the standard values are in force or names each one that was changed. The Dept Dashboard's are fixed and lower, because a department has fewer courses to look through.
 
 | Field | What it controls |
 |---|---|
 | **Min Impacted** | **Students past the usual range** must exceed this count for a course to appear in the bumps, dips, and drop tables. In Saturation, it is also the minimum class-list census enrollment for both target and historical course groups to be included. |
 | **Min SDs** | Sets the width of that noise band, in standard deviations of the course's historical mean. Higher values require a larger deviation before any student counts as "outside," so fewer courses clear Min Impacted. |
-| **Chronic Fill Rate** | The reconstructed fill a course must reach to count as "full." One control drives both the **Full now** label (this term) and the count of a course's prior **Terms full**. Default 90%. |
+| **Chronic Fill Rate** | The reconstructed fill a course must reach to count as "full." One control drives both the **Full now** label (the term shown) and the count of a course's prior **Terms full**. Default 90%. |
 | **Min Terms at Cap** | How many prior same-type terms at or above the Chronic Fill Rate a course needs before it's tagged **Usually full**. Default 3. |
-| **Min Waiting** | Minimum class-list true-demand count to appear in the High Waitlists tab. The threshold is inclusive. |
+| **Min Waiting** | Minimum class-list true-demand count to appear on the High Waitlists list. The threshold is inclusive. |
 
 ---
 
@@ -70,7 +58,7 @@ contribute. Selecting several targets does not pool their baselines: an earlier
 selected term may legitimately supply history for a later one.
 
 An SD comparison is unscored with fewer than two earlier observations or zero
-historical variation. The scope bar reports those counts separately for
+historical variation. How this is counted gives those counts separately for
 enrollment, early drops, late drops, and fill. **Unscored does not mean normal.**
 Two observations permit a calculation but are still a small evidence base.
 
@@ -80,14 +68,14 @@ course renumbered), the earlier offerings count as the same course's history:
 its comparison means, its spread, and its Terms full include them, and the
 Course column names the former code with the terms it covered ("also HIST 320
 (Spring 2020 to Fall 2020)"). A succession nobody has confirmed keeps the two
-codes as two courses. The scope bar says how many flagged courses ran under
+codes as two courses. How this is counted says how many flagged courses ran under
 another code.
 
 ---
 
 ## Worth a Look
 
-The first tab reads the screens below together. One screen alone can mislead:
+Worth a Look reads the lists below together. One screen alone can mislead:
 a dip looks like falling demand until you see the same course is also near
 full, which means the seats fell. Each flagged course takes the first pattern
 its flags make, read on each campus separately:
@@ -105,7 +93,8 @@ its flags make, read on each campus separately:
 
 A course that is only **usually near full** (near full in most earlier terms,
 with nothing else unusual) is counted in the method panel but not listed:
-that is a known state, not news.
+that is a known state, not news. Those courses are on the page's last chart,
+[Saturation, Term After Term](college#saturation-term-after-term).
 
 The patterns fall in four groups, and **each group is its own chart**, with
 its own list under it: **Short of seats** (seats cut, students waiting, growth
@@ -126,7 +115,7 @@ into a band at the top: read its percentages off its own scale. Courses short
 of seats sit near the top, left of usual when they shrank and right of it when
 they grew; courses with room sit below the line.
 
-- **Colour:** the tab card that counts the course's students, in that card's
+- **Colour:** the card that counts the course's students, in that card's
   colour: Enrollment Bumps, Enrollment Dips, High Waitlists, Early Drops or
   Late Drops, or Saturation for a course listed for how full it is. A course
   with both early and late drops takes the colour of the one with more.
@@ -144,7 +133,7 @@ behind the chart) has every course in its group**, ranked by pattern, then by
 the students behind it, ten to a page.
 
 "Near full" is not "full": CEDAR calls a course full at 98% of its seats on the
-first day. The Saturation tab's **Full now** and **Usually full** badges
+first day. The Saturation list's **Full now** and **Usually full** badges
 use the same 90% line (ISSUES.md M51).
 
 ## Signal categories
@@ -164,7 +153,7 @@ Courses with reconstructed census enrollment higher than their historical averag
 - **Off usual (SDs)** — (census_enrl − census_enrl_mean) ÷ pop_sd
 - **Students past the usual range** — (census_enrl − census_enrl_mean) − (Min SDs × pop_sd)
 
-Bumps are most important to inspect when the course is near capacity or when downstream demand (Downstream Concerns tab) suggests possible pressure next term based on courses typically taken after the bumped course.
+Bumps are most important to inspect when the course is near capacity.
 
 ---
 
@@ -191,25 +180,24 @@ is already outpacing available seats and may be worth a capacity or scheduling
 check; it does not prove another section will fill.
 
 Selecting a Waiting count opens Waitlists with that row's course title, term,
-delivery campus, college, and part of term, plus the report's department and
-level filters. The destination therefore shows the same reporting group and
+delivery campus, college, and part of term, plus the page's department and
+level. The destination therefore shows the same reporting group and
 should reproduce the linked count.
 
 ---
 
 ### Saturation
 
-The Saturation tab screens fill against earlier matching offerings. Its fill
+The Saturation list screens fill against earlier matching offerings. Its fill
 measure divides the **class-list census proxy** (`registered + late drops`) by
 **DESR scheduled capacity**. This keeps the numerator on one lifecycle source.
 Only course groups matched at course, term, delivery campus, college, and part
-of term enter the series. The scope bar reports unmatched groups, unusable
-capacity, and groups below Min Impacted.
+of term enter the series. 
 
 Every flagged course gets a **Status** tag for each signal it trips (a course can carry more than one):
 
-- **Full now** — this term's fill is at or above the **Chronic Fill Rate** (default 90%).
-- **Usually full** — the course reached that ceiling in **Min Terms at Cap** or more prior same-type terms (default 3), *even if it's soft this term*.
+- **Full now** — the term's fill is at or above the **Chronic Fill Rate** (default 90%).
+- **Usually full** — the course reached that ceiling in **Min Terms at Cap** or more prior same-type terms (default 3), *even if it has room in the term shown*.
 - **Fuller than usual** — fill is at least Min SDs above its prior mean, using population SD from at least two earlier matching offerings with positive variation. This describes occupancy above its usual level, not registration speed.
 
 Only **Fuller than usual** or **Usually full** admits a course to this table.
@@ -229,7 +217,7 @@ Sort by **Filled** for the highest selected-term fill, by **Usually filled** or 
 Class-list statuses reconstruct who remained through census; they do not recover
 a frozen census roster or peak occupancy. Capacity still comes from DESR, so
 class-list and section extract dates can differ. Groups whose implied fill is
-not usable for capacity analysis are excluded and counted in the scope bar.
+not usable for capacity analysis are excluded.
 
 ---
 
@@ -270,24 +258,6 @@ in the registration lifecycle.
 
 ---
 
-### Downstream Concerns
-
-Courses expected to see extra demand next term, based on enrollment flow patterns. Two types of signals:
-
-- **Bump** — the destination course is commonly taken immediately after one or more bump courses (based on historical enrollment flow). If MATH 1430 has a bump this term, and students typically take MATH 1440 next, MATH 1440 is flagged as a downstream concern.
-- **Drop** — the course itself had unusually high drops this term, suggesting some students may attempt to re-enroll.
-
-**Top feeders** shows up to 3 upstream bump courses by historical flow volume (for Bump signals), or the drop signal types (for Drop signals).
-
-A bump's destinations are ranked by their average flow over the two most recent fall and spring terms in the flow history. That history stops at the most recent term with complete enrollment, so a term whose registration is still open never counts as anyone's next term and never pulls the average down.
-
-This tab requires scanning the full enrollment history and takes longer to generate. Click **Load Downstream Concerns** when you are ready.
-
-{: .note }
-Downstream analysis is most meaningful when run without a department filter, since flow patterns cross departmental boundaries. When a department is selected, only destination courses within that department are shown — useful for a specific unit but may miss cross-departmental pressure.
-
----
-
 ## Common questions
 
 **Why do I see courses with small enrollment differences flagged?**
@@ -304,15 +274,13 @@ ceiling in the selected term.
 
 **How current is the registration data?**
 
-The "data as of" date in the summary bar is the newest DESR section-extract date
-available to the app. It is not a guarantee that every selected term or the class
-list was refreshed on that date. Consult the source dates when comparing terms.
+The Term in the College page's scope bar gives the day the class list was pulled.
 
 ---
 
 ## Data sources
 
-Source: cedar_registrations (classlist registrations), cedar_sections (section capacity and status), and the course-flow history counted at start (`cedar_course_flows`), which runs to the most recent term with complete enrollment. Anomaly detection and downstream flow assembly live in `R/features/regstats.R`.
+Source: cedar_registrations (class-list registrations) and cedar_sections (section capacity and status). The lists are built in `R/features/regstats.R`.
 
 ---
 

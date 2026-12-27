@@ -139,8 +139,8 @@
       [3] "A course's usual is the average of its earlier fall terms on the same campus and in the same part of the term, every one this data holds, not only those the page reads. The usual share is the average of those terms' shares, given when the course has at least two of them."
       
       $compare
-      [1] "More Than Their Usual lists a course when its drops, or its withdrawals, are more than 1 student above its usual range. The usual range is its usual, give or take the size of its usual ups and downs (one standard deviation). These are the limits Regstats uses."
-      [2] "Most Students Lost is sorted by late withdrawals, then early drops; More Than Their Usual by how many students are above the usual range."                                                                                                                           
+      [1] "More Than Their Usual lists a course when its drops, or its withdrawals, are more than 1 student above its usual range. The usual range is its usual, give or take the size of its usual ups and downs (one standard deviation). These are the limits the College page's lists use."
+      [2] "Most Students Lost is sorted by late withdrawals, then early drops; More Than Their Usual by how many students are above the usual range."                                                                                                                                          
       
       $left_out
       [1] "A course with fewer than two earlier terms, or whose earlier terms never differed, has no usual range and is not judged: 6 courses for withdrawals and 6 for early drops in Fall 2020."
