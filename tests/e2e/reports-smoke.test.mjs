@@ -792,11 +792,14 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
             .some((el) => /SOCI 100/.test(el.innerText)),
           { timeout: STEP_TIMEOUT, polling: 500 });
         // A card opens its tab and is marked, in the browser (www/cedar-navigation.js).
+        // Regstats' own cards: the Dept Dashboard and College carry cards of the
+        // same names for their own lists, and the dashboard's are in the page
+        // once its step has run.
         await page.evaluate(() => {
           document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Bumps"]').click();
         });
         await page.waitForFunction(() =>
-          document.querySelector('.link-card[data-cedar-tab="Enrollment Bumps"]')?.getAttribute('aria-current') === 'true' &&
+          document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Bumps"]')?.getAttribute('aria-current') === 'true' &&
           window.Shiny?.shinyapp?.$inputValues?.['regstats-rs_tabs'] === 'Enrollment Bumps',
           { timeout: STEP_TIMEOUT, polling: 250 });
         assert.match(await page.$eval('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Bumps"]',
@@ -808,8 +811,8 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         await clickSubTabIn(page, 'regstats-rs_tabs', 'Enrollment Dips');
         // A tab opened by its own link moves the mark too.
         await page.waitForFunction(() =>
-          document.querySelector('.link-card[data-cedar-tab="Enrollment Dips"]')?.getAttribute('aria-current') === 'true' &&
-          !document.querySelector('.link-card[data-cedar-tab="Enrollment Bumps"]')?.hasAttribute('aria-current'),
+          document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Dips"]')?.getAttribute('aria-current') === 'true' &&
+          !document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Bumps"]')?.hasAttribute('aria-current'),
           { timeout: STEP_TIMEOUT, polling: 250 });
         await waitForOutput(page, 'fixture enrollment dip', [
           { type: 'reactable', id: 'regstats-rs_dips_table' },
@@ -876,7 +879,7 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       await page.waitForFunction(() =>
         window.Shiny?.shinyapp?.$inputValues?.['regstats-rs_tabs'] === 'Enrollment Dips' &&
         document.querySelector('#regstats-rs_tabs a.active')?.getAttribute('data-value') === 'Enrollment Dips' &&
-        document.querySelector('.link-card[data-cedar-tab="Enrollment Dips"]')?.getAttribute('aria-current') === 'true',
+        document.querySelector('#regstats-rs_tab_highlights .link-card[data-cedar-tab="Enrollment Dips"]')?.getAttribute('aria-current') === 'true',
         { timeout: STEP_TIMEOUT, polling: 250 });
     });
 
