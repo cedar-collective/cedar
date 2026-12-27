@@ -208,6 +208,8 @@ build_this_term_signals <- function(students, sections, course_terms, scope, dim
   names_of <- college_code_names(dims)
   c(list(scope = c(scope, list(college_name = if (is.null(scope$college)) NA_character_
                                               else unname(names_of[scope$college])))),
+    # Every college at once is read college by college too.
+    if (is.null(scope$college)) list(colleges = prepare_college_near_full(flagged, names_of)),
     read_this_term_signals(flagged))
 }
 
@@ -328,6 +330,11 @@ this_term_method_notes <- function(payload) {
       paste0(REGISTRATION_WATCH_PATTERNS$label, ": ", REGISTRATION_WATCH_PATTERNS$sentence, "."),
       sprintf("Saturation, Term After Term takes every course that was near full in at least %s earlier %s of the same season, whether or not it is on another chart.",
               payload$saturation$min_terms, if (payload$saturation$min_terms == 1L) "term" else "terms"),
+      if (!is.null(payload[["colleges"]]))
+        sprintf("Near Full, College by College takes every course with seats and students enough to judge, unusual or not, once for each campus and part of the term. A college's share is its courses that are near full, divided by all of its courses counted this way.%s",
+                if (length(payload$colleges$too_few)) paste0(
+                  " Colleges with fewer than ", payload$colleges$min_courses, " such courses are left off the chart: ",
+                  paste(payload$colleges$too_few, collapse = ", "), ".") else ""),
       "The number of students is the count at census, or the number registered so far if census has not come. The usual number is the average at census in earlier terms of the same season."),
     compare = c(
       "We compare each course with its own earlier terms of the same season and the same part of term.",

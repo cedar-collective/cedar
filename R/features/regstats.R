@@ -724,6 +724,20 @@ regstats_tab_highlights <- function(flagged, n_top = 3L) {
 }
 
 
+#' How many of each college's courses are near full
+#'
+#' @param sat The saturation pass's rows for the reported terms: every course
+#'   with seats and students enough to judge, whether or not it is flagged.
+#' @param near_full The share of seats that is near full (`chronic_fill_rate`).
+#' @return A tibble, one row a term and college: `courses` (a course once for
+#'   each campus and part of term) and `near_full`, how many of them are at or
+#'   above it.
+regstats_near_full_by_college <- function(sat, near_full) {
+  dplyr::ungroup(sat) %>%
+    dplyr::group_by(term, college) %>%
+    dplyr::summarize(courses = dplyr::n(), near_full = sum(fill_rate >= near_full), .groups = "drop")
+}
+
 #' Detect Registration Anomalies and Enrollment Concerns
 #'
 #' Analyzes historical enrollment patterns to identify courses with unusual registration
@@ -1427,6 +1441,9 @@ flagged[["bumps"]] <- bumps %>% arrange(across(all_of(std_arrange_cols)))
   flagged[["baseline_info"]] <- get_regstats_baseline_info(
     regstats, sat, opt, saturation_coverage
   )
+  # Every course the saturation pass judged, flagged or not, by college: what
+  # a college's near-full courses are a share of.
+  flagged[["near_full_by_college"]] <- regstats_near_full_by_college(sat_current, chronic_threshold)
   
   # Create tiered summary for dashboard
   flagged[["tiered_summary"]] <- create_tiered_summary(flagged)

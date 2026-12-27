@@ -49,6 +49,7 @@
       Fuller than usual: fuller than its usual pattern.
       Usually near full: near full in most earlier terms, and nothing else unusual.
       Saturation, Term After Term takes every course that was near full in at least 1 earlier term of the same season, whether or not it is on another chart.
+      Near Full, College by College takes every course with seats and students enough to judge, unusual or not, once for each campus and part of the term. A college's share is its courses that are near full, divided by all of its courses counted this way.
       The number of students is the count at census, or the number registered so far if census has not come. The usual number is the average at census in earlier terms of the same season.
       We compare each course with its own earlier terms of the same season and the same part of term.
       Enrollment and drops: we list a course when it is more than 1 student outside its usual range. The usual range is its average in earlier terms, give or take the size of its usual ups and downs (one standard deviation).

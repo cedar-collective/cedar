@@ -109,3 +109,59 @@ plot_saturation <- function(plot_data) {
       showlegend = FALSE, margin = list(t = 20, r = 20, b = 60, l = 65), hoverlabel = list(align = "left")) %>%
     plotly::config(displaylogo = FALSE)
 }
+
+# The fewest courses a college needs to have a share drawn.
+COLLEGE_NEAR_FULL_MIN_COURSES <- 5L
+
+#' Each college's share of courses near full, side by side
+#'
+#' @param flagged get_reg_stats() output for one term and every college.
+#' @param college_names College names by code (college_code_names()).
+#' @return A list: `rows` (college, `name`, `courses`, `near_full`, `pct`, the
+#'   highest share first), `all` (the same three over every college, those too
+#'   small to draw included), `too_few` (the names of the colleges left out),
+#'   `min_courses` and `near_full_pct`.
+prepare_college_near_full <- function(flagged, college_names) {
+  counts <- flagged[["near_full_by_college"]]
+  if (!is.data.frame(counts)) stop("[saturation-chart.R] flagged has no `near_full_by_college` table", call. = FALSE)
+  if (dplyr::n_distinct(counts$term) > 1L) {
+    stop("[saturation-chart.R] prepare_college_near_full() reads one term", call. = FALSE)
+  }
+  code <- as.character(counts$college)
+  rows <- counts %>%
+    dplyr::mutate(name = dplyr::coalesce(unname(college_names[code]), code, "No college on file"),
+                  pct = 100 * near_full / courses) %>%
+    dplyr::arrange(dplyr::desc(pct), dplyr::desc(courses), name)
+  drawn <- rows$courses >= COLLEGE_NEAR_FULL_MIN_COURSES
+  total <- c(courses = sum(rows$courses), near_full = sum(rows$near_full))
+  list(rows = rows[drawn, ], too_few = sort(rows$name[!drawn]), min_courses = COLLEGE_NEAR_FULL_MIN_COURSES,
+       all = list(courses = total[["courses"]], near_full = total[["near_full"]],
+                  pct = if (total[["courses"]] > 0) 100 * total[["near_full"]] / total[["courses"]] else NA_real_),
+       near_full_pct = 100 * flagged$thresholds[["chronic_fill_rate"]])
+}
+
+#' The colleges' shares as bars, with every college together as a line
+#'
+#' @param colleges prepare_college_near_full() output, with a college to draw.
+#' @return A plotly object.
+plot_college_near_full <- function(colleges) {
+  rows <- colleges$rows
+  if (nrow(rows) == 0L) stop("[saturation-chart.R] no college to draw; show the empty state", call. = FALSE)
+  guide <- unname(CEDAR_SEMANTIC_COLORS["reference"])
+  words <- sprintf("%.1f%% (%s of %s)", rows$pct, fmt_count(rows$near_full), fmt_count(rows$courses))
+  plotly::plot_ly(
+    x = rows$pct, y = factor(rows$name, levels = rev(rows$name)), type = "bar", orientation = "h",
+    text = words, textposition = "outside", cliponaxis = FALSE, hoverinfo = "none",
+    marker = list(color = unname(CEDAR_PALETTE[REGISTRATION_SCREEN_SERIES[["sat"]]]))) %>%
+    plotly::layout(
+      xaxis = list(title = sprintf("Courses at least %s%% full", format(colleges$near_full_pct)), ticksuffix = "%",
+                   range = c(0, min(130, max(rows$pct, colleges$all$pct) * 1.3 + 5)), zeroline = FALSE),
+      yaxis = list(title = "", automargin = TRUE),
+      shapes = list(list(type = "line", yref = "paper", y0 = 0, y1 = 1, x0 = colleges$all$pct, x1 = colleges$all$pct,
+                         line = list(color = guide, width = 1, dash = "dash"))),
+      annotations = list(list(text = sprintf("every college, %.1f%%", colleges$all$pct), x = colleges$all$pct,
+                              y = 1, yref = "paper", xanchor = "left", yanchor = "bottom", showarrow = FALSE,
+                              font = list(size = 11, color = guide))),
+      showlegend = FALSE, margin = list(t = 30, r = 20, b = 50, l = 10)) %>%
+    plotly::config(displaylogo = FALSE)
+}

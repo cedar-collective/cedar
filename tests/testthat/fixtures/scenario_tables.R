@@ -2427,6 +2427,13 @@ saturation_flagged <- local({
   f
 })
 
+# Twelve judged courses in three colleges, for the share near full by college:
+# AS 3 of 6 at 90% or more (one exactly at it, one just under), EN 5 of 5, and
+# FA one course, too few to draw.
+college_fill_rows <- tibble::tibble(
+  term = 202680L, college = c(rep("AS", 6), rep("EN", 5), "FA"),
+  fill_rate = c(1, 0.95, 0.9, 0.899, 0.5, 0.2, 1, 1, 0.98, 0.95, 0.92, 1))
+
 # The fixture Regstats run (EC-11, Fall 2020 against its two earlier Falls),
 # with the thresholds test-regstats.R uses, so the watch reads real output.
 watch_regstats <- get_reg_stats(

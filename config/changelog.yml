@@ -17,6 +17,9 @@ changelog:
         icon: "chair"
         tab: "dept-dashboard"
     items:
+      - kind: new
+        text: "Near Full, College by College, on the College page with every college chosen: each college's share of its own courses that are near full in the term shown, side by side, with a line for every college together."
+        tab: "college"
       - kind: clearer
         text: "Regstats is now the College page. Its six lists and Worth a Look are the College page's opening section, for every college or for one, and the Dept Dashboard's Enrollment Signals for one department, so the Regstats page is gone. Its Downstream Concerns tab goes with it: Projections names a course's feeder courses and says how much they changed."
         tab: "college"

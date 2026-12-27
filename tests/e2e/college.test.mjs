@@ -258,6 +258,10 @@ try {
   const cardColors = await page.evaluate((ns) => [...document.querySelectorAll(`#${ns}tt_cards [data-screen]`)]
     .map((c) => getComputedStyle(c).getPropertyValue('--card-stripe').trim().toUpperCase()), TT);
   ok(cardColors.length === 6 && cardColors.every((c) => /^#[0-9A-F]{6}$/.test(c)), `each card has its colour (${cardColors})`);
+  // One college has nothing to set beside itself; every college at once does.
+  const isAll = (await page.$eval(`#${NS}cp_college`, (el) => el.value)) === 'all';
+  const beside = await page.evaluate((id) => document.getElementById(id)?.innerText.trim() || '', `${TT}tt_colleges`);
+  ok(isAll === /college by college/i.test(beside), `the colleges side by side show under every college alone (${isAll}: ${beside.slice(0, 80)})`);
   const standing = await text('this_term-tt_saturation');
   const nStanding = Number(((standing.match(/([\d,]+) courses? near full/) || [])[1] || 'NaN').replace(/,/g, ''));
   ok(Number.isFinite(nStanding), `Saturation says how many courses it holds (${standing.slice(0, 90)})`);

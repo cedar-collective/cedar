@@ -26,8 +26,13 @@ test_that("This Term is Regstats' own screens for the scope, cards and Worth a L
   expect_equal(payload$watch$meta$n_listed, 4L)
   expect_true(is.na(payload$scope$college_name))
   # A page that holds a run of its own reads the same parts from it.
-  expect_identical(read_this_term_signals(flagged), payload[setdiff(names(payload), "scope")])
+  expect_identical(read_this_term_signals(flagged), payload[setdiff(names(payload), c("scope", "colleges"))])
   expect_error(read_this_term_signals(flagged$bumps), "get_reg_stats")
+  # Every college at once is read college by college; one college is not.
+  expect_identical(payload$colleges, prepare_college_near_full(flagged, college_code_names(test_dims)))
+  one <- this_term_scope("ARTS", 202080L, c("EA", "ABQ"), NULL, th, th)
+  expect_null(build_this_term_signals(test_students_regstats, test_sections_regstats,
+                                      test_course_terms_regstats, one, test_dims)[["colleges"]])
 })
 
 test_that("This Term reads one college's courses, named, and keeps no file of its own", {

@@ -51,6 +51,7 @@ thisTermSignalsUI <- function(id, sentence, concept, title = NULL) {
     concept = concept, method = uiOutput(ns("method_this_term")),
     uiOutput(ns("tt_cards")),
     uiOutput(ns("tt_lists")),
+    uiOutput(ns("tt_colleges")),
     info_panel("How to read these charts",
                description = "Where a course sits, and its colour, shape and size.",
                uiOutput(ns("tt_guide"))),
@@ -106,6 +107,18 @@ thisTermSignalsServer <- function(id, payload, college_names = NULL) {
                                   nav = list(dept_code = p$scope[["dept_code"]], level = p$scope[["level"]]),
                                   places = places())
       })
+    })
+    # Every college at once has the colleges side by side; one college or one
+    # department has nothing to set beside itself.
+    output$tt_colleges <- renderUI({
+      p <- payload()
+      req(!is.null(p[["colleges"]]))
+      college_near_full_ui(p$colleges, regstats_count_wording(p$count_point$at_census)$point, session$ns("tt_plot_colleges"))
+    })
+    output$tt_plot_colleges <- plotly::renderPlotly({
+      colleges <- payload()[["colleges"]]
+      req(!is.null(colleges), nrow(colleges$rows) > 0)
+      plot_college_near_full(colleges)
     })
     output$tt_guide <- renderUI(registration_watch_guide(payload()$plot))
     output$tt_saturation <- renderUI(saturation_chart_ui(payload()$saturation, session$ns("tt_plot_saturation"),
@@ -194,6 +207,24 @@ registration_watch_family_ui <- function(watch, family, plot_id, table_id) {
       cedar_data_panel(reactable::reactableOutput(table_id),
                        description = "Every course in the group, ranked by pattern, then by the students behind it."))
     else empty_state("No course in this scope to draw.")
+  )
+}
+
+#' Each college's share of courses near full, side by side
+#'
+#' @param colleges [prepare_college_near_full()].
+#' @param point Where the counts sat against census (regstats_count_wording()'s `point`).
+#' @param plot_id The chart's output id, namespaced.
+college_near_full_ui <- function(colleges, point, plot_id) {
+  counted <- c(census = "at census", so_far = "so far",
+               mixed = "(at census, or so far where census has not come)")[[point]]
+  n <- nrow(colleges$rows)
+  dashboard_subsection(
+    "Near Full, College by College",
+    sprintf("%s of %s courses have at least %s%% of their seats filled %s; each bar is one college's share of its own courses.",
+            fmt_count(colleges$all$near_full), fmt_count(colleges$all$courses), format(colleges$near_full_pct), counted),
+    if (n > 0) plotly::plotlyOutput(plot_id, height = paste0(100 + 30 * n, "px"))
+    else empty_state("No college in this scope has enough courses to draw.")
   )
 }
 

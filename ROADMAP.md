@@ -158,8 +158,9 @@ unusually; provost: cross-college patterns and risks).
   chart of their own (Saturation, Term After Term, built that day); the UNM
   overview has no row of stat cards; Regstats' page is removed with no
   redirects for its old links (done that day; its screens are
-  `get_reg_stats()`, read by College and the Dept Dashboard). Next: each college's share of courses short of
-  seats in the named term, side by side, on All colleges. Still to add, each
+  `get_reg_stats()`, read by College and the Dept Dashboard). Each
+  college's share of its courses near full, side by side, on All colleges:
+  built that day. Still to add, each
   read from its own page's counting: Holds by
   college (students), no open seats and sections running small (courses).
 - [ ] **A College control on every Bird's Eye page** (the user's plan of

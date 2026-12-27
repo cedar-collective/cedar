@@ -43,3 +43,35 @@ test_that("a scope with no such course has no points, and a table without the ea
   expect_error(plot_saturation(s), "no course to draw")
   expect_error(prepare_saturation_plot_data(watch_flagged), "lacks n_chronic_terms")
 })
+
+test_that("a college's share is over every course judged, flagged or not, in the reported term", {
+  # EC-11 at Fall 2020: the denominator is the saturation pass's own rows, so
+  # it holds courses no list does, and no other term's.
+  judged <- watch_regstats$near_full_by_college
+  expect_equal(unique(judged$term), 202080L)
+  sat <- watch_regstats$sat
+  expect_gte(sum(judged$courses), nrow(sat))
+  expect_gte(sum(judged$near_full), sum(sat$is_full_now))
+  # Counted from the rows: at the limit is near full, just under is not.
+  rows <- regstats_near_full_by_college(college_fill_rows, 0.9)
+  expect_equal(as.data.frame(rows), data.frame(
+    term = 202680L, college = c("AS", "EN", "FA"), courses = c(6L, 5L, 1L), near_full = c(3L, 5L, 1L)))
+})
+
+test_that("colleges are drawn highest share first, and one with too few courses is named instead", {
+  flagged <- list(near_full_by_college = regstats_near_full_by_college(college_fill_rows, 0.9),
+                  thresholds = list(chronic_fill_rate = 0.9))
+  s <- prepare_college_near_full(flagged, c(AS = "Arts", FA = "Fine Arts"))
+  # EN has no name in this list and shows its code.
+  expect_equal(s$rows$name, c("EN", "Arts"))
+  expect_equal(s$rows$pct, c(100, 50))
+  expect_equal(s$too_few, "Fine Arts")
+  # Every college's line counts the one left off.
+  expect_equal(s$all, list(courses = 12L, near_full = 9L, pct = 75))
+  b <- plotly::plotly_build(plot_college_near_full(s))
+  expect_equal(as.character(b$x$data[[1]]$text), c("100.0% (5 of 5)", "50.0% (3 of 6)"))
+  none <- flagged
+  none$near_full_by_college <- none$near_full_by_college[0, ]
+  expect_equal(nrow(prepare_college_near_full(none, c(AS = "Arts"))$rows), 0L)
+  expect_error(prepare_college_near_full(list(), c(AS = "Arts")), "near_full_by_college")
+})
