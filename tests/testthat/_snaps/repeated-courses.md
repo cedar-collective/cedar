@@ -69,4 +69,29 @@
       $current
       [1] "Grades are complete through Fall 2022."
       
+    Code
+      repeated_courses_method_notes(r, "followup")
+    Output
+      $start
+      [1] "We start with every D, F and W in undergraduate courses at the campuses and for the colleges or departments picked, over Fall 2020, Fall 2021. A student with two is counted twice. A C- counts as not passing, as on DFW Rates."
+      
+      $count
+      [1] "We look at the year after each one: the next three terms, summer included."                                                                                                                                                                                                                      
+      [2] "Took the course again: a grade or late withdrawal in the same course, on any campus. Enrolled, did not take it again: enrolled at UNM in at least one of those terms. Did not enroll again: in none of them."                                                                                    
+      [3] "Class standing is the student's when the term began. New students were in their first term here; the freshmen are continuing students whose credits still placed them in a freshman semester. Pell eligibility, first generation, gender, and race and ethnicity are what was on file that term."
+      
+      $left_out
+      [1] "A grade whose year is not over is not judged: 2 of them, after Fall 2021."                                                                                                          
+      [2] "Left out: 0 by students who had already passed the course, and 0 in the term the student finished a degree."                                                                        
+      [3] "A group with fewer than 30 D, F and W grades is not listed, and the chart leaves out groups with under 1% of them. A student with nothing on file is in no group for that question."
+      
+      $compare
+      [1] "The gap is a group's share who took the course again minus everyone else's, in points. The ± after it is how far it could move just from which students happened to be counted (two standard errors)."
+      
+      $caution
+      [1] "Not taking a course again is not always a setback: a student may have changed majors, taken another course in its place, or not needed it. The groups also take different courses, and they overlap."
+      
+      $current
+      [1] "Grades are complete through Fall 2022."
+      
 

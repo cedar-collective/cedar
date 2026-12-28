@@ -44,6 +44,37 @@ test_that("pass rates come lowest first or widest gap first, from courses with e
   expect_error(prepare_repeat_pass_plot_data(r, "count"), "order must be")
 })
 
+test_that("a group's year is cut in three, and a small group is not listed", {
+  r <- build_repeated_courses(
+    list(attempts = rc_attempts, student_terms = rc_student_terms, programs = rc_programs, edges = df01_edges),
+    repeated_courses_page_scope("fall"))
+  # Five D, F and W grades: too few to list or draw.
+  expect_equal(nrow(prepare_repeat_followup_plot_data(r)), 0L)
+  # The change: the same grades ten times over.
+  counts <- c("n_dfw", "n_again", "n_enrolled", "n_gone")
+  r$followup$groups[c(counts, "others_dfw", "others_again")] <- 10L * r$followup$groups[c(counts, "others_dfw", "others_again")]
+  r$followup$by_term[counts] <- 10L * r$followup$by_term[counts]
+  d <- repeat_followup_table(r)
+  expect_equal(unlist(d[1, c("again_pct", "enrolled_pct", "gone_pct")], use.names = FALSE), c(80, 20, 0))
+  # Not Pell eligible: 20 of 30, beside 20 students, too few for a gap.
+  not_pell <- d[d$group == "Not Pell eligible", ]
+  expect_equal(not_pell$again_pct, 100 * 2 / 3)
+  expect_true(is.na(not_pell$gap))
+  expect_false("Pell eligible" %in% d$group)
+  # Fall 2020 had 10: only Fall 2021 is in the series.
+  expect_equal(d$series_terms[[1]], 202180L)
+  bars <- prepare_repeat_followup_plot_data(r)
+  expect_equal(as.numeric(tapply(bars$pct, bars$row, sum)), rep(100, dplyr::n_distinct(bars$row)))
+  # The changes: 5,000 grades in all, so a group of 30 is under 1% of them; and
+  # a large group whose standing is not known. Both are listed, neither drawn.
+  r$followup$groups$n_dfw[1] <- 5000L
+  not_known <- dplyr::mutate(r$followup$groups[1, ], grouping = "standing", group = CLASSIFICATION_NOT_KNOWN)
+  r$followup$groups <- dplyr::bind_rows(r$followup$groups, not_known)
+  both <- c("Not Pell eligible", CLASSIFICATION_NOT_KNOWN)
+  expect_true(all(both %in% repeat_followup_table(r)$group))
+  expect_false(any(both %in% prepare_repeat_followup_plot_data(r)$row))
+})
+
 test_that("a scope is one scope whatever order it was picked in", {
   expect_identical(repeated_courses_page_scope("fall", c("EA", "ABQ"), character(0), NULL),
                    repeated_courses_page_scope("fall", c("ABQ", "EA")))
@@ -52,11 +83,13 @@ test_that("a scope is one scope whatever order it was picked in", {
 
 test_that("the page's words", {
   testthat::local_edition(3)
-  r <- get_repeat_courses(rc_attempts, repeated_courses_opt(
-    repeated_courses_page_scope("fall", "ABQ", dept = "MATH"), df01_edges))
+  r <- build_repeated_courses(
+    list(attempts = rc_attempts, student_terms = rc_student_terms, programs = rc_programs, edges = df01_edges),
+    repeated_courses_page_scope("fall", "ABQ", dept = "MATH"))
   expect_snapshot({
     describe_repeated_courses_scope(r, test_dims)
     repeated_courses_method_notes(r, "share")
     repeated_courses_method_notes(r, "courses")
+    repeated_courses_method_notes(r, "followup")
   })
 })

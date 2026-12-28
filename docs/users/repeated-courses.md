@@ -7,7 +7,7 @@ nav_order: 15.55
 # Repeated Courses
 {: .fs-9 }
 
-**Which courses students take again after a D, F or W, and how often they pass**
+**Which courses students take again after a D, F or W, how often they pass, and who does not try again**
 {: .fs-6 .fw-300 }
 
 ---
@@ -36,6 +36,7 @@ Press **Show Repeats** to read a new scope.
 |---------|---------------|
 | **How Many Are Repeats** | Repeats as a share of each term's attempts. |
 | **Which Courses** | The fifteen courses with the most repeats, or with the largest share of attempts that are repeats, over the latest three terms. **Do They Pass?** then sets the repeats' pass rate beside first attempts' for the courses with 20 repeats or more. Every course is in the table below. |
+| **Who Takes It Again** | What students did in the year after a D, F or W: took the course again, were enrolled without taking it, or did not enroll. For everyone, then by class standing, Pell eligibility, first generation, gender, and race and ethnicity, over the latest three terms with a full year after them. New students were in their first term here; "Freshmen, first-semester standing" are continuing students who had not yet earned enough credits to move on. The table lists the smallest groups the chart leaves out. |
 
 ## Reading Do They Pass?
 
@@ -51,6 +52,9 @@ A course with 20 repeats can move several points from one student, so read the n
 the rate. Hover over a dot for the counts and for how far the gap could move by chance.
 
 ## Reading it with care
+
+- A student who does not take a course again may have changed majors, taken another course in its place, or not
+  needed it.
 
 - Students repeating a course have already not passed it once. The gap between their pass rate and
   first-time students' does not show what repeating does.

@@ -337,6 +337,16 @@ prepare_concurrent_courses_treemap <- function(payload, campus) {
 
 # ── Plotting ──────────────────────────────────────────────────────────────────
 
+#' The text colour that reads on a filled mark: white where it reaches 4.5:1 on
+#' the fill, dark ink where it does not (gold, olive, amber and the grays)
+#' @param fill Fill colours, as hex.
+text_on_fill <- function(fill) {
+  rgb <- grDevices::col2rgb(fill) / 255
+  lin <- ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
+  lum <- colSums(lin * c(0.2126, 0.7152, 0.0722))
+  unname(ifelse(1.05 / (lum + 0.05) >= 4.5, "#ffffff", "#1f2421"))
+}
+
 #' The all-students treemap for one campus
 #'
 #' @param nodes prepare_concurrent_courses_treemap() output.
@@ -345,21 +355,13 @@ prepare_concurrent_courses_treemap <- function(payload, campus) {
 plot_concurrent_courses_treemap <- function(nodes) {
   colors <- build_color_map(nodes$college[nodes$parent == ""])
   fills <- unname(colors[nodes$college])
-  # White text where it reaches 4.5:1 on the block, dark ink where it does not
-  # (the gold and olive colleges): the share line is small text.
-  treemap_text_color <- function(hex) {
-    rgb <- grDevices::col2rgb(hex) / 255
-    lin <- ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
-    lum <- colSums(lin * c(0.2126, 0.7152, 0.0722))
-    ifelse(1.05 / (lum + 0.05) >= 4.5, "#ffffff", "#1f2421")
-  }
   plotly::plot_ly(
     type = "treemap", ids = nodes$id, parents = nodes$parent, labels = nodes$label,
     values = nodes$value, branchvalues = "total", text = nodes$text,
     customdata = nodes$hover, texttemplate = "<b>%{label}</b><br>%{text}",
     hovertemplate = "%{customdata}<extra></extra>",
     marker = list(colors = fills, line = list(color = "#ffffff", width = 2)),
-    textfont = list(color = treemap_text_color(fills)),
+    textfont = list(color = text_on_fill(fills)),
     pathbar = list(visible = FALSE), tiling = list(pad = 2)
   ) %>%
     plotly::layout(margin = list(l = 0, r = 0, t = 0, b = 0)) %>%

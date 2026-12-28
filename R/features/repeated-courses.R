@@ -1,5 +1,6 @@
 # Bird's Eye > Repeated Courses: the page's scope, and what it draws from
-# get_repeat_courses() (R/cones/repeat-courses.R).
+# get_repeat_courses() (R/cones/repeat-courses.R) and get_repeat_followup()
+# (R/cones/repeat-followup.R).
 #
 # The page reads undergraduate courses, one term type at a time, at the campuses
 # and for the colleges or departments picked, so a department reads the courses
@@ -9,11 +10,12 @@
 #
 # Exported functions:
 #   repeated_courses_default_scope(campuses), repeated_courses_page_scope(...),
-#   repeated_courses_opt(scope, edges)
+#   repeated_courses_opt(scope, edges), build_repeated_courses(tables, scope)
 #   describe_repeated_courses_scope(r, dims), prepare_repeat_share_plot_data(r),
 #   repeat_course_table(r, by), prepare_repeat_course_bars(r, by),
 #   plot_repeat_course_bars(bars), prepare_repeat_pass_plot_data(r, order),
-#   plot_repeat_pass(plot_data), repeated_courses_method_notes(r, section)
+#   plot_repeat_pass(plot_data), repeat_followup_table(r),
+#   prepare_repeat_followup_plot_data(r), plot_repeat_followup(plot_data), repeated_courses_method_notes(r, section)
 
 REPEATED_COURSES_TERM_TYPES <- c(Fall = "fall", Spring = "spring", Summer = "summer")
 REPEATED_COURSES_LEVELS <- c("lower", "upper")
@@ -50,6 +52,31 @@ repeated_courses_page_scope <- function(term_type, campus = NULL, college = NULL
 repeated_courses_opt <- function(scope, edges) {
   list(term_type = scope$term_type, campus = scope$campus, college = scope$college, dept_code = scope$dept,
        level = REPEATED_COURSES_LEVELS, data_edges = edges)
+}
+
+# Who Takes It Again: the groupings in the order drawn, each named for a reader
+# (everyone and class standing are the cone's own), and the fewest D, F and W
+# grades a group needs to be listed: under 30, one student moves a share by
+# more than 3 points.
+REPEAT_FOLLOWUP_GROUPINGS <- c(all = "Every student", standing = "Class standing", STUDENT_GROUP_DIMENSIONS)
+REPEAT_FOLLOWUP_MIN_N <- 30L
+# The chart draws a group with this share of the D, F and W grades; the table
+# lists every one.
+REPEAT_FOLLOWUP_CHART_MIN_SHARE <- 0.01
+REPEAT_FOLLOWUP_PARTS <- c(again = "Took the course again", enrolled = "Enrolled, did not take it again",
+                           gone = "Did not enroll again")
+
+#' Everything the page draws, for one scope
+#' @param tables `attempts`, `student_terms`, `programs`, `edges`.
+#' @param scope repeated_courses_page_scope() output.
+#' @return get_repeat_courses() output with `followup`, get_repeat_followup()'s.
+build_repeated_courses <- function(tables, scope) {
+  missing <- setdiff(c("attempts", "student_terms", "programs", "edges"), names(tables)[!vapply(tables, is.null, logical(1))])
+  if (length(missing)) stop("[repeated-courses.R] The page needs: ", paste(missing, collapse = ", "), ".", call. = FALSE)
+  opt <- repeated_courses_opt(scope, tables$edges)
+  r <- get_repeat_courses(tables$attempts, opt)
+  r$followup <- get_repeat_followup(tables$attempts, tables$student_terms, student_term_group_tables(tables$programs), opt)
+  r
 }
 
 #' What the page read, as the scope bar's facts
@@ -185,12 +212,94 @@ plot_repeat_pass <- function(plot_data) {
 #' The chart's height in pixels, by its rows
 repeat_pass_plot_height <- function(n_rows) 110L + 26L * as.integer(n_rows)
 
+#' What each group did in the year after a D, F or W
+#'
+#' @param r build_repeated_courses() output.
+#' @return One row per group with REPEAT_FOLLOWUP_MIN_N D, F and W grades:
+#'   `grouping`, `grouping_label`, `group`, `n_dfw`, the three counts and their
+#'   shares of `n_dfw` (`again_pct`, `enrolled_pct`, `gone_pct`), `gap` (took it
+#'   again, points against the grouping's other students) with its `chance`, and
+#'   `series` (took it again, each judged term with enough students) with
+#'   `series_terms`.
+repeat_followup_table <- function(r) {
+  g <- r$followup$groups
+  g <- g[g$n_dfw >= REPEAT_FOLLOWUP_MIN_N, , drop = FALSE]
+  gap <- rate_gap_chance(g$n_again, g$n_dfw, g$others_again, g$others_dfw)
+  # Beside too few other students, no gap.
+  read <- g$others_dfw >= REPEAT_FOLLOWUP_MIN_N
+  terms <- r$followup$by_term
+  terms <- terms[terms$n_dfw >= REPEAT_FOLLOWUP_MIN_N, , drop = FALSE]
+  own <- lapply(seq_len(nrow(g)), function(i) {
+    terms[terms$grouping == g$grouping[[i]] & terms$group == g$group[[i]], , drop = FALSE]
+  })
+  pct <- function(k) 100 * k / g$n_dfw
+  g %>%
+    dplyr::mutate(
+      grouping_label = unname(REPEAT_FOLLOWUP_GROUPINGS[grouping]),
+      again_pct = pct(n_again), enrolled_pct = pct(n_enrolled), gone_pct = pct(n_gone),
+      gap = ifelse(read, .env$gap$gap, NA_real_), chance = ifelse(read, .env$gap$chance, NA_real_),
+      series = lapply(own, function(t) 100 * t$n_again / t$n_dfw), series_terms = lapply(own, function(t) t$term))
+}
+
+#' Each group's year, cut into its three parts: plot_repeat_followup()'s rows
+#' @return One row per part of each group drawn (REPEAT_FOLLOWUP_CHART_MIN_SHARE
+#'   of the grades, and never the students whose standing is not known): `row`
+#'   (the group's name), `grouping`, `part` (a factor), `pct` and `hover`.
+prepare_repeat_followup_plot_data <- function(r) {
+  d <- repeat_followup_table(r)
+  every <- sum(d$n_dfw[d$grouping == REPEAT_FOLLOWUP_ALL])
+  d <- d[d$n_dfw >= REPEAT_FOLLOWUP_CHART_MIN_SHARE * every & d$group != CLASSIFICATION_NOT_KNOWN, , drop = FALSE]
+  parts <- lapply(names(REPEAT_FOLLOWUP_PARTS), function(k) {
+    n <- d[[paste0("n_", k)]]
+    pct <- d[[paste0(k, "_pct")]]
+    tibble::tibble(row = d$group, grouping = d$grouping, part = REPEAT_FOLLOWUP_PARTS[[k]], pct = pct,
+                   hover = paste0(d$group, "<br>", REPEAT_FOLLOWUP_PARTS[[k]], ": ", fmt_count(n), " of ",
+                                  fmt_count(d$n_dfw), " (", sprintf("%.1f%%", pct), ")", recycle0 = TRUE))
+  })
+  rows <- dplyr::bind_rows(parts)
+  rows$part <- factor(rows$part, levels = unname(REPEAT_FOLLOWUP_PARTS))
+  rows
+}
+
+#' One bar a group, cut into what its students did in the year after
+#' @param plot_data prepare_repeat_followup_plot_data() output, at least one row.
+plot_repeat_followup <- function(plot_data) {
+  if (nrow(plot_data) == 0L) stop("[repeated-courses.R] plot_repeat_followup() needs a group to draw.", call. = FALSE)
+  groups <- plot_data[!duplicated(plot_data$row), , drop = FALSE]
+  n <- nrow(groups)
+  colors <- stats::setNames(c(unname(CEDAR_PALETTE)[[1]], CEDAR_SEMANTIC_COLORS[["reference"]],
+                              CEDAR_SEMANTIC_COLORS[["warning"]]), levels(plot_data$part))
+  p <- plotly::plot_ly(height = repeat_followup_plot_height(n))
+  for (k in levels(plot_data$part)) {
+    rows <- plot_data[plot_data$part == k, , drop = FALSE]
+    p <- plotly::add_trace(
+      p, x = rows$pct, y = rows$row, type = "bar", orientation = "h", name = k,
+      marker = list(color = colors[[k]], line = list(width = 0)), text = sprintf("%.0f%%", rows$pct),
+      textposition = "inside", insidetextanchor = "middle", textangle = 0, constraintext = "none",
+      insidetextfont = list(size = 12, color = text_on_fill(colors[[k]])), hovertext = rows$hover, hoverinfo = "text")
+  }
+  # A line between one grouping and the next: row k from the top sits at n - k.
+  ends <- which(groups$grouping[-1] != groups$grouping[-n])
+  plotly::layout(
+    p, barmode = "stack", bargap = 0.25,
+    shapes = lapply(ends, function(k) {
+      list(type = "line", xref = "paper", yref = "y", x0 = 0, x1 = 1, y0 = n - k - 0.5, y1 = n - k - 0.5,
+           line = list(color = CEDAR_SEMANTIC_COLORS[["other"]], width = 1))
+    }),
+    xaxis = list(title = "Share of D, F and W grades", ticksuffix = "%", range = c(0, 100), zeroline = FALSE),
+    yaxis = list(title = "", categoryorder = "array", categoryarray = rev(groups$row), automargin = TRUE),
+    legend = list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom", traceorder = "normal"), margin = list(t = 50))
+}
+
+#' The chart's height in pixels, by its rows
+repeat_followup_plot_height <- function(n_rows) 120L + 26L * as.integer(n_rows)
+
 #' How each section is counted: cedar_method_notes()' arguments
-#' @param section "share" or "courses".
+#' @param section "share", "courses" or "followup".
 repeated_courses_method_notes <- function(r, section) {
   m <- r$meta
-  if (length(section) != 1L || !section %in% c("share", "courses")) {
-    stop("[repeated-courses.R] section is share or courses.", call. = FALSE)
+  if (length(section) != 1L || !section %in% c("share", "courses", "followup")) {
+    stop("[repeated-courses.R] section is share, courses or followup.", call. = FALSE)
   }
   start <- paste0(
     "We start with every graded attempt and late withdrawal in undergraduate courses, ", m$term_type,
@@ -205,6 +314,37 @@ repeated_courses_method_notes <- function(r, section) {
   left_out <- c(
     "A course dropped before the drop deadline is not an attempt, and does not make the next one a repeat.",
     "A student who passed a course and takes it again is in the attempts and is not a repeat.")
+  if (section == "followup") {
+    f <- r$followup$meta
+    over <- if (length(f$window_terms)) paste(vapply(f$window_terms, fmt_term, character(1)), collapse = ", ")
+            else "no term with a full year after it"
+    return(list(
+      start = paste0("We start with every D, F and W in undergraduate courses at the campuses and for the colleges or ",
+                     "departments picked, over ", over, ". A student with two is counted twice. A C- counts as not ",
+                     "passing, as on DFW Rates."),
+      count = c(
+        "We look at the year after each one: the next three terms, summer included.",
+        paste("Took the course again: a grade or late withdrawal in the same course, on any campus. Enrolled, did not",
+              "take it again: enrolled at UNM in at least one of those terms. Did not enroll again: in none of them."),
+        paste("Class standing is the student's when the term began. New students were in their first term here; the",
+              "freshmen are continuing students whose credits still placed them in a freshman semester. Pell eligibility, first generation, gender, and race",
+              "and ethnicity are what was on file that term.")),
+      left_out = c(
+        paste0("A grade whose year is not over is not judged: ", fmt_count(f$n_too_recent), " of them, after ",
+               fmt_term(f$judged_through), "."),
+        paste0("Left out: ", fmt_count(f$n_passed_before), " by students who had already passed the course, and ",
+               fmt_count(f$n_degree), " in the term the student finished a degree."),
+        paste0("A group with fewer than ", REPEAT_FOLLOWUP_MIN_N, " D, F and W grades is not listed, and the chart leaves out ",
+               "groups with under 1% of them. A student with ",
+               "nothing on file is in no group for that question.")),
+      compare = paste(
+        "The gap is a group's share who took the course again minus everyone else's, in points. The \u00b1 after it is how",
+        "far it could move just from which students happened to be counted (two standard errors)."),
+      caution = paste(
+        "Not taking a course again is not always a setback: a student may have changed majors, taken another course in",
+        "its place, or not needed it. The groups also take different courses, and they overlap."),
+      current = paste0("Grades are complete through ", fmt_term(f$graded_edge), ".")))
+  }
   if (section == "share") {
     return(list(
       start = start, count = c(repeat_is, "The share is a term's repeats divided by all its attempts."),

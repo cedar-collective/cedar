@@ -26,7 +26,7 @@ const chip = (key) => page.evaluate((ns, k) => [...document.querySelectorAll(`#$
 try {
   await connect(page, { tab: 'repeated-courses', expect: 'Repeated Courses' });
   await requireIds(page, [`${NS}rc_button`, `${NS}rc_dept`, `${NS}rank`]);
-  ok(await drawn('share_plot') && await drawn('courses_plot') && await drawn('pass_plot'), 'the page opens with its three charts');
+  ok(await drawn('share_plot') && await drawn('courses_plot') && await drawn('pass_plot') && await drawn('followup_plot'), 'the page opens with its four charts');
   await waitForIdle(page, { timeout: 180000 });
   const attempts = num(await chip('Attempts')), repeats = num(await chip('Repeats'));
   ok(repeats > 0 && repeats < attempts, `the scope gives repeats among attempts (${repeats} of ${attempts})`);
@@ -65,10 +65,17 @@ try {
   const byRate = (await chart('courses_plot'))[0];
   ok(ranked && byRate.x.every((v, i) => i === 0 || v <= byRate.x[i - 1]), 'ranked by share, the largest comes first');
 
-  for (const id of ['method_share', 'method_courses']) {
+  for (const id of ['method_share', 'method_courses', 'method_followup']) {
     const filled = await page.evaluate((el) => (document.getElementById(el)?.textContent || '').length, `${NS}${id}`);
     ok(filled > 200, `${id} says how its section is counted`);
   }
+
+  const year = await chart('followup_plot');
+  ok(year.length === 3 && year[0].y[0] === 'Every student' &&
+     year[0].x.every((v, i) => Math.abs(v + year[1].x[i] + year[2].x[i] - 100) < 0.01),
+     `each group's year after is three parts of a whole (${year[0].y.length} groups)`);
+  const yearBands = bandsFault(await readBands(page, `${NS}followup_table`));
+  ok(!yearBands, `the three parts' columns are tinted together (${yearBands || 'ok'})`);
 
   // A department reads the courses it offers, on Show Repeats only.
   const dept = await page.evaluate((ns) => {

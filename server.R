@@ -3812,8 +3812,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # ===========================================================================
   # Bird's Eye > Repeated Courses (Shiny module); builds only while the tab is open
   # ===========================================================================
-  repeatedCoursesServer("repeated_courses", attempts = data_objects[["cedar_attempts"]],
-                        dims = data_objects[["cedar_dims"]], edges = data_objects[["cedar_edges"]],
+  repeatedCoursesServer("repeated_courses",
+                        tables = list(attempts = data_objects[["cedar_attempts"]],
+                                      student_terms = data_objects[["cedar_student_terms"]],
+                                      programs = data_objects[["cedar_programs"]], edges = data_objects[["cedar_edges"]]),
+                        dims = data_objects[["cedar_dims"]],
                         active = reactive(identical(input$main_navbar, "Repeated Courses")))
 
   # ===========================================================================

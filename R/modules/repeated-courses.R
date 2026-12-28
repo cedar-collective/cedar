@@ -1,18 +1,20 @@
 # Bird's Eye > Repeated Courses (Shiny module)
 #
 # How often do students take a course again after a D, F or W, in which courses,
-# and do they pass? Undergraduate courses, one term type at a time, for every
+# do they pass, and who does not try again? Undergraduate courses, one term type at a time, for every
 # college or the colleges and departments picked.
 #
-# No analysis here: get_repeat_courses() counts and
+# No analysis here: build_repeated_courses() counts and
 # R/features/repeated-courses.R shapes what is drawn. The opening scope is built
 # ahead (repeated_courses_preload_jobs(), called from global.R).
 #
 # Exported functions:
 #   repeatedCoursesUI(id, campuses, colleges, departments)
-#   repeatedCoursesServer(id, attempts, dims, edges, active)
-#   repeated_courses_job(attempts, edges, scope)
-#   repeated_courses_preload_jobs(attempts, edges, campuses)
+#   repeatedCoursesServer(id, tables, dims, active)
+#   repeated_courses_job(tables, scope)
+#   repeated_courses_preload_jobs(tables, campuses)
+#
+# tables: attempts, student_terms, programs and edges (build_repeated_courses()).
 
 # campuses     teaching campuses to offer; the default ones are selected.
 # colleges     the colleges that offer an undergraduate course.
@@ -69,24 +71,31 @@ repeatedCoursesUI <- function(id, campuses, colleges, departments) {
             "users/repeated-courses#reading-do-they-pass"),
           uiOutput(ns("pass_chart"))),
         cedar_data_panel(reactable::reactableOutput(ns("course_table")),
-                         description = "Every course with a repeat, in the first chart's order."))
+                         description = "Every course with a repeat, in the first chart's order.")),
+      dashboard_section(
+        "Who Takes It Again",
+        "In the year after a D, F or W, which students take the course again, which stay without retaking it, and which do not come back? Each D, F and W is counted once, grouped by the student who got it.",
+        method = uiOutput(ns("method_followup")), concept = "repeats.followup",
+        uiOutput(ns("followup_chart")),
+        cedar_data_panel(reactable::reactableOutput(ns("followup_table")),
+                         description = "Every group's counts, and its share who took the course again beside everyone else's."))
     )
   )
 }
 
 # One scope's result: its key and its build, for the page and the preload alike.
-repeated_courses_job <- function(attempts, edges, scope) {
+repeated_courses_job <- function(tables, scope) {
   scope <- do.call(repeated_courses_page_scope, scope)
   list(key = list("repeated_courses", scope),
-       build = function() get_repeat_courses(attempts, repeated_courses_opt(scope, edges)))
+       build = function() build_repeated_courses(tables, scope))
 }
 
-repeated_courses_preload_jobs <- function(attempts, edges, campuses) {
-  list(repeated_courses_job(attempts, edges, repeated_courses_default_scope(campuses)))
+repeated_courses_preload_jobs <- function(tables, campuses) {
+  list(repeated_courses_job(tables, repeated_courses_default_scope(campuses)))
 }
 
 # active  reactive: TRUE while Repeated Courses is the open tab.
-repeatedCoursesServer <- function(id, attempts, dims, edges, active) {
+repeatedCoursesServer <- function(id, tables, dims, active) {
   moduleServer(id, function(input, output, session) {
     cedar_copy_url_observer(input, session, "rc_copy_url", spec_title = "Repeated Courses",
                             values_fn = function() list(term_type = input$rc_term_type, campus = input$rc_campus,
@@ -97,8 +106,8 @@ repeatedCoursesServer <- function(id, attempts, dims, edges, active) {
     result <- reactive({
       s <- shown()
       req(isTRUE(active()), s, s$rc_term_type)
-      job <- repeated_courses_job(attempts, edges, list(term_type = s$rc_term_type, campus = s$rc_campus,
-                                                        college = s$rc_college, dept = s$rc_dept))
+      job <- repeated_courses_job(tables, list(term_type = s$rc_term_type, campus = s$rc_campus,
+                                               college = s$rc_college, dept = s$rc_dept))
       cedar_shared_result_loading(session, session$ns("load"), job$key, report_type = "repeated_courses", function() {
         tryCatch(job$build(), error = function(e) {
           showNotification(paste("Repeated Courses:", conditionMessage(e)), type = "error", duration = 10)
@@ -115,6 +124,10 @@ repeatedCoursesServer <- function(id, attempts, dims, edges, active) {
     })
     output$method_courses <- renderUI({
       r <- result(); req(r); do.call(cedar_method_notes, repeated_courses_method_notes(r, "courses"))
+    })
+
+    output$method_followup <- renderUI({
+      r <- result(); req(r); do.call(cedar_method_notes, repeated_courses_method_notes(r, "followup"))
     })
 
     share <- reactive({ r <- result(); req(r); prepare_repeat_share_plot_data(r) })
@@ -157,6 +170,36 @@ repeatedCoursesServer <- function(id, attempts, dims, edges, active) {
         gap_pts = cedar_points_coldef("Gap", chance = d$chance, minWidth = 120)),
         searchable = TRUE,
         columnGroups = list(reactable::colGroup(name = "Passed", columns = c("repeat_pass", "first_pass", "gap_pts"))))
+    })
+
+    followup <- reactive({ r <- result(); req(r); prepare_repeat_followup_plot_data(r) })
+    output$followup_chart <- renderUI({
+      if (nrow(followup()) == 0L) {
+        return(empty_state(paste0("Fewer than ", REPEAT_FOLLOWUP_MIN_N, " D, F and W grades here have a full year after them.")))
+      }
+      plotly::plotlyOutput(session$ns("followup_plot"),
+                           height = paste0(repeat_followup_plot_height(dplyr::n_distinct(followup()$row)), "px"))
+    })
+    output$followup_plot <- plotly::renderPlotly({ req(nrow(followup()) > 0L); plot_repeat_followup(followup()) })
+    output$followup_table <- reactable::renderReactable({
+      r <- result(); req(r)
+      rows <- repeat_followup_table(r)
+      d <- dplyr::transmute(rows, grouping_label, group, n_dfw, again = again_pct / 100, enrolled = enrolled_pct / 100,
+                            gone = gone_pct / 100, gap, trend = NA_character_)
+      .dfw_rates_table(d, list(
+        grouping_label = reactable::colDef(name = "Grouping", minWidth = 140),
+        group = reactable::colDef(name = "Group", minWidth = 170),
+        n_dfw = cedar_count_coldef("D, F and W"),
+        again = cedar_percent_coldef("Took it again"),
+        enrolled = cedar_percent_coldef("Enrolled, did not"),
+        gone = cedar_percent_coldef("Did not enroll"),
+        gap = cedar_points_coldef("Took it again, against everyone else", chance = rows$chance, minWidth = 150),
+        trend = reactable::colDef(name = "Took it again, term by term", minWidth = 130, html = TRUE, cell = function(value, index) {
+          x <- rows$series[[index]]
+          title <- paste0(vapply(rows$series_terms[[index]], fmt_term, character(1)), " ", sprintf("%.1f%%", x), collapse = "; ")
+          as.character(tags$span(title = title, make_sparkline(x)))
+        })), page_size = 30L,
+        columnGroups = list(reactable::colGroup(name = "In the year after", columns = c("again", "enrolled", "gone"))))
     })
     result
   })

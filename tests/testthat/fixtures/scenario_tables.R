@@ -5098,3 +5098,14 @@ rd01_student_terms <- local({
 
 # RC01's attempt table, built to DF01's edges (graded through Fall 2022).
 rc_attempts <- keyed_attempts(cedar_registrations_rc, df01_edges)
+# Its students' terms: enrolled in each term they have a row for, sophomores but
+# for S4, whose Fall 2020 was a first term here. Its declarations: S1 and S4 are
+# Pell eligible.
+rc_student_terms <- dplyr::distinct(cedar_registrations_rc, student_id, term) %>%
+  dplyr::mutate(enrolled = TRUE, degree_awarded = FALSE, student_classification = "Sophomore",
+                classification_source = ifelse(student_id == "RC01-S4" & term == 202080L,
+                                               "first_term_first_time", "previous_term"))
+rc_programs <- dplyr::distinct(cedar_registrations_rc, student_id, term) %>%
+  dplyr::mutate(pell_eligible = student_id %in% c("RC01-S1", "RC01-S4"), first_gen = FALSE, gender = "Female",
+                ipeds_race = "White")
+rc_groups <- student_term_group_tables(rc_programs)

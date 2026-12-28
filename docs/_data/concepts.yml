@@ -420,6 +420,12 @@ concepts:
     large part of their students are there for a second time. The first chart
     ranks courses either way. The second shows how the second try goes, beside
     students taking the course for the first time.
+  repeats.followup: >-
+    A D, F or W in a course a student still needs has to be made up. Each bar
+    is a group's D, F and W grades, cut by what the student did in the next
+    year: took the course again, was enrolled without taking it, or did not
+    enroll. The last part is where a student may have been lost, and the
+    middle one is where a reminder or an open seat could still reach them.
   drops.early: >-
     An early drop is a course a student dropped before the drop deadline, in
     the first weeks of the term. It leaves no grade, and the seat is open again
