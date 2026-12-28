@@ -422,7 +422,8 @@ What's New strip. How the file is written: [release-runbook.md](release-runbook.
 features above its page cards (`cedar_home_questions()` in `ui.R`), through
 `validate_home_questions()`: a question with a field missing, a tab the
 address bar does not know or a `where` that names another page stops the app
-as it starts.
+as it starts. A question with a `description` (`home_question_can_feature()`)
+can stand in the wide box over the cards, a different one each visit.
 
 `R/trunk/display-format.R`: `fmt_count(x)` writes a count for a page (whole
 number, thousands separators, an em dash for NA, no padding). Every sentence,

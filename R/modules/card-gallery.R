@@ -127,6 +127,12 @@ cardGalleryUI <- function(id) {
               cedar_card_label("None flagged"),
               button = list(`data-gallery` = "empty"), compact = TRUE, empty = TRUE)
           )),
+      cedar_link_card(
+        cedar_card_eyebrow("The one a page leads with"),
+        cedar_link_card_title("A question it answers by an analysis?"),
+        cedar_link_card_text("What the page does with the question, in two or three sentences."),
+        cedar_link_card_meta("Opens the page", icon("arrow-right")),
+        href = "?tab=card-gallery", stripe = TRUE, feature = TRUE),
       div(id = ns("page_cards"), class = "cedar-home-grid cedar-home-grid--top",
           cedar_link_card(
             cedar_link_card_title("A page's card"),
@@ -134,8 +140,8 @@ cardGalleryUI <- function(id) {
             cedar_link_card_meta("Where it is"),
             href = "?tab=card-gallery", icon = "chart-line", arrow = TRUE, stripe = TRUE),
           cedar_link_card(
+            cedar_card_eyebrow("A topic"),
             cedar_link_card_title("A question it answers?"),
-            cedar_link_card_meta("Page > Section", icon("arrow-right")),
             href = "?tab=card-gallery"),
           cedar_link_card(
             cedar_card_eyebrow("Feature Spotlight"),

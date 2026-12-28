@@ -659,7 +659,7 @@ test_that("the stylesheet's card classes are the helpers' (M115)", {
     "stat-row", "stat-row--benchmark", "stat-row-label", "stat-row-code",
     paste0("stat-card--", CEDAR_CARD_TONES),
     "finding-card", "takeaway-card", "takeaway-parts", "takeaway-part-value", "takeaway-part-label",
-    "link-card", "link-card--compact", "link-card--empty", "link-card--icon", "link-card--stripe",
+    "link-card", "link-card--compact", "link-card--empty", "link-card--feature", "link-card--icon", "link-card--stripe",
     paste0("link-card--series-", 1:8),
     "link-card-title", "link-card-text", "link-card-meta", "link-card-copy", "link-card-icon", "link-card-arrow")))
   expect_equal(styled, drawn)

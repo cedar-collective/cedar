@@ -2,7 +2,8 @@
 // start-page block in www/cedar-navigation.js) and the controls' colours.
 //
 // Asserts Home features its questions above the page cards, each a link that
-// opens the page it names, and lists a card for Holds. Then that Home
+// opens the page it names, with one in a wide box that changes each visit and
+// is not repeated in the cards, and lists a card for Holds. Then that Home
 // explains the start page and says none is set; the Dept
 // Dashboard's link menu offers Copy link and Make this my start page; making
 // it the start page keeps that link in this browser, names it on Home with a
@@ -37,13 +38,15 @@ try {
 
   // The questions Home features (config/home_questions.yml): above the page
   // cards, each a question, the page that answers it and where on that page.
-  const questions = await page.$$eval('.cedar-home-questions-list .link-card', (links) => links.map((a) => ({
+  // Those in the cards: the one in the wide box is hidden among them.
+  const CARDS = '.cedar-home-questions-list > li:not(.is-hidden) .link-card';
+  const questions = await page.$$eval(CARDS, (links) => links.map((a) => ({
     href: a.getAttribute('href') || '',
     text: a.querySelector('.link-card-title')?.innerText.trim() || '',
-    where: a.querySelector('.link-card-meta')?.innerText.trim() || '',
+    topic: a.querySelector('.card-eyebrow')?.innerText.trim() || '',
   })));
-  ok(questions.length >= 3 && questions.every((q) => /^\?tab=[a-z0-9-]+$/.test(q.href) && q.text.endsWith('?') && q.where.length > 0),
-     `Home features ${questions.length} questions, each with its page and where on it`);
+  ok(questions.length >= 3 && questions.every((q) => /^\?tab=[a-z0-9-]+$/.test(q.href) && q.text.endsWith('?') && q.topic.length > 0),
+     `Home features ${questions.length} questions, each under its topic and with its page`);
   ok(await page.evaluate(() => {
     const strip = document.querySelector('.cedar-home-questions');
     const intro = document.querySelector('.cedar-home-intro');
@@ -52,20 +55,44 @@ try {
     return before(intro, strip) && before(strip, card);
   }), 'the questions sit between the introduction and the page cards');
   ok(await page.evaluate(() => !!document.querySelector('.cedar-home-grid .link-card[href="?tab=holds"]')), 'Home has a card for Holds');
+  // The wide box: one question with its description, left out of the cards, and
+  // another one on the next visit.
+  const featured = () => page.evaluate(() => {
+    const words = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetParent).map((e) => e.innerText.trim());
+    return {
+      titles: words('.cedar-home-feature .link-card-title'),
+      text: words('.cedar-home-feature .link-card-text').join(' '),
+      cards: words('.cedar-home-questions-list .link-card-title'),
+      inBox: document.querySelectorAll('.cedar-home-feature').length,
+    };
+  });
+  const box = await featured();
+  ok(box.titles.length === 1 && box.titles[0].endsWith('?') && box.text.length > 60, `one question is featured, described (${box.titles})`);
+  ok(!box.cards.includes(box.titles[0]), 'the featured question is not repeated in the cards');
+  const visits = [box.titles[0]];
+  for (let i = 1; i < box.inBox; i++) {
+    await connect(page, { tab: 'home' });
+    visits.push((await featured()).titles[0]);
+  }
+  ok(box.inBox >= 2 && new Set(visits).size === box.inBox, `each visit features another until all ${box.inBox} have been shown`);
   if (questions.length) {
-    const first = questions[0];
+    // The box names the page it opens, so its link is the one followed.
+    const BOX = '.cedar-home-feature:not(.is-hidden)';
+    const first = await page.$eval(BOX, (a) => ({
+      href: a.getAttribute('href'), page: a.querySelector('.link-card-meta').innerText.trim().replace(/^Opens /, ''),
+    }));
     expectNavigation(page);
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }),
-      page.click('.cedar-home-questions-list .link-card'),
+      page.click(BOX),
     ]);
     await waitFor(page, () => !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected && Shiny.shinyapp.isConnected()), { timeout: 180000, interval: 500 });
     await waitForIdle(page).catch(() => {});
     // The page itself, not the menu it sits in: a menu's own link is active too.
     const opened = await page.evaluate(() => (document.querySelector('#main_navbar .dropdown-item.active') ||
       document.querySelector('#main_navbar .nav-link.active:not(.dropdown-toggle)'))?.textContent.trim() || '');
-    ok(`?tab=${await tabOf()}` === first.href && opened.length > 0 && first.where.split(' > ').includes(opened),
-       `the first question opens the page it names (${first.where}; opened ${opened})`);
+    ok(`?tab=${await tabOf()}` === first.href && opened.length > 0 && first.page === opened,
+       `the featured question opens the page it names (${first.page}; opened ${opened})`);
     await connect(page, { tab: 'home' });
   }
 

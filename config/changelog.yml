@@ -17,6 +17,9 @@ changelog:
         icon: "chair"
         tab: "dept-dashboard"
     items:
+      - kind: new
+        text: "Home leads with one featured question, a different one each visit: something CEDAR answers by comparing groups of students or following them over time, with a few sentences on how it goes about it. The other questions are in the cards below it, each under its topic, with a new one on courses students fail more often when they take them together."
+        tab: "home"
       - kind: clearer
         text: "Open Seats, Low Enrollment, Graduation, Retention, Course Dynamics and Degree Explorer no longer say \"this term\" or \"this fall\": each names the term, or says which one it means."
         tab: "low-enrollment"

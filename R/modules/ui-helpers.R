@@ -475,11 +475,13 @@ cedar_stat_row <- function(label, ..., code = NULL, reference = FALSE, below = N
 #             TRUE for the page's own colour, or a series number (1-8, the
 #             --series-* tokens) where each card keeps a colour of its own.
 #   empty     its figure is zero: drawn quieter.
+#   feature   the one card a page leads with, as wide as the page: larger words.
 #   hook      a page's own class for its script (cedar-spotlight-link),
 #             never a card class.
 #   attrs     other attributes (data-screen).
 cedar_link_card <- function(..., href = NULL, button = NULL, current = FALSE, icon = NULL, arrow = NULL,
-                            compact = FALSE, stripe = FALSE, empty = FALSE, hook = NULL, attrs = list()) {
+                            compact = FALSE, stripe = FALSE, empty = FALSE, feature = FALSE, hook = NULL,
+                            attrs = list()) {
   if (is.null(href) == is.null(button)) stop("cedar_link_card(): give an href or a button, one of them.", call. = FALSE)
   if (!is.null(hook) && any(grepl("card", hook, fixed = TRUE))) {
     stop("cedar_link_card(): a hook is a page's own class, never a card class.", call. = FALSE)
@@ -490,7 +492,7 @@ cedar_link_card <- function(..., href = NULL, button = NULL, current = FALSE, ic
   }
   class <- paste(c("link-card", if (!is.null(icon)) "link-card--icon", if (isTRUE(compact)) "link-card--compact",
                    if (isTRUE(stripe) || !is.null(series)) "link-card--stripe", series,
-                   if (isTRUE(empty)) "link-card--empty", hook),
+                   if (isTRUE(empty)) "link-card--empty", if (isTRUE(feature)) "link-card--feature", hook),
                  collapse = " ")
   body <- if (is.null(icon)) tagList(...) else tagList(
     div(class = "link-card-icon", shiny::icon(icon)),

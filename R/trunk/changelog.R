@@ -72,15 +72,16 @@ load_home_questions <- function() {
   validate_home_questions(read_utf8_yaml(questions_file)[["questions"]])
 }
 
-# Each question is a list of three non-empty strings, its `question` ends in a
+# Each question is a list of four non-empty strings, its `question` ends in a
 # question mark, its `tab` is a slug the address bar resolves, and its `where`
 # names the page that slug opens, so a question cannot point at one page and
-# say another.
+# say another. A `description` is optional and marks a question that can stand
+# in the wide box; Home always has one there, so the file needs at least one.
 validate_home_questions <- function(questions) {
   if (!is.list(questions) || length(questions) == 0L) {
     stop("[changelog.R] config/home_questions.yml lists no questions under `questions:`.", call. = FALSE)
   }
-  fields <- c("question", "tab", "where")
+  fields <- c("question", "topic", "tab", "where")
   for (i in seq_along(questions)) {
     entry <- questions[[i]]
     given <- is.list(entry) && all(vapply(fields, function(field) {
@@ -88,7 +89,7 @@ validate_home_questions <- function(questions) {
       is.character(value) && length(value) == 1L && !is.na(value) && nzchar(trimws(value))
     }, logical(1)))
     if (!given) {
-      stop("[changelog.R] Home question ", i, " needs `question`, `tab` and `where`, each one line of text.",
+      stop("[changelog.R] Home question ", i, " needs `question`, `topic`, `tab` and `where`, each one line of text.",
            call. = FALSE)
     }
     if (!endsWith(trimws(entry[["question"]]), "?")) {
@@ -104,8 +105,25 @@ validate_home_questions <- function(questions) {
       stop("[changelog.R] Home question ", i, " opens ", page, " and says its answer is at: ", entry[["where"]],
            call. = FALSE)
     }
+    if ("description" %in% names(entry)) {
+      description <- entry[["description"]]
+      if (!is.character(description) || length(description) != 1L || is.na(description) ||
+          !nzchar(trimws(description)) || nchar(description) > 320L) {
+        stop("[changelog.R] Home question ", i, " has a `description` that is not text of at most 320 characters.",
+             call. = FALSE)
+      }
+    }
+  }
+  if (!any(home_question_can_feature(questions))) {
+    stop("[changelog.R] No question in config/home_questions.yml has a `description`, so Home has none to feature.",
+         call. = FALSE)
   }
   questions
+}
+
+# Which questions can stand in Home's wide box: those with a description.
+home_question_can_feature <- function(questions) {
+  vapply(questions, function(entry) "description" %in% names(entry), logical(1))
 }
 
 # The announcement across the top of every page (config/announcement.yml): one

@@ -1017,7 +1017,7 @@ This applies everywhere: cones, branches, trunk, data pipeline scripts, and test
 | Figure card, small | `cedar_stat_card(value, label, note, ..., eyebrow, scope, tone)` | one of a row of a few (`cedar_card_row(compact = TRUE)`), or a labelled row (`cedar_stat_row(label, ..., code, reference, below)`, `below` holding what belongs to its cards alone, such as the counts behind them) |
 | Figure card, a finding | `cedar_finding_card(title, ..., scope, headline, caption, warn, tone)` | a finding: its count, then the bar, list or table it splits into; two to a row (`cedar_card_row()`) |
 | Figure card, large | `cedar_takeaway_card(term, figure, reading, unit, parts)` | beside a chart, as tall as it ([below a chart](#below-a-chart); `cedar_takeaway()` draws it from a feature's figure) |
-| Link card | `cedar_link_card(..., href \| button, current, icon, arrow, compact, stripe, empty, hook, attrs)` | somewhere to go: a link (`href`) or a button a page's script reads (`button`, its `data-*`), drawn the same; `icon` and `arrow` for a page's card (Home), `compact` for one holding a figure (This Term's screens), `stripe` to set a group apart |
+| Link card | `cedar_link_card(..., href \| button, current, icon, arrow, compact, stripe, empty, feature, hook, attrs)` | somewhere to go: a link (`href`) or a button a page's script reads (`button`, its `data-*`), drawn the same; `icon` and `arrow` for a page's card (Home), `compact` for one holding a figure (This Term's screens), `stripe` to set a group apart, `feature` for the one card a page leads with, as wide as the page (Home's featured question) |
 
 A card's parts are the same in every kind, each from its own helper:
 

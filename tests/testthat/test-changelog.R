@@ -120,11 +120,20 @@ test_that("each question Home features opens a page the address bar knows, and s
   expect_error(validate_home_questions(elsewhere), "says its answer is at")
   unlabelled <- questions
   unlabelled[[2]][["where"]] <- NULL
-  expect_error(validate_home_questions(unlabelled), "needs `question`, `tab` and `where`")
+  expect_error(validate_home_questions(unlabelled), "needs `question`, `topic`, `tab` and `where`")
   statement <- questions
   statement[[1]][["question"]] <- "Students come back."
   expect_error(validate_home_questions(statement), "not a question")
   expect_error(validate_home_questions(list()), "lists no questions")
+
+  # The wide box takes a question with a description, so there is always one.
+  featured <- which(home_question_can_feature(questions))
+  expect_gte(length(featured), 2L)
+  wordy <- questions
+  wordy[[featured[[1]]]][["description"]] <- strrep("word ", 70)
+  expect_error(validate_home_questions(wordy), "at most 320 characters")
+  plain <- lapply(questions, function(entry) entry[setdiff(names(entry), "description")])
+  expect_error(validate_home_questions(plain), "none to feature")
 })
 
 test_that("UTF-8 changelog and spotlights load in the C locale", {

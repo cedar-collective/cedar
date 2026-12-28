@@ -6,47 +6,88 @@
 #   question  the question in the reader's words, ending in a question mark
 #   tab       the ?tab= slug of the page that answers it (CEDAR_TAB_SLUGS in
 #             R/trunk/url-state.R)
-#   where     where the answer is, as the menus and the page's tabs name it
+#   topic     what the question is about, in a reader's words and not a page's
+#             name: the small label over it. One each; a few questions share one.
+#   where     where the answer is, as the menus and the page's tabs name it.
+#             Not shown: it says which tab of the page the question is about.
 #
-# The order here is the order on the page, three to a row on a wide screen, so
-# a count that is a multiple of three fills its rows. A question with a field
-# missing, or a tab that is not a known slug, stops the app as it starts
+#   description  optional: two or three sentences on what the page does with the
+#             question. A question that has one can be featured: one of them at
+#             a time stands in the wide box over the cards, a different one each
+#             visit, and is left out of the cards while it does. For questions
+#             CEDAR answers by an analysis (a comparison, a group followed over
+#             time), not by a count.
+#
+# The order here is the order on the page, three to a row on a wide screen.
+# One question is in the wide box, so a count one more than a multiple of three
+# fills the rows. A question with a field missing, or a tab that is not a known slug, stops the app as it starts
 # (load_home_questions() in R/trunk/changelog.R), and tests/testthat/
 # test-changelog.R reads this file.
 
 questions:
   - question: "Where are students piling up credits past the 120 a degree asks for?"
+    topic: "Finishing a degree"
     tab: "graduation"
     where: "Bird's Eye > Graduation > Has the Credits"
+    description: >-
+      Most bachelor's degrees ask for 120 credits, and some students pass that
+      without finishing. See which programs they are in, where their credits
+      came from, and which courses they are still taking.
 
   - question: "Who leaves without a degree, and how close were they to finishing?"
+    topic: "Finishing a degree"
     tab: "graduation"
     where: "Bird's Eye > Graduation"
+    description: >-
+      CEDAR follows students who had earned 90 credits or more and then stopped
+      enrolling. See how close they came, which majors they were in, and which
+      required courses they had tried and not passed.
 
   - question: "After each semester here, how many students come back?"
+    topic: "Staying enrolled"
     tab: "retention"
     where: "Bird's Eye > Retention"
 
   - question: "What stands between students and registering when the next term opens?"
+    topic: "Registration"
     tab: "holds"
     where: "Bird's Eye > Holds > At Registration"
 
   - question: "Which lower-division courses hold the most D, F and W grades?"
+    topic: "Course success"
     tab: "dfw-rates"
     where: "Bird's Eye > DFW Rates"
 
   - question: "How many sections of each course should we plan for next term?"
+    topic: "Planning"
     tab: "projections"
     where: "Courses > Projections"
 
   - question: "Do students who pass a course first do better in the one that follows?"
+    topic: "Course success"
     tab: "course-dynamics"
     where: "Courses > Course Dynamics > Downstream"
+    description: >-
+      Students who pass a course first often differ from those who did not, even
+      before the next course begins. CEDAR compares students who are more and
+      more alike, and shows how much of the difference is left.
 
-  - question: "How have my department's majors, credit hours and degrees changed?"
+  - question: "Which courses do students fail more often when they take them together?"
+    topic: "Course success"
+    tab: "course-pairs"
+    where: "Courses > Course Pairs"
+    description: >-
+      For every pair of courses taken in the same term, CEDAR compares students
+      who took both with students of similar GPA who took one without the other.
+      The pairs that stand out are places to look, not proof that one course
+      makes the other harder.
+
+  - question: "How have my department's majors, credit hours and degrees changed over the years?"
+    topic: "Departments"
     tab: "dept-trends"
     where: "Dept Trends"
 
   - question: "What does a degree ask a student to take, semester by semester?"
+    topic: "Planning"
     tab: "degree-explorer"
     where: "Pathways > Degree Explorer"

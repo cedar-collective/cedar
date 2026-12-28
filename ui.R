@@ -77,23 +77,48 @@ cedar_home_feature_spotlight <- function(spotlights) {
 }
 
 # Home's featured questions (config/home_questions.yml, validated by
-# load_home_questions()): each a link to the page that answers it, with where
-# on that page the answer is. A list, because that is what it is to a screen
+# load_home_questions()): each a link to the page that answers it, under the
+# topic it is about. A list, because that is what it is to a screen
 # reader; the questions are spans, since a heading for each would bury the
-# page's own.
+# page's own. Over the list, one question that has a description stands in a
+# wide box: every such question is drawn there and in the list, and
+# cedar_home_rotation_script() shows one of them in the box, a different one
+# each visit, and hides that one in the list.
 cedar_home_questions <- function(questions) {
-  items <- lapply(questions, function(entry) {
-    tags$li(cedar_link_card(
+  can_feature <- home_question_can_feature(questions)
+  first <- which(can_feature)[[1]]
+
+  features <- lapply(which(can_feature), function(i) {
+    entry <- questions[[i]]
+    cedar_link_card(
+      cedar_card_eyebrow("Featured question", entry[["topic"]]),
       cedar_link_card_title(entry[["question"]]),
-      cedar_link_card_meta(entry[["where"]], icon("arrow-right")),
-      href = paste0("?tab=", entry[["tab"]])
-    ))
+      cedar_link_card_text(entry[["description"]]),
+      cedar_link_card_meta(paste("Opens", CEDAR_TAB_SLUGS[[entry[["tab"]]]]), icon("arrow-right")),
+      href = paste0("?tab=", entry[["tab"]]), stripe = TRUE, feature = TRUE,
+      hook = c("cedar-home-feature", if (i != first) "is-hidden"),
+      attrs = list(`data-question` = i, `data-words` = entry[["question"]])
+    )
+  })
+
+  items <- lapply(seq_along(questions), function(i) {
+    entry <- questions[[i]]
+    tags$li(
+      class = if (i == first) "is-hidden",
+      `data-question` = i,
+      cedar_link_card(
+        cedar_card_eyebrow(entry[["topic"]]),
+        cedar_link_card_title(entry[["question"]]),
+        href = paste0("?tab=", entry[["tab"]])
+      )
+    )
   })
 
   tags$section(
     class = "cedar-home-section cedar-home-questions",
     tags$h2("Questions CEDAR Can Help Answer"),
     tags$p(class = "cedar-home-questions-lead", "Each one opens the page that answers it."),
+    features,
     tags$ul(class = "cedar-home-questions-list", items)
   )
 }
@@ -138,6 +163,27 @@ cedar_home_rotation_script <- function() {
         }, 16000);
       }
 
+      // The wide question box: the question after the one this browser saw
+      // last (kept by its words, so an edited list still finds its place), any
+      // of them on a first visit. It stays put while the page is open.
+      function featureQuestion(section) {
+        var KEY = 'cedar-home-feature';
+        var boxes = Array.prototype.slice.call(section.querySelectorAll('.cedar-home-feature'));
+        if (!boxes.length) return;
+        var words = boxes.map(function(box) { return box.getAttribute('data-words'); });
+        var last = null;
+        try { last = window.localStorage.getItem(KEY); } catch (e) { /* storage blocked: any of them */ }
+        var seen = words.indexOf(last);
+        var next = seen === -1 ? Math.floor(Math.random() * boxes.length) : (seen + 1) % boxes.length;
+        var shown = boxes[next].getAttribute('data-question');
+        boxes.forEach(function(box, i) { box.classList.toggle('is-hidden', i !== next); });
+        section.querySelectorAll('.cedar-home-questions-list > li').forEach(function(item) {
+          item.classList.toggle('is-hidden', item.getAttribute('data-question') === shown);
+        });
+        try { window.localStorage.setItem(KEY, words[next]); } catch (e) { /* this visit only */ }
+      }
+
+      document.querySelectorAll('.cedar-home-questions').forEach(featureQuestion);
       document.querySelectorAll('.cedar-home-spotlight').forEach(rotateSpotlight);
       document.querySelectorAll('.cedar-home-whatsnew').forEach(function(section) {
         var highlightLimit = parseInt(section.getAttribute('data-highlight-limit') || '4', 10);
