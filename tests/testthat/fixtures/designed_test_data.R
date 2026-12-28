@@ -66,6 +66,8 @@
 #          whose gap closes fall by fall, one teaching two sections, beside a
 #          section with no instructor. Pinned values beside the rows.
 #
+#   RC01 — cedar_registrations_rc (20 rows). Courses taken again: ten students
+#     of MATH 1220, falls 2020-2022 (see the block at the end of the file)
 #   WS01 — cedar_registrations_ws (150 rows). Who struggles in every course
 #          (DFW Rates): the same 25 seats each fall, 2020-2022, two lower-
 #          division ABQ courses each, so a student has another course to
@@ -5257,3 +5259,32 @@ cedar_registrations_ws <- dplyr::bind_rows(lapply(.ws_falls, function(term) {
     }))
   }))
 }))
+
+# RC01 — courses taken again after a DFW grade. MATH 1220 on ABQ unless said:
+#   S1 F, then passes          S2 F in a SPRING, then F again
+#   S3 passes, then again      S4 F, passes, then again
+#   S5 drops early, then passes (no repeat)
+#   S6 F at EA, then passes at ABQ (a repeat, at ABQ)
+#   S7 F at ABQ and an A at EA in one term (neither a repeat)
+#   S8 withdraws late, then passes
+#   S9 F in HIST 1110, then passes MATH 1220 (no repeat)   S10 passes
+# Falls 2020-2022, MATH 1220 at ABQ: 15 attempts; 5 repeats (S1, S2, S4, S6,
+# S8), 4 passed; 8 first (4 passed); 2 after a pass (S3, S4). At EA: 2, no
+# repeat. Fall 2022 alone at ABQ: 11 attempts, 4 repeats.
+cedar_registrations_rc <- local({
+  row <- function(seat, term, grade, course = "MATH 1220", campus = "ABQ", status = "RE") {
+    .mc_row(paste0("RC01-", seat), term, course, campus, sub(" .*", "", course), grade = grade) %>%
+      dplyr::mutate(registration_status_code = status, as_of_date = as.Date("2023-01-20"))
+  }
+  dplyr::bind_rows(
+    row("S1", 202180L, "F"), row("S1", 202280L, "A"),
+    row("S2", 202110L, "F"), row("S2", 202280L, "F"),
+    row("S3", 202180L, "A"), row("S3", 202280L, "B"),
+    row("S4", 202080L, "F"), row("S4", 202180L, "A"), row("S4", 202280L, "A"),
+    row("S5", 202180L, NA_character_, status = "DR"), row("S5", 202280L, "A"),
+    row("S6", 202180L, "F", campus = "EA"), row("S6", 202280L, "A"),
+    row("S7", 202280L, "F"), row("S7", 202280L, "A", campus = "EA"),
+    row("S8", 202180L, NA_character_, status = "DW"), row("S8", 202280L, "A"),
+    row("S9", 202180L, "F", course = "HIST 1110"), row("S9", 202280L, "A"),
+    row("S10", 202280L, "A"))
+})

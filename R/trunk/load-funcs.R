@@ -111,6 +111,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("branches/degrees.R")
   source_file("branches/course-attempts.R")
   source_file("branches/dfw-scope.R")            # the DFW dashboard's scoped attempts and counts
+  source_file("branches/repeat-attempts.R")      # which attempts are repeats after a DFW grade
   source_file("branches/section-formats.R")      # each row's format: how long its section ran and how it was delivered
   source_file("branches/history-screen.R")       # a course-term against its earlier offerings: Regstats' and Drops' screen
   source_file("branches/drop-students.R")        # the course-term counts of drops, by the group each student was in
@@ -209,6 +210,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("cones/drop-courses.R")        # each course's drops in one term against its earlier offerings
   source_file("cones/course-format-comparison.R") # the same course in two formats, like with like
   source_file("cones/dfw-course-board.R")        # the courses ranked by DFW grades, with their trends
+  source_file("cones/repeat-courses.R")          # the courses students take again after a DFW grade
   source_file("cones/dfw-section-spread.R")      # whether a course's sections agree on its DFW rate
   source_file("cones/dfw-group-gaps.R")          # which groups of students get DFW grades in more of their courses
   source_file("cones/dfw-other-courses.R")       # whose students get DFW grades in more of their other courses

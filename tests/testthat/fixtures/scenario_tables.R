@@ -5093,3 +5093,8 @@ rd01_student_terms <- local({
       quality_points = 36, graded_hours = 12, cumulative_quality_points = 126, cumulative_graded_hours = 42,
       timeline_valid = TRUE)
 })
+
+# ── test-repeat-courses.R ───────────────────────────────────────────────────────
+
+# RC01's attempt table, built to DF01's edges (graded through Fall 2022).
+rc_attempts <- keyed_attempts(cedar_registrations_rc, df01_edges)
