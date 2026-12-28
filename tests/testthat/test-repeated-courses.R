@@ -13,17 +13,35 @@ test_that("courses are ranked by repeats or by share, from the listed ones", {
   r <- get_repeat_courses(rc_attempts, c(df01_fall_opt, list(min_window_n = 1L, min_kind_n = 1L)))
   # The change: a small course where half the attempts are repeats.
   small <- r$courses[1, ]
-  small$subject_course <- "MATH 1350"; small$n_attempts <- 4L; small$n_repeat <- 2L; small$repeat_pct <- 50
+  small$subject_course <- "MATH 1350"; small$n_attempts <- 4L; small$n_repeat <- 2L; small$n_repeat_pass <- 1L; small$repeat_pct <- 50
   r$courses <- dplyr::bind_rows(r$courses, small)
   expect_equal(repeat_course_table(r, "count")$subject_course, c("MATH 1220", "MATH 1350"))
   expect_equal(repeat_course_table(r, "rate")$subject_course, c("MATH 1350", "MATH 1220"))
   expect_equal(repeat_course_table(r)$repeat_pass[[1]], 0.8)
-  passes <- prepare_repeat_pass_plot_data(r)
-  expect_equal(passes$pct[passes$label == "MATH 1220 (ABQ)"], c(50, 80))
-  # A course with too few repeats for a pass rate has no bars there.
-  r$courses$repeat_pass_pct[r$courses$subject_course == "MATH 1350"] <- NA
-  expect_false("MATH 1350 (ABQ)" %in% prepare_repeat_pass_plot_data(r)$label)
+  # Repeats 4 of 5, first attempts 4 of 8: 30 points, in favour of repeats.
+  expect_equal(repeat_course_table(r)$gap_pts[[1]], 30)
   expect_error(repeat_course_table(r, "name"), "by must be")
+})
+
+test_that("pass rates come lowest first or widest gap first, from courses with enough repeats", {
+  r <- get_repeat_courses(rc_attempts, c(df01_fall_opt, list(min_window_n = 1L, min_kind_n = 1L)))
+  # The change: four courses in place of MATH 1220. A passes least; B is
+  # furthest behind; D has one repeat too few to be drawn and would lead both.
+  one <- function(course, repeats, k_repeat, k_first) {
+    dplyr::mutate(r$courses[1, ], subject_course = course, n_attempts = 200L, n_repeat = repeats, n_first = 100L,
+                  n_repeat_pass = k_repeat, n_first_pass = k_first,
+                  repeat_pass_pct = 100 * k_repeat / repeats, first_pass_pct = k_first)
+  }
+  r$courses <- dplyr::bind_rows(one("A 1", 20L, 4L, 40L), one("B 1", 40L, 16L, 90L), one("C 1", 50L, 40L, 85L),
+                                one("D 1", 19L, 0L, 99L))
+  low <- prepare_repeat_pass_plot_data(r, "lowest")
+  expect_equal(low$row, c("A 1 (ABQ) \u00b7 20 repeats", "B 1 (ABQ) \u00b7 40 repeats", "C 1 (ABQ) \u00b7 50 repeats"))
+  expect_equal(low$repeat_pct, c(20, 40, 80))
+  wide <- prepare_repeat_pass_plot_data(r, "gap")
+  expect_equal(wide$gap, c(-50, -20, -5))
+  expect_match(wide$row[[1]], "^B 1")
+  expect_equal(nrow(prepare_repeat_pass_plot_data(r, "gap", n = 2L)), 2L)
+  expect_error(prepare_repeat_pass_plot_data(r, "count"), "order must be")
 })
 
 test_that("a scope is one scope whatever order it was picked in", {

@@ -62,10 +62,14 @@ repeatedCoursesUI <- function(id, campuses, colleges, departments) {
           uiOutput(ns("courses_chart"))),
         dashboard_subsection(
           "Do They Pass?",
-          "The same courses: the share of repeats that passed, beside the share of first attempts that did.",
+          "Of the courses with 20 repeats or more, where do the fewest repeats pass, and where do they fall furthest behind first attempts?",
+          radioButtons(ns("pass_order"), "Show first", choices = REPEAT_PASS_ORDERS, inline = TRUE),
+          cedar_chart_hint(
+            "A green dot far to the left may mark a course where a second try needs more support than the first one had.",
+            "users/repeated-courses#reading-do-they-pass"),
           uiOutput(ns("pass_chart"))),
         cedar_data_panel(reactable::reactableOutput(ns("course_table")),
-                         description = "Every course with a repeat, in the charts' order."))
+                         description = "Every course with a repeat, in the first chart's order."))
     )
   )
 }
@@ -102,6 +106,7 @@ repeatedCoursesServer <- function(id, attempts, dims, edges, active) {
         })
       })
     })
+    pass_order <- reactive({ req(input$pass_order %in% REPEAT_PASS_ORDERS); input$pass_order })
     rank <- reactive({ req(input$rank %in% REPEATED_COURSES_RANKS); input$rank })
 
     output$scope <- renderUI({ r <- result(); req(r); headcount_scope_bar(describe_repeated_courses_scope(r, dims)) })
@@ -124,7 +129,7 @@ repeatedCoursesServer <- function(id, attempts, dims, edges, active) {
 
     # A chart where its courses have bars to draw, or what to say in its place.
     bars <- reactive({ r <- result(); req(r); prepare_repeat_course_bars(r, rank()) })
-    passes <- reactive({ r <- result(); req(r); prepare_repeat_pass_plot_data(r, rank()) })
+    passes <- reactive({ r <- result(); req(r); prepare_repeat_pass_plot_data(r, pass_order()) })
     output$courses_chart <- renderUI({
       if (nrow(bars()) == 0L) return(empty_state("No course here has a repeat in these terms."))
       plotly::plotlyOutput(session$ns("courses_plot"), height = "460px")
@@ -132,23 +137,26 @@ repeatedCoursesServer <- function(id, attempts, dims, edges, active) {
     output$courses_plot <- plotly::renderPlotly({ req(nrow(bars()) > 0L); plot_repeat_course_bars(bars()) })
     output$pass_chart <- renderUI({
       if (nrow(passes()) == 0L) {
-        return(empty_state(paste0("None of these courses has ", result()$meta$min_kind_n, " repeats to give a pass rate for.")))
+        return(empty_state(paste0("No course here has ", REPEAT_PASS_MIN_N, " repeats in these terms. ",
+                                  "The table below gives a pass rate from ", result()$meta$min_kind_n, ".")))
       }
-      plotly::plotlyOutput(session$ns("pass_plot"), height = "560px")
+      plotly::plotlyOutput(session$ns("pass_plot"), height = paste0(repeat_pass_plot_height(nrow(passes())), "px"))
     })
     output$pass_plot <- plotly::renderPlotly({ req(nrow(passes()) > 0L); plot_repeat_pass(passes()) })
     output$course_table <- reactable::renderReactable({
       r <- result(); req(r)
-      .dfw_rates_table(repeat_course_table(r, rank()), list(
+      d <- repeat_course_table(r, rank())
+      .dfw_rates_table(d[setdiff(names(d), "chance")], list(
         subject_course = reactable::colDef(name = "Course", minWidth = 120),
         campus = reactable::colDef(name = "Campus", minWidth = 80),
         n_attempts = cedar_count_coldef("Attempts"),
         n_repeat = cedar_count_coldef("Repeats"),
         repeat_share = cedar_percent_coldef("Share"),
         repeat_pass = cedar_percent_coldef("Repeats"),
-        first_pass = cedar_percent_coldef("First attempts")),
+        first_pass = cedar_percent_coldef("First attempts"),
+        gap_pts = cedar_points_coldef("Gap", chance = d$chance, minWidth = 120)),
         searchable = TRUE,
-        columnGroups = list(reactable::colGroup(name = "Passed", columns = c("repeat_pass", "first_pass"))))
+        columnGroups = list(reactable::colGroup(name = "Passed", columns = c("repeat_pass", "first_pass", "gap_pts"))))
     })
     result
   })

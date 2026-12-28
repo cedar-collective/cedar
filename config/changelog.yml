@@ -21,7 +21,7 @@ changelog:
         text: "Home leads with one featured question, a different one each visit: something CEDAR answers by comparing groups of students or following them over time, with a few sentences on how it goes about it. The other questions are in the cards below it, each under its topic, with a new one on courses students fail more often when they take them together."
         tab: "home"
       - kind: new
-        text: "Repeated Courses, a new page under Bird's Eye: which courses students take again after a D, F or W, how large a share of each course's students are repeating it, and how often they pass beside students taking it for the first time. Pick a college or a department to read its own courses."
+        text: "Repeated Courses, a new page under Bird's Eye: which courses students take again after a D, F or W, how large a share of each course's students are repeating it, and how often they pass beside students taking it for the first time, with the courses where the fewest pass, or where they fall furthest behind, listed first. Pick a college or a department to read its own courses."
         tab: "repeated-courses"
       - kind: easier
         text: "A link to Graduation opens on the tab it was copied from, such as Has the Credits, and the question on Home about credits past 120 goes straight to that tab."

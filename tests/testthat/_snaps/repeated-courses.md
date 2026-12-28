@@ -55,10 +55,13 @@
       [3] "Passed is the share of attempts that ended in a C or better, or CR. It is given for a course's repeats and for its first attempts: students with no earlier attempt in it."                                                       
       
       $left_out
-      [1] "A course dropped before the drop deadline is not an attempt, and does not make the next one a repeat."                                          
-      [2] "A student who passed a course and takes it again is in the attempts and is not a repeat."                                                       
-      [3] "A course with fewer than 20 attempts is not listed, and a pass rate over fewer than 10 attempts is not given."                                  
-      [4] "The data begins in Fall 2020. A student who did not pass a course before then, or at another institution, looks like a first-time student here."
+      [1] "A course dropped before the drop deadline is not an attempt, and does not make the next one a repeat."                                                                                                                                             
+      [2] "A student who passed a course and takes it again is in the attempts and is not a repeat."                                                                                                                                                          
+      [3] "A course with fewer than 20 attempts is not listed, and a pass rate over fewer than 10 attempts is not given. The Do They Pass? chart draws courses with 20 repeats or more: in a smaller course one student moves the rate by more than 5 points."
+      [4] "The data begins in Fall 2020. A student who did not pass a course before then, or at another institution, looks like a first-time student here."                                                                                                   
+      
+      $compare
+      [1] "The gap is the repeats' pass rate minus the first attempts', in points. The ± after it is how far it could move just from which students happened to take the course (two standard errors)."
       
       $caution
       [1] "Students repeating a course have already not passed it once, so the gap between the two pass rates does not show what repeating a course does."

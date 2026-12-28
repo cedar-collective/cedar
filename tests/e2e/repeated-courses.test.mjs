@@ -35,9 +35,25 @@ try {
 
   const byCount = (await chart('courses_plot'))[0];
   ok(byCount.x.every((v, i) => i === 0 || v <= byCount.x[i - 1]), 'the courses come most repeats first');
-  const pass = await chart('pass_plot');
-  ok(pass.map((t) => t.name).sort().join() === 'First attempts,Repeats' && pass.every((t) => t.x.every((v) => v >= 0 && v <= 100)),
-     'each course has a pass rate for repeats and for first attempts');
+  const passTrace = async (name) => (await chart('pass_plot')).find((t) => t.name === name);
+  const low = await passTrace('Repeats');
+  ok(low && low.x.length > 1 && low.x.every((v, i) => i === 0 || v >= low.x[i - 1]) &&
+     (await passTrace('First attempts'))?.x.length === low.x.length,
+     'each course has both pass rates, the lowest among repeats first');
+  const range = () => page.evaluate((el) => JSON.stringify(document.getElementById(el)?._fullLayout?.xaxis?.range), `${NS}pass_plot`);
+  const before = await range();
+  await page.evaluate((ns) => document.querySelector(`input[name="${ns}pass_order"][value="gap"]`).click(), NS);
+  // One course can lead both orders, so the whole order is compared.
+  const reordered = await waitFor(page, (el, was) => {
+    const t = document.getElementById(el)?.data?.find((d) => d.name === 'Repeats');
+    return !!t && t.y.join() !== was;
+  }, { timeout: 60000, args: [`${NS}pass_plot`, low.y.join()] });
+  ok(reordered, 'Widest gap puts the courses in another order');
+  await waitForIdle(page, { timeout: 60000 });
+  const wideR = await passTrace('Repeats'), wideF = await passTrace('First attempts');
+  const gaps = wideR.x.map((v, i) => v - wideF.x[i]);
+  ok(gaps.every((g, i) => i === 0 || g >= gaps[i - 1] - 1e-9) && await range() === before,
+     'by gap, the furthest behind first attempts comes first, on the same scale');
   const table = await readReactable(page, `${NS}course_table`, { limit: 5 });
   ok(byCount.y[0].startsWith(table.rows[0][0]), `the table is in the chart's order (${table.rows[0][0]})`);
   const bands = bandsFault(await readBands(page, `${NS}course_table`));

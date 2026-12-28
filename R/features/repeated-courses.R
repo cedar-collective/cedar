@@ -12,13 +12,18 @@
 #   repeated_courses_opt(scope, edges)
 #   describe_repeated_courses_scope(r, dims), prepare_repeat_share_plot_data(r),
 #   repeat_course_table(r, by), prepare_repeat_course_bars(r, by),
-#   plot_repeat_course_bars(bars), prepare_repeat_pass_plot_data(r, by),
+#   plot_repeat_course_bars(bars), prepare_repeat_pass_plot_data(r, order),
 #   plot_repeat_pass(plot_data), repeated_courses_method_notes(r, section)
 
 REPEATED_COURSES_TERM_TYPES <- c(Fall = "fall", Spring = "spring", Summer = "summer")
 REPEATED_COURSES_LEVELS <- c("lower", "upper")
 REPEATED_COURSES_RANKS <- c("Most repeats" = "count", "Largest share of attempts" = "rate")
 REPEATED_COURSES_CHART_N <- 15L
+# How Do They Pass? orders its courses, and the fewest repeats it draws one for:
+# under 20, one student moves the rate by more than 5 points, and the lowest
+# rates are the smallest courses'.
+REPEAT_PASS_ORDERS <- c("Lowest pass rate" = "lowest", "Widest gap" = "gap")
+REPEAT_PASS_MIN_N <- 20L
 # A term is drawn when the data holds the whole year before it.
 REPEATS_HISTORY_TERMS <- 100L
 
@@ -88,9 +93,12 @@ prepare_repeat_share_plot_data <- function(r) {
 #' The table behind both charts: every listed course with a repeat
 repeat_course_table <- function(r, by = "count") {
   rows <- .repeat_ranked(r, by)
+  gap <- rate_gap_chance(rows$n_repeat_pass, rows$n_repeat, rows$n_first_pass, rows$n_first)
+  known <- !is.na(rows$repeat_pass_pct) & !is.na(rows$first_pass_pct)
   tibble::tibble(subject_course = rows$subject_course, campus = rows$campus, n_attempts = rows$n_attempts,
                  n_repeat = rows$n_repeat, repeat_share = rows$repeat_pct / 100,
-                 repeat_pass = rows$repeat_pass_pct / 100, first_pass = rows$first_pass_pct / 100)
+                 repeat_pass = rows$repeat_pass_pct / 100, first_pass = rows$first_pass_pct / 100,
+                 gap_pts = ifelse(known, gap$gap, NA_real_), chance = ifelse(known, gap$chance, NA_real_))
 }
 
 #' The first courses in the order picked, a bar each
@@ -117,33 +125,65 @@ plot_repeat_course_bars <- function(bars) {
                  yaxis = list(title = "", categoryorder = "array", categoryarray = rev(bars$label)))
 }
 
-#' The same courses' two pass rates: a row per course and kind that has one
-prepare_repeat_pass_plot_data <- function(r, by = "count", n = REPEATED_COURSES_CHART_N) {
-  rows <- utils::head(.repeat_ranked(r, by), n)
-  rows <- rows[!is.na(rows$repeat_pass_pct) & !is.na(rows$first_pass_pct), , drop = FALSE]
-  one <- function(kind, pct, k) tibble::tibble(label = rows$label, kind = kind, pct = pct, n = k)
-  dplyr::bind_rows(one("First attempts", rows$first_pass_pct, rows$n_first),
-                   one("Repeats", rows$repeat_pass_pct, rows$n_repeat))
+#' The courses' two pass rates, a row a course, in the order picked
+#'
+#' @param r get_repeat_courses() output.
+#' @param order One of REPEAT_PASS_ORDERS: the lowest pass rate among repeats
+#'   first, or the widest gap below first attempts first.
+#' @param n The most courses drawn.
+#' @return The listed courses with REPEAT_PASS_MIN_N repeats and a rate for
+#'   first attempts too: `row` (course, campus and its repeats), `repeat_pct`,
+#'   `first_pct`, `gap` (repeats minus first attempts, points), `hover_repeat`
+#'   and `hover_first`.
+prepare_repeat_pass_plot_data <- function(r, order = "lowest", n = REPEATED_COURSES_CHART_N) {
+  if (length(order) != 1L || !order %in% REPEAT_PASS_ORDERS) {
+    stop("[repeated-courses.R] order must be one of ", paste(REPEAT_PASS_ORDERS, collapse = ", "), ".", call. = FALSE)
+  }
+  rows <- .repeat_ranked(r, "count")
+  rows <- rows[rows$n_repeat >= REPEAT_PASS_MIN_N & !is.na(rows$repeat_pass_pct) & !is.na(rows$first_pass_pct), , drop = FALSE]
+  behind <- rate_gap_chance(rows$n_repeat_pass, rows$n_repeat, rows$n_first_pass, rows$n_first)
+  d <- tibble::tibble(
+    row = paste0(rows$label, " \u00b7 ", fmt_count(rows$n_repeat), " repeats"),
+    repeat_pct = rows$repeat_pass_pct, first_pct = rows$first_pass_pct, gap = behind$gap,
+    hover_repeat = paste0(rows$label, "<br>Repeats: ", fmt_count(rows$n_repeat_pass), " of ", fmt_count(rows$n_repeat),
+                          " passed (", sprintf("%.1f%%", rows$repeat_pass_pct), ")<br>",
+                          fmt_points(behind$gap, chance = behind$chance), " against first attempts"),
+    hover_first = paste0(rows$label, "<br>First attempts: ", fmt_count(rows$n_first_pass), " of ", fmt_count(rows$n_first),
+                         " passed (", sprintf("%.1f%%", rows$first_pass_pct), ")"))
+  utils::head(d[if (order == "gap") order(d$gap) else order(d$repeat_pct), , drop = FALSE], n)
 }
 
-#' @param plot_data prepare_repeat_pass_plot_data() output.
+#' Each course's two pass rates as two dots on one line, the percent beside each
+#'
+#' The axis is 0 to 100% in every order and scope, so a dot means the same
+#' wherever it is drawn.
+#' @param plot_data prepare_repeat_pass_plot_data() output, at least one row.
 plot_repeat_pass <- function(plot_data) {
-  colors <- c("First attempts" = CEDAR_SEMANTIC_COLORS[["reference"]], "Repeats" = unname(CEDAR_PALETTE)[[1]])
-  p <- plotly::plot_ly()
-  # Drawn from the bottom up, so Repeats stands over First attempts.
-  for (kind in names(colors)) {
-    d <- plot_data[plot_data$kind == kind, , drop = FALSE]
-    p <- plotly::add_trace(
-      p, x = d$pct, y = d$label, type = "bar", orientation = "h", name = kind, marker = list(color = colors[[kind]]),
-      text = sprintf("%.0f%%", d$pct), textposition = "outside", cliponaxis = FALSE,
-      hovertext = paste0(d$label, "<br>", kind, ": ", sprintf("%.1f%%", d$pct), " passed, of ", fmt_count(d$n)),
-      hoverinfo = "text")
-  }
-  plotly::layout(p, barmode = "group", margin = list(l = 140, r = 40),
-                 xaxis = list(title = "Passed", ticksuffix = "%", range = c(0, 105)),
-                 yaxis = list(title = "", categoryorder = "array", categoryarray = rev(unique(plot_data$label))),
-                 legend = c(.dfw_plot_legend, list(traceorder = "reversed")))
+  if (nrow(plot_data) == 0L) stop("[repeated-courses.R] plot_repeat_pass() needs a course to draw.", call. = FALSE)
+  first <- CEDAR_SEMANTIC_COLORS[["reference"]]
+  repeats <- unname(CEDAR_PALETTE)[[1]]
+  rows <- plot_data$row
+  # Each percent on the outer side of its dot, so the two never meet.
+  lower <- plot_data$repeat_pct <= plot_data$first_pct
+  side <- function(left) ifelse(left, "middle left", "middle right")
+  p <- plotly::plot_ly(height = repeat_pass_plot_height(nrow(plot_data)))
+  p <- plotly::add_trace(
+    p, x = c(rbind(plot_data$repeat_pct, plot_data$first_pct, NA)), y = c(rbind(rows, rows, NA)),
+    type = "scatter", mode = "lines", line = list(color = first, width = 1.5), showlegend = FALSE, hoverinfo = "skip")
+  dots <- function(p, x, name, color, left, hover) plotly::add_trace(
+    p, x = x, y = rows, type = "scatter", mode = "markers+text", name = name, marker = list(color = color, size = 10),
+    text = paste0("  ", sprintf("%.0f%%", x), "  "), textposition = side(left), cliponaxis = FALSE,
+    hovertext = hover, hoverinfo = "text")
+  p <- dots(p, plot_data$repeat_pct, "Repeats", repeats, lower, plot_data$hover_repeat)
+  p <- dots(p, plot_data$first_pct, "First attempts", first, !lower, plot_data$hover_first)
+  plotly::layout(
+    p, xaxis = list(title = "Passed", ticksuffix = "%", range = c(-4, 104), tickvals = seq(0, 100, 20), zeroline = FALSE),
+    yaxis = list(title = "", categoryorder = "array", categoryarray = rev(rows), automargin = TRUE),
+    legend = list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom"), margin = list(t = 50))
 }
+
+#' The chart's height in pixels, by its rows
+repeat_pass_plot_height <- function(n_rows) 110L + 26L * as.integer(n_rows)
 
 #' How each section is counted: cedar_method_notes()' arguments
 #' @param section "share" or "courses".
@@ -181,7 +221,12 @@ repeated_courses_method_notes <- function(r, section) {
       "Passed is the share of attempts that ended in a C or better, or CR. It is given for a course's repeats and",
       "for its first attempts: students with no earlier attempt in it.")),
     left_out = c(left_out, paste0("A course with fewer than ", m$min_window_n, " attempts is not listed, and a pass rate over fewer than ",
-                                  m$min_kind_n, " attempts is not given."), before),
+                                  m$min_kind_n, " attempts is not given. The Do They Pass? chart draws courses with ",
+                                  REPEAT_PASS_MIN_N, " repeats or more: in a smaller course one student moves the rate by more than 5 points."),
+                 before),
+    compare = paste(
+      "The gap is the repeats' pass rate minus the first attempts', in points. The \u00b1 after it is how far it could move",
+      "just from which students happened to take the course (two standard errors)."),
     caution = paste(
       "Students repeating a course have already not passed it once, so the gap between the two pass rates does not",
       "show what repeating a course does."),

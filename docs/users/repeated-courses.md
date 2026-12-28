@@ -35,7 +35,20 @@ Press **Show Repeats** to read a new scope.
 | Section | What it shows |
 |---------|---------------|
 | **How Many Are Repeats** | Repeats as a share of each term's attempts. |
-| **Which Courses** | The fifteen courses with the most repeats, or with the largest share of attempts that are repeats, over the latest three terms. Under it, how often those repeats passed, beside first attempts in the same course. Every course is in the table below. |
+| **Which Courses** | The fifteen courses with the most repeats, or with the largest share of attempts that are repeats, over the latest three terms. **Do They Pass?** then sets the repeats' pass rate beside first attempts' for the courses with 20 repeats or more. Every course is in the table below. |
+
+## Reading Do They Pass?
+
+Each course is one row, with its number of repeats beside its name. The green dot is the share of repeats
+that passed, the gray dot the share of first attempts that did, and the line between them is the gap.
+
+- **Lowest pass rate** puts the courses where the fewest repeats pass at the top. Some of these are hard
+  for first-time students too: both dots sit to the left.
+- **Widest gap** puts the courses where repeats fall furthest behind first attempts at the top, including
+  courses most first-time students pass.
+
+A course with 20 repeats can move several points from one student, so read the number beside the name with
+the rate. Hover over a dot for the counts and for how far the gap could move by chance.
 
 ## Reading it with care
 

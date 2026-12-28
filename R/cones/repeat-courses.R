@@ -26,7 +26,7 @@
 #' @return A list: `courses` (a row per campus-course, most repeats first:
 #'   `rank`, `campus`, `subject_course`, `n_attempts`, `n_repeat`,
 #'   `n_after_pass`, `repeat_pct` (of attempts), `n_first`,
-#'   `repeat_pass_pct`, `first_pass_pct` (NA under `min_kind_n`),
+#'   `n_repeat_pass`, `n_first_pass`, `repeat_pass_pct`, `first_pass_pct` (NA under `min_kind_n`),
 #'   `repeat_share`, `cum_share` (of the window's repeats, 0-1), `listed`);
 #'   `terms` (the same counts and rates for every term of the type, all courses
 #'   in scope together); `course_terms` (`n_attempts`, `n_repeat`, `repeat_pct`
@@ -82,12 +82,11 @@ get_repeat_courses <- function(attempts, opt = list()) {
       n_repeat = sum(n_attempts[attempt_kind == "repeat"]),
       n_first = sum(n_attempts[attempt_kind == "first"]),
       n_after_pass = sum(n_attempts[attempt_kind == "after_pass"]),
-      .repeat_pass = sum(n_pass_all[attempt_kind == "repeat"]),
-      .first_pass = sum(n_pass_all[attempt_kind == "first"]),
+      n_repeat_pass = sum(n_pass_all[attempt_kind == "repeat"]),
+      n_first_pass = sum(n_pass_all[attempt_kind == "first"]),
       .groups = "drop") %>%
     dplyr::mutate(repeat_pct = 100 * n_repeat / n_all,
-                  repeat_pass_pct = rate(.repeat_pass, n_repeat),
-                  first_pass_pct = rate(.first_pass, n_first)) %>%
-    dplyr::rename(n_attempts = n_all) %>%
-    dplyr::select(-.repeat_pass, -.first_pass)
+                  repeat_pass_pct = rate(n_repeat_pass, n_repeat),
+                  first_pass_pct = rate(n_first_pass, n_first)) %>%
+    dplyr::rename(n_attempts = n_all)
 }
