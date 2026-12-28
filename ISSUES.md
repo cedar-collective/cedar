@@ -38,6 +38,7 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I158](#i158--a-loading-overlay-stayed-up-once-over-a-repeated-courses-page-that-had-finished) | Defect | Seen once, not reproduced: on Repeated Courses, the overlay stayed up for three minutes after the server had finished a department's result. The same symptom as I149, whose fix is in place. |
 | [I156](#i156--dfw-rates-shows-two-empty-charts-with-no-overlay-when-nothing-is-built-ahead) | Defect | On an app that builds nothing ahead, DFW Rates' two Who Struggles charts stand empty for about a second with no overlay over them, and the `page-loading` suite fails there and on Course Pairs, whose first build outlasts the suite's two minutes. With pages built ahead, as on production, the suite passes. |
 | [I154](#i154--headcount-drops-a-major-picked-while-the-server-is-still-answering-the-department-box) | Defect | On Headcount, a Major picked straight after Department changes can be emptied again when the server is slow: the refill sent for the Department change arrives after the pick and carries the selection the server had before it. Seen once in the sample-data suite on a busy app. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | Defect | `test-ci.R`'s snapshot of `./run-tests.sh`'s "time by stage" masks each duration as `m:ss` but keeps the padding before it, so a stage of ten minutes or more (one more digit, one less space) fails the snapshot. Seen once on a loaded Mac; passes on a rerun. No number in the app is affected |
@@ -181,6 +182,34 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I158 — A loading overlay stayed up once over a Repeated Courses page that had finished
+
+Open; found 2026-12-28 on the local app. Seen once, not reproduced, cause not
+found. Not known on production. The symptom is
+[I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished)'s,
+and that fix is in the code that ran.
+
+In `repeated-courses`, run by `./run-tests.sh --changed` after three other
+suites, Show Repeats was pressed for Mathematics, not built before. The server
+logged the result in 5.4 seconds (17:44:58 UTC, `data/report_timing.csv`). The
+suite gave up at 180 seconds with `shiny-busy=false, pending: none, overlay
+up: repeated_courses-load-loading-overlay`. `data/client_render_timing.csv`
+has no row for that run, so the browser never reached the close
+(`finalizeMeasurement()` in `R/modules/ui-helpers.R`), rather than closing and
+reopening. The container held 3.35 of its 3.8 GiB.
+
+It did not come back in four more runs of the suite, which read the saved
+result, nor in eleven departments built for the first time, eight of them with
+the ranking changed first. One path not ruled out: the close is asked for
+through two `requestAnimationFrame()` calls and has no timer behind them, so a
+browser that stops painting would leave the overlay up. That is a guess; no
+stalled frame was recorded.
+
+If it returns, record the shiny:busy and shiny:idle events, the overlay's
+messages and the frames asked for and run, before changing the shared code.
+
+---
 
 ## I157 — The College page's first build of Arts & Sciences takes about two minutes on the local app
 
