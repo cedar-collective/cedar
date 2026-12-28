@@ -410,6 +410,16 @@ concepts:
     every term, or only in one or two? Is it about the same for Pell-eligible
     and first-generation students, and by gender and by race and ethnicity?
     Does it grow when students also take one particular third course?
+  repeats.share: >-
+    A student who gets a D, F or W in a course often has to take it again. Each
+    point is one term's repeats as a share of every attempt in it: students who
+    had taken the course before, had not passed it, and were trying again. Those
+    seats are planned for twice, and those credits are paid for twice.
+  repeats.courses: >-
+    Some courses hold many repeats because they are large, and some because a
+    large part of their students are there for a second time. The first chart
+    ranks courses either way. The second shows how the second try goes, beside
+    students taking the course for the first time.
   drops.early: >-
     An early drop is a course a student dropped before the drop deadline, in
     the first weeks of the term. It leaves no grade, and the seat is open again

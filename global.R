@@ -699,6 +699,8 @@ cedar_preload_shared_results(c(
          applicants = data_objects[["cedar_applicants"]], programs = data_objects[["cedar_programs"]],
          dims = data_objects[["cedar_dims"]], edges = data_objects[["cedar_edges"]]),
     campuses = cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms),
+  repeated_courses_preload_jobs(data_objects[["cedar_attempts"]], data_objects[["cedar_edges"]],
+                                campuses = cedar_dfw_rates_offers$campuses),
   # Course Formats offers what DFW Rates does: the same campuses and graded terms.
   course_formats_preload_jobs(
     list(attempts = data_objects[["cedar_attempts"]], sections = data_objects[["cedar_sections"]],

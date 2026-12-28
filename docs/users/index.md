@@ -135,6 +135,7 @@ narrowed by campus, college, department or level:
 | **Headcount** | How many unique students are declared in a major/minor/concentration, per term? [Guide →](headcount) |
 | **Gen Ed** | How are Gen Ed courses enrolling, and what grade-outcome patterns are visible? [Guide →](gen-ed) |
 | **DFW Rates** | Is the lower-division DFW rate going up or down, which courses hold the DFW grades, and where do sections disagree? [Guide →](dfw-rates) |
+| **Repeated Courses** | Which courses do students take again after a D, F or W, and how often do they pass? [Guide →](repeated-courses) |
 | **Course Formats** | How do students do in full-term, half-term, online and in-person sections, who takes each, and which colleges teach it? [Guide →](course-formats) |
 | **Retention** | Are students coming back each semester and keeping pace, how much of each entering class is still here from its first semesters on, which warning signs go with not returning, and in which courses does a DFW cost the most? [Guide →](retention) |
 | **Graduation** | Who leaves without a degree and how far along were they, which required courses did they never pass, and who finishes in the summer? [Guide →](graduation) |

@@ -251,6 +251,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
   source_file("features/holds-leaving.R")        # holds and coming back: the payload and its text preview
   source_file("features/holds-leaving-view.R")   # holds and coming back: what its two tabs show
   source_file("features/dfw-dashboard-view.R")         # what the DFW Rates page draws
+  source_file("features/repeated-courses.R")           # what Bird's Eye > Repeated Courses reads and draws
   source_file("features/course-formats.R")             # payload and text preview: Bird's Eye > Course Formats
   source_file("features/course-formats-view.R")        # what the Course Formats page draws
   source_file("features/course-pairs.R")               # payload and text preview: Courses > Course Pairs
@@ -282,6 +283,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/seatfinder.R")
     source_file("modules/cancellations.R")
     source_file("modules/low-enrollment.R")  # Courses > Low Enrollment
+    source_file("modules/repeated-courses.R")  # Bird's Eye > Repeated Courses
     source_file("modules/dfw-rates.R")       # Bird's Eye > DFW Rates
     source_file("modules/course-formats.R")  # Bird's Eye > Course Formats
     source_file("modules/course-pairs.R")    # Courses > Course Pairs

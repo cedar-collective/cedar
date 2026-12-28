@@ -1,0 +1,69 @@
+# the page's words
+
+    Code
+      describe_repeated_courses_scope(r, test_dims)
+    Output
+      $Campus
+      [1] "ABQ"
+      
+      $Department
+      [1] "Mathematics and Statistics"
+      
+      $Courses
+      [1] "undergraduate"
+      
+      $`Courses ranked over`
+      [1] "Fall 2020, Fall 2021, Fall 2022"
+      
+      $Attempts
+      [1] "15"
+      
+      $Repeats
+      [1] "5"
+      
+      $`Grades through`
+      [1] "Fall 2022"
+      
+    Code
+      repeated_courses_method_notes(r, "share")
+    Output
+      $start
+      [1] "We start with every graded attempt and late withdrawal in undergraduate courses, fall terms only, at the campuses and for the colleges or departments picked. An attempt is one student in one course in one term."
+      
+      $count
+      [1] "An attempt is a repeat when the student got a D, F or W in the same course in an earlier term and had not passed it since. The earlier attempt can be in any term and on any campus. A C- counts as not passing, as on DFW Rates."
+      [2] "The share is a term's repeats divided by all its attempts."                                                                                                                                                                       
+      
+      $left_out
+      [1] "A course dropped before the drop deadline is not an attempt, and does not make the next one a repeat."                                                                                                                                                                                                                                                                   
+      [2] "A student who passed a course and takes it again is in the attempts and is not a repeat."                                                                                                                                                                                                                                                                                
+      [3] "The data begins in Fall 2020. A student who did not pass a course before then, or at another institution, looks like a first-time student here. The terms in the first year of the data are left off the line, because most of their repeats cannot be seen. The next few terms still read a little low: a student who came back after more than a year is missed there."
+      
+      $current
+      [1] "Grades are complete through Fall 2022."
+      
+    Code
+      repeated_courses_method_notes(r, "courses")
+    Output
+      $start
+      [1] "We start with every graded attempt and late withdrawal in undergraduate courses, fall terms only, at the campuses and for the colleges or departments picked. An attempt is one student in one course in one term."
+      [2] "The courses are read over Fall 2020, Fall 2021, Fall 2022 together. A course taught on two campuses is two rows."                                                                                                  
+      
+      $count
+      [1] "An attempt is a repeat when the student got a D, F or W in the same course in an earlier term and had not passed it since. The earlier attempt can be in any term and on any campus. A C- counts as not passing, as on DFW Rates."
+      [2] "The share is a course's repeats divided by all its attempts."                                                                                                                                                                     
+      [3] "Passed is the share of attempts that ended in a C or better, or CR. It is given for a course's repeats and for its first attempts: students with no earlier attempt in it."                                                       
+      
+      $left_out
+      [1] "A course dropped before the drop deadline is not an attempt, and does not make the next one a repeat."                                          
+      [2] "A student who passed a course and takes it again is in the attempts and is not a repeat."                                                       
+      [3] "A course with fewer than 20 attempts is not listed, and a pass rate over fewer than 10 attempts is not given."                                  
+      [4] "The data begins in Fall 2020. A student who did not pass a course before then, or at another institution, looks like a first-time student here."
+      
+      $caution
+      [1] "Students repeating a course have already not passed it once, so the gap between the two pass rates does not show what repeating a course does."
+      
+      $current
+      [1] "Grades are complete through Fall 2022."
+      
+

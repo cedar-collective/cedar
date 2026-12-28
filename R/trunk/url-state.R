@@ -63,6 +63,12 @@ CEDAR_SHARE_SPECS <- list(
     fields = c("term_type", "campus", "college", "from_term", "to_term"),
     overlay = "dfw_rates-load-loading-overlay"
   ),
+  "Repeated Courses" = list(
+    slug = "repeated-courses", prefix = "repeated_courses-rc", sep = "_", run = "button",
+    fields = c("term_type", "campus", "college", "dept"),
+    types = list(term_type = "radio"),
+    overlay = "repeated_courses-load-loading-overlay"
+  ),
   "Course Formats" = list(
     slug = "course-formats", prefix = "course_formats-cf", sep = "_", run = "button",
     fields = c("level", "term_type", "campus", "college", "from_term", "to_term", "axis"),
@@ -206,6 +212,7 @@ CEDAR_TAB_SLUGS <- c(
   "low-enrollment"     = "Low Enrollment",  # its own page since 2026-11; was a sub-tab of Enrollment
   "cancellations"      = "Cancellations",
   "dfw-rates"          = "DFW Rates",
+  "repeated-courses"   = "Repeated Courses",
   "course-formats"     = "Course Formats",
   "course-pairs"       = "Course Pairs",
   "drops"              = "Drops",

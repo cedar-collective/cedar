@@ -433,6 +433,12 @@ cedar_home_ui <- function() {
           "percent"
         ),
         cedar_home_card(
+          "Repeated Courses",
+          "Which courses students take again after a D, F or W, and how often they pass, for every college or one department.",
+          "?tab=repeated-courses",
+          "rotate-right"
+        ),
+        cedar_home_card(
           "Course Formats",
           "How students do in full-term, half-term, online and in-person sections, who takes each and which colleges teach it.",
           "?tab=course-formats",
@@ -1746,6 +1752,15 @@ nav_panel(
       dfwRatesUI("dfw_rates", cedar_dfw_rates_offers$campuses, terms = cedar_dfw_rates_offers$terms,
                  colleges = dfw_rates_college_choices(data_objects[["cedar_attempts"]], cedar_dims))
     ), # end DFW Rates nav_panel
+
+    nav_panel(
+      title = "Repeated Courses",
+      icon = icon("rotate-right"),
+      repeatedCoursesUI("repeated_courses", cedar_dfw_rates_offers$campuses,
+                        colleges = dfw_rates_college_choices(data_objects[["cedar_attempts"]], cedar_dims,
+                                                             levels = REPEATED_COURSES_LEVELS),
+                        departments = .dept_choices)
+    ), # end Repeated Courses nav_panel
 
     nav_panel(
       title = "Course Formats",

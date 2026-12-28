@@ -22,6 +22,7 @@ const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok
 // Each with its run button, where it has one.
 const OPENS_WITH_RESULTS = {
   'DFW Rates': 'dfw_rates-dr_button',
+  'Repeated Courses': 'repeated_courses-rc_button',
   'Course Formats': 'course_formats-cf_button',
   'Course Pairs': 'course_pairs-cp_button',
   'Drops': 'drops-dp_button',

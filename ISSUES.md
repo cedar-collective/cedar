@@ -199,6 +199,15 @@ The cause is not found. The container held 3.4 of its 3.8 GiB at the time, so
 swapping is one candidate; the build of a large college is the other. Time the
 page's jobs one by one for AS on a fresh app before changing either.
 
+**Other pages reach the same limit** (2026-12-28, the same Mac). `page-loading`
+failed on Retention, 120 seconds, after three other suites on one app; passed
+all 87 checks on a restarted app; and failed on Course Pairs, 120 seconds, on
+a restarted app serving the commit before. Which page fails changes from run
+to run, so a single failure at 120 seconds here is not evidence about the
+change under test: run the suite alone on a restarted app, then on the commit
+before. After Retention's, Holds also drew empty chart frames for a moment;
+that was seen once and not looked into.
+
 Reproduce: `./rebuild-and-test.sh`, then `node tests/e2e/run-buttons.test.mjs`
 with `cedar_preload_pages <- FALSE` in `config/shiny_config.R`; read
 `docker logs cedar-shiny | grep college_page`.
