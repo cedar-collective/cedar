@@ -321,6 +321,24 @@ test_that("Degree Explorer restores a single degree and starting points without 
   expect_equal(cedar_link_value(state, "Degree Explorer", "math_start"), "algebra")
 })
 
+test_that("a Graduation link carries the tab it was copied from", {
+  spec <- CEDAR_SHARE_SPECS[["Graduation"]]
+  state <- cedar_parse_link_state(paste0("?", cedar_share_query(spec$slug, list(campus = "ABQ", view = "credits"))))
+  expect_equal(cedar_link_tab(state, "Graduation", "view", GRADUATION_VIEWS), "credits")
+  # The controller has nothing to write or wait for: an item here would hold
+  # the link's run until the tab reported a value.
+  expect_null(cedar_restore_item(spec, state$query, "view"))
+  expect_equal(cedar_restore_item(spec, state$query, "campus")$value, "ABQ")
+
+  # A link with no tab names none; a tab the page does not have is told apart;
+  # another page's link names no Graduation tab.
+  expect_null(cedar_link_tab(cedar_parse_link_state("?tab=graduation"), "Graduation", "view", GRADUATION_VIEWS))
+  expect_true(is.na(cedar_link_tab(cedar_parse_link_state("?tab=graduation&view=gone"), "Graduation", "view",
+                                   GRADUATION_VIEWS)))
+  expect_null(cedar_link_tab(cedar_parse_link_state("?tab=retention&view=credits"), "Graduation", "view",
+                             GRADUATION_VIEWS))
+})
+
 test_that("linked server select reads the shared parsed state", {
   state <- cedar_parse_link_state(
     "?tab=course-dynamics&autorun=true&course=CHEM%201215L"

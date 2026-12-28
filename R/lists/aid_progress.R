@@ -73,6 +73,10 @@ GRADUATION_GROUPS <- data.frame(
   stringsAsFactors = FALSE
 )
 
+# The Graduation page's tabs, by the value a link names one with
+# (?tab=graduation&view=credits): a tab a group, then the summer finishers.
+GRADUATION_VIEWS <- c(GRADUATION_GROUPS$group, "summer")
+
 #' The group each student's credits put them in
 #'
 #' The one place a student is put in a group: the students who left are placed

@@ -182,6 +182,29 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 # Defects
 
+## I157 — The College page's first build of Arts & Sciences takes about two minutes on the local app
+
+Open; found 2026-12-28. **Production is not known to be affected**: it builds
+these results ahead, and `run-buttons` passed there the same morning (39
+checks).
+
+On the local app, which builds nothing ahead, `college_page` for every college
+logs 4 to 7 seconds and the run that follows, for the carried college AS, logs
+145, 111 and 113 seconds in three runs. `connect()` and `waitForIdle()` give
+up at 120, so `run-buttons` stops after 30 checks with the College overlay up.
+It is not the Graduation tab links that were being tested: the third run
+served commit 12a89c87, without them, and stopped at the same place.
+
+The cause is not found. The container held 3.4 of its 3.8 GiB at the time, so
+swapping is one candidate; the build of a large college is the other. Time the
+page's jobs one by one for AS on a fresh app before changing either.
+
+Reproduce: `./rebuild-and-test.sh`, then `node tests/e2e/run-buttons.test.mjs`
+with `cedar_preload_pages <- FALSE` in `config/shiny_config.R`; read
+`docker logs cedar-shiny | grep college_page`.
+
+---
+
 ## I156 — DFW Rates shows two empty charts with no overlay when nothing is built ahead
 
 **Status:** open.

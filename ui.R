@@ -95,7 +95,7 @@ cedar_home_questions <- function(questions) {
       cedar_link_card_title(entry[["question"]]),
       cedar_link_card_text(entry[["description"]]),
       cedar_link_card_meta(paste("Opens", CEDAR_TAB_SLUGS[[entry[["tab"]]]]), icon("arrow-right")),
-      href = paste0("?tab=", entry[["tab"]]), stripe = TRUE, feature = TRUE,
+      href = home_question_href(entry), stripe = TRUE, feature = TRUE,
       hook = c("cedar-home-feature", if (i != first) "is-hidden"),
       attrs = list(`data-question` = i, `data-words` = entry[["question"]])
     )
@@ -109,7 +109,7 @@ cedar_home_questions <- function(questions) {
       cedar_link_card(
         cedar_card_eyebrow(entry[["topic"]]),
         cedar_link_card_title(entry[["question"]]),
-        href = paste0("?tab=", entry[["tab"]])
+        href = home_question_href(entry)
       )
     )
   })

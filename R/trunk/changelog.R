@@ -105,6 +105,16 @@ validate_home_questions <- function(questions) {
       stop("[changelog.R] Home question ", i, " opens ", page, " and says its answer is at: ", entry[["where"]],
            call. = FALSE)
     }
+    if ("view" %in% names(entry)) {
+      view <- entry[["view"]]
+      if (!is.character(view) || length(view) != 1L || is.na(view) || !grepl("^[a-z0-9-]+$", view)) {
+        stop("[changelog.R] Home question ", i, " has a `view` that is not a tab's value.", call. = FALSE)
+      }
+      if (!identical(CEDAR_SHARE_SPECS[[page]]$types[["view"]], "tab")) {
+        stop("[changelog.R] Home question ", i, " names a tab inside ", page, ", whose links cannot open one ",
+             "(CEDAR_SHARE_SPECS in R/trunk/url-state.R).", call. = FALSE)
+      }
+    }
     if ("description" %in% names(entry)) {
       description <- entry[["description"]]
       if (!is.character(description) || length(description) != 1L || is.na(description) ||
@@ -119,6 +129,11 @@ validate_home_questions <- function(questions) {
          call. = FALSE)
   }
   questions
+}
+
+# The link a Home question opens: its page, on its tab when it names one.
+home_question_href <- function(entry) {
+  paste0("?tab=", entry[["tab"]], if (!is.null(entry[["view"]])) paste0("&view=", entry[["view"]]))
 }
 
 # Which questions can stand in Home's wide box: those with a description.

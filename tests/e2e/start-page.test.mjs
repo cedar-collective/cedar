@@ -45,7 +45,7 @@ try {
     text: a.querySelector('.link-card-title')?.innerText.trim() || '',
     topic: a.querySelector('.card-eyebrow')?.innerText.trim() || '',
   })));
-  ok(questions.length >= 3 && questions.every((q) => /^\?tab=[a-z0-9-]+$/.test(q.href) && q.text.endsWith('?') && q.topic.length > 0),
+  ok(questions.length >= 3 && questions.every((q) => /^\?tab=[a-z0-9-]+(&view=[a-z0-9-]+)?$/.test(q.href) && q.text.endsWith('?') && q.topic.length > 0),
      `Home features ${questions.length} questions, each under its topic and with its page`);
   ok(await page.evaluate(() => {
     const strip = document.querySelector('.cedar-home-questions');
@@ -91,7 +91,7 @@ try {
     // The page itself, not the menu it sits in: a menu's own link is active too.
     const opened = await page.evaluate(() => (document.querySelector('#main_navbar .dropdown-item.active') ||
       document.querySelector('#main_navbar .nav-link.active:not(.dropdown-toggle)'))?.textContent.trim() || '');
-    ok(`?tab=${await tabOf()}` === first.href && opened.length > 0 && first.page === opened,
+    ok(`?tab=${await tabOf()}` === first.href.split('&')[0] && opened.length > 0 && first.page === opened,
        `the featured question opens the page it names (${first.page}; opened ${opened})`);
     await connect(page, { tab: 'home' });
   }

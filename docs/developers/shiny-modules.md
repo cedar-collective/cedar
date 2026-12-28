@@ -462,6 +462,8 @@ cedar_linked_server_selectize(
 
 A short list a page builds for one course (Course Dynamics' Other Courses, its Topics) is sent whole with the page and is not this box.
 
+**A tab inside a page is module-owned too.** A link can name the tab it was copied from: declare a key as `type = "tab"` (Graduation's is `view`), send the tabset's value from the module's `values_fn`, and open it with `cedar_linked_tab(session, spec_title, key, tabs, open)`, which hands the module the tab's name once, when the link state arrives and before the link's run. The controller neither writes nor waits for a `tab` field: a tabset drawn with a page's result does not exist while the other fields are restored, and an item waited for would hold the run forever. `open` calls `nav_select()` where the tabset is always there, or sets what the tabset is drawn from. Where a tab builds its own result when it is open, the server reads the linked tab as the open one until the browser reports it (Graduation's `linked_view`), so the first tab is not built on the way. `tabs` is the page's own tab values: a link naming one the page no longer has opens its first tab and says so. A question on Home opens its page on a tab with `view` (`config/home_questions.yml`).
+
 **Headcount is deliberately not deep-linkable in 1.0.** Its six server-side selectizes cascade (college → department → major/minor/concentration). It has no `CEDAR_SHARE_SPECS` entry and no copy button. Adding it requires declaring the full field order and verifying every cascade in the running app; partial restoration is not acceptable.
 
 **Headcount program intersections are per student and term.**

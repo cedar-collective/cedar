@@ -289,9 +289,18 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
     run <- cedar_run_trigger(input, session, "button", spec_title = "Graduation")
     shown <- cedar_shown_scope(input, session, run, active, c("campus", "college", "level"),
                                spec_title = "Graduation")
+    # A link can name a tab (view). Until the browser has it open, the server
+    # reads that tab as the open one, so the first tab is not built on the way.
+    linked_view <- reactiveVal(NULL)
+    cedar_linked_tab(session, "Graduation", "view", tabs = GRADUATION_VIEWS, open = function(tab) {
+      if (identical(isolate(input$view), tab)) return()
+      linked_view(tab)
+      nav_select("view", tab, session = session)
+    })
+    observeEvent(input$view, if (identical(input$view, linked_view())) linked_view(NULL))
     open_tab <- function(tab) {
       force(tab)
-      reactive(isTRUE(active()) && identical(input$view, tab))
+      reactive(isTRUE(active()) && identical(linked_view() %||% input$view, tab))
     }
     overlay <- session$ns("load")
 
@@ -325,7 +334,7 @@ graduationServer <- function(id, student_terms, programs, degrees, terms, dims, 
 
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Graduation",
                             values_fn = function() list(campus = input$campus, college = input$college,
-                                                        level = input$level))
+                                                        level = input$level, view = input$view))
 
     output$scope <- renderUI({ g <- groups(); req(g); headcount_scope_bar(describe_graduation_groups(g)) })
 

@@ -8,6 +8,10 @@
 #             R/trunk/url-state.R)
 #   topic     what the question is about, in a reader's words and not a page's
 #             name: the small label over it. One each; a few questions share one.
+#   view      optional: the tab inside that page the question opens on, by the
+#             value the page's own links use, for a page whose links can name a
+#             tab (a `view` field in CEDAR_SHARE_SPECS). Without one the page
+#             opens on its first tab.
 #   where     where the answer is, as the menus and the page's tabs name it.
 #             Not shown: it says which tab of the page the question is about.
 #
@@ -28,6 +32,7 @@ questions:
   - question: "Where are students piling up credits past the 120 a degree asks for?"
     topic: "Finishing a degree"
     tab: "graduation"
+    view: "credits"
     where: "Bird's Eye > Graduation > Has the Credits"
     description: >-
       Most bachelor's degrees ask for 120 credits, and some students pass that

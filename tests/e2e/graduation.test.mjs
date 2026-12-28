@@ -22,7 +22,7 @@
 // graduates furthest past its total took more often (graduation-past-total.R),
 // and each spring's graduates by credits. Then the
 // summer finishers' tab; a college, run on one tab and read again on another;
-// the home card's link; and a copied link that restores and runs, its overlay
+// the home card's link; a link that names a tab, opened on it; and a copied link that restores and runs, its overlay
 // closing on a scope already built.
 //
 //   node tests/e2e/graduation.test.mjs
@@ -590,6 +590,34 @@ try {
   const overlayShut = await waitFor(page, (ns) => getComputedStyle(document.getElementById(`${ns}load-loading-overlay`)).display === 'none',
                                     { timeout: 30000, args: [NS] });
   ok(overlayShut, 'a link to a scope already built leaves no overlay open, an old credit line in it ignored');
+
+  // A link that names a tab opens on it, with the first tab never built; a
+  // copied link names the tab open; a tab the page lacks is said to be so.
+  const openView = () => page.evaluate((ns) => document.querySelector(`#${ns}view .nav-link.active`)?.getAttribute('data-value') || '', NS);
+  await connect(page, { tab: 'home' });
+  const toTab = await page.evaluate(() => [...document.querySelectorAll('.cedar-home-questions-list a')]
+    .map((a) => a.getAttribute('href')).find((h) => /^\?tab=graduation&view=/.test(h)) || '');
+  ok(toTab === '?tab=graduation&view=credits', `a Home question links to a tab of Graduation (${toTab})`);
+  await connect(page, { tab: 'graduation', search: toTab, expect: 'Graduation' });
+  await waitOverview();
+  await waitTab('credits');
+  ok(await openView() === 'credits', `that link opens on Has the Credits (${await openView()})`);
+  const firstBuilt = await page.evaluate(withPlot((id) => !!plot(id)?.data?.length), `${NS}close-series_plot`);
+  ok(!firstBuilt, 'and the first tab was not built on the way');
+  await clickSubTab(page, GROUPS[0][1]);
+  await waitTab('close');
+  ok(await openView() === 'close', 'another tab opens and reads as usual afterwards');
+  // The message stays up for 8 seconds, less than a page's start can take, so
+  // every message is recorded from the document's first moment.
+  await page.evaluateOnNewDocument(() => {
+    window.__cedarMessages = [];
+    new MutationObserver(() => document.querySelectorAll('.shiny-notification')
+      .forEach((n) => window.__cedarMessages.push(n.innerText))).observe(document, { childList: true, subtree: true });
+  });
+  await connect(page, { tab: 'graduation', search: 'tab=graduation&view=gone', expect: 'Graduation' });
+  const said = await waitFor(page, () => window.__cedarMessages.some((t) => /names a tab that Graduation does not have/.test(t)),
+                             { timeout: 60000 });
+  ok(said && await openView() === 'close', 'a tab the page does not have opens the first one and says so');
 
   // A copied link restores the controls and runs them.
   if (firstCollege) {
