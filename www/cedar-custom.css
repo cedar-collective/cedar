@@ -892,6 +892,11 @@ body.cedar-shiny-disconnected #shiny-disconnected-overlay {
   height: 100%;
 }
 .cedar-home-questions-list .link-card-title { font-weight: 500; }
+/* In the box and the cards alike, the label over a question is green and the
+   question is the page's own text colour. */
+.cedar-home-questions .card-eyebrow,
+.cedar-home-questions .card-scope { color: var(--text-green); }
+.cedar-home-questions .link-card-title { color: var(--bs-body-color); }
 @media (max-width: 980px) {
   .cedar-home-intro {
     grid-template-columns: 1fr;
