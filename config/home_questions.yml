@@ -72,6 +72,7 @@ questions:
   - question: "Do students who pass a course first do better in the one that follows?"
     topic: "Course success"
     tab: "course-dynamics"
+    view: "downstream"
     where: "Courses > Course Dynamics > Downstream"
     description: >-
       Students who pass a course first often differ from those who did not, even

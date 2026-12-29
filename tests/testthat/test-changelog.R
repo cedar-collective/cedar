@@ -129,7 +129,8 @@ test_that("each question Home features opens a page the address bar knows, and s
   # A question can open its page on a tab, when that page's links can name one.
   on_tab <- Filter(function(entry) !is.null(entry[["view"]]), questions)
   expect_gte(length(on_tab), 1L)
-  views <- list(graduation = GRADUATION_VIEWS, holds = HOLDS_VIEWS)
+  views <- list(graduation = GRADUATION_VIEWS, holds = HOLDS_VIEWS,
+                `course-dynamics` = names(COURSE_DYNAMICS_VIEWS))
   for (entry in on_tab) expect_true(entry[["view"]] %in% views[[entry[["tab"]]]], info = entry[["question"]])
   expect_equal(home_question_href(list(tab = "graduation", view = "credits")), "?tab=graduation&view=credits")
   expect_equal(home_question_href(list(tab = "graduation")), "?tab=graduation")

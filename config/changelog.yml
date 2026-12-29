@@ -30,7 +30,7 @@ changelog:
         text: "Enrollment keeps the subject you picked when you then pick a college or a department that teaches it. It used to be cleared."
         tab: "enrollment"
       - kind: easier
-        text: "A link to Graduation or Holds opens on the tab it was copied from, such as Has the Credits or At Registration, and the questions on Home about credits past 120 and about registering go straight to those tabs."
+        text: "A link to Graduation, Holds or Course Dynamics opens on the tab it was copied from, such as Has the Credits, At Registration or Coming Back, and the questions on Home that one tab answers go straight to it."
         tab: "graduation"
       - kind: clearer
         text: "Open Seats, Low Enrollment, Graduation, Retention, Course Dynamics and Degree Explorer no longer say \"this term\" or \"this fall\": each names the term, or says which one it means."

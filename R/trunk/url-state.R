@@ -154,9 +154,9 @@ CEDAR_SHARE_SPECS <- list(
   ),
   "Course Dynamics"     = list(
     slug = "course-dynamics", prefix = "cr", sep = "_", run = "generate_button",
-    fields = c("campus", "course"),
+    fields = c("campus", "course", "view"),
     overlay = "cr-loading-overlay",
-    types = list(course = "select_server")
+    types = list(course = "select_server", view = "tab")
   ),
   "Gen Ed"              = list(
     slug = "gen-ed", prefix = "gen_ed-ge", sep = "_", run = "button",
@@ -234,6 +234,35 @@ CEDAR_TAB_SLUGS <- c(
   "catalog-readings"   = "Catalog Issues",  # the page's name until 2026-12
   "catalog-review"     = "Catalog Issues"   # the page's name in Admin until 2026-11, for anyone who types it
 )
+
+# Course Dynamics' tabs, by the value a link names one with
+# (?tab=course-dynamics&view=coming-back): the tab, and for a tab inside
+# Downstream, which one. "downstream" is Downstream on its first, At a Glance.
+COURSE_DYNAMICS_VIEWS <- list(
+  "overview"      = c(tab = "Overview"),
+  "topics"        = c(tab = "Topics"),
+  "section-plan"  = c(tab = "Section Plan"),
+  "other-courses" = c(tab = "Other Courses"),
+  "rollcall"      = c(tab = "Rollcall"),
+  "dfw"           = c(tab = "DFW"),
+  "downstream"    = c(tab = "Downstream", inside = "glance"),
+  "coming-back"   = c(tab = "Downstream", inside = "coming_back"),
+  "non-takers"    = c(tab = "Downstream", inside = "non_takers"),
+  "next-courses"  = c(tab = "Downstream", inside = "next_courses")
+)
+
+# The link value of the Course Dynamics tab that is open. NULL before the
+# browser has said which is.
+course_dynamics_view <- function(tab, inside = NULL) {
+  if (is.null(tab)) return(NULL)
+  open <- vapply(COURSE_DYNAMICS_VIEWS, function(view) {
+    identical(view[["tab"]], tab) && (!"inside" %in% names(view) || identical(view[["inside"]], inside %||% "glance"))
+  }, logical(1))
+  if (sum(open) != 1L) {
+    stop("[url-state.R] COURSE_DYNAMICS_VIEWS has no one value for the tab ", tab, " / ", inside, call. = FALSE)
+  }
+  names(which(open))
+}
 
 # Slug a tab's own copy-URL button should emit. Derived from CEDAR_SHARE_SPECS
 # so a tab can never advertise a slug it cannot restore.

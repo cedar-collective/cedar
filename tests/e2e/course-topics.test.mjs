@@ -20,17 +20,17 @@ const ok = (cond, msg) => { if (!cond) fail.push(msg); console.log(`${cond ? 'ok
 
 // Load a course through a deep link, so the app's own restore fills the picker
 // and runs the report (see later-course.test.mjs for why not set cr_course).
-async function loadCourse(page, course) {
+async function loadCourse(page, course, view = null) {
   await connect(page, {
     tab: 'course-dynamics',
     search: ['tab=course-dynamics', 'autorun=true', 'campus=ABQ,EA',
-             `course=${encodeURIComponent(course)}`].join('&'),
+             `course=${encodeURIComponent(course)}`, ...(view ? [`view=${view}`] : [])].join('&'),
   });
   const restored = await waitFor(page, (c) =>
     document.getElementById('cr_course')?.selectize?.getValue() === c,
   { timeout: 60000, args: [course] });
   if (!restored) throw new Error(`the deep link did not restore ${course} into the course picker`);
-  await waitForSelector(page, '#cr_overview_metrics .cedar-snapshot-table', { timeout: 300000 });
+  if (!view) await waitForSelector(page, '#cr_overview_metrics .cedar-snapshot-table', { timeout: 300000 });
   await waitForIdle(page, { timeout: 300000 });
   console.log(`course loaded: ${course}`);
 }
@@ -123,6 +123,33 @@ try {
   await loadCourse(page, PLAIN_COURSE);
   await waitForIdle(page);
   ok(!(await topicsLinkShown(page)), `the Topics tab is hidden for ${PLAIN_COURSE}`);
+
+  // A link that names a tab opens on it: Topics, hidden until its course is
+  // loaded, and the link copied from there.
+  const openTab = (id) => page.evaluate((i) =>
+    document.querySelector(`#${i} .nav-link.active`)?.getAttribute('data-value') || '', id);
+  await loadCourse(page, TOPICS_COURSE, 'topics');
+  const onTopics = await waitFor(page, () => document.querySelector('#cr_topics-summary .rt-table')?.checkVisibility(),
+                                 { timeout: 300000 });
+  ok(onTopics && await openTab('cr_tabs') === 'Topics', `a link to Topics opens on it (${await openTab('cr_tabs')})`);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = (text) => { window.__copied = text; return Promise.resolve(); };
+    document.getElementById('cr_copy_url').click();
+  });
+  await waitFor(page, () => !!window.__copied, { timeout: 15000 });
+  const copied = await page.evaluate(() => window.__copied || '');
+  ok(/[?&]view=topics(&|$)/.test(copied) && /[?&]course=/.test(copied), `a copied link names the course and the open tab (${copied})`);
+
+  // A tab inside Downstream; and Home's question, which names no course: the
+  // tab is ready for the one the reader picks.
+  await connect(page, { tab: 'course-dynamics', search: 'tab=course-dynamics&view=coming-back' });
+  await waitForIdle(page);
+  ok(await openTab('cr_tabs') === 'Downstream' && await openTab('cr_downstream_view') === 'coming_back',
+     `a link names a tab inside Downstream (${await openTab('cr_tabs')} > ${await openTab('cr_downstream_view')})`);
+  await connect(page, { tab: 'home' });
+  const question = await page.evaluate(() => [...document.querySelectorAll('a[href^="?tab=course-dynamics"]')]
+    .map((a) => a.getAttribute('href')).find((h) => /view=/.test(h)) || '');
+  ok(question === '?tab=course-dynamics&view=downstream', `Home's question names Downstream (${question})`);
 
   ok(jsErrors.length === 0, `no uncaught JS errors (${jsErrors.join(' ; ') || 'none'})`);
 } finally {

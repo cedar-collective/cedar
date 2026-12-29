@@ -13,7 +13,7 @@ test_that("Course Dynamics share spec targets the standard analyze button", {
   expect_equal(spec$slug, "course-dynamics")
   expect_equal(spec$prefix, "cr")
   expect_equal(spec$run, "generate_button")
-  expect_equal(spec$fields, c("campus", "course"))
+  expect_equal(spec$fields, c("campus", "course", "view"))
   expect_equal(spec$types$course, "select_server")
 })
 
@@ -337,6 +337,16 @@ test_that("a Graduation link carries the tab it was copied from", {
                                    GRADUATION_VIEWS)))
   expect_null(cedar_link_tab(cedar_parse_link_state("?tab=retention&view=credits"), "Graduation", "view",
                              GRADUATION_VIEWS))
+})
+
+test_that("a Course Dynamics link names the open tab, or the one inside Downstream", {
+  expect_equal(course_dynamics_view("DFW", "coming_back"), "dfw")
+  expect_equal(course_dynamics_view("Downstream", "glance"), "downstream")
+  expect_equal(course_dynamics_view("Downstream", NULL), "downstream")
+  expect_equal(course_dynamics_view("Downstream", "coming_back"), "coming-back")
+  expect_null(course_dynamics_view(NULL))
+  # A tab added to the page and not to the list is an error, never a wrong link.
+  expect_error(course_dynamics_view("A New Tab"), "no one value")
 })
 
 test_that("linked server select reads the shared parsed state", {

@@ -565,9 +565,23 @@ cedar_copy_url_observer(
   spec_title = "Course Dynamics",
   values_fn = function() list(
     campus = input$cr_campus,
-    course = input$cr_course
+    course = input$cr_course,
+    view   = course_dynamics_view(input$cr_tabs, input$cr_downstream_view)
   )
 )
+
+# A link can name a tab (view). Topics is hidden until a course that has topics
+# is loaded, so a link to it waits for that (cr_offers_topics(), below).
+cr_link_wants_topics <- FALSE
+cedar_linked_tab(session, "Course Dynamics", "view", tabs = names(COURSE_DYNAMICS_VIEWS), open = function(tab) {
+  view <- COURSE_DYNAMICS_VIEWS[[tab]]
+  if (identical(view[["tab"]], "Topics")) {
+    cr_link_wants_topics <<- TRUE
+    return()
+  }
+  if ("inside" %in% names(view)) nav_select("cr_downstream_view", view[["inside"]])
+  nav_select("cr_tabs", view[["tab"]])
+})
 
 # Dept Dashboard is top-level too: its link menu copies the view or makes it
 # this browser's start page (the department a chair opens every morning).
@@ -5548,6 +5562,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   observe({
     if (isTRUE(cr_offers_topics())) {
       nav_show("cr_tabs", "Topics")
+      if (cr_link_wants_topics) {
+        cr_link_wants_topics <<- FALSE
+        nav_select("cr_tabs", "Topics")
+      }
     } else {
       if (identical(isolate(input$cr_tabs), "Topics")) nav_select("cr_tabs", "Overview")
       nav_hide("cr_tabs", "Topics")
