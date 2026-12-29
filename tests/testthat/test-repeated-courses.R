@@ -90,6 +90,12 @@ test_that("each ending's students are cut in four, and too few are not drawn", {
   expect_equal(attr(bars, "classes"), c(202080L, 202180L))
 })
 
+test_that("a scope with no graded attempt says so, and is not an error", {
+  tables <- list(attempts = rc_attempts, student_terms = rc_student_terms, programs = rc_programs,
+                 degrees = re_degrees, edges = df01_degree_edges)
+  expect_identical(build_repeated_courses(tables, repeated_courses_page_scope("summer", "ABQ")), list(nothing = TRUE))
+})
+
 test_that("a scope is one scope whatever order it was picked in", {
   expect_identical(repeated_courses_page_scope("fall", c("EA", "ABQ"), character(0), NULL),
                    repeated_courses_page_scope("fall", c("ABQ", "EA")))

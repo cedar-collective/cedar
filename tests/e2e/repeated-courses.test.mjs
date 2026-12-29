@@ -108,6 +108,18 @@ try {
   ok(restored, 'a link restores the term type and department, and runs them');
   await waitForIdle(page, { timeout: 120000 });
 
+  // A department with no undergraduate course (Law, where the data has it) is
+  // one line, no sections.
+  if (await page.evaluate((ns) => !!document.getElementById(`${ns}rc_dept`)?.selectize?.options?.LAW, NS)) {
+    await setInput(page, `${NS}rc_dept`, ['LAW']);
+    await runAndWait(page, `${NS}rc_button`, { timeout: 180000 });
+    const none = await waitFor(page, (ns) => document.getElementById(`${ns}share_plot`)?.getClientRects().length === 0 &&
+      [...document.querySelectorAll('.empty-state')].some((e) => e.getClientRects().length && /No undergraduate course matches/.test(e.innerText)),
+      { timeout: 60000, args: [NS] });
+    const said = await page.evaluate(() => document.querySelectorAll('.shiny-notification-error').length);
+    ok(none && said === 0, 'a department with no undergraduate course has one line, no empty sections and no error');
+  }
+
   const inError = await outputsInError(page, NS);
   ok(inError.length === 0, `no output is in error (${inError.join('; ')})`);
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);

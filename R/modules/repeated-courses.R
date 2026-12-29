@@ -47,6 +47,11 @@ repeatedCoursesUI <- function(id, campuses, colleges, departments) {
     cedar_loading_overlay(
       ns("load"), run_button = ns("rc_button"), open_on_show = TRUE, emoji = "\U0001f332",
       loading_label = "Finding the courses students took again\u2026",
+      # A department with no undergraduate course has one line, not five
+      # sections standing empty.
+      conditionalPanel("output.nothing === true", ns = ns, empty_state(
+        "No undergraduate course matches these choices. Pick another department, college, campus or term type, then press Show Repeats.")),
+      conditionalPanel("output.nothing !== true", ns = ns,
       dashboard_section(
         "How Many Are Repeats",
         "Of each term's course attempts, how many were by a student who had already taken the course and not passed it?",
@@ -86,7 +91,7 @@ repeatedCoursesUI <- function(id, campuses, colleges, departments) {
         method = uiOutput(ns("method_endings")), concept = "repeats.endings",
         uiOutput(ns("endings_chart")),
         cedar_data_panel(reactable::reactableOutput(ns("endings_table")),
-                         description = "The students in each part of the chart."))
+                         description = "The students in each part of the chart.")))
     )
   )
 }
@@ -111,7 +116,7 @@ repeatedCoursesServer <- function(id, tables, dims, active) {
     run <- cedar_run_trigger(input, session, "rc_button", spec_title = "Repeated Courses")
     shown <- cedar_shown_scope(input, session, run, active, c("rc_term_type", "rc_campus", "rc_college", "rc_dept"),
                                spec_title = "Repeated Courses")
-    result <- reactive({
+    built <- reactive({
       s <- shown()
       req(isTRUE(active()), s, s$rc_term_type)
       job <- repeated_courses_job(tables, list(term_type = s$rc_term_type, campus = s$rc_campus,
@@ -123,6 +128,9 @@ repeatedCoursesServer <- function(id, tables, dims, active) {
         })
       })
     })
+    output$nothing <- reactive({ r <- built(); req(r); isTRUE(r$nothing) })
+    outputOptions(output, "nothing", suspendWhenHidden = FALSE)
+    result <- reactive({ r <- built(); req(r, !isTRUE(r$nothing)); r })
     pass_order <- reactive({ req(input$pass_order %in% REPEAT_PASS_ORDERS); input$pass_order })
     rank <- reactive({ req(input$rank %in% REPEATED_COURSES_RANKS); input$rank })
 

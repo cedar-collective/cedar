@@ -79,11 +79,13 @@ REPEAT_ENDING_MIN_N <- 30L
 #' @param tables `attempts`, `student_terms`, `programs`, `degrees`, `edges`.
 #' @param scope repeated_courses_page_scope() output.
 #' @return get_repeat_courses() output with `followup`, get_repeat_followup()'s,
-#'   and `endings`, get_repeat_endings()'.
+#'   and `endings`, get_repeat_endings()'. A scope with no graded attempt (a
+#'   department with no undergraduate course) is `list(nothing = TRUE)`.
 build_repeated_courses <- function(tables, scope) {
   missing <- setdiff(c("attempts", "student_terms", "programs", "degrees", "edges"), names(tables)[!vapply(tables, is.null, logical(1))])
   if (length(missing)) stop("[repeated-courses.R] The page needs: ", paste(missing, collapse = ", "), ".", call. = FALSE)
   opt <- repeated_courses_opt(scope, tables$edges)
+  if (nrow(prepare_dfw_attempts(tables$attempts, opt)) == 0L) return(list(nothing = TRUE))
   r <- get_repeat_courses(tables$attempts, opt)
   r$followup <- get_repeat_followup(tables$attempts, tables$student_terms, student_term_group_tables(tables$programs), opt)
   r$endings <- get_repeat_endings(tables$attempts, tables$student_terms, tables$programs, tables$degrees, opt)
