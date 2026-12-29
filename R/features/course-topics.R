@@ -27,7 +27,7 @@
 #   1. a topic-term with fewer than two recorded instructors;
 #   2. in a campus-term where exactly one topic is withheld by rule 1, the
 #      smallest other topic too, since the course's total for the term is
-#      shown to everyone (here as All topics, and on the DFW tab) and would
+#      shown to everyone (here as All topics, and on the Passing tab) and would
 #      give the first back by subtraction;
 #   3. pooled over terms, a topic's rates cover only its terms not withheld.
 # Rule 3 makes a pooled row the sum of rows already shown, so subtracting it

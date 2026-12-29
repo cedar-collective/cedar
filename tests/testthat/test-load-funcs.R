@@ -340,7 +340,7 @@ test_that("a Graduation link carries the tab it was copied from", {
 })
 
 test_that("a Course Dynamics link names the open tab, or the one inside Downstream", {
-  expect_equal(course_dynamics_view("DFW", "coming_back"), "dfw")
+  expect_equal(course_dynamics_view("Passing", "coming_back"), "passing")
   expect_equal(course_dynamics_view("Downstream", "glance"), "downstream")
   expect_equal(course_dynamics_view("Downstream", NULL), "downstream")
   expect_equal(course_dynamics_view("Downstream", "coming_back"), "coming-back")

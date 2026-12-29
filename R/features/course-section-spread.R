@@ -1,11 +1,11 @@
 # course-section-spread.R — Course Dynamics > Overview: do a course's
-# sections grade alike? And Course Dynamics > DFW: do its instructors?
+# sections grade alike? And Course Dynamics > Passing: do its instructors?
 #
 # One course's sections, term by term: each section's DFW rate set against
 # the course's rate that term and the range chance gives a section its size,
 # and how far apart the sections sit beyond chance, on average and over time.
 # With `unit = "instructor"` the same for its instructors, each instructor's
-# sections in a term pooled (Course Dynamics > DFW > Instructors Term by
+# sections in a term pooled (Course Dynamics > Passing > Instructors Term by
 # Term): there the gap is drawn over the terms beside what chance alone gives
 # classes of those sizes, so a reader sees whether chance is the whole story.
 #

@@ -1,4 +1,4 @@
-# Shiny Module: Course Dynamics > DFW > Instructors Term by Term
+# Shiny Module: Course Dynamics > Passing > Instructors Term by Term
 #
 # How far apart a course's instructors sit on its DFW rate, term by term, set
 # against how far apart chance alone would put classes of their sizes: the
@@ -35,8 +35,8 @@ courseInstructorGapUI <- function(id) {
 }
 
 # course, campus       reactives: the page's course id and teaching campuses (NULL for every campus).
-# passing_grades       reactive: the grades the DFW tab's grade rule counts as passing.
-# active               reactive: TRUE while the DFW tab is open.
+# passing_grades       reactive: the grades the Passing tab's grade rule counts as passing.
+# active               reactive: TRUE while the Passing tab is open.
 # attempts, edges      cedar_attempts and the data edges.
 # instructor_access    the session's shared instructor-gate flag.
 # instructor_password  the configured password ("" when none is).

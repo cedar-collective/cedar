@@ -35,7 +35,7 @@ The first tab: how many students the course draws each term, how many it loses t
   - First day minus census is mostly early drops after classes began, offset by late adds; census minus final is the late withdrawals.
 - **Early and Late Drops** — early drops (no grade, never DFW) and late drops (withdrawals) each term, from the same crosslist-family series.
 - **Active Sections** and **Average Section Size** — home sections each term, a crosslist family counted once, and students per section.
-- **Grading Across Sections** — a row a term, a dot a section, placed at the section's DFW rate, with an upright mark at the course's rate that term. A dot is coloured only when it sits further from the course's rate than chance alone would put a section of its size; a larger dot is a larger section. The figure above the chart is how far a section's rate sits from the course's on average, beyond chance, for each term type, and whether the sections are spreading or consolidating. A term is drawn when the course ran three or more sections of ten or more graded students on a campus. Sections differ for reasons grades do not record (the time of day, how it was taught, which students chose it). A dot names no one. Who taught each section is behind the instructor password, the same one as the DFW tab's instructor results: enter it in the **Each section and who taught it** panel under the chart, and pointing at a dot names the instructor, while the panel lists every section drawn with its instructor. Its own table is folded under it.
+- **Grading Across Sections** — a row a term, a dot a section, placed at the section's DFW rate, with an upright mark at the course's rate that term. A dot is coloured only when it sits further from the course's rate than chance alone would put a section of its size; a larger dot is a larger section. The figure above the chart is how far a section's rate sits from the course's on average, beyond chance, for each term type, and whether the sections are spreading or consolidating. A term is drawn when the course ran three or more sections of ten or more graded students on a campus. Sections differ for reasons grades do not record (the time of day, how it was taught, which students chose it). A dot names no one. Who taught each section is behind the instructor password, the same one as the Passing tab's instructor results: enter it in the **Each section and who taught it** panel under the chart, and pointing at a dot names the instructor, while the panel lists every section drawn with its instructor. Its own table is folded under it.
 - **Data behind the charts** — a brown bar under the enrollment charts; open it for the counts behind them, term by term: first day, census, final, drops and each term type's average, from class-list records. A dash marks a term whose first day cannot be reconstructed.
 
 Useful for seeing whether course registrations are growing, declining, or stable. Every enrollment surface in Course Dynamics uses one shared crosslist-aware payload: registrations under active partner codes are combined and deduplicated per campus and term, one home section represents each crosslist group, and standalone sections of the selected course are added normally. A student who drops one listing and registers under its partner — common when students switch codes inside a shared section — counts once, as enrolled. Because standalone sections belong only to their own code, a course and its partner can show different totals: the partner's report counts only the sections the two share. Per-code counts appear only as explicitly labeled comparisons on Overview cards and in the history hover.
@@ -61,7 +61,7 @@ How the tab reads a title:
 - A term still in progress is shaded and counts current registration; DFW is read through the last graded term, and return once the next fall or spring is complete. A rate is shown only when enough students stand behind it (the minimum is a control on the page).
 
 {: .warning }
-A topic taught by one instructor in a term is that instructor's course, so its DFW and return rates are withheld without the instructor password, the same password as the DFW tab's instructor results. So is the next smallest topic in a term where exactly one topic was withheld, since the term's total would otherwise give the withheld rate back. Pooled rates then cover only the terms shown, and the table says so. Student, section and seat counts are never withheld, nor are the rates for every topic together.
+A topic taught by one instructor in a term is that instructor's course, so its DFW and return rates are withheld without the instructor password, the same password as the Passing tab's instructor results. So is the next smallest topic in a term where exactly one topic was withheld, since the term's total would otherwise give the withheld rate back. Pooled rates then cover only the terms shown, and the table says so. Student, section and seat counts are never withheld, nor are the rates for every topic together.
 
 ---
 
@@ -196,14 +196,18 @@ Knowing that many students in an upper-division elective come from outside the h
 
 ---
 
-## DFW
+## Passing
+
+How many of the course's students pass, term by term. The heavy line is the share who passed: a C or better, or a CR, unless you choose under **Which grades count as passing?** to count C− and the D grades too. The two lines under it are the rest of the term's students: those with a D, an F or another grade that does not pass, and those who withdrew late. The three add up to 100%, so the pass rate is 100% less the DFW rate on [DFW Rates](dfw-rates). The dashed line is students who dropped early; they get no grade and are not counted in the other three. The table behind the chart has the counts, the pass rate and the DFW rate.
+
+The sections under it are about the students who did not pass.
 
 {% include definition-summary.html id="dfw" %}
 
 {: .warning }
 Course-level results remain visible. Instructor-level results require a configured password due to their sensitivity; when the administrator has not configured one, those results remain disabled.
 
-The DFW tab is intended to support conversations about course design and student support — not to evaluate individual instructors. Read a rate alongside section size, student composition, and course context.
+The Passing tab is intended to support conversations about course design and student support — not to evaluate individual instructors. Read a rate alongside section size, student composition, and course context.
 
 ### Instructors Term by Term
 
@@ -235,7 +239,7 @@ Each subtab runs when you open it, on the defaults its **Settings** box describe
 
 ### At a Glance
 
-Downstream opens on **At a Glance**: four cards about the semesters after the course, read top to bottom. The course's own DFW rate is on the DFW tab.
+Downstream opens on **At a Glance**: four cards about the semesters after the course, read top to bottom. The course's own DFW rate is on the Passing tab.
 
 1. **Coming Back**: how often students who passed were enrolled one, two and three semesters later, against those who did not.
 2. **Against Non-Takers**: how often its students were enrolled one, two and three semesters later against similar students who did not take it, and whether that is better, worse or about the same once chance is allowed for. Where the two groups' ACT scores differed by 0.10 standard deviations or more, the card lists each group's average; ACT is held out of the matching because only some students have a score on file. It needs admissions records; without them the card says so.

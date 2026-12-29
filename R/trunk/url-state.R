@@ -244,7 +244,7 @@ COURSE_DYNAMICS_VIEWS <- list(
   "section-plan"  = c(tab = "Section Plan"),
   "other-courses" = c(tab = "Other Courses"),
   "rollcall"      = c(tab = "Rollcall"),
-  "dfw"           = c(tab = "DFW"),
+  "passing"       = c(tab = "Passing"),
   "downstream"    = c(tab = "Downstream", inside = "glance"),
   "coming-back"   = c(tab = "Downstream", inside = "coming_back"),
   "non-takers"    = c(tab = "Downstream", inside = "non_takers"),

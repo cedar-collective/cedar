@@ -203,7 +203,7 @@ today's totals on every past term.
 **Short answer:** The share of students who did not pass, including those who
 withdrew late, term by term.
 
-**In CEDAR:** **Course Dynamics → DFW** for one course, with trend lines.
+**In CEDAR:** **Course Dynamics → Passing** for one course, with trend lines.
 **Dept Trends → DFW** for a department.
 
 **Watch out for:**

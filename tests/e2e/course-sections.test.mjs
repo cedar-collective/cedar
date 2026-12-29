@@ -13,7 +13,7 @@
 // says who taught it and the panel lists the sections drawn. Reads
 // institutional data.
 //
-// Then Course Dynamics > DFW > Instructors Term by Term
+// Then Course Dynamics > Passing > Instructors Term by Term
 // (R/modules/course-instructor-gap.R), the same payload with an instructor as
 // the unit: it opens on one term type, the one with the most students; its
 // line chart draws the gap beyond chance and what chance alone gives for that
@@ -79,15 +79,15 @@ const clickRadio = async (page, selector) => {
 const checkedType = (page) => page.evaluate((id) =>
   document.querySelector(`#${id} input:checked`)?.value || '', `${GAP}term_type`);
 
-// Course Dynamics' DFW tab, opened as a reader does.
+// Course Dynamics' Passing tab, opened as a reader does.
 async function openDfwTab(page) {
   const found = await page.evaluate(() => {
     const link = [...document.querySelectorAll('a.nav-link, a[data-toggle="tab"], a[data-bs-toggle="tab"]')]
-      .find((a) => a.textContent.trim() === 'DFW');
+      .find((a) => a.textContent.trim() === 'Passing');
     if (link) link.click();
     return !!link;
   });
-  if (!found) throw new Error('Course Dynamics has no DFW tab');
+  if (!found) throw new Error('Course Dynamics has no Passing tab');
   await waitForSelector(page, `#${GAP}body`, { timeout: 120000 });
   await waitForIdle(page, { timeout: 300000 });
 }

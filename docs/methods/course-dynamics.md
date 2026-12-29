@@ -6,7 +6,7 @@ nav_order: 18
 
 # Course Dynamics: Methods
 
-How each comparison on Courses > Course Dynamics is defined, counted and tested. The DFW tab uses the
+How each comparison on Courses > Course Dynamics is defined, counted and tested. The Passing tab uses the
 definitions on [DFW Rates](dfw-rates). The shared rules are on
 [Comparisons and Significance](statistics).
 

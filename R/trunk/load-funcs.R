@@ -324,7 +324,7 @@ load_funcs <- function(cedar_base_dir, modules = TRUE) {
     source_file("modules/concurrent-by-major.R")  # Course Dynamics > Other Courses > Courses Taken Alongside
     source_file("modules/course-topics.R")   # Course Dynamics > Topics
     source_file("modules/course-section-spread.R")  # Course Dynamics > Overview > Grading Across Sections
-    source_file("modules/course-instructor-gap.R")  # Course Dynamics > DFW > Instructors Term by Term
+    source_file("modules/course-instructor-gap.R")  # Course Dynamics > Passing > Instructors Term by Term
     source_file("modules/degree-explorer.R")
   } else {
     message("[load-funcs.R] Skipping Shiny modules (modules = FALSE).")

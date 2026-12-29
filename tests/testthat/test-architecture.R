@@ -794,7 +794,7 @@ test_that("colours written into R code do not grow, and the backlog shrinks on r
     "R/modules/pathways.R" = 10L,
     "R/modules/retention.R" = 12L,
     "R/modules/ui-helpers.R" = 3L,
-    "server.R" = 12L
+    "server.R" = 9L
   )
   architecture_expect_ratchet(measured, allowance, "colour(s) written as a hex value")
 })

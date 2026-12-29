@@ -23,6 +23,9 @@ changelog:
       - kind: new
         text: "Repeated Courses, a new page under Bird's Eye: which courses students take again after a D, F or W, how large a share of each course's students are repeating it, and how often they pass beside students taking it for the first time, with the courses where the fewest pass, or where they fall furthest behind, listed first. Who Takes It Again shows what students did in the year after a D, F or W: took the course again, stayed enrolled without it, or did not come back, by class standing, Pell eligibility, first generation, gender, and race and ethnicity. Finished or Left sets the students who finished a degree beside the students who left, by whether they ever repeated a course. Pick a college or a department to read its own courses, or follow the link under Course Activity on the Dept Dashboard."
         tab: "repeated-courses"
+      - kind: clearer
+        text: "Course Dynamics' DFW tab is now Passing, and leads with how many of the course's students pass each term. Under it are the two ways the rest did not: a D, F or other grade that does not pass, or a late withdrawal. The three add up to 100%, and the DFW rate is in the table behind the chart."
+        tab: "course-dynamics"
       - kind: easier
         text: "Headcount keeps the major, minor or concentration you pick, even when you pick it while the lists are still narrowing to a department."
         tab: "headcount"

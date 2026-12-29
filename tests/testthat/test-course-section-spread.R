@@ -195,7 +195,7 @@ test_that("the section's words: the finding and what a dot says", {
   })
 })
 
-# Course Dynamics > DFW > Instructors Term by Term: the same cone with an
+# Course Dynamics > Passing > Instructors Term by Term: the same cone with an
 # instructor as the unit, on HIST 3110 ABQ (designed_test_data.R, DF01): each
 # fall Dalton teaches sections a and b (20 each), Ellis c (40), Flores d (40),
 # and section e (10) has no instructor recorded. The gap closes fall by fall:

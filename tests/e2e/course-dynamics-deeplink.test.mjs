@@ -67,22 +67,22 @@ const SEARCH = [
 
     console.log(`PASS  Course Dynamics deep link autoruns: ${COURSE}`);
 
-    // The DFW tab: every section renders, none stops with an error. The DFW
+    // The Passing tab: every section renders, none stops with an error. The DFW
     // by Term table read the class list without the graded edge and showed
     // Shiny's error from 2026-10-16 to 2026-11-13 (ISSUES I59).
     const dfwTab = await page.evaluate(() => {
       const link = [...document.querySelectorAll('a.nav-link, a[data-toggle="tab"], a[data-bs-toggle="tab"]')]
-        .find((a) => a.textContent.trim() === 'DFW');
+        .find((a) => a.textContent.trim() === 'Passing');
       if (link) link.click();
       return !!link;
     });
-    if (!dfwTab) throw new Error('Course Dynamics has no DFW tab');
+    if (!dfwTab) throw new Error('Course Dynamics has no Passing tab');
     // The table's rows, or a section's error, whichever comes first.
     await waitFor(page, () => !!document.querySelector('#cr_outcomes_dfw_trend .rt-tbody .rt-tr') ||
       !!document.querySelector('#cr_dfw_tab_content .shiny-output-error'), { timeout: 120000, interval: 250 });
     const dfwErrors = await page.$$eval('#cr_dfw_tab_content .shiny-output-error',
       (els) => els.map((el) => `${el.id || '(no id)'}: ${el.innerText.trim().slice(0, 160)}`));
-    if (dfwErrors.length > 0) throw new Error(`DFW tab sections failed: ${dfwErrors.join(' | ')}`);
+    if (dfwErrors.length > 0) throw new Error(`Passing tab sections failed: ${dfwErrors.join(' | ')}`);
     await waitForSelector(page,
       '#dfw_by_term_plot.js-plotly-plot, #dfw_by_term_plot .js-plotly-plot', { timeout: 120000 });
     // The DFW by Term table is in the folded "Data behind the chart" panel
@@ -95,7 +95,22 @@ const SEARCH = [
       return !!document.querySelector('#cr_outcomes_dfw_trend .rt-tbody .rt-tr')?.checkVisibility();
     }, { timeout: 120000, interval: 250 });
     if (!tableShown) throw new Error('the DFW by Term table did not show once its fold was opened');
-    console.log(`PASS  Course Dynamics DFW tab renders every section: ${COURSE}`);
+    console.log(`PASS  Course Dynamics Passing tab renders every section: ${COURSE}`);
+
+    // Passed leads, and with the two ways not to pass it is every attempt.
+    const parts = await page.evaluate(() => {
+      const gd = document.querySelector('#dfw_by_term_plot.js-plotly-plot, #dfw_by_term_plot .js-plotly-plot');
+      const named = (re) => gd.data.find((trace) => re.test(trace.name));
+      const passed = gd.data[0];
+      const camp = passed.name.replace(/Passed %$/, '');
+      const rest = [named(new RegExp(`^${camp}D, F or other`)), named(new RegExp(`^${camp}Withdrew late`))];
+      return { first: passed.name, sums: passed.x.map((x, i) =>
+        passed.y[i] + rest.reduce((sum, trace) => sum + trace.y[trace.x.indexOf(x)], 0)) };
+    });
+    if (!/Passed %$/.test(parts.first) || !parts.sums.length || parts.sums.some((s) => Math.abs(s - 100) > 0.21)) {
+      throw new Error(`the Passing chart's three parts are not 100% led by Passed: ${JSON.stringify(parts)}`);
+    }
+    console.log(`PASS  Course Dynamics Passing chart leads with Passed, its three parts 100%: ${COURSE}`);
 
     // Term types under the term chart: Fall and Spring to begin with, so the
     // chart has no summer term; ticking Summer adds them. The DFW by Term
@@ -116,7 +131,7 @@ const SEARCH = [
     if ((await tableTerms()).some((t) => t.endsWith('60'))) {
       throw new Error('DFW by Term table lists a summer term with Summer unticked');
     }
-    // The DFW tab's overlay stays until every chart on it is drawn: a person
+    // The Passing tab's overlay stays until every chart on it is drawn: a person
     // waits for it to lift, and so does the click.
     await waitForIdle(page);
     await page.click('#cr_dfw_term_type input[value="summer"]');

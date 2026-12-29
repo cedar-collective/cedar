@@ -5089,7 +5089,7 @@ cedar_registrations_cm <- dplyr::bind_rows(
 #     has one.
 #
 # Instructors term by term (get_dfw_section_spread(unit = "instructor"),
-# Course Dynamics > DFW): HIST 3110 ABQ, upper division, so the dashboard
+# Course Dynamics > Passing): HIST 3110 ABQ, upper division, so the dashboard
 # never reads it. Each fall 2019-2022: Dalton, Dee teaches sections a and b
 # (20 each), Ellis, Eve section c (40), Flores, Fay section d (40), and
 # section e (10) has no instructor recorded, 5 DFW each fall.

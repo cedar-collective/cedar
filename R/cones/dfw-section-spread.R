@@ -49,7 +49,7 @@
 #
 # With `opt$unit = "instructor"` the unit is not a section but an instructor:
 # each instructor's sections of the course that term pooled into one rate
-# (Course Dynamics > DFW > Instructors Term by Term). Everything above holds
+# (Course Dynamics > Passing > Instructors Term by Term). Everything above holds
 # with "instructor" for "section"; the floors count an instructor's students,
 # and attempts with no instructor recorded are left out of the course's rate
 # and counted (`n_unattributed`).

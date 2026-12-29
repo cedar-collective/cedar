@@ -16,7 +16,7 @@ Course Formats sets the kinds of section side by side. It lives under **Bird's E
 
 The page describes; it does not explain. A gap between two formats is the difference between the students and courses in each, not what the format does: the formats hold different courses, and who signs up for an online or a late-starting section is not known to be like who signs up for the other kind.
 
-One course's sections, with their grades, are **Course Dynamics > DFW**; DFW rates by campus, college and classification are **Bird's Eye > DFW Rates**.
+One course's sections, with their grades, are **Course Dynamics > Passing**; DFW rates by campus, college and classification are **Bird's Eye > DFW Rates**.
 
 ---
 

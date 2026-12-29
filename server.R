@@ -1226,8 +1226,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     }
 
     # Outcomes (dfw_trend, instructor_dfw, persistence) are needed by both the
-    # DFW and Downstream tabs.
-    if (tab %in% c("DFW", "Downstream")) {
+    # Passing and Downstream tabs.
+    if (tab %in% c("Passing", "Downstream")) {
       base <- course_report_data() %||% base
       if (is.null(base$outcomes)) {
         outcomes <- with_cr_tab_loading(
@@ -1969,7 +1969,9 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       dplyr::mutate(
         term_label = term_code_to_axis_label(term),
         attempts = n_attempts,
-        dfw_rate = dfw_pct,
+        # The three parts of a term's graded attempts, which add up to 100%.
+        pass_rate = dplyr::if_else(n_attempts > 0, round(100 * n_pass / n_attempts, 1), NA_real_),
+        nonpassing_rate = dplyr::if_else(n_attempts > 0, round(100 * failed / n_attempts, 1), NA_real_),
         late_withdrawal_rate = dplyr::if_else(
           n_attempts > 0,
           round(100 * n_w / n_attempts, 1),
@@ -1985,10 +1987,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     term_levels <- unique(td$term_label)
     campuses <- sort(unique(td$campus))
     metrics <- tibble::tribble(
-      ~metric, ~label, ~color, ~dash,
-      "dfw_rate", "DFW %", "#7a2e2e", "solid",
-      "late_withdrawal_rate", "Late withdrawal %", "#b06b2f", "dot",
-      "early_drop_rate", "Early drop %", "#486f84", "dash"
+      ~metric, ~label, ~color, ~dash, ~width,
+      "pass_rate", "Passed %", CEDAR_SEMANTIC_COLORS[["positive"]], "solid", 4,
+      "nonpassing_rate", "D, F or other non-passing grade %", CEDAR_SEMANTIC_COLORS[["negative"]], "solid", 2,
+      "late_withdrawal_rate", "Withdrew late %", CEDAR_SEMANTIC_COLORS[["warning"]], "dot", 2,
+      "early_drop_rate", "Dropped early % (not an attempt)", CEDAR_SEMANTIC_COLORS[["reference"]], "dash", 2
     )
 
     p <- plotly::plot_ly()
@@ -2014,13 +2017,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           name = trace_name,
           legendgroup = label,
           line = list(color = metrics$color[[i]], dash = metrics$dash[[i]],
-                      width = 3, shape = "linear"),
+                      width = metrics$width[[i]], shape = "linear"),
           marker = list(color = metrics$color[[i]], size = 6),
           customdata = paste0(
-            "Attempts: ", cd_metric$attempts,
-            "<br>DFW count: ", cd_metric$n_dfw,
-            "<br>Late withdrawals: ", cd_metric$n_w,
-            "<br>Early drops: ", cd_metric$n_early_drop
+            "Passed: ", fmt_count(cd_metric$n_pass), " of ", fmt_count(cd_metric$attempts),
+            "<br>D, F or other non-passing grade: ", fmt_count(cd_metric$failed),
+            "<br>Withdrew late: ", fmt_count(cd_metric$n_w),
+            "<br>Dropped early: ", fmt_count(cd_metric$n_early_drop)
           ),
           hovertemplate = paste0(
             "Term: %{x}<br>Campus: ", camp,
@@ -2035,7 +2038,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       xaxis = list(title = "Term", tickangle = -45,
                    categoryorder = "array",
                    categoryarray = term_levels),
-      yaxis = list(title = "Rate %"),
+      yaxis = list(title = "Share of students", range = c(0, 102), ticksuffix = "%"),
       legend = list(orientation = "h", x = 0, y = 1.12,
                     xanchor = "left", yanchor = "bottom"),
       margin = list(t = 60, b = 80)
@@ -2096,7 +2099,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       )
   })
 
-  # Course Dynamics DFW tab content
+  # Course Dynamics > Passing
   output$cr_dfw_tab_content <- renderUI({
     tryCatch({
 
@@ -2110,11 +2113,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
       threshold <- input$cr_dfw_threshold %||% "below_c"
       tagList(
         subtab_header(
-          "DFW",
-          "Every grade and late withdrawal in this course, one rate a term: how often do students not pass, and is that failing or leaving?",
+          "Passing",
+          "How many of this course's students pass, term by term, and did the rest get a grade that does not pass or withdraw late? Every graded attempt is counted.",
           method = cedar_method_notes(
+            start = "A student passes with a C or better, or a CR, unless the box below says otherwise.",
             count = cedar_definition_plain("dfw"),
-            compare = "The chart shows three rates for each term: DFW, withdrawals and early drops. Together they show whether students are failing the course or leaving it.",
+            compare = "The pass rate and the DFW rate always add up to 100%, because every attempt is one or the other.",
             caution = "The box below sets which grades count as passing. It changes every chart and table on this tab.",
             statistics = "dfw-rates#rate", definition = "dfw")
         ),
@@ -2137,10 +2141,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           )
         ),
         dashboard_subsection(
-          "DFW and Drop Rates by Term",
-          "Has this course's DFW rate risen or fallen, term by term?",
+          "Passing, Term by Term",
+          "The share of each term's students who passed, and the two ways the rest did not: a grade that does not pass, or a late withdrawal. The three add up to 100%.",
           method = cedar_method_notes(
-            count = "Each line is one rate, for the term types you tick. Late withdrawals are part of the DFW rate. Early drops are shown on their own, because a student who drops early gets no grade.",
+            count = "Each line is one share of the term's attempts, for the term types you tick. An attempt is a student who got a grade or withdrew late. Students who dropped early get no grade and are not attempts, so their dashed line is a share of the attempts and the early drops together.",
             caution = "Summer is off when the page opens. Summer classes are shorter and draw different students, so a summer point does not show a change in the course.",
             statistics = "dfw-rates#rate"),
           # Kept across a redraw of the tab (the grade rule above redraws it).
@@ -2180,7 +2184,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
               list(error = conditionMessage(e)), session$token)
     div(class = "alert alert-danger", class = "m-4",
       icon("circle-exclamation"), " ",
-      "Error rendering DFW tab: ", conditionMessage(e))
+      "Error rendering the Passing tab: ", conditionMessage(e))
   }) # end tryCatch
   }) # end renderUI cr_dfw_tab_content
 
@@ -2218,6 +2222,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
             tags$li(tags$b("Campus, College, Term, Course"), ": which course, where and when."),
             tags$li(tags$b("Attempts"), ": students who passed, did not pass, or withdrew late. Early drops are not in this number."),
             tags$li(tags$b("Passed"), ": students with a passing grade, under the choice made above."),
+            tags$li(tags$b("Passed %"), ": Passed divided by Attempts. Passed % and DFW % add up to 100%."),
             tags$li(tags$b("Non-Passing Grades"), ": students with any other grade."),
             tags$li(tags$b("Late Withdrawals"), ": students who withdrew after the drop deadline. They count as a DFW."),
             tags$li(tags$b("DFW Count"), ": Non-Passing Grades plus Late Withdrawals."),
@@ -2551,6 +2556,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         Course = subject_course,
         Attempts = n_attempts,
         Passed = n_pass,
+        `Passed %` = dplyr::if_else(n_attempts > 0, 100 * n_pass / n_attempts, NA_real_),
         `Non-Passing Grades` = failed,
         `Late Withdrawals` = n_w,
         `DFW Count` = n_dfw,
@@ -2569,6 +2575,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
           cell = function(v) htmltools::span(class = "fw-semibold", v)),
         Attempts = reactable::colDef(align = "right"),
         Passed = reactable::colDef(align = "right"),
+        `Passed %` = reactable::colDef(
+          align = "right",
+          format = reactable::colFormat(digits = 1, suffix = "%")
+        ),
         `Non-Passing Grades` = reactable::colDef(align = "right"),
         `Late Withdrawals` = reactable::colDef(align = "right"),
         `DFW Count` = reactable::colDef(align = "right"),
@@ -5521,10 +5531,10 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     instructor_access = dfw_authenticated, instructor_password = dfw_password
   )
 
-  # Course Dynamics > DFW > Instructors Term by Term: how far apart the
+  # Course Dynamics > Passing > Instructors Term by Term: how far apart the
   # course's instructors sit on DFW each term, beside what chance alone gives
   # classes their sizes (R/modules/course-instructor-gap.R). It reads the
-  # course the report was run for while the DFW tab is open, under the tab's
+  # course the report was run for while the Passing tab is open, under the tab's
   # grade rule. A dot names no one; who it is shows only with the instructor
   # gate open.
   courseInstructorGapServer(
@@ -5535,7 +5545,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     }),
     campus = reactive(if (length(input$cr_campus) > 0) input$cr_campus else NULL),
     passing_grades = dfw_passing_grades,
-    active = reactive(identical(input$cr_tabs, "DFW")),
+    active = reactive(identical(input$cr_tabs, "Passing")),
     attempts = data_objects[["cedar_attempts"]],
     edges = data_objects[["cedar_edges"]],
     instructor_access = dfw_authenticated, instructor_password = dfw_password

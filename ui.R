@@ -1366,7 +1366,7 @@ nav_panel(
       ),
 
       nav_panel(
-        "DFW",
+        "Passing",
         icon = icon("chart-bar"),
         uiOutput("cr_dfw_tab_content")
       ),

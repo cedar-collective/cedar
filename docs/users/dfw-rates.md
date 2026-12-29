@@ -14,7 +14,7 @@ nav_order: 11.5
 
 DFW Rates is the institution-wide view of D, F and withdrawal grades in lower-division courses, or one college's, beside UNM's. It lives under **Bird's Eye > DFW Rates**. It answers four questions, in order: is the rate going up or down; which courses hold the DFW grades; which courses are changing; and how far apart each course's sections are.
 
-One course at a time, with its instructors, is **Course Dynamics > DFW**; a department's courses are **Dept Trends**.
+One course at a time, with its instructors, is **Course Dynamics > Passing**; a department's courses are **Dept Trends**.
 
 ---
 
