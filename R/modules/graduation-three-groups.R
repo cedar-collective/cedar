@@ -20,11 +20,14 @@
 #            page as a literal key.
 graduationThreeGroupsUI <- function(id, question, concept) {
   ns <- NS(id)
+  definition <- graduation_groups_definition()
   dashboard_section(
     "The Three Groups", question,
     method = uiOutput(ns("method")), concept = concept,
     # What each group is, open: every count on the page reads by it.
-    p(class = "cedar-body", graduation_groups_definition()),
+    p(class = "cedar-body", definition$rule),
+    tags$ul(class = "cedar-body", Map(function(label, credits) tags$li(tags$b(paste0(label, ":")), credits),
+                                      names(definition$groups), definition$groups, USE.NAMES = FALSE)),
     uiOutput(ns("status")),
     # The section's own control: it acts at once. One term type at a time: a
     # fall and the spring after it are not two steps of one line.

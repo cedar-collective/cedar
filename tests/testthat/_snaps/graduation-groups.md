@@ -1,9 +1,19 @@
 # the page says what each of the three groups is
 
     Code
-      cat(graduation_groups_definition(), "\n")
+      graduation_groups_definition()
     Output
-      Close to a Degree: 90 to 119 earned credits. Has the Credits: 120 earned credits or more. Past the Aid Limit: 160 attempted credits or more, whatever they earned. A student is in one group only, and none has a degree yet. 
+      $rule
+      [1] "None of these students has a degree yet, and each is in one group only:"
+      
+      $groups
+                                          Close to a Degree 
+                                 "90 to 119 earned credits" 
+                                            Has the Credits 
+                               "120 earned credits or more" 
+                                         Past the Aid Limit 
+      "160 attempted credits or more, whatever they earned" 
+      
 
 # GG01: the three groups term by term: who is enrolled each term, who cannot be placed, and who left
 

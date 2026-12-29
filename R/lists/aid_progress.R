@@ -117,18 +117,19 @@ graduation_group_words <- function(group) {
   unname(words[group])
 }
 
-#' What the three groups are, in one line under the section's question
+#' What the three groups are, listed under the section's question
 #'
 #' Each group's name with the credits that put a student in it, in
 #' `GRADUATION_GROUPS` order: stated open on the page, because every count on
 #' it reads by them (The Three Groups, modules/graduation-three-groups.R).
 #' The reason for each line is the section's paragraph, behind its link.
 #'
-#' @return One string.
+#' @return `rule`, the sentence that leads the list, and `groups`, each group's
+#'   credits named by its label.
 graduation_groups_definition <- function() {
   credits <- c(close = paste(NEAR_DEGREE_CREDITS, "to", DEGREE_CREDITS - 1, "earned credits"),
                credits = paste(DEGREE_CREDITS, "earned credits or more"),
                limit = paste(EXIT_CREDIT_CEILING, "attempted credits or more, whatever they earned"))
-  paste0(paste0(GRADUATION_GROUPS$label, ": ", credits[GRADUATION_GROUPS$group], ".", collapse = " "),
-         " A student is in one group only, and none has a degree yet.")
+  list(rule = "None of these students has a degree yet, and each is in one group only:",
+       groups = stats::setNames(credits[GRADUATION_GROUPS$group], GRADUATION_GROUPS$label))
 }

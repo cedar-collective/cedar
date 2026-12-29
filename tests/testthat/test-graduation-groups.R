@@ -20,7 +20,7 @@ test_that("a student's credits put them in one of the three groups, or in none",
 })
 
 test_that("the page says what each of the three groups is", {
-  expect_snapshot(cat(graduation_groups_definition(), "\n"))
+  expect_snapshot(graduation_groups_definition())
 })
 
 test_that("GG01: the three groups term by term: who is enrolled each term, who cannot be placed, and who left", {
