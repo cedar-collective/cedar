@@ -38,9 +38,9 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I159](#i159--enrollment-empties-subject-whenever-college-or-department-changes) | Defect | On Enrollment, a Subject already picked is emptied by any change to College or Department, even when the new list offers it. |
 | [I158](#i158--a-loading-overlay-stayed-up-once-over-a-repeated-courses-page-that-had-finished) | Defect | Seen once, not reproduced: on Repeated Courses, the overlay stayed up for three minutes after the server had finished a department's result. The same symptom as I149, whose fix is in place. |
 | [I156](#i156--dfw-rates-shows-two-empty-charts-with-no-overlay-when-nothing-is-built-ahead) | Defect | On an app that builds nothing ahead, DFW Rates' two Who Struggles charts stand empty for about a second with no overlay over them, and the `page-loading` suite fails there and on Course Pairs, whose first build outlasts the suite's two minutes. With pages built ahead, as on production, the suite passes. |
-| [I154](#i154--headcount-drops-a-major-picked-while-the-server-is-still-answering-the-department-box) | Defect | On Headcount, a Major picked straight after Department changes can be emptied again when the server is slow: the refill sent for the Department change arrives after the pick and carries the selection the server had before it. Seen once in the sample-data suite on a busy app. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | Defect | `test-ci.R`'s snapshot of `./run-tests.sh`'s "time by stage" masks each duration as `m:ss` but keeps the padding before it, so a stage of ten minutes or more (one more digit, one less space) fails the snapshot. Seen once on a loaded Mac; passes on a rerun. No number in the app is affected |
 | [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Defect | Course Dynamics run for a course with no students on the campus chosen (a branch course with Campus set to ABQ) draws its headings over empty sections, with one table in error, where it should say the course was not taught there. |
 | [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Defect | Some courses renumbered for Spring and Fall 2026 have no row in `code_history.csv` (Operations Management, `MGMT 300` to `BUSA 3001`, is one), so each is two courses to every analysis that follows a course across terms, and a degree plan that names the new number matches no student who took the old one. Of the 377 course numbers the degree plans name, 18 first appear after Fall 2025 with no confirmed rename behind them. Across the schedule, 41 renumberings (business, population health, four others) are drafted with their evidence and wait on a person's confirmation. Graduation > What They Took counts the plan numbers it could not have matched and says so. |
@@ -79,6 +79,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 | ID | Kind | Summary |
 |---|---|---|
 | [I155](#i155--a-term-with-no-drops-yet-was-listed-as-full-of-drop-anomalies) | Defect | Resolved 2026-12-26: the Early Drops and Late Drops lists raised a course with fewer drops than usual as well as more, so a term not yet begun, with no drops, listed nearly every course as far below its usual, and Worth a Look drew some of them as drop spikes. The screens now raise more drops than usual only, as Courses > Drops does. |
+| [I154](#i154--headcount-drops-a-major-picked-while-the-server-is-still-answering-the-department-box) | Defect | Resolved 2026-12-29: a program picked on Headcount while its list was being rewritten was emptied. The box now keeps what it holds when the new list arrives. |
 | [I153](#i153--after-dropping-a-class-stops-for-a-college-with-no-undergraduates) | Defect | Resolved 2026-12-24: Retention's After Dropping a Class showed an error for a college with no undergraduates (Associate Degree, Graduate Programs, Law), and each start logged three failed build-ahead jobs. The section now says no student in these choices was enrolled, and the jobs build |
 | [I150](#i150--a-sessions-start-takes-about-twice-as-long-as-it-did-in-november) | Defect | Resolved 2026-12-16: every session spent about four seconds listing every course for its course boxes before its first page could respond (`course_picker_choices()` removed duplicates from a data frame of the whole class list, the slow way), from the 2026-12-14 course-box change. On production a home page took 14 to 18 s to settle; locally a start fell from 12 to 16 s to 6 to 8 s with the fix. Production is timed again after the deploy |
 | [I149](#i149--a-loading-overlay-could-stay-up-over-a-page-that-had-finished) | Defect | Resolved 2026-12-16: a page's loading overlay could stay up, counting "Working for …", over a page that had finished, until something else reached the server. Seen on the synthetic institution's Dept Trends, after a change of department with a tab other than Headcount open; whether production showed it was not established. The fault was in the overlay every page shares, from the 2026-12-14 change to how pages load. The synthetic browser suite fails on it, and was not run between that change and 2026-12-16 |
@@ -182,6 +183,22 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 ---
 
 # Defects
+
+## I159 — Enrollment empties Subject whenever College or Department changes
+
+**Status:** open.
+**Found:** 2026-12-29, looking for other pages with I154's fault.
+**Severity:** low to medium. The box shows it is empty, but a reader who picks
+a subject first and a department second runs a wider scope than they chose.
+**Cause:** the observer on `enrl_college` and `enrl_dept` in `server.R` refills
+`enrl_subj` with `updateSelectizeInput(server = TRUE)` and no `selected`, so
+Shiny clears it. The Course box beside it is given its choice back, but the one
+the server last knew (I154's race).
+**Reproduce:** on Enrollment pick Subject HIST, then Department HIST: Subject
+is empty. No timing is involved.
+**Done when:** Subject is a `cedar_refilled_input()` and keeps a choice the new
+list offers, with a browser check. The Course box also takes a link's course
+from the server (I146), so it needs its own look before it is marked.
 
 ## I158 — A loading overlay stayed up once over a Repeated Courses page that had finished
 
@@ -317,7 +334,14 @@ either direction, for each count, and the empty table losing its title.
 
 ## I154 — Headcount drops a Major picked while the server is still answering the Department box
 
-**Status:** open.
+**Status:** resolved 2026-12-29. The four pickers Headcount rewrites are
+`cedar_refilled_input()`: `www/cedar-refill.js` loads the new list, swaps it in
+one step and keeps what the box holds at that moment if the list offers it.
+Shiny's own refill emptied the box first, so any refill in flight (a Major's,
+for the Minor beside it, as well as a Department's) could drop a pick, and the
+server was told the box was empty in between. Guard: "Headcount keeps a program
+picked while its list is rewritten" in `reports-smoke.test.mjs`, which fails on
+the code before it. Seen a second time that day, in `./run-tests.sh --changed`.
 **Found:** 2026-12-24, the end-of-day sample-data suite (`node tests/e2e/demo.test.mjs`),
 started while the sample app was still building its 56 results ahead: the step
 "Headcount combined filters render the current definition" failed, its scope

@@ -510,6 +510,7 @@ ui <- page_navbar(
     cedar_script("cedar-table-bands.js"),    # a table's column groups are tinted, on every page
     cedar_script("cedar-navigation.js"),
     cedar_script("cedar-session-scope.js"),  # the College chosen on one page, preselected on the next
+    cedar_script("cedar-refill.js"),         # a picker keeps its choice when its list is rewritten
     # Switch to the URL-requested tab immediately at DOM-ready, before the Shiny
     # WebSocket connects. This prevents the homepage from showing for 5-7 seconds
     # while Shiny initializes. The server observer still runs later to set filter

@@ -33,21 +33,21 @@ headcountUI <- function(id, college_names) {
         # session's college is not put beside one, since the college narrows
         # these pickers and would drop what the reader chose.
         column(4,
-          cedar_carried_input(selectizeInput(ns("dept"), "Department", multiple = TRUE, choices = NULL),
+          cedar_carried_input(cedar_refilled_input(selectizeInput(ns("dept"), "Department", multiple = TRUE, choices = NULL)),
                               "college", role = "narrower")
         )
       ),
       fluidRow(
         column(3,
-          cedar_carried_input(selectizeInput(ns("major"), "Major", multiple = TRUE, choices = NULL),
+          cedar_carried_input(cedar_refilled_input(selectizeInput(ns("major"), "Major", multiple = TRUE, choices = NULL)),
                               "college", role = "narrower")
         ),
         column(3,
-          cedar_carried_input(selectizeInput(ns("minor"), "Minor", multiple = TRUE, choices = NULL),
+          cedar_carried_input(cedar_refilled_input(selectizeInput(ns("minor"), "Minor", multiple = TRUE, choices = NULL)),
                               "college", role = "narrower")
         ),
         column(3,
-          cedar_carried_input(selectizeInput(ns("concentration"), "Concentration", multiple = TRUE, choices = NULL),
+          cedar_carried_input(cedar_refilled_input(selectizeInput(ns("concentration"), "Concentration", multiple = TRUE, choices = NULL)),
                               "college", role = "narrower")
         ),
         column(3,
@@ -151,10 +151,9 @@ headcountServer <- function(id, programs, dims, in_progress_terms, error_handler
       program_labels(c(stats::setNames(names(known), known),
                        program_labels()[setdiff(names(program_labels()), known)]))
       for (key in which) {
-        updateSelectizeInput(session, key, choices = choices[[key]],
-                             selected = intersect(input[[key]] %||% character(0),
-                                                  unname(choices[[key]])),
-                             server = TRUE)
+        # The box keeps its own choice (cedar_refilled_input()): the one known
+        # here may be older than what the reader has picked since (I154).
+        updateSelectizeInput(session, key, choices = choices[[key]], server = TRUE)
       }
     }
 
@@ -179,7 +178,6 @@ headcountServer <- function(id, programs, dims, in_progress_terms, error_handler
 
       updateSelectizeInput(session, "dept",
                            choices = filtered_choices,
-                           selected = intersect(input$dept %||% character(0), unname(filtered_choices)),
                            server = TRUE)
       update_program_choices()
     }, ignoreInit = FALSE, ignoreNULL = FALSE)

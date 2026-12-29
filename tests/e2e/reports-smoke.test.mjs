@@ -961,6 +961,45 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
       }
     });
 
+    // A program picked while the server is still rewriting its list (I154). The
+    // pick is made in the box, at the moment the refill arrives: the latest a
+    // reader can make one, and later than the server knew of.
+    await withStep(page, ['headcount'], 'Headcount keeps a program picked while its list is rewritten', async () => {
+      await setInput(page, 'headcount-dept', []);
+      await waitForIdle(page);
+      const boxHolds = (id) => page.evaluate((i) => document.getElementById(i).selectize.getValue(), id);
+      const serverTold = (id) => page.evaluate((i) => {
+        const told = Object.entries(window.Shiny.shinyapp.$inputValues).find(([name]) => name.split(':')[0] === i);
+        return told ? told[1] : null;
+      }, id);
+      await page.waitForFunction(() => 'HIST' in document.getElementById('headcount-major').selectize.options,
+        { timeout: 30000, polling: 250 });
+      await page.evaluate(() => {
+        window.__emptied = 0;
+        const major = document.getElementById('headcount-major');
+        $(document).on('shiny:inputchanged.i154', (e) => {
+          if (e.name === 'headcount-major' && window.__picked && !(e.value || []).length) window.__emptied += 1;
+        });
+        $(major).one('shiny:updateinput', () => { window.__picked = true; major.selectize.setValue(['HIST']); });
+        document.getElementById('headcount-dept').selectize.setValue(['HIST']);
+      });
+      await page.waitForFunction(() => window.__picked, { timeout: 30000, polling: 100 });
+      await waitForIdle(page);
+      assert.deepEqual([await boxHolds('headcount-major'), await serverTold('headcount-major')], [['HIST'], ['HIST']],
+        'the major picked as the list was rewritten is still picked, in the box and on the server');
+      assert.equal(await page.evaluate(() => window.__emptied), 0, 'the server is never told the box is empty');
+      // A program the new list does not offer is taken out, as before.
+      await page.evaluate(() => document.getElementById('headcount-dept').selectize.setValue(['ENGL']));
+      await waitForIdle(page);
+      assert.deepEqual([await boxHolds('headcount-major'), (await serverTold('headcount-major')) || []], [[], []],
+        'a major the department does not have is taken out');
+      await page.evaluate(() => {
+        $(document).off('.i154');
+        document.getElementById('headcount-dept').selectize.setValue([]);
+      });
+      await waitForIdle(page);
+    });
+
     await withStep(page, ['headcount'], 'Headcount combined filters render the current definition', async () => {
       // Cross-department selections must not retain the department row filter.
       await setInput(page, 'headcount-dept', []);

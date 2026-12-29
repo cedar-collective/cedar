@@ -1104,6 +1104,15 @@ cedar_carried_input <- function(input, what = "college", role = c("carries", "na
     `data-cedar-carry-values` = as.character(jsonlite::toJSON(as.list(values), auto_unbox = TRUE)))
 }
 
+# A picker whose list the server rewrites as the other controls change
+# (updateSelectizeInput(server = TRUE)): what the reader has picked stays when
+# the new list arrives, if that list offers it (www/cedar-refill.js, I154). The
+# refill's `selected` is not read, so not for a picker the server gives a choice.
+#   input   the control's tag (a multiple selectizeInput(choices = NULL)).
+cedar_refilled_input <- function(input) {
+  htmltools::tagAppendAttributes(input, `data-cedar-refill` = "keep")
+}
+
 # ── The course box ───────────────────────────────────────────────────────────
 # Every page that asks for one course, or several, out of every course asks with
 # this box (M104). It lists each course once, by the number it carries now and
