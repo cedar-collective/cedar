@@ -837,7 +837,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   })
 }
 
-  # Update subject choices when college or department changes
+  # Update subject choices when college or department changes. A subject already
+  # picked stays if the new list offers it (cedar_refilled_input(), I159).
   observeEvent(list(input$enrl_college, input$enrl_dept), {
     secs <- cedar_sections
     if (!is.null(input$enrl_college) && length(input$enrl_college) > 0)

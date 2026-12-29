@@ -1108,7 +1108,7 @@ cedar_carried_input <- function(input, what = "college", role = c("carries", "na
 # (updateSelectizeInput(server = TRUE)): what the reader has picked stays when
 # the new list arrives, if that list offers it (www/cedar-refill.js, I154). The
 # refill's `selected` is not read, so not for a picker the server gives a choice.
-#   input   the control's tag (a multiple selectizeInput(choices = NULL)).
+#   input   the control's tag (a multiple selectizeInput()).
 cedar_refilled_input <- function(input) {
   htmltools::tagAppendAttributes(input, `data-cedar-refill` = "keep")
 }

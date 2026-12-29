@@ -38,7 +38,6 @@ fix each needs, and which of them are one piece of work, are under
 
 | ID | Kind | Summary |
 |---|---|---|
-| [I159](#i159--enrollment-empties-subject-whenever-college-or-department-changes) | Defect | On Enrollment, a Subject already picked is emptied by any change to College or Department, even when the new list offers it. |
 | [I158](#i158--a-loading-overlay-stayed-up-once-over-a-repeated-courses-page-that-had-finished) | Defect | Seen once, not reproduced: on Repeated Courses, the overlay stayed up for three minutes after the server had finished a department's result. The same symptom as I149, whose fix is in place. |
 | [I156](#i156--dfw-rates-shows-two-empty-charts-with-no-overlay-when-nothing-is-built-ahead) | Defect | On an app that builds nothing ahead, DFW Rates' two Who Struggles charts stand empty for about a second with no overlay over them, and the `page-loading` suite fails there and on Course Pairs, whose first build outlasts the suite's two minutes. With pages built ahead, as on production, the suite passes. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | Defect | `test-ci.R`'s snapshot of `./run-tests.sh`'s "time by stage" masks each duration as `m:ss` but keeps the padding before it, so a stage of ten minutes or more (one more digit, one less space) fails the snapshot. Seen once on a loaded Mac; passes on a rerun. No number in the app is affected |
@@ -78,6 +77,7 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 | ID | Kind | Summary |
 |---|---|---|
+| [I159](#i159--enrollment-empties-subject-whenever-college-or-department-changes) | Defect | Resolved 2026-12-29: a Subject picked on Enrollment was emptied by any change to College or Department. It stays now when the new list offers it. |
 | [I155](#i155--a-term-with-no-drops-yet-was-listed-as-full-of-drop-anomalies) | Defect | Resolved 2026-12-26: the Early Drops and Late Drops lists raised a course with fewer drops than usual as well as more, so a term not yet begun, with no drops, listed nearly every course as far below its usual, and Worth a Look drew some of them as drop spikes. The screens now raise more drops than usual only, as Courses > Drops does. |
 | [I154](#i154--headcount-drops-a-major-picked-while-the-server-is-still-answering-the-department-box) | Defect | Resolved 2026-12-29: a program picked on Headcount while its list was being rewritten was emptied. The box now keeps what it holds when the new list arrives. |
 | [I153](#i153--after-dropping-a-class-stops-for-a-college-with-no-undergraduates) | Defect | Resolved 2026-12-24: Retention's After Dropping a Class showed an error for a college with no undergraduates (Associate Degree, Graduate Programs, Law), and each start logged three failed build-ahead jobs. The section now says no student in these choices was enrolled, and the jobs build |
@@ -186,7 +186,11 @@ Kept until the next release, so a recurrence is recognisable; each entry below g
 
 ## I159 — Enrollment empties Subject whenever College or Department changes
 
-**Status:** open.
+**Status:** resolved 2026-12-29. Subject is a `cedar_refilled_input()`, with a
+check in the "Enrollment runs" step of `reports-smoke.test.mjs`. The Course box
+beside it still gets back the choice the server last knew (I154's race, not
+seen there): it also takes a link's course from the server (I146), which a
+marked box would not read, so it needs its own look.
 **Found:** 2026-12-29, looking for other pages with I154's fault.
 **Severity:** low to medium. The box shows it is empty, but a reader who picks
 a subject first and a department second runs a wider scope than they chose.
@@ -196,9 +200,6 @@ Shiny clears it. The Course box beside it is given its choice back, but the one
 the server last knew (I154's race).
 **Reproduce:** on Enrollment pick Subject HIST, then Department HIST: Subject
 is empty. No timing is involved.
-**Done when:** Subject is a `cedar_refilled_input()` and keeps a choice the new
-list offers, with a browser check. The Course box also takes a link's course
-from the server (I146), so it needs its own look before it is marked.
 
 ## I158 — A loading overlay stayed up once over a Repeated Courses page that had finished
 

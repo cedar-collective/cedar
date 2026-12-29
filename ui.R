@@ -1512,11 +1512,11 @@ nav_panel(
       # rewrites these pickers' choices.
       column(1,
              cedar_carried_input(
-               selectizeInput(
+               cedar_refilled_input(selectizeInput(
                  inputId = "enrl_subj",
                  label = "Subject",
                  multiple = TRUE,
-                 choices = sort(unique(cedar_sections$subject))),
+                 choices = sort(unique(cedar_sections$subject)))),
                "college", role = "narrower"),
       ),
 

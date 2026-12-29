@@ -692,6 +692,24 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         [...document.querySelectorAll('#enrl_output_tabs a[data-bs-toggle="tab"], #enrl_output_tabs a[data-toggle="tab"]')]
           .some(a => a.textContent.trim() === 'Low Enrollment')), false,
         'Low Enrollment is its own page under Courses');
+
+      // A subject picked first stays when a department that teaches it is
+      // picked, and goes when one that does not is (I159).
+      const pick = async (id, values) => {
+        await page.evaluate((i, v) => { document.getElementById(i).selectize.setValue(v); }, id, values);
+        await waitForIdle(page);
+      };
+      // The list arrives after the server is quiet: wait for it to be the new one.
+      const subjects = (offered, not) => page.waitForFunction((yes, no) => {
+        const box = document.getElementById('enrl_subj').selectize;
+        return yes in box.options && !(no in box.options) ? { held: box.getValue() } : null;
+      }, { timeout: 30000, polling: 100 }, offered, not).then((h) => h.jsonValue());
+      await pick('enrl_subj', ['HIST']);
+      await pick('enrl_dept', ['HIST']);
+      assert.deepEqual((await subjects('HIST', 'ENGL')).held, ['HIST'], 'a subject its department teaches is still picked');
+      await pick('enrl_dept', ['ENGL']);
+      assert.deepEqual((await subjects('ENGL', 'HIST')).held, [], 'a subject the department does not teach is taken out');
+      await pick('enrl_dept', []);
     });
 
     await withStep(page, [], 'Low Enrollment runs', async () => {

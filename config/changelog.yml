@@ -27,6 +27,9 @@ changelog:
         text: "Headcount keeps the major, minor or concentration you pick, even when you pick it while the lists are still narrowing to a department."
         tab: "headcount"
       - kind: easier
+        text: "Enrollment keeps the subject you picked when you then pick a college or a department that teaches it. It used to be cleared."
+        tab: "enrollment"
+      - kind: easier
         text: "A link to Graduation opens on the tab it was copied from, such as Has the Credits, and the question on Home about credits past 120 goes straight to that tab."
         tab: "graduation"
       - kind: clearer
