@@ -1,6 +1,6 @@
 # Bird's Eye > Repeated Courses: the page's scope, and what it draws from
-# get_repeat_courses() (R/cones/repeat-courses.R) and get_repeat_followup()
-# (R/cones/repeat-followup.R).
+# get_repeat_courses() (R/cones/repeat-courses.R), get_repeat_followup()
+# (R/cones/repeat-followup.R) and get_repeat_endings() (R/cones/repeat-endings.R).
 #
 # The page reads undergraduate courses, one term type at a time, at the campuses
 # and for the colleges or departments picked, so a department reads the courses
@@ -15,7 +15,9 @@
 #   repeat_course_table(r, by), prepare_repeat_course_bars(r, by),
 #   plot_repeat_course_bars(bars), prepare_repeat_pass_plot_data(r, order),
 #   plot_repeat_pass(plot_data), repeat_followup_table(r),
-#   prepare_repeat_followup_plot_data(r), plot_repeat_followup(plot_data), repeated_courses_method_notes(r, section)
+#   prepare_repeat_followup_plot_data(r), plot_repeat_followup(plot_data),
+#   repeat_endings_table(r), prepare_repeat_endings_plot_data(r),
+#   plot_repeat_endings(plot_data), repeated_courses_method_notes(r, section)
 
 REPEATED_COURSES_TERM_TYPES <- c(Fall = "fall", Spring = "spring", Summer = "summer")
 REPEATED_COURSES_LEVELS <- c("lower", "upper")
@@ -66,16 +68,25 @@ REPEAT_FOLLOWUP_CHART_MIN_SHARE <- 0.01
 REPEAT_FOLLOWUP_PARTS <- c(again = "Took the course again", enrolled = "Enrolled, did not take it again",
                            gone = "Did not enroll again")
 
+# Finished or Left: the two endings and the four parts, named for a reader, and
+# the fewest students an ending needs to be given shares.
+REPEAT_ENDING_LABELS <- c(finished = "Finished a degree", left = "Left without one")
+REPEAT_ENDING_PART_LABELS <- c(none = "No D, F or W", repeated = "Repeated a course",
+                               later = "Enrolled again, repeated none", last = "Only in their last term")
+REPEAT_ENDING_MIN_N <- 30L
+
 #' Everything the page draws, for one scope
-#' @param tables `attempts`, `student_terms`, `programs`, `edges`.
+#' @param tables `attempts`, `student_terms`, `programs`, `degrees`, `edges`.
 #' @param scope repeated_courses_page_scope() output.
-#' @return get_repeat_courses() output with `followup`, get_repeat_followup()'s.
+#' @return get_repeat_courses() output with `followup`, get_repeat_followup()'s,
+#'   and `endings`, get_repeat_endings()'.
 build_repeated_courses <- function(tables, scope) {
-  missing <- setdiff(c("attempts", "student_terms", "programs", "edges"), names(tables)[!vapply(tables, is.null, logical(1))])
+  missing <- setdiff(c("attempts", "student_terms", "programs", "degrees", "edges"), names(tables)[!vapply(tables, is.null, logical(1))])
   if (length(missing)) stop("[repeated-courses.R] The page needs: ", paste(missing, collapse = ", "), ".", call. = FALSE)
   opt <- repeated_courses_opt(scope, tables$edges)
   r <- get_repeat_courses(tables$attempts, opt)
   r$followup <- get_repeat_followup(tables$attempts, tables$student_terms, student_term_group_tables(tables$programs), opt)
+  r$endings <- get_repeat_endings(tables$attempts, tables$student_terms, tables$programs, tables$degrees, opt)
   r
 }
 
@@ -264,21 +275,34 @@ prepare_repeat_followup_plot_data <- function(r) {
 #' One bar a group, cut into what its students did in the year after
 #' @param plot_data prepare_repeat_followup_plot_data() output, at least one row.
 plot_repeat_followup <- function(plot_data) {
-  if (nrow(plot_data) == 0L) stop("[repeated-courses.R] plot_repeat_followup() needs a group to draw.", call. = FALSE)
+  .plot_parts_of_whole(plot_data, c(unname(CEDAR_PALETTE)[[1]], CEDAR_SEMANTIC_COLORS[["reference"]],
+                                    CEDAR_SEMANTIC_COLORS[["warning"]]),
+                       "Share of D, F and W grades", repeat_followup_plot_height(dplyr::n_distinct(plot_data$row)))
+}
+
+#' The chart's height in pixels, by its rows
+repeat_followup_plot_height <- function(n_rows) 120L + 26L * as.integer(n_rows)
+
+# A part thinner than this holds no label: its percent is in the hover and the table.
+PARTS_LABEL_MIN_PCT <- 2
+
+# One bar a `row`, cut into its `part`s (a factor, drawn in its order, a colour
+# each), with a line between one `grouping` and the next.
+.plot_parts_of_whole <- function(plot_data, colors, x_title, height) {
+  if (nrow(plot_data) == 0L) stop("[repeated-courses.R] a chart of parts needs a row to draw.", call. = FALSE)
   groups <- plot_data[!duplicated(plot_data$row), , drop = FALSE]
   n <- nrow(groups)
-  colors <- stats::setNames(c(unname(CEDAR_PALETTE)[[1]], CEDAR_SEMANTIC_COLORS[["reference"]],
-                              CEDAR_SEMANTIC_COLORS[["warning"]]), levels(plot_data$part))
-  p <- plotly::plot_ly(height = repeat_followup_plot_height(n))
+  colors <- stats::setNames(colors, levels(plot_data$part))
+  p <- plotly::plot_ly(height = height)
   for (k in levels(plot_data$part)) {
     rows <- plot_data[plot_data$part == k, , drop = FALSE]
     p <- plotly::add_trace(
       p, x = rows$pct, y = rows$row, type = "bar", orientation = "h", name = k,
-      marker = list(color = colors[[k]], line = list(width = 0)), text = sprintf("%.0f%%", rows$pct),
+      marker = list(color = colors[[k]], line = list(width = 0)), text = ifelse(rows$pct < PARTS_LABEL_MIN_PCT, "", sprintf("%.0f%%", rows$pct)),
       textposition = "inside", insidetextanchor = "middle", textangle = 0, constraintext = "none",
       insidetextfont = list(size = 12, color = text_on_fill(colors[[k]])), hovertext = rows$hover, hoverinfo = "text")
   }
-  # A line between one grouping and the next: row k from the top sits at n - k.
+  # Row k from the top sits at n - k.
   ends <- which(groups$grouping[-1] != groups$grouping[-n])
   plotly::layout(
     p, barmode = "stack", bargap = 0.25,
@@ -286,20 +310,69 @@ plot_repeat_followup <- function(plot_data) {
       list(type = "line", xref = "paper", yref = "y", x0 = 0, x1 = 1, y0 = n - k - 0.5, y1 = n - k - 0.5,
            line = list(color = CEDAR_SEMANTIC_COLORS[["other"]], width = 1))
     }),
-    xaxis = list(title = "Share of D, F and W grades", ticksuffix = "%", range = c(0, 100), zeroline = FALSE),
+    xaxis = list(title = x_title, ticksuffix = "%", range = c(0, 100), zeroline = FALSE),
     yaxis = list(title = "", categoryorder = "array", categoryarray = rev(groups$row), automargin = TRUE),
     legend = list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom", traceorder = "normal"), margin = list(t = 50))
 }
 
-#' The chart's height in pixels, by its rows
-repeat_followup_plot_height <- function(n_rows) 120L + 26L * as.integer(n_rows)
+#' How the time here of students who finished, and who left, went
+#' @param r build_repeated_courses() output.
+#' @return One row per ending with REPEAT_ENDING_MIN_N students: `ending`,
+#'   `label`, `n_students`, a count and a share (0-100) per part (`n_none`,
+#'   `none_pct`, ...).
+repeat_endings_table <- function(r) {
+  # Widened before it is narrowed, so an empty scope keeps every column.
+  wide <- tidyr::pivot_wider(r$endings$endings, id_cols = c("ending", "n_students"), names_from = "part",
+                             values_from = "n", names_prefix = "n_")
+  wide <- wide[wide$n_students >= REPEAT_ENDING_MIN_N, , drop = FALSE]
+  for (k in REPEAT_ENDING_PARTS) wide[[paste0(k, "_pct")]] <- 100 * wide[[paste0("n_", k)]] / wide$n_students
+  dplyr::mutate(wide, label = unname(REPEAT_ENDING_LABELS[ending]), .after = "ending")
+}
+
+#' Each ending's students, cut into the four parts: plot_repeat_endings()' rows
+#' @return `row` (the ending and its students), `grouping` (one), `part` (a
+#'   factor), `pct` and `hover`, with the entering classes as the attribute
+#'   `classes`.
+prepare_repeat_endings_plot_data <- function(r) {
+  d <- repeat_endings_table(r)
+  rows <- dplyr::bind_rows(lapply(REPEAT_ENDING_PARTS, function(k) {
+    n <- d[[paste0("n_", k)]]
+    pct <- d[[paste0(k, "_pct")]]
+    part <- REPEAT_ENDING_PART_LABELS[[k]]
+    tibble::tibble(row = paste0(d$label, " \u00b7 ", fmt_count(d$n_students), " students", recycle0 = TRUE),
+                   grouping = rep("ending", nrow(d)), part = part, pct = pct,
+                   hover = paste0(d$label, "<br>", part, ": ", fmt_count(n), " of ", fmt_count(d$n_students),
+                                  " students (", sprintf("%.1f%%", pct), ")", recycle0 = TRUE))
+  }))
+  rows$part <- factor(rows$part, levels = unname(REPEAT_ENDING_PART_LABELS))
+  attr(rows, "classes") <- r$endings$meta$class_terms
+  rows
+}
+
+#' One bar an ending, cut into the four parts
+#' @param plot_data prepare_repeat_endings_plot_data() output, at least one row.
+plot_repeat_endings <- function(plot_data) {
+  .plot_parts_of_whole(
+    plot_data, c(CEDAR_SEMANTIC_COLORS[["neutral"]], unname(CEDAR_PALETTE)[[1]], CEDAR_SEMANTIC_COLORS[["reference"]],
+                 CEDAR_SEMANTIC_COLORS[["warning"]]),
+    paste("Share of first-time students who entered in", .list_terms(attr(plot_data, "classes"), "or")),
+    REPEAT_ENDINGS_PLOT_HEIGHT)
+}
+REPEAT_ENDINGS_PLOT_HEIGHT <- 220L
+
+# "Fall 2019 and Fall 2020"
+.list_terms <- function(terms, word = "and") {
+  said <- vapply(terms, fmt_term, character(1))
+  if (length(said) < 2L) return(paste(said))
+  paste(paste(utils::head(said, -1L), collapse = ", "), word, utils::tail(said, 1L))
+}
 
 #' How each section is counted: cedar_method_notes()' arguments
-#' @param section "share", "courses" or "followup".
+#' @param section "share", "courses", "followup" or "endings".
 repeated_courses_method_notes <- function(r, section) {
   m <- r$meta
-  if (length(section) != 1L || !section %in% c("share", "courses", "followup")) {
-    stop("[repeated-courses.R] section is share, courses or followup.", call. = FALSE)
+  if (length(section) != 1L || !section %in% c("share", "courses", "followup", "endings")) {
+    stop("[repeated-courses.R] section is share, courses, followup or endings.", call. = FALSE)
   }
   start <- paste0(
     "We start with every graded attempt and late withdrawal in undergraduate courses, ", m$term_type,
@@ -344,6 +417,35 @@ repeated_courses_method_notes <- function(r, section) {
         "Not taking a course again is not always a setback: a student may have changed majors, taken another course in",
         "its place, or not needed it. The groups also take different courses, and they overlap."),
       current = paste0("Grades are complete through ", fmt_term(f$graded_edge), ".")))
+  }
+  if (section == "endings") {
+    e <- r$endings$meta
+    who <- if (length(e$class_terms)) {
+      paste0("We start with first-time students who entered in ", .list_terms(e$class_terms),
+             ": the latest fall classes with ", e$years, " years behind them, up to three.")
+    } else {
+      paste("No fall class has", e$years, "years behind it yet, so no student is counted.")
+    }
+    return(list(
+      start = paste0(who, " Each student is counted once, over every term since they entered, ",
+                     "whichever term type is picked. Only undergraduate courses at the campuses and for the colleges or ",
+                     "departments picked are read."),
+      count = c(
+        paste("Finished a degree: a degree or certificate awarded here since they entered. Left without one: no degree, and",
+              "not enrolled in the two regular terms after their last one."),
+        paste("Repeated a course: took at least one course again after a D, F or W in it. Enrolled again, repeated none:",
+              "came back for a later term after a D, F or W and took none of those courses again. Only in their last term:",
+              "every D, F and W came in the last term they enrolled, so no term followed in which to repeat one."),
+        "A C- counts as not passing, as on DFW Rates."),
+      left_out = c(
+        paste0(fmt_count(e$n_here), " students of these classes have neither finished nor left, and ",
+               fmt_count(e$n_no_attempt), " more took none of the courses read. Neither is counted."),
+        "Transfer students are left out, because their courses elsewhere are not seen.",
+        paste0("With fewer than ", REPEAT_ENDING_MIN_N, " students a bar is not drawn.")),
+      caution = paste(
+        "This does not show that repeating a course helps a student finish. Students who finished were here longer and",
+        "took more courses, so they had more chances both to get a D, F or W and to repeat a course."),
+      current = paste0("Grades are complete through ", fmt_term(m$graded_edge), ".")))
   }
   if (section == "share") {
     return(list(

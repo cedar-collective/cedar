@@ -94,4 +94,26 @@
       $current
       [1] "Grades are complete through Fall 2022."
       
+    Code
+      repeated_courses_method_notes(r, "endings")
+    Output
+      $start
+      [1] "We start with first-time students who entered in Fall 2020 and Fall 2021: the latest fall classes with 1 years behind them, up to three. Each student is counted once, over every term since they entered, whichever term type is picked. Only undergraduate courses at the campuses and for the colleges or departments picked are read."
+      
+      $count
+      [1] "Finished a degree: a degree or certificate awarded here since they entered. Left without one: no degree, and not enrolled in the two regular terms after their last one."                                                                                                                                               
+      [2] "Repeated a course: took at least one course again after a D, F or W in it. Enrolled again, repeated none: came back for a later term after a D, F or W and took none of those courses again. Only in their last term: every D, F and W came in the last term they enrolled, so no term followed in which to repeat one."
+      [3] "A C- counts as not passing, as on DFW Rates."                                                                                                                                                                                                                                                                           
+      
+      $left_out
+      [1] "2 students of these classes have neither finished nor left, and 0 more took none of the courses read. Neither is counted."
+      [2] "Transfer students are left out, because their courses elsewhere are not seen."                                            
+      [3] "With fewer than 30 students a bar is not drawn."                                                                          
+      
+      $caution
+      [1] "This does not show that repeating a course helps a student finish. Students who finished were here longer and took more courses, so they had more chances both to get a D, F or W and to repeat a course."
+      
+      $current
+      [1] "Grades are complete through Fall 2022."
+      
 

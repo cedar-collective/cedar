@@ -1,8 +1,9 @@
 # Bird's Eye > Repeated Courses (Shiny module)
 #
 # How often do students take a course again after a D, F or W, in which courses,
-# do they pass, and who does not try again? Undergraduate courses, one term type at a time, for every
-# college or the colleges and departments picked.
+# do they pass, who does not try again, and did the students who finished repeat
+# more than those who left? Undergraduate courses, one term type at a time, for
+# every college or the colleges and departments picked.
 #
 # No analysis here: build_repeated_courses() counts and
 # R/features/repeated-courses.R shapes what is drawn. The opening scope is built
@@ -14,7 +15,7 @@
 #   repeated_courses_job(tables, scope)
 #   repeated_courses_preload_jobs(tables, campuses)
 #
-# tables: attempts, student_terms, programs and edges (build_repeated_courses()).
+# tables: attempts, student_terms, programs, degrees and edges (build_repeated_courses()).
 
 # campuses     teaching campuses to offer; the default ones are selected.
 # colleges     the colleges that offer an undergraduate course.
@@ -78,7 +79,14 @@ repeatedCoursesUI <- function(id, campuses, colleges, departments) {
         method = uiOutput(ns("method_followup")), concept = "repeats.followup",
         uiOutput(ns("followup_chart")),
         cedar_data_panel(reactable::reactableOutput(ns("followup_table")),
-                         description = "Every group's counts, and its share who took the course again beside everyone else's."))
+                         description = "Every group's counts, and its share who took the course again beside everyone else's.")),
+      dashboard_section(
+        "Finished or Left",
+        "Did students who finished a degree repeat courses more often than students who left? First-time students are counted once each, over their whole time here, grouped by how it ended.",
+        method = uiOutput(ns("method_endings")), concept = "repeats.endings",
+        uiOutput(ns("endings_chart")),
+        cedar_data_panel(reactable::reactableOutput(ns("endings_table")),
+                         description = "The students in each part of the chart."))
     )
   )
 }
@@ -200,6 +208,32 @@ repeatedCoursesServer <- function(id, tables, dims, active) {
           as.character(tags$span(title = title, make_sparkline(x)))
         })), page_size = 30L,
         columnGroups = list(reactable::colGroup(name = "In the year after", columns = c("again", "enrolled", "gone"))))
+    })
+
+    output$method_endings <- renderUI({
+      r <- result(); req(r); do.call(cedar_method_notes, repeated_courses_method_notes(r, "endings"))
+    })
+    endings <- reactive({ r <- result(); req(r); prepare_repeat_endings_plot_data(r) })
+    output$endings_chart <- renderUI({
+      if (nrow(endings()) == 0L) {
+        return(empty_state(paste0("Fewer than ", REPEAT_ENDING_MIN_N, " students who finished, and fewer who left, took these courses.")))
+      }
+      plotly::plotlyOutput(session$ns("endings_plot"), height = paste0(REPEAT_ENDINGS_PLOT_HEIGHT, "px"))
+    })
+    output$endings_plot <- plotly::renderPlotly({ req(nrow(endings()) > 0L); plot_repeat_endings(endings()) })
+    output$endings_table <- reactable::renderReactable({
+      r <- result(); req(r)
+      rows <- repeat_endings_table(r)
+      counts <- paste0("n_", REPEAT_ENDING_PARTS)
+      shares <- paste0(REPEAT_ENDING_PARTS, "_share")
+      d <- rows[c("label", "n_students", counts)]
+      d[shares] <- lapply(REPEAT_ENDING_PARTS, function(k) rows[[paste0(k, "_pct")]] / 100)
+      .dfw_rates_table(d, c(
+        list(label = reactable::colDef(name = "How it ended", minWidth = 150), n_students = cedar_count_coldef("Students")),
+        stats::setNames(lapply(REPEAT_ENDING_PART_LABELS, cedar_count_coldef), counts),
+        stats::setNames(lapply(REPEAT_ENDING_PART_LABELS, cedar_percent_coldef), shares)),
+        columnGroups = list(reactable::colGroup(name = "Students", columns = counts),
+                            reactable::colGroup(name = "Share of students", columns = shares)))
     })
     result
   })

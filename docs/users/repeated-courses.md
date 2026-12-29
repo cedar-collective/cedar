@@ -37,6 +37,7 @@ Press **Show Repeats** to read a new scope.
 | **How Many Are Repeats** | Repeats as a share of each term's attempts. |
 | **Which Courses** | The fifteen courses with the most repeats, or with the largest share of attempts that are repeats, over the latest three terms. **Do They Pass?** then sets the repeats' pass rate beside first attempts' for the courses with 20 repeats or more. Every course is in the table below. |
 | **Who Takes It Again** | What students did in the year after a D, F or W: took the course again, were enrolled without taking it, or did not enroll. For everyone, then by class standing, Pell eligibility, first generation, gender, and race and ethnicity, over the latest three terms with a full year after them. New students were in their first term here; "Freshmen, first-semester standing" are continuing students who had not yet earned enough credits to move on. The table lists the smallest groups the chart leaves out. |
+| **Finished or Left** | First-time students of the latest entering classes with six years behind them, split by whether they finished a degree or left without one. Each bar divides its students into four parts: no D, F or W; repeated a course; enrolled again but repeated none; and a D, F or W only in their last term. It reads every term of a student's time here, whichever term type is picked. |
 
 ## Reading Do They Pass?
 
@@ -55,7 +56,9 @@ the rate. Hover over a dot for the counts and for how far the gap could move by 
 
 - A student who does not take a course again may have changed majors, taken another course in its place, or not
   needed it.
-
+- In **Finished or Left**, students who finished were here longer and took more courses, so they had more
+  chances both to get a D, F or W and to repeat a course. Students whose only D, F or W came in their last term had
+  no chance to repeat it, so they are a part of their own.
 - Students repeating a course have already not passed it once. The gap between their pass rate and
   first-time students' does not show what repeating does.
 - The data has a first term. A D, F or W before it is not seen, so the first year is left off the line

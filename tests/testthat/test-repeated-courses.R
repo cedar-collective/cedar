@@ -46,7 +46,8 @@ test_that("pass rates come lowest first or widest gap first, from courses with e
 
 test_that("a group's year is cut in three, and a small group is not listed", {
   r <- build_repeated_courses(
-    list(attempts = rc_attempts, student_terms = rc_student_terms, programs = rc_programs, edges = df01_edges),
+    list(attempts = rc_attempts, student_terms = rc_student_terms, programs = rc_programs,
+         degrees = re_degrees, edges = df01_degree_edges),
     repeated_courses_page_scope("fall"))
   # Five D, F and W grades: too few to list or draw.
   expect_equal(nrow(prepare_repeat_followup_plot_data(r)), 0L)
@@ -75,6 +76,20 @@ test_that("a group's year is cut in three, and a small group is not listed", {
   expect_false(any(both %in% prepare_repeat_followup_plot_data(r)$row))
 })
 
+test_that("each ending's students are cut in four, and too few are not drawn", {
+  # The endings alone: what the page's other parts read is not in RE01.
+  r <- list(endings = get_repeat_endings(re_attempts, re_student_terms, re_programs, re_degrees,
+                                         list(data_edges = df01_degree_edges, years = 1L)))
+  expect_equal(nrow(prepare_repeat_endings_plot_data(r)), 0L)
+  # The change: the four who left ten times over, the two who finished not.
+  left <- r$endings$endings$ending == "left"
+  r$endings$endings[left, c("n", "n_students")] <- 10L * r$endings$endings[left, c("n", "n_students")]
+  bars <- prepare_repeat_endings_plot_data(r)
+  expect_equal(unique(bars$row), "Left without one \u00b7 40 students")
+  expect_equal(bars$pct, c(25, 25, 25, 25))
+  expect_equal(attr(bars, "classes"), c(202080L, 202180L))
+})
+
 test_that("a scope is one scope whatever order it was picked in", {
   expect_identical(repeated_courses_page_scope("fall", c("EA", "ABQ"), character(0), NULL),
                    repeated_courses_page_scope("fall", c("ABQ", "EA")))
@@ -84,12 +99,17 @@ test_that("a scope is one scope whatever order it was picked in", {
 test_that("the page's words", {
   testthat::local_edition(3)
   r <- build_repeated_courses(
-    list(attempts = rc_attempts, student_terms = rc_student_terms, programs = rc_programs, edges = df01_edges),
+    list(attempts = rc_attempts, student_terms = rc_student_terms, programs = rc_programs,
+         degrees = re_degrees, edges = df01_degree_edges),
     repeated_courses_page_scope("fall", "ABQ", dept = "MATH"))
+  # RC01's students have no six years behind them: RE01's classes, after one.
+  r$endings <- get_repeat_endings(re_attempts, re_student_terms, re_programs, re_degrees,
+                                  list(data_edges = df01_degree_edges, years = 1L))
   expect_snapshot({
     describe_repeated_courses_scope(r, test_dims)
     repeated_courses_method_notes(r, "share")
     repeated_courses_method_notes(r, "courses")
     repeated_courses_method_notes(r, "followup")
+    repeated_courses_method_notes(r, "endings")
   })
 })

@@ -3815,7 +3815,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   repeatedCoursesServer("repeated_courses",
                         tables = list(attempts = data_objects[["cedar_attempts"]],
                                       student_terms = data_objects[["cedar_student_terms"]],
-                                      programs = data_objects[["cedar_programs"]], edges = data_objects[["cedar_edges"]]),
+                                      programs = data_objects[["cedar_programs"]],
+                                      degrees = data_objects[["cedar_degrees"]], edges = data_objects[["cedar_edges"]]),
                         dims = data_objects[["cedar_dims"]],
                         active = reactive(identical(input$main_navbar, "Repeated Courses")))
 

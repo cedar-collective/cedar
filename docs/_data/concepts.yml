@@ -426,6 +426,12 @@ concepts:
     year: took the course again, was enrolled without taking it, or did not
     enroll. The last part is where a student may have been lost, and the
     middle one is where a reminder or an open seat could still reach them.
+  repeats.endings: >-
+    Most students who stay get a D, F or W at some point, and many take the
+    course again. This follows students from their first fall here to a degree,
+    or to the term they left, and asks which of them ever repeated a course.
+    The last part holds students whose only D, F or W came in the last term
+    they enrolled: they never had another term in which to try again.
   drops.early: >-
     An early drop is a course a student dropped before the drop deadline, in
     the first weeks of the term. It leaves no grade, and the seat is open again

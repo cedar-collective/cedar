@@ -44,6 +44,8 @@ cm01_edges <- list(last_enrolled = 202280L, last_enrolled_complete = 202180L, la
 df01_edges <- list(last_enrolled = 202380L, last_enrolled_complete = 202280L, last_graded = 202280L)
 # DF01 read as the DFW dashboard reads it by default: fall terms, to its edges.
 df01_fall_opt <- list(term_type = "fall", data_edges = df01_edges)
+# DF01's edges with degrees posted to the settled term, for a reader of degrees.
+df01_degree_edges <- c(df01_edges, list(last_degree = 202280L))
 
 # RW01: Spring 2021 is in registration, so Fall 2020 is the settled and graded
 # edge. rw01_settled_edges reads the same rows once Spring 2021 has settled.

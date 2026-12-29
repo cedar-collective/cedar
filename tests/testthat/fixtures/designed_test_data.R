@@ -68,6 +68,8 @@
 #
 #   RC01 — cedar_registrations_rc (20 rows). Courses taken again: ten students
 #     of MATH 1220, falls 2020-2022 (see the block at the end of the file)
+#   RE01 — cedar_registrations_re (20 rows). Repeats among students who finished
+#     and students who left: nine entrants (see the block at the end of the file)
 #   WS01 — cedar_registrations_ws (150 rows). Who struggles in every course
 #          (DFW Rates): the same 25 seats each fall, 2020-2022, two lower-
 #          division ABQ courses each, so a student has another course to
@@ -5287,4 +5289,35 @@ cedar_registrations_rc <- local({
     row("S8", 202180L, NA_character_, status = "DW"), row("S8", 202280L, "A"),
     row("S9", 202180L, "F", course = "HIST 1110"), row("S9", 202280L, "A"),
     row("S10", 202280L, "A"))
+})
+
+# RE01 — how a student's time here ended, and whether they ever repeated a
+# course. First-time students of Fall 2020 (E7: Fall 2021; E8 is a transfer),
+# all at ABQ, read to Fall 2022. Their degrees and declarations are scenario
+# tables (re_degrees, re_programs).
+#   E1 MATH F, then A; finished             finished, repeated
+#   E2 MATH A, HIST A; finished             finished, no D, F or W
+#   E3 MATH F, then HIST A; gone            left, enrolled again, repeated none
+#   E4 MATH A, then HIST F; gone            left, only in the last term
+#   E5 MATH F, then F again; gone           left, repeated
+#   E6 MATH F, HIST A in Fall 2022          still here: in neither
+#   E7 MATH F in Fall 2021, A in Spring 2022  one regular term away: in neither
+#   E8 MATH F, then A; gone                 a transfer: not read
+#   E9 MATH A, then MATH F, HIST A; gone    left, no D, F or W still to make up
+cedar_registrations_re <- local({
+  row <- function(seat, term, grade, course = "MATH 1220") {
+    .mc_row(paste0("RE01-", seat), term, course, "ABQ", sub(" .*", "", course), grade = grade) %>%
+      dplyr::mutate(registration_status_code = "RE", as_of_date = as.Date("2023-01-20"))
+  }
+  hist <- "HIST 1110"
+  dplyr::bind_rows(
+    row("E1", 202080L, "F"), row("E1", 202110L, "A"), row("E1", 202180L, "A", hist),
+    row("E2", 202080L, "A"), row("E2", 202180L, "A", hist),
+    row("E3", 202080L, "F"), row("E3", 202110L, "A", hist),
+    row("E4", 202080L, "A"), row("E4", 202110L, "F", hist),
+    row("E5", 202080L, "F"), row("E5", 202110L, "F"),
+    row("E6", 202080L, "F"), row("E6", 202280L, "A", hist),
+    row("E7", 202180L, "F"), row("E7", 202210L, "A"),
+    row("E8", 202080L, "F"), row("E8", 202110L, "A"),
+    row("E9", 202080L, "A"), row("E9", 202110L, "F"), row("E9", 202180L, "A", hist))
 })

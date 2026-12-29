@@ -5107,5 +5107,21 @@ rc_student_terms <- dplyr::distinct(cedar_registrations_rc, student_id, term) %>
                                                "first_term_first_time", "previous_term"))
 rc_programs <- dplyr::distinct(cedar_registrations_rc, student_id, term) %>%
   dplyr::mutate(pell_eligible = student_id %in% c("RC01-S1", "RC01-S4"), first_gen = FALSE, gender = "Female",
-                ipeds_race = "White")
+                ipeds_race = "White", student_population = "Continuing Student")
 rc_groups <- student_term_group_tables(rc_programs)
+
+# ── test-repeat-endings.R ───────────────────────────────────────────────────────
+
+# RE01's attempts, terms, declarations (first-time in the entering term, E8 a
+# transfer) and degrees: E1 and E2 finished in Fall 2021.
+re_attempts <- keyed_attempts(cedar_registrations_re, df01_edges)
+re_student_terms <- dplyr::distinct(cedar_registrations_re, student_id, term) %>%
+  dplyr::mutate(enrolled = TRUE, student_campus = "ABQ")
+re_programs <- dplyr::distinct(cedar_registrations_re, student_id, term) %>%
+  dplyr::group_by(student_id) %>%
+  dplyr::mutate(student_population = dplyr::case_when(
+    term != min(term) ~ "Continuing Student", # MAX-TERM-OK: a student's own first term
+    student_id == "RE01-E8" ~ "New Transfer", TRUE ~ "First Time Freshman")) %>%
+  dplyr::ungroup()
+re_degrees <- tibble::tibble(student_id = c("RE01-E1", "RE01-E2", "RE01-E3"), term = 202180L,
+                             graduation_status = c("Awarded", "Awarded", "Pending"))

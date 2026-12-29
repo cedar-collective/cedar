@@ -26,7 +26,7 @@ const chip = (key) => page.evaluate((ns, k) => [...document.querySelectorAll(`#$
 try {
   await connect(page, { tab: 'repeated-courses', expect: 'Repeated Courses' });
   await requireIds(page, [`${NS}rc_button`, `${NS}rc_dept`, `${NS}rank`]);
-  ok(await drawn('share_plot') && await drawn('courses_plot') && await drawn('pass_plot') && await drawn('followup_plot'), 'the page opens with its four charts');
+  ok(await drawn('share_plot') && await drawn('courses_plot') && await drawn('pass_plot') && await drawn('followup_plot') && await drawn('endings_plot'), 'the page opens with its five charts');
   await waitForIdle(page, { timeout: 180000 });
   const attempts = num(await chip('Attempts')), repeats = num(await chip('Repeats'));
   ok(repeats > 0 && repeats < attempts, `the scope gives repeats among attempts (${repeats} of ${attempts})`);
@@ -65,7 +65,7 @@ try {
   const byRate = (await chart('courses_plot'))[0];
   ok(ranked && byRate.x.every((v, i) => i === 0 || v <= byRate.x[i - 1]), 'ranked by share, the largest comes first');
 
-  for (const id of ['method_share', 'method_courses', 'method_followup']) {
+  for (const id of ['method_share', 'method_courses', 'method_followup', 'method_endings']) {
     const filled = await page.evaluate((el) => (document.getElementById(el)?.textContent || '').length, `${NS}${id}`);
     ok(filled > 200, `${id} says how its section is counted`);
   }
@@ -76,6 +76,13 @@ try {
      `each group's year after is three parts of a whole (${year[0].y.length} groups)`);
   const yearBands = bandsFault(await readBands(page, `${NS}followup_table`));
   ok(!yearBands, `the three parts' columns are tinted together (${yearBands || 'ok'})`);
+
+  const ends = await chart('endings_plot');
+  ok(ends.length === 4 && ends[0].y.length === 2 &&
+     ends[0].x.every((_, i) => Math.abs(ends.reduce((s, t) => s + t.x[i], 0) - 100) < 0.01),
+     `students who finished and who left are each four parts of a whole (${ends[0].y.join('; ')})`);
+  const endBands = bandsFault(await readBands(page, `${NS}endings_table`));
+  ok(!endBands, `the endings table's columns are tinted together (${endBands || 'ok'})`);
 
   // A department reads the courses it offers, on Show Repeats only.
   const dept = await page.evaluate((ns) => {
