@@ -94,7 +94,8 @@ CEDAR_SHARE_SPECS <- list(
   ),
   "Holds" = list(
     slug = "holds", prefix = "holds", sep = "-", run = "button",
-    fields = "college",
+    fields = c("college", "view"),
+    types = list(view = "tab"),
     overlay = "holds-leaving-load-loading-overlay"
   ),
   "Graduation" = list(

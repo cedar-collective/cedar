@@ -115,7 +115,11 @@ holdsServer <- function(id, holds, codes, dims, active, leaving_tables) {
     # (none, the payload built at start), then at each press of Show Holds or
     # a link's run.
     cedar_copy_url_observer(input, session, "copy_url", spec_title = "Holds",
-                            values_fn = function() list(college = input$college))
+                            values_fn = function() list(college = input$college, view = input$view))
+    # A link can name a tab (view). The three analysis tabs read one payload,
+    # so the first tab adds no build on the way to another.
+    cedar_linked_tab(session, "Holds", "view", tabs = HOLDS_VIEWS,
+                     open = function(tab) nav_select("view", tab, session = session))
     run <- cedar_run_trigger(input, session, "button", spec_title = "Holds")
     shown <- cedar_shown_scope(input, session, run, active, "college", spec_title = "Holds")
     leaving <- holdsLeavingServer("leaving", leaving_tables,

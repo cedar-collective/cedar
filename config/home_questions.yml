@@ -56,6 +56,7 @@ questions:
   - question: "What stands between students and registering when the next term opens?"
     topic: "Registration"
     tab: "holds"
+    view: "registration"
     where: "Bird's Eye > Holds > At Registration"
 
   - question: "Which lower-division courses hold the most D, F and W grades?"

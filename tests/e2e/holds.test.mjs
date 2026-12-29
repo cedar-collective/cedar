@@ -547,6 +547,30 @@ try {
     const collegeErrors = await outputsInError(page, NS);
     ok(collegeErrors.length === 0, `no output shows an error with a college picked (${collegeErrors.join('; ')})`);
   }
+
+  // A link that names a tab opens on it, and so does Home's question.
+  const openView = () => page.evaluate((ns) => document.querySelector(`#${ns}view .nav-link.active`)?.getAttribute('data-value') || '', NS);
+  await connect(page, { tab: 'home' });
+  const toTab = await page.evaluate(() => [...document.querySelectorAll('.cedar-home-questions-list a')]
+    .map((a) => a.getAttribute('href')).find((h) => /^\?tab=holds/.test(h)) || '');
+  ok(toTab === '?tab=holds&view=registration', `Home's question on registering names its tab (${toTab})`);
+  await connect(page, { tab: 'holds', search: toTab, expect: 'Holds' });
+  const tabDrawn = await waitFor(page, (id) => {
+    const el = document.getElementById(id);
+    const plot = el?.querySelector('.js-plotly-plot') || el;
+    return plot?.getClientRects().length > 0 && plot.data?.length > 0;
+  }, { timeout: 180000, args: [`${L}opening_plot`] });
+  ok(tabDrawn && await openView() === 'registration', `that link opens on At Registration (${await openView()})`);
+  // Copied from there, a link names the tab. The copy is caught, not read back
+  // from the system's clipboard.
+  await page.evaluate((ns) => {
+    navigator.clipboard.writeText = (text) => { window.__copied = text; return Promise.resolve(); };
+    document.getElementById(`${ns}copy_url`).click();
+  }, NS);
+  await waitFor(page, () => !!window.__copied, { timeout: 15000 });
+  const copied = await page.evaluate(() => window.__copied || '');
+  ok(/[?&]tab=holds(&|$)/.test(copied) && /[?&]view=registration(&|$)/.test(copied), `a copied link names the open tab (${copied})`);
+
   ok(jsErrors.length === 0, `no page errors (${jsErrors.join('; ')})`);
 } catch (e) {
   fail.push(String(e));

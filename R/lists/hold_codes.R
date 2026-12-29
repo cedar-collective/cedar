@@ -16,6 +16,10 @@ CEDAR_HOLD_KINDS <- c("step", "money", "conduct", "admissions", "records", "heal
 CEDAR_HOLD_KIND_LABELS <- c(step = "A step everyone takes", money = "Money owed", conduct = "Conduct",
                             admissions = "Admissions", records = "Records", health = "Health")
 
+# The Holds page's tabs, by the value a link names one with
+# (?tab=holds&view=registration).
+HOLDS_VIEWS <- c("glance", "registration", "leaving", "codes")
+
 #' What stood between a student and registering on the day it opened: one
 #' group each, the first that applies (holds_next_term_population()). A hold
 #' not yet decided ranks above a step because it may stop registering too.
