@@ -346,6 +346,10 @@ export async function runReportChecks({ scope = 'smoke', synthetic = false } = {
         'dashboard_early_drop_watch', 'dashboard_late_drop_watch', 'dashboard_high_waitlist_table']
         .filter((id) => document.getElementById(id)));
       assert.deepEqual(old, [], 'the lists This Term replaced are no longer drawn');
+      const repeats = await page.$eval('#dashboard_repeats_link a', (a) => a.getAttribute('href'));
+      const asked = new URLSearchParams(repeats);
+      assert.deepEqual([asked.get('tab'), asked.get('dept'), asked.get('autorun')], ['repeated-courses', DEPT, 'true'],
+        `the dashboard links to Repeated Courses for its department: ${repeats}`);
     });
 
     await withStep(page, ['dept-trends'], 'Dept Trends defers hidden charts and renders opened tabs', async () => {

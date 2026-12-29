@@ -1002,7 +1002,8 @@ nav_panel(
         "Recurring Topics",
         "Topics courses running in the term that have been offered at least twice before under the same course number and title.",
         uiOutput("dashboard_repeated_topics")
-      )
+      ),
+      uiOutput("dashboard_repeats_link")
     ),
 
     dashboard_section(

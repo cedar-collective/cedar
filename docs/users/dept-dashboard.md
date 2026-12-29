@@ -107,5 +107,6 @@ The dashboard is a current-term snapshot. For historical analysis, there are ded
 | What is our credit hour production history? Who are our students by major? | [Dept Trends](department-reports) → Credit Hours |
 | How have degrees awarded changed over time? | [Dept Trends](department-reports) → Degrees |
 | How has the mix of new entrants (freshman, transfer, continuing) shifted? | [Dept Trends](department-reports) → Demographics |
+| Which of our courses do students take again after a D, F or W? | [Repeated Courses](repeated-courses), linked under Course Activity and set to the department |
 | How do DFW rates compare across instructors? | [Dept Trends](department-reports) → DFW (password required) |
 | How has enrollment trended for a specific course over many years? | [Course Dynamics](course-reports) |

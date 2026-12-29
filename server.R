@@ -4490,6 +4490,19 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     })
   })
 
+  # The courses its students take again: Repeated Courses, set to the dashboard's
+  # department, campuses and season. No campus picked is every campus, which a
+  # link names, because that page opens on its own default ones.
+  output$dashboard_repeats_link <- renderUI({
+    d <- dashboard_data(); req(d)
+    cedar_page_link_line(
+      paste0("?", cedar_share_query("repeated-courses", list(
+        term_type = get_term_type(d[["current_term"]]), campus = d[["campus"]] %||% cedar_dfw_rates_offers$campuses,
+        dept = d[["dept_code"]]))),
+      "Which of the department's undergraduate courses students take again after a D, F or W, and how often they pass:",
+      "Bird's Eye > Repeated Courses, set to this department")
+  })
+
   # Recurring topics courses running this term
   output$dashboard_repeated_topics <- renderUI({
     d <- dashboard_data(); req(d)
