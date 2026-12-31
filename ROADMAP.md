@@ -193,7 +193,7 @@ unusually; provost: cross-college patterns and risks).
   the Dept Dashboard (chairs), a college roll-up (deans) and Home (provost),
   each item a sentence and a link. Later: a department roll-up
   (`attach_unit()` on the flagged rows) and the return watch as another
-  screen. Regstats' own "full" badges: ISSUES M51.
+  screen.
 - [ ] **Bird's Eye > DFW: how UNM is doing on DFW, and where to act.**
   Lower division, one term type at a time, replacing OIA's course fail rates
   page: the UNM-wide series with a trend verdict and what the DFW grades

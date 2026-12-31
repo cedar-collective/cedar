@@ -297,7 +297,8 @@ clear_course_cache <- function(course_code) {
 #        cedar_student_terms (ADR-001 step 5); the enrl tab hashes it.
 #   v14 — Headcount charts title their axes in words ("Students", no
 #        `student_count`; ISSUES M46). The charts are stored in the payload.
-cedar_dept_cache_version <- 14L
+#   v15 — the Credit Hours charts name their terms and course levels in words.
+cedar_dept_cache_version <- 15L
 
 # Include lookup-derived labels/department metadata where a tab uses them.
 # Credit Hours reads class lists, sections for late drops' credit values, the

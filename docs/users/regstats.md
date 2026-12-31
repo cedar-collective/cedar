@@ -28,8 +28,8 @@ On the College page the thresholds sit under **Course levels and thresholds**, b
 |---|---|
 | **Min Impacted** | **Students past the usual range** must exceed this count for a course to appear in the bumps, dips, and drop tables. In Saturation, it is also the minimum class-list census enrollment for both target and historical course groups to be included. |
 | **Min SDs** | Sets the width of that noise band, in standard deviations of the course's historical mean. Higher values require a larger deviation before any student counts as "outside," so fewer courses clear Min Impacted. |
-| **Chronic Fill Rate** | The reconstructed fill a course must reach to count as "full." One control drives both the **Full now** label (the term shown) and the count of a course's prior **Terms full**. Default 90%. |
-| **Min Terms at Cap** | How many prior same-type terms at or above the Chronic Fill Rate a course needs before it's tagged **Usually full**. Default 3. |
+| **Chronic Fill Rate** | The reconstructed fill a course must reach to count as "near full." One control drives both the **Near full now** label (the term shown) and the count of a course's prior **Terms full**. Default 90%. |
+| **Min Terms at Cap** | How many prior same-type terms at or above the Chronic Fill Rate a course needs before it's tagged **Usually near full**. Default 3. |
 | **Min Waiting** | Minimum class-list true-demand count to appear on the High Waitlists list. The threshold is inclusive. |
 
 ---
@@ -133,8 +133,8 @@ behind the chart) has every course in its group**, ranked by pattern, then by
 the students behind it, ten to a page.
 
 "Near full" is not "full": CEDAR calls a course full at 98% of its seats on the
-first day. The Saturation list's **Full now** and **Usually full** badges
-use the same 90% line (ISSUES.md M51).
+first day. The Saturation list's **Near full now** and **Usually near full** badges
+use the 90% line.
 
 ## Signal categories
 
@@ -196,12 +196,12 @@ of term enter the series.
 
 Every flagged course gets a **Status** tag for each signal it trips (a course can carry more than one):
 
-- **Full now** — the term's fill is at or above the **Chronic Fill Rate** (default 90%).
-- **Usually full** — the course reached that ceiling in **Min Terms at Cap** or more prior same-type terms (default 3), *even if it has room in the term shown*.
+- **Near full now** — the term's fill is at or above the **Chronic Fill Rate** (default 90%).
+- **Usually near full** — the course reached that ceiling in **Min Terms at Cap** or more prior same-type terms (default 3), *even if it has room in the term shown*.
 - **Fuller than usual** — fill is at least Min SDs above its prior mean, using population SD from at least two earlier matching offerings with positive variation. This describes occupancy above its usual level, not registration speed.
 
-Only **Fuller than usual** or **Usually full** admits a course to this table.
-**Full now** is an additional label on those rows, not an independent entry rule.
+Only **Fuller than usual** or **Usually near full** admits a course to this table.
+**Near full now** is an additional label on those rows, not an independent entry rule.
 
 Columns:
 
@@ -210,7 +210,7 @@ Columns:
 - **Schedule's own fill** = DESR enrolled ÷ capacity, shown on hover as secondary source context. It represents final enrollment only when pulled after term end. A **▾N** marker shows the late drops included in the class-list census proxy when N is at least 5.
 - **Earlier terms** = a sparkline of the same fill measure across matching offerings. Later terms can appear when reviewing an older target. Hover for the full-arc trend and the strictly prior comparison average.
 - **Above usual (SDs)** (`sd_above_mean`) = SDs above the course's own historical mean census fill — the Fuller than usual signal (blank when there isn't enough history).
-- **Terms full** (`n_chronic_terms`) = prior same-type terms with census fill at or above the Chronic Fill Rate; **Min Terms at Cap** or more earns the Usually full tag.
+- **Terms full** (`n_chronic_terms`) = prior same-type terms with census fill at or above the Chronic Fill Rate; **Min Terms at Cap** or more earns the Usually near full tag.
 
 Sort by **Filled** for the highest selected-term fill, by **Usually filled** or **Terms full** for historically high fill, or by **Above usual (SDs)** for fill furthest above its prior pattern.
 
@@ -264,12 +264,12 @@ in the registration lifecycle.
 
 A course with very low historical variance has a narrow noise band, so even a modest change can land outside it. **Min Impacted** is the backstop — the minimum number of students beyond the band — so raising it filters out small-scale signals regardless of variance; raising **Min SDs** widens the band itself.
 
-**What's the difference between the Fuller than usual, Usually full, and Full now tags?**
+**What's the difference between the Fuller than usual, Usually near full, and Near full now tags?**
 
 **Fuller than usual** means fill is above its earlier pattern by the chosen SD threshold.
-**Usually full** means it reached the Chronic Fill Rate in enough earlier
+**Usually near full** means it reached the Chronic Fill Rate in enough earlier
 matching terms, even if current fill is lower. Either signal admits a row to the
-table. **Full now** additionally labels a displayed row at or above the fill
+table. **Near full now** additionally labels a displayed row at or above the fill
 ceiling in the selected term.
 
 **How current is the registration data?**

@@ -120,3 +120,9 @@ test_that("credit_hours_by_major reads each row's major off the student-term tab
   expect_error(run("HIST-BA", st = dplyr::filter(terms, term != 202080L)),
                "no row on cedar_student_terms")
 })
+
+test_that("a course level is a word in a legend, and an unlabelled value is shown as it is", {
+  expect_setequal(names(CEDAR_COURSE_LEVEL_LABELS), CEDAR_COURSE_LEVELS)
+  expect_equal(.level_label(c("grad", "lower", "upper", "other")),
+               c("Graduate", "Lower division", "Upper division", "other"))
+})

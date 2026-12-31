@@ -32,6 +32,12 @@ changelog:
       - kind: clearer
         text: "Course Dynamics says when a course has no students at the campus you chose, and names the campuses where it does, in place of empty sections."
         tab: "course-dynamics"
+      - kind: clearer
+        text: "A course at 90% of its seats is labeled near full, not full, in the Saturation lists on the College page and the Dept Dashboard."
+        tab: "college"
+      - kind: clearer
+        text: "Group by on Enrollment, and the Credit Hours charts on Dept Trends, use plain words in place of the data's column names."
+        tab: "enrollment"
       - kind: easier
         text: "Headcount keeps the major, minor or concentration you pick, even when you pick it while the lists are still narrowing to a department."
         tab: "headcount"

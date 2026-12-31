@@ -26,8 +26,8 @@ divides by the number of terms `n`, because these are all the earlier terms and 
 | Dips | students at census | `m − x − k·s > d` |
 | Early drops, late drops | drops of that kind | `\|x − m\| − k·s > d` (either direction) |
 | Waitlists | students still waiting and not registered in the course | `x ≥ w` |
-| Full now | students at census ÷ seats | at or above the fill limit |
-| Chronically full | the same, in earlier terms | at or above the limit in at least `q` of them, whether or not it is full now |
+| Near full now | students at census ÷ seats | at or above the fill limit |
+| Usually near full | the same, in earlier terms | at or above the limit in at least `q` of them, whether or not it is near full now |
 | Running hot | the same | above its own mean by at least `k·s` |
 
 `k` is the number of standard deviations and `d` the number of students. The left side,

@@ -992,7 +992,7 @@ plot_indexed_growth <- function(indexed_data, dept_code,
           type          = "scatter", mode = "lines+markers",
           hovertemplate = "%{x}<br>Index: %{y:.1f}<extra>%{fullData.name}</extra>") %>%
     layout(
-      xaxis  = list(title = "Academic Period", tickangle = -45),
+      xaxis  = list(title = "Term", tickangle = -45),
       yaxis  = list(title = paste0("Indexed ", metric_label, " (First Term = 100)")),
       legend = list(orientation = "h", x = 0, y = -0.2),
       shapes = list(list(
@@ -1022,7 +1022,7 @@ plot_college_credit_hours <- function(college_credit_hours) {
           type          = "bar",
           hovertemplate = "%{x}<br>%{y:,} hrs<extra>%{fullData.name}</extra>") %>%
     layout(barmode = "stack",
-           xaxis   = list(title = "Academic Period", tickangle = -45),
+           xaxis   = list(title = "Term", tickangle = -45),
            yaxis   = list(title = "Credit Hours"),
            legend  = list(orientation = "h", x = 0, y = -0.2))
 }
@@ -1054,6 +1054,11 @@ plot_college_comp <- function(diff_fr_college_hours) {
 }
 
 
+# A course level as a legend names it; a value with no label is shown as it is.
+.level_label <- function(level) {
+  dplyr::coalesce(unname(CEDAR_COURSE_LEVEL_LABELS[as.character(level)]), as.character(level))
+}
+
 #' Faceted bar chart: credit hours by subject code and course level
 #'
 #' Creates one panel per subject code (e.g., BIOL, BIOC, BIOM), with bars
@@ -1070,17 +1075,19 @@ plot_chd_by_subj_faceted <- function(by_subj_level, palette) {
   sub_plots  <- lapply(seq_along(subj_codes), function(i) {
     sc <- subj_codes[[i]]
     plot_ly(by_subj_level %>% filter(subject_code == sc) %>% ungroup() %>% mutate(term = term_axis_factor(term)),
-            x = ~term, y = ~total_hours, color = ~level,
-            colors = cedar_plotly_palette(by_subj_level$level, palette, label_order = CEDAR_LEVEL_ORDER),
+            x = ~term, y = ~total_hours, color = ~.level_label(level),
+            colors = cedar_plotly_palette(.level_label(by_subj_level$level), palette,
+                                        label_order = unname(CEDAR_COURSE_LEVEL_LABELS)),
             type          = "bar",
             showlegend    = (i == 1),
-            legendgroup   = ~level,
+            legendgroup   = ~.level_label(level),
             hovertemplate = "%{x}<br>%{y:,} hrs<extra>%{fullData.name}</extra>") %>%
       layout(barmode = "stack",
              annotations = list(list(text = sc, showarrow = FALSE,
                                      xref = "paper", yref = "paper",
                                      x = 0.5, y = 1.05, font = list(size = 11))),
-             xaxis = list(tickangle = -75))
+             xaxis = list(title = "Term", tickangle = -75),
+             yaxis = list(title = "Credit Hours"))
   })
   subplot(sub_plots, nrows = ceiling(length(subj_codes) / 3),
           shareX = FALSE, shareY = FALSE, titleX = TRUE, titleY = TRUE, margin = 0.08) %>%
@@ -1106,7 +1113,7 @@ plot_chd_by_subj_stacked <- function(by_subj_total) {
           type          = "bar",
           hovertemplate = "%{x}<br>%{y:,} hrs<extra>%{fullData.name}</extra>") %>%
     layout(barmode = "stack",
-           xaxis   = list(title = "Academic Period", tickangle = -75),
+           xaxis   = list(title = "Term", tickangle = -75),
            yaxis   = list(title = "Credit Hours"),
            legend  = list(orientation = "h", x = 0, y = -0.2))
 }
@@ -1143,7 +1150,7 @@ plot_sch_census_final <- function(census_final) {
       hovertemplate = "%{x}<br>%{y:,.0f} hrs still registered<extra></extra>"
     ) %>%
     layout(
-      xaxis  = list(title = "Academic Period", tickangle = -45),
+      xaxis  = list(title = "Term", tickangle = -45),
       yaxis  = list(title = "Credit Hours", rangemode = "tozero"),
       legend = list(orientation = "h", x = 0, y = -0.2)
     )
@@ -1164,12 +1171,13 @@ plot_chd_by_level <- function(by_period, subj_codes, palette) {
   if (nrow(by_period) == 0) return(NULL)
 
   plot_ly(by_period %>% ungroup() %>% mutate(term = term_axis_factor(term)),
-          x = ~term, y = ~total_hours, color = ~level,
-          colors = cedar_plotly_palette(by_period$level, palette, label_order = CEDAR_LEVEL_ORDER),
+          x = ~term, y = ~total_hours, color = ~.level_label(level),
+          colors = cedar_plotly_palette(.level_label(by_period$level), palette,
+                                        label_order = unname(CEDAR_COURSE_LEVEL_LABELS)),
           type          = "bar",
           hovertemplate = "%{x}<br>%{y:,} hrs<extra>%{fullData.name}</extra>") %>%
     layout(barmode = "stack",
-           xaxis   = list(title = "Academic Period", tickangle = -75),
+           xaxis   = list(title = "Term", tickangle = -75),
            yaxis   = list(title = "Credit Hours"),
            legend  = list(orientation = "h", x = 0, y = -0.2))
 }

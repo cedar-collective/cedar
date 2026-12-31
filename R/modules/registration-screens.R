@@ -17,7 +17,7 @@ REGISTRATION_SCREEN_SENTENCES <- c(
   dips        = "Courses with fewer students than their usual range.",
   waits       = paste("Courses with students still waiting for a seat, not counting anyone already registered in",
                       "the course. The Waitlists page counts the same way."),
-  sat         = paste("Courses whose seats are full now, were full in several earlier terms, or are fuller than",
+  sat         = paste("Courses whose seats are near full now, were near full in several earlier terms, or are fuller than",
                       "they usually are."),
   early_drops = "Courses with many more early drops than usual. An early drop leaves no grade and is not a DFW.",
   late_drops  = "Courses with many more late drops (withdrawals) than usual."
@@ -279,14 +279,14 @@ registration_screen_table <- function(df, key, nav = list(), places = NULL) {
   } else {
     rep("", nrow(df))
   }
-  # A course can be full now, full in several earlier terms (even if not now)
+  # A course can be near full now, near full in several earlier terms (even if not now)
   # and fuller than it usually is, all at once: each says so.
   flag <- function(nm) if (nm %in% names(df)) as.logical(df[[nm]]) else rep(FALSE, nrow(df))
   pill <- function(txt, tone) as.character(cedar_tone_pill(txt, tone, compact = TRUE))
   full_now <- flag("is_full_now"); usually_full <- flag("is_chronic_hist"); hot <- flag("is_running_hot")
   df$status <- vapply(seq_len(nrow(df)), function(i) {
-    paste(c(if (isTRUE(full_now[i])) pill("Full now", "critical"),
-            if (isTRUE(usually_full[i])) pill("Usually full", "warning"),
+    paste(c(if (isTRUE(full_now[i])) pill("Near full now", "critical"),
+            if (isTRUE(usually_full[i])) pill("Usually near full", "warning"),
             if (isTRUE(hot[i])) pill("Fuller than usual", "info")), collapse = "")
   }, character(1))
   shown <- c("term", "campus", "college", "subject_course", "former_codes", "course_title", "part_term", "status",

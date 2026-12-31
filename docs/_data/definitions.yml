@@ -1087,7 +1087,7 @@ definitions:
         limitations:
           - These are descriptive screens, not significance tests or forecasts. Two prior terms permit a calculation but provide limited evidence; missing and flat histories are unscored, not evidence of normal behavior.
           - Saturation still adds class-list late drops to DESR enrollment and divides by DESR scheduled capacity. Snapshot dates can differ; this is not a census freeze or a registration-speed measure.
-          - The Saturation table includes Running hot or Chronically full courses. Full now labels their current fill; by itself it does not add a course to the table.
+          - The Saturation table includes Running hot or Usually near full courses. Near full now labels their current fill; by itself it does not add a course to the table.
           - Versions before 2.0.0 could use later terms in means and the target in enrollment/drop spreads; saturation used sample SD. Earlier saved results must not be reused.
         guide: users/regstats#how-the-comparisons-work
         implementation:
@@ -1112,7 +1112,7 @@ definitions:
           - These are descriptive screens, not significance tests, forecasts, or control charts. Drop rates explain whether count changes accompany enrollment changes; they do not decide which rows appear.
           - The class-list census numerator is reconstructed from final/current statuses, not a frozen census roster. Capacity comes from the DESR snapshot, so source dates can still differ and the result is not peak occupancy or registration speed.
           - Early-drop rate divides by registered plus all drops, a first-day/ever-registered proxy that can include registration churn. Late-drop rate divides by registered plus late drops, the reconstructed census proxy. Historical rate is the mean of prior offering rates, not a pooled rate.
-          - The Saturation table includes Running hot or Chronically full courses. Full now labels their current fill; by itself it does not add a course to the table.
+          - The Saturation table includes Running hot or Usually near full courses. Near full now labels their current fill; by itself it does not add a course to the table.
           - Versions before 3.0.0 used DESR enrollment plus class-list late drops as the saturation numerator and did not expose denominator-aware rate context for count-selected drop alerts. Earlier saved results must not be reused.
         guide: users/regstats#how-the-comparisons-work
         implementation:

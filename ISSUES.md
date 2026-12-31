@@ -83,7 +83,7 @@ entry's status lives in its entry and nowhere else.
 | [I158](#i158--a-loading-overlay-stayed-up-once-over-a-repeated-courses-page-that-had-finished) | An overlay stayed up once on Repeated Courses. Not reproduced. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | A timing snapshot fails when a stub stage takes ten minutes. |
 
-Improvements (87 open) are sorted [by the kind of fix](#open-improvements-by-the-kind-of-fix).
+Improvements (85 open) are sorted [by the kind of fix](#open-improvements-by-the-kind-of-fix).
 
 ---
 
@@ -1366,7 +1366,7 @@ Sorted 2026-12-31. A new entry is added to its row here.
 |---|---|
 | A decision or a source, no code | M21, M32, M50, M84, M89, M92 |
 | One count or rule written more than once | M1, M2, M3, M30, M34, M39, M41, M53, M54, M60, M61, M65, M76, M85, M91, M97, M100, M101, M112, M113, M116, M118 |
-| What a page shows or says | M4, M5, M6, M17, M18, M19, M24, M29, M43, M45, M46, M47, M51, M58, M80, M87, M90, M93, M95, M96, M98, M99, M103, M106, M108, M117, M121, M122 |
+| What a page shows or says | M4, M5, M6, M17, M18, M19, M24, M29, M43, M45, M47, M58, M80, M87, M90, M93, M95, M96, M98, M99, M103, M106, M108, M117, M121, M122 |
 | Where code lives | M11, M13, M14, M15, M16, M22, M70, M123 |
 | Loading and starting | M59, M75, M77, M86, M107 |
 | Fixtures and tests | M7, M8, M20, M38, M40, M57, M102, M109, M111, M119, M120 |
@@ -2060,14 +2060,6 @@ Trends' charts are stored in its cache, so that change bumps
 `cedar_dept_cache_version`. *Done when:* every per-term chart uses the Term
 types control, defaulting to Fall and Spring, placed in its section.
 
-**M46 — Raw column names reach the reader.** Dept Trends' headcount charts
-label their axes `term` and `student_count` (`R/branches/headcount.R`, every
-`plot_ly(x = ~term, y = ~student_count)` without axis titles; fixed
-2026-11-14), Credit Hours' charts `term`, "Academic Period" and lowercase
-level legends (`grad`, `lower`, `upper`); Explore > Enrollment's Group by
-shows `subject_course` and `term`. *Done when:* every
-axis title and choice label is a word a dean would use.
-
 **M47 — Filter bars disagree.** Most are fixed: one builder makes the section
 pages' bars (`cedar_section_scope_inputs()`), and Headcount's "Select Campus"
 labels are gone. Left: Pathways spells the campus as `cedar_programs` does
@@ -2085,16 +2077,6 @@ Fall 2026. The names were proposed from the codes on 2026-10-04. A page that
 names the unit (Dept Trends, Courses Taken's teaching units) shows the wrong
 discipline. *Done when:* each AD unit's name is checked against the titles it
 taught, MAS and STIN first.
-
-**M51 — A course at 90% census fill is badged "Full now".** The badges **Full
-now** and **Chronically full** are given at the near-full rate
-(`CEDAR_NEAR_FULL_FILL`, 90%), so a course at 91% shows the same badge as one
-turning students away. CEDAR calls 90% near full; full is `CEDAR_FULL_FILL`,
-98% of seats on the first day. The Regstats page this was found on is gone;
-the badges are now on College and the Dept Dashboard
-(`R/modules/registration-screens.R`), whose guide already says near full.
-*Done when:* the badges say near full, and a full badge, if kept, is judged at
-`CEDAR_FULL_FILL` on the first day.
 
 **M58 — Colours written into R code do not follow dark mode.** Dark mode
 (2026-11-19) changes the CSS tokens, the table theme and each plotly figure's

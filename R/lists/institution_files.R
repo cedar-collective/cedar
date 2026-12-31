@@ -142,6 +142,8 @@ CEDAR_OPTIONAL_SETTINGS <- c("source_values_without_college", "projection_histor
 CEDAR_UNIT_KINDS <- c("department", "program", "college")
 # Course levels as cedar_sections$level records them.
 CEDAR_COURSE_LEVELS <- c("lower", "upper", "grad")
+# What a page calls each level.
+CEDAR_COURSE_LEVEL_LABELS <- c(lower = "Lower division", upper = "Upper division", grad = "Graduate")
 
 # Configuration files: the institution's own lists that platform code reads
 # through a named constant (AGENTS.md, "Platform vs institution"). Each is read

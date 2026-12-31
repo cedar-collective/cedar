@@ -1565,7 +1565,11 @@ nav_panel(
                inputId = "enrl_agg_by",
                label = "Group by",
                multiple = TRUE,
-               choices = c("campus", "college", "subject_course", "course_title", "department", "term", "term_type", "part_term", "delivery_method", "instructor_name", "gen_ed_area"),
+               choices = c("Campus" = "campus", "College" = "college", "Course" = "subject_course",
+                           "Course title" = "course_title", "Department" = "department", "Term" = "term",
+                           "Term type" = "term_type", "Part of term" = "part_term",
+                           "Delivery method" = "delivery_method", "Instructor" = "instructor_name",
+                           "Gen Ed area" = "gen_ed_area"),
                # A course number can carry several titles in a term (topics
                # courses): the title is in the default grouping so each has
                # its own row.
@@ -1641,7 +1645,7 @@ nav_panel(
               "Fill is blank when the seats are not known, when it comes to more than 125%, or when the class is listed under more than one code."),
             caution = c(
               "A class listed under two departments' codes is one class. Home, Crosslisted and Split-level show it once, with the students from every code. Away and All show each code's own students.",
-              "The table opens with titles in the grouping, so a topics course has a row for each title. Take course_title out of Group by to see the number as one row.",
+              "The table opens with titles in the grouping, so a topics course has a row for each title. Take Course title out of Group by to see the number as one row.",
               "Census Min/Max is applied after grouping. Rows with no registrations are kept, marked and counted above the table.",
               "The download adds the enrollment from the class schedule. For a past term it leaves out students who withdrew, so do not compare it with census."),
             statistics = "enrollment#three-counts", definition = c("first-day-enrollment", "census-enrollment", "registered", "seat-fill", "desr-enrollment"))

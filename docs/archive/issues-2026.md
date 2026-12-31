@@ -7423,3 +7423,24 @@ The report was no longer pulled; on 2026-11-18 the file, the HR parser and
 push. *Done when:* it is decided: drop this entry, or require the check and
 make the daily push a pull request.
 *Dropped 2026-12-31 (the maintainer's decision): a required check would refuse the daily push to `main`.*
+
+**M46 — Raw column names reach the reader.** Dept Trends' headcount charts
+label their axes `term` and `student_count` (`R/branches/headcount.R`, every
+`plot_ly(x = ~term, y = ~student_count)` without axis titles; fixed
+2026-11-14), Credit Hours' charts `term`, "Academic Period" and lowercase
+level legends (`grad`, `lower`, `upper`); Explore > Enrollment's Group by
+shows `subject_course` and `term`. *Done when:* every
+axis title and choice label is a word a dean would use.
+*Done 2026-12-31:* Group by lists words, and the Credit Hours charts say Term, Credit Hours and
+Lower division, Upper division, Graduate (`CEDAR_COURSE_LEVEL_LABELS`).
+
+**M51 — A course at 90% census fill is badged "Full now".** The badges **Full
+now** and **Chronically full** are given at the near-full rate
+(`CEDAR_NEAR_FULL_FILL`, 90%), so a course at 91% shows the same badge as one
+turning students away. CEDAR calls 90% near full; full is `CEDAR_FULL_FILL`,
+98% of seats on the first day. The Regstats page this was found on is gone;
+the badges are now on College and the Dept Dashboard
+(`R/modules/registration-screens.R`), whose guide already says near full.
+*Done when:* the badges say near full, and a full badge, if kept, is judged at
+`CEDAR_FULL_FILL` on the first day.
+*Done 2026-12-31:* the badges read Near full now and Usually near full; no full badge is kept.
