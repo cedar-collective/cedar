@@ -3,19 +3,19 @@
 
 changelog:
 
-  - version: "v2.8.0"
-    date: "2026-12-26"
-    title: "CEDAR 2.8 — a college's term, whichever term you pick"
+  - version: "v2.9.0"
+    date: "2027-01-01"
+    title: "CEDAR 2.9 — who passes, and who takes it again"
     type: "minor"
     highlights:
-      - title: "Pick the term on the College page"
-        text: "The College page opens on the term students are registering for, and a Term box beside College now reads any other term on file in its place, such as the term in session. The section is headed by the term it reads."
-        icon: "calendar-days"
-        tab: "college"
-      - title: "A college's signals, for one department"
-        text: "Enrollment Signals on the Dept Dashboard is now the section the College page opens on, read for one department: its courses with more students than usual or fewer, students waiting, full classes and more drops than usual."
-        icon: "chair"
-        tab: "dept-dashboard"
+      - title: "Repeated Courses"
+        text: "A new page under Bird's Eye shows which courses students take again after a D, F or W, how often they pass the next time, and which students come back to try."
+        icon: "rotate"
+        tab: "repeated-courses"
+      - title: "Passing comes first"
+        text: "Course Dynamics now leads with how many of a course's students pass each term, with the rest in two parts below: a grade that does not pass, or a late withdrawal."
+        icon: "circle-check"
+        tab: "course-dynamics"
     items:
       - kind: new
         text: "Home leads with one featured question, a different one each visit: something CEDAR answers by comparing groups of students or following them over time, with a few sentences on how it goes about it. The other questions are in the cards below it, each under its topic, with a new one on courses students fail more often when they take them together."
@@ -38,6 +38,21 @@ changelog:
       - kind: easier
         text: "A link to Graduation, Holds or Course Dynamics opens on the tab it was copied from, such as Has the Credits, At Registration or Coming Back, and the questions on Home that one tab answers go straight to it."
         tab: "graduation"
+
+  - version: "v2.8.0"
+    date: "2026-12-26"
+    title: "CEDAR 2.8 — a college's term, whichever term you pick"
+    type: "minor"
+    highlights:
+      - title: "Pick the term on the College page"
+        text: "The College page opens on the term students are registering for, and a Term box beside College now reads any other term on file in its place, such as the term in session. The section is headed by the term it reads."
+        icon: "calendar-days"
+        tab: "college"
+      - title: "A college's signals, for one department"
+        text: "Enrollment Signals on the Dept Dashboard is now the section the College page opens on, read for one department: its courses with more students than usual or fewer, students waiting, full classes and more drops than usual."
+        icon: "chair"
+        tab: "dept-dashboard"
+    items:
       - kind: clearer
         text: "Open Seats, Low Enrollment, Graduation, Retention, Course Dynamics and Degree Explorer no longer say \"this term\" or \"this fall\": each names the term, or says which one it means."
         tab: "low-enrollment"
