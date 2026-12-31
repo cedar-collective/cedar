@@ -32,7 +32,7 @@ entry's status lives in its entry and nowhere else.
 
 | ID | What is wrong |
 |---|---|
-| [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Renumbered courses with no confirmed rename count as two courses. 41 drafted and 37 proposed matches wait on a person. |
+| [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Renumbered courses with no confirmed rename count as two courses. 41 confirmed 2026-12-31; 37 proposed matches wait on a person, and the screen that proposes them has three gaps. |
 | [I61](#i61--summer-2025-holds-nr-grades-where-summer-2024-held-none-and-reads-as-a-dfw-spike) | Summer 2025 reads 22.5% DFW against about 13% for other summers: 1,479 grades "not reported". A new download should settle it (with M32). |
 | [I140](#i140--a-section-with-no-part-of-term-does-not-join-its-class-list-in-eleven-terms) | In eleven terms a section with no part of term does not join its class list, so about 100 course-terms a term show seats and students apart. |
 | [I92](#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower) | A term's classification depends on when it was pulled. Fixed for every reader but three. |
@@ -92,8 +92,7 @@ Improvements (87 open) are sorted [by the kind of fix](#open-improvements-by-the
 
 ## I145 — A renumbered course with no rename on record is two courses
 
-**Status:** open; waits on a person confirming the drafted rows. Since
-2026-12-31 it also holds what was left of I37: 37 title matches still
+**Status:** open; the 41 drafted rows were confirmed 2026-12-31. It also holds what was left of I37: 37 title matches still
 `proposed` in `course_code_history.csv`.
 **Found:** 2026-12-15, looking at Graduation > What They Took on the
 institutional data: a core business course read as named in no student's
@@ -108,7 +107,7 @@ Trends > Courses Taken, Pathways > Course paths).
 
 ### What is wrong
 
-`course_code_history.csv` holds 338 confirmed course renames, proposed by
+`course_code_history.csv` held 338 confirmed course renames, proposed by
 `scripts/propose-code-history.R` and confirmed in bulk by rule on 2026-11-07.
 The rule did not reach every renumbering. A degree plan is read from the
 current catalog, so it names a course by its present number; the students of
@@ -154,16 +153,15 @@ reasons, each a gap in the screen:
 - **A code counts as retired by its last row**, so a number whose cancelled
   sections stay on the schedule in the data's last term (`PH`) never retires.
 
-The 41 are drafted as `course_code_history.csv` rows, each with its evidence, in
-`output/reports/2026-12-15-course-renumberings-draft.csv` on the machine that
-ran the check (not in Git, and not yet in the file: M107). They wait on a
-person's confirmation.
+**The 41 are confirmed (the maintainer, 2026-12-31)** and in the file. Over the
+rebuilt measure tables every one reads as one course under its new number, its
+registered students the sum of the two numbers' before, and no other course
+changed.
 
 **The 37 still proposed (from I37).** They change level (the NURS 5xx to 7xx
 doctoral series, ARTH, BIOL, ENVS), carry a generic title, or are a one-off
-subject change; each row's notes say which. Confirm or delete them in the same
-sitting: any edit to the file rebuilds the measure tables (M107), so one edit
-serves both lists.
+subject change; each row's notes say which. Confirm or delete them in one
+sitting: any edit to the file rebuilds the measure tables (M107).
 
 ### Reproduce
 
@@ -176,9 +174,7 @@ plan number's first.
 
 ### Fix (proposed)
 
-A person confirms each drafted renumbering (the catalog's course page names
-the former number) and its row goes into `course_code_history.csv` as confirmed; the
-measure tables rebuild on the next deploy. Then close the screen's three gaps:
+A person decides the 37. Then close the screen's three gaps:
 compare a title within a level, read the title a code carried last, and take a
 code as retired from its last term with students. And have the transform's
 mapping audit list a code that begins the term another with its title ends.
@@ -1782,8 +1778,8 @@ refuses its saved measure tables at the next start and the deploy rebuilds all
 three. Only confirmed rows decide a course id (`resolve_course_codes()`), and
 the tables already check their course codes on their own
 (`course_code_renames()`, each `*_is_current()`). The same holds for the
-free-text columns of the other mapping files. It is why I145's draft rows are
-kept out of the file until they are confirmed.
+free-text columns of the other mapping files. It is why I145's draft rows
+stayed out of the file until they were confirmed.
 *Done when:* the fingerprint covers what decides a unit or an id (confirmed
 rows, the deciding columns) and a proposed row or a note can be added without
 a rebuild, with a test that a change to a deciding cell still changes it.
