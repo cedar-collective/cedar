@@ -8,9 +8,9 @@ starts.
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
 | **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 25 | D26 |
-| **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 35 | E36 |
+| **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
-| **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 48 | U49 |
+| **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 47 | U49 |
 
 **Writing one.** A defect is posted the moment it is found, even if it is fixed
 in the same sitting: severity, what it affects, what is wrong with the evidence,
@@ -890,13 +890,6 @@ is projection model source. *Done when:* every page that names a trend reads
 the split, no page says "Steady" for a line whose scatter it has not read, and
 a three-term line's scatter is read (`resid_sd` is NA under four terms).
 
-**E24 — "How this is counted" holds how to read a chart on many pages.**
-Method slots that open "Each dot is", "Each line is" or "Each bar" are the
-likely ones. Against Non-Takers is fixed: the counting stayed and the reading
-moved to a blue fold under the chart. *Done when:* every method slot states
-only scope, denominator, exclusions, thresholds and edges, and how to read a
-chart goes over it as E31 says, not in a fold.
-
 **E25 — Coming Back's Over Time lines compare a course with students at other
 class standings.** `get_dept_retention_trend()` narrows the department,
 college and UNM lines to the course's level band and campus, not to its
@@ -954,14 +947,17 @@ some showing a hyphen for a negative gap and some a minus sign. `fmt_points()`
 `.holds_gap_figure()` already read it. *Done when:* `fmt_points()` serves
 each, and the pages agree.
 
-**E31 — "How to read" folds sit under charts whose reading is not obvious.**
-The rule is now one hedged sentence over the chart (`cedar_chart_hint()`),
-with what each mark is on the legend. College and Regstats ("How to read these
-charts") predate it, as may any other `info_panel()` under a dumbbell, tick,
-hollow mark or range. Retention's bands fold explains tables, so it stays. Go
-page by page, each with its browser suite. *Done when:* on each such chart the
-marks are named on the legend or axis, one sentence over it says what a
-reading may suggest and links to a user-guide section, and the fold is gone.
+**E31 — How to read a chart is in the wrong place on many pages.** The rule is
+one hedged sentence over the chart (`cedar_chart_hint()`), with what each mark
+is on the legend. It is still in a fold under the chart on College, Regstats
+("How to read these charts") and Against Non-Takers, as may be any other
+`info_panel()` under a dumbbell, tick, hollow mark or range, and in "How this
+is counted" slots that open "Each dot is", "Each line is" or "Each bar".
+Retention's bands fold explains tables, so it stays. Go page by page, each
+with its browser suite. *Done when:* on each such chart the marks are named on
+the legend or axis, one sentence over it says what a reading may suggest and
+links to a user-guide section, the fold is gone, and every method slot states
+only scope, denominator, exclusions, thresholds and edges.
 
 **E32 — Part of term and term are still shown as codes in some lists.** The
 College page and the Dept Dashboard are done. Left: the cards' course labels
@@ -1326,13 +1322,17 @@ when:* each has focused tests on the designed fixture.
 tests.** Class-list key type drift, waitlist preservation and parse-step
 failures. *Done when:* each has a regression test.
 
-**U38 — The class-list fixture carries student level as a name, production as
-a code.** `cedar_registrations$student_level` is `UG` / `GR` in production and
-`Undergraduate` / `Graduate` on academic studies; the base fixture says
-`Undergraduate` on both, so a filter that works on the fixture matches nothing
-in production. ST01 uses the production codes on purpose. *Done when:* the
-base fixture's class list carries the codes, and every test that filtered on
-the name uses the code or `cedar_student_terms`.
+**U38 — The test data spells a student's level both ways.** In production the
+class list carries a code (`UG` / `GR`) and Academic Studies a name
+("Undergraduate"). The base fixture's class list says `Undergraduate`, so a
+filter that works on the fixture matches nothing in production; ST01 uses the
+codes on purpose. The other way round, two blocks of declarations in
+`designed_test_data.R` (the SPAN and BS rows) and the demo's "Undeclared" rows
+(`dev/demo-data.R`) carry `UG`, so on the demo Headcount and the College page
+count one level as two. *Done when:* every fixture and demo class list carries
+the code and every declaration the name, tests that filtered on the wrong one
+and the pinned counts are updated, and `test-demo-data.R` fails on a
+declaration with a class-list code.
 
 **U39 — Two scenario fixtures cannot build a student-term table with their
 programs.** `cedar_programs_mc` (MC02) and `cedar_programs_hp2` (HP02) lack
@@ -1353,15 +1353,6 @@ ARCH and ARCT), and keep the rename tests on a scenario `program_successions`
 table. *Done when:* programs and degrees use codes `programs.csv` has, every
 test reads them through it, the header's counts are updated, and a Dept Trends
 degree count is pinned.
-
-**U41 — Some test declarations spell a student's level the way the class list
-codes it.** Every production declaration carries the name ("Undergraduate").
-Two scenario blocks in `designed_test_data.R` (the SPAN and BS rows) and the
-demo's "Undeclared" rows (`dev/demo-data.R`) carry `UG`, so on the demo
-Headcount and the College page count one level as two. *Done when:* every
-fixture and demo declaration names its level as Academic Studies does, the
-pinned counts are updated, and `test-demo-data.R` fails on a declaration with
-a class-list code.
 
 **U42 — The synthetic app can fail without a check saying so.** A failed
 start-up job is only written to the container's log (`[preload] … failed: …`),

@@ -92,7 +92,7 @@ bundles at deploy, and so do the notes in the
 | M90 | U20 | A first letter is capitalised by hand in nine files. |
 | M91 | U15 | The minor declaration types are written by hand beside their constant. |
 | M92 | E4 | Degree Explorer's Liberal Arts map leaves out students Pathways counts with it. |
-| M93 | E24 | "How this is counted" holds how to read a chart on many pages. |
+| M93 | E31 | "How this is counted" holds how to read a chart on many pages. |
 | M95 | E25 | Coming Back's Over Time lines compare a course with students at other class standings. |
 | M96 | E26 | A page's terms are chosen four ways. |
 | M97 | U16 | A course level's label is typed by hand in many files. |
@@ -100,7 +100,7 @@ bundles at deploy, and so do the notes in the
 | M99 | E28 | A status word in a table is drawn as a pill four ways. |
 | M100 | E7 | Two sections of Retention disagree on whether the first entering class can be read. |
 | M101 | E8 | Open Seats groups delivery codes itself and calls hybrid face-to-face. |
-| M102 | U41 | Some test declarations spell a student's level the way the class list codes it. |
+| M102 | U38 | Some test declarations spell a student's level the way the class list codes it. |
 | M103 | E29 | Charts behind a switch may still change scale with it. |
 | M105 | U47 | Graduation matches a degree plan's course codes without resolving renames. |
 | M106 | E30 | A signed gap in points is formatted by hand in many files. |
