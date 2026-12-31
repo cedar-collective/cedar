@@ -7378,3 +7378,10 @@ undone.
 it names is in `units.csv` (`validate_text_maps()`; `test-catalogs.R`).
 The report was no longer pulled; on 2026-11-18 the file, the HR parser and
 `cedar_faculty` were retired together (`docs/developers/source-to-cedar-manifest.md` §5).
+
+**M9 — `Synthetic checks` is not required on `main`.** The branch is unprotected
+(checked 2026-10-07). Since 2026-12-13 work is pushed to
+`main` once a day with no pull request, and a required check would refuse that
+push. *Done when:* it is decided: drop this entry, or require the check and
+make the daily push a pull request.
+*Dropped 2026-12-31 (the maintainer's decision): a required check would refuse the daily push to `main`.*

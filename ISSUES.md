@@ -84,7 +84,7 @@ entry's status lives in its entry and nowhere else.
 | [I158](#i158--a-loading-overlay-stayed-up-once-over-a-repeated-courses-page-that-had-finished) | An overlay stayed up once on Repeated Courses. Not reproduced. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | A timing snapshot fails when a stub stage takes ten minutes. |
 
-Improvements (88 open) are sorted [by the kind of fix](#open-improvements-by-the-kind-of-fix).
+Improvements (87 open) are sorted [by the kind of fix](#open-improvements-by-the-kind-of-fix).
 
 ---
 
@@ -1389,7 +1389,7 @@ Sorted 2026-12-31. A new entry is added to its row here.
 
 | Kind of fix | Entries |
 |---|---|
-| A decision or a source, no code | M9, M21, M32, M50, M84, M89, M92 |
+| A decision or a source, no code | M21, M32, M50, M84, M89, M92 |
 | One count or rule written more than once | M1, M2, M3, M30, M34, M39, M41, M53, M54, M60, M61, M65, M76, M85, M91, M97, M100, M101, M112, M113, M116, M118 |
 | What a page shows or says | M4, M5, M6, M17, M18, M19, M24, M29, M43, M45, M46, M47, M51, M58, M80, M87, M90, M93, M95, M96, M98, M99, M103, M106, M108, M117, M121, M122 |
 | Where code lives | M11, M13, M14, M15, M16, M22, M70, M123 |
@@ -1958,12 +1958,6 @@ degree count is pinned on it.
 **M8 — Pipeline failures that could break production updates.** *Done when:*
 class-list key type drift, waitlist preservation, and parse-step failures each
 have a regression test.
-
-**M9 — `Synthetic checks` is not required on `main`.** The branch is unprotected
-(checked 2026-10-07). Since 2026-12-13 work is pushed to
-`main` once a day with no pull request, and a required check would refuse that
-push. *Done when:* it is decided: drop this entry, or require the check and
-make the daily push a pull request.
 
 **M40 — The scenario program fixtures cannot build a student-term table with
 their programs.** `cedar_programs_mc` (MC02) and `cedar_programs_hp2` (HP02)
