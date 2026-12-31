@@ -83,7 +83,7 @@ entry's status lives in its entry and nowhere else.
 | [I158](#i158--a-loading-overlay-stayed-up-once-over-a-repeated-courses-page-that-had-finished) | An overlay stayed up once on Repeated Courses. Not reproduced. |
 | [I152](#i152--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | A timing snapshot fails when a stub stage takes ten minutes. |
 
-Improvements (85 open) are sorted [by the kind of fix](#open-improvements-by-the-kind-of-fix).
+Improvements (84 open) are sorted [by the kind of fix](#open-improvements-by-the-kind-of-fix).
 
 ---
 
@@ -1369,7 +1369,7 @@ Sorted 2026-12-31. A new entry is added to its row here.
 | What a page shows or says | M4, M5, M6, M17, M18, M19, M24, M29, M43, M45, M47, M58, M80, M87, M90, M93, M95, M96, M98, M99, M103, M106, M108, M117, M121, M122 |
 | Where code lives | M11, M13, M14, M15, M16, M22, M70, M123 |
 | Loading and starting | M59, M75, M77, M86, M107 |
-| Fixtures and tests | M7, M8, M20, M38, M40, M57, M102, M109, M111, M119, M120 |
+| Fixtures and tests | M7, M8, M38, M40, M57, M102, M109, M111, M119, M120 |
 | Data model | M23, M37, M105 |
 | Projections (one model version serves them all) | M31, M36 |
 | Degree Explorer (with the defects above) | M81, M82 |
@@ -2481,11 +2481,6 @@ its main campus; add up the table's Students column and the card's two "of N".
 count, under its minimum, as the two tables do.
 
 ### Documentation and naming
-
-**M20 — Function reference can go stale.** It has: `docs/developers/functions.md`
-was last regenerated 2026-11-18, and regenerating it on 2026-12-07 rewrote
-about 1,600 lines (one retired function's entry was removed by hand then).
-*Done when:* CI regenerates it or fails on stale output.
 
 **M21 — Install docs unverified.** *Done when:* a fresh install has been done
 from the docs alone, and the docs corrected.

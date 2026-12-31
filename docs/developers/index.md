@@ -63,7 +63,7 @@ See [Installation](installation.html) for detailed setup instructions.
 | Understand where the data model is heading | [ADR-001: Domain Data Model](architecture-decisions.html#adr-001-move-cedars-tables-from-report-shaped-to-domain-shaped) |
 | Build or read the student-term table | [cedar_student_terms contract](student-terms.html) |
 | Understand how units, subjects and programs are mapped | [ADR-002: Explicit Mapping Files](architecture-decisions.html#adr-002-explicit-mapping-files-replace-runtime-department-inference) |
-| Look up function documentation | [Function Reference](functions.html) |
+| Find the function that already does something | [Branch, Cone, and Feature Inventory](layer-inventory.html) |
 | Run the tests or change the fixtures | [Testing](testing.html) |
 | Contribute code or docs | [Contributing](contributing.html) |
 | Prepare a release, deploy, or diagnose production performance | [Operations](operations.html) |
@@ -98,7 +98,7 @@ CEDAR's architecture is layered like a tree. At the base are the **lists** (stat
 Adding a cone for a new question means defining what you want to find out and assembling pieces that already exist — the underlying infrastructure doesn't change. Specific questions live in cones, reusable logic lives below them, and neither needs to know too much about the other. That separation is what keeps the system extensible, and what makes a cone developed at one institution adaptable at another.
 
 What each branch, cone and feature is for is listed in the
-[Branch, Cone, and Feature Inventory](layer-inventory.html). The full function-level reference — including the branch and report layers — is in the auto-generated [Function Reference](functions.html); the architecture rules live in `AGENTS.md` at the repository root.
+[Branch, Cone, and Feature Inventory](layer-inventory.html). Its arguments are in the comment above each function in the source. The architecture rules live in `AGENTS.md` at the repository root.
 
 ## CEDAR Data Model
 

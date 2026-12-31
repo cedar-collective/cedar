@@ -18,7 +18,7 @@ Open-source Shiny analytics platform for higher-ed curriculum, enrollment and st
 | Why every course metric is grouped by campus | [campus-policy.md](docs/developers/campus-policy.md) |
 | What is CEDAR and what is UNM | [audits/institution-boundary-audit.md](docs/developers/audits/institution-boundary-audit.md) |
 | Recording what the data means; anomaly screens | [data-anomalies.md](docs/developers/data-anomalies.md) |
-| What each branch, cone, feature and trunk file is for | [layer-inventory.md](docs/developers/layer-inventory.md) (generated signatures: [functions.md](docs/developers/functions.md)) |
+| What each branch, cone, feature and trunk file is for | [layer-inventory.md](docs/developers/layer-inventory.md) |
 | Cache keys and the incidents behind the cardinal rules | [caching.md](docs/developers/caching.md) |
 | Module tables, plots, CSS, URL state, page structure | [shiny-modules.md](docs/developers/shiny-modules.md) |
 | Enrollment projections: the contract | [enrollment-projections.md](docs/developers/enrollment-projections.md), [forecasting-lessons.md](docs/developers/forecasting-lessons.md) |

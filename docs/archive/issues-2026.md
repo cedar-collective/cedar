@@ -7444,3 +7444,9 @@ the badges are now on College and the Dept Dashboard
 *Done when:* the badges say near full, and a full badge, if kept, is judged at
 `CEDAR_FULL_FILL` on the first day.
 *Done 2026-12-31:* the badges read Near full now and Usually near full; no full badge is kept.
+
+**M20 — Function reference can go stale.** It has: `docs/developers/functions.md`
+was last regenerated 2026-11-18, and regenerating it on 2026-12-07 rewrote
+about 1,600 lines (one retired function's entry was removed by hand then).
+*Done when:* CI regenerates it or fails on stale output.
+*Done 2026-12-31:* the page and its generator are removed. The layer inventory says what each file is for, and the source carries each function's arguments.

@@ -6,7 +6,7 @@ nav_order: 25
 
 # Branch, Cone, and Feature Inventory
 
-What each file in `R/branches/`, `R/cones/`, `R/features/` and `R/trunk/` is for, and the caveats that matter when reusing it. Function names only: the signatures are generated into [functions.md](functions.md) from the source, so they cannot drift here. Update a row when a file's purpose or its main functions change.
+What each file in `R/branches/`, `R/cones/`, `R/features/` and `R/trunk/` is for, and the caveats that matter when reusing it. Function names only: a function's arguments are in the comment above it in the source. Update a row when a file's purpose or its main functions change.
 
 ## Branches — Reusable Domain Computations (`R/branches/`)
 
