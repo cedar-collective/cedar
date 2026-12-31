@@ -206,7 +206,7 @@ mapping_subjects <- local({
   lapply(split(rows[names(mapping_subject_row)], rows$table), as.data.frame)
 })
 
-# code_history.csv with one row or pair of rows per fault the code-history
+# course_code_history.csv with one row or pair of rows per fault the code-history
 # validator names.
 mapping_code_history_invalid <- tibble::tribble(
   ~kind,     ~from_code, ~to_code,    ~effective_term, ~scope,          ~basis,    ~status,
@@ -227,13 +227,13 @@ mapping_code_history_invalid <- tibble::tribble(
   mutate(evidence = "", notes = "") %>%
   as.data.frame()
 
-# code_history.csv program rows, one or a pair per fault the validator names,
+# program_code_history.csv rows, one or a pair per fault the validator names,
 # over programs.csv rows OLD, NEW, ALT, P and Q (mapping_program_row, each
 # named for its code).
 mapping_program_history <- list(
   programs = do.call(rbind, lapply(c("OLD", "NEW", "ALT", "P", "Q"), function(code)
     transform(mapping_program_row, program_code = code, program_name = code))),
-  code_history = tibble::tribble(
+  program_code_history = tibble::tribble(
     ~kind,     ~from_code, ~to_code, ~effective_term, ~scope,           ~basis,    ~status,
     "program", "GONE",     "NEW",    "202380",        "",               "decided", "confirmed",  # GONE is not in programs.csv
     "program", "OLD",      "NEW",    "202380",        "",               "decided", "confirmed",  # a confirmed split...
@@ -265,7 +265,7 @@ good_levels <- data.frame(leading_digit = as.character(0:9),
 
 unm_programs <- read_institution_mappings(cedar_institution_dir(cedar_base_dir, "unm"))$programs
 
-# A program renamed in code_history.csv, stated on the shared fixture's
+# A program renamed in program_code_history.csv, stated on the shared fixture's
 # STU-MGMT-CHG1 (Business Analytics, BUAN-BBA, in Spring 2020; Business
 # Management, BUMG-BBA, in Fall 2020): read as one program renamed from Fall
 # 2020. The real files rename no fixture code, so without this table the two
@@ -2830,9 +2830,10 @@ scaffold_mapping_files <- list(
   programs = as.data.frame(stats::setNames(
     rep(list(character()), length(CEDAR_MAPPING_FILE_SPECS$programs)),
     CEDAR_MAPPING_FILE_SPECS$programs)),
-  code_history = as.data.frame(stats::setNames(
-    rep(list(character()), length(CEDAR_MAPPING_FILE_SPECS$code_history)),
-    CEDAR_MAPPING_FILE_SPECS$code_history)),
+  course_code_history = as.data.frame(stats::setNames(
+    rep(list(character()), length(CEDAR_CODE_HISTORY_COLUMNS)), CEDAR_CODE_HISTORY_COLUMNS)),
+  program_code_history = as.data.frame(stats::setNames(
+    rep(list(character()), length(CEDAR_CODE_HISTORY_COLUMNS)), CEDAR_CODE_HISTORY_COLUMNS)),
   settings = data.frame(setting = character(), value = character())
 )
 

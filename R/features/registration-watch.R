@@ -45,7 +45,7 @@
 # measures. The screens'
 # thresholds are the run's (`flagged$thresholds`), recorded in `meta`. A
 # renumbered course is one course here because Regstats keys on course_id
-# (a confirmed code_history.csv rename); an unconfirmed one has no baseline
+# (a confirmed course_code_history.csv rename); an unconfirmed one has no baseline
 # under its new code and no current rows under its old, so neither is flagged.
 #
 # Depends on: get_reg_stats() output (features/regstats.R)

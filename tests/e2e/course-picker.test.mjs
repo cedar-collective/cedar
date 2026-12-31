@@ -24,7 +24,7 @@ import { launch, connect, waitFor, runAndWait, requireIds } from './lib.mjs';
 // Banner renamed on the class list alone (CCST for CCS) is on no schedule.
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const renumbered = fs.readFileSync(
-  path.join(repo, 'institution', process.env.CEDAR_INSTITUTION || 'unm', 'code_history.csv'), 'utf8')
+  path.join(repo, 'institution', process.env.CEDAR_INSTITUTION || 'unm', 'course_code_history.csv'), 'utf8')
   .split('\n').slice(1).map((line) => line.split(','))
   .filter((f) => f[0] === 'course' && f[6] === 'confirmed')
   .sort((a, b) => Number(b[3]) - Number(a[3]) || Number(b[5] === 'title_match') - Number(a[5] === 'title_match'))

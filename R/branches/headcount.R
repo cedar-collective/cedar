@@ -333,7 +333,7 @@ filter_programs_by_opt <- function(programs, opt = list(), dims = NULL) {
     distinct(student_id, term)
 
   # A picked major or minor is a program code; a renamed program's other codes
-  # count with it (code_history.csv, program_successions).
+  # count with it (program_code_history.csv, program_successions).
   successions <- opt$program_successions %||% program_successions
   major_family <- if (length(opt$major_codes)) program_succession_family(opt$major_codes, successions)
   minor_family <- if (length(opt$minor_codes)) program_succession_family(opt$minor_codes, successions)
@@ -775,7 +775,7 @@ describe_headcount_scope <- function(facts, in_progress_terms = integer(0)) {
   renames <- if (NROW(facts$renames)) {
     paste0(paste0(facts$renames$from_code, " \u2192 ", facts$renames$to_code, " from ",
                   fmt_term(facts$renames$effective_term), collapse = "; "),
-           " (code_history.csv)")
+           " (program_code_history.csv)")
   } else NA_character_
 
   out <- c(Counting = counting, Programs = programs, Renames = renames,

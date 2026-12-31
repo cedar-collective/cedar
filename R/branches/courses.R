@@ -8,7 +8,7 @@
 # sees two courses, the old one dying and the new one arriving from nowhere.
 #
 # The dimension gives every code in the data one `course_id`: the last code of
-# its confirmed succession chain in institution/<id>/code_history.csv, or the
+# its confirmed succession chain in institution/<id>/course_code_history.csv, or the
 # code itself when nothing succeeds it. A chain may mix kinds — SOC 250 takes
 # the subject's rename to SOCI 250, then that course's renumbering to SOCI
 # 2315 — and is followed step by step. Only confirmed rows are followed: a
@@ -30,7 +30,7 @@
 # codes with nothing to remember, and a reader that names the term's code (a
 # section listing, "also listed as SOC 371") reads `listed_code`. Nothing is
 # saved: the files keep the registrar's code, and a confirmed row in
-# code_history.csv changes the ids at the next start, as a unit decision does.
+# course_code_history.csv changes the ids at the next start, as a unit decision does.
 # The two code-level functions, build_cedar_courses() and
 # detect_course_renamings(), read the registrar's code (.registrar_codes()).
 #
@@ -87,26 +87,26 @@ CEDAR_ATTACHED_COURSE_COLUMNS <- list(
 #'
 #' @param codes Character: course codes as `subject_course` writes them
 #'   (`SOCI 371`).
-#' @param code_history The institution's `code_history.csv` as a table.
+#' @param course_code_history The institution's `course_code_history.csv` as a table.
 #' @return A tibble with `subject_course`, `course_id` (the chain's last code)
 #'   and `steps` (how many confirmed rows were followed; 0 when the code is its
 #'   own id). A course row names the code itself; a subject row renames every
 #'   code of the subject, keeping the number. At each step a course row is
 #'   taken before the subject's, so a course renumbered under its old subject
 #'   still joins its subject's rename afterwards.
-resolve_course_codes <- function(codes, code_history) {
-  .courses_need(code_history, CEDAR_MAPPING_FILE_SPECS$code_history, "code_history")
+resolve_course_codes <- function(codes, course_code_history) {
+  .courses_need(course_code_history, CEDAR_MAPPING_FILE_SPECS$course_code_history, "course_code_history")
   codes <- as.character(codes)
   bad <- unique(codes[is.na(codes) | !grepl("^[^ ]+ [^ ]+$", codes)])
   if (length(bad)) {
     stop("[courses.R] A course code must be 'SUBJECT NUMBER'; got: ",
          paste(head(bad, 10), collapse = ", "))
   }
-  live <- code_history[code_history$status == "confirmed", , drop = FALSE]
+  live <- course_code_history[course_code_history$status == "confirmed", , drop = FALSE]
   by_course  <- live[live$kind == "course", , drop = FALSE]
   by_subject <- live[live$kind == "subject", , drop = FALSE]
   if (anyDuplicated(by_course$from_code) || anyDuplicated(by_subject$from_code)) {
-    stop("[courses.R] code_history gives a confirmed code more than one successor; ",
+    stop("[courses.R] course_code_history gives a confirmed code more than one successor; ",
          "validate_mapping_files() should have refused it")
   }
   succ_course  <- stats::setNames(by_course$to_code, by_course$from_code)
@@ -142,7 +142,7 @@ resolve_course_codes <- function(codes, code_history) {
 #' @param sections `cedar_sections` as loaded (keys only or attached; the unit
 #'   columns are not read).
 #' @param students `cedar_registrations` as loaded.
-#' @param dims The object build_cedar_dims() returns; its `code_history` is
+#' @param dims The object build_cedar_dims() returns; its `course_code_history` is
 #'   the crosswalk.
 #' @return An object of class `cedar_courses`: a list with `courses` (one row
 #'   per course_id, CEDAR_COURSES_COLUMNS) and `codes` (one row per code in
@@ -184,7 +184,7 @@ build_cedar_courses <- function(sections, students, dims) {
       in_class_lists = any(source == "class_lists"),
       .groups = "drop"
     )
-  resolved <- resolve_course_codes(codes$subject_course, dims$code_history)
+  resolved <- resolve_course_codes(codes$subject_course, dims$course_code_history)
   codes <- codes %>%
     dplyr::mutate(course_id = resolved$course_id, steps = resolved$steps,
                   subject = sub(" .*", "", subject_course),
@@ -221,7 +221,7 @@ build_cedar_courses <- function(sections, students, dims) {
 
   out <- structure(list(courses = courses, codes = codes), class = c("cedar_courses", "list"))
   validate_cedar_courses(out)
-  message(sprintf("[courses.R] course dimension: %d courses from %d codes (%d codes resolved through code_history.csv)",
+  message(sprintf("[courses.R] course dimension: %d courses from %d codes (%d codes resolved through course_code_history.csv)",
                   nrow(courses), nrow(codes), sum(codes$steps > 0L)))
   out
 }
@@ -258,7 +258,7 @@ validate_cedar_courses <- function(courses) {
 #' (global.R, R/trunk/data.R, the cache-warming scripts, cedar-repl.R), so every
 #' reader groups, filters and joins by course on `subject_course`. A table
 #' already keyed is keyed again from its `listed_code`, so attaching twice, or
-#' after a code_history.csv row changed, gives the same table. `course_id`
+#' after a course_code_history.csv row changed, gives the same table. `course_id`
 #' stays beside `subject_course` as the explicit name; the two share one vector.
 #'
 #' @param tables A named list of loaded tables; one that is not loaded (NULL,
@@ -515,7 +515,7 @@ course_codes_of <- function(tbl, course_id) {
 #'
 #' One line per rename the table shows (`"SOC 371 > SOCI 371"`), sorted: the
 #' fingerprint a cache key needs for any result computed over a loaded table,
-#' so a confirmed row in code_history.csv is a miss, never a stale hit.
+#' so a confirmed row in course_code_history.csv is a miss, never a stale hit.
 #'
 #' @param tbl A loaded table.
 #' @return A sorted character vector, empty when no code is renamed.
@@ -598,7 +598,7 @@ course_earlier_numbers <- function(course_ids, ...) {
 
 #' Screen the data for codes that look like successions of other codes
 #'
-#' Candidates for code_history.csv, with the evidence; never verdicts. Two
+#' Candidates for course_code_history.csv, with the evidence; never verdicts. Two
 #' screens, named by the `basis` each would be recorded with:
 #'
 #' * `section_crn` (kind `subject`): a section the schedule lists under one
@@ -616,7 +616,7 @@ course_earlier_numbers <- function(course_ids, ...) {
 #' @param sections,students The loaded tables (`term`, `crn`, `subject_course`,
 #'   `course_title`).
 #' @param files The institution's mapping files (read_institution_mappings()),
-#'   for `code_history`.
+#'   for `course_code_history`.
 #' @return A tibble, one row per candidate: `kind`, `from_code`, `to_code`,
 #'   `effective_term` (the first term the new code appears), `basis`,
 #'   `n_evidence` (sections carrying the pair, or the retired and new codes'
@@ -627,8 +627,8 @@ detect_course_renamings <- function(sections, students, files) {
   students <- .registrar_codes(students)
   .courses_need(sections, c("term", "crn", "subject_course", "course_title"), "sections")
   .courses_need(students, c("term", "crn", "subject_course", "course_title"), "students")
-  history <- files$code_history
-  .courses_need(history, CEDAR_MAPPING_FILE_SPECS$code_history, "files$code_history")
+  history <- files$course_code_history
+  .courses_need(history, CEDAR_MAPPING_FILE_SPECS$course_code_history, "files$course_code_history")
   span <- function(first, last) {
     if (first == last) fmt_term(first) else paste0(fmt_term(first), "–", fmt_term(last))
   }
@@ -646,7 +646,7 @@ detect_course_renamings <- function(sections, students, files) {
     dplyr::filter(from_code != to_code, from_number == to_number)
   # A pair the file already joins course by course is not a subject rename:
   # UNM's class lists carry CCST on 3-digit CCS sections, and CCS stays the
-  # upper-division prefix beside CCST's 4-digit courses, so code_history.csv
+  # upper-division prefix beside CCST's 4-digit courses, so course_code_history.csv
   # joins each CCST nnn to its CCS nnn rather than renaming the subject.
   pair_ids <- resolve_course_codes(unique(c(pairs$schedule_code, pairs$class_list_code)), history)
   pair_id <- function(code) pair_ids$course_id[match(code, pair_ids$subject_course)]

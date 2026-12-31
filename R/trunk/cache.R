@@ -500,7 +500,7 @@ load_dept_demographics_cache <- function(dept_code, data_objects, opt = list()) 
 #     not the retired cedar_lookups; the key hashes the dimension tables too.
 # v13 reads by course (course_id; ADR-001 step 4): course history, flags and
 #     waitlist follow a course across its codes, and course tables carry
-#     former_codes. The key already hashes the dims, code_history included.
+#     former_codes. The key already hashes the dims, course_code_history included.
 # v14 major donuts and composition shifts read each seat's major and class
 #     standing off cedar_student_terms (ADR-001 step 5).
 # v15 the Regstats flags read cedar_course_terms (ADR-001 step 7), which the
@@ -651,7 +651,7 @@ clear_dept_cache <- function(dept_code = NULL) {
 # roll when cedar_current_term changes or when the manual version is bumped.
 
 # 2: populations match program codes, never names, and follow confirmed
-# program renames (code_history.csv) and leads_to, which the key now records.
+# program renames (program_code_history.csv) and leads_to, which the key now records.
 cedar_population_benchmark_cache_version <- 2L
 
 get_population_benchmark_cache_key <- function(college, opt = list()) {

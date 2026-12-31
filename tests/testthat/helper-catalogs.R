@@ -14,7 +14,8 @@ skip_if_no_lookups <- function() {
 }
 
 write_mapping_dir <- function(colleges, units, subjects, programs = mapping_program_row[0, ],
-                              settings = unm_settings, code_history = mapping_history_row[0, ]) {
+                              settings = unm_settings, course_code_history = mapping_history_row[0, ],
+                              program_code_history = mapping_history_row[0, ]) {
   dir <- tempfile("institution-")
   dir.create(dir)
   utils::write.csv(colleges, file.path(dir, "colleges.csv"), row.names = FALSE)
@@ -22,7 +23,8 @@ write_mapping_dir <- function(colleges, units, subjects, programs = mapping_prog
   utils::write.csv(subjects, file.path(dir, "subjects.csv"), row.names = FALSE)
   utils::write.csv(programs, file.path(dir, "programs.csv"), row.names = FALSE)
   utils::write.csv(settings, file.path(dir, "settings.csv"), row.names = FALSE)
-  utils::write.csv(code_history, file.path(dir, "code_history.csv"), row.names = FALSE)
+  utils::write.csv(course_code_history, file.path(dir, "course_code_history.csv"), row.names = FALSE)
+  utils::write.csv(program_code_history, file.path(dir, "program_code_history.csv"), row.names = FALSE)
   dir
 }
 

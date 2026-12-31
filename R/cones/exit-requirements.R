@@ -30,7 +30,7 @@
 #                 course and did not get through it.
 #   Not readable  a course no one had a grade in by the latest last term
 #                 among these students (a number the catalog introduced after
-#                 they left, with no confirmed rename in code_history.csv):
+#                 they left, with no confirmed rename in course_code_history.csv):
 #                 its counts are NA, never zero.
 #   Not an audit  the plan is the current catalog's, not the one a student
 #                 entered under; choices, elective space, Gen Ed, grade

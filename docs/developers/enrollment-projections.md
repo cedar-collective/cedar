@@ -979,7 +979,7 @@ table lacks is refused.
 
 Model 0.28.0 (schema 26, unchanged) reads by course (ADR-001 step 4). A
 bundle's `subject_course` is the course id: the last code of a confirmed
-succession in `code_history.csv`, which for a course never renamed is its
+succession in `course_code_history.csv`, which for a course never renamed is its
 code. `enrollment_projection_course_scope()` resolves the course group and the
 forced courses to course ids, so a group naming a former code projects its
 course; the builder refuses a demand history (`cl_enrls`) counted by code and
@@ -1245,7 +1245,7 @@ list **declared program codes** (since 2026-11-16; they listed names before,
 and one Banner name covers several programs, ISSUES M56).
 `population_group_major_codes()` adds the pre-majors whose `programs.csv`
 `leads_to` is a group code and the codes a confirmed rename in
-`code_history.csv` joins. A name joins nothing.
+`program_code_history.csv` joins. A name joins nothing.
 
 What a code list can leave out is a code Banner adds later: a new variant under
 a group program's name, or a pre-major with no `leads_to`.

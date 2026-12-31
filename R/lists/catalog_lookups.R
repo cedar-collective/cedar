@@ -25,7 +25,7 @@
 #   premajor_leads_to  — pre-major program_code → the program code it leads to
 #                        (programs.csv leads_to). Translation only, never history.
 #   program_successions — the confirmed whole program successions in
-#                        code_history.csv (kind program, blank scope): from_code,
+#                        program_code_history.csv (blank scope): from_code,
 #                        to_code, effective_term. History only: a renamed program
 #                        is one program across its codes. A partial succession
 #                        (a scope in words) is an annotation, never followed.
@@ -58,10 +58,10 @@ major_to_dept <- stats::setNames(.every$unit_code, .every$program_code)
                     !nzchar(.programs$in_college), ]
 premajor_leads_to <- stats::setNames(.pre$leads_to, .pre$program_code)
 
-# ── From code_history.csv ─────────────────────────────────────────────────────
+# ── From program_code_history.csv ─────────────────────────────────────────────────────
 
-.ch <- cedar_institution_files$code_history
-.ps <- .ch[.ch$kind == "program" & .ch$status == "confirmed" &
+.ch <- cedar_institution_files$program_code_history
+.ps <- .ch[.ch$status == "confirmed" &
              (is.na(.ch$scope) | !nzchar(.ch$scope)), ]
 program_successions <- data.frame(
   from_code      = as.character(.ps$from_code),

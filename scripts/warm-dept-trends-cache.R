@@ -107,7 +107,7 @@ data_objects <- attach_default_units(data_objects, cedar_dims)
 data_objects[["cedar_dims"]] <- cedar_dims
 
 # The course dimension (ADR-001 step 4): one course_id per code, following the
-# confirmed successions in code_history.csv, attached to the sections and the
+# confirmed successions in course_code_history.csv, attached to the sections and the
 # class lists beside subject_course. Never saved: a confirmed row changes it at
 # the next start, as a unit decision does.
 cedar_courses <- build_cedar_courses(data_objects[["cedar_sections"]], data_objects[["cedar_registrations"]], cedar_dims)

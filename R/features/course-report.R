@@ -110,7 +110,7 @@ get_course_data <- function(data_objects, opt, skip_neighbors = FALSE,
       neighbor_courses <- neighbor_courses %>% dplyr::filter(campus %in% .env$campus_scope)
     }
     # The renames in the frame are an input to a result read by course, so
-    # they are in the key: a newly confirmed code_history row is a miss. So is
+    # they are in the key: a newly confirmed course_code_history row is a miss. So is
     # the flows' edge: a newly settled term adds pairs.
     cache_scope <- list(
       course_campus = campus_scope,

@@ -910,7 +910,8 @@ test_that("the text-map validator reports every problem at once", {
 test_that("dims wraps the validated mapping files, and refuses anything else", {
   dims <- demo_dims
   expect_s3_class(dims, "cedar_dims")
-  expect_setequal(names(dims), c("colleges", "units", "subjects", "programs", "code_history", "settings"))
+  expect_setequal(names(dims), c("colleges", "units", "subjects", "programs", "course_code_history",
+                                 "program_code_history", "settings"))
   expect_error(validate_cedar_dims(unclass(dims)), "build_cedar_dims")
   expect_error(build_cedar_dims(unclass(dims)[c("units", "colleges")]), "missing mapping table")
   broken <- dims; broken$units$unit_name <- NULL
@@ -1043,7 +1044,7 @@ test_that("attach_default_units() replaces whatever a file stamped and keeps the
 
 test_that("the code-history validator checks program rows against programs.csv and for one successor", {
   dir <- do.call(write_mapping_dir, c(one_unit, list(programs = mapping_program_history$programs,
-                                                     code_history = mapping_program_history$code_history)))
+                                                     program_code_history = mapping_program_history$program_code_history)))
   err <- tryCatch(read_institution_mappings(dir), error = conditionMessage)
   expect_match(err, "a program row names a code programs.csv does not have: program GONE -> NEW")
   expect_match(err, "a confirmed program code succeeds to more than one code \\(a split cannot give it one id\\): OLD")
@@ -1053,9 +1054,9 @@ test_that("the code-history validator checks program rows against programs.csv a
   expect_false(grepl("one id\\): [^\n]*NEW", err))
 })
 
-test_that("program_successions holds code_history.csv's confirmed whole program rows", {
-  ch <- cedar_institution_files$code_history
-  want <- ch[ch$kind == "program" & ch$status == "confirmed" & !nzchar(ch$scope), ]
+test_that("program_successions holds program_code_history.csv's confirmed whole rows", {
+  ch <- cedar_institution_files$program_code_history
+  want <- ch[ch$status == "confirmed" & !nzchar(ch$scope), ]
   expect_equal(program_successions$from_code, want$from_code)
   expect_equal(program_successions$to_code, want$to_code)
   expect_equal(program_successions$effective_term, as.integer(want$effective_term))
@@ -1069,7 +1070,8 @@ test_that("program_successions holds code_history.csv's confirmed whole program 
 test_that("the code-history validator reports every problem at once", {
   # mapping_code_history_invalid has one row or pair of rows per fault; its
   # proposed split (MATH 122) is not one.
-  dir <- do.call(write_mapping_dir, c(one_unit, list(code_history = mapping_code_history_invalid)))
+  dir <- do.call(write_mapping_dir, c(one_unit, list(course_code_history = mapping_code_history_invalid,
+                                                     program_code_history = mapping_history_row)))
   err <- tryCatch(read_institution_mappings(dir), error = conditionMessage)
   expect_match(err, "a code does not succeed itself: course SOCI 371 -> SOCI 371")
   expect_match(err, "duplicate succession course MATH 120 -> MATH 1215")
@@ -1079,16 +1081,18 @@ test_that("the code-history validator reports every problem at once", {
   expect_match(err, "effective_term must be a term code YYYYSS \\(SS = 10, 60 or 80\\): 2020")
   expect_match(err, "confirmed subject successions form a cycle, starting at: A, B")
   expect_match(err, "a course row's codes must look like SOCI 371: course soci 371 -> SOCI 3710")
-  expect_match(err, "unknown kind major")
+  expect_match(err, "course_code_history.csv: kind must be subject or course, got major")
+  # A course row in the program file is refused: each file holds its own kinds.
+  expect_match(err, "program_code_history.csv: kind must be program, got course")
   expect_match(err, "unknown basis vibes")
   expect_match(err, "unknown status maybe")
 })
 
 test_that("the demo and UNM code histories load, and every confirmed subject rename is section-evidenced", {
-  demo <- read_institution_mappings(cedar_institution_dir(cedar_base_dir, "demo"))$code_history
+  demo <- read_institution_mappings(cedar_institution_dir(cedar_base_dir, "demo"))$course_code_history
   expect_true(all(c("subject", "course") %in% demo$kind))
   expect_true(any(demo$status == "proposed"))
-  unm <- read_institution_mappings(cedar_institution_dir(cedar_base_dir, "unm"))$code_history
+  unm <- read_institution_mappings(cedar_institution_dir(cedar_base_dir, "unm"))$course_code_history
   confirmed_subjects <- unm[unm$kind == "subject" & unm$status == "confirmed", ]
   expect_gt(nrow(confirmed_subjects), 0)
   expect_true(all(confirmed_subjects$basis == "section_crn"))

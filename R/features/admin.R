@@ -405,10 +405,10 @@ build_mapping_reference_tables <- function(files) {
 }
 
 
-#' Every code_history.csv row, with when each of its codes was offered
+#' Every succession on file, with when each of its codes was offered
 #'
-#' Admin > Mappings > Code history. One row per succession in the file, rows
-#' still proposed first, each with the terms and sections the loaded schedule
+#' Admin > Mappings > Code history. One row per succession in
+#' course_code_history.csv and program_code_history.csv, rows still proposed first, each with the terms and sections the loaded schedule
 #' lists under its old and its new code (the registrar's code, `listed_code`,
 #' not the course id the succession gives them). A subject row counts every
 #' course under the subject; a program row has no section counts. `check`
@@ -421,20 +421,24 @@ build_mapping_reference_tables <- function(files) {
 #' @param files Mapping files from read_institution_mappings(), or the
 #'   `cedar_dims` built from them (the same tables, in file order).
 #' @param sections cedar_sections as loaded (needs `term` and `listed_code`).
-#' @return A tibble, one row per code_history.csv row: status, kind,
-#'   from_code, to_code, effective_term, basis, evidence, notes, line (its line
-#'   in the file), from_first/from_last/from_sections, to_first/to_last/
+#' @return A tibble, one row per succession: status, kind,
+#'   from_code, to_code, effective_term, basis, evidence, notes, file and line
+#'   (where the row is), from_first/from_last/from_sections, to_first/to_last/
 #'   to_sections, and check.
 build_code_history_table <- function(files, sections) {
-  ch <- files$code_history
-  if (is.null(ch)) stop("build_code_history_table(): files has no code_history table")
+  absent <- setdiff(names(CEDAR_CODE_HISTORY_KINDS), names(files))
+  if (length(absent)) stop("build_code_history_table(): files has no ", paste(absent, collapse = ", "))
   missing <- setdiff(c("term", "listed_code"), names(sections))
   if (length(missing)) {
     stop("build_code_history_table(): sections lacks ", paste(missing, collapse = ", "),
          " (attach_course_ids() sets listed_code at load)")
   }
-  ch <- tibble::as_tibble(ch) %>%
-    dplyr::mutate(line = dplyr::row_number() + 1L, effective_term = as.integer(effective_term))
+  # A row's line is counted within its own file.
+  ch <- purrr::map_dfr(names(CEDAR_CODE_HISTORY_KINDS), function(name) {
+    tibble::as_tibble(files[[name]]) %>%
+      dplyr::mutate(file = name, line = dplyr::row_number() + 1L)
+  }) %>%
+    dplyr::mutate(effective_term = as.integer(effective_term))
 
   # When each code was offered: per course code, and per subject prefix for
   # subject rows. Program rows match neither and keep no counts.
@@ -473,7 +477,7 @@ build_code_history_table <- function(files, sections) {
       status_order = match(status, c("proposed", "confirmed")))
   out %>%
     dplyr::arrange(status_order, effective_term, from_code) %>%
-    dplyr::select(status, kind, from_code, to_code, effective_term, basis, evidence, notes, line,
+    dplyr::select(status, kind, from_code, to_code, effective_term, basis, evidence, notes, file, line,
                   from_first, from_last, from_sections, to_first, to_last, to_sections, check)
 }
 

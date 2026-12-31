@@ -15,7 +15,8 @@ and the generated [2026–2027 rules](shared_requirements/2026-2027/RULES.md).
 | `units.csv` | unit (department) | `unit_code`, `unit_name`, `college_code`, `kind`, `notes` |
 | `subjects.csv` | course subject, optionally within a section college or level | `subject_code`, `in_college`, `in_level`, `unit_code`, `college_code`, `status`, `evidence`, `notes` |
 | `programs.csv` | program code (optionally within a college) | `program_code`, `in_college`, `program_name`, `unit_code`, `college_code`, `is_pre_major`, `leads_to`, `accelerated_online`, `basis`, `status`, `evidence`, `notes` |
-| `code_history.csv` | a code that replaced another (a subject, a course or a program) | `kind`, `from_code`, `to_code`, `effective_term`, `scope`, `basis`, `status`, `evidence`, `notes` |
+| `course_code_history.csv` | a course or subject code that replaced another | `kind`, `from_code`, `to_code`, `effective_term`, `scope`, `basis`, `status`, `evidence`, `notes` |
+| `program_code_history.csv` | a degree program code that replaced another | `kind`, `from_code`, `to_code`, `effective_term`, `scope`, `basis`, `status`, `evidence`, `notes` |
 | `source_departments.csv` | department name as Banner exports it | `source_name`, `unit_code`, `kind`, `notes` |
 | `settings.csv` | institution setting | `setting`, `value` |
 | `campuses.csv` | campus code | `campus_code`, `campus_name`, `kind`, `default_scope` |
@@ -128,7 +129,7 @@ class lists for `subjects.csv`, all four for `units.csv` or `colleges.csv`.
     program code, so `FFCS` → `FCS` named the wrong degree. Check the target's
     row: the same unit and a matching name.
   - **Not history.** A code that replaced another (BIS by BISI, course subject
-    `ALB` by `ALBS`) is lineage: a `code_history.csv` row. Never point
+    `ALB` by `ALBS`) is lineage: a `course_code_history.csv` row. Never point
     `leads_to` at a successor to stand in for a degree with no code.
   - What reads it: a pre-major's college, when its target sets its own
     `college_code`; the mapping assistant, which gives a pre-major its target's
@@ -191,13 +192,14 @@ beside `Film and Digital Arts`).
   code, which already means the college (as `ME` means the School of Medicine,
   not the Mechanical Engineering unit).
 
-## code_history.csv
+## course_code_history.csv and program_code_history.csv
 
-One row per succession: which code replaced which, and from when.
+One row per succession: which code replaced which, and from when. The two
+files have the same columns; each refuses a row of the other's kind.
 
 - **`kind`:** `subject` when every course of the subject kept its number
   (`SOC 371` became `SOCI 371`), `course` when one course was renumbered
-  (`MGMT 340` became `ACCT 3401`), `program` for a program code. A chain may
+  (`MGMT 340` became `ACCT 3401`); in the program file, always `program`. A chain may
   mix kinds: `SOC 250` takes the subject's rename to `SOCI 250`, then that
   course's renumbering to `SOCI 2315`, and reads as one course throughout.
 - **`effective_term`:** the first term the new code was in use, a six-digit
@@ -221,8 +223,9 @@ One row per succession: which code replaced which, and from when.
 - **An annotation, never a rewrite.** `subject_course` on every saved row stays
   as the source wrote it; the dimension adds `course_id` beside it at load.
   A code with two successors (a split) cannot be recorded: one code cannot
-  have two ids, and the validator refuses it. `program` rows are validated and
-  not yet read; Admin > Mappings will show them (ROADMAP, "Code history").
+  have two ids, and the validator refuses it. A confirmed program row with a
+  blank `scope` makes two programs one (`program_successions`). Admin >
+  Mappings lists both files.
 
 ## Working through decisions
 

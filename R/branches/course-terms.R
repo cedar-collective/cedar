@@ -21,7 +21,7 @@
 # list and schedule (attach_course_ids()), so subject_course is the course_id
 # and a renumbered course's terms are one course's rows. The renames it was
 # counted over are stamped on it, so a saved copy made before a
-# code_history.csv row was confirmed is refused, as is one saved by an older
+# course_code_history.csv row was confirmed is refused, as is one saved by an older
 # build.
 #
 # Two sources, joined in full. The class-list side is calc_cl_enrls() by part

@@ -1,5 +1,5 @@
 # The course dimension (ADR-001 step 4): one course_id per code, through the
-# confirmed successions in institution/<id>/code_history.csv. Fixtures: RN01
+# confirmed successions in institution/<id>/course_code_history.csv. Fixtures: RN01
 # (designed_test_data.R) read with the demo institution's file (demo_dims).
 
 test_that("every code gets one course_id, following confirmed successions step by step", {
@@ -87,7 +87,7 @@ test_that("attach_course_ids keys each table on the course, the registrar's code
 })
 
 test_that("resolve_course_codes refuses a malformed code and a cycle the validator missed", {
-  history <- demo_files$code_history
+  history <- demo_files$course_code_history
   expect_error(resolve_course_codes(c("SOCI 371", "SOCI371"), history), "SUBJECT NUMBER")
   looped <- rbind(history,
                   data.frame(kind = "course", from_code = c("MATH 1", "MATH 2"), to_code = c("MATH 2", "MATH 1"),
@@ -116,15 +116,15 @@ test_that("detect_course_renamings finds the shared section and the one-to-one t
 
   # With nothing in the file: HIST 320's renumbering is found; "Social
   # Problems" has two retired codes (SOC 250, SOCI 250) and is left to a person.
-  files$code_history <- files$code_history[0, ]
+  files$course_code_history <- files$course_code_history[0, ]
   bare <- detect_course_renamings(test_sections_rn, test_students_rn, files)
   expect_true(all(is.na(bare$in_file)))
   expect_setequal(paste(bare$from_code, bare$to_code),
                   c("SOC SOCI", "HIST 320 HIST 3201", "PHIL 150 PHIL 1115"))
   # With only the subject rename confirmed, the two retired codes are one
   # course, and the renumbering is found under the resolved code.
-  files$code_history <- demo_files$code_history
-  files$code_history <- files$code_history[files$code_history$kind == "subject", ]
+  files$course_code_history <- demo_files$course_code_history
+  files$course_code_history <- files$course_code_history[files$course_code_history$kind == "subject", ]
   one <- detect_course_renamings(test_sections_rn, test_students_rn, files)
   expect_true("SOCI 250 SOCI 2315" %in% paste(one$from_code, one$to_code))
   expect_false("SOC 250 SOCI 2315" %in% paste(one$from_code, one$to_code))
@@ -132,9 +132,9 @@ test_that("detect_course_renamings finds the shared section and the one-to-one t
   # A file that joins the two sections' codes course by course (as UNM's joins
   # each CCST nnn to its CCS nnn, CCS staying the upper-division prefix) gets
   # no subject candidate for them.
-  history <- demo_files$code_history
+  history <- demo_files$course_code_history
   history <- history[history$kind != "subject", ]
-  files$code_history <- rbind(history, data.frame(
+  files$course_code_history <- rbind(history, data.frame(
     kind = "course", from_code = c("SOC 371", "SOC 250"), to_code = c("SOCI 371", "SOCI 250"),
     effective_term = "202010", scope = "", basis = "section_crn", status = "confirmed",
     evidence = "", notes = ""))

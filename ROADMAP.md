@@ -62,7 +62,7 @@ loads, and the cones read the measure tables. What remains of it is under
 [Platform](#platform).
 
 **Decisions waiting on a person:** the 37 renumberings still proposed in
-`institution/unm/code_history.csv` ([I37](ISSUES.md)); decide the largest
+`institution/unm/course_code_history.csv` ([I37](ISSUES.md)); decide the largest
 programs and subjects still proposed (Admin → Data & Usage → Mappings,
 `scripts/mapping-review.R`). Whether FYEX 1110's *Starts Here* is *Success Starts
 Here* and *Fndmntl / Found. / Foundatnl Math Transition* one seminar
@@ -398,7 +398,7 @@ that answers is in the [Inbox](#inbox).
   deployed by a merge there, so a change to it reaches production as CEDAR's
   do.
 - [ ] **Code history by unit.** Admin → Mappings → Code history lists every
-  `code_history.csv` row with when each code was offered. Still to do: each
+  `course_code_history.csv` row with when each code was offered. Still to do: each
   unit's program codes and course subjects with when each was in use, and the
   `program` rows, which are validated but no reader follows yet (the file
   holds none). Picking a unit or college already counts every code mapped to
@@ -422,13 +422,13 @@ that answers is in the [Inbox](#inbox).
   Course These Majors Take, 2026-11-21). Pathways > Course paths lists the
   same descriptions on its course table (2026-11-21). Open: a plan written
   with a course's new number marks nothing until the renumbering is confirmed
-  in `code_history.csv` (Computer Science's lower-level courses).
+  in `course_code_history.csv` (Computer Science's lower-level courses).
 - [ ] **The mapping assistant proposes ADCW for a branch-only code.**
   `scripts/propose-mappings.R` stops at "no evidence settles the unit" for a
   subject or program whose only source department is the Provost Branch
   Campuses bucket. The rule decided 2026-11-14: the branch unit that teaches
   it (or, for a new subject, the unit of the subject it renumbers, read from
-  `code_history.csv`) where one exists, otherwise ADCW. Propose rows by that
+  `course_code_history.csv`) where one exists, otherwise ADCW. Propose rows by that
   rule, still `proposed`, and review the proposals after each term's first
   pull, largest first, stopping when the tail is under about 50 student-terms
   a term.
@@ -519,7 +519,7 @@ deletes it.
 - **Intended sequels, filled in and used further**: `course_sequels.csv` exists and sets Next Courses' default (three pairs so far). Add the rest by PR; then read it for projections and degree maps, with rules for when to ignore it. `projection_sequences.csv` holds three such pairs for the projections; a separate file keeps edits from rebuilding the projection bundles.
 - **Academic recovery**: among students who entered a term below a 2.0, which courses go with being back above it a term later, against similar students who did not take the course (the Against Non-Takers matching, restricted to that group). Retention's by-band lists show where such students hold their own within a term; this follows them to the next.
 - **Graduation: a year later, fall by fall** (2026-12-03). The three groups' year-later shares are read for the latest followed fall only. A record that began before the class lists cannot be placed, so the early falls hold only recent arrivals who brought most of their credit, and a line of falls improves as those records fill in (built and taken out before it shipped). It can be drawn once three falls in a row place nearly all of their far-along students, or if CEDAR gets each term's credit totals as of that term.
-- **Graduation tab (Bird's Eye): what each far-along student's major still required** (asked 2026-11-20). Shipped: the count (`get_exit_credits()`) and the page (credit bands, last terms, Pell and the two general standards for aid, colleges and majors). The counting for what was left is built (`get_exit_requirement_progress()`, text preview in `format_graduation_dashboard()`): per named course of the program's board, who passed it here, who tried and never passed, who has no attempt. Most far-along leavers brought most of their credit from elsewhere, so "no attempt" cannot be read as "still required"; the dependable signal is "tried and never passed". Its section is on the page (a chart and table per plan, led by "tried here, never passed"). Next: choices and elective space; plans whose course numbers are newer than the students (needs confirmed renames in `code_history.csv`); then the requirement-file rounds below.
+- **Graduation tab (Bird's Eye): what each far-along student's major still required** (asked 2026-11-20). Shipped: the count (`get_exit_credits()`) and the page (credit bands, last terms, Pell and the two general standards for aid, colleges and majors). The counting for what was left is built (`get_exit_requirement_progress()`, text preview in `format_graduation_dashboard()`): per named course of the program's board, who passed it here, who tried and never passed, who has no attempt. Most far-along leavers brought most of their credit from elsewhere, so "no attempt" cannot be read as "still required"; the dependable signal is "tried and never passed". Its section is on the page (a chart and table per plan, led by "tried here, never passed"). Next: choices and elective space; plans whose course numbers are newer than the students (needs confirmed renames in `course_code_history.csv`); then the requirement-file rounds below.
 - **Requirement files for every major, ingested and approved in rounds** (2026-11-20): the Graduation tab's "what was left" needs a reviewed requirement file per program. Work out the kinks on the pilot samples first, then show the round: scan, extract, review, sign off, and what the page shows for a program not yet signed off.
 - **Reassess field reliability** (2026-11-20): the page states verdicts more firmly than it documents how each was measured. Restate each field's verdict with its measurement, re-measure on two current pulls, and test the departed-student exception against a second pull.
 - **Prepared for It on the same footing as Against Non-Takers** ([M60](ISSUES.md)): the same matching cells and the same check of the matching.

@@ -531,7 +531,7 @@ test_that("a schedule check finds each course's history or lists its other offer
 # =============================================================================
 # The course is its course_id (ADR-001 step 4): a renamed subject or renumbered
 # course keeps one history. Fixture RN01 with the demo institution's
-# code_history.csv (SOC -> SOCI confirmed; SOCI 250 -> SOCI 2315 confirmed;
+# course_code_history.csv (SOC -> SOCI confirmed; SOCI 250 -> SOCI 2315 confirmed;
 # HIST 320 -> HIST 3201 confirmed; PHIL 150 -> PHIL 1115 proposed).
 # =============================================================================
 

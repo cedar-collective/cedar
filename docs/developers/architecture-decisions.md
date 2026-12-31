@@ -172,7 +172,7 @@ after the fact. It drops the student-term and section descriptions.
 | table | grain | source | what moves here |
 |---|---|---|---|
 | `cedar_terms` | term | derived from the data once per load | season, academic year, next/previous regular term, start and census dates, and the four right edges as flags (`is_settled`, `is_graded`, `is_latest_enrolled`, `has_degrees`) |
-| `cedar_courses` | course id | the sections, the class lists and `code_history.csv` | a **stable id** per course: the last code of its confirmed succession chain, so a renamed or renumbered course keeps one history (I37, I45); the codes it has carried are `cedar_course_codes`. Built 2026-11-06 (step 4, PR 1); written out [below](#step-4-the-course-dimension-and-what-follows-it) |
+| `cedar_courses` | course id | the sections, the class lists and `course_code_history.csv` | a **stable id** per course: the last code of its confirmed succession chain, so a renamed or renumbered course keeps one history (I37, I45); the codes it has carried are `cedar_course_codes`. Built 2026-11-06 (step 4, PR 1); written out [below](#step-4-the-course-dimension-and-what-follows-it) |
 | `cedar_subjects` | subject × college × level | `subjects.csv` | subject → unit → college, read as a table instead of stamped |
 | `cedar_program_catalog` | program code × college | `programs.csv` | program → unit, `is_pre_major`, `leads_to` |
 | `cedar_units`, `cedar_colleges`, `cedar_campuses` | code | `units.csv`, `colleges.csv`, `campuses.csv` | names, home college, aliases |
@@ -590,7 +590,9 @@ numbering and the Fall 2026 renumberings started each affected course's
 history over (I37). Every reader grouping on `subject_course` saw the old
 course die and the new one arrive from nowhere.
 
-- **One file records successions: `institution/<id>/code_history.csv`.**
+- **One file records course successions: `institution/<id>/course_code_history.csv`**
+  (until 2026-12-31 `code_history.csv`, which held program rows too; those are
+  now `program_code_history.csv`).
   One row per succession, `kind` subject / course / program. A subject row
   renames every number under it; a course row renumbers one course; a chain
   may mix them (SOC 250 → SOCI 250 → SOCI 2315). The validator refuses a

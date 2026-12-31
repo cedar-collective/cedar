@@ -490,7 +490,7 @@ test_that("overview plot builders return campus-separated Plotly charts", {
 })
 
 # ---- The course, not the code (ADR-001 step 4) -----------------------------
-# RN01, read with the demo institution's code_history.csv: HIST 320 became
+# RN01, read with the demo institution's course_code_history.csv: HIST 320 became
 # HIST 3201 in Spring 2021 (RN01E/F/G; students R2 in Sp20 and R5 in Sp21),
 # SOC 371 became SOCI 371 (RN01A/B). Before, a report for HIST 3201 began in
 # Spring 2021 and HIST 320's two terms were a different course.

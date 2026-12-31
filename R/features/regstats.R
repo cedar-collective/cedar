@@ -148,7 +148,7 @@ create_regstats_cache_filename <- function(opt) {
 #
 # `code_renames` is the renames the loaded class list carries
 # (course_code_renames()); a payload counted over others — saved before a
-# code_history.csv row was confirmed — is a miss, never a stale hit.
+# course_code_history.csv row was confirmed — is a miss, never a stale hit.
 load_regstats_cache <- function(opt, code_renames = character(0)) {
   # tryCatch is intentional (exempt from the no-fallback rule): an unreadable or
   # corrupt cache file is semantically a cache miss — NULL triggers a recompute.

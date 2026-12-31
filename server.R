@@ -4792,7 +4792,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   output$mapping_decisions_colleges_table <- reactable::renderReactable(
     .mapping_decisions_reactable("colleges", "No college decisions are waiting"))
 
-  # code_history.csv: which code replaced which, with when the schedule lists
+  # The two succession files: which code replaced which, with when the schedule lists
   # each (build_code_history_table()). Read-only like the tables above: a
   # decision is an edit to the file, effective at the next restart.
   # From cedar_dims, the files' own tables in file order, so a row's line holds.
@@ -4801,7 +4801,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
 
   output$code_history_summary <- renderUI({
     ch <- .code_history()
-    if (nrow(ch) == 0) return(div(class = "alert alert-info", tags$strong("code_history.csv has no rows.")))
+    if (nrow(ch) == 0) return(div(class = "alert alert-info", tags$strong("No code changes are on file.")))
     n_proposed <- sum(ch$status == "proposed")
     n_checks <- sum(!is.na(ch$check))
     div(
@@ -4837,13 +4837,13 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     # offered, the check, and the notes, which lead with why a row is held.
     display <- data.frame(
       status = ch$status, from_code = ch$from_code, to_code = ch$to_code,
-      where = paste0("code_history.csv:", ch$line),
+      where = paste0(ch$file, ".csv:", ch$line),
       effective = fmt_term(ch$effective_term),
       from_offered = offered(ch$from_first, ch$from_last, ch$from_sections),
       to_offered = offered(ch$to_first, ch$to_last, ch$to_sections),
       check = ch$check, notes = ch$notes, basis = unname(basis_label[ch$basis]),
       evidence = ch$evidence,
-      url = mapping_file_url(data_objects[["cedar_dims"]], "code_history", ch$line),
+      url = mapping_file_url(data_objects[["cedar_dims"]], ch$file, ch$line),
       stringsAsFactors = FALSE)
     .admin_reactable(display, page_size = 15L, columns = list(
       status       = reactable::colDef(name = "Status", minWidth = 90, filterable = TRUE),

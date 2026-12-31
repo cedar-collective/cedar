@@ -1,11 +1,11 @@
-# propose-code-history.R — propose code_history.csv rows for codes that look
+# propose-code-history.R — propose course_code_history.csv rows for codes that look
 # like successions of other codes
 #
 #   Rscript --vanilla scripts/propose-code-history.R [--institution unm]
 #       [--min-sections 10] [--min-rows 20] [--write]
 #
 # The course dimension (ADR-001 step 4) follows the confirmed rows of
-# institution/<id>/code_history.csv and nothing else. This script runs the
+# institution/<id>/course_code_history.csv and nothing else. This script runs the
 # screen in R/branches/courses.R, detect_course_renamings(), over the saved
 # sections and class lists and PROPOSES rows for a person to confirm: every
 # proposal is written with status `proposed` and the evidence that produced
@@ -39,7 +39,7 @@ suppressMessages(library(dplyr))
 dir   <- cedar_institution_dir(cedar_base_dir)
 files <- read_institution_mappings(dir)
 pull  <- max(as.Date(cedar_sections$as_of_date), na.rm = TRUE)
-message("Sections pulled ", pull, "; ", nrow(files$code_history), " rows in code_history.csv")
+message("Sections pulled ", pull, "; ", nrow(files$course_code_history), " rows in course_code_history.csv")
 
 cand <- detect_course_renamings(cedar_sections, cedar_registrations, files)
 enough <- ifelse(cand$kind == "subject", cand$n_evidence >= min_sections, cand$n_evidence >= min_rows)
@@ -59,11 +59,11 @@ if (write_rows && nrow(new)) {
     transmute(kind, from_code, to_code, effective_term = as.character(effective_term),
               scope = "", basis, status = "proposed", evidence,
               notes = sprintf("Proposed by scripts/propose-code-history.R from the %s pull; confirm it, correct it, or delete the row.", pull))
-  out <- bind_rows(files$code_history, rows)
-  readr::write_csv(out, file.path(dir, "code_history.csv"), na = "")
+  out <- bind_rows(files$course_code_history, rows)
+  readr::write_csv(out, file.path(dir, "course_code_history.csv"), na = "")
   # The file must still validate, with the new rows in it.
   read_institution_mappings(dir)
-  message("Appended ", nrow(rows), " proposed row(s) to ", file.path(dir, "code_history.csv"))
+  message("Appended ", nrow(rows), " proposed row(s) to ", file.path(dir, "course_code_history.csv"))
 } else if (nrow(new)) {
   message("\nDry run: rerun with --write to append these ", nrow(new), " row(s).")
 }

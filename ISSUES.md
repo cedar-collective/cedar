@@ -94,7 +94,7 @@ Improvements (87 open) are sorted [by the kind of fix](#open-improvements-by-the
 
 **Status:** open; waits on a person confirming the drafted rows. Since
 2026-12-31 it also holds what was left of I37: 37 title matches still
-`proposed` in `code_history.csv`.
+`proposed` in `course_code_history.csv`.
 **Found:** 2026-12-15, looking at Graduation > What They Took on the
 institutional data: a core business course read as named in no student's
 degree plan.
@@ -108,7 +108,7 @@ Trends > Courses Taken, Pathways > Course paths).
 
 ### What is wrong
 
-`code_history.csv` holds 338 confirmed course renames, proposed by
+`course_code_history.csv` holds 338 confirmed course renames, proposed by
 `scripts/propose-code-history.R` and confirmed in bulk by rule on 2026-11-07.
 The rule did not reach every renumbering. A degree plan is read from the
 current catalog, so it names a course by its present number; the students of
@@ -135,7 +135,7 @@ readings included, and resolves confirmed renames: it counts 609 plan course
 numbers, 26 of them never taught under that number through Fall 2025.
 
 **The whole schedule, 2026-12-15.** 261 course numbers are first taught in
-Spring 2026 or later and are named by no row of `code_history.csv`. Read
+Spring 2026 or later and are named by no row of `course_code_history.csv`. Read
 against the numbers that stopped before them, 41 are a renumbering by the
 schedule's evidence: 16 `MGMT` to `BUSA` (the first three digits kept, the
 title the same on 13, a generic title on two and a topics course on one), 21
@@ -154,7 +154,7 @@ reasons, each a gap in the screen:
 - **A code counts as retired by its last row**, so a number whose cancelled
   sections stay on the schedule in the data's last term (`PH`) never retires.
 
-The 41 are drafted as `code_history.csv` rows, each with its evidence, in
+The 41 are drafted as `course_code_history.csv` rows, each with its evidence, in
 `output/reports/2026-12-15-course-renumberings-draft.csv` on the machine that
 ran the check (not in Git, and not yet in the file: M107). They wait on a
 person's confirmation.
@@ -170,14 +170,14 @@ serves both lists.
 For each `subject_course` in `degree_roadmap_courses.csv` and
 `degree_roadmap_options.csv`, take its first term in the saved
 `cedar_sections` (the registrar's code): keep those after 202580 that are not
-a `to_code` of a confirmed `kind = course` row in `code_history.csv`. For an
+a `to_code` of a confirmed `kind = course` row in `course_code_history.csv`. For an
 earlier number, match the title among codes whose last term is before the
 plan number's first.
 
 ### Fix (proposed)
 
 A person confirms each drafted renumbering (the catalog's course page names
-the former number) and its row goes into `code_history.csv` as confirmed; the
+the former number) and its row goes into `course_code_history.csv` as confirmed; the
 measure tables rebuild on the next deploy. Then close the screen's three gaps:
 compare a title within a level, read the title a code carried last, and take a
 code as retired from its last term with students. And have the transform's
@@ -1772,11 +1772,11 @@ plain legends have been looked at. *Done when:* each of those trends is
 either shown in the table behind its chart or no longer computed, and no
 plot row carries a `direction` nothing reads.
 
-**M107 — Any edit to `code_history.csv` makes every measure table stale.**
+**M107 — Any edit to `course_code_history.csv` makes every measure table stale.**
 Open; found 2026-12-15 drafting the renumberings of I145. The measure tables
 are stamped with `cedar_dims_fingerprint()`, a hash of the dimension tables,
 and `build_cedar_dims()` holds each mapping file whole (`files[CEDAR_DIM_TABLES]`,
-`code_history` among them). So a `proposed` row, which assigns nothing, or a
+`course_code_history` among them). So a `proposed` row, which assigns nothing, or a
 word changed in a `notes` or `evidence` cell changes the fingerprint: the app
 refuses its saved measure tables at the next start and the deploy rebuilds all
 three. Only confirmed rows decide a course id (`resolve_course_codes()`), and
@@ -1818,7 +1818,7 @@ names, by the plan's own code: `graduation_standing_job()`
 no `course_codes`, and `get_exit_requirement_progress()`
 (`R/cones/exit-requirements.R`). On the loaded tables `subject_course` is the
 course id, so a plan that still names the old side of a confirmed rename in
-`code_history.csv` would match no attempt, and the course would read as not
+`course_code_history.csv` would match no attempt, and the course would read as not
 named or not taken. Nothing is wrong today: of the 381 course codes the plans
 name, none is the old side of a confirmed rename (58 are the new side, which
 is the course id). It becomes wrong the day a plan-named course is renumbered
@@ -1911,7 +1911,7 @@ feature and a cone read it as well as its branch.
 **M92 — Degree Explorer's Liberal Arts map leaves out the students
 Pathways counts with it.** Open; found 2026-12-05, when the Liberal Arts and
 Integrative Studies reading's question about it left Catalog Issues (it is
-CEDAR's question, not the catalog's). `code_history.csv` confirms LIBA →
+CEDAR's question, not the catalog's). `program_code_history.csv` confirms LIBA →
 LAIS (and FLIB → FLAI) as one renamed program, so Pathways lists the two as
 one, but the compiled board's catalog row (`degree_reading_catalogs.csv`)
 carries only `BA-LAIS-US|BA-FLAI-US`, and its note says students declared

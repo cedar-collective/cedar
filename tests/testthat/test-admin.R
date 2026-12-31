@@ -419,7 +419,7 @@ test_that("a suggestion's confidence follows the evidence the assistant recorded
 
 
 # Admin > Mappings > Code history, over RN01 and the demo institution's
-# code_history.csv. Expected, from the RN01 rows in designed_test_data.R:
+# course_code_history.csv. Expected, from the RN01 rows in designed_test_data.R:
 #   PHIL 150 -> PHIL 1115 (proposed, Fall 2020) first: PHIL 150 listed Spring
 #     2020 only (1 section), PHIL 1115 Fall 2020 (1).
 #   SOC -> SOCI (subject, section_crn, Fall 2020): every SOC course on the
@@ -436,6 +436,7 @@ test_that("the code history lists every succession with when each code was offer
   expect_equal(got$from_code, c("PHIL 150", "SOC", "HIST 320", "SOCI 250"))
   expect_equal(got$status, c("proposed", "confirmed", "confirmed", "confirmed"))
   expect_equal(got$line, c(5L, 2L, 4L, 3L))
+  expect_equal(unique(got$file), "course_code_history")
   expect_equal(got$from_first, c(202010L, 202010L, 202010L, NA))
   expect_equal(got$from_last, c(202010L, 202010L, 202080L, NA))
   expect_equal(got$from_sections, c(1L, 2L, 2L, 0L))
@@ -445,12 +446,18 @@ test_that("the code history lists every succession with when each code was offer
   expect_true(all(is.na(got$check)))
   # The app passes cedar_dims: the same tables in file order, so the same lines.
   expect_equal(build_code_history_table(build_cedar_dims(files), sections), got)
+  # A program row is listed from its own file, its line counted there.
+  with_program <- files
+  with_program$program_code_history <- transform(mapping_history_row, kind = "program",
+                                                 from_code = "OLD", to_code = "NEW")
+  program_row <- dplyr::filter(build_code_history_table(with_program, sections), kind == "program")
+  expect_equal(c(program_row$file, program_row$line), c("program_code_history", "2"))
 
   # A schedule that disagrees with the succession's term is flagged, except on
   # a section_crn row, whose schedule keeps the old code by definition.
-  files$code_history$effective_term[files$code_history$from_code == "PHIL 150"] <- "202010"
-  files$code_history$effective_term[files$code_history$from_code == "HIST 320"] <- "202180"
-  files$code_history$effective_term[files$code_history$from_code == "SOC"] <- "201980"
+  files$course_code_history$effective_term[files$course_code_history$from_code == "PHIL 150"] <- "202010"
+  files$course_code_history$effective_term[files$course_code_history$from_code == "HIST 320"] <- "202180"
+  files$course_code_history$effective_term[files$course_code_history$from_code == "SOC"] <- "201980"
   got <- build_code_history_table(files, sections)
   expect_equal(got$check[got$from_code == "PHIL 150"], "Old code still listed in Spring 2020")
   expect_equal(got$check[got$from_code == "HIST 320"], "New code listed from Spring 2021, before the change")

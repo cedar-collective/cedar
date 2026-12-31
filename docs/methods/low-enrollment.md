@@ -57,6 +57,6 @@ history in that season.
 description, and it is not tested against chance.
 
 **Limits.** An average of one or two earlier terms is weak evidence. *# Terms* gives the number used. A
-renumbered course keeps its history only when the change is on record in `code_history.csv`.
+renumbered course keeps its history only when the change is on record in `course_code_history.csv`.
 
 In code: `get_enrollment_concerns()` in `R/branches/enrl.R`.

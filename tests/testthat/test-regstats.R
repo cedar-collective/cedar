@@ -222,7 +222,7 @@ test_that("Regstats reads the course-term table, requires it, and refuses an opt
 
 test_that("Regstats refuses a course-term table not counted by this build over these codes", {
   # Counted by code, with no renames or build stamped on it: what global.R
-  # saved before ADR-001 step 4, or before a code_history.csv row was confirmed.
+  # saved before ADR-001 step 4, or before a course_code_history.csv row was confirmed.
   by_code <- calc_cl_enrls(test_students_regstats, by_part_term = TRUE)
   expect_false(course_terms_is_current(by_code, test_students_regstats))
   expect_error(

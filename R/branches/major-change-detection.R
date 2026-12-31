@@ -34,7 +34,7 @@
 #'     \item \code{premajor_leads_to} — named character, pre-major code to the
 #'       code it leads to (default \code{premajor_leads_to}, from programs.csv)
 #'     \item \code{program_successions} — the confirmed program renames
-#'       (default \code{program_successions}, from code_history.csv); a
+#'       (default \code{program_successions}, from program_code_history.csv); a
 #'       student moved from a program's old code to its new one has not
 #'       changed major
 #'     \item \code{observation_end_term} — integer; exclude program records
@@ -71,7 +71,7 @@ detect_major_changes <- function(programs, population = NULL, opt = list(),
   leads_to <- opt$premajor_leads_to %||% premajor_leads_to
   successions <- opt$program_successions %||% program_successions
   # The program a code belongs to: a pre-major's is the one it leads to, and a
-  # renamed program's is its newest code (code_history.csv; LIBA is LAIS).
+  # renamed program's is its newest code (program_code_history.csv; LIBA is LAIS).
   program_of <- function(code) {
     target <- coalesce(unname(leads_to[code]), code)
     out <- rep(NA_character_, length(code))

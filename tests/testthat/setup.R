@@ -143,7 +143,7 @@ for (.st in c("test_student_terms", "test_student_terms_audits", "test_student_t
 }
 # As global.R attaches at start (ADR-001 step 4): course_id on every section
 # and class-list fixture, from a dimension built over that table alone. Neither
-# institution's code_history.csv names a code these fixtures use, so the id is
+# institution's course_code_history.csv names a code these fixtures use, so the id is
 # the code itself whichever institution load_funcs() read; RN01 (test_sections_rn,
 # test_students_rn) is the exception and is attached by its tests with the demo
 # institution's file.
@@ -171,7 +171,7 @@ for (.stu in c("test_students", "test_students_xl_switch", "test_students_regsta
 }
 rm(.stu)
 rm(.sec)
-# RN01 read with the demo institution's code_history.csv, as its tests read it:
+# RN01 read with the demo institution's course_code_history.csv, as its tests read it:
 # both tables attached from one dimension built over both, as global.R does.
 .rn_course_tables <- function(students) {
   dims <- build_cedar_dims(read_institution_mappings(cedar_institution_dir(cedar_base_dir, "demo")))

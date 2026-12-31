@@ -2,7 +2,7 @@ context("Named population groups")
 
 # HP01 in fixtures/designed_test_data.R holds the program rows these assert on.
 # Its header explains what each declared/pre-major pair proves. A group lists
-# declared codes; pre-majors join by leads_to, renames by code_history.csv.
+# declared codes; pre-majors join by leads_to, renames by program_code_history.csv.
 
 test_that("a group resolves its codes, their renames and their pre-majors", {
   codes <- population_group_major_codes("Health Professions (Clinical)")

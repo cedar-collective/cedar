@@ -54,6 +54,11 @@ cedar_institution_dir <- function(base_dir = .cedar_mapping_base(),
 }
 
 # The files and the columns each must have, in order.
+# The columns of both succession files, course_code_history.csv and
+# program_code_history.csv.
+CEDAR_CODE_HISTORY_COLUMNS <- c("kind", "from_code", "to_code", "effective_term", "scope",
+                                "basis", "status", "evidence", "notes")
+
 CEDAR_MAPPING_FILE_SPECS <- list(
   # source_names: every other spelling or former code a source uses for the
   # college, `|`-separated ("College of Education|ED" for EH).
@@ -81,24 +86,26 @@ CEDAR_MAPPING_FILE_SPECS <- list(
   programs = c("program_code", "in_college", "program_name", "unit_code",
                "college_code", "is_pre_major", "leads_to", "accelerated_online",
                "basis", "status", "evidence", "notes"),
-  # Which code replaced which (ADR-001 step 4; ROADMAP "Code history"): one
-  # row per succession. kind: subject (every course of the subject kept its
-  # number: SOC 371 became SOCI 371), course (one course renumbered: MGMT 340
-  # became ACCT 3401) or program. effective_term: the first term the new code
-  # was in use. scope: blank for a whole succession; a program row may name a
-  # partial one (undergraduate PHRD to FPHS) in words. Only confirmed subject
-  # and course rows reach the course dimension (course_id), and only confirmed
-  # whole program rows join two programs into one (program_successions, read
-  # by populations and the Pathways program choices); a proposed row is the
-  # renaming screen's candidate, with its evidence. An annotation: it never
-  # rewrites a saved row to the new code.
-  code_history = c("kind", "from_code", "to_code", "effective_term", "scope",
-                   "basis", "status", "evidence", "notes"),
+  # Which code replaced which (ADR-001 step 4): one row per succession.
+  # effective_term: the first term the new code was in use. A proposed row is
+  # a candidate, with its evidence. An annotation: a row never rewrites a
+  # saved row to the new code.
+  # Courses. kind: subject (every course of the subject kept its number: SOC
+  # 371 became SOCI 371) or course (one course renumbered: MGMT 340 became
+  # ACCT 3401). scope is blank. Confirmed rows reach the course dimension
+  # (course_id).
+  course_code_history = CEDAR_CODE_HISTORY_COLUMNS,
+  # Degree programs. kind is program. scope: blank for a whole succession, or
+  # a partial one (undergraduate PHRD to FPHS) in words. Confirmed whole rows
+  # join two programs into one (program_successions, read by populations and
+  # the Pathways program choices).
+  program_code_history = CEDAR_CODE_HISTORY_COLUMNS,
   settings = c("setting", "value")
 )
 
-# What a code_history.csv row is about, and how a succession was established.
-CEDAR_CODE_HISTORY_KINDS <- c("subject", "course", "program")
+# What each succession file's rows are about, and how one was established.
+CEDAR_CODE_HISTORY_KINDS <- list(course_code_history = c("subject", "course"),
+                                 program_code_history = "program")
 #   section_crn: the same section carries the old code on the schedule and the
 #     new one on the class list (Banner back-applies a renamed subject).
 #   title_match: the old code's title reappears under the new code after the
@@ -258,7 +265,7 @@ CEDAR_CONFIG_FILE_SPECS <- list(
   # CEDAR_POPULATION_GROUP_SURFACES; each surface at most once across the file.
   # A group lists declared program codes from programs.csv, never names (one
   # Banner name covers several programs): a renamed program's other codes join
-  # through code_history.csv and its pre-majors through leads_to
+  # through program_code_history.csv and its pre-majors through leads_to
   # (population_group_major_codes()).
   population_groups = c("group", "description", "default_for", "program_code"),
   # Enrollment-projection monitoring scopes. campuses: |-separated codes from
@@ -745,7 +752,8 @@ validate_mapping_files <- function(files) {
     # text, and a unit that is not yet proposed or is decided to be none
     # (checked below).
     programs = c("in_college", "unit_code", "college_code", "leads_to", "evidence", "notes"),
-    code_history = c("scope", "evidence", "notes")
+    course_code_history = c("scope", "evidence", "notes"),
+    program_code_history = c("scope", "evidence", "notes")
   )
   for (nm in names(CEDAR_MAPPING_FILE_SPECS)) {
     key_cols <- setdiff(CEDAR_MAPPING_FILE_SPECS[[nm]], may_be_blank[[nm]])
@@ -790,7 +798,9 @@ validate_mapping_files <- function(files) {
   if (length(d)) problems <- c(problems, paste("colleges.csv: names more than one college:", paste(d, collapse = ", ")))
 
   problems <- c(problems, .validate_program_rows(files))
-  problems <- c(problems, .validate_code_history_rows(files))
+  for (nm in names(CEDAR_CODE_HISTORY_KINDS)) {
+    problems <- c(problems, .validate_code_history_rows(files, nm))
+  }
   d <- dup(files$settings, "setting")
   if (length(d)) problems <- c(problems, paste("settings.csv: duplicate setting", paste(d, collapse = ", ")))
   missing <- setdiff(CEDAR_REQUIRED_SETTINGS, files$settings$setting)
@@ -873,21 +883,22 @@ validate_mapping_files <- function(files) {
   problems
 }
 
-# code_history.csv: every succession the course dimension can follow is
-# well-formed, the confirmed subject and course rows make course_id a function
-# (one successor per code, no cycles), and the confirmed whole program rows do
-# the same for program_successions.
-.validate_code_history_rows <- function(files) {
-  ch <- files$code_history
+# One succession file (`name` in CEDAR_CODE_HISTORY_KINDS): it holds only its
+# own kinds, every succession is well-formed, and the confirmed rows make a
+# function (one successor per code, no cycles): course_id for the course file,
+# program_successions for the whole rows of the program file.
+.validate_code_history_rows <- function(files, name) {
+  ch <- files[[name]]
   problems <- character(0)
   add <- function(msg, bad) {
-    if (length(bad)) problems <<- c(problems, paste0("code_history.csv: ", msg, " ",
+    if (length(bad)) problems <<- c(problems, paste0(name, ".csv: ", msg, " ",
                                                      paste(unique(bad), collapse = ", ")))
   }
   blank <- function(x) is.na(x) | !nzchar(x)
   if (nrow(ch) == 0) return(problems)
   row_id <- function(i) sprintf("%s %s -> %s", ch$kind[i], ch$from_code[i], ch$to_code[i])
-  add("unknown kind", setdiff(ch$kind, CEDAR_CODE_HISTORY_KINDS))
+  kinds <- CEDAR_CODE_HISTORY_KINDS[[name]]
+  add(paste0("kind must be ", paste(kinds, collapse = " or "), ", got"), setdiff(ch$kind, kinds))
   add("unknown basis", setdiff(ch$basis, CEDAR_CODE_HISTORY_BASES))
   add("unknown status", setdiff(ch$status, CEDAR_PROGRAM_STATUSES))
   add("effective_term must be a term code YYYYSS (SS = 10, 60 or 80):",
@@ -925,7 +936,7 @@ validate_mapping_files <- function(files) {
   live <- ch[ch$status == "confirmed" & ch$from_code != ch$to_code &
                (ch$kind %in% c("subject", "course") | (ch$kind == "program" & blank(ch$scope))), ]
   live <- live[!duplicated(live[c("kind", "from_code", "to_code")]), ]
-  for (k in c("subject", "course", "program")) {
+  for (k in kinds) {
     rows <- live[live$kind == k, ]
     split_from <- unique(rows$from_code[duplicated(rows$from_code)])
     add(paste0("a confirmed ", k, " code succeeds to more than one code (a split cannot give it one id):"), split_from)

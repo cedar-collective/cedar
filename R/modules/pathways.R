@@ -54,7 +54,7 @@ pathways_section_heading <- function(title, ..., level = "h3", class = NULL) {
 # The population's codes as labelled rows of facts, from
 # pathways_focal_program_facts(): one row per role, each code with its
 # programs.csv name and the population's students holding it, and the
-# code_history.csv renames that joined codes. NULL renders nothing.
+# program_code_history.csv renames that joined codes. NULL renders nothing.
 pathways_focal_program_rows <- function(facts) {
   if (is.null(facts)) return(NULL)
   codes <- facts$codes
@@ -86,7 +86,7 @@ pathways_focal_program_rows <- function(facts) {
     row("Programs: ", "selected"),
     row("Same program, renamed: ", "succession"),
     if (nrow(renames) > 0) tagList(
-      tags$br(), tags$strong("Renames (code_history.csv): "),
+      tags$br(), tags$strong("Renames (program_code_history.csv): "),
       paste(paste0(renames$from_code, " \u2192 ", renames$to_code, " from ",
                    fmt_term(renames$effective_term)), collapse = "; ")
     ),
@@ -1148,7 +1148,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
 
       # The codes the population counted and why each is in (build_population()
       # records them): the programs selected, codes joined by a confirmed rename
-      # in code_history.csv, and pre-majors by programs.csv's leads_to.
+      # in program_code_history.csv, and pre-majors by programs.csv's leads_to.
       focal_facts <- pathways_focal_program_facts(population, programs, dims)
 
       # Program record span — shows what time window population students appear in cedar_programs

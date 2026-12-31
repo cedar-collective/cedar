@@ -15,7 +15,7 @@
 #   A "focal program" is the program (or set of programs) the analysis is
 #   about — resolved from opt by resolve_focal_programs() to PROGRAM CODES,
 #   never names: the codes selected, every code a confirmed whole succession
-#   in code_history.csv joins to them (program_successions: LIBA was renamed
+#   in program_code_history.csv joins to them (program_successions: LIBA was renamed
 #   LAIS), and the pre-majors programs.csv says lead to them (leads_to). A
 #   name is not an identity: one Banner name covers several programs (the
 #   B.A. and B.S., an online code, a branch campus's), and one program has
@@ -981,7 +981,7 @@ build_population <- function(programs, degrees = NULL, student_terms = NULL, opt
 #' Codes, never names. The selected codes come from opt: the major and preset
 #' types' `program_codes` as given (a preset's are a population group's), the
 #' dept type's declared codes whose own `dept_code` is the department. To those it adds every code a confirmed whole
-#' succession joins them to (code_history.csv, `program_successions`), then
+#' succession joins them to (program_code_history.csv, `program_successions`), then
 #' the pre-majors that lead to any of them (programs.csv `leads_to`; FFDA is
 #' named "FDMA" and leads to Film and Digital Arts, ISSUES.md I38) and, for a
 #' department, the department's own pre-major codes.
@@ -991,7 +991,7 @@ build_population <- function(programs, degrees = NULL, student_terms = NULL, opt
 #'   and the program_successions / premajor_leads_to overrides).
 #' @return A list: `codes`, a tibble of program_code and role ("selected",
 #'   "succession" or "pre_major") with `leads_to` on a pre-major; and
-#'   `successions`, the code_history.csv rows that joined codes
+#'   `successions`, the program_code_history.csv rows that joined codes
 #'   (from_code, to_code, effective_term).
 #' @keywords internal
 resolve_focal_programs <- function(programs, opt) {
@@ -1280,7 +1280,7 @@ pre_major_codes_leading_to <- function(codes, leads_to = premajor_leads_to) {
 #' @param codes Program codes.
 #' @param successions from_code, to_code, effective_term: the confirmed whole
 #'   program successions (default `program_successions`, from
-#'   code_history.csv).
+#'   program_code_history.csv).
 #' @return Character vector: `codes` and every code a chain of successions
 #'   joins to one of them, in either direction (LIBA gives LIBA and LAIS).
 program_succession_family <- function(codes, successions = program_successions) {
@@ -1418,7 +1418,7 @@ program_choices <- function(codes, dims, successions = program_successions, prof
 #' Resolve a named population group to Banner major codes
 #'
 #' The group's declared codes (population_groups.csv), every code a confirmed
-#' rename joins them to (code_history.csv), and the pre-majors that lead to
+#' rename joins them to (program_code_history.csv), and the pre-majors that lead to
 #' any of them (programs.csv leads_to). Codes only: a Banner name joins
 #' nothing (ISSUES I62, M56).
 #'

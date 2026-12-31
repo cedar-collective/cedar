@@ -29,9 +29,9 @@ same change, and verify the key string actually changes when the input changes.
 A data input the key cannot name can be recorded in the payload and compared
 at load instead, as long as a mismatch is a miss. Every loader keys the tables
 on the course (ADR-001 step 4; `attach_course_ids()`), so which codes are one
-course is an input to every cache over them: a confirmed `code_history.csv`
+course is an input to every cache over them: a confirmed `course_code_history.csv`
 row changes the result the same day. Keys that hash the dims already see it
-(Dept Trends, the Dashboard: `code_history` is one of the dims); the others
+(Dept Trends, the Dashboard: `course_code_history` is one of the dims); the others
 record `course_code_renames()`. Regstats' baselines are the worked example. Its filename
 cannot carry that, so the payload records the class list's renames
 (`code_renames`, from `course_code_renames()`) and `load_regstats_cache()`

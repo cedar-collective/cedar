@@ -344,7 +344,7 @@
 #   "Engineering": Headcount offers it under ENG only (ISSUES M55).
 #
 # RN01 (separate cedar_sections_rn / cedar_registrations_rn tables, read with
-#   institution/demo/code_history.csv): course codes that succeed one another,
+#   institution/demo/course_code_history.csv): course codes that succeed one another,
 #   for the course dimension (ADR-001 step 4). Eleven codes, seven courses.
 #   SOC 371 (Spring 2020, section RN01A) is SOCI 371 on its class list and on
 #     the Fall 2020 schedule: the subject rename, confirmed. SOCI 371's history
@@ -360,7 +360,7 @@
 #   LING 2110 is offered twice under one code: the control.
 #
 # RN02 (separate cedar_registrations_rn02 rows, read with RN01's tables and the
-#   demo code_history.csv): a waitlist while both codes are live, as UNM's
+#   demo course_code_history.csv): a waitlist while both codes are live, as UNM's
 #   class lists carry CCS beside CCST. Spring 2020, section RN01A (SOC 371 on
 #   the schedule): RN02-W1 waits under SOC 371, RN02-W2 under SOCI 371, and
 #   RN02-W3 waits under SOC 371 while registered under SOCI 371. By course

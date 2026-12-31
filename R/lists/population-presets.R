@@ -12,7 +12,7 @@
 # Groups list declared PROGRAM CODES from programs.csv, never names: one Banner
 # name covers several programs (ISSUES I62, M56). A group's pre-majors join
 # through programs.csv's leads_to (FRAD leads to RADS) and a renamed program's
-# codes through code_history.csv, both in population_group_major_codes()
+# codes through program_code_history.csv, both in population_group_major_codes()
 # (R/branches/population.R). A new Banner variant joins no group until the
 # file lists it; population_group_audit() reports one that shares a group
 # program's name, and a pre-major with no leads_to, so it is found rather than

@@ -228,7 +228,7 @@ data_objects <- attach_default_units(data_objects, cedar_dims)
 data_objects[["cedar_dims"]] <- cedar_dims
 
 # The course dimension (ADR-001 step 4): one course_id per code, following the
-# confirmed successions in code_history.csv. attach_course_ids() keys the
+# confirmed successions in course_code_history.csv. attach_course_ids() keys the
 # sections, the class lists and the grades on it: subject_course is the course
 # from here on, and listed_code the code the registrar used that term. Never
 # saved: a confirmed row changes it at the next start, as a unit decision does.
@@ -522,7 +522,7 @@ message("[global.R] Registration pages open on ", fmt_term(.registration_term),
 # Pathways population selectors use small choice lists derived from the large
 # cedar_programs table. Build them once at startup so each browser session does
 # not scan the full program history before the Majors input becomes searchable.
-# One Majors choice per program code (renames in code_history.csv joined), named
+# One Majors choice per program code (renames in program_code_history.csv joined), named
 # from programs.csv; departments named from units.csv.
 cedar_pathways_choices <- pathways_population_choice_lists(data_objects[["cedar_programs"]],
                                                            data_objects[["cedar_dims"]])

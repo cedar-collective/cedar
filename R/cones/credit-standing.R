@@ -63,7 +63,7 @@
 #                 its own department, other majors whose plan names it,
 #                 and the rest. A plan names a course by its present
 #                 number: one renumbered since, whose renumbering is not
-#                 on record (`code_history.csv`), is not matched under the
+#                 on record (`course_code_history.csv`), is not matched under the
 #                 number the student took it by, so the plan numbers never
 #                 taught through that term are counted (`n_plan_codes_new`).
 #   Here alone    `attempted_here` and `earned_here`: the credits attempted

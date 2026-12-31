@@ -37,7 +37,7 @@ files as its fixture. Change a row there and update that test's header with it.
 The two text maps (`program_names.csv`, `program_name_aliases.csv`) are
 headers only: the fixtures carry codes.
 
-`code_history.csv` records the RN01 fixtures' successions (`SOC` to `SOCI`,
+`course_code_history.csv` records the RN01 fixtures' successions (`SOC` to `SOCI`,
 `SOCI 250` to `SOCI 2315`, `HIST 320` to `HIST 3201`) and one proposed row
 (`PHIL 150` to `PHIL 1115`), so `tests/testthat/test-courses.R` can show a
 proposed row assigning nothing.

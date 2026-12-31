@@ -1281,7 +1281,7 @@ Does a course offer topics?  TRUE when some campus-term offered sections of two 
 **Parameters:**
 
 - `codes` - Character: course codes as `subject_course` writes them (`SOCI 371`).
-- `code_history` - The institution's `code_history.csv` as a table.
+- `course_code_history` - The institution's `course_code_history.csv` as a table.
 
 **Returns:** A tibble with `subject_course`, `course_id` (the chain's last code) and `steps` (how many confirmed rows were followed; 0 when the code is its own id). A course row names the code itself; a subject row renames every code of the subject, keeping the number. At each step a course row is taken before the subject's, so a course renumbered under its old subject still joins its subject's rename afterwards.
 
@@ -1297,7 +1297,7 @@ Does a course offer topics?  TRUE when some campus-term offered sections of two 
 
 - `sections` - `cedar_sections` as loaded (keys only or attached; the unit columns are not read).
 - `students` - `cedar_registrations` as loaded.
-- `dims` - The object build_cedar_dims() returns; its `code_history` is the crosswalk.
+- `dims` - The object build_cedar_dims() returns; its `course_code_history` is the crosswalk.
 
 **Returns:** An object of class `cedar_courses`: a list with `courses` (one row per course_id, CEDAR_COURSES_COLUMNS) and `codes` (one row per code in either table, CEDAR_COURSE_CODES_COLUMNS). Both ordered by code. A code that appears in the class lists and never on the schedule (the renamed subjects' early terms, I45) is a row with `in_sections = FALSE`, never dropped.
 
@@ -1319,7 +1319,7 @@ Does a course offer topics?  TRUE when some campus-term offered sections of two 
 
 **Key every fact table a loader holds on the course**
 
-Key every fact table a loader holds on the course  Writes each row's `course_id`, moves the code the registrar used that term to `listed_code`, and sets `subject_course` to the `course_id`, on cedar_sections and cedar_registrations. Every loader calls it once (global.R, R/trunk/data.R, the cache-warming scripts, cedar-repl.R), so every reader groups, filters and joins by course on `subject_course`. A table already keyed is keyed again from its `listed_code`, so attaching twice, or after a code_history.csv row changed, gives the same table. `course_id` stays beside `subject_course` as the explicit name; the two share one vector.
+Key every fact table a loader holds on the course  Writes each row's `course_id`, moves the code the registrar used that term to `listed_code`, and sets `subject_course` to the `course_id`, on cedar_sections and cedar_registrations. Every loader calls it once (global.R, R/trunk/data.R, the cache-warming scripts, cedar-repl.R), so every reader groups, filters and joins by course on `subject_course`. A table already keyed is keyed again from its `listed_code`, so attaching twice, or after a course_code_history.csv row changed, gives the same table. `course_id` stays beside `subject_course` as the explicit name; the two share one vector.
 
 **Parameters:**
 
@@ -1418,7 +1418,7 @@ The courses a list of picked codes belongs to  What a picker or a URL sends (one
 
 **Every code a table carries under another course id**
 
-Every code a table carries under another course id  One line per rename the table shows (`"SOC 371 > SOCI 371"`), sorted: the fingerprint a cache key needs for any result computed over a loaded table, so a confirmed row in code_history.csv is a miss, never a stale hit.
+Every code a table carries under another course id  One line per rename the table shows (`"SOC 371 > SOCI 371"`), sorted: the fingerprint a cache key needs for any result computed over a loaded table, so a confirmed row in course_code_history.csv is a miss, never a stale hit.
 
 **Parameters:**
 
@@ -1450,12 +1450,12 @@ Name each course's former codes with the terms they covered  One row per course 
 
 **Screen the data for codes that look like successions of other codes**
 
-Screen the data for codes that look like successions of other codes  Candidates for code_history.csv, with the evidence; never verdicts. Two screens, named by the `basis` each would be recorded with:  * `section_crn` (kind `subject`): a section the schedule lists under one subject and the class list under another, the number unchanged. Banner applies a subject's rename to old class lists but not to old schedules, so the pair appears on hundreds of sections (I45). * `title_match` (kind `course`): a title whose only retired code stopped before its only new code began, inside the data window. Codes are first resolved through the confirmed rows already in the file, so a pair the file already joins is not a candidate, and a retired code and its successor under a renamed subject are compared as one. Rotating-topics titles (`T:`) and blank titles are never matched. Many-to-many title groups are left out: they need a person, not a screen.
+Screen the data for codes that look like successions of other codes  Candidates for course_code_history.csv, with the evidence; never verdicts. Two screens, named by the `basis` each would be recorded with:  * `section_crn` (kind `subject`): a section the schedule lists under one subject and the class list under another, the number unchanged. Banner applies a subject's rename to old class lists but not to old schedules, so the pair appears on hundreds of sections (I45). * `title_match` (kind `course`): a title whose only retired code stopped before its only new code began, inside the data window. Codes are first resolved through the confirmed rows already in the file, so a pair the file already joins is not a candidate, and a retired code and its successor under a renamed subject are compared as one. Rotating-topics titles (`T:`) and blank titles are never matched. Many-to-many title groups are left out: they need a person, not a screen.
 
 **Parameters:**
 
 - `sections,students` - The loaded tables (`term`, `crn`, `subject_course`, `course_title`).
-- `files` - The institution's mapping files (read_institution_mappings()), for `code_history`.
+- `files` - The institution's mapping files (read_institution_mappings()), for `course_code_history`.
 
 **Returns:** A tibble, one row per candidate: `kind`, `from_code`, `to_code`, `effective_term` (the first term the new code appears), `basis`, `n_evidence` (sections carrying the pair, or the retired and new codes' rows), `evidence` (one line, ready for the file), `in_file` (the file's status for the pair, NA when it has no row). Strongest evidence first.
 
@@ -4141,7 +4141,7 @@ Detect major changes for each student across their academic timeline  Compares e
 - `programs` - cedar_programs data frame.
 - `cohort` - Optional tibble(student_id, cohort_label). If provided, only students in the cohort are analyzed.
 - `student_terms` - Optional. `cedar_student_terms`. Supplies the credit position at each change via [build_credit_timeline()]. When NULL the credit columns are returned as NA rather than being read off the frozen cumulative columns on `programs` — see the note below.
-- `opt` - Options list: \itemize{ \item \code{campus}  — character; filter by student_campus \item \code{college} — character; filter by student_college \item \code{dept_code} — character; filter by dept_code \item \code{premajor_leads_to} — named character, pre-major code to the code it leads to (default \code{premajor_leads_to}, from programs.csv) \item \code{program_successions} — the confirmed program renames (default \code{program_successions}, from code_history.csv); a student moved from a program's old code to its new one has not changed major \item \code{observation_end_term} — integer; exclude program records after the settled longitudinal enrollment edge }
+- `opt` - Options list: \itemize{ \item \code{campus}  — character; filter by student_campus \item \code{college} — character; filter by student_college \item \code{dept_code} — character; filter by dept_code \item \code{premajor_leads_to} — named character, pre-major code to the code it leads to (default \code{premajor_leads_to}, from programs.csv) \item \code{program_successions} — the confirmed program renames (default \code{program_successions}, from program_code_history.csv); a student moved from a program's old code to its new one has not changed major \item \code{observation_end_term} — integer; exclude program records after the settled longitudinal enrollment edge }
 
 **Returns:** Tibble with one row per major change event: student_id, change_term, prev_term, from_major, to_major, unm_credits_before_change, total_credits_before_change (credits entering the term before the change posted, UNM-only and UNM + transfer), credits_position_valid, student_college, student_campus, dept_code, student_level, degree   This function used to read `inst_credits_attempted` / `overall_credits_attempted` at the change term and lag them by one term, on the stated reasoning that "because these columns are running totals, lag() subtracts exactly that student's lagged-term load". They are not running totals. Academic Studies stamps the student's total as of the pull onto every historical row, so within one full re-pull the value moves across a student's own terms only 16% of the time. `lag()` on a frozen column subtracts zero, and the reported "credits before the change" was approximately the student's FINAL credit total — overstating the position at a student's first term by a median of 84 credits. See the field reliability contract in AGENTS.md.
 
@@ -4704,13 +4704,13 @@ Latest term whose grades are actually posted  Thin wrapper over [cedar_data_edge
 
 **The Pathways population selector's Majors and Department choices**
 
-The Pathways population selector's Majors and Department choices  Majors: one choice per program, valued by its program id (program_id_of(): a renamed program's newest code) and labelled with its programs.csv name and every code it covers, so a program renamed in code_history.csv is one choice ("Liberal Arts & Integrative Studies (LAIS, LIBA)") and two programs that share a Banner name are two ("Architecture (ARCH)", "Architecture (ARCT)"). Only codes declared as a major in cedar_programs are offered; a pre-major joins its program through leads_to when the population is built. A code programs.csv has no row for is offered as "[no programs.csv row] (CODE)", never named after itself. Departments: the units owning a declared major, named from units.csv.
+The Pathways population selector's Majors and Department choices  Majors: one choice per program, valued by its program id (program_id_of(): a renamed program's newest code) and labelled with its programs.csv name and every code it covers, so a program renamed in program_code_history.csv is one choice ("Liberal Arts & Integrative Studies (LAIS, LIBA)") and two programs that share a Banner name are two ("Architecture (ARCH)", "Architecture (ARCT)"). Only codes declared as a major in cedar_programs are offered; a pre-major joins its program through leads_to when the population is built. A code programs.csv has no row for is offered as "[no programs.csv row] (CODE)", never named after itself. Departments: the units owning a declared major, named from units.csv.
 
 **Parameters:**
 
 - `programs` - cedar_programs.
 - `dims` - The dimension tables (build_cedar_dims()).
-- `successions` - The confirmed program renames (default `program_successions`, from code_history.csv).
+- `successions` - The confirmed program renames (default `program_successions`, from program_code_history.csv).
 
 **Returns:** list(program_choices, dept_choices): named character vectors, label to value, in label order.
 
@@ -4722,7 +4722,7 @@ The Pathways population selector's Majors and Department choices  Majors: one ch
 
 **The program codes a Pathways population counted, for its scope bar**
 
-The program codes a Pathways population counted, for its scope bar  Every code build_population() matched, why it is in, its programs.csv name and how many of the population's students hold it; and the code_history.csv renames that joined codes. A page shows these as facts, so a reader can see that "Liberal Arts" counted LAIS, LIBA and their pre-majors.
+The program codes a Pathways population counted, for its scope bar  Every code build_population() matched, why it is in, its programs.csv name and how many of the population's students hold it; and the program_code_history.csv renames that joined codes. A page shows these as facts, so a reader can see that "Liberal Arts" counted LAIS, LIBA and their pre-majors.
 
 **Parameters:**
 
@@ -4938,14 +4938,14 @@ Build a Student Population  Constructs a population data frame from cedar_progra
 
 **The program codes a population build counts, and why each is in**
 
-The program codes a population build counts, and why each is in  Codes, never names. The selected codes come from opt: the major and preset types' `program_codes` as given (a preset's are a population group's), the dept type's declared codes whose own `dept_code` is the department. To those it adds every code a confirmed whole succession joins them to (code_history.csv, `program_successions`), then the pre-majors that lead to any of them (programs.csv `leads_to`; FFDA is named "FDMA" and leads to Film and Digital Arts, ISSUES.md I38) and, for a department, the department's own pre-major codes.
+The program codes a population build counts, and why each is in  Codes, never names. The selected codes come from opt: the major and preset types' `program_codes` as given (a preset's are a population group's), the dept type's declared codes whose own `dept_code` is the department. To those it adds every code a confirmed whole succession joins them to (program_code_history.csv, `program_successions`), then the pre-majors that lead to any of them (programs.csv `leads_to`; FFDA is named "FDMA" and leads to Film and Digital Arts, ISSUES.md I38) and, for a department, the department's own pre-major codes.
 
 **Parameters:**
 
 - `programs` - Data frame. cedar_programs, scoped to the eligible rows.
 - `opt` - List of options (type, program_codes, dept_code, and the program_successions / premajor_leads_to overrides).
 
-**Returns:** A list: `codes`, a tibble of program_code and role ("selected", "succession" or "pre_major") with `leads_to` on a pre-major; and `successions`, the code_history.csv rows that joined codes (from_code, to_code, effective_term).
+**Returns:** A list: `codes`, a tibble of program_code and role ("selected", "succession" or "pre_major") with `leads_to` on a pre-major; and `successions`, the program_code_history.csv rows that joined codes (from_code, to_code, effective_term).
 
 ---
 
@@ -5013,7 +5013,7 @@ Build a Demographic Population  Identifies students based on demographic indicat
 **Parameters:**
 
 - `codes` - Program codes.
-- `successions` - from_code, to_code, effective_term: the confirmed whole program successions (default `program_successions`, from code_history.csv).
+- `successions` - from_code, to_code, effective_term: the confirmed whole program successions (default `program_successions`, from program_code_history.csv).
 
 **Returns:** Character vector: `codes` and every code a chain of successions joins to one of them, in either direction (LIBA gives LIBA and LAIS).
 
@@ -5060,7 +5060,7 @@ Picker choices for program codes: one per program, renames joined  The one way a
 
 **Resolve a named population group to Banner major codes**
 
-Resolve a named population group to Banner major codes  The group's declared codes (population_groups.csv), every code a confirmed rename joins them to (code_history.csv), and the pre-majors that lead to any of them (programs.csv leads_to). Codes only: a Banner name joins nothing (ISSUES I62, M56).
+Resolve a named population group to Banner major codes  The group's declared codes (population_groups.csv), every code a confirmed rename joins them to (program_code_history.csv), and the pre-majors that lead to any of them (programs.csv leads_to). Codes only: a Banner name joins nothing (ISSUES I62, M56).
 
 **Parameters:**
 

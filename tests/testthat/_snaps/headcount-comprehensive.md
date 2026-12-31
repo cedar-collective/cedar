@@ -8,7 +8,7 @@
                                                                               Programs 
                                           "[no programs.csv row] (BUMG-BBA, BUAN-BBA)" 
                                                                                Renames 
-                               "BUAN-BBA → BUMG-BBA from Fall 2020 (code_history.csv)" 
+                       "BUAN-BBA → BUMG-BBA from Fall 2020 (program_code_history.csv)" 
                                                                                 Campus 
                                                 "all campuses (student's home campus)" 
                                                                                  Terms 

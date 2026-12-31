@@ -89,9 +89,10 @@ To accept a suggestion, change the row's `status` to `confirmed`. To choose a
 different unit, also change `unit_code`. Decisions are made in the files and
 reviewed like any other change; the app never edits them.
 
-**Code history** lists every row of `code_history.csv`: which course or
-subject code replaced which, and from which term. A confirmed row makes the two
-codes one course everywhere in CEDAR, so a renumbered course keeps its history;
+**Code history** lists every row of `course_code_history.csv` and
+`program_code_history.csv`: which course, subject or program code replaced
+which, and from which term. A confirmed row makes the two codes one course (or
+one program) everywhere in CEDAR, so a renumbered course keeps its history;
 a proposed row changes nothing until someone confirms it. Rows still proposed
 come first, and their **Notes** open with why each is held (a level change, a
 generic title, or a one-off subject change).

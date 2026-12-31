@@ -144,9 +144,9 @@ confirmed it (`status`).
   record by it. Write the program's full name where Banner truncated it at 30
   characters ("Liberal Arts & Integrative Studies", not "…Integrative Stu").
 
-### `code_history.csv` program rows — a renamed program
+### `program_code_history.csv` — a renamed program
 
-A `kind = program` row says one program code replaced another (LIBA, Liberal
+A row says one program code replaced another (LIBA, Liberal
 Arts, became LAIS, Liberal Arts & Integrative Studies, from Fall 2023). A
 confirmed row with a blank `scope` makes the two codes one program wherever a
 population is built: the Pathways Majors list offers one choice for both, a

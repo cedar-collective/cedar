@@ -323,7 +323,7 @@ pathways_student_level <- function() names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
 #'
 #' Majors: one choice per program, valued by its program id (program_id_of():
 #' a renamed program's newest code) and labelled with its programs.csv name
-#' and every code it covers, so a program renamed in code_history.csv is one
+#' and every code it covers, so a program renamed in program_code_history.csv is one
 #' choice ("Liberal Arts & Integrative Studies (LAIS, LIBA)") and two programs
 #' that share a Banner name are two ("Architecture (ARCH)", "Architecture
 #' (ARCT)"). Only codes declared as a major in cedar_programs are offered; a
@@ -337,7 +337,7 @@ pathways_student_level <- function() names(CEDAR_STUDENT_LEVEL_LABELS)[[1]]
 #' @param programs cedar_programs.
 #' @param dims The dimension tables (build_cedar_dims()).
 #' @param successions The confirmed program renames (default
-#'   `program_successions`, from code_history.csv).
+#'   `program_successions`, from program_code_history.csv).
 #' @param levels The student levels whose declarations are offered (default
 #'   pathways_student_level()); filter_student_levels() matches them.
 #' @return list(program_choices, dept_choices): named character vectors, label
@@ -377,7 +377,7 @@ pathways_population_choice_lists <- function(programs, dims,
 #' The program codes a Pathways population counted, for its scope bar
 #'
 #' Every code build_population() matched, why it is in, its programs.csv name
-#' and how many of the population's students hold it; and the code_history.csv
+#' and how many of the population's students hold it; and the program_code_history.csv
 #' renames that joined codes. A page shows these as facts, so a reader can see
 #' that "Liberal Arts" counted LAIS, LIBA and their pre-majors.
 #'
