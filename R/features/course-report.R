@@ -1042,6 +1042,25 @@ course_persistence_group_plot_height <- function(by_group) {
 # the department: at this share of its students or more, the page says so.
 COURSE_RETENTION_SELF_SHARE <- 0.5
 
+#' Why Course Dynamics has nothing to show for a course on the campuses chosen
+#'
+#' @param students cedar_registrations as loaded (`subject_course` is the
+#'   course id).
+#' @param course One course id.
+#' @param campuses The campuses chosen; NULL or empty for all.
+#' @return NULL when the course has a student there; otherwise one or two
+#'   sentences for the page, naming the campuses where it does have students.
+course_campus_gap <- function(students, course, campuses = NULL) {
+  missing <- setdiff(c("subject_course", "campus"), names(students))
+  if (length(missing)) stop("[course-report.R] course_campus_gap: students lacks ", paste(missing, collapse = ", "))
+  taught <- sort(unique(as.character(students$campus[which(students$subject_course == course)])))
+  if (length(taught) == 0) return(paste0(course, " has no students on record."))
+  if (length(campuses) == 0 || any(campuses %in% taught)) return(NULL)
+  labelled <- function(codes) paste(dplyr::coalesce(unname(CEDAR_CAMPUS_LABELS[codes]), codes), collapse = ", ")
+  paste0(course, " has no students on record at the campus chosen (", labelled(campuses),
+         "). It has students at: ", labelled(taught), ". Choose one of those under Campus, or clear Campus to read them all.")
+}
+
 #' The units a course's return is set against on Coming Back
 #'
 #' The department is the unit the mapping files give the course's rows

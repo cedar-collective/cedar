@@ -936,8 +936,12 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     course_id_of(data_objects[["cedar_sections"]], course, "server.R Course Dynamics")
   })
 
+  # Why the last run has nothing to show (course_campus_gap()), or NULL.
+  cr_nothing <- reactiveVal(NULL)
+
   invalidate_course_dynamics_results <- function() {
     course_report_data(NULL)
+    cr_nothing(NULL)
     cr_retention_data(NULL)
     cr_dept_retention_data(NULL)
     cr_college_retention_data(NULL)
@@ -1147,6 +1151,14 @@ for (.download_key in names(.enrl_desr_view_ids)) {
         course = course,
         course_campus = if (length(input$cr_campus) > 0) input$cr_campus else NULL
       )
+      # A course with no student on the campuses chosen gets a sentence, never
+      # a page of headings over nothing (I147).
+      gap <- course_campus_gap(cr_students, cr_course_id(), opt$course_campus)
+      if (!is.null(gap)) {
+        cr_nothing(gap)
+        signal_load_complete(session, "cr", duration_sec = end_report_timer(timer, result = gap))
+        return(invisible(NULL))
+      }
       cedar_debug("[server.R] Generating interactive report data for: ", course)
       c_params <- create_course_base_data(data_objects, opt)
 
@@ -1166,7 +1178,11 @@ for (.download_key in names(.enrl_desr_view_ids)) {
   # the current selection. Showing them on course selection alone left empty
   # headers and plots that read as "still loading" when nothing had been asked.
   output$cr_has_loaded_data <- renderText({
-    if (is.null(course_report_data())) "false" else "true"
+    if (!is.null(course_report_data())) "true" else if (!is.null(cr_nothing())) "none" else "false"
+  })
+  output$cr_nothing_here <- renderUI({
+    req(cr_nothing())
+    empty_state(cr_nothing())
   })
   outputOptions(output, "cr_has_loaded_data", suspendWhenHidden = FALSE)
 
@@ -1176,6 +1192,7 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     course <- input$cr_course
     req(course, nzchar(course))
     course_report_data(NULL)
+    cr_nothing(NULL)
     run_course_report(course)
   }, ignoreInit = TRUE)
 
@@ -1412,7 +1429,8 @@ for (.download_key in names(.enrl_desr_view_ids)) {
     data <- course_report_data()
     if (is.null(data)) {
       return(div(class = "scope-bar scope-bar-placeholder",
-                 "Choose a course and click Analyze Course to see what is counted."))
+                 if (is.null(cr_nothing())) "Choose a course and click Analyze Course to see what is counted."
+                 else "Nothing is counted for this course and campus."))
     }
     course <- data$course_code
     courses <- data_objects[["cedar_courses"]]

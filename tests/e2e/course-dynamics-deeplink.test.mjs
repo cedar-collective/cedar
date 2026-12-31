@@ -5,6 +5,8 @@ import {
 } from './lib.mjs';
 
 const COURSE = process.env.CEDAR_SMOKE_COURSE || 'CHEM 1215L';
+// Taught at branch campuses only; not checked when another data set's course is named.
+const BRANCH_COURSE = process.env.CEDAR_SMOKE_COURSE ? null : 'HLSC 1510';
 const SEARCH = [
   'tab=course-dynamics',
   'autorun=true',
@@ -141,6 +143,22 @@ const SEARCH = [
     }, { timeout: 60000, interval: 250 });
     if (!summerDrawn) throw new Error('ticking Summer drew no summer term on the DFW term chart');
     console.log(`PASS  Course Dynamics DFW term types choose the chart's terms: ${COURSE}`);
+
+    // A course with no student on the campus chosen gets a sentence naming the
+    // campuses it does have, never tabs of headings over nothing (ISSUES I147).
+    if (BRANCH_COURSE) {
+      await connect(page, { tab: 'course-dynamics',
+        search: `tab=course-dynamics&autorun=true&campus=ABQ&course=${encodeURIComponent(BRANCH_COURSE)}` });
+      await waitForSelector(page, '#cr_nothing_here .empty-state', { timeout: 60000 });
+      const nothing = await page.evaluate(() => ({
+        text: document.getElementById('cr_nothing_here').innerText,
+        tabs: !!document.getElementById('cr_tabs')?.checkVisibility(),
+      }));
+      if (!nothing.text.includes(BRANCH_COURSE) || !/It has students at: \S/.test(nothing.text) || nothing.tabs) {
+        throw new Error(`a course not taught on the campus chosen: ${JSON.stringify(nothing)}`);
+      }
+      console.log(`PASS  Course Dynamics says where a course is taught when the campus chosen has none: ${BRANCH_COURSE}`);
+    }
   } catch (error) {
     await page.screenshot({ path: '/tmp/cedar-course-dynamics-deeplink-failure.png' })
       .catch(() => {});

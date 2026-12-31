@@ -580,3 +580,16 @@ test_that("the whole Course Dynamics payload is keyed on the course", {
   ))
   expect_setequal(outcomes$dfw_trend$term, c(202010L, 202110L))
 })
+
+test_that("a course with no student on the campuses chosen says so, and where it has some", {
+  # The designed class list, by course and campus, says what is expected.
+  by_campus <- split(as.character(test_students$campus), test_students$subject_course)
+  one <- names(Filter(function(x) identical(unique(x), "ABQ"), by_campus))[1]
+  expect_null(course_campus_gap(test_students, one))
+  expect_null(course_campus_gap(test_students, one, c("ABQ", "GA")))
+  gap <- course_campus_gap(test_students, one, "GA")
+  expect_match(gap, one, fixed = TRUE)
+  expect_match(gap, CEDAR_CAMPUS_LABELS[["GA"]], fixed = TRUE)
+  expect_match(gap, CEDAR_CAMPUS_LABELS[["ABQ"]], fixed = TRUE)
+  expect_match(course_campus_gap(test_students, "NONE 999", "ABQ"), "no students on record")
+})

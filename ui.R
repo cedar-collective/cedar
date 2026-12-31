@@ -1088,8 +1088,12 @@ nav_panel(
     # Report tabs appear only once Analyze Course has returned results for the
     # current course and campus; changing either hides them again.
     conditionalPanel(
-      condition = "output.cr_has_loaded_data !== 'true'",
+      condition = "output.cr_has_loaded_data !== 'true' && output.cr_has_loaded_data !== 'none'",
       empty_state("Select a course, then click Analyze Course.")
+    ),
+    conditionalPanel(
+      condition = "output.cr_has_loaded_data === 'none'",
+      uiOutput("cr_nothing_here")
     ),
 
     conditionalPanel(

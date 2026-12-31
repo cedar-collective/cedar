@@ -51,7 +51,6 @@ entry's status lives in its entry and nowhere else.
 | ID | What is wrong |
 |---|---|
 | [I94](#i94--retention-reads-no-graduate-start-so-it-says-graduate-students-have-none-on-record) | Retention says graduate students have no start on record, though many do. |
-| [I147](#i147--course-dynamics-run-for-a-course-not-taught-on-the-chosen-campus-shows-empty-sections) | Course Dynamics shows empty sections for a course not taught on the chosen campus. |
 | [I134](#i134--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | A section's capacity is its room's size. Cancellations shows it as Cap. |
 | [I139](#i139--four-readers-do-not-yet-read-a-crosslisted-classs-listings-on-their-own-seats) | Two pages, one screen and the projections do not yet read a crosslisted class's seats listing by listing. |
 
@@ -716,41 +715,6 @@ The graduate codes are read as an arrival (whether "with a UNM degree" is
 first-time or its own kind is a decision for the page's words), each caller's
 answer at a graduate level is checked, and the graduate view draws semester
 lines.
-
-## I147 — Course Dynamics run for a course not taught on the chosen campus shows empty sections
-
-**Status:** open.
-**Found:** 2026-12-15, checking the course box's scope strip with a link for
-a branch-campus course and `campus=ABQ`.
-**Severity:** low. No number is wrong; the page looks broken where it should
-say there is nothing to show.
-**Affects:** Course Dynamics (`server.R`, `create_course_base_data()` in
-`R/features/course-report.R`).
-
-### What is wrong
-
-Run for a course with no registered student on the campuses chosen, the page
-opens its tabs and draws every heading of Course Overview over nothing: the
-scope line reads "campuses shown separately: ." with no campus, the snapshot
-and the history are blank, and the class-list table is an output in error
-(`Error in filter: In argument: campus %in% campus_vals`,
-`output$cr_enrollment_table`: the empty table has no `campus` column). The
-log has `[course_report.R] WARNING: No students found after filtering for
-course …`, written and then ignored. The page rule is a prompt where the
-results go, never sections standing empty.
-
-### Reproduce
-
-Open `?tab=course-dynamics&course=HLSC 1510&campus=ABQ&autorun=true` on the
-institutional data (`HLSC 1510` is taught at the branches), or pick any course
-and a campus it has never been taught on, and press Analyze Course.
-
-### Fix (proposed)
-
-`create_course_base_data()` stops with a message a reader can act on ("HLSC
-1510 has no students on ABQ; it is taught at …") when the scoped class list
-is empty, and the run observer shows it in place of the tabs
-(`empty_state()`), as a run for an unknown course does.
 
 ## I134 — A section's capacity is its room's size, not its enrollment limit
 

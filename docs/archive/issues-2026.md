@@ -7,6 +7,44 @@ may be gone since.
 
 # Defects
 
+## I147 — Course Dynamics run for a course not taught on the chosen campus shows empty sections
+
+**Status:** resolved 2026-12-31. `course_campus_gap()` (`R/features/course-report.R`)
+gives the page one sentence naming the campuses the course does have students at,
+in place of its tabs; held by `test-course-overview.R` and the
+`course-dynamics-deeplink` suite.
+**Found:** 2026-12-15, checking the course box's scope strip with a link for
+a branch-campus course and `campus=ABQ`.
+**Severity:** low. No number is wrong; the page looks broken where it should
+say there is nothing to show.
+**Affects:** Course Dynamics (`server.R`, `create_course_base_data()` in
+`R/features/course-report.R`).
+
+### What is wrong
+
+Run for a course with no registered student on the campuses chosen, the page
+opens its tabs and draws every heading of Course Overview over nothing: the
+scope line reads "campuses shown separately: ." with no campus, the snapshot
+and the history are blank, and the class-list table is an output in error
+(`Error in filter: In argument: campus %in% campus_vals`,
+`output$cr_enrollment_table`: the empty table has no `campus` column). The
+log has `[course_report.R] WARNING: No students found after filtering for
+course …`, written and then ignored. The page rule is a prompt where the
+results go, never sections standing empty.
+
+### Reproduce
+
+Open `?tab=course-dynamics&course=HLSC 1510&campus=ABQ&autorun=true` on the
+institutional data (`HLSC 1510` is taught at the branches), or pick any course
+and a campus it has never been taught on, and press Analyze Course.
+
+### Fix (proposed)
+
+`create_course_base_data()` stops with a message a reader can act on ("HLSC
+1510 has no students on ABQ; it is taught at …") when the scoped class list
+is empty, and the run observer shows it in place of the tabs
+(`empty_state()`), as a run for an unknown course does.
+
 ## I159 — Enrollment empties Subject whenever College or Department changes
 
 **Status:** resolved 2026-12-29. Subject is a `cedar_refilled_input()`, with a
