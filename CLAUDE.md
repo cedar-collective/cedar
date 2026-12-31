@@ -11,11 +11,12 @@ documentation to this file. `AGENTS.md` holds rules only and is loaded into
 every session, so keep it short: reasoning, measurements and history go on the
 `docs/developers/` page it links, and a PR's details go in git.
 
-`ISSUES.md` holds known problems and improvements in CEDAR as it exists:
-**defects** (`I` numbers; wrong output or breakage, with evidence and a
-reproduction) and **improvements** (`M` numbers; debt, inconsistency, missing
-tests, interface standards). Read it before trusting a surprising number, and
-add a defect the moment you discover one — with the evidence and a
-reproduction, so it never has to be diagnosed twice. `ROADMAP.md` holds
-strategy, new functionality and enhancements, one line per item, with an Inbox
-for untriaged ideas; it links to issues rather than repeating them.
+`ISSUES.md` holds what is open in CEDAR as it exists, lettered by kind:
+**D** defect (a wrong number or breakage), **E** enhancement, **F** feature,
+**U** upkeep (code, tests, docs). Read it before trusting a surprising number,
+and add a defect the moment you discover one, with the evidence and a
+reproduction, so it never has to be diagnosed twice. A resolved entry is
+deleted in the commit that resolves it, with every citation of its number.
+`ROADMAP.md` holds strategy and ideas that still need design or a decision,
+with an Inbox for untriaged ones; an item gets an E or F entry when work on it
+starts.
