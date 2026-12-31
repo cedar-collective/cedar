@@ -32,7 +32,7 @@ entry's status lives in its entry and nowhere else.
 
 | ID | What is wrong |
 |---|---|
-| [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Renumbered courses with no confirmed rename count as two courses. 41 confirmed 2026-12-31; 37 proposed matches wait on a person, and the screen that proposes them has three gaps. |
+| [I145](#i145--a-renumbered-course-with-no-rename-on-record-is-two-courses) | Renumbered courses with no confirmed rename count as two courses. 63 confirmed 2026-12-31; three wait on the 2018-2019 catalog, and the screen that proposes them has three gaps. |
 | [I61](#i61--summer-2025-holds-nr-grades-where-summer-2024-held-none-and-reads-as-a-dfw-spike) | Summer 2025 reads 22.5% DFW against about 13% for other summers: 1,479 grades "not reported". A new download should settle it (with M32). |
 | [I140](#i140--a-section-with-no-part-of-term-does-not-join-its-class-list-in-eleven-terms) | In eleven terms a section with no part of term does not join its class list, so about 100 course-terms a term show seats and students apart. |
 | [I92](#i92--a-terms-classification-counts-its-own-credits-once-its-grades-post-a-term-pulled-before-them-places-students-a-step-lower) | A term's classification depends on when it was pulled. Fixed for every reader but three. |
@@ -92,8 +92,9 @@ Improvements (87 open) are sorted [by the kind of fix](#open-improvements-by-the
 
 ## I145 — A renumbered course with no rename on record is two courses
 
-**Status:** open; the 41 drafted rows were confirmed 2026-12-31. It also holds what was left of I37: 37 title matches still
-`proposed` in `course_code_history.csv`.
+**Status:** open; the 41 drafted rows and 22 of the 37 below were confirmed
+2026-12-31. It also holds what was left of I37: 37 title matches,
+of which three are still `proposed` in `course_code_history.csv`.
 **Found:** 2026-12-15, looking at Graduation > What They Took on the
 institutional data: a core business course read as named in no student's
 degree plan.
@@ -158,10 +159,24 @@ rebuilt measure tables every one reads as one course under its new number, its
 registered students the sum of the two numbers' before, and no other course
 changed.
 
-**The 37 still proposed (from I37).** They change level (the NURS 5xx to 7xx
-doctoral series, ARTH, BIOL, ENVS), carry a generic title, or are a one-off
-subject change; each row's notes say which. Confirm or delete them in one
-sitting: any edit to the file rebuilds the measure tables (M107).
+**The 37 that were still proposed (from I37), decided 2026-12-31** on the
+schedule (title, credits, instructors, campuses, terms) and UNM's catalogs from
+2023-2024 on (`unm.kuali.co/api/v1/catalog`):
+
+- **22 confirmed**, each row's note saying on what.
+- **12 deleted; they stay separate courses.** The proposing screen will find
+  them again, so read this before confirming one. `NURS 525`, `536`, `537`,
+  `542`, `546`, `588`, `589` and the 700-level course of the same title are
+  listed side by side in every catalog since 2023-2024, described differently.
+  `TRST 101` and `FYEX 1120` share a title and little else. `BIOL 404` is a
+  topics number still taught beside `BIOL 440`. `ECE 131` stopped six years
+  before `CSCI 1210` began. `DMA 125` and `FDMA 1550` differ in campus and
+  credits and are both in Taos' 2023-2024 catalog. `DANC 562` is a graduate
+  number that ran once.
+- **3 still proposed:** `MAS 263`, `NURS 219` and `APMS 118`. Compare the
+  descriptions in the 2018-2019 catalog with `HHHA 263`, `NMNC 2445` and
+  `MUSC 1513`. On 2026-12-31 catalog.unm.edu refused connections and the
+  Internet Archive limited requests.
 
 ### Reproduce
 
@@ -174,7 +189,7 @@ plan number's first.
 
 ### Fix (proposed)
 
-A person decides the 37. Then close the screen's three gaps:
+A person decides the last three. Then close the screen's three gaps:
 compare a title within a level, read the title a code carried last, and take a
 code as retired from its last term with students. And have the transform's
 mapping audit list a code that begins the term another with its title ends.

@@ -27,7 +27,7 @@ changelog:
         text: "Course Dynamics' DFW tab is now Passing, and leads with how many of the course's students pass each term. Under it are the two ways the rest did not: a D, F or other grade that does not pass, or a late withdrawal. The three add up to 100%, and the DFW rate is in the table behind the chart."
         tab: "course-dynamics"
       - kind: deeper
-        text: "Forty-one more courses keep their history across a change of number, most of them renumbered in Fall 2026: Management courses now listed under BUSA, Population Health courses now listed under POPH, and a few in Nursing, Healing Arts and Medical Laboratory. MGMT 300 and BUSA 3001 are one course, so its enrollment, grades and what students take next run straight through the change."
+        text: "Sixty-three more courses keep their history across a change of number, most of them renumbered in Fall 2026: Management courses now listed under BUSA, Population Health courses now listed under POPH, and others in Biology, Geography, Nursing, Emergency Medical Services and more. MGMT 300 and BUSA 3001 are one course, so its enrollment, grades and what students take next run straight through the change."
         tab: "course-dynamics"
       - kind: easier
         text: "Headcount keeps the major, minor or concentration you pick, even when you pick it while the lists are still narrowing to a department."
