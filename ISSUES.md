@@ -7,7 +7,7 @@ starts.
 
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
-| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 24 | D27 |
+| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 29 | D32 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
 | **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 48 | U50 |
@@ -87,6 +87,11 @@ new number of each entry then open, are in the
 | [D23](#d23--pages-not-built-ahead-outlast-the-browser-suites-limits-on-the-local-app) | Pages not built ahead outlast the suites' limits on the local app. |
 | [D24](#d24--a-loading-overlay-stayed-up-once-over-a-repeated-courses-page-that-had-finished) | An overlay stayed up once on Repeated Courses. Not reproduced. |
 | [D25](#d25--the-runners-timing-snapshot-fails-when-a-stub-stage-takes-ten-minutes) | A timing snapshot fails when a stub stage takes ten minutes. |
+| [D27](#d27--low-enrollment-lists-dissertations-theses-and-independent-study) | Low Enrollment lists dissertations and other individually arranged courses the guide says it leaves out. |
+| [D28](#d28--low-enrollment-lists-one-crosslisted-class-on-several-rows) | Low Enrollment lists a class crosslisted within its department once per listing, and its cards count each. |
+| [D29](#d29--low-enrollment-hides-a-small-class-whose-home-listing-has-no-students) | Low Enrollment leaves out a small crosslisted class when the listing it reads has no students of its own. |
+| [D30](#d30--low-enrollments-prior-history-shows-later-terms) | For a past term, Low Enrollment's Prior History lists terms that came after it. |
+| [D31](#d31--low-enrollments-cutoff-and-order-are-not-what-the-page-says) | Low Enrollment lists some classes over its stated cutoff, and sorts by a listing's own students. |
 
 ---
 
@@ -653,6 +658,59 @@ different numbers of spaces in front.
 once.
 
 ---
+
+## D27 — Low Enrollment lists dissertations, theses and independent study
+**Severity:** high; it buries the classes a reader came for. **Found:**
+2027-01-01. **Affects:** Low Enrollment; not checked: the other readers of the
+excluded-course list.
+**What is wrong:** The guide says thesis, dissertation and independent-study
+courses are always excluded. The list names 217 codes and misses many. Spring
+2027, Albuquerque and online, pulled 2026-12-26: 350 of 1,819 listed sections
+have such a title (118 codes), and 298 of the 809 red ones.
+**Reproduce:** Run the page for that term and campus and read the Graduate tab.
+**Fix:** Review the 118 codes (found by title, so each needs a look) and add
+the confirmed ones to `institution/unm/excluded_courses.csv`. Decide whether a
+new code is caught by a rule or by a screen that lists candidates.
+
+## D28 — Low Enrollment lists one crosslisted class on several rows
+**Severity:** medium. **Found:** 2027-01-01. **Affects:** Low Enrollment's
+rows and cards.
+**What is wrong:** The guide says a crosslisted course appears once. Each
+listing within the home department keeps its row: in Spring 2027 (as in D27),
+166 classes fill 293 rows, and each row counts in its band's card.
+**Reproduce:** Count the run's rows by `crosslist_code`.
+**Fix:** One row a class, naming its other listings, or cards that count
+classes. Decide which.
+
+## D29 — Low Enrollment hides a small class whose home listing has no students
+**Severity:** medium; a small class is missing with no sign of it. **Found:**
+2027-01-01. **Affects:** Low Enrollment at its standard settings.
+**What is wrong:** "Smallest section listed" is meant to drop sections nobody
+is in. `build_low_enrollment_alerts()` (`R/branches/enrl.R`, projection model
+source) tests `enrolled`, the listing's own students, not the class. In Spring
+2027 (as in D27) that hides 68 listings whose class has students.
+**Reproduce:** Run with Smallest section listed at 0 and keep the rows with
+`enrolled == 0` and `total_enrl > 0`.
+**Fix:** Test the class (`.alert_enrl`).
+
+## D30 — Low Enrollment's Prior History shows later terms
+**Severity:** medium for a past term; the latest term is right. **Found:**
+2027-01-01. **Affects:** Prior History on Low Enrollment.
+**What is wrong:** `build_low_enrollment_alerts()` leaves out only the latest
+chosen term and caps history at `cedar_current_term`, not at the row's own
+term. Fall 2024 HIST 491 shows Sp25, Fa25, Sp26 and Fa26 as prior. With two
+terms chosen, the earlier one's row lists itself.
+**Reproduce:** Run Fall 2024 for HIST.
+**Fix:** Keep only terms before each row's own term.
+
+## D31 — Low Enrollment's cutoff and order are not what the page says
+**Severity:** low. **Found:** 2027-01-01. **Affects:** Low Enrollment.
+**What is wrong:** The page lists a class up to a quarter above its minimum,
+but the limit is rounded up: 7 against 5 (140%) and 13 against 10 are listed,
+66 rows in Spring 2027 (as in D27). "Smallest first" sorts by Enrolled, the
+listing's own students, where the class (XL Total) is what is judged.
+**Reproduce:** Keep the run's rows with `total_enrl > 1.25 * .threshold`.
+**Fix:** Compare with the unrounded limit, and sort by XL Total.
 
 # Enhancements
 
