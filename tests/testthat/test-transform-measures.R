@@ -245,3 +245,68 @@ test_that("every loader reads the measure tables through load_measure_tables(), 
   expect_error(load_measure_tables(NULL, dir, edges, fingerprint, min_term, ext = ".qs"),
                "the class list is not loaded")
 })
+
+# A transform cut between its stages used to leave a class list newer than the
+# measure tables counted from it, and the app would not start.
+test_that("a run that stops part-way leaves every live table as it was, and a whole run puts its tables live together", {
+  env <- load_transform_helpers()
+  dir <- withr::local_tempdir()
+  write_saved_fixtures(dir)
+  qs2::qs_save(test_students, file.path(dir, "class_lists.qs"))
+  # The run does not build the students' descriptions, so the audit reads the live ones.
+  qs2::qs_save(build_class_list_descriptions(cedar_registrations_st),
+               file.path(dir, "cedar_class_list_descriptions.qs"))
+  live <- function() tools::md5sum(list.files(dir, all.files = TRUE, no.. = TRUE, full.names = TRUE))
+  before <- live()
+  run <- function() suppressMessages(env$transform_to_cedar(
+    data_dir = dir, use_qs = TRUE, tables = c("students", "measures"),
+    include_student_terms = FALSE, min_term = min(test_students$term)))
+  # The class-list stage is the saved fixture less one term; the measure stage
+  # is the real one, with a stated edge, and stops where the test says.
+  kept <- dplyr::filter(dplyr::mutate(test_students, source_college = college), term > min(term))
+  env$transform_students <- function(class_lists, data_dir, ext, maps, out_dir) {
+    list(saved = list(students = env$save_cedar_file(kept, "registrations", out_dir, ext)))
+  }
+  measures <- env$transform_measures
+  env$transform_measures <- function(..., min_term) {
+    measures(..., min_term = min_term, dims = test_dims, edges = fixture_edges)
+    stop("cut here")
+  }
+  expect_error(run(), "cut here")
+  expect_identical(live(), before)
+
+  env$transform_measures <- function(..., min_term) {
+    measures(..., min_term = min_term, dims = test_dims, edges = fixture_edges)
+  }
+  saved <- run()
+  path <- function(name) file.path(dir, paste0(name, ".qs"))
+  expect_equal(nrow(qs2::qs_read(path("cedar_registrations"))), nrow(kept))
+  # The measures were counted from this run's class list, not the live one.
+  expect_equal(min(qs2::qs_read(path("cedar_attempts"))$term), min(kept$term))
+  expect_true(all(file.mtime(path(CEDAR_MEASURE_TABLES)) >= file.mtime(path("cedar_registrations"))))
+  expect_setequal(vapply(saved, `[[`, character(1), "filepath"),
+                  path(c("cedar_registrations", CEDAR_MEASURE_TABLES)))
+  expect_length(list.files(dir, pattern = "^\\.cedar-transform", all.files = TRUE), 0L)
+})
+
+test_that("a table a stage saved outside the run's directory stops the publishing of all of them", {
+  env <- load_transform_helpers()
+  dir <- withr::local_tempdir()
+  run_dir <- env$create_run_dir(dir)
+  saved <- suppressMessages(list(
+    sections = env$save_cedar_file(test_sections, "sections", run_dir, ".qs"),
+    degrees = env$save_cedar_file(test_degrees, "degrees", dir, ".qs")))
+  expect_error(env$publish_cedar_files(saved, run_dir, dir), "nothing was published: cedar_degrees.qs")
+  expect_false(file.exists(file.path(dir, "cedar_sections.qs")))
+})
+
+test_that("a run removes what a killed run left, and never one that may still be going", {
+  env <- load_transform_helpers()
+  dir <- withr::local_tempdir()
+  killed <- env$create_run_dir(dir)
+  going <- env$create_run_dir(dir)
+  Sys.setFileTime(killed, Sys.time() - 25 * 3600)
+  expect_message(env$create_run_dir(dir), "Removing what an interrupted run left")
+  expect_false(dir.exists(killed))
+  expect_true(dir.exists(going))
+})

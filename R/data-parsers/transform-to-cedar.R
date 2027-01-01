@@ -142,6 +142,69 @@ save_cedar_file <- function(data, table_name, data_dir, ext) {
   )
 }
 
+# ── A run's own directory, and putting its tables live ───────────────────────
+
+# Inside the data directory, so publishing is a rename on one filesystem.
+CEDAR_RUN_DIR_PREFIX <- ".cedar-transform-"
+
+#' The directory one run saves its tables in until they are published
+#'
+#' A run that is killed cannot remove its own, so each run removes those no run
+#' has touched for a day; a younger one may belong to a run still going (the
+#' deploy gate beside the refresh).
+#'
+#' @param data_dir The directory holding the live tables.
+#' @return The new directory's path.
+create_run_dir <- function(data_dir) {
+  left <- list.files(data_dir, pattern = paste0("^", gsub(".", "\\.", CEDAR_RUN_DIR_PREFIX, fixed = TRUE)),
+                     all.files = TRUE, full.names = TRUE)
+  abandoned <- left[difftime(Sys.time(), file.mtime(left), units = "hours") > 24]
+  if (length(abandoned) > 0L) {
+    message("  Removing what an interrupted run left: ", paste(basename(abandoned), collapse = ", "))
+    unlink(abandoned, recursive = TRUE)
+  }
+  run_dir <- tempfile(CEDAR_RUN_DIR_PREFIX, tmpdir = data_dir)
+  if (!dir.create(run_dir)) {
+    stop("[transform-to-cedar.R] could not create ", run_dir, call. = FALSE)
+  }
+  run_dir
+}
+
+#' The table a stage should read: the one this run built, else the live one
+cedar_run_file <- function(filename, out_dir, data_dir) {
+  built <- file.path(out_dir, filename)
+  if (file.exists(built)) built else file.path(data_dir, filename)
+}
+
+#' Put a run's tables live, all together
+#'
+#' Renames, which take milliseconds and keep each file's time, so a derived
+#' table stays newer than its sources. The last built go first: a stop between
+#' two renames leaves no derived table older than its class list, which is
+#' what the app refuses to start on.
+#'
+#' @param saved_files The run's save metadata (save_cedar_file()), by table.
+#' @param run_dir The run's directory (create_run_dir()).
+#' @param data_dir The directory holding the live tables.
+#' @return `saved_files` with each `filepath` the live one.
+publish_cedar_files <- function(saved_files, run_dir, data_dir) {
+  elsewhere <- Filter(function(info) !file.exists(file.path(run_dir, info$filename)), saved_files)
+  if (length(elsewhere) > 0L) {
+    stop("[transform-to-cedar.R] not in this run's directory, so nothing was published: ",
+         paste(vapply(elsewhere, `[[`, character(1), "filename"), collapse = ", "), call. = FALSE)
+  }
+  for (name in rev(names(saved_files))) {
+    info <- saved_files[[name]]
+    live <- file.path(data_dir, info$filename)
+    if (!file.rename(file.path(run_dir, info$filename), live)) {
+      stop("[transform-to-cedar.R] could not put ", info$filename, " live in ", data_dir, call. = FALSE)
+    }
+    saved_files[[name]]$filepath <- live
+  }
+  message("  ✅ Live in ", data_dir, ": ", length(saved_files), " files, put in place together")
+  saved_files
+}
+
 build_cedar_status_payload <- function(saved_files, generated = Sys.time()) {
   tables <- lapply(saved_files, function(info) {
     list(
@@ -246,11 +309,13 @@ to_snake <- function(x) {
 # ── 1. transform_sections: DESRs → cedar_sections ────────────────────────────
 
 #' @param desrs    Raw DESRs data frame (output of parse-data.R + parse-DESR.R)
-#' @param data_dir Path to data directory (used for HR merge file lookup)
+#' @param data_dir Path to data directory
+#' @param out_dir  Where the table is saved: the run's own directory, until
+#'   publish_cedar_files() puts it live. The same for every stage below.
 #' @param ext      File extension: ".qs" or ".Rds"
 #' @param maps     Named list of lookup vectors from transform_to_cedar()
 #' @return list(saved = list(sections = <meta>))
-transform_sections <- function(desrs, data_dir, ext, maps) {
+transform_sections <- function(desrs, data_dir, ext, maps, out_dir = data_dir) {
   message("──────────────────────────────────────────────────────")
   message("1. Transforming DESRs → cedar_sections")
   message("──────────────────────────────────────────────────────")
@@ -490,7 +555,7 @@ transform_sections <- function(desrs, data_dir, ext, maps) {
   message("  ✅ Created cedar_sections: ", nrow(cedar_sections), " rows, ", ncol(cedar_sections), " columns")
   message("  Output columns: ", paste(names(cedar_sections), collapse = ", "))
 
-  saved_meta <- save_cedar_file(cedar_sections, "sections", data_dir, ext)
+  saved_meta <- save_cedar_file(cedar_sections, "sections", out_dir, ext)
   rm(cedar_sections); gc(verbose = FALSE)
 
   list(saved = list(sections = saved_meta))
@@ -569,7 +634,7 @@ dedup_class_list_rows <- function(students) {
 #' @param ext         File extension
 #' @param maps        Named list of lookup vectors
 #' @return list(saved = list(students))
-transform_students <- function(class_lists, data_dir, ext, maps) {
+transform_students <- function(class_lists, data_dir, ext, maps, out_dir = data_dir) {
   message("──────────────────────────────────────────────────────")
   message("2. Transforming class_lists → cedar_registrations")
   message("──────────────────────────────────────────────────────")
@@ -726,12 +791,12 @@ transform_students <- function(class_lists, data_dir, ext, maps) {
   # on every course row cost about 14 MB loaded, and every reader takes the
   # student-term table's value. cedar_student_terms is built from the two.
   descriptions_meta <- save_cedar_file(build_class_list_descriptions(cedar_registrations),
-                                       "class_list_descriptions", data_dir, ext)
+                                       "class_list_descriptions", out_dir, ext)
   cedar_registrations <- thin_class_list(cedar_registrations)
   # The file carries the table's name since 2026-11-09 (it was
   # cedar_students.qs); the deploy gate renames a directory's old file once
   # (migrate_class_list_file()).
-  students_meta <- save_cedar_file(cedar_registrations, "registrations", data_dir, ext)
+  students_meta <- save_cedar_file(cedar_registrations, "registrations", out_dir, ext)
 
   # The per-term and running credit totals that cedar_student_term_credits
   # used to carry are columns of cedar_student_terms (build_student_terms(),
@@ -805,12 +870,12 @@ check_stored_student_ids <- function(spine, tables) {
 #' @param data_dir Path to data directory
 #' @param ext      File extension
 #' @return list(saved = list(student_terms = <meta>))
-transform_student_terms <- function(data_dir, ext) {
+transform_student_terms <- function(data_dir, ext, out_dir = data_dir) {
   message("──────────────────────────────────────────────────────")
   message("4b. Transforming cedar_registrations + cedar_programs + cedar_degrees + cedar_sections → cedar_student_terms")
   message("──────────────────────────────────────────────────────")
   load_saved <- function(name) {
-    path <- file.path(data_dir, paste0("cedar_", name, ext))
+    path <- cedar_run_file(paste0("cedar_", name, ext), out_dir, data_dir)
     if (!file.exists(path)) {
       stop("[transform-to-cedar.R] cedar_student_terms needs ", path, ", which has not been built.")
     }
@@ -818,7 +883,7 @@ transform_student_terms <- function(data_dir, ext) {
     load_file(path, ext)
   }
   students <- load_saved("registrations")
-  descriptions_path <- file.path(data_dir, paste0("cedar_class_list_descriptions", ext))
+  descriptions_path <- cedar_run_file(paste0("cedar_class_list_descriptions", ext), out_dir, data_dir)
   descriptions <- resolve_class_list_descriptions(
     if (file.exists(descriptions_path)) load_file(descriptions_path, ext) else NULL,
     students, "transform_student_terms()")
@@ -831,7 +896,7 @@ transform_student_terms <- function(data_dir, ext) {
   student_terms <- build_student_terms(students, programs, degrees, sections, edges = edges,
                                        class_list_descriptions = descriptions)
   rm(students, descriptions, programs, degrees, sections); gc(verbose = FALSE)
-  meta <- save_cedar_file(student_terms, "student_terms", data_dir, ext)
+  meta <- save_cedar_file(student_terms, "student_terms", out_dir, ext)
   message("  ✅ cedar_student_terms: ", nrow(student_terms), " rows, ", ncol(student_terms), " columns")
   list(saved = list(student_terms = meta))
 }
@@ -915,7 +980,8 @@ cedar_student_terms_staleness <- function(data_dir, ext = ".qs") {
 #'   state its edge, as the course-flow tests do.
 #' @return list(saved = list(attempts = <meta>, course_terms = <meta>,
 #'   course_flows = <meta>))
-transform_measures <- function(data_dir, ext, min_term, dims = build_cedar_dims(), edges = NULL) {
+transform_measures <- function(data_dir, ext, min_term, dims = build_cedar_dims(), edges = NULL,
+                               out_dir = data_dir) {
   message("──────────────────────────────────────────────────────")
   message("4c. Transforming the keyed class list → cedar_attempts, cedar_course_terms, cedar_course_flows")
   message("──────────────────────────────────────────────────────")
@@ -926,7 +992,7 @@ transform_measures <- function(data_dir, ext, min_term, dims = build_cedar_dims(
   }
   min_term <- as.integer(min_term)
   load_saved <- function(name) {
-    path <- file.path(data_dir, paste0(cedar_table_file(paste0("cedar_", name)), ext))
+    path <- cedar_run_file(paste0(cedar_table_file(paste0("cedar_", name)), ext), out_dir, data_dir)
     if (!file.exists(path)) {
       stop("[transform-to-cedar.R] the measure tables need ", path, ", which has not been built.")
     }
@@ -964,12 +1030,12 @@ transform_measures <- function(data_dir, ext, min_term, dims = build_cedar_dims(
   }
   saved <- list()
   attempts <- stamp(build_attempts(students, edges))
-  saved$attempts <- save_cedar_file(attempts, "attempts", data_dir, ext)
+  saved$attempts <- save_cedar_file(attempts, "attempts", out_dir, ext)
   course_terms <- stamp(build_course_terms(students, attempts, sections))
-  saved$course_terms <- save_cedar_file(course_terms, "course_terms", data_dir, ext)
+  saved$course_terms <- save_cedar_file(course_terms, "course_terms", out_dir, ext)
   rm(attempts, course_terms, sections); gc(verbose = FALSE)
   flows <- stamp(build_course_flows(students, edges))
-  saved$course_flows <- save_cedar_file(flows, "course_flows", data_dir, ext)
+  saved$course_flows <- save_cedar_file(flows, "course_flows", out_dir, ext)
   rm(flows, students); gc(verbose = FALSE)
   message("  ✅ The measure tables are built; the app loads them and never builds them.")
   list(saved = saved)
@@ -1065,7 +1131,7 @@ cedar_measures_staleness <- function(data_dir, ext = ".qs", dims = build_cedar_d
 #' @param ext              File extension
 #' @param maps             Named list of lookup vectors
 #' @return list(saved = list(programs = <meta>))
-transform_programs <- function(academic_studies, data_dir, ext, maps) {
+transform_programs <- function(academic_studies, data_dir, ext, maps, out_dir = data_dir) {
   message("──────────────────────────────────────────────────────")
   message("3. Transforming academic_studies → cedar_programs")
   message("──────────────────────────────────────────────────────")
@@ -1293,7 +1359,7 @@ transform_programs <- function(academic_studies, data_dir, ext, maps) {
   for (pt in unique(cedar_programs$program_type))
     message("     ", pt, ": ", sum(cedar_programs$program_type == pt))
 
-  saved_meta <- save_cedar_file(cedar_programs, "programs", data_dir, ext)
+  saved_meta <- save_cedar_file(cedar_programs, "programs", out_dir, ext)
   rm(cedar_programs); gc(verbose = FALSE)
 
   list(saved = list(programs = saved_meta))
@@ -1307,7 +1373,7 @@ transform_programs <- function(academic_studies, data_dir, ext, maps) {
 #' @param ext      File extension
 #' @param maps     Named list of lookup vectors
 #' @return list(saved = list(degrees = <meta>))
-transform_degrees <- function(degrees, data_dir, ext, maps) {
+transform_degrees <- function(degrees, data_dir, ext, maps, out_dir = data_dir) {
   message("──────────────────────────────────────────────────────")
   message("4. Transforming degrees → cedar_degrees")
   message("──────────────────────────────────────────────────────")
@@ -1358,7 +1424,7 @@ transform_degrees <- function(degrees, data_dir, ext, maps) {
   message("  ✅ Created cedar_degrees: ", nrow(cedar_degrees), " rows, ", ncol(cedar_degrees), " columns")
   message("  Output columns: ", paste(names(cedar_degrees), collapse = ", "))
 
-  saved_meta <- save_cedar_file(cedar_degrees, "degrees", data_dir, ext)
+  saved_meta <- save_cedar_file(cedar_degrees, "degrees", out_dir, ext)
   list(saved = list(degrees = saved_meta))
 }
 
@@ -1373,7 +1439,7 @@ transform_degrees <- function(degrees, data_dir, ext, maps) {
 #' @param data_dir   Path to data directory
 #' @param ext        File extension
 #' @return list(saved = list(applicants = <meta>))
-transform_applicants <- function(applicants, data_dir, ext) {
+transform_applicants <- function(applicants, data_dir, ext, out_dir = data_dir) {
   message("──────────────────────────────────────────────────────")
   message("6. Transforming admissions_applicants → cedar_applicants")
   message("──────────────────────────────────────────────────────")
@@ -1421,7 +1487,7 @@ transform_applicants <- function(applicants, data_dir, ext) {
   message("  ✅ Created cedar_applicants: ", nrow(cedar_applicants), " rows, ", ncol(cedar_applicants), " columns")
   message("  Output columns: ", paste(names(cedar_applicants), collapse = ", "))
 
-  saved_meta <- save_cedar_file(cedar_applicants, "applicants", data_dir, ext)
+  saved_meta <- save_cedar_file(cedar_applicants, "applicants", out_dir, ext)
   list(saved = list(applicants = saved_meta))
 }
 
@@ -1484,7 +1550,7 @@ parse_hold_date <- function(x, column) {
 #' @param data_dir Path to data directory
 #' @param ext      File extension
 #' @return list(saved = list(holds = <meta>))
-transform_holds <- function(holds, data_dir, ext) {
+transform_holds <- function(holds, data_dir, ext, out_dir = data_dir) {
   message("──────────────────────────────────────────────────────")
   message("7. Transforming student_holds → cedar_holds")
   message("──────────────────────────────────────────────────────")
@@ -1562,7 +1628,7 @@ transform_holds <- function(holds, data_dir, ext) {
   message("  Terms pulled: ", paste(pulls$pull_term, collapse = " "))
 
   attr(cedar_holds, "pulls") <- pulls
-  saved_meta <- save_cedar_file(cedar_holds, "holds", data_dir, ext)
+  saved_meta <- save_cedar_file(cedar_holds, "holds", out_dir, ext)
   list(saved = list(holds = saved_meta))
 }
 
@@ -1577,7 +1643,8 @@ CEDAR_TRANSFORM_STAGES <- c("sections", "students", "programs", "degrees", "stud
 #' Transform MyReports data to CEDAR model
 #'
 #' Loads parsed source files, calls each transform function, and saves cedar_* files.
-#' Runs daily after parse-data.R. Overwrites existing cedar_* files.
+#' Runs daily after parse-data.R. Replaces the existing cedar_* files together,
+#' once every stage has been built and the student IDs checked.
 #'
 #' @param data_dir Path to data directory (default: from config)
 #' @param use_qs   Use .qs format (default: from config)
@@ -1679,13 +1746,19 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
   # Initialize results tracking
   saved_files       <- list()
 
+  # Every stage saves here, and the run's tables go live together at the end
+  # (publish_cedar_files()): a run that stops part-way leaves the last whole
+  # set, which the app starts on.
+  out_dir <- create_run_dir(data_dir)
+  on.exit(unlink(out_dir, recursive = TRUE), add = TRUE)
+
   # ── 1. cedar_sections ─────────────────────────────────────────────────────
   if ("sections" %in% run_tables) {
     desr_file <- file.path(data_dir, paste0("DESRs", ext))
     if (file.exists(desr_file)) {
       message("\nLoading: ", desr_file)
       desrs  <- load_file(desr_file, ext)
-      result <- transform_sections(desrs, data_dir, ext, maps)
+      result <- transform_sections(desrs, data_dir, ext, maps, out_dir = out_dir)
       saved_files <- c(saved_files, result$saved)
       rm(desrs); gc(verbose = FALSE)
     } else {
@@ -1701,7 +1774,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
     if (file.exists(cl_file)) {
       message("\nLoading: ", cl_file)
       class_lists <- load_file(cl_file, ext)
-      result      <- transform_students(class_lists, data_dir, ext, maps)
+      result      <- transform_students(class_lists, data_dir, ext, maps, out_dir = out_dir)
       saved_files <- c(saved_files, result$saved)
       rm(class_lists); gc(verbose = FALSE)
     } else {
@@ -1717,7 +1790,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
     if (file.exists(as_file)) {
       message("\nLoading: ", as_file)
       academic_studies <- load_file(as_file, ext)
-      result           <- transform_programs(academic_studies, data_dir, ext, maps)
+      result           <- transform_programs(academic_studies, data_dir, ext, maps, out_dir = out_dir)
       saved_files <- c(saved_files, result$saved)
       rm(academic_studies); gc(verbose = FALSE)
     } else {
@@ -1733,7 +1806,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
     if (file.exists(deg_file)) {
       message("\nLoading: ", deg_file)
       degrees <- load_file(deg_file, ext)
-      result  <- transform_degrees(degrees, data_dir, ext, maps)
+      result  <- transform_degrees(degrees, data_dir, ext, maps, out_dir = out_dir)
       saved_files <- c(saved_files, result$saved)
       rm(degrees); gc(verbose = FALSE)
     } else {
@@ -1748,7 +1821,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
   # rebuilt, so a --tables programs run still produces a table that matches
   # every stored source.
   if ("student_terms" %in% run_tables) {
-    result <- transform_student_terms(data_dir, ext)
+    result <- transform_student_terms(data_dir, ext, out_dir = out_dir)
     saved_files <- c(saved_files, result$saved)
   } else {
     message("  ⏭  Skipping cedar_student_terms (not in --tables)")
@@ -1758,7 +1831,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
   # Reads the SAVED class list, sections and degrees, so a --tables students
   # run produces measures that match the stored class list (ADR-001 step 6).
   if ("measures" %in% run_tables) {
-    result <- transform_measures(data_dir, ext, min_term = min_term)
+    result <- transform_measures(data_dir, ext, min_term = min_term, out_dir = out_dir)
     saved_files <- c(saved_files, result$saved)
   } else {
     message("  ⏭  Skipping the measure tables (not in --tables)")
@@ -1770,7 +1843,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
     if (file.exists(aa_file)) {
       message("\nLoading: ", aa_file)
       applicants <- load_file(aa_file, ext)
-      result     <- transform_applicants(applicants, data_dir, ext)
+      result     <- transform_applicants(applicants, data_dir, ext, out_dir = out_dir)
       saved_files <- c(saved_files, result$saved)
       rm(applicants); gc(verbose = FALSE)
     } else {
@@ -1788,7 +1861,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
     if (file.exists(holds_file)) {
       message("\nLoading: ", holds_file)
       holds  <- load_file(holds_file, ext)
-      result <- transform_holds(holds, data_dir, ext)
+      result <- transform_holds(holds, data_dir, ext, out_dir = out_dir)
       saved_files <- c(saved_files, result$saved)
       rm(holds); gc(verbose = FALSE)
     } else if ("holds" %in% tables) {
@@ -1803,7 +1876,7 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
 
   # ── Summary ───────────────────────────────────────────────────────────────
   message("\n──────────────────────────────────────────────────────")
-  message("CEDAR Transformation Complete — ", length(saved_files), " files saved:")
+  message("Every stage is done — ", length(saved_files), " files built, not live yet:")
   for (name in names(saved_files)) {
     info <- saved_files[[name]]
     message("  ✅ cedar_", name, ": ",
@@ -1821,12 +1894,12 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
     c(sections = "cedar_sections", students = "cedar_registrations",
       programs = "cedar_programs", degrees = "cedar_degrees"),
     function(name) {
-      path <- file.path(data_dir, paste0(name, ext))
+      path <- cedar_run_file(paste0(name, ext), out_dir, data_dir)
       if (file.exists(path)) load_file(path, ext) else NULL
     })
   # The roster's majors are on the description table (or, in a class list
   # saved before 2026-11-07, on the class list itself).
-  descriptions_path <- file.path(data_dir, paste0("cedar_class_list_descriptions", ext))
+  descriptions_path <- cedar_run_file(paste0("cedar_class_list_descriptions", ext), out_dir, data_dir)
   audit_majors <- if (!is.null(audit_tables$students)) {
     summarize_class_list_majors(resolve_class_list_descriptions(
       if (file.exists(descriptions_path)) load_file(descriptions_path, ext) else NULL,
@@ -1844,15 +1917,18 @@ transform_to_cedar <- function(data_dir = NULL, use_qs = NULL, tables = NULL,
 
   # ── Student ID spaces ─────────────────────────────────────────────────────
   # Every student table must join to the class lists on student_id, checked on
-  # the stored tables at every run; a table holding two ID
-  # spaces stops it. Reuses the class list, programs and degrees the audit read.
+  # this run's tables, and the live ones it did not build, at every run. A
+  # table holding two ID spaces stops it before anything is published. Reuses
+  # the class list, programs and degrees the audit read.
   id_tables <- c(list(cedar_programs = audit_tables$programs, cedar_degrees = audit_tables$degrees),
     lapply(c(cedar_applicants = "cedar_applicants", cedar_student_terms = "cedar_student_terms"), function(name) {
-      path <- file.path(data_dir, paste0(name, ext))
+      path <- cedar_run_file(paste0(name, ext), out_dir, data_dir)
       if (file.exists(path)) load_file(path, ext)[c("student_id", "term")]
     }))
   check_stored_student_ids(audit_tables$students, id_tables)
   rm(audit_tables, audit_majors, mapping_audit, id_tables); gc(verbose = FALSE)
+
+  saved_files <- publish_cedar_files(saved_files, out_dir, data_dir)
 
   # Write cedar-status.json for fast CLI queries
   status_file <- file.path(data_dir, "cedar-status.json")

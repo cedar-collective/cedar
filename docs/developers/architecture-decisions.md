@@ -286,6 +286,14 @@ files.
   the class list, under the same `build_*()` functions and the same currency
   stamp (`CEDAR_OUTCOME_POLICY_VERSION`, the graded edge, the renames). The
   stamp stays: it is what lets the app refuse a stale table.
+- **A run's tables go live together.** Each stage saves into the run's own
+  directory inside the data directory (`.cedar-transform-…`), a derived stage
+  reads this run's tables from there and the live ones otherwise, and
+  `publish_cedar_files()` renames them all into place after the student-ID
+  check. A run that stops part-way, or fails that check, leaves the last whole
+  set, which the app starts on. Until 2027-01-01 each table was saved live as
+  its stage ended, and a run cut between the class list and the measures took
+  production down (2026-12-12).
 - **The app loads and verifies; a stale or missing measure table is a
   startup error** that names the table and the command to run, in the fail-closed
   form the edges already use. No rebuild path remains in `global.R`, the

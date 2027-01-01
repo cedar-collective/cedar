@@ -77,7 +77,8 @@ READS_THE_SOURCE_TREE <- c("test-architecture.R", "test-definitions.R", "helper-
 # never focused.
 LISTS_ITS_OWN_FILES <- c("test-cache.R", "test-degree-explorer.R", "test-logging.R", "test-projection-refresh.R",
                          "test-registration-snapshots.R", "test-shared-requirements.R", "test-test-reach.R",
-                         "test-this-term-signals.R", "helper-check-test-catches.R", "helper-test-reach.R")
+                         "test-this-term-signals.R", "test-transform-measures.R",
+                         "helper-check-test-catches.R", "helper-test-reach.R")
 
 REACH_LISTING_CALL <- "(^|[^A-Za-z0-9_.])(list[.]files|list[.]dirs|Sys[.]glob)[(]"
 REACH_NAME <- "[A-Za-z.][A-Za-z0-9_.]*"

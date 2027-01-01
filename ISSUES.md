@@ -7,7 +7,7 @@ starts.
 
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
-| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 25 | D26 |
+| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 24 | D26 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
 | **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 47 | U49 |
@@ -64,7 +64,6 @@ new number of each entry then open, are in the
 
 | ID | What is wrong |
 |---|---|
-| [D12](#d12--a-transform-that-stops-part-way-leaves-tables-the-app-will-not-start-on) | A transform stopped part-way leaves tables the app will not start on (the 2026-12-12 outage). |
 | [D13](#d13--a-refresh-run-in-the-evening-finds-no-file-from-today-and-stops-after-the-fetch) | A refresh run by hand in the evening finds no file "from today" and stops after the download. |
 | [D14](#d14--the-pull-requests-synthetic-checks-rebuild-their-image-from-nothing-once-the-build-cache-is-full) | A pull request's check can rebuild its image from nothing and run out of time. |
 | [D15](#d15--a-catalog-scan-on-the-mac-cannot-verify-catalogunmedus-certificate) | A catalog scan on the Mac cannot verify catalog.unm.edu's certificate. Worked around. |
@@ -368,26 +367,6 @@ projections, decide first whether a partner's seats belong in the comparison:
 it is model source, so it takes a `model_version` and rebuilds both bundles.
 An outdated comment in `R/branches/enrl.R` (seats "once, under the home
 listing") is model source too and waits for that change.
-
-## D12 — A transform that stops part-way leaves tables the app will not start on
-**Severity:** high when it happens (the site is down until repaired); rare.
-**Found:** 2026-12-12. **Affects:** production's daily refresh, and any
-transform run by hand.
-**What is wrong:** `transform-to-cedar.R` saves each table as its stage
-finishes: sections, class list, programs and degrees, then student terms, then
-the measure tables. The app rightly refuses a measure table older than its
-class list (`cedar_load_measure_table()`). A stop between those stages (a
-container restart, a memory kill, a reboot, an error) leaves files no start
-accepts. The running app is unaffected; its next restart takes the site down.
-**Reproduce:** Run the transform for every table, stop it after
-`cedar_registrations` is saved, and restart the app: "cedar_attempts is older
-than the class list".
-**Workaround:** Run the transform with `--tables
-student_terms,measures,holds`, then restart. A deploy also repairs it (its
-gate rebuilds the measure tables); a plain restart or reboot does not.
-**Fix:** Publish a run's tables together. Each stage writes beside the live
-files under the run's own name, and the last step renames them all into place,
-so an interrupted run leaves yesterday's whole set.
 
 ## D13 — A refresh run in the evening finds no file from today and stops after the fetch
 **Severity:** low; the scheduled 10:05 UTC refresh is not affected. **Found:**
