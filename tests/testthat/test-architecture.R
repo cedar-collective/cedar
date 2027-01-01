@@ -245,40 +245,26 @@ test_that("every R/lists file declares whether it is platform or institution", {
 })
 
 test_that("institution codes stay out of executable platform code", {
-  # UNM's campus, college and branch codes belong in R/lists, and platform code
-  # may read them through a named constant. It may not contain them: a 16-code
-  # F-prefix list hardcoded in transform-to-cedar.R drifted from its counterpart
-  # in R/lists and misclassified 23,272 student-term rows before anyone noticed.
-  # This is the check that keeps that from recurring.
-  dirs <- c("../../R/trunk", "../../R/branches", "../../R/cones",
-            "../../R/features", "../../R/data-parsers")
-  # Branch campus codes and the colleges they roll up to. Deliberately narrow:
-  # two-letter strings are common, so this looks for the institution's own set
-  # appearing as a literal vector, which is what configuration looks like.
-  pattern <- '"(GA|LA|TA|VA)"\\s*,\\s*"(GA|LA|TA|VA)"'
-  offenders <- character()
-  for (dir in dirs) {
-    if (!dir.exists(dir)) next
-    for (file in list.files(dir, pattern = "[.]R$", full.names = TRUE, recursive = TRUE)) {
-      lines <- readLines(file, warn = FALSE)
-      hits <- grep(pattern, lines, perl = TRUE)
-      for (line_no in hits) {
-        if (grepl("INSTITUTION-OK:", paste(
-          lines[max(1L, line_no - 3L):line_no], collapse = " "), fixed = TRUE)) next
-        offenders <- c(offenders, paste0(
-          basename(file), ":", line_no, ": ", trimws(lines[[line_no]])
-        ))
-      }
-    }
-  }
-  if (length(offenders) > 0) {
-    fail(paste(
-      "Institution codes appear as literals in platform code. Move them to a",
-      "named constant in R/lists and read it here, or mark the site",
-      "INSTITUTION-OK: with a reason:\n", paste(offenders, collapse = "\n")
-    ))
-  }
-  succeed()
+  # UNM's campus codes belong in campuses.csv, and platform code reads them
+  # through CEDAR_CAMPUS_DEFAULT, _MAIN, _ONLINE or _BRANCH. A 16-code F-prefix
+  # list hardcoded in transform-to-cedar.R drifted from its counterpart in
+  # R/lists and misclassified 23,272 student-term rows before anyone noticed.
+  # A campus code standing alone in quotes is the code itself; one inside a
+  # longer string is prose, and is not looked for.
+  codes <- c(CEDAR_CAMPUS_MAIN, CEDAR_CAMPUS_ONLINE, CEDAR_CAMPUS_BRANCH)
+  pattern <- paste0("([\"'])(", paste(codes, collapse = "|"), ")\\1")
+  files <- c(r_files_under("R"), r_files_under("scripts"),
+             file.path(cedar_base_dir, c("ui.R", "server.R", "global.R")))
+  files <- files[!grepl("/R/lists/", files, fixed = TRUE)]
+  offenders <- architecture_count_lines(files, pattern, marker = "INSTITUTION-OK:")
+  expect_identical(
+    names(offenders), character(),
+    info = "Read a campus through its named constant (R/lists/campuses.R), or mark the line INSTITUTION-OK: with a reason.")
+
+  seen <- architecture_scratch_file(c(
+    '# campus == "ABQ" in a comment', 'x <- campus %in% c("ABQ", "EA")', "y <- campus == 'GA'",
+    "# INSTITUTION-OK: a stated exception.", 'z <- "VA"', "a <- 1", "b <- 2", "c <- 3", 'title <- "F2F / ABQ"'))
+  expect_identical(unname(architecture_count_lines(seen, pattern, marker = "INSTITUTION-OK:")), 2L)
 })
 
 test_that("literal course groupings include campus or declare a curriculum rollup", {

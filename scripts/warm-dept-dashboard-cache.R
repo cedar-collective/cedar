@@ -135,7 +135,7 @@ list2env(cedar_table_cache_hashes(data_objects, dashboard_source_fingerprints, c
          envir = globalenv())
 cedar_dept_source_hashes <- hash_dept_cache_sources(data_objects)
 
-warm_campuses <- split_env("CEDAR_DASHBOARD_WARM_CAMPUSES", c("ABQ", "EA"))
+warm_campuses <- split_env("CEDAR_DASHBOARD_WARM_CAMPUSES", CEDAR_CAMPUS_DEFAULT)
 warm_colleges <- split_env("CEDAR_DASHBOARD_WARM_COLLEGES", c("AS", "ARTS"))
 warm_depts <- split_env("CEDAR_DASHBOARD_WARM_DEPTS")
 warm_term <- Sys.getenv("CEDAR_DASHBOARD_WARM_TERM", unset = "")

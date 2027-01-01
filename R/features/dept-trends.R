@@ -304,7 +304,7 @@ build_dept_gen_ed_college_context <- function(sections, dept_code,
       term >= term_start,
       term <= term_end,
       status == "A",
-      campus %in% c("ABQ", "EA"),
+      campus %in% CEDAR_CAMPUS_DEFAULT,
       !is.na(gen_ed_area)
     ) %>%
     dplyr::mutate(.enrl = dplyr::coalesce(section_metric(., "total_enrl", "enrolled"), 0))

@@ -81,11 +81,15 @@ filter_gen_ed_scope <- function(data, opt = list()) {
 }
 
 
+# The main and the online campus as the page labels them, in legend order. An
+# institution with no online campus has the first alone.
+GEN_ED_MODALITIES <- c(sprintf("F2F / %s", CEDAR_CAMPUS_MAIN), sprintf("Online / %s", CEDAR_CAMPUS_ONLINE))
+
 gen_ed_modality_label <- function(campus) {
   campus <- as.character(campus)
+  named <- match(campus, c(CEDAR_CAMPUS_MAIN, CEDAR_CAMPUS_ONLINE))
   dplyr::case_when(
-    campus == "ABQ" ~ "F2F / ABQ",
-    campus == "EA" ~ "Online / EA",
+    !is.na(named) ~ GEN_ED_MODALITIES[named],
     is.na(campus) | campus == "" ~ "Unknown",
     TRUE ~ paste0("Other / ", campus)
   )
@@ -133,14 +137,14 @@ plot_gen_ed_course_modality_trends <- function(enrl_by_course_modality, top_n = 
       subject_course = factor(subject_course, levels = courses),
       modality = factor(
         modality,
-        levels = unique(c("F2F / ABQ", "Online / EA", sort(unique(as.character(modality)))))
+        levels = unique(c(GEN_ED_MODALITIES, sort(unique(as.character(modality)))))
       )
     ) %>%
     dplyr::arrange(subject_course, modality, term)
 
   types <- intersect(names(GEN_ED_TREND_PANEL_TITLES), unique(ebc$term_type))
   course_colors <- build_color_map(courses)
-  dash_map <- c("F2F / ABQ" = "solid", "Online / EA" = "dot")
+  dash_map <- stats::setNames(c("solid", "dot")[seq_along(GEN_ED_MODALITIES)], GEN_ED_MODALITIES)
   # A line's legend entry is drawn once, in the first panel it appears in;
   # its legend group (the course) hides it in every panel.
   in_legend <- character()

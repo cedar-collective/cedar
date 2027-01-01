@@ -15,7 +15,7 @@
 # (degree_roadmap_plans.csv); the courses reported are those at least
 # --min-plans of them require, unless --courses names them. Shared entry
 # routes (catalog_id "*") are not a plan's requirement and are left out.
-# --campus scopes the course campus (default ABQ); every other option has the
+# --campus scopes the course campus (default the main campus); every other option has the
 # feature's default. Output is the text preview, to stdout or --output.
 #
 # Run from the repository root with --vanilla, with the app stopped when it
@@ -39,7 +39,7 @@ run_population_course_pressure <- function(args) {
   group_id <- .argument_value(args, "--group")
   plans <- .split_arg(.argument_value(args, "--plans"))
   courses <- .split_arg(.argument_value(args, "--courses"))
-  campus <- .split_arg(.argument_value(args, "--campus")) %||% "ABQ"
+  campus <- .split_arg(.argument_value(args, "--campus"))
   min_plans <- as.integer(.argument_value(args, "--min-plans") %||% "2")
   min_n <- as.integer(.argument_value(args, "--min-n") %||% "10")
   n_years <- as.integer(.argument_value(args, "--years") %||% "3")
@@ -52,6 +52,7 @@ run_population_course_pressure <- function(args) {
 
   repo_root <- getwd()
   source(file.path(repo_root, "scripts", "cedar-repl.R"))
+  campus <- campus %||% CEDAR_CAMPUS_MAIN
 
   program_codes <- population_group_codes(group_id)
   population <- build_population(

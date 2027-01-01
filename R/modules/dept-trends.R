@@ -10,7 +10,7 @@ deptTrendsUI <- function(id, sections, dept_choices, current_term = NULL) {
   campuses <- sort(unique(sections$campus[
     !is.na(sections$campus) & sections$campus != ""
   ]))
-  default_campuses <- intersect(c("ABQ", "EA"), campuses)
+  default_campuses <- intersect(CEDAR_CAMPUS_DEFAULT, campuses)
 
   tagList(
     dept_selector_bar(

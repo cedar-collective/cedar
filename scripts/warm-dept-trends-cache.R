@@ -128,7 +128,7 @@ cedar_report_latest_term <- report_edges$report_latest_term
 
 cedar_dept_source_hashes <- hash_dept_cache_sources(data_objects)
 
-warm_campuses <- split_env("CEDAR_TRENDS_WARM_CAMPUSES", c("ABQ", "EA"))
+warm_campuses <- split_env("CEDAR_TRENDS_WARM_CAMPUSES", CEDAR_CAMPUS_DEFAULT)
 warm_colleges <- split_env("CEDAR_TRENDS_WARM_COLLEGES", c("AS", "ARTS"))
 warm_depts <- split_env("CEDAR_TRENDS_WARM_DEPTS")
 

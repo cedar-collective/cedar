@@ -675,17 +675,17 @@ compute_major_sch_trends <- function(level_data, major_codes, top_n = 5L) {
 build_indexed_growth_data <- function(credit_hours_data, dept_code, dept_college,
                                       level_filter = "total") {
 
-  # Total SCH for this department each term (ABQ and EA campuses only —
+  # Total SCH for this department each term (the default campuses only —
   # branch campuses run separate analyses)
   dept_totals <- credit_hours_data %>%
-    filter(department == dept_code, campus %in% c("ABQ", "EA"), level %in% level_filter) %>%
+    filter(department == dept_code, campus %in% CEDAR_CAMPUS_DEFAULT, level %in% level_filter) %>%
     group_by(term) %>%
     summarise(dept_total = sum(total_hours), .groups = "drop") %>%
     arrange(term)
 
   # Total SCH for the entire college each term — all departments combined
   college_totals <- credit_hours_data %>%
-    filter(college == dept_college, campus %in% c("ABQ", "EA"), level %in% level_filter) %>%
+    filter(college == dept_college, campus %in% CEDAR_CAMPUS_DEFAULT, level %in% level_filter) %>%
     group_by(term) %>%
     summarise(college_total = sum(total_hours), .groups = "drop") %>%
     arrange(term)
@@ -750,7 +750,7 @@ build_college_credit_hours <- function(credit_hours_data, dept_college, dept_cod
 
   # Sum SCH across all departments in this college, by term
   college_credit_hours <- credit_hours_data %>%
-    filter(college == dept_college, campus %in% c("ABQ", "EA"), level == "total") %>%
+    filter(college == dept_college, campus %in% CEDAR_CAMPUS_DEFAULT, level == "total") %>%
     group_by(term, department) %>%
     summarize(total_hours = sum(total_hours), .groups = "drop")
 
@@ -808,7 +808,7 @@ build_college_credit_hours <- function(credit_hours_data, dept_college, dept_cod
 #'                   used for the by-level stacked bar
 build_dept_subject_data <- function(credit_hours_data, dept_code) {
   dept_data <- credit_hours_data %>%
-    filter(department == dept_code, campus %in% c("ABQ", "EA")) %>%
+    filter(department == dept_code, campus %in% CEDAR_CAMPUS_DEFAULT) %>%
     arrange(term, college, department, subject_code, level)
 
   # Three views of the same base data, shaped differently for each chart

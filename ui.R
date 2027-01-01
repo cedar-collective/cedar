@@ -23,15 +23,14 @@ cedar_degrees <- data_objects[["cedar_degrees"]]
 # Helper: named vector of dept choices (dept_name → dept_code) for selectizeInput dropdowns.
 # Source: units.csv, read off data_objects[["cedar_dims"]] (unit_names()).
 .dept_choices <- local({
-  # Restrict to departments with sections at main academic campuses (ABQ + EA).
+  # Restrict to departments with sections at the default campuses (main and online).
   # This excludes branch-campus-only vocational/continuing-ed units (e.g., ADOB/Adobe)
   # that clutter the list for main-campus users. Branch campus departments are still
   # accessible on the dashboard when a branch campus is explicitly selected.
-  main_campus_codes <- c("ABQ", "EA")
   main_campus_depts <- unique(cedar_sections$department[
     !is.na(cedar_sections$department) &
     cedar_sections$department != "" &
-    cedar_sections$campus %in% main_campus_codes
+    cedar_sections$campus %in% CEDAR_CAMPUS_DEFAULT
   ])
   # Named through units.csv: a department on a section is a unit the files
   # name, so every choice has a name (ADR-001 step 3).

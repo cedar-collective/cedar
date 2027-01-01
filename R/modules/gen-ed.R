@@ -620,7 +620,7 @@ gen_ed_module_server <- function(input, output, session, students, attempts, sec
     req(!is.null(d), nrow(d$enrl_by_modality) > 0)
     ebm <- d$enrl_by_modality
     chrono <- unique(ebm$term_label[order(ebm$term)])
-    modality_colors <- cedar_plotly_palette(ebm$modality, label_order = c("F2F / ABQ", "Online / EA"))
+    modality_colors <- cedar_plotly_palette(ebm$modality, label_order = GEN_ED_MODALITIES)
     if ("Unknown" %in% names(modality_colors)) {
       modality_colors["Unknown"] <- unname(CEDAR_SEMANTIC_COLORS["other"])
     }

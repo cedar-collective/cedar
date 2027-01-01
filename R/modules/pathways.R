@@ -3858,7 +3858,7 @@ pathwaysServer <- function(id, students, programs, degrees = NULL,
       ge_campus_choices <- cedar_campus_choices(students)
       updateSelectizeInput(session, "ge_campus",
                            choices  = ge_campus_choices,
-                           selected = intersect(c("ABQ", "EA"), ge_campus_choices),
+                           selected = intersect(CEDAR_CAMPUS_DEFAULT, ge_campus_choices),
                            server   = TRUE)
 
       all_terms  <- sort(unique(students$term))
