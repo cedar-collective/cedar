@@ -281,6 +281,7 @@ build_dept_enrollment_history <- function(sections, dept_code, palette,
   )
 }
 
+# `sections` are already on the campuses the reader picked; every one counts.
 build_dept_gen_ed_college_context <- function(sections, dept_code,
                                               term_start, term_end) {
   dept_college <- sections %>%
@@ -304,7 +305,6 @@ build_dept_gen_ed_college_context <- function(sections, dept_code,
       term >= term_start,
       term <= term_end,
       status == "A",
-      campus %in% CEDAR_CAMPUS_DEFAULT,
       !is.na(gen_ed_area)
     ) %>%
     dplyr::mutate(.enrl = dplyr::coalesce(section_metric(., "total_enrl", "enrolled"), 0))

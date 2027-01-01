@@ -675,17 +675,18 @@ compute_major_sch_trends <- function(level_data, major_codes, top_n = 5L) {
 build_indexed_growth_data <- function(credit_hours_data, dept_code, dept_college,
                                       level_filter = "total") {
 
-  # Total SCH for this department each term (the default campuses only —
-  # branch campuses run separate analyses)
+  # Total SCH for this department each term, on every campus in the rows: the
+  # caller has applied the reader's campuses, and a second scope here emptied
+  # the page for a branch campus.
   dept_totals <- credit_hours_data %>%
-    filter(department == dept_code, campus %in% CEDAR_CAMPUS_DEFAULT, level %in% level_filter) %>%
+    filter(department == dept_code, level %in% level_filter) %>%
     group_by(term) %>%
     summarise(dept_total = sum(total_hours), .groups = "drop") %>%
     arrange(term)
 
   # Total SCH for the entire college each term — all departments combined
   college_totals <- credit_hours_data %>%
-    filter(college == dept_college, campus %in% CEDAR_CAMPUS_DEFAULT, level %in% level_filter) %>%
+    filter(college == dept_college, level %in% level_filter) %>%
     group_by(term) %>%
     summarise(college_total = sum(total_hours), .groups = "drop") %>%
     arrange(term)
@@ -750,7 +751,7 @@ build_college_credit_hours <- function(credit_hours_data, dept_college, dept_cod
 
   # Sum SCH across all departments in this college, by term
   college_credit_hours <- credit_hours_data %>%
-    filter(college == dept_college, campus %in% CEDAR_CAMPUS_DEFAULT, level == "total") %>%
+    filter(college == dept_college, level == "total") %>%
     group_by(term, department) %>%
     summarize(total_hours = sum(total_hours), .groups = "drop")
 
@@ -792,7 +793,7 @@ build_college_credit_hours <- function(credit_hours_data, dept_college, dept_cod
 #' Build subject-level credit hour data for the department's own plots
 #'
 #' This prepares three differently-shaped views of the same data — all filtered
-#' to just this department's courses on main campuses — for three different
+#' to just this department's courses, on the campuses given — for three different
 #' charts that visualize the same information at different levels of detail.
 #'
 #' @param credit_hours_data Output of get_credit_hours(), filtered to term range
@@ -803,25 +804,27 @@ build_college_credit_hours <- function(credit_hours_data, dept_college, dept_cod
 #'                   by lower/upper/grad
 #'   by_subj_total — one row per (term, subject), level IS "total";
 #'                   used for the stacked chart and the data export table
-#'   by_period     — one row per (term, level) with an added period_hours column
-#'                   (the sum across all subjects for that level and term);
+#'   by_period     — one row per (term, level), every subject together;
 #'                   used for the by-level stacked bar
+#'   The campuses are added together in each, so a bar's segment, and its hover,
+#'   is the term's hours and not one campus's part of them.
 build_dept_subject_data <- function(credit_hours_data, dept_code) {
   dept_data <- credit_hours_data %>%
-    filter(department == dept_code, campus %in% CEDAR_CAMPUS_DEFAULT) %>%
-    arrange(term, college, department, subject_code, level)
+    filter(department == dept_code) %>%
+    group_by(term, department, subject_code, level) %>%
+    summarize(total_hours = sum(total_hours), final_hours = sum(final_hours),
+              .groups = "drop") %>%
+    arrange(term, subject_code, level)
 
   # Three views of the same base data, shaped differently for each chart
   by_subj_level <- dept_data %>% filter(level != "total")   # breakdown by level
   by_subj_total <- dept_data %>% filter(level == "total")   # aggregate only
 
-  by_period <- dept_data %>%
-    filter(level != "total") %>%
-    group_by(term, campus, college, department, level) %>%
-    # period_hours = total for this level across ALL subjects this term
-    mutate(period_hours = sum(total_hours)) %>%
-    ungroup() %>%
-    arrange(term, college, department, level)
+  by_period <- by_subj_level %>%
+    group_by(term, department, level) %>%
+    summarize(total_hours = sum(total_hours), final_hours = sum(final_hours),
+              .groups = "drop") %>%
+    arrange(term, level)
 
   list(
     by_subj_level = by_subj_level,

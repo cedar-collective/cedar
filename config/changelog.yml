@@ -29,6 +29,9 @@ changelog:
       - kind: deeper
         text: "Sixty-three more courses keep their history across a change of number, most of them renumbered in Fall 2026: Management courses now listed under BUSA, Population Health courses now listed under POPH, and others in Biology, Geography, Nursing, Emergency Medical Services and more. MGMT 300 and BUSA 3001 are one course, so its enrollment, grades and what students take next run straight through the change."
         tab: "course-dynamics"
+      - kind: deeper
+        text: "Credit Hours on Dept Trends counts every campus you choose. A branch campus now has its own charts, where the department and college ones were empty, and leaving Campus blank counts the branches too. The Gen Ed comparison with the college, on Course Demand, does the same. Hovering over a bar now gives the whole term, where it gave one campus at a time."
+        tab: "dept-trends"
       - kind: clearer
         text: "Course Dynamics says when a course has no students at the campus you chose, and names the campuses where it does, in place of empty sections."
         tab: "course-dynamics"

@@ -295,6 +295,56 @@ test_that("credit-hour dept trends carry level-specific college comparisons", {
   ) %in% names(result$plots)))
 })
 
+# The page's Campus control scopes the rows; the builders once kept only the
+# default campuses as well, so a branch campus came up empty and "All campuses"
+# left the branches out.
+test_that("Credit Hours counts the campuses it is given: a branch alone, and every campus when none is picked", {
+  # HIST 327's section (CRN 10002) is taught at the branch; HIST's other
+  # upper-division section that term (CRN 10003) stays on the main campus.
+  at_branch <- function(rows) dplyr::mutate(rows, campus = dplyr::if_else(
+    department == "HIST" & term == 202010L & crn == "10002", CEDAR_CAMPUS_BRANCH[[1]], campus))
+  students <- at_branch(test_students)
+  sections <- at_branch(test_sections)
+  run <- function(campus) {
+    scoped <- filter_data_objects(list(cedar_registrations = students, cedar_sections = sections), campus)
+    get_credit_hours_for_dept_trends(
+      scoped$cedar_registrations, scoped$cedar_sections, dept_code = "HIST", subj_codes = "HIST",
+      term_start = 202010L, term_end = 202010L, palette = "Set2")
+  }
+  branch <- run(CEDAR_CAMPUS_BRANCH[[1]])
+  default <- run(CEDAR_CAMPUS_DEFAULT)
+  every <- run(NULL)
+  hours <- function(result) sum(result$tables$chd_by_period_table$total)
+
+  expect_gt(hours(branch), 0)
+  # 168 is the department's census SCH that term, whichever campus taught it.
+  expect_equal(hours(every), 168)
+  expect_equal(hours(branch) + hours(default), hours(every))
+  # The college's side counts the same campuses as the department's.
+  college <- function(result) sum(result$tables$chd_college$total_hours)
+  expect_gt(college(branch), 0)
+  expect_equal(college(branch) + college(default), college(every))
+  # A bar's segment is the term's hours, never one campus's part of them.
+  for (name in c("chd_by_subj_level", "chd_by_subj_total", "chd_by_period_data")) {
+    keys <- intersect(c("term", "subject_code", "level"), names(every$tables[[name]]))
+    expect_equal(anyDuplicated(every$tables[[name]][keys]), 0L, info = name)
+    expect_equal(sum(every$tables[[name]]$total_hours), 168, info = name)
+  }
+  # One term, so both lines are at their start.
+  expect_equal(branch$tables$chd_indexed$indexed_value, c(100, 100))
+})
+
+test_that("the Gen Ed comparison with the college counts a branch campus's sections", {
+  # No fixture section carries a Gen Ed area, so History's are given one.
+  gen_ed <- dplyr::mutate(dplyr::filter(test_sections, department == "HIST"), gen_ed_area = 5L)
+  branch <- dplyr::mutate(gen_ed, campus = CEDAR_CAMPUS_BRANCH[[1]])
+  context <- function(rows) {
+    build_dept_gen_ed_college_context(rows, "HIST", min(rows$term), max(rows$term))$table
+  }
+  expect_gt(nrow(context(branch)), 0)
+  expect_equal(context(branch), context(gen_ed))
+})
+
 # SCH is ATTEMPTED hours counted at census (credit-hours 3.0.0): every
 # still-registered row, whatever its grade, plus every late drop, with the
 # end-of-term count beside it.

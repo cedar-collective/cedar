@@ -7,7 +7,7 @@ starts.
 
 | Letter | Kind | Test | Open | Next |
 |---|---|---|---|---|
-| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 25 | D27 |
+| **D** | [Defect](#defects) | CEDAR gives a wrong number or breaks | 24 | D27 |
 | **E** | [Enhancement](#enhancements) | something that exists gets better for a reader | 34 | E36 |
 | **F** | [Feature](#features) | a reader can do something they cannot do today | 1 | F2 |
 | **U** | [Upkeep](#upkeep) | code, tests, docs or tooling; no reader would notice | 48 | U50 |
@@ -59,7 +59,6 @@ new number of each entry then open, are in the
 | [D9](#d9--retention-says-graduate-students-have-no-start-on-record-though-many-do) | Retention says graduate students have no start on record, though many do. |
 | [D10](#d10--a-sections-capacity-is-its-rooms-size-not-its-enrollment-limit) | A section's capacity is its room's size. Cancellations shows it as Cap. |
 | [D11](#d11--four-readers-do-not-read-a-crosslisted-classs-listings-on-their-own-seats) | Two pages, one screen and the projections do not read a crosslisted class's seats listing by listing. |
-| [D26](#d26--dept-trends-credit-hours-is-empty-for-a-branch-campus) | Dept Trends > Credit Hours is empty for a branch campus, and leaves the branches out when no campus is picked. |
 
 **Refresh, deploy and offline tools**
 
@@ -368,26 +367,6 @@ projections, decide first whether a partner's seats belong in the comparison:
 it is model source, so it takes a `model_version` and rebuilds both bundles.
 An outdated comment in `R/branches/enrl.R` (seats "once, under the home
 listing") is model source too and waits for that change.
-
-## D26 — Dept Trends Credit Hours is empty for a branch campus
-**Severity:** medium; nothing shown at the default campuses is wrong.
-**Found:** 2027-01-01. **Affects:** Dept Trends > Credit Hours, and Course
-Demand's Gen Ed comparison with the college.
-**What is wrong:** The page's Campus control offers every campus and narrows
-the tables to the choice (`filter_data_objects()`). Three builders in
-`R/branches/credit-hours.R` (`build_indexed_growth_data()`,
-`build_college_credit_hours()`, `build_dept_subject_data()`) and
-`build_dept_gen_ed_college_context()` in `R/features/dept-trends.R` then keep
-only `CEDAR_CAMPUS_DEFAULT`. A branch campus alone leaves nothing: Gallup MATH,
-with 11,498 registrations Fall 2021 to Fall 2025, has all ten of the college
-and department charts empty and the page says there are no credit-hour data. A
-branch picked beside the default campuses, or no campus picked ("All
-campuses"), leaves the branches out without saying so. The charts by major on
-the same tab do count them, so the two halves disagree.
-**Reproduce:** Dept Trends, Mathematics, Campus GA only, Credit Hours.
-**Fix:** Drop the second filter where the page has already applied the
-reader's campuses, and test a branch campus and no campus. Other callers that
-pass no campus must then name their scope.
 
 ## D13 — A refresh run in the evening finds no file from today and stops after the fetch
 **Severity:** low; the scheduled 10:05 UTC refresh is not affected. **Found:**

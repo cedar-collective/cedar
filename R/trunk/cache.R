@@ -298,7 +298,9 @@ clear_course_cache <- function(course_code) {
 #   v14 — Headcount charts title their axes in words ("Students", no
 #        `student_count`). The charts are stored in the payload.
 #   v15 — the Credit Hours charts name their terms and course levels in words.
-cedar_dept_cache_version <- 15L
+#   v16 — Credit Hours and the Gen Ed comparison count every campus in the
+#        reader's scope, where they kept only the default campuses.
+cedar_dept_cache_version <- 16L
 
 # Include lookup-derived labels/department metadata where a tab uses them.
 # Credit Hours reads class lists, sections for late drops' credit values, the
